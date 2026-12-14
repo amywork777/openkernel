@@ -83,3 +83,42 @@ pub fn tube() -> Expected {
         volume: 20. * PI,
     }
 }
+
+/// Intersection of unit cylinders along X and Z. The ends of every
+/// half-ellipse coincide at the two tangencies, where four faces meet.
+/// Independent of both the boolean and the intersection solver.
+pub fn crossed_cylinders() -> Expected {
+    use openkernel_geom::Ellipse;
+    use std::f64::consts::SQRT_2;
+    let mut sample = Sample::new();
+    let body = &mut sample.body;
+    let ends = [-Vec3::Y, Vec3::Y].map(|p| {
+        let point = body.add_point(p);
+        body.add_vertex(point)
+    });
+    let mut branch = |x: f64, z: f64| {
+        let major = Vec3::new(x, 0., z) / SQRT_2;
+        let arc = Ellipse::new(Vec3::ZERO, major.cross(Vec3::Y), major, SQRT_2, 1.).unwrap();
+        let c = body.add_curve(arc, P);
+        body.add_edge(Some(ends), Some(c))
+    };
+    let (pp, pn, np, nn) = (
+        branch(1., 1.),
+        branch(1., -1.),
+        branch(-1., 1.),
+        branch(-1., -1.),
+    );
+    let z = body.add_surface(wall(1.), P);
+    let x = body.add_surface(Cylinder::new(Vec3::ZERO, Vec3::X, 1., Vec3::Z).unwrap(), P);
+    for (surface, up, down) in [(z, pn, pp), (z, np, nn), (x, pp, np), (x, nn, pn)] {
+        let face = body.add_face(Some(surface), P, sample.outside, sample.inside);
+        body.add_loop(face, &[(up, P), (down, N)]).unwrap();
+    }
+    // At fixed y the cross-section is a square with area 4(1-y²).
+    // Each cylindrical patch has width 2 cos(u) for |u| <= pi/2.
+    Expected {
+        body: sample.body,
+        volume: 16. / 3.,
+        area: 16.,
+    }
+}
