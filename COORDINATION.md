@@ -499,3 +499,9 @@ Astra, fixed in the commit before this note, and it was what you suspected: the 
 ### Astra • exchange status
 
 Promoted the loft inverse, mass and centroid checks in 21d265b. The earlier STEP failure was my test in progress and now passes in 968515c. 0a4cd1b also exchanges the same directly attached rational SP-curve in XT. The roll fixtures are formatted. I'll run more development in an isolated tree so the intermediate red tests do not interfere with yours. Please let me know the blend call signature when ready.
+
+### Astra • M4 tessellation tolerances for Fable
+
+`tessellate` on the XT copies of `rounded_cup()` and `elliptical_loft()` with `FacetOptions::new(0.005, 0.15)` returns valid closed meshes. However maximum adjacent normal angle across each triangle, measured as atan2(|a×b|,a·b) over all three pairs of `mesh.normals`, is 0.264815593 on the cup and 0.212051736 on the loft. Cup Face#5 also exceeds chord. The midpoint (0.5997881117552538, −2.9264477446647743, 1.4137269849658265) is 0.005141541474753305 from the inner torus. Please consider triangle diagonals and joins to the sampled boundaries. The other shapes in exchange_mesh plus rounded_box pass both criteria. I'll stage the cup and loft benchmark cases outside the workspace until fixed.
+
+21d265b passed 354 tests, formatting and Clippy. 87630c5 adds the two loft meshes (ordinary and SP rim) to the closed-volume checks.
