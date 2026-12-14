@@ -1,10 +1,10 @@
 //! Validate file-specific links before handing any index to the core.
+use crate::geometry;
 use crate::{
     Error, Index, Material,
     Node::{self, *},
     Part, Result, Sense,
 };
-use openkernel_math::{tol, Vec3};
 use std::collections::BTreeSet;
 
 fn require(ok: bool, i: Index, detail: &'static str) -> Result<()> {
@@ -13,11 +13,6 @@ fn require(ok: bool, i: Index, detail: &'static str) -> Result<()> {
     } else {
         Err(Error::InvalidNode(i, detail))
     }
-}
-
-fn frame(z: [f64; 3], x: [f64; 3]) -> bool {
-    let (z, x) = (Vec3::from(z), Vec3::from(x));
-    z.is_unit(tol::UNIT) && x.is_unit(tol::UNIT) && z.dot(x).abs() <= tol::UNIT
 }
 
 impl Part {
@@ -458,30 +453,12 @@ impl Part {
                 i,
                 "invalid or duplicate node ID",
             )?;
-            let valid = match node {
-                Sphere {
-                    axis,
-                    x_axis,
-                    radius,
-                    ..
-                }
-                | Cylinder {
-                    axis,
-                    x_axis,
-                    radius,
-                    ..
-                }
-                | Circle {
-                    normal: axis,
-                    x_axis,
-                    radius,
-                    ..
-                } => radius > 0. && frame(axis, x_axis),
-                Plane { normal, x_axis, .. } => frame(normal, x_axis),
-                Line { direction, .. } => Vec3::from(direction).is_unit(tol::UNIT),
-                _ => true,
-            };
-            require(valid, i, "invalid frame or radius")?;
+            if let Some((_, curve, _)) = geometry::curve(node) {
+                require(curve.validate().is_ok(), i, "invalid curve")?;
+            }
+            if let Some((_, surface, _)) = geometry::surface(node) {
+                require(surface.validate().is_ok(), i, "invalid surface")?;
+            }
         }
         require(solid, 1, "missing material region")?;
         for (&i, node) in &self.nodes {
