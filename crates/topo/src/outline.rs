@@ -11,7 +11,7 @@
 //! that runs round a cylinder ends one period away from where it starts.
 
 use crate::body::Body;
-use crate::entity::{EdgeId, FaceId, LoopId, Sense};
+use crate::entity::{EdgeId, FaceId, FinId, LoopId, Sense};
 use openkernel_geom::Surface;
 use openkernel_math::Point3;
 
@@ -30,10 +30,15 @@ pub struct EdgePolyline {
 pub struct OutlinePoint {
     /// Outline coordinates: `(±u, v)`, unwrapped. See [`FaceOutline::surface_uv`].
     pub uv: [f64; 2],
-    /// The edge the point was sampled from.
+    /// The fin the point was sampled along.
+    pub fin: FinId,
+    /// The edge of that fin.
     pub edge: EdgeId,
     /// The index of the point in the edge's polyline.
     pub index: usize,
+    /// True when the segment from this point to the next lies along a pole
+    /// of the surface, so is a single point in space.
+    pub pole_run: bool,
 }
 
 /// One loop of a face as a closed polyline.
@@ -56,6 +61,9 @@ pub struct FaceOutline {
     pub periods: [Option<f64>; 2],
     /// Whether outline `u` is the negative of the surface's `u`.
     pub u_negated: bool,
+    /// The values of `v` at which the surface closes to a point, at the low
+    /// end and the high end of its range.
+    pub poles: [Option<f64>; 2],
     /// Which ends of the `u` and `v` ranges, low then high, the surface
     /// carries on beyond: a face that reaches one is unbounded or runs off
     /// its surface.
@@ -84,6 +92,7 @@ enum Pole {
 struct Sample {
     uv: (f64, f64),
     pole: Option<Pole>,
+    fin: FinId,
     edge: EdgeId,
     index: usize,
 }
@@ -169,6 +178,7 @@ impl Body {
             loops: Vec::new(),
             periods,
             u_negated,
+            poles,
             open_ends: open_ends(surface, poles),
             reference: None,
         };
@@ -189,6 +199,7 @@ impl Body {
                     samples.push(Sample {
                         uv: surface.parameters_of(point),
                         pole: pole_at(surface, poles, point, self.res_linear()),
+                        fin: fin_id,
                         edge: fin.edge,
                         index,
                     });
@@ -266,6 +277,21 @@ fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
     best.map(|(point, _)| point)
 }
 
+impl OutlineLoop {
+    /// The area the loop encloses in outline coordinates: positive for a
+    /// loop that runs anticlockwise, so bounds the face from outside, and
+    /// negative for a hole. Meaningless for a loop that winds.
+    pub fn signed_area(&self) -> f64 {
+        let n = self.points.len();
+        0.5 * (0..n)
+            .map(|i| {
+                let (a, b) = (self.points[i].uv, self.points[(i + 1) % n].uv);
+                a[0] * b[1] - b[0] * a[1]
+            })
+            .sum::<f64>()
+    }
+}
+
 impl FaceOutline {
     /// The surface parameters of a point given in outline coordinates.
     pub fn surface_uv(&self, uv: [f64; 2]) -> (f64, f64) {
@@ -291,7 +317,7 @@ impl FaceOutline {
         let mut first = [0.0, 0.0];
         let mut winding = [0, 0];
         // A pole just passed, with the sample that sits on it.
-        let mut pending: Option<(Pole, f64, EdgeId, usize)> = None;
+        let mut pending: Option<(Pole, f64, &Sample)> = None;
         for k in 0..=n {
             let sample = &samples[(start + k) % n];
             if let Some(pole) = sample.pole {
@@ -302,12 +328,14 @@ impl FaceOutline {
                 if pending.is_none() {
                     points.push(OutlinePoint {
                         uv: [previous[0], v],
+                        fin: sample.fin,
                         edge: sample.edge,
                         index: sample.index,
+                        pole_run: true,
                     });
                 }
                 previous[1] = v;
-                pending = Some((pole, v, sample.edge, sample.index));
+                pending = Some((pole, v, sample));
                 continue;
             }
             let mut uv = self.outline_uv(sample.uv.0, sample.uv.1);
@@ -317,7 +345,7 @@ impl FaceOutline {
                         uv[axis] += period * ((previous[axis] - uv[axis]) / period).round();
                     }
                 }
-                if let Some((pole, v, edge, index)) = pending.take() {
+                if let Some((pole, v, at_pole)) = pending.take() {
                     // The face is on the left, so its corner at a high pole
                     // spans decreasing `u`, and at a low pole increasing `u`.
                     if let Some(period) = self.periods[0] {
@@ -330,8 +358,10 @@ impl FaceOutline {
                     }
                     points.push(OutlinePoint {
                         uv: [uv[0], v],
-                        edge,
-                        index,
+                        fin: at_pole.fin,
+                        edge: at_pole.edge,
+                        index: at_pole.index,
+                        pole_run: false,
                     });
                 }
             } else {
@@ -346,8 +376,10 @@ impl FaceOutline {
             } else {
                 points.push(OutlinePoint {
                     uv,
+                    fin: sample.fin,
                     edge: sample.edge,
                     index: sample.index,
+                    pole_run: false,
                 });
             }
             previous = uv;

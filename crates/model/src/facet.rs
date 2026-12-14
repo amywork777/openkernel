@@ -1,0 +1,951 @@
+//! Tessellation: a triangle mesh of the faces of a body.
+//!
+//! Every edge is first turned into one polyline, which the faces on either
+//! side of it share, so the mesh of a solid is watertight. Each face is then
+//! triangulated in the parameter space of its surface: its loops become
+//! closed rings of constraint edges, points are added inside where the
+//! surface curves, and a constrained Delaunay triangulation joins them up.
+
+use crate::cdt::Cdt;
+use openkernel_geom::Surface;
+use openkernel_math::{Point3, Vec3};
+use openkernel_topo::{Body, EdgeId, EdgePolyline, FaceId, FaceOutline, OutlineLoop, VertexId};
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// How closely a mesh follows the body.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FacetOptions {
+    /// The greatest distance between a facet and the surface or curve it
+    /// stands in for.
+    pub chord: f64,
+    /// The greatest angle, in radians, between the surface normals at
+    /// neighbouring mesh points, and between neighbouring chords of an edge.
+    pub angle: f64,
+}
+
+impl FacetOptions {
+    pub fn new(chord: f64, angle: f64) -> FacetOptions {
+        FacetOptions { chord, angle }
+    }
+}
+
+impl Default for FacetOptions {
+    /// A chord of a hundredth of a unit and an angle of 20 degrees.
+    fn default() -> FacetOptions {
+        FacetOptions {
+            chord: 0.01,
+            angle: 20.0_f64.to_radians(),
+        }
+    }
+}
+
+/// Why a body could not be tessellated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FacetError {
+    /// A tolerance is zero, negative or not a number.
+    BadOptions,
+    /// The face has no surface, or one of its edges has no curve.
+    MissingGeometry(FaceId),
+    /// The face is bounded in a way the tessellator does not handle yet.
+    Unsupported(FaceId, &'static str),
+    /// The loops of the face cross one another in parameter space.
+    Triangulation(FaceId),
+    /// The tolerances ask for more facets on this face than is sensible.
+    TooFine(FaceId),
+}
+
+impl fmt::Display for FacetError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            FacetError::BadOptions => write!(f, "facet tolerances must be positive"),
+            FacetError::MissingGeometry(face) => {
+                write!(f, "{face:?} or one of its edges has no geometry")
+            }
+            FacetError::Unsupported(face, why) => {
+                write!(f, "{face:?} cannot be tessellated yet: {why}")
+            }
+            FacetError::Triangulation(face) => {
+                write!(f, "the loops of {face:?} cross in parameter space")
+            }
+            FacetError::TooFine(face) => {
+                write!(f, "the tolerances ask for too many facets on {face:?}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for FacetError {}
+
+/// A triangle mesh of a body.
+///
+/// Triangles index into `points`, and triangles of neighbouring faces share
+/// the points along the edge between them. Each triangle runs anticlockwise
+/// seen from the front of its face, and carries the face normal at each of
+/// its corners.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Mesh {
+    pub points: Vec<Point3>,
+    pub triangles: Vec<[u32; 3]>,
+    /// The unit normal of the face at each corner of each triangle.
+    pub normals: Vec<[Vec3; 3]>,
+    /// The face each triangle belongs to.
+    pub faces: Vec<FaceId>,
+}
+
+impl Mesh {
+    fn corners(&self, triangle: [u32; 3]) -> [Point3; 3] {
+        triangle.map(|i| self.points[i as usize])
+    }
+
+    /// The total area of the triangles.
+    pub fn area(&self) -> f64 {
+        self.triangles
+            .iter()
+            .map(|&t| {
+                let [a, b, c] = self.corners(t);
+                0.5 * (b - a).cross(c - a).norm()
+            })
+            .sum()
+    }
+
+    /// The volume the triangles enclose, which means something only for a
+    /// closed mesh whose triangles face outwards.
+    pub fn volume(&self) -> f64 {
+        self.triangles
+            .iter()
+            .map(|&t| {
+                let [a, b, c] = self.corners(t);
+                a.dot(b.cross(c)) / 6.0
+            })
+            .sum()
+    }
+
+    /// Whether every triangle side is matched by exactly one side of
+    /// another triangle running the other way: the mesh is a closed,
+    /// consistently oriented surface.
+    pub fn is_closed(&self) -> bool {
+        let mut sides: BTreeMap<(u32, u32), u32> = BTreeMap::new();
+        for t in &self.triangles {
+            for i in 0..3 {
+                *sides.entry((t[i], t[(i + 1) % 3])).or_default() += 1;
+            }
+        }
+        sides
+            .iter()
+            .all(|(&(a, b), &count)| count == 1 && sides.get(&(b, a)) == Some(&1))
+    }
+}
+
+/// A point of a ring or of the inside of a face: its outline coordinates
+/// and its point in the mesh.
+#[derive(Clone, Copy)]
+struct Node {
+    uv: [f64; 2],
+    point: u32,
+}
+
+impl Node {
+    fn shifted(self, axis: usize, by: f64) -> Node {
+        let mut uv = self.uv;
+        uv[axis] += by;
+        Node {
+            uv,
+            point: self.point,
+        }
+    }
+}
+
+/// The triangles of one face.
+pub(crate) struct FaceTriangles {
+    pub(crate) face: FaceId,
+    pub(crate) points: Vec<u32>,
+    pub(crate) normals: Vec<Option<Vec3>>,
+    pub(crate) triangles: Vec<[u32; 3]>,
+}
+
+/// How far apart points may be in each parameter, and how long a unit of
+/// each parameter is in space.
+struct Steps {
+    h: [f64; 2],
+    scale: [f64; 2],
+}
+
+struct Faceter<'a> {
+    body: &'a Body,
+    options: FacetOptions,
+    points: Vec<Point3>,
+    at_vertex: BTreeMap<VertexId, u32>,
+    lines: BTreeMap<EdgeId, EdgePolyline>,
+    along_edge: BTreeMap<EdgeId, Vec<u32>>,
+}
+
+/// The most segments a seam, a pole or a row of inside points is cut into.
+const MOST_STEPS: f64 = 4096.0;
+
+/// Tessellates every face of a body.
+pub fn tessellate(body: &Body, options: &FacetOptions) -> Result<Mesh, FacetError> {
+    let (points, faces) = triangulate(body, options)?;
+    let mut mesh = Mesh {
+        points,
+        ..Mesh::default()
+    };
+    for face in faces {
+        for triangle in &face.triangles {
+            let corners = triangle.map(|i| face.points[i as usize]);
+            let [a, b, c] = mesh.corners(corners);
+            let flat = (b - a).cross(c - a).normalized().unwrap_or(Vec3::Z);
+            mesh.triangles.push(corners);
+            mesh.normals
+                .push(triangle.map(|i| face.normals[i as usize].unwrap_or(flat)));
+            mesh.faces.push(face.face);
+        }
+    }
+    Ok(mesh)
+}
+
+/// Triangulates every face of a body in its own parameter space, over one
+/// shared set of points.
+pub(crate) fn triangulate(
+    body: &Body,
+    options: &FacetOptions,
+) -> Result<(Vec<Point3>, Vec<FaceTriangles>), FacetError> {
+    if !(options.chord > 0.0 && options.angle > 0.0) {
+        return Err(FacetError::BadOptions);
+    }
+    let mut faceter = Faceter {
+        body,
+        options: *options,
+        points: Vec::new(),
+        at_vertex: BTreeMap::new(),
+        lines: BTreeMap::new(),
+        along_edge: BTreeMap::new(),
+    };
+    for edge in body.edges() {
+        faceter.edge(edge);
+    }
+    let faces = body
+        .faces()
+        .map(|face| faceter.face(face))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok((faceter.points, faces))
+}
+
+impl Faceter<'_> {
+    fn add_point(&mut self, point: Point3) -> u32 {
+        self.points.push(point);
+        self.points.len() as u32 - 1
+    }
+
+    fn vertex(&mut self, vertex: VertexId) -> u32 {
+        if let Some(&point) = self.at_vertex.get(&vertex) {
+            return point;
+        }
+        let point = self.add_point(self.body.position(vertex));
+        self.at_vertex.insert(vertex, point);
+        point
+    }
+
+    /// Gives an edge its polyline and its mesh points, the ends being the
+    /// points of its vertices.
+    fn edge(&mut self, edge: EdgeId) {
+        let Some(line) = self
+            .body
+            .edge_polyline(edge, self.options.chord, self.options.angle)
+        else {
+            return;
+        };
+        let last = line.points.len() - 1;
+        let ends = self.body.edge(edge).ends;
+        let mut along = Vec::with_capacity(last + 1);
+        for (i, &point) in line.points.iter().enumerate() {
+            let id = match ends {
+                Some([start, _]) if i == 0 => self.vertex(start),
+                Some([_, end]) if i == last => self.vertex(end),
+                None if i == last => along[0],
+                _ => self.add_point(point),
+            };
+            along.push(id);
+        }
+        self.lines.insert(edge, line);
+        self.along_edge.insert(edge, along);
+    }
+
+    fn face(&mut self, face: FaceId) -> Result<FaceTriangles, FacetError> {
+        let body = self.body;
+        let missing = FacetError::MissingGeometry(face);
+        let surface = body
+            .face(face)
+            .surface
+            .and_then(|s| body.surface(s).def.as_basic())
+            .ok_or(missing)?;
+        let outline = body
+            .face_outline_from(face, |edge| self.lines.get(&edge))
+            .ok_or(missing)?;
+        let steps = measure(surface, &outline, &self.options);
+        let rings = self.rings(face, surface, &outline, &steps)?;
+
+        // Number the distinct points of the rings and join them with constraints.
+        let mut nodes: Vec<Node> = Vec::new();
+        let mut numbered: BTreeMap<[u64; 2], u32> = BTreeMap::new();
+        let mut constraints: Vec<(u32, u32)> = Vec::new();
+        for ring in &rings {
+            let ids: Vec<u32> = ring
+                .iter()
+                .map(|node| {
+                    *numbered
+                        .entry(node.uv.map(f64::to_bits))
+                        .or_insert_with(|| {
+                            nodes.push(*node);
+                            nodes.len() as u32 - 1
+                        })
+                })
+                .collect();
+            for i in 0..ids.len() {
+                let (a, b) = (ids[i], ids[(i + 1) % ids.len()]);
+                if a != b {
+                    constraints.push((a, b));
+                }
+            }
+        }
+        if nodes.len() < 3 {
+            return Err(FacetError::Triangulation(face));
+        }
+        let scaled = |uv: [f64; 2]| [uv[0] * steps.scale[0], uv[1] * steps.scale[1]];
+        let mut low = [f64::INFINITY; 2];
+        let mut high = [f64::NEG_INFINITY; 2];
+        for node in &nodes {
+            for axis in 0..2 {
+                low[axis] = low[axis].min(node.uv[axis]);
+                high[axis] = high[axis].max(node.uv[axis]);
+            }
+        }
+        let mut cdt = Cdt::new(scaled(low), scaled(high));
+        // The triangulation numbers its points from 3, after its enclosing triangle.
+        let mut node_of: Vec<u32> = vec![u32::MAX; 3];
+        let mut in_cdt: Vec<u32> = Vec::with_capacity(nodes.len());
+        for (i, node) in nodes.iter().enumerate() {
+            let id = cdt
+                .insert(scaled(node.uv))
+                .ok_or(FacetError::Triangulation(face))?;
+            if id as usize == node_of.len() {
+                node_of.push(i as u32);
+            }
+            in_cdt.push(id);
+        }
+        for (a, b) in constraints {
+            cdt.constrain(in_cdt[a as usize], in_cdt[b as usize])
+                .map_err(|_| FacetError::Triangulation(face))?;
+        }
+        cdt.classify();
+
+        // Points inside the face, on a grid fine enough for the surface.
+        let extent = [high[0] - low[0], high[1] - low[1]];
+        let count = [0, 1].map(|axis| (extent[axis] / steps.h[axis]).ceil().max(1.0));
+        if count[0] * count[1] > 4.0e6 {
+            return Err(FacetError::TooFine(face));
+        }
+        if count[0] > 1.0 && count[1] > 1.0 {
+            let spacing = [0, 1].map(|axis| extent[axis] / count[axis] * steps.scale[axis]);
+            let clear = 0.3 * spacing[0].min(spacing[1]);
+            for i in 1..count[0] as usize {
+                for j in 1..count[1] as usize {
+                    let uv = [
+                        low[0] + extent[0] * i as f64 / count[0],
+                        low[1] + extent[1] * j as f64 / count[1],
+                    ];
+                    let p = scaled(uv);
+                    let Some((triangle, true)) = cdt.find(p) else {
+                        continue;
+                    };
+                    let corners = cdt.corners(triangle).map(|c| cdt.point(c));
+                    let crowded = (0..3).any(|k| {
+                        let (a, b) = (corners[k], corners[(k + 1) % 3]);
+                        distance(p, a) < clear
+                            || (cdt.edge_is_constrained(triangle, k)
+                                && distance_to_segment(p, a, b) < clear)
+                    });
+                    if crowded {
+                        continue;
+                    }
+                    if let Some(id) = cdt.insert(p) {
+                        if id as usize == node_of.len() {
+                            let (su, sv) = outline.surface_uv(uv);
+                            let point = self.add_point(surface.point(su, sv));
+                            node_of.push(nodes.len() as u32);
+                            nodes.push(Node { uv, point });
+                        }
+                    }
+                }
+            }
+        }
+
+        let side = if outline.u_negated { -1.0 } else { 1.0 };
+        let triangles = cdt
+            .inside_triangles()
+            .map(|corners| corners.map(|c| node_of[c as usize]))
+            .filter(|t| {
+                // A triangle with two corners at a pole is a line in space.
+                let [a, b, c] = t.map(|i| nodes[i as usize].point);
+                a != b && b != c && c != a
+            })
+            .collect();
+        Ok(FaceTriangles {
+            face,
+            points: nodes.iter().map(|node| node.point).collect(),
+            normals: nodes
+                .iter()
+                .map(|node| {
+                    let (u, v) = outline.surface_uv(node.uv);
+                    surface.normal(u, v).map(|normal| normal * side)
+                })
+                .collect(),
+            triangles,
+        })
+    }
+
+    fn loop_nodes(&self, traced: &OutlineLoop) -> Vec<Node> {
+        traced
+            .points
+            .iter()
+            .map(|p| Node {
+                uv: p.uv,
+                point: self.along_edge[&p.edge][p.index],
+            })
+            .collect()
+    }
+
+    fn surface_node(&mut self, surface: &Surface, outline: &FaceOutline, uv: [f64; 2]) -> Node {
+        let (u, v) = outline.surface_uv(uv);
+        Node {
+            uv,
+            point: self.add_point(surface.point(u, v)),
+        }
+    }
+
+    /// The closed rings that bound the face in the plane of its outline
+    /// coordinates: the outer boundary first, then the holes.
+    fn rings(
+        &mut self,
+        face: FaceId,
+        surface: &Surface,
+        outline: &FaceOutline,
+        steps: &Steps,
+    ) -> Result<Vec<Vec<Node>>, FacetError> {
+        let unsupported = |why| FacetError::Unsupported(face, why);
+        let mut plain: Vec<(Vec<Node>, f64)> = Vec::new();
+        let mut winders: [Vec<(Vec<Node>, i32)>; 2] = [Vec::new(), Vec::new()];
+        for traced in &outline.loops {
+            let nodes = self.loop_nodes(traced);
+            match traced.winding {
+                [0, 0] => plain.push((nodes, traced.signed_area())),
+                [w, 0] if w.abs() == 1 => winders[0].push((nodes, w)),
+                [0, w] if w.abs() == 1 => winders[1].push((nodes, w)),
+                _ => {
+                    return Err(unsupported(
+                        "a loop that winds more than once round its surface",
+                    ))
+                }
+            }
+        }
+        let mut holes: Vec<Vec<Node>> = Vec::new();
+        let outer = if !winders[0].is_empty() || !winders[1].is_empty() {
+            let axis = match (winders[0].is_empty(), winders[1].is_empty()) {
+                (false, true) => 0,
+                (true, false) => 1,
+                _ => return Err(unsupported("loops that wind round both ways")),
+            };
+            let period =
+                outline.periods[axis].expect("a loop winds only round a periodic parameter");
+            holes.extend(plain.into_iter().map(|(nodes, _)| nodes));
+            let mut round = std::mem::take(&mut winders[axis]);
+            match round.len() {
+                2 if round[0].1 + round[1].1 == 0 => {
+                    if round[0].1 < 0 {
+                        round.swap(0, 1);
+                    }
+                    let (minus, plus) = (
+                        round.pop().expect("two loops").0,
+                        round.pop().expect("two loops").0,
+                    );
+                    self.bridged(surface, outline, steps, axis, period, plus, minus)
+                }
+                1 if axis == 0 => {
+                    let (nodes, winding) = round.pop().expect("one loop");
+                    let pole = outline.poles[if winding > 0 { 1 } else { 0 }].ok_or(
+                        unsupported("one loop round a surface that does not close beyond it"),
+                    )?;
+                    self.capped(surface, outline, steps, period, nodes, winding, pole)
+                }
+                _ => return Err(unsupported("loops round the surface that do not pair up")),
+            }
+        } else {
+            let outers = plain.iter().filter(|(_, area)| *area > 0.0).count();
+            match outers {
+                0 => {
+                    let mut loops: Vec<Vec<Node>> =
+                        plain.into_iter().map(|(nodes, _)| nodes).collect();
+                    let frame = self.framed(face, surface, outline, steps, &mut loops)?;
+                    holes = loops;
+                    frame
+                }
+                1 => {
+                    let at = plain
+                        .iter()
+                        .position(|(_, area)| *area > 0.0)
+                        .expect("one outer loop");
+                    let (outer, _) = plain.remove(at);
+                    holes.extend(plain.into_iter().map(|(nodes, _)| nodes));
+                    outer
+                }
+                _ => return Err(unsupported("more than one outer loop")),
+            }
+        };
+        // Bring each hole to the copy of itself that lies inside the outer ring.
+        for hole in &mut holes {
+            let probe = [0, 1].map(|axis| 0.5 * (hole[0].uv[axis] + hole[1 % hole.len()].uv[axis]));
+            let shifts = |axis: usize| {
+                let period = outline.periods[axis];
+                (-2..=2).filter_map(move |k| match period {
+                    Some(period) => Some(k as f64 * period),
+                    None => (k == 0).then_some(0.0),
+                })
+            };
+            let found = shifts(0)
+                .flat_map(|du| shifts(1).map(move |dv| [du, dv]))
+                .find(|shift| ring_contains(&outer, [probe[0] + shift[0], probe[1] + shift[1]]));
+            if let Some(shift) = found {
+                for node in hole.iter_mut() {
+                    node.uv = [node.uv[0] + shift[0], node.uv[1] + shift[1]];
+                }
+            }
+        }
+        let mut rings = vec![outer];
+        rings.extend(holes);
+        Ok(rings)
+    }
+
+    /// How many segments to cut the straight line between two outline
+    /// points into so that it follows the surface.
+    fn segments(steps: &Steps, from: [f64; 2], to: [f64; 2]) -> usize {
+        let needed = [0, 1]
+            .map(|axis| ((to[axis] - from[axis]).abs() / steps.h[axis]).ceil())
+            .into_iter()
+            .fold(1.0, f64::max);
+        needed.min(MOST_STEPS) as usize
+    }
+
+    /// New nodes strictly between two outline points, evenly spaced.
+    fn between(
+        &mut self,
+        surface: &Surface,
+        outline: &FaceOutline,
+        steps: &Steps,
+        from: [f64; 2],
+        to: [f64; 2],
+    ) -> Vec<Node> {
+        let n = Self::segments(steps, from, to);
+        (1..n)
+            .map(|i| {
+                let t = i as f64 / n as f64;
+                let uv = [
+                    from[0] + t * (to[0] - from[0]),
+                    from[1] + t * (to[1] - from[1]),
+                ];
+                self.surface_node(surface, outline, uv)
+            })
+            .collect()
+    }
+
+    /// One ring from two loops that wind round the surface in opposite
+    /// directions, joined by a cut from one to the other that the ring runs
+    /// along once each way, a period apart.
+    #[allow(clippy::too_many_arguments)]
+    fn bridged(
+        &mut self,
+        surface: &Surface,
+        outline: &FaceOutline,
+        steps: &Steps,
+        axis: usize,
+        period: f64,
+        plus: Vec<Node>,
+        minus: Vec<Node>,
+    ) -> Vec<Node> {
+        let other = 1 - axis;
+        // The face is on the left of the loop that winds forwards: at
+        // greater `v` for a loop round `u`, at lesser `u` for one round `v`.
+        let towards = if axis == 0 { 1.0 } else { -1.0 };
+        // The pair of points, one on each loop, that are nearest together.
+        let stride = (plus.len() / 16).max(1);
+        let mut best = (0, 0, [0.0, 0.0], f64::INFINITY);
+        for i in (0..plus.len()).step_by(stride) {
+            for (j, candidate) in minus.iter().enumerate() {
+                let mut shift = [0.0, 0.0];
+                let along = candidate.uv[axis] - plus[i].uv[axis];
+                shift[axis] = -(along / period).round() * period;
+                if let Some(across_period) = outline.periods[other] {
+                    let across = (candidate.uv[other] - plus[i].uv[other]) * towards;
+                    shift[other] = -(across / across_period).floor() * across_period * towards;
+                }
+                let gap =
+                    [0, 1].map(|k| (candidate.uv[k] + shift[k] - plus[i].uv[k]) * steps.scale[k]);
+                let apart = gap[0].hypot(gap[1]);
+                if apart < best.3 {
+                    best = (i, j, shift, apart);
+                }
+            }
+        }
+        let (i, j, shift, _) = best;
+        // Each loop from its chosen point all the way round.
+        let unrolled = |nodes: &[Node], from: usize, winding: f64, shift: [f64; 2]| -> Vec<Node> {
+            let moved = |node: &Node, extra: f64| {
+                let mut uv = [node.uv[0] + shift[0], node.uv[1] + shift[1]];
+                uv[axis] += extra;
+                Node {
+                    uv,
+                    point: node.point,
+                }
+            };
+            let mut all: Vec<Node> = nodes[from..].iter().map(|node| moved(node, 0.0)).collect();
+            all.extend(
+                nodes[..from]
+                    .iter()
+                    .map(|node| moved(node, winding * period)),
+            );
+            all
+        };
+        let lower = unrolled(&plus, i, 1.0, [0.0, 0.0]);
+        let upper = unrolled(&minus, j, -1.0, shift);
+        let (a, b) = (lower[0], upper[0]);
+        let cut = self.between(surface, outline, steps, a.uv, b.uv);
+        let mut ring = lower;
+        ring.push(a.shifted(axis, period));
+        ring.extend(cut.iter().map(|node| node.shifted(axis, period)));
+        ring.extend(upper.iter().map(|node| node.shifted(axis, period)));
+        ring.push(b);
+        ring.extend(cut.iter().rev());
+        ring
+    }
+
+    /// One ring from a loop that winds round `u` and the pole beyond it:
+    /// the loop, a seam up to the pole, the pole itself spread out along
+    /// the edge of the parameter range, and the seam back down.
+    #[allow(clippy::too_many_arguments)]
+    fn capped(
+        &mut self,
+        surface: &Surface,
+        outline: &FaceOutline,
+        steps: &Steps,
+        period: f64,
+        nodes: Vec<Node>,
+        winding: i32,
+        pole: f64,
+    ) -> Vec<Node> {
+        let a = nodes[0];
+        let far_u = a.uv[0] + winding as f64 * period;
+        let tip = self.surface_node(surface, outline, [a.uv[0], pole]).point;
+        let seam = self.between(surface, outline, steps, a.uv, [a.uv[0], pole]);
+        let across = ((period / steps.h[0]).ceil().min(MOST_STEPS) as usize)
+            .max(nodes.len().min(8))
+            .max(3);
+        let mut ring = nodes;
+        ring.push(Node {
+            uv: [far_u, a.uv[1]],
+            point: a.point,
+        });
+        ring.extend(seam.iter().map(|node| Node {
+            uv: [far_u, node.uv[1]],
+            point: node.point,
+        }));
+        ring.extend((0..=across).map(|k| Node {
+            uv: [far_u + (a.uv[0] - far_u) * k as f64 / across as f64, pole],
+            point: tip,
+        }));
+        ring.extend(seam.iter().rev());
+        ring
+    }
+
+    /// A ring round the whole parameter range of a closed surface, for a
+    /// face with no outer loop: seams where a parameter is periodic and
+    /// poles where the surface closes to a point. The loops, which are all
+    /// holes, are moved to lie within it.
+    fn framed(
+        &mut self,
+        face: FaceId,
+        surface: &Surface,
+        outline: &FaceOutline,
+        steps: &Steps,
+        loops: &mut [Vec<Node>],
+    ) -> Result<Vec<Node>, FacetError> {
+        let unsupported = |why| FacetError::Unsupported(face, why);
+        let open = unsupported("no outer loop on a surface that is not closed");
+        let crowded = unsupported("holes all the way round a closed surface");
+        let u_period = outline.periods[0].ok_or(open)?;
+        let base = outline.outline_uv(
+            surface.u_range().interval.low,
+            surface.v_range().interval.low,
+        );
+        let u_low = window(
+            loops,
+            0,
+            u_period,
+            if outline.u_negated {
+                base[0] - u_period
+            } else {
+                base[0]
+            },
+        )
+        .ok_or(crowded)?;
+        let (v_low, v_high, poles) = match (outline.periods[1], outline.poles) {
+            (Some(v_period), _) => {
+                let v_low = window(loops, 1, v_period, base[1]).ok_or(crowded)?;
+                (v_low, v_low + v_period, false)
+            }
+            (None, [Some(low), Some(high)]) => (low, high, true),
+            _ => return Err(open),
+        };
+        let nu = Self::segments(steps, [u_low, v_low], [u_low + u_period, v_low]).max(3);
+        let nv = Self::segments(steps, [u_low, v_low], [u_low, v_high]).max(2);
+        let at = |i: usize, j: usize| {
+            [
+                u_low + u_period * i as f64 / nu as f64,
+                v_low + (v_high - v_low) * j as f64 / nv as f64,
+            ]
+        };
+
+        // Mesh points along the bottom and up the left side. The top and
+        // the right side are the same points of space.
+        let corner = self.surface_node(surface, outline, at(0, 0)).point;
+        let top_corner = if poles {
+            self.surface_node(surface, outline, at(0, nv)).point
+        } else {
+            corner
+        };
+        let mut bottom = vec![corner; nu + 1];
+        if !poles {
+            for (i, point) in bottom.iter_mut().enumerate().take(nu).skip(1) {
+                *point = self.surface_node(surface, outline, at(i, 0)).point;
+            }
+        }
+        let mut left = vec![corner; nv + 1];
+        left[nv] = top_corner;
+        for (j, point) in left.iter_mut().enumerate().take(nv).skip(1) {
+            *point = self.surface_node(surface, outline, at(0, j)).point;
+        }
+        let mut ring = Vec::with_capacity(2 * (nu + nv));
+        ring.extend((0..=nu).map(|i| Node {
+            uv: at(i, 0),
+            point: bottom[i],
+        }));
+        ring.extend((1..nv).map(|j| Node {
+            uv: at(nu, j),
+            point: left[j],
+        }));
+        ring.extend((0..=nu).rev().map(|i| Node {
+            uv: at(i, nv),
+            point: if poles { top_corner } else { bottom[i] },
+        }));
+        ring.extend((1..nv).rev().map(|j| Node {
+            uv: at(0, j),
+            point: left[j],
+        }));
+        Ok(ring)
+    }
+}
+
+/// The start of a window one period wide along `axis` that no loop
+/// straddles, and moves each loop into it. Returns `None` if the loops
+/// leave no gap all the way round.
+fn window(loops: &mut [Vec<Node>], axis: usize, period: f64, fallback: f64) -> Option<f64> {
+    if loops.is_empty() {
+        return Some(fallback);
+    }
+    let extent = |nodes: &[Node]| {
+        nodes
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), node| {
+                (low.min(node.uv[axis]), high.max(node.uv[axis]))
+            })
+    };
+    // Each loop's extent, with its low end brought into one period.
+    let mut spans: Vec<(f64, f64)> = loops
+        .iter()
+        .map(|nodes| {
+            let (low, high) = extent(nodes);
+            let wrapped = low.rem_euclid(period);
+            (wrapped, wrapped + (high - low))
+        })
+        .collect();
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // The widest gap between the end of everything so far and the next start.
+    let mut reach = spans[0].1;
+    let mut best = (
+        spans[0].0 + period - spans.iter().map(|s| s.1).fold(f64::NEG_INFINITY, f64::max),
+        spans[0].0,
+    );
+    for &(low, high) in &spans[1..] {
+        if low - reach > best.0 {
+            best = (low - reach, low);
+        }
+        reach = reach.max(high);
+    }
+    let (gap, next_start) = best;
+    if gap <= 0.0 {
+        return None;
+    }
+    let start = next_start - 0.5 * gap;
+    for nodes in loops.iter_mut() {
+        let (low, _) = extent(nodes);
+        let shift = -((low - start) / period).floor() * period;
+        for node in nodes.iter_mut() {
+            node.uv[axis] += shift;
+        }
+    }
+    Some(start)
+}
+
+/// Whether a point is inside a closed ring, by counting crossings.
+fn ring_contains(ring: &[Node], p: [f64; 2]) -> bool {
+    let mut inside = false;
+    for i in 0..ring.len() {
+        let (a, b) = (ring[i].uv, ring[(i + 1) % ring.len()].uv);
+        if (a[1] > p[1]) != (b[1] > p[1]) {
+            let x = a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+            if x > p[0] {
+                inside = !inside;
+            }
+        }
+    }
+    inside
+}
+
+fn distance(a: [f64; 2], b: [f64; 2]) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+fn distance_to_segment(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let length_squared = dx * dx + dy * dy;
+    let t = if length_squared > 0.0 {
+        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length_squared).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    distance(p, [a[0] + t * dx, a[1] + t * dy])
+}
+
+/// Measures how the surface bends over the part of it the face may cover,
+/// and from that how far apart mesh points may be.
+fn measure(surface: &Surface, outline: &FaceOutline, options: &FacetOptions) -> Steps {
+    if let Surface::Plane(_) = surface {
+        return Steps {
+            h: [f64::INFINITY; 2],
+            scale: [1.0; 2],
+        };
+    }
+    // The part of the parameter range to look at: the box round the loops,
+    // widened to the whole of a periodic or pole-ended range, since a face
+    // may reach round the surface.
+    let ranges = [surface.u_range(), surface.v_range()];
+    let bounds = outline.bounds();
+    let window: [[f64; 2]; 2] = [0, 1].map(|axis| {
+        let natural = [ranges[axis].interval.low, ranges[axis].interval.high];
+        let whole = ranges[axis].periodic || (axis == 1 && outline.poles != [None, None]);
+        let around = bounds.map(|b| {
+            // Outline `u` may be the negative of the surface's.
+            if axis == 0 && outline.u_negated {
+                [-b[0][1], -b[0][0]]
+            } else {
+                b[axis]
+            }
+        });
+        match around {
+            Some(b) if !whole => b,
+            Some(b) => [
+                if natural[0].is_finite() {
+                    natural[0].min(b[0])
+                } else {
+                    b[0]
+                },
+                if natural[1].is_finite() {
+                    natural[1].max(b[1])
+                } else {
+                    b[1]
+                },
+            ],
+            None => natural,
+        }
+    });
+    const N: usize = 8;
+    let span = [window[0][1] - window[0][0], window[1][1] - window[1][0]];
+    if !(span[0].is_finite() && span[1].is_finite()) {
+        return Steps {
+            h: [f64::INFINITY; 2],
+            scale: [1.0; 2],
+        };
+    }
+    let cell = [span[0] / N as f64, span[1] / N as f64];
+    let sample = |i: usize, j: usize| {
+        let (u, v) = (
+            window[0][0] + cell[0] * i as f64,
+            window[1][0] + cell[1] * j as f64,
+        );
+        (surface.derivs(u, v), surface.normal(u, v))
+    };
+    let grid: Vec<Vec<_>> = (0..=N)
+        .map(|i| (0..=N).map(|j| sample(i, j)).collect())
+        .collect();
+    // The greatest second derivatives and rates of turn of the normal.
+    let (mut bend, mut twist, mut turn) = ([0.0_f64; 2], 0.0_f64, [0.0_f64; 2]);
+    let mut speed = [0.0_f64; 2];
+    for i in 0..=N {
+        for j in 0..=N {
+            let (here, normal) = &grid[i][j];
+            speed[0] += here.du.norm();
+            speed[1] += here.dv.norm();
+            let mut compare =
+                |axis: usize, there: &(openkernel_geom::SurfaceDerivs, Option<Vec3>)| {
+                    if cell[axis] <= 0.0 {
+                        return;
+                    }
+                    let (along, across) = if axis == 0 {
+                        (there.0.du - here.du, there.0.dv - here.dv)
+                    } else {
+                        (there.0.dv - here.dv, there.0.du - here.du)
+                    };
+                    bend[axis] = bend[axis].max(along.norm() / cell[axis]);
+                    twist = twist.max(across.norm() / cell[axis]);
+                    if let (Some(a), Some(b)) = (normal, there.1) {
+                        turn[axis] = turn[axis].max((b - *a).norm() / cell[axis]);
+                    }
+                };
+            if i < N {
+                compare(0, &grid[i + 1][j]);
+            }
+            if j < N {
+                compare(1, &grid[i][j + 1]);
+            }
+        }
+    }
+    let samples = ((N + 1) * (N + 1)) as f64;
+    // A flat facet over a patch of sides hu, hv strays from the surface by
+    // about (|Suu| hu² + 2 |Suv| hu hv + |Svv| hv²) / 8. Sampling
+    // understates the peaks a little, hence the margin.
+    const MARGIN: f64 = 1.15;
+    let h = [0, 1].map(|axis| {
+        let curvature = MARGIN * (bend[axis] + twist);
+        let for_chord = if curvature > 0.0 {
+            (4.0 * options.chord / curvature).sqrt()
+        } else {
+            f64::INFINITY
+        };
+        let for_angle = if turn[axis] > 0.0 {
+            options.angle / (MARGIN * turn[axis])
+        } else {
+            f64::INFINITY
+        };
+        for_chord.min(for_angle)
+    });
+    let scale = speed.map(|total| if total > 0.0 { total / samples } else { 1.0 });
+    Steps { h, scale }
+}

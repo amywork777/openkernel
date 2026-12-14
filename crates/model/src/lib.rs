@@ -6,8 +6,11 @@
 //! away from the material.
 #![forbid(unsafe_code)]
 
+mod cdt;
+mod facet;
 mod primitives;
 
+pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
 
 #[doc(no_inline)]

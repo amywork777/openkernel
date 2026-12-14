@@ -1,0 +1,158 @@
+//! Tessellation gives a watertight, outward-facing mesh within tolerance of the body.
+
+use openkernel_math::{Frame, Vec3};
+use openkernel_model::{
+    block, cone, cylinder, sphere, tessellate, torus, FacetError, FacetOptions, Mesh,
+};
+use openkernel_topo::Body;
+use std::f64::consts::PI;
+
+fn tilted() -> Frame {
+    Frame::from_z(Vec3::new(3.0, -2.0, 1.0), Vec3::new(1.0, 2.0, 2.0)).unwrap()
+}
+
+/// The greatest distance from the middle of a facet, or of one of its
+/// sides, to the surface of its face.
+fn worst_gap(body: &Body, mesh: &Mesh) -> f64 {
+    let mut worst: f64 = 0.0;
+    for (triangle, &face) in mesh.triangles.iter().zip(&mesh.faces) {
+        let surface = body
+            .surface(body.face(face).surface.unwrap())
+            .def
+            .as_basic()
+            .unwrap();
+        let [a, b, c] = triangle.map(|i| mesh.points[i as usize]);
+        for p in [
+            (a + b + c) / 3.0,
+            (a + b) * 0.5,
+            (b + c) * 0.5,
+            (c + a) * 0.5,
+        ] {
+            worst = worst.max(surface.distance_to(p));
+        }
+    }
+    worst
+}
+
+/// Checks the mesh of a solid: closed, facing outward, close to the faces,
+/// and enclosing the expected volume.
+fn assert_good(name: &str, body: &Body, options: &FacetOptions, volume: f64, area: f64) -> Mesh {
+    let mesh = tessellate(body, options).unwrap_or_else(|e| panic!("{name}: {e}"));
+    assert!(mesh.is_closed(), "{name}: the mesh is not watertight");
+    assert_eq!(mesh.triangles.len(), mesh.normals.len());
+    for (triangle, normals) in mesh.triangles.iter().zip(&mesh.normals) {
+        let [a, b, c] = triangle.map(|i| mesh.points[i as usize]);
+        let flat = (b - a).cross(c - a);
+        assert!(flat.norm() > 0.0, "{name}: a facet has no area");
+        let flat = flat.normalized().unwrap();
+        for normal in normals {
+            assert!(normal.is_unit(1e-9));
+            assert!(
+                normal.dot(flat) > 0.5,
+                "{name}: a facet faces away from its face normal"
+            );
+        }
+    }
+    let gap = worst_gap(body, &mesh);
+    assert!(
+        gap <= options.chord * 1.05,
+        "{name}: a facet is {gap} from its surface, over {}",
+        options.chord
+    );
+    // Inscribed facets lose volume and area in proportion to the chord error.
+    let lost = (volume - mesh.volume()) / volume;
+    assert!(
+        (-1e-12..0.05).contains(&lost),
+        "{name}: volume {} against {volume}",
+        mesh.volume()
+    );
+    let lost = (area - mesh.area()) / area;
+    assert!(
+        (-1e-12..0.05).contains(&lost),
+        "{name}: area {} against {area}",
+        mesh.area()
+    );
+    mesh
+}
+
+#[test]
+fn a_block_is_twelve_exact_triangles() {
+    let body = block(&tilted(), 2.0, 3.0, 4.0).unwrap();
+    let mesh = assert_good("block", &body, &FacetOptions::default(), 24.0, 52.0);
+    assert_eq!((mesh.points.len(), mesh.triangles.len()), (8, 12));
+    assert!((mesh.volume() - 24.0).abs() < 1e-12);
+    assert!((mesh.area() - 52.0).abs() < 1e-12);
+}
+
+#[test]
+fn curved_primitives_mesh_watertight_within_tolerance() {
+    let frame = tilted();
+    let options = FacetOptions::new(0.01, 0.3);
+    assert_good(
+        "cylinder",
+        &cylinder(&frame, 1.5, 4.0).unwrap(),
+        &options,
+        PI * 2.25 * 4.0,
+        2.0 * PI * 1.5 * (1.5 + 4.0),
+    );
+    assert_good(
+        "sphere",
+        &sphere(&frame, 2.5).unwrap(),
+        &options,
+        4.0 / 3.0 * PI * 2.5_f64.powi(3),
+        4.0 * PI * 6.25,
+    );
+    assert_good(
+        "torus",
+        &torus(&frame, 3.0, 1.0).unwrap(),
+        &options,
+        2.0 * PI * PI * 3.0,
+        4.0 * PI * PI * 3.0,
+    );
+    let slant = (9.0_f64 + 1.0).sqrt();
+    assert_good(
+        "frustum",
+        &cone(&frame, 2.0, 1.0, 3.0).unwrap(),
+        &options,
+        PI * 3.0 * 7.0 / 3.0,
+        PI * (4.0 + 1.0 + 3.0 * slant),
+    );
+    let slant = (9.0_f64 + 4.0).sqrt();
+    for (base, top) in [(2.0, 0.0), (0.0, 2.0)] {
+        assert_good(
+            "cone",
+            &cone(&frame, base, top, 3.0).unwrap(),
+            &options,
+            PI * 4.0,
+            PI * (4.0 + 2.0 * slant),
+        );
+    }
+}
+
+#[test]
+fn finer_tolerances_converge_on_the_true_volume() {
+    let body = sphere(&Frame::world(), 1.0).unwrap();
+    let exact = 4.0 / 3.0 * PI;
+    let mut last = f64::INFINITY;
+    for chord in [0.1, 0.01, 0.001] {
+        let mesh = tessellate(&body, &FacetOptions::new(chord, 1.0)).unwrap();
+        assert!(mesh.is_closed());
+        let error = (exact - mesh.volume()).abs();
+        assert!(error < last, "chord {chord}: error {error} did not shrink");
+        assert!(error < 12.0 * chord, "chord {chord}: error {error}");
+        last = error;
+    }
+}
+
+#[test]
+fn bad_options_are_refused() {
+    let body = sphere(&Frame::world(), 1.0).unwrap();
+    assert_eq!(
+        tessellate(&body, &FacetOptions::new(0.0, 0.3)),
+        Err(FacetError::BadOptions)
+    );
+    assert_eq!(
+        tessellate(&body, &FacetOptions::new(0.01, f64::NAN)),
+        Err(FacetError::BadOptions)
+    );
+}
