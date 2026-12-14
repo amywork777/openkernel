@@ -531,13 +531,33 @@ impl Part {
                         } else {
                             true
                         };
-                        require(
-                            matches!(self.node(surface)?, Offset{basis,sense:s,..} if matches!(self.node(basis)?,Sphere{..}|Torus{..}) && (kind==3 || kind==6 || (s==sense)==outside))
-                                || matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if kind==3 || kind==6 || (s==sense)==outside)
-                                || matches!(self.node(surface)?,BSurface{nurbs,..} if matches!(self.node(nurbs)?,SurfaceNet{cu:crate::Logical::True,..}|SurfaceNet{cv:crate::Logical::True,..})),
-                            i,
-                            "invalid untrimmed face orientation",
-                        )?;
+                        let allowed = |s: Sense| kind == 3 || kind == 6 || (s == sense) == outside;
+                        let closed = match self.node(surface)? {
+                            Offset {
+                                basis, sense: s, ..
+                            } => {
+                                matches!(self.node(basis)?, Sphere { .. } | Torus { .. })
+                                    && allowed(s)
+                            }
+                            Sphere { sense: s, .. } | Torus { sense: s, .. } => allowed(s),
+                            BSurface { nurbs, .. } => matches!(
+                                self.node(nurbs)?,
+                                SurfaceNet {
+                                    cu: crate::Logical::True,
+                                    ..
+                                } | SurfaceNet {
+                                    cv: crate::Logical::True,
+                                    ..
+                                }
+                            ),
+                            Spin { profile, .. }
+                                if matches!(self.node(profile)?, Circle { .. }) =>
+                            {
+                                allowed(self.swept(surface)?.2)
+                            }
+                            _ => false,
+                        };
+                        require(closed, i, "invalid untrimmed face orientation")?;
                     }
                     self.chain(&mut linked, loops, |n, _| match n {
                         Loop { face, next, .. } if face == i => Some(next),

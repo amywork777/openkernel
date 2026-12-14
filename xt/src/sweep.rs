@@ -111,6 +111,59 @@ impl Part {
                         .map_err(|_| invalid)?;
                         Ok((id, c.into(), signed(sense, axial < 0.)))
                     }
+                    Circle {
+                        center,
+                        normal,
+                        radius,
+                        ..
+                    } => {
+                        let x = Vec3::from(x_axis.ok_or(Error::Unsupported("non-meridian spin"))?);
+                        let centre = Vec3::from(center);
+                        let on_axis = origin + axis * (centre - origin).dot(axis);
+                        let radial = centre - on_axis;
+                        let y = axis.cross(x);
+                        let n = Vec3::from(normal);
+                        let Body { resolution, .. } = self.node(1)? else {
+                            return Err(invalid);
+                        };
+                        if n.cross(y).norm() > tol::UNIT || radial.dot(y).abs() > resolution {
+                            return Err(invalid);
+                        }
+                        // At the outermost point, tangent = n × x and
+                        // increasing spin moves along y. Their product
+                        // points outwards exactly when n points along y.
+                        let oriented = signed(sense, n.dot(y) < 0.);
+                        match (start_param, end_param) {
+                            (None, None) if radial.dot(x) > radius + resolution => {
+                                let ring = openkernel_geom::Torus::new(
+                                    on_axis,
+                                    axis,
+                                    radial.dot(x),
+                                    radius,
+                                    x,
+                                )
+                                .map_err(|_| invalid)?;
+                                Ok((id, ring.into(), oriented))
+                            }
+                            (Some(a), Some(b))
+                                if radial.norm() <= resolution
+                                    && ((b - a) - std::f64::consts::PI).abs() <= tol::ANGULAR =>
+                            {
+                                // Limit positions on the axis have already
+                                // been checked against the profile curve.
+                                let (_, circle, _) = crate::geometry::curve(self.node(profile)?)
+                                    .ok_or(invalid.clone())?;
+                                let mid = circle.point(a + 0.5 * (b - a));
+                                if mid.distance(centre + x * radius) > resolution {
+                                    return Err(invalid);
+                                }
+                                let sphere = openkernel_geom::Sphere::new(centre, radius, axis, x)
+                                    .map_err(|_| invalid)?;
+                                Ok((id, sphere.into(), oriented))
+                            }
+                            _ => Err(invalid),
+                        }
+                    }
                     BCurve { nurbs, .. } if start_param.is_none() && end_param.is_none() => {
                         let c = self.nurbs_curve(nurbs)?;
                         let s = NurbsSurface::revolve(&c, origin, axis).map_err(|_| invalid)?;

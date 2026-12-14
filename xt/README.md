@@ -279,7 +279,11 @@ For body import, a straight section swept along a nonparallel vector
 becomes a plane. A circle swept along either normal becomes a cylinder.
 Revolving a line parallel to its axis gives a cylinder. A line crossing
 the axis obliquely at a stated parameter limit gives a cone on the
-specified side of the apex. Revolving a spline without axial limits
+specified side of the apex. Spinning a circle in an axial plane produces
+a ring torus when the profile clears the axis. For an on-axis centre,
+explicit limits must select the half-circle between the poles on the
+positive side of the given radial axis. This gives a sphere.
+Revolving a spline without axial limits
 uses the core's rational surface of revolution. These conversions retain
 surface orientation and can change UV coordinates. Imports with geometry
 depending on those coordinates are rejected. Record rewrites preserve

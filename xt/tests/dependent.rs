@@ -213,3 +213,43 @@ fn preserve_null_frame_for_a_profile_skew_to_the_axis() {
     assert!(rewrite_text(&spun().replace("????1 0 0 ?", "??????")).is_err());
     assert!(rewrite_text(&spun().replace("+2 0 0 0 0 1 31", "+2 0 0 0 .6 .8 31")).is_err());
 }
+
+#[test]
+fn spun_circles_give_a_sphere_between_poles_or_a_complete_ring_torus() {
+    use std::f64::consts::PI;
+    let torus=include_str!("corpus/torus.x_t")
+        .replace("12 1 6 ","12 1 7 ")
+        .replace("6 8 0 0 2","6 8 11 0 2")
+        .replace("54 8 6 0 7 0 0 0 +1 -2 3 0 0 1 5 2.5 1 0 0",
+            "68 8 6 0 7 0 0 0 +11 1 -2 0 0 0 1 ????1 0 0 ?31 11 7 0 1 0 0 12 +6 -2 3 0 1 0 1 0 0 2.5 141 12 8 12 12 11");
+    let sphere=include_str!("corpus/sphere.x_t")
+        .replace("12 1 6 ","12 1 7 ")
+        .replace("6 8 0 0 2","6 8 11 0 2")
+        .replace("53 8 6 0 7 0 0 0 +1 -2 3 2.5 0 0 1 1 0 0",concat!(
+            "68 8 6 0 7 0 0 0 +11 1 -2 0 0 0 1 1 -2 5.5 1 -2 .5 -1.5707963267948966 1.5707963267948966 1 0 0 ?",
+            "31 11 7 0 1 0 0 12 +1 -2 3 0 1 0 1 0 0 2.5 141 12 8 12 12 11"));
+    for file in [&torus, &sphere] {
+        let (v, a) = if file == &torus {
+            (62.5 * PI * PI, 50. * PI * PI)
+        } else {
+            (4. * PI * 2.5f64.powi(3) / 3., 25. * PI)
+        };
+        check_body(file, v, a);
+        let flipped = file
+            .replace("0 0 +11 1", "0 0 -11 1")
+            .replace("3 0 1 0 1 0 0 2.5", "3 0 -1 0 1 0 0 2.5")
+            .replace("1 -2 5.5 1 -2 .5", "1 -2 .5 1 -2 5.5");
+        assert_ne!(flipped, *file);
+        check_body(&flipped, v, a);
+        for bad in [
+            file.replace("1 0 0 ?31", "-1 0 0 ?31"),
+            file.replace("0 0 +11 1", "0 0 -11 1"),
+        ] {
+            assert_ne!(bad, *file);
+            assert!(read_text(&bad).is_err());
+        }
+    }
+    assert!(
+        read_text(&sphere.replace("1.5707963267948966 1 0 0", "7.853981633974483 1 0 0")).is_err()
+    );
+}
