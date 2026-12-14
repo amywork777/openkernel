@@ -109,3 +109,19 @@ fn analytic_caps_survive_production_tessellation() {
         );
     }
 }
+
+#[test]
+fn retained_caps_have_analytic_mass_after_exchange() {
+    for (op, z) in [(Union, 0.), (Intersection, 0.), (Difference, -16. / 11.)] {
+        let expected = overlap(op);
+        let text = write_text(&expected.body, Schema::Ap214).unwrap();
+        let step = read_text(&text).unwrap().remove(0);
+        let file = openkernel_xt::write_text(&[&step], &Default::default()).unwrap();
+        let restored = openkernel_xt::read_text(&file).unwrap().remove(0);
+        let m = openkernel_model::mass_properties(&restored).unwrap();
+        assert!((m.area - expected.area).abs() < 1e-8, "{op:?} {m:?}");
+        assert!((m.volume - expected.volume).abs() < 1e-8, "{op:?} {m:?}");
+        assert!(m.centre.distance(z * Vec3::Z) < 1e-8, "{op:?} {m:?}");
+        assert!((m.inertia[0][0] - m.inertia[1][1]).abs() < 1e-8);
+    }
+}
