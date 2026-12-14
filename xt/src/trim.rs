@@ -92,9 +92,10 @@ impl Part {
                 }
                 _ => curve.point(t),
             };
-            support
-                .as_ref()
-                .map_or(value, |s| s.point(value.x, value.y))
+            match &support {
+                Some(s) => crate::trace::on_surface(s, value),
+                None => Ok(value),
+            }
         };
         let inside = |t| range.interval.low <= t && t <= range.interval.high;
         let p = Vec3::from(start);
@@ -111,8 +112,8 @@ impl Part {
             && span > 0.
             && span.is_finite()
             && (t1 > t0) == sense.is_positive()
-            && point(t0).distance(p) <= res
-            && point(t1).distance(q) <= res)
+            && point(t0)?.distance(p) <= res
+            && point(t1)?.distance(q) <= res)
         {
             return Err(Error::InvalidNode(i, "trim domain, direction or endpoint"));
         }

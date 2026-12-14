@@ -128,3 +128,26 @@ fn periodic_trim_crosses_the_spline_seam() {
     assert_ne!(kink, file);
     assert!(rewrite_text(&kink).is_err());
 }
+
+#[test]
+fn a_parameter_curve_cannot_leave_a_bounded_patch_and_be_clamped_back() {
+    // A bilinear patch with S(u,v)=(v,u,0) and 0<=u<=3, 0<=v<=2.
+    let patch = tolerant_box().replace(
+        "50 12 11 0 6 13 0 107 +0 0 0 0 0 -1 0 1 0",
+        concat!(
+            "124 12 11 0 6 13 0 107 +200 0\n",
+            " 126 200 FF1 1 2 2 1 1 2 2 FFF3 3 201 202 203 204 205\n",
+            " 45 12 201 0 0 0 2 0 0 0 3 0 2 3 0\n",
+            " 127 2 202 2 2 127 2 203 2 2 128 2 204 0 3 128 2 205 0 2"
+        ),
+    );
+    assert_ne!(patch, tolerant_box());
+    rewrite_text(&patch).unwrap();
+    let outside = patch.replace("45 4 103 0 0 3 0", "45 4 103 0 -1 3 -1");
+    assert!(rewrite_text(&outside).is_err());
+    let bowed = patch
+        .replace("102 1 2 2 2 1 FFF", "102 2 3 2 2 1 FFF")
+        .replace("45 4 103 0 0 3 0", "45 6 103 0 0 1.5 -1 3 0")
+        .replace("104 2 2 128", "104 3 3 128");
+    assert!(rewrite_text(&bowed).is_err());
+}

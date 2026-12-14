@@ -4,6 +4,34 @@ use crate::{Error, Index, Node::*, Part, Result};
 use openkernel_geom::{NurbsCurve, Surface};
 use openkernel_math::Vec3;
 
+/// Evaluate an SP-curve on its actual parameter domain. The core spline
+/// evaluator clamps inputs. That would project an out-of-bounds UV trace
+/// onto the boundary and could hide a gap to the other fin.
+pub(crate) fn on_surface(s: &Surface, p: Vec3) -> Result<Vec3> {
+    let parameter = |x: f64, r: openkernel_geom::ParamRange| {
+        let d = r.interval;
+        if x.is_finite() {
+            if d.low <= x && x <= d.high {
+                return Ok(x);
+            }
+            if let Some(period) = r.period() {
+                return Ok(d.low + (x - d.low).rem_euclid(period));
+            }
+            let boundary = d.clamp(x);
+            if (x - boundary).abs() <= 32. * f64::EPSILON * x.abs().max(1.) {
+                return Ok(boundary);
+            }
+        }
+        Err(Error::Syntax("SP-curve outside surface domain"))
+    };
+    let value = s.point(parameter(p.x, s.u_range())?, parameter(p.y, s.v_range())?);
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(Error::Syntax("non-finite SP-curve"))
+    }
+}
+
 struct Trace {
     uv: NurbsCurve,
     surface: Surface,
@@ -11,7 +39,7 @@ struct Trace {
 }
 
 impl Trace {
-    fn point(&self, t: f64) -> Vec3 {
+    fn point(&self, t: f64) -> Result<Vec3> {
         let r = self.uv.range();
         let t = if let Some(period) = r.period() {
             r.interval.low + (t - r.interval.low).rem_euclid(period)
@@ -19,7 +47,7 @@ impl Trace {
             t
         };
         let p = self.uv.point(t);
-        self.surface.point(p.x, p.y)
+        on_surface(&self.surface, p)
     }
 
     fn sample(&mut self, a: f64, b: f64) -> Result<()> {
@@ -42,10 +70,10 @@ impl Trace {
         for span in cuts.windows(2) {
             for j in 0..n {
                 let t = span[0] + (span[1] - span[0]) * (j as f64 / n as f64);
-                self.samples.push((t, self.point(t)));
+                self.samples.push((t, self.point(t)?));
             }
         }
-        self.samples.push((hi, self.point(hi)));
+        self.samples.push((hi, self.point(hi)?));
         if self.samples.iter().any(|(_, p)| !p.is_finite()) {
             return Err(Error::Syntax("non-finite tolerant fin"));
         }
@@ -85,7 +113,10 @@ impl Trace {
             for _ in 0..90 {
                 let step = (hi - lo) / 3.;
                 let (a, b) = (lo + step, hi - step);
-                let (da, db) = (self.point(a).distance(p), self.point(b).distance(p));
+                let (Ok(qa), Ok(qb)) = (self.point(a), self.point(b)) else {
+                    return false;
+                };
+                let (da, db) = (qa.distance(p), qb.distance(p));
                 if da.min(db) <= tol {
                     return true;
                 }

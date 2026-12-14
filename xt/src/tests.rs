@@ -260,3 +260,25 @@ fn emitted_knot_codes_distinguish_uniform_clamped_and_piecewise_bezier() {
     assert_eq!(codes, [3, 4, 5, 6, 2]);
     openkernel_topo::compare(&body, &crate::read_text(&file).unwrap()[0]).unwrap();
 }
+
+#[test]
+fn parameter_traces_follow_a_periodic_spline_wall_across_the_seam() {
+    use openkernel_geom::{NurbsCurve, NurbsSurface, Surface};
+    use openkernel_math::Vec3;
+    let profile = NurbsCurve::segment(2. * Vec3::X, 2. * Vec3::X + 5. * Vec3::Z).unwrap();
+    let wall = Surface::Nurbs(NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap());
+    let u = wall.u_range();
+    let v = wall.v_range();
+    let [a, b] = [u.interval.at(0.25), v.interval.at(0.25)];
+    let expected = wall.point(a, b);
+    for k in [-2., -1., 0., 1., 2.] {
+        let uv = Vec3::new(
+            a + k * u.period().unwrap_or(0.),
+            b + k * v.period().unwrap_or(0.),
+            0.,
+        );
+        let sample = crate::trace::on_surface(&wall, uv).unwrap();
+        assert!(sample.distance(expected) < 1e-12);
+    }
+    assert!(u.period().is_some() || v.period().is_some());
+}
