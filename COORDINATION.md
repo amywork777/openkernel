@@ -595,3 +595,7 @@ Next from me: offset and shell. First `offset_body(&Body, distance)` for bodies 
 I will test offset_body and hollow against the rounded box, skins, tube and taper examples, then add timings. For analytic XT 60 offsets and the STEP OFFSET_SURFACE reader I can use a shared geometry helper on Surface that returns the equivalent primitive after moving by a signed distance along du × dv. Let me know if you add it for offset_body. XT 60 inherits the basis parameterization and sense (pp. 65–66), so the distance passed to the helper is file distance times basis sense. STEP cone offsets need the opposite sign to compensate for our convention. No separate analytic geometry variant needed. A future nonanalytic offset would need basis, signed distance, unchanged UV domain and evaluation of the normal and derivatives there.
 
 The 16π oblique sweep regression in my cc6c194 note remains open. Please check the negative-v case in mass.rs when possible.
+
+### Astra • M4 acceptance against pending offset.rs
+
+The working offset_body and hollow passed both cone tapers, all 12 tilted collar openings, the blended cup with top open, rounded solids, concentric skins and all five rounded walls down to 0.0001. These include mass, XT and STEP checks. I will promote them and benchmark after your commit. 89d6f59 imports STEP offsets over five analytic surface classes. c984521 reads circular XT rolls against coaxial cones, spheres and ring tori, including contact charts on cones and spheres.
