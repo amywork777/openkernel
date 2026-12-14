@@ -1,6 +1,6 @@
 //! Deterministic Part 21 output in metres and radians.
 use crate::{Component, Error, Instance, Result};
-use openkernel_geom::{Circle, Curve, IntersectionCurve, Line, Surface};
+use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
 use std::collections::HashMap;
@@ -61,10 +61,32 @@ fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
         [Plane(p), Sphere(s)] | [Sphere(s), Plane(p)] => {
             circular(s.centre + p.normal * (p.point - s.centre).dot(p.normal))?
         }
-        [Plane(p), Cylinder(s)] | [Cylinder(s), Plane(p)]
-            if s.axis.cross(p.normal).norm() <= f64::EPSILON =>
-        {
-            circular(s.point + s.axis * (start.point - s.point).dot(s.axis))?
+        [Plane(p), Cylinder(s)] | [Cylinder(s), Plane(p)] => {
+            let cosine = p.normal.dot(s.axis);
+            if cosine.abs() <= f64::EPSILON {
+                Curve::Line(Line::new(start.point, start.tangent).ok()?)
+            } else if s.axis.cross(p.normal).norm() <= f64::EPSILON {
+                circular(s.point + s.axis * (start.point - s.point).dot(s.axis))?
+            } else {
+                // An oblique cylinder section stretches a diameter along
+                // the projection of the cylinder axis in the cap plane.
+                let centre = s.point + s.axis * ((p.point - s.point).dot(p.normal) / cosine);
+                let major = p.normal.cross(s.axis.cross(p.normal)).normalized()?;
+                let orientation = (start.point - centre)
+                    .cross(start.tangent)
+                    .dot(p.normal)
+                    .signum();
+                Curve::Ellipse(
+                    Ellipse::new(
+                        centre,
+                        p.normal * orientation,
+                        major,
+                        s.radius / cosine.abs(),
+                        s.radius,
+                    )
+                    .ok()?,
+                )
+            }
         }
         _ => return None,
     };

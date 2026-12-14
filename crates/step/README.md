@@ -39,8 +39,8 @@ components. Use the assembly API for repeated placements.
 For regular charts in the core, the writer can emit an intersection
 wrapper and reuse the adjacent faces' surfaces. Both supports must
 identify an analytic master curve. Supported cases are two planes
-(line), two spheres, plane and sphere, or a transverse cylinder section
-normal to its axis (circle). Import uses the explicit line or circle,
+(line), two spheres or plane and sphere (circle), and a plane cutting a
+cylinder (line, circle or ellipse according to inclination). Import uses the explicit line or circle,
 so the XT chart parameterisation does not survive this conversion.
 Other intersections fail instead of being approximated from samples.
 
