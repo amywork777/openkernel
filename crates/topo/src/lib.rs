@@ -9,11 +9,13 @@
 
 mod body;
 mod check;
+mod compare;
 mod entity;
 mod id;
 
 pub use body::{Body, BuildError, Census, EdgeInterval};
 pub use check::{check, Fault, FaultCode};
+pub use compare::{compare, compare_with, Difference};
 pub use entity::{
     BodyKind, CurveDef, CurveEntity, CurveId, Edge, EdgeId, EntityRef, Face, FaceId, FaceUse, Fin,
     FinId, Loop, LoopBoundary, LoopId, PointEntity, PointId, Region, RegionId, Sense, Shell,
