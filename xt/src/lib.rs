@@ -13,6 +13,8 @@
 //! ```
 #![forbid(unsafe_code)]
 
+mod assembly;
+pub use assembly::{read_assembly, write_assembly, Assembly, Instance};
 mod attribute;
 mod colour;
 pub use colour::{read_coloured, write_coloured, Colour};
@@ -159,7 +161,7 @@ impl Part {
         let mut keys = std::collections::BTreeSet::new();
         for node in nodes.values_mut() {
             node.resolve_pointers(resolve);
-            if let Node::Body { key, state, .. } = node {
+            if let Node::Body { key, state, .. } | Node::Assembly { key, state, .. } = node {
                 if *key != 0 {
                     keys.insert(std::mem::take(key));
                 }

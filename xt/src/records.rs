@@ -280,6 +280,9 @@ macro_rules! records {
 }
 
 records! {
+    10 => Assembly {highest_id:u32,attributes:Index,lists:Index,list:Index,surfaces:Index,curves:Index,points:Index,key:Index,size:f64,resolution:f64,instance:Index,next:Index,previous:Index,state:u32,owner:Index,kind:u32,first:Index},
+    11 => Instance {id:u32,attributes:Index,kind:u32,part:Index,transform:Index,assembly:Index,next:Index,previous:Index,next_use:Index,previous_use:Index},
+    100 => Transform {id:u32,owner:Index,next:Index,previous:Index,x:Vector,y:Vector,z:Vector,translation:Vector,scale:f64,flags:u32,perspective:OptionalPoint},
     12 => Body {
         highest_id:u32, attributes:Index, lists:Index, construction_surfaces:Index,
         construction_curves:Index, construction_points:Index, key:Index,

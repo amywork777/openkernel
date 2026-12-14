@@ -131,3 +131,14 @@ codes, field labels and arrays of integer, real, text, point, vector,
 direction, axis and Unicode values. See pp. 102–115. Rewriting does not
 run attribute actions. A run of spaces too long to encode in a physical
 record yields an error. Attribute labels are data, never commands.
+
+## Collective assemblies
+
+Use `read_assembly` and `write_assembly` for a single flat root with
+positive instances of bodies (pp. 78–79, 83–87). Each instance references
+a zero-based slot in `parts`. Loading orders definitions by first use and
+checks both the assembly sequence and each part's occurrence chain.
+Transform and instance IDs belong to the assembly. Body IDs remain local
+to each definition. The reader multiplies XT translation by scale when
+constructing a core transform and checks the flags against its components.
+Nested, affine, perspective and attributed assemblies are unsupported.

@@ -11,16 +11,16 @@ fn node_id(id: u32) -> Result<NodeId> {
 /// Read schema 12006 bodies. All links are checked before any entity is
 /// created. Part arrays retain root order and body-local entity IDs.
 pub fn read_text(input: &str) -> Result<Vec<Body>> {
-    Part::read_all(input)?
-        .iter()
-        .map(|p| {
-            if matches!(p.nodes[&1],Node::Body{lists,..} if matches!(p.nodes.get(&lists),Some(Node::List{length:1..,..})))
-            {
-                return Err(Error::Unsupported("attribute metadata requires read_coloured or rewrite_text"));
-            }
-            decode(p)
-        })
-        .collect()
+    Part::read_all(input)?.iter().map(plain).collect()
+}
+pub(crate) fn plain(p: &Part) -> Result<Body> {
+    if matches!(p.nodes[&1],Node::Body{lists,..} if matches!(p.nodes.get(&lists),Some(Node::List{length:1..,..})))
+    {
+        return Err(Error::Unsupported(
+            "attribute metadata requires read_coloured or rewrite_text",
+        ));
+    }
+    decode(p)
 }
 pub(crate) fn decode(part: &Part) -> Result<Body> {
     let nodes = &part.nodes;
