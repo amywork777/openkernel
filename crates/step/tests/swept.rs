@@ -48,3 +48,58 @@ fn revolve_profiles_into_periodic_rational_surfaces() {
         openkernel_topo::compare(&b, &copy).unwrap();
     }
 }
+
+#[test]
+fn circular_extrusions_obey_the_face_and_sweep_senses() {
+    use openkernel_math::Vec3;
+    let file = cylinder_with("SURFACE_OF_LINEAR_EXTRUSION('',#909,#907)");
+    let wall = file
+        .lines()
+        .find(|l| l.contains("=SURFACE_OF_LINEAR_EXTRUSION("))
+        .unwrap()
+        .split_once('=')
+        .unwrap()
+        .0;
+    let reversed = file
+        .replace(
+            "#903=DIRECTION('',(0.,0.,1.))",
+            "#903=DIRECTION('',(0.,0.,-1.))",
+        )
+        .replace(
+            "#908=AXIS2_PLACEMENT_3D('',#900,#903,$)",
+            "#908=AXIS2_PLACEMENT_3D('',#900,$,$)",
+        )
+        .replace(&format!(",{wall},.T.);"), &format!(",{wall},.F.);"));
+    for text in [&file, &reversed] {
+        let b = read_text(text).unwrap().remove(0);
+        let f = b.faces().find(|&f| b.face(f).loops.len() == 2).unwrap();
+        assert!(b.face_normal(f, 0., 0.).unwrap().distance(Vec3::X) < 1e-12);
+        let m = openkernel_model::mass_properties(&b).unwrap();
+        assert!((m.volume - 20. * std::f64::consts::PI).abs() < 1e-8);
+    }
+    for bad in [
+        file.replace("VECTOR('',#903,5.)", "VECTOR('',#903,0.)"),
+        file.replace(
+            "#907=VECTOR('',#903",
+            "#910=DIRECTION('',(0.,1.,1.));\n#907=VECTOR('',#910",
+        ),
+    ] {
+        assert!(read_text(&bad).is_err())
+    }
+}
+#[test]
+fn oblique_extrusion_of_a_line_is_a_plane() {
+    use openkernel_math::Vec3;
+    let file = include_str!("corpus/disc.stp").replace(
+        "PLANE('',#1);",
+        concat!(
+            "SURFACE_OF_LINEAR_EXTRUSION('',#90,#91);\n",
+            "#90=LINE('',#2,#92);\n#91=VECTOR('',#93,2.);\n#92=VECTOR('',#94,1.);\n",
+            "#93=DIRECTION('',(1.,2.,0.));\n#94=DIRECTION('',(1.,0.,0.));"
+        ),
+    );
+    let b = read_text(&file).unwrap().remove(0);
+    let n = b.face_normal(b.faces().next().unwrap(), 0., 0.).unwrap();
+    assert!(n.distance(Vec3::Z) < 1e-12);
+    assert!(read_text(&file.replace("#93,2.", "#94,2.")).is_err());
+}

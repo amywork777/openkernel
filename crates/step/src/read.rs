@@ -123,7 +123,41 @@ impl Model<'_> {
             (x - z * z.dot(x)).normalized().ok_or_else(|| invalid(i))?,
         ))
     }
-    fn surface(&self, i: u32) -> Result<Surface> {
+    fn surface(&self, i: u32) -> Result<(Surface, Sense)> {
+        if let Some([r]) = self.data.data.get(&i).map(Vec::as_slice) {
+            if r.name == "SURFACE_OF_LINEAR_EXTRUSION" {
+                let vector = r.link(i, 2)?;
+                let v = self.expect(vector, "VECTOR")?;
+                if v.number(vector, 2)? <= 0. {
+                    return Err(invalid(vector));
+                }
+                let dir = self.dir(v.link(vector, 1)?)?;
+                return match self.curve(r.link(i, 1)?)? {
+                    Curve::Line(line) => {
+                        let n = line
+                            .direction
+                            .cross(dir)
+                            .normalized()
+                            .ok_or_else(|| invalid(i))?;
+                        let plane =
+                            Plane::new(line.point, n, line.direction).map_err(|_| invalid(i))?;
+                        Ok((Surface::Plane(plane), Sense::Positive))
+                    }
+                    Curve::Circle(c) if c.normal.cross(dir).norm() <= tol::ANGULAR => {
+                        // The natural cylinder normal points outwards.
+                        // Profile tangent × sweep vector can point inwards.
+                        let s = Cylinder::new(c.centre, c.normal, c.radius, c.x_axis)
+                            .map_err(|_| invalid(i))?;
+                        Ok((Surface::Cylinder(s), sense(c.normal.dot(dir) > 0.)))
+                    }
+                    _ => Err(Error::Unsupported("extrusion profile or direction".into())),
+                };
+            }
+        }
+        self.basic_surface(i).map(|s| (s, Sense::Positive))
+    }
+
+    fn basic_surface(&self, i: u32) -> Result<Surface> {
         if let Some(fields) = self.spline(i, "SURFACE", 7, 5)? {
             return self.spline_surface(i, fields);
         }
@@ -370,8 +404,8 @@ impl Model<'_> {
                 let s = if let Some(&id) = self.surfaces.get(&surface) {
                     id
                 } else {
-                    let def = self.surface(surface)?;
-                    let id = self.body.add_surface(def, Sense::Positive);
+                    let (def, orientation) = self.surface(surface)?;
+                    let id = self.body.add_surface(def, orientation);
                     self.surfaces.insert(surface, id);
                     id
                 };

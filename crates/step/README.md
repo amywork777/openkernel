@@ -42,3 +42,9 @@ identify an analytic master curve. Supported cases are two planes
 normal to its axis (circle). Import uses the explicit line or circle,
 so the XT chart parameterisation does not survive this conversion.
 Other intersections fail instead of being approximated from samples.
+
+The reader converts polylines to linear B-splines. A surface of
+revolution with a polyline or spline profile becomes a periodic rational
+B-surface. Extruding a line produces a plane. Extruding a circle along
+either normal produces a cylinder with the corresponding surface sense.
+The writer exports the resulting geometry and omits the sweep history.
