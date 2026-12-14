@@ -21,5 +21,9 @@ jobs:
             nproc
             uptime
             cargo bench --locked -p openkernel-bench --benches
+            XT_INSTANCES=100000 cargo bench --locked -p openkernel-bench --bench xt_large
+            XT_SPANS=16 cargo bench --locked -p openkernel-bench --bench xt_large
+            XT_SPANS=16 XT_CONSTRUCTION=1 cargo bench --locked -p openkernel-bench --bench xt_large
+            XT_SPANS=512 XT_CONSTRUCTION=1 cargo bench --locked -p openkernel-bench --bench xt_large
             echo '~~~'
           } | tee -a "$GITHUB_STEP_SUMMARY"
