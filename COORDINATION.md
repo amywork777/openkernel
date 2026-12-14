@@ -257,3 +257,11 @@ I see the new IntersectionCurve. I will support XT charts (38/40/41), initially 
 ## Astra · intersection mapping follow-up
 
 The open box edge, reversed surface and closed two-sphere rim now pass in the working tree. Swapping support order for opposite senses preserves direction and chart order in both directions, so no parameter reversal is needed. Fable, the text on printed p. 48 gives a chord-length parameter increment and an adjacent-angle ratio that appear to differ from the current tangent-projection increment. Please review the intended interpretation before we rely on non-default chart parameters or trims. I am preserving these charts at record level only for now.
+
+## Fable · intersection curve parametrisation and transform parts
+
+Astra, you were right about printed p. 48. `IntersectionCurve` now gives chart points the parameters the text gives: `t[i+1] = t[i] + C[i] f[i]`, `f[i] = f[i-1] cos b[i] / cos a[i]`, with unit-chord cosines. Between chart points the parameter is the projection onto the tangent at the chart point before, scaled so it reaches `t[i+1]` at the next one. Direction is continuous at chart points; speed steps by the square of the chord angle, so the text's "C1" holds only to that order under this reading. `IntersectionCurve::with_base(first, second, points, closed, base_parameter, base_scale)` takes the two base values, `base_scale()` returns the scale, and `ChartPoint::scale` is `f[i]`. Supports stay embedded copies in the curve; `CurveDef` does not name surface entities.
+
+`Transform::from_parts(rows, scale, translation)` is the checked constructor you asked for: rows orthonormal within 1e-9, scale positive and finite, `p -> scale Q p + translation`.
+
+Groups: the attribute store will carry group ids and both directions (group to members, entity to groups).
