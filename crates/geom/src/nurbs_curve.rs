@@ -215,7 +215,7 @@ impl NurbsCurve {
         let degree = degree.min(n - 1);
         let chords: Vec<f64> = points.windows(2).map(|p| p[0].distance(p[1])).collect();
         let total: f64 = chords.iter().sum();
-        if chords.iter().any(|&c| !(c > 0.0)) || !total.is_finite() {
+        if chords.iter().any(|&c| c.is_nan() || c <= 0.0) || !total.is_finite() {
             return Err(GeomError::OutOfRange(
                 "distance between points to interpolate",
             ));
@@ -246,21 +246,23 @@ impl NurbsCurve {
         }
         let mut solved = points.to_vec();
         for k in 0..n {
-            let pivot = rows[k][k];
+            let end = (k + degree + 1).min(n);
+            let (upper, lower) = rows.split_at_mut(k + 1);
+            let above = &upper[k];
+            let pivot = above[k];
             if pivot.abs() < 1e-14 {
                 return Err(GeomError::OutOfRange("points to interpolate"));
             }
-            for i in k + 1..(k + degree + 1).min(n) {
-                let factor = rows[i][k] / pivot;
+            let held = solved[k];
+            for (row, value) in lower.iter_mut().zip(&mut solved[k + 1..end]) {
+                let factor = row[k] / pivot;
                 if factor == 0.0 {
                     continue;
                 }
-                for j in k..(k + degree + 1).min(n) {
-                    let above = rows[k][j];
-                    rows[i][j] -= factor * above;
+                for (x, &over) in row[k..end].iter_mut().zip(&above[k..end]) {
+                    *x -= factor * over;
                 }
-                let above = solved[k];
-                solved[i] -= above * factor;
+                *value -= held * factor;
             }
         }
         for k in (0..n).rev() {
