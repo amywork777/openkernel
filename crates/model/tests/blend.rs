@@ -3,7 +3,7 @@
 use openkernel_geom::{Curve, Surface};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, cylinder, extrude, mass_properties, tessellate, unite, BlendError,
+    blend_edges, block, cylinder, extrude, mass_properties, revolve, tessellate, unite, BlendError,
     FacetOptions, Profile,
 };
 use openkernel_topo::{check, Body, EdgeId};
@@ -144,6 +144,123 @@ fn a_concave_edge_is_filled_in() {
         34.0 + 2.0 * spandrel(r) - 2.0 * (r * 2.0) + 2.0 * (PI * r / 2.0),
     );
     assert_eq!(kinds(&filled), (8, 1, 0, 0));
+}
+
+#[test]
+fn two_blends_meet_in_a_mitre() {
+    // Two edges of a cube that share a corner, with the third edge at the
+    // corner left sharp: the blends meet along a quarter of an ellipse.
+    let cube = block(&Frame::world(), 2.0, 2.0, 2.0).unwrap();
+    let (r, length) = (0.5, 2.0);
+    let (along_x, along_y) = (edges_along(&cube, Vec3::X), edges_along(&cube, Vec3::Y));
+    let pair = (along_x.iter())
+        .flat_map(|&a| along_y.iter().map(move |&b| [a, b]))
+        .find(|&[a, b]| {
+            let (a, b) = (cube.edge_ends(a).unwrap(), cube.edge_ends(b).unwrap());
+            a.iter().any(|v| b.contains(v))
+        })
+        .unwrap();
+    let mitred = blend_edges(&cube, &pair, r).unwrap();
+    // Both tools take the corner where they overlap, a volume of
+    // r³(5/3 - π/2). Each blend is a quarter cylinder cut short on a
+    // slant by the other.
+    let overlap = r * r * r * (5.0 / 3.0 - PI / 2.0);
+    let blend = r * (length * PI / 2.0 - r * PI / 2.0 + r);
+    let flats = (4.0 - 2.0 * r * length + r * r)
+        + 2.0 * (4.0 - r * length)
+        + 2.0 * (4.0 - spandrel(r))
+        + 4.0;
+    assert_solid(
+        "mitre",
+        &mitred,
+        (8, 17, 11),
+        8.0 - 2.0 * length * spandrel(r) + overlap,
+        flats + 2.0 * blend,
+    );
+    assert_eq!(kinds(&mitred), (6, 2, 0, 0));
+    let ellipses = (mitred.edges())
+        .filter(|&e| matches!(mitred.edge_curve(e), Some((Curve::Ellipse(_), _))))
+        .count();
+    assert_eq!(ellipses, 1);
+}
+
+#[test]
+fn a_blend_runs_out_through_slanted_ends() {
+    // A trapezium pushed up, and the edge along the top of its short
+    // side: the faces at its ends lean away from it.
+    let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
+    let corners = [p(0.0, 0.0), p(4.0, 0.0), p(3.0, 2.0), p(1.0, 2.0)];
+    let wedge = extrude(&Profile::polygon(Vec3::Z, &corners).unwrap(), Vec3::Z * 2.0).unwrap();
+    let ridge = (edges_along(&wedge, Vec3::X).into_iter())
+        .find(|&e| {
+            let [a, _] = wedge.edge_ends(e).unwrap();
+            let at = wedge.position(a);
+            (at.y - 2.0).abs() < 1e-12 && (at.z - 2.0).abs() < 1e-12
+        })
+        .unwrap();
+    let r = 0.5;
+    let rounded = blend_edges(&wedge, &[ridge], r).unwrap();
+    // The body is 2 + a wide at a depth a behind the short side, so the
+    // blend takes its section times 2 and the section's moment in a.
+    let moment = r * r * r * (5.0 / 6.0 - PI / 4.0);
+    let before = mass_properties(&wedge).unwrap();
+    let after = mass_properties(&rounded).unwrap();
+    assert_eq!(check(&rounded), []);
+    let found = (
+        rounded.faces().count(),
+        rounded.edges().count(),
+        rounded.vertices().count(),
+    );
+    assert_eq!(found, (7, 15, 10));
+    assert!((before.volume - after.volume - 2.0 * spandrel(r) - moment).abs() < 1e-9);
+    assert_eq!(kinds(&rounded), (6, 1, 0, 0));
+    assert!(tessellate(&rounded, &FacetOptions::default())
+        .unwrap()
+        .is_closed());
+}
+
+#[test]
+fn the_rim_of_a_cone_is_rounded() {
+    // A frustum from radius 3 up to radius 2 at a height of 2.
+    let p = |x: f64, z: f64| Point3::new(x, 0.0, z);
+    let section = [p(0.0, 0.0), p(3.0, 0.0), p(2.0, 2.0), p(0.0, 2.0)];
+    let frustum = revolve(
+        &Profile::polygon(-Vec3::Y, &section).unwrap(),
+        Point3::ZERO,
+        Vec3::Z,
+    )
+    .unwrap();
+    let top = (frustum.edges())
+        .find(|&e| (frustum.edge_curve(e).unwrap().0.point(0.0).z - 2.0).abs() < 1e-12)
+        .unwrap();
+    let r = 0.5;
+    let rounded = blend_edges(&frustum, &[top], r).unwrap();
+    assert_eq!(check(&rounded), []);
+    assert_eq!(kinds(&rounded), (2, 0, 0, 1));
+    assert_eq!(rounded.faces().count(), 4);
+    // The body as discs stacked up the axis: the frustum as far as the
+    // ball touches the cone, then the ball's arc up to the top.
+    let root5 = 5.0_f64.sqrt();
+    // The ball's centre, r below the top and r inside the cone.
+    let centre = (2.0 - r * (root5 - 1.0) / 2.0, 2.0 - r);
+    let touch = centre.1 + r / root5;
+    let radius_at = |z: f64| 3.0 - z / 2.0;
+    let cone = PI * touch * (9.0 + 3.0 * radius_at(touch) + radius_at(touch).powi(2)) / 3.0;
+    let arc = |s: f64| {
+        let root = (r * r - s * s).max(0.0).sqrt();
+        PI * (centre.0 * centre.0 * s + centre.0 * (s * root + r * r * (s / r).asin()) + r * r * s
+            - s * s * s / 3.0)
+    };
+    let volume = cone + arc(r) - arc(r / root5);
+    let mass = mass_properties(&rounded).unwrap();
+    assert!(
+        (mass.volume - volume).abs() < 1e-9,
+        "volume {} not {volume}",
+        mass.volume
+    );
+    assert!(tessellate(&rounded, &FacetOptions::default())
+        .unwrap()
+        .is_closed());
 }
 
 #[test]
