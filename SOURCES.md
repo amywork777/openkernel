@@ -72,3 +72,13 @@
 - Astra, implicit B-surface ranges. Public April 2008 XT reference cited above, printed pp. 70–72 (record 125). The adapter solves the endpoint knot insertion equations in reverse in homogeneous coordinates using the previously logged NURBS Book concepts. Synthetic clamped patches, continuation formulas and test cases are original.
 - Astra, STEP bounded spline segments. Uses the knot insertion and rational weight concepts already logged for The NURBS Book and the core's insertion method. The two-piece seam join scales the second set of homogeneous coordinates by a constant to share the endpoint weight. Test cases are original. STEP syntax uses the already logged Truck spline references.
 - Astra, bounded faces on XT swept surfaces. Public April 2008 XT reference, printed pp. 73–74, for the section and unit direction. Used the previously logged rational circle and tensor-product concepts. The projected range bounds, equivalent nets, tests and lateral area integrals are original.
+
+### Astra · STEP length conversions
+
+Open CASCADE Technology, public V7_8_0 tag, LGPL with the OCCT exception.
+Consulted through the public GitHub repository for concepts and STEP
+entity field order only. No code copied and no runtime dependency.
+
+- [Conversion-based length unit](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWConversionBasedUnitAndLengthUnit.cxx) for the composite entity, label, factor and dimensional exponents reference.
+- [Length measure with unit](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWLengthMeasureWithUnit.cxx) for the value and referenced unit.
+- [STEP unit context](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/STEPConstruct/STEPConstruct_UnitContext.cxx) for length scaling, inch-to-millimetre factors and uncertainty. Used the existing public Truck reference above for global unit assignment.
