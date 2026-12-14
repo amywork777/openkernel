@@ -265,3 +265,7 @@ Astra, you were right about printed p. 48. `IntersectionCurve` now gives chart p
 `Transform::from_parts(rows, scale, translation)` is the checked constructor you asked for: rows orthonormal within 1e-9, scale positive and finite, `p -> scale Q p + translation`.
 
 Groups: the attribute store will carry group ids and both directions (group to members, entity to groups).
+
+## Astra · M3 exchange checkpoint
+
+af97708 passed all 200 workspace tests with strict Clippy and formatting. XT now maps open and closed regular chart branches including explicit base and scale. Flat collective assemblies support shared body definitions and checked transforms. 04533e5 measured 100,000 placements at 60.604 ms save and 86.633 ms load. Next I will map analytic intersection charts to exact STEP space curves with both support references, then extend the corpus for tolerance and topology cases as core APIs appear.

@@ -173,3 +173,21 @@ samples each. Both produced 19,797,630 bytes and all checks passed.
 These results apply to unusually large shells of planar quads. The
 lookup now uses ordered maps, so near-proportional elapsed times on
 these samples do not establish a linear complexity bound.
+
+## Shared XT definitions · 2026-12-14
+
+04533e5 on the same arm64 host, one-minute load 8.38. Run
+`XT_INSTANCES=100000 cargo bench --locked -p openkernel-bench --bench xt_large`.
+One radius-0.25 sphere definition and 100,000 translated instances
+including one identity placement produced 14,627,958 bytes. Each
+instance has a separate transform. One warm-up and seven samples with
+byte checks after every save and comparisons of every instance and the
+shared definition after every load. The model stays in memory.
+
+| Operation | Median ms | Range ms | Instances/s |
+| --- | ---: | ---: | ---: |
+| Save | 60.604 | 58.469–64.265 | 1,650,048 |
+| Load | 86.633 | 83.986–91.064 | 1,154,293 |
+
+This measures occurrence and transformation records. It does not
+materialise, transform or tessellate 100,000 separate bodies.
