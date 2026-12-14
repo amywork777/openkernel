@@ -90,11 +90,22 @@ impl Parser<'_> {
     }
     fn reference(&mut self) -> Result<u32> {
         self.expect(b'#')?;
-        self.word()?
-            .parse()
-            .ok()
-            .filter(|&n| n != 0)
-            .ok_or(Error::Syntax(self.i))
+        // References account for most tokens in large topological
+        // models. Read digits directly and reject overflow without
+        // allocating an uppercase identifier for every link.
+        self.peek()?;
+        let mut n = 0_u32;
+        while let Some(&d @ b'0'..=b'9') = self.rest().first() {
+            n = n
+                .checked_mul(10)
+                .and_then(|v| v.checked_add((d - b'0') as u32))
+                .ok_or(Error::Syntax(self.i))?;
+            self.i += 1;
+        }
+        if n == 0 {
+            return self.err();
+        }
+        Ok(n)
     }
     fn string(&mut self) -> Result<String> {
         self.i += 1;
@@ -198,14 +209,15 @@ pub fn parse(input: &str) -> Result<Document> {
     while p.peek()? == b'#' {
         let id = p.reference()?;
         p.expect(b'=')?;
-        let mut parts = vec![];
-        if p.eat(b'(')? {
+        let parts = if p.eat(b'(')? {
+            let mut parts = Vec::new();
             while !p.eat(b')')? {
                 parts.push(p.record(0)?);
             }
+            parts
         } else {
-            parts.push(p.record(0)?);
-        }
+            vec![p.record(0)?]
+        };
         if parts.is_empty() || data.insert(id, parts).is_some() {
             return p.err();
         }
@@ -228,9 +240,15 @@ mod tests {
         let s="ISO-10303-21; HEADER; FILE_NAME('A''s; #9'); ENDSEC; DATA; /* #7= */ #42=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.)); #5=A(#42,(-1.2E-3,.5),LENGTH_MEASURE(1.0)); ENDSEC; END-ISO-10303-21;";
         let d = parse(s).unwrap();
         assert_eq!(d.data[&42].len(), 3);
+        let sparse = parse(&s.replace("#42", "#4294967295")).unwrap();
+        assert_eq!(sparse.data[&5][0].args[0], Value::Ref(u32::MAX));
         assert_eq!(d.header[0].args[0], Value::Text("A's; #9".into()));
         for bad in [
             s.replace("#5=", "#42="),
+            s.replace("#5=", "#4294967296="),
+            s.replace("#5=", "#5X="),
+            s.replace("#5=", "#0="),
+            s.replace("(#42,", "(#4294967296,"),
             s.replace("1.0", "1E999"),
             s.replace("*/", ""),
             format!("{s};"),
