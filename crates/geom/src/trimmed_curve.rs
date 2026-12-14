@@ -209,6 +209,28 @@ mod tests {
     }
 
     #[test]
+    fn a_trim_may_run_past_the_seam_of_a_periodic_spline() {
+        // A rational circle of radius 2 with domain 0 to 4, a quarter turn
+        // per unit, trimmed from 3 to 5: the end is at parameter 1.
+        let circle = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 2.0).unwrap();
+        let spline = crate::NurbsCurve::circle(&circle).unwrap();
+        let domain = spline.domain();
+        let quarter = domain.length() / 4.0;
+        let spline = spline.with_periodic(true).unwrap();
+        let (low, high) = (domain.low + 3.0 * quarter, domain.low + 5.0 * quarter);
+        let part = TrimmedCurve::new(spline.clone().into(), low, high).unwrap();
+        let [start, end] = part.ends();
+        assert!(start.distance(Vec3::new(0.0, -2.0, 0.0)) < 1e-12);
+        assert!(end.distance(Vec3::new(0.0, 2.0, 0.0)) < 1e-12);
+        let past = part.derivs(domain.low + 4.5 * quarter);
+        let same = spline.derivs(domain.low + 0.5 * quarter);
+        assert!(past.point.distance(same.point) < 1e-12);
+        assert!(past.d1.distance(same.d1) < 1e-12);
+        let t = part.parameter_of(same.point);
+        assert!((t - (domain.low + 4.5 * quarter)).abs() < 1e-9);
+    }
+
+    #[test]
     fn images_cover_the_images_of_the_points() {
         let moves = [
             Transform::translation(Vec3::new(1.0, 2.0, 3.0)),

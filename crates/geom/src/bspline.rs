@@ -105,3 +105,13 @@ pub(crate) fn spans(
         .map(|i| (knots[i], knots[i + 1]))
         .filter(|(a, b)| b > a)
 }
+
+/// A parameter brought into a domain for evaluation: wrapped round when
+/// the geometry is periodic there, and otherwise held at the nearer end.
+pub(crate) fn settle(t: f64, low: f64, high: f64, periodic: bool) -> f64 {
+    if periodic && !(low..=high).contains(&t) && t.is_finite() {
+        low + (t - low).rem_euclid(high - low)
+    } else {
+        t.clamp(low, high)
+    }
+}

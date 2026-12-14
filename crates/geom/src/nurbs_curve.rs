@@ -124,9 +124,12 @@ impl NurbsCurve {
         homogeneous(self.points[i], self.weights.as_ref().map_or(1.0, |w| w[i]))
     }
 
-    /// Homogeneous value and derivatives up to `order` at `t`, clamped to the domain.
+    /// Homogeneous value and derivatives up to `order` at `t`, which is
+    /// wrapped into the domain of a periodic curve and clamped to it
+    /// otherwise.
     fn homogeneous_derivs(&self, t: f64, order: usize) -> Vec<Homogeneous> {
-        let t = self.domain().clamp(t);
+        let domain = self.domain();
+        let t = bspline::settle(t, domain.low, domain.high, self.periodic);
         let knots = self.knots.as_slice();
         let span = bspline::find_span(knots, self.degree, self.points.len(), t);
         let active: Vec<Homogeneous> = (span - self.degree..=span)
@@ -135,7 +138,8 @@ impl NurbsCurve {
         bspline::derivs(knots, self.degree, span, t, &active, order)
     }
 
-    /// The point at `t`. A `t` outside the domain is clamped to it.
+    /// The point at `t`. A `t` outside the domain is clamped to it, or on
+    /// a periodic curve taken round to the same point inside it.
     pub fn point(&self, t: f64) -> Point3 {
         let a = self.homogeneous_derivs(t, 0)[0];
         xyz(a) / a[3]

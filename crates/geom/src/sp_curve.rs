@@ -61,7 +61,8 @@ impl SpCurve {
     }
 
     fn velocity(&self, t: f64) -> (Point3, Vec3) {
-        let c = self.uv.derivs(t);
+        // A closed curve carries on round: its 2D curve need not.
+        let c = self.uv.derivs(self.wrapped(t));
         let s = self.surface.derivs(c.point.x, c.point.y);
         (s.point, s.du * c.d1.x + s.dv * c.d1.y)
     }
@@ -72,7 +73,7 @@ impl SpCurve {
         let domain = self.uv.domain();
         let h = 1e-5 * domain.length();
         let inside = |s: f64| self.closed || (domain.low..=domain.high).contains(&s);
-        let at = |s: f64| self.velocity(self.wrapped(s)).1;
+        let at = |s: f64| self.velocity(s).1;
         let d2 = match (inside(t - h), inside(t + h)) {
             (true, true) => (at(t + h) - at(t - h)) / (2.0 * h),
             (false, true) => (at(t + h) - d1) / h,

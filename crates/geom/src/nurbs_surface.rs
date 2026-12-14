@@ -192,9 +192,13 @@ impl NurbsSurface {
         )
     }
 
-    /// Homogeneous `(S, dS/du, dS/dv)` at `(u, v)`, clamped to the domain.
+    /// Homogeneous `(S, dS/du, dS/dv)` at `(u, v)`. Each parameter is
+    /// wrapped into its domain where the surface is periodic and clamped
+    /// to it otherwise.
     fn homogeneous_derivs(&self, u: f64, v: f64) -> [Homogeneous; 3] {
-        let (u, v) = (self.u_domain().clamp(u), self.v_domain().clamp(v));
+        let (du, dv) = (self.u_domain(), self.v_domain());
+        let u = bspline::settle(u, du.low, du.high, self.u_periodic);
+        let v = bspline::settle(v, dv.low, dv.high, self.v_periodic);
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
         let su = bspline::find_span(uk, self.u_degree, self.n_u, u);
         let sv = bspline::find_span(vk, self.v_degree, self.n_v, v);
