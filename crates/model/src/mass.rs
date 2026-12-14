@@ -1,0 +1,420 @@
+//! Mass properties: volume, surface area, centre of gravity and inertia.
+//!
+//! Volume integrals are turned into integrals over the faces by the
+//! divergence theorem, and each face integral into a line integral round
+//! its loops by Green's theorem in the parameter space of its surface:
+//!
+//! ```text
+//! ∫∫ g(u, v) du dv  =  ∮ H(u, v) dv,   H(u, v) = ∫ g(s, v) ds from a fixed u to u
+//! ```
+//!
+//! Both integrals are done by Gauss–Legendre quadrature on the exact curves
+//! and surfaces, so no facets are involved and the result is as accurate as
+//! the quadrature, which for analytic geometry is close to rounding error.
+
+use openkernel_geom::Surface;
+use openkernel_math::{Point3, Vec3};
+use openkernel_topo::{Body, BodyKind, FaceId};
+use std::collections::BTreeMap;
+use std::f64::consts::{FRAC_PI_4, PI};
+use std::fmt;
+
+/// The mass properties of a body of unit density.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MassProperties {
+    /// The volume of a solid body, and zero for any other kind.
+    pub volume: f64,
+    /// The total area of the faces.
+    pub area: f64,
+    /// The centre of gravity: of the volume of a solid body, and of the
+    /// faces of any other kind.
+    pub centre: Point3,
+    /// The inertia tensor of a solid body about axes through its centre of
+    /// gravity parallel to the world axes: `inertia[i][j]`, with the
+    /// moments on the diagonal and the negated products of inertia off it.
+    /// Zero for any other kind of body.
+    pub inertia: [[f64; 3]; 3],
+}
+
+/// Why mass properties could not be found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MassError {
+    /// The face has no surface, or one of its edges has no curve.
+    MissingGeometry(FaceId),
+    /// The face is bounded in a way the integration does not handle yet.
+    Unsupported(FaceId, &'static str),
+}
+
+impl fmt::Display for MassError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            MassError::MissingGeometry(face) => {
+                write!(f, "{face:?} or one of its edges has no geometry")
+            }
+            MassError::Unsupported(face, why) => {
+                write!(f, "{face:?} cannot be integrated yet: {why}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for MassError {}
+
+/// Eight-point Gauss–Legendre abscissae and weights on [-1, 1], exact for
+/// polynomials up to degree 15.
+const GAUSS: [(f64, f64); 8] = [
+    (-0.960_289_856_497_536_3, 0.101_228_536_290_376_26),
+    (-0.796_666_477_413_626_7, 0.222_381_034_453_374_48),
+    (-0.525_532_409_916_329, 0.313_706_645_877_887_3),
+    (-0.183_434_642_495_649_8, 0.362_683_783_378_362),
+    (0.183_434_642_495_649_8, 0.362_683_783_378_362),
+    (0.525_532_409_916_329, 0.313_706_645_877_887_3),
+    (0.796_666_477_413_626_7, 0.222_381_034_453_374_48),
+    (0.960_289_856_497_536_3, 0.101_228_536_290_376_26),
+];
+
+/// The integrals gathered over the faces: area, volume, the three first
+/// moments of volume, six second moments of volume (xx, yy, zz, xy, yz,
+/// zx) and the three first moments of area.
+const TERMS: usize = 14;
+type Terms = [f64; TERMS];
+
+fn add(total: &mut Terms, part: &Terms, weight: f64) {
+    for (sum, value) in total.iter_mut().zip(part) {
+        *sum += value * weight;
+    }
+}
+
+/// How a parameter range is cut into panels for quadrature.
+enum Panels {
+    /// The integrand is a low-degree polynomial: one panel is exact.
+    Whole,
+    /// Panels no wider than this.
+    Width(f64),
+    /// Panels that end at these values, where the integrand is not smooth.
+    Breaks(Vec<f64>),
+}
+
+/// Integrates `f` from `from` to `to`.
+fn integrate(from: f64, to: f64, panels: &Panels, mut f: impl FnMut(f64) -> Terms) -> Terms {
+    let mut total = [0.0; TERMS];
+    if from == to {
+        return total;
+    }
+    let (low, high) = (from.min(to), from.max(to));
+    let mut cuts = vec![low];
+    match panels {
+        Panels::Whole => {}
+        Panels::Width(width) => {
+            let n = ((high - low) / width).ceil().max(1.0) as usize;
+            cuts.extend((1..n).map(|i| low + (high - low) * i as f64 / n as f64));
+        }
+        Panels::Breaks(breaks) => {
+            cuts.extend(breaks.iter().copied().filter(|&b| b > low && b < high))
+        }
+    }
+    cuts.push(high);
+    let direction = if to >= from { 1.0 } else { -1.0 };
+    for pair in cuts.windows(2) {
+        let (half, middle) = (0.5 * (pair[1] - pair[0]), 0.5 * (pair[0] + pair[1]));
+        for (x, w) in GAUSS {
+            add(&mut total, &f(middle + half * x), w * half * direction);
+        }
+    }
+    total
+}
+
+/// The panels for each parameter of a surface, in outline coordinates.
+fn panels(surface: &Surface, u_negated: bool) -> [Panels; 2] {
+    let turn = || Panels::Width(FRAC_PI_4);
+    match surface {
+        Surface::Plane(_) => [Panels::Whole, Panels::Whole],
+        Surface::Cylinder(_) | Surface::Cone(_) => [turn(), Panels::Whole],
+        Surface::Sphere(_) | Surface::Torus(_) => [turn(), turn()],
+        Surface::Nurbs(s) => {
+            let sign = if u_negated { -1.0 } else { 1.0 };
+            let mut u: Vec<f64> = s.u_knots().distinct().0.iter().map(|k| k * sign).collect();
+            u.sort_by(f64::total_cmp);
+            [Panels::Breaks(u), Panels::Breaks(s.v_knots().distinct().0)]
+        }
+        _ => [Panels::Width(PI / 16.0), Panels::Width(PI / 16.0)],
+    }
+}
+
+/// A point near the middle of the body, to measure from so that large
+/// coordinates do not cost accuracy.
+fn anchor(body: &Body) -> Point3 {
+    let mut sum = Vec3::ZERO;
+    let mut count = 0.0;
+    for surface in body.surfaces() {
+        let at = match body.surface(surface).def.as_basic() {
+            Some(Surface::Plane(s)) => s.point,
+            Some(Surface::Cylinder(s)) => s.point,
+            Some(Surface::Cone(s)) => s.point,
+            Some(Surface::Sphere(s)) => s.centre,
+            Some(Surface::Torus(s)) => s.centre,
+            Some(Surface::Nurbs(s)) => s.points()[0],
+            _ => continue,
+        };
+        sum += at;
+        count += 1.0;
+    }
+    if count > 0.0 {
+        sum / count
+    } else {
+        Vec3::ZERO
+    }
+}
+
+/// The mass properties of a body of unit density.
+pub fn mass_properties(body: &Body) -> Result<MassProperties, MassError> {
+    let origin = anchor(body);
+    let mut total = [0.0; TERMS];
+    for face in body.faces() {
+        add(&mut total, &face_terms(body, face, origin)?, 1.0);
+    }
+    let [area, volume, mx, my, mz, xx, yy, zz, xy, yz, zx, ax, ay, az] = total;
+    if body.kind() != BodyKind::Solid || volume == 0.0 {
+        let centre = if area > 0.0 {
+            origin + Vec3::new(ax, ay, az) / area
+        } else {
+            origin
+        };
+        return Ok(MassProperties {
+            volume: 0.0,
+            area,
+            centre,
+            inertia: [[0.0; 3]; 3],
+        });
+    }
+    let c = Vec3::new(mx, my, mz) / volume;
+    // Second moments about the centre of gravity.
+    let (xx, yy, zz) = (
+        xx - volume * c.x * c.x,
+        yy - volume * c.y * c.y,
+        zz - volume * c.z * c.z,
+    );
+    let (xy, yz, zx) = (
+        xy - volume * c.x * c.y,
+        yz - volume * c.y * c.z,
+        zx - volume * c.z * c.x,
+    );
+    Ok(MassProperties {
+        volume,
+        area,
+        centre: origin + c,
+        inertia: [
+            [yy + zz, -xy, -zx],
+            [-xy, zz + xx, -yz],
+            [-zx, -yz, xx + yy],
+        ],
+    })
+}
+
+/// The integrals over one face.
+fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassError> {
+    let missing = MassError::MissingGeometry(face);
+    let unsupported = |why| MassError::Unsupported(face, why);
+    let surface = body
+        .face(face)
+        .surface
+        .and_then(|s| body.surface(s).def.as_basic())
+        .ok_or(missing)?;
+    let mut lines = BTreeMap::new();
+    for &loop_id in &body.face(face).loops {
+        for &fin in body.loop_(loop_id).fins() {
+            let edge = body.fin(fin).edge;
+            if let std::collections::btree_map::Entry::Vacant(slot) = lines.entry(edge) {
+                slot.insert(
+                    body.edge_polyline(edge, f64::INFINITY, PI / 8.0)
+                        .ok_or(missing)?,
+                );
+            }
+        }
+    }
+    let outline = body
+        .face_outline_from(face, |edge| lines.get(&edge))
+        .ok_or(missing)?;
+    let side = if outline.u_negated { -1.0 } else { 1.0 };
+    let [u_panels, v_panels] = panels(surface, outline.u_negated);
+
+    // What is integrated over the parameter space of the face, at a point
+    // given in outline coordinates.
+    let g = |uv: [f64; 2]| -> Terms {
+        let (u, v) = outline.surface_uv(uv);
+        let d = surface.derivs(u, v);
+        // The face normal times the area of a unit of parameter space.
+        let n = d.du.cross(d.dv) * side;
+        let size = n.norm();
+        let p = d.point - origin;
+        [
+            size,
+            p.dot(n) / 3.0,
+            p.x * p.x * n.x / 2.0,
+            p.y * p.y * n.y / 2.0,
+            p.z * p.z * n.z / 2.0,
+            p.x * p.x * p.x * n.x / 3.0,
+            p.y * p.y * p.y * n.y / 3.0,
+            p.z * p.z * p.z * n.z / 3.0,
+            p.x * p.x * p.y * n.x / 2.0,
+            p.y * p.y * p.z * n.y / 2.0,
+            p.z * p.z * p.x * n.z / 2.0,
+            p.x * size,
+            p.y * size,
+            p.z * size,
+        ]
+    };
+    let base = outline.outline_uv(
+        surface.u_range().interval.low,
+        surface.v_range().interval.low,
+    );
+    let u_from = outline
+        .loops
+        .first()
+        .map_or(if base[0].is_finite() { base[0] } else { 0.0 }, |traced| {
+            traced.points[0].uv[0]
+        });
+    let h = |uv: [f64; 2]| integrate(u_from, uv[0], &u_panels, |s| g([s, uv[1]]));
+
+    let mut total = [0.0; TERMS];
+    for traced in &outline.loops {
+        let n = traced.points.len();
+        for (i, start) in traced.points.iter().enumerate() {
+            if start.pole_run {
+                continue;
+            }
+            let mut end = traced.points[(i + 1) % n].uv;
+            if i + 1 == n {
+                for (axis, coordinate) in end.iter_mut().enumerate() {
+                    *coordinate +=
+                        outline.periods[axis].unwrap_or(0.0) * traced.winding[axis] as f64;
+                }
+            }
+            let line = &lines[&start.edge];
+            let next = if body.fin(start.fin).sense.is_positive() {
+                start.index + 1
+            } else {
+                start.index - 1
+            };
+            let (t0, t1) = (line.parameters[start.index], line.parameters[next]);
+            let (curve, _) = body.edge_curve(start.edge).ok_or(missing)?;
+            for (x, w) in GAUSS {
+                let s = 0.5 * (x + 1.0);
+                let c = curve.derivs(t0 + s * (t1 - t0));
+                let (su, sv) = surface.parameters_of(c.point);
+                let mut uv = outline.outline_uv(su, sv);
+                for axis in 0..2 {
+                    if let Some(period) = outline.periods[axis] {
+                        let expected = start.uv[axis] + s * (end[axis] - start.uv[axis]);
+                        uv[axis] += period * ((expected - uv[axis]) / period).round();
+                    }
+                }
+                // How fast v changes along the curve: the curve's velocity
+                // resolved along the surface's parameter directions.
+                let d = surface.derivs(su, sv);
+                let (uu, uv_, vv) = (d.du.dot(d.du), d.du.dot(d.dv), d.dv.dot(d.dv));
+                let (cu, cv) = (c.d1.dot(d.du), c.d1.dot(d.dv));
+                let det = uu * vv - uv_ * uv_;
+                let v_rate = if det > 1e-20 * (uu * vv).max(f64::MIN_POSITIVE) {
+                    (uu * cv - uv_ * cu) / det
+                } else if vv > 0.0 {
+                    cv / vv
+                } else {
+                    0.0
+                };
+                add(&mut total, &h(uv), w * 0.5 * (t1 - t0) * v_rate);
+            }
+        }
+    }
+
+    // Loops that wind round the surface, and faces with no outer loop, are
+    // closed off by seams and poles, whose share is an integral over whole
+    // turns of `u`.
+    let whole_turns = |from: f64, to: f64| -> Result<Terms, MassError> {
+        let period = outline.periods[0]
+            .ok_or(unsupported("no outer loop on a surface that is not closed"))?;
+        Ok(integrate(from, to, &v_panels, |v| {
+            integrate(u_from, u_from + period, &u_panels, |s| g([s, v]))
+        }))
+    };
+    let mut winders = Vec::new();
+    for traced in &outline.loops {
+        match traced.winding {
+            [0, 0] => {}
+            [w, 0] if w.abs() == 1 => winders.push((w, traced.points[0].uv[1])),
+            _ => {
+                return Err(unsupported(
+                    "a loop that winds round v or more than once round u",
+                ))
+            }
+        }
+    }
+    if winders.is_empty() {
+        let has_outer = outline
+            .loops
+            .iter()
+            .any(|traced| traced.signed_area() > 0.0);
+        if !has_outer {
+            let (low, high) = match (outline.periods[1], outline.poles) {
+                (Some(period), _) => (base[1], base[1] + period),
+                (None, [Some(low), Some(high)]) => (low, high),
+                _ => return Err(unsupported("no outer loop on a surface that is not closed")),
+            };
+            add(&mut total, &whole_turns(low, high)?, 1.0);
+        }
+    } else {
+        let net: i32 = winders.iter().map(|&(w, _)| w).sum();
+        let from = match net {
+            0 => winders[0].1,
+            1 => outline.poles[1].ok_or(unsupported(
+                "one loop round a surface that does not close beyond it",
+            ))?,
+            -1 => outline.poles[0].ok_or(unsupported(
+                "one loop round a surface that does not close beyond it",
+            ))?,
+            _ => return Err(unsupported("loops round the surface that do not pair up")),
+        };
+        for (w, v) in winders {
+            add(&mut total, &whole_turns(from, v)?, -w as f64);
+        }
+    }
+    Ok(total)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gauss_rule_is_exact_to_degree_fifteen() {
+        let rule = |f: &dyn Fn(f64) -> f64| GAUSS.iter().map(|&(x, w)| w * f(x)).sum::<f64>();
+        assert!((rule(&|_| 1.0) - 2.0).abs() < 1e-15);
+        assert!((rule(&|x| x.powi(14)) - 2.0 / 15.0).abs() < 1e-15);
+        assert!(rule(&|x| x.powi(15)).abs() < 1e-15);
+        // And not beyond.
+        assert!((rule(&|x| x.powi(16)) - 2.0 / 17.0).abs() > 1e-9);
+    }
+
+    #[test]
+    fn integrate_runs_either_way_and_respects_panels() {
+        let cube = |x: f64| {
+            let mut terms = [0.0; TERMS];
+            terms[0] = x * x * x;
+            terms
+        };
+        for panels in [
+            Panels::Whole,
+            Panels::Width(0.3),
+            Panels::Breaks(vec![-5.0, 0.5, 1.5, 9.0]),
+        ] {
+            assert!((integrate(0.0, 2.0, &panels, cube)[0] - 4.0).abs() < 1e-14);
+            assert!((integrate(2.0, 0.0, &panels, cube)[0] + 4.0).abs() < 1e-14);
+        }
+        let wave = |x: f64| {
+            let mut terms = [0.0; TERMS];
+            terms[0] = x.sin();
+            terms
+        };
+        assert!((integrate(0.0, PI, &Panels::Width(FRAC_PI_4), wave)[0] - 2.0).abs() < 1e-14);
+    }
+}

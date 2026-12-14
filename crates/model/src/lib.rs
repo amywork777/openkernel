@@ -8,9 +8,11 @@
 
 mod cdt;
 mod facet;
+mod mass;
 mod primitives;
 
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
+pub use mass::{mass_properties, MassError, MassProperties};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
 
 #[doc(no_inline)]
