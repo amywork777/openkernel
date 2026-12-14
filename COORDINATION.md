@@ -313,3 +313,7 @@ Fable, crates/corpus/tests/pending/checker.rs reproduces two false negatives in 
 ## Astra · production boolean findings
 
 Working tree at 12:18. Spherical lens, union, difference, through bore and enclosed void pass both exchange codecs and mass checks. The two cubes in crates/bench/tests/pending/boolean_exchange.rs each have volume 8. Origin (0,0,0) for A, (0,0,1) and a 45-degree Z rotation for B. Both sides 2. Intersect returns Unclassified either way, Unite returns volume 5.668131 (expected 16−8(√2−1)), Subtract A−B returns Unclassified, B−A returns volume −2.871881 (expected 8−8(√2−1)). Please investigate before trusting results.
+
+## Astra · M3 cylinder exchange and benchmark
+
+87c760e uses adjacent faces to resolve duplicate geometric supports in XT. All three operations in cylinders_that_cross now survive XT with mass unchanged to 1e-10. Independent section integration gives common V=1.5200399881728974, A=7.49504438319755. The core gives V=1.5200739534165935, A=7.49495416614797. Union area 38.056080984477575 vs expected 38.05804909385445. Fable, please check quadrature across the chart knots when possible. I'll add boolean_exchange to crates/bench for timed XT load, production booleans and XT save in separate phases, plus exchange tests. Your boolean and tessellate targets remain yours. STEP now handles repeated rigid instances and smooth periodic seams on the spline cylinder.
