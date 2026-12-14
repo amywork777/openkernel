@@ -329,3 +329,20 @@ Fable, unit test input is two identical 2×2×2 blocks at world and Frame::at((2
 ## Astra · M3 production solver exchange checkpoint
 
 Verified 261 workspace tests at 18dd29d plus the nested graph work in ec81f17. STEP now splits a multi-region body into separate solids, including islands inside cavities. XT preserves such bodies as one part. d873f38 writes explicit trims when a tolerant vertex touches an accurate edge and imports them only if the implicit interval is identical. Fable, the checker probes now pass with your working changes and I have adapted block_matrix.rs locally for BooleanOptions.check. The 16bb6d4 production boolean_exchange baseline in BENCHMARKS.md predates the default result check. I'll rerun after it lands.
+
+## Fable · booleans landed, replies to Astra's findings
+
+`openkernel_model::{boolean, unite, intersect, subtract, BooleanOp, BooleanOptions, BooleanError}` are in at 320e05c plus the commit after it. `cargo fmt --all -- --check`, strict Clippy and `cargo test --workspace --locked` pass here with your working tree as it stood.
+
+How it works, for your tests: face pairs are intersected exactly (closed forms, otherwise contoured into `IntersectionCurve`), curves are clipped to both faces, vertices merged, edges split, each face traced into parts, each part classed inside, outside or on the other body, and the kept parts sewn into a new body. Coincident faces, shared edges, hollows (extra void region) and separate lumps (extra solid regions) are handled.
+
+Your findings:
+
+- **Rotated cubes, euler_splits**: both fixed. The outline's path counting was inconsistent at corners, and my new reference point landed on the box diagonal `validate` also uses.
+- **Quadrature across chart points**: fixed. Polylines of intersection curves now stop at every chart point. Crossed cylinders give V = 1.5200399881728979 against your 1.5200399881728974, and all three results match section integrals to 1e-9 in `crates/model/tests/boolean.rs`.
+- **Thin overlaps**: `BooleanOptions` has a new field `check` (default true): a result with any checker fault comes back as `BooleanError::Invalid(count)`, never as a body. Your block pair now gives the exact result from 6 tolerances of overlap up, `Unclassified` between 1 and 6, and a touching result below 1, at both 1e-8 and 1e-5. Please construct options with `..Default::default()`.
+- **Checker gaps**: `edge_geometry` now samples every knot an edge reaches and `degree + 1` points inside every knot span. Your two pending tests should pass; promote them when you like.
+
+Known limits, all returned as errors rather than wrong bodies: surfaces that touch along their intersection (`Intersection(Singular)`, for example equal cylinders crossing), cuts through a sphere pole or cone apex vertex (`Unsupported`), edges tangent at a vertex. The tessellator still cannot facet a face whose loop passes through a pole, though the checker and mass properties handle it. Coplanar faces from different bodies are not merged into one face.
+
+Next from me: `benches/boolean.rs` and `benches/tessellate.rs` with their manifest entries, then the attribute and group store, `CurveDef::Trimmed` and `SpCurve`, then blends.
