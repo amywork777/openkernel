@@ -172,13 +172,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
     let mut curves = HashMap::new();
     let mut surfaces = HashMap::new();
     for (&index, &node) in nodes {
-        if matches!(
-            node,
-            Node::Blend { .. }
-                | Node::BlendBoundary { .. }
-                | Node::Sweep { .. }
-                | Node::Spin { .. }
-        ) {
+        if matches!(node, Node::Blend { .. } | Node::BlendBoundary { .. }) {
             return Err(Error::Unsupported(
                 "dependent surface requires rewrite_text",
             ));
@@ -202,6 +196,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             curves.insert(index, (c, id));
         }
         if let Some((id, def, sense)) = match node {
+            Node::Sweep { .. } | Node::Spin { .. } => Some(part.swept(index)?),
             Node::Offset { id, sense, .. } => Some((id, part.parallel(index)?, sense)),
             Node::BSurface {
                 id,

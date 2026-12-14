@@ -1,5 +1,5 @@
 //! Independent equivalent definitions of a radius-two cylindrical wall.
-use openkernel_xt::{read_text, rewrite_text, XtError};
+use openkernel_xt::{read_text, rewrite_text};
 const CYLINDER: &str = include_str!("corpus/cylinder.x_t");
 const WALL: &str = "51 9 8 0 6 10 0 0 +0 0 0 0 0 1 2 1 0 0";
 
@@ -16,7 +16,6 @@ fn spun() -> String {
             WALL,
             "68 9 8 0 6 10 0 0 -41 0 0 0 0 0 1 ????1 0 0 ?141 40 9 40 40 41",
         )
-        .replace("12 5 9 +", "12 5 9 -")
         .replace(
             "31 23 18 0 21 0 22 0 +",
             "30 41 19 0 1 0 23 40 +2 0 0 0 0 1 31 23 18 0 21 41 22 0 +",
@@ -35,13 +34,19 @@ fn offset() -> String {
 
 #[test]
 fn dependent_surfaces_keep_profile_links_and_senses() {
-    for file in [swept(), spun()] {
-        let canonical = rewrite_text(&file).unwrap();
-        assert_eq!(canonical, rewrite_text(&canonical).unwrap());
-        assert!(matches!(
-            read_text(&canonical),
-            Err(XtError::Unsupported(_))
-        ));
+    use std::f64::consts::PI;
+    let reversed = spun()
+        .replace("-41 0 0 0", "+41 0 0 0")
+        .replace("+2 0 0 0 0 1 31", "+2 0 0 0 0 -1 31");
+    let spline = spun().replace(
+        "30 41 19 0 1 0 23 40 +2 0 0 0 0 1",
+        concat!(
+            "134 41 19 0 1 0 23 40 +42 0 136 42 1 2 3 2 1 FFF1 43 44 45 ",
+            "45 6 43 2 0 0 2 0 5 127 2 44 2 2 128 2 45 0 1"
+        ),
+    );
+    for file in [swept(), spun(), reversed, spline] {
+        check_body(&file, 20. * PI, 28. * PI);
     }
 }
 
@@ -151,4 +156,60 @@ fn parallel_plane_moves_along_its_normal() {
         28. * std::f64::consts::PI,
     );
     assert!(read_text(&file.replace("+VF41", "+IF41")).is_err());
+}
+
+#[test]
+fn spun_frustum_uses_the_correct_side_of_the_apex() {
+    use std::f64::consts::PI;
+    let file = include_str!("corpus/frustum.x_t")
+        .replace("12 1 18 ", "12 1 19 ")
+        .replace(
+            "52 9 8 0 6 10 0 0 -0 0 0 0 0 1 6 0.6 0.8 1 0 0",
+            "68 9 8 0 6 10 0 0 -41 0 0 0 0 0 1 ?0 0 8 ?10 1 0 0 ?141 40 9 40 40 41",
+        )
+        .replace(
+            "31 23 18 0 21 0 22 0 +",
+            "30 41 19 0 1 0 23 40 +6 0 0 -.6 0 .8 31 23 18 0 21 41 22 0 +",
+        );
+    let r = 2.25;
+    check_body(
+        &file,
+        PI * 5. * (36. + 6. * r + r * r) / 3.,
+        PI * (36. + r * r + (6. + r) * 6.25),
+    );
+    let reversed = file
+        .replace("-41 0 0 0", "+41 0 0 0")
+        .replace("?0 0 8 ?10", "0 0 8 ?-10 ?")
+        .replace("?-10 ? ", "?-10 ?")
+        .replace("-.6 0 .8", ".6 0 -.8");
+    check_body(
+        &reversed,
+        PI * 5. * (36. + 6. * r + r * r) / 3.,
+        PI * (36. + r * r + (6. + r) * 6.25),
+    );
+    assert!(read_text(&file.replace("?10 1 0 0", "?10 -1 0 0")).is_err());
+}
+
+#[test]
+fn sweeping_a_line_keeps_the_positive_cross_product_orientation() {
+    let file = include_str!("corpus/block.x_t")
+        .replace(
+            "50 12 11 0 6 13 0 0 +0 0 0 0 0 -1 0 1 0",
+            "67 12 11 0 6 13 0 0 +36 1 0 0 ?141 96 12 96 96 36",
+        )
+        .replace("30 36 35 0 24 37 0 0 +", "30 36 35 0 24 37 0 96 +");
+    check_body(&file, 24., 52.);
+    assert!(read_text(&file.replace("+36 1 0 0", "+36 0 1 0")).is_err());
+}
+
+#[test]
+fn preserve_null_frame_for_a_profile_skew_to_the_axis() {
+    let skew = spun()
+        .replace("????1 0 0 ?", "??????")
+        .replace("+2 0 0 0 0 1 31", "+2 0 0 0 .6 .8 31");
+    let text = rewrite_text(&skew).unwrap();
+    assert_eq!(rewrite_text(&text).unwrap(), text);
+    assert!(read_text(&text).is_err());
+    assert!(rewrite_text(&spun().replace("????1 0 0 ?", "??????")).is_err());
+    assert!(rewrite_text(&spun().replace("+2 0 0 0 0 1 31", "+2 0 0 0 .6 .8 31")).is_err());
 }

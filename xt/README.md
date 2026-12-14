@@ -249,3 +249,15 @@ prove a continuous fit. The codec does not infer the undocumented shape
 of a boundary surface. Cliff-edge blends, intersection charts on implicit
 blend boundaries and conversion of these records to kernel surfaces
 remain unsupported.
+
+## Sweeps and revolutions
+
+For body import, a straight section swept along a nonparallel vector
+becomes a plane. A circle swept along either normal becomes a cylinder.
+Revolving a line parallel to its axis gives a cylinder. A line crossing
+the axis obliquely at a stated parameter limit gives a cone on the
+specified side of the apex. Revolving a spline without axial limits
+uses the core's rational surface of revolution. These conversions retain
+surface orientation and can change UV coordinates. Imports with geometry
+depending on those coordinates are rejected. Record rewrites preserve
+the generating curves, optional reference direction and limits.

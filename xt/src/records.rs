@@ -380,7 +380,7 @@ records! {
     59 => BlendBoundary {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,side:u32,blend:Index},
     60 => Offset{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,check:Status,exact:Logical,basis:Index,distance:f64,scale:Tolerance},
     67 => Sweep{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,profile:Index,direction:Vector,scale:Tolerance},
-    68 => Spin{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,profile:Index,base:Vector,axis:Vector,start:OptionalPoint,end:OptionalPoint,start_param:Tolerance,end_param:Tolerance,x_axis:Vector,scale:Tolerance},
+    68 => Spin{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,profile:Index,base:Vector,axis:Vector,start:OptionalPoint,end:OptionalPoint,start_param:Tolerance,end_param:Tolerance,x_axis:OptionalPoint,scale:Tolerance},
     70 => List { id:u32, owner:Index, next:Index, previous:Index, kind:u32,
         length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
         position:u32, transient:Logical },

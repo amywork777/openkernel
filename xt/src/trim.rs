@@ -235,8 +235,11 @@ impl Part {
                 ..
             } => {
                 if !unit(axis)
-                    || !unit(x_axis)
-                    || Vec3::from(axis).dot(x_axis.into()).abs() > openkernel_math::tol::UNIT
+                    || x_axis.is_some_and(|x| {
+                        !unit(x)
+                            || Vec3::from(axis).dot(x.into()).abs() > openkernel_math::tol::UNIT
+                    })
+                    || matches!((start_param,end_param),(Some(a),Some(b)) if a>=b)
                 {
                     return Err(bad);
                 }
@@ -248,6 +251,25 @@ impl Part {
                             .1
                     }
                 };
+                // A profile line and the axis define a common plane
+                // unless they are skew. Only then is the X axis absent.
+                if let Curve::Line(line) = &c {
+                    let z = Vec3::from(axis);
+                    let v = line.point - Vec3::from(base);
+                    let normal = z.cross(line.direction);
+                    let coplanar = normal.normalized().map_or(true, |n| v.dot(n).abs() <= res);
+                    if coplanar != x_axis.is_some() {
+                        return Err(bad);
+                    }
+                    if let Some(x) = x_axis {
+                        let plane_normal = z.cross(Vec3::from(x));
+                        if plane_normal.dot(line.direction).abs() > openkernel_math::tol::UNIT
+                            || plane_normal.dot(v).abs() > res
+                        {
+                            return Err(bad);
+                        }
+                    }
+                }
                 for pair in [(start, start_param), (end, end_param)] {
                     match pair {
                         (None, None) => {}

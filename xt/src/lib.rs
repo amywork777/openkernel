@@ -34,6 +34,7 @@ mod radial;
 mod records;
 mod seen;
 mod spline;
+mod sweep;
 #[cfg(test)]
 mod tests;
 mod text;
