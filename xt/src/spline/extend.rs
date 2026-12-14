@@ -35,10 +35,41 @@ pub(super) fn materialize(s: &NurbsSurface, bounds: [f64; 4]) -> Result<NurbsSur
             if old == target {
                 continue;
             }
-            if periodic || old != k[idx(0)] {
+            if periodic || old == k[idx(p + 1)] {
                 return Err(Error::Unsupported(
-                    "implicit extension needs a clamped open end",
+                    "implicit extension needs a nonempty open end span",
                 ));
+            }
+            let mut blend = |j: usize, ratio: f64| {
+                let current = if high { n - 1 - j } else { j };
+                let adjacent = if high { current - 1 } else { current + 1 };
+                for line in 0..nu * nv / n {
+                    let pole = |i: usize| 4 * (line * step + i * stride);
+                    let a = pole(current);
+                    let b = pole(adjacent);
+                    for axis in 0..4 {
+                        let value = net[a + axis];
+                        net[a + axis] = ratio.mul_add(value - net[b + axis], value);
+                    }
+                }
+            };
+            // Clamp an open end without increasing the net size. Insert
+            // the first valid parameter, then discard the knot and pole
+            // that now lie entirely outside the domain. Each pass moves
+            // one more exterior knot onto the endpoint. Computing in the
+            // inward direction leaves the next pole intact for each blend.
+            while k[idx(0)] != old {
+                for j in 0..p {
+                    let left = k[idx(j + 1)];
+                    if left == old {
+                        break;
+                    }
+                    let right = k[idx(p + 1 + j)];
+                    blend(j, (left - old) / (right - left));
+                }
+                for j in 0..p {
+                    k[idx(j)] = k[idx(j + 1)];
+                }
             }
             // Inserting the old endpoint p times into an enlarged span
             // would restore the original clamped poles. Undo the affine
@@ -48,17 +79,7 @@ pub(super) fn materialize(s: &NurbsSurface, bounds: [f64; 4]) -> Result<NurbsSur
             for width in (1..=p).rev() {
                 for j in 0..width {
                     let ratio = (old - target) / (k[idx(p + 1 + j)] - old);
-                    let current = if high { n - 1 - j } else { j };
-                    let adjacent = if high { current - 1 } else { current + 1 };
-                    for line in 0..nu * nv / n {
-                        let pole = |i: usize| 4 * (line * step + i * stride);
-                        let a = pole(current);
-                        let b = pole(adjacent);
-                        for axis in 0..4 {
-                            let value = net[a + axis];
-                            net[a + axis] = ratio.mul_add(value - net[b + axis], value);
-                        }
-                    }
+                    blend(j, ratio);
                 }
             }
             for j in 0..=p {
@@ -83,13 +104,28 @@ mod tests {
     use openkernel_math::Vec3;
     #[test]
     fn nonuniform_tensor_net_survives_overlapping_end_changes() {
+        check_continuation(
+            &[0., 0., 0., 0., 0.3, 1., 1., 1., 1.],
+            &[0., 0., 0., 0., 0.2, 0.2, 0.8, 1., 1., 1., 1.],
+        );
+        check_continuation(
+            &[-0.7, -0.3, -0.1, 0., 0.3, 1., 1., 1.2, 1.3],
+            &[-1., -0.1, 0., 0., 0.2, 0.2, 0.8, 1., 1.15, 1.3, 1.55],
+        );
+        check_continuation(
+            &[-0.2, -0.15, -0.1, 0., 1., 1.1, 1.2, 1.3],
+            &[-1., -0.1, 0., 0., 1., 1., 1., 1.25],
+        );
+    }
+
+    fn check_continuation(ku: &[f64], kv: &[f64]) {
         let dir = |p: usize, knots: &[f64]| NurbsDirection {
             degree: p,
             count: knots.len() - p - 1,
             knots: KnotVector::new(knots.to_vec()).unwrap(),
         };
-        let u = dir(3, &[0., 0., 0., 0., 0.3, 1., 1., 1., 1.]);
-        let v = dir(3, &[0., 0., 0., 0., 0.2, 0.2, 0.8, 1., 1., 1., 1.]);
+        let u = dir(3, ku);
+        let v = dir(3, kv);
         let mut points = Vec::new();
         let mut weights = Vec::new();
         for i in 0..u.count {

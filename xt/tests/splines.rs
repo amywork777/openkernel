@@ -242,7 +242,19 @@ fn implicit_rational_patch_continues_through_all_four_sides() {
         .replace("127 3 102 2 1 2", "127 2 102 3 3")
         .replace("128 3 104 0 1 3", "128 2 104 0 3")
         .replace("0 2 0 2 4 2 0 2", "0 1.5 0 1.25 2.5 1.5 0 1.25");
-    for (input, quad) in [(file, false), (bezier, true)] {
+    // The uniform quadratic has the same restriction to [0,3].
+    // Each end pole of the Bezier net is the average of its two
+    // neighbours in the unclamped homogeneous net.
+    let uniform = bezier
+        .replace("FF2 1 3 2 1 1 2 2", "FF2 1 3 2 1 1 4 2")
+        .replace("127 2 102 3 3", "127 4 102 2 1 1 2")
+        .replace("128 2 104 0 3", "128 4 104 -3 0 3 6")
+        .replace(
+            "45 24 101 0 0 0 1 2 0 0 1",
+            "45 24 101 0 -1.5 0 .75 1.5 -1.5 0 .75",
+        )
+        .replace("0 3 0 1 2 3 0 1", "0 4.5 0 .75 1.5 4.5 0 .75");
+    for (input, quad) in [(file, false), (bezier, true), (uniform, true)] {
         let rewritten = openkernel_xt::rewrite_text(&input).unwrap();
         let b = read_text(&rewritten).unwrap().remove(0);
         let n = b

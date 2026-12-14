@@ -222,11 +222,13 @@ Original and extended B-surface ranges and flags are retained by
 `rewrite_text`. A control net spanning the entire extended domain can
 be imported into a body. Exporting that body preserves the full net
 but drops the pre-extension bounds. When a rational net spans only the
-original domain, the reader continues each clamped end by reversing
-knot insertion in homogeneous coordinates. The resulting net covers
-the requested range with unchanged UV coordinates. This requires
-finite poles, positive weights and unchanged closure. Periodic or
-unclamped ends cannot be extended this way. Record-level rewriting
+original domain, the reader first clamps any open end that needs to
+move. Inserting the boundary knot and discarding the exterior pole
+leaves the valid surface unchanged. Reversing knot insertion in
+homogeneous coordinates then continues the end span to the requested
+limit with unchanged UV coordinates. This requires a nonempty end
+span, finite poles, positive weights and unchanged closure. Extension
+along a periodic direction remains unsupported. Record-level rewriting
 preserves implicit extensions even when body conversion fails.
 
 ## General bodies
