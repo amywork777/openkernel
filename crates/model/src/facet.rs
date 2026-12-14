@@ -419,6 +419,64 @@ impl Faceter<'_> {
             }
         }
 
+        // A triangle with all its corners on one curved edge would be made
+        // again, facing the other way, by the face across that edge, and
+        // the two would close off a pocket of no volume. A point in its
+        // middle keeps the triangles of this face its own. A flat face
+        // has no need: it meets no other flat face along a curve, and the
+        // face it does meet there takes the point.
+        let mut edges_at: BTreeMap<u32, Vec<EdgeId>> = BTreeMap::new();
+        let flat = matches!(surface, Surface::Plane(_));
+        for &ring in body.face(face).loops.iter().filter(|_| !flat) {
+            for &fin in body.loop_(ring).fins() {
+                let edge = body.fin(fin).edge;
+                let along = self.along_edge.get(&edge).filter(|along| along.len() > 2);
+                for &point in along.into_iter().flatten() {
+                    let held = edges_at.entry(point).or_default();
+                    if !held.contains(&edge) {
+                        held.push(edge);
+                    }
+                }
+            }
+        }
+        if !edges_at.is_empty() {
+            for _ in 0..8 {
+                let pockets: Vec<[f64; 2]> = cdt
+                    .inside_triangles()
+                    .filter_map(|corners| {
+                        let held = corners.map(|c| nodes[node_of[c as usize] as usize]);
+                        let [a, b, c] = held.map(|node| edges_at.get(&node.point));
+                        let shared = (a?.iter()).any(|e| {
+                            b.is_some_and(|b| b.contains(e)) && c.is_some_and(|c| c.contains(e))
+                        });
+                        let [a, b, c] = held.map(|node| node.point);
+                        (shared && a != b && b != c && c != a).then(|| {
+                            [0, 1].map(|axis| {
+                                (held[0].uv[axis] + held[1].uv[axis] + held[2].uv[axis]) / 3.0
+                            })
+                        })
+                    })
+                    .collect();
+                if pockets.is_empty() {
+                    break;
+                }
+                for uv in pockets {
+                    let p = scaled(uv);
+                    let Some((_, true)) = cdt.find(p) else {
+                        continue;
+                    };
+                    if let Some(id) = cdt.insert(p) {
+                        if id as usize == node_of.len() {
+                            let (su, sv) = outline.surface_uv(uv);
+                            let point = self.add_point(surface.point(su, sv));
+                            node_of.push(nodes.len() as u32);
+                            nodes.push(Node { uv, point });
+                        }
+                    }
+                }
+            }
+        }
+
         let side = if outline.u_negated { -1.0 } else { 1.0 };
         let triangles = cdt
             .inside_triangles()
