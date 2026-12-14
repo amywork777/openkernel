@@ -160,3 +160,41 @@ fn auxiliary_helical_forms_survive_record_rewrite() {
         assert!(rewrite_text(&bad).is_err(), "{a}");
     }
 }
+
+#[test]
+fn explicit_and_implicit_surface_extensions() {
+    use openkernel_xt::rewrite_text;
+    let file = |domains: &str| {
+        derived().replace(
+            "0 3 0 2 ????1 BBBB????????",
+            &format!("{domains} 1 BBBBBBBB????"),
+        )
+    };
+    let explicit = file("0.5 2.5 0 2 0 3 0 2");
+    let implicit = file("0 3 0 2 -1 4 0 2")
+        .replace("3 2 FFF3 3 101", "3 2 TFF3 4 101")
+        .replace(
+            "45 18 101 0 0 0 2 0 0 0 1 0 2 1 0 0 3 0 2 3 0",
+            "45 24 101 0 0 0 1 2 0 0 1 0 2 0 2 4 2 0 2 0 3 0 1 2 3 0 1",
+        );
+    for input in [&explicit, &implicit] {
+        let encoded = rewrite_text(input).unwrap();
+        assert_eq!(rewrite_text(&encoded).unwrap(), encoded);
+    }
+    compare(
+        &read_text(&explicit).unwrap()[0],
+        &read_text(&patch()).unwrap()[0],
+    )
+    .unwrap();
+    assert!(read_text(&implicit).is_err());
+    for bad in [
+        file("0 3 0 2 0 2 0 2"),
+        file("0 3 0 2 0 4 1 2"),
+        file("0 3 0 2 0 3 0 2"),
+        file("2 1 0 2 0 3 0 2"),
+        explicit.replace("BBBBBBBB", "BBBB????"),
+        implicit.replace("BBBBBBBB", "BBBBPPBB"),
+    ] {
+        assert!(rewrite_text(&bad).is_err())
+    }
+}

@@ -170,3 +170,10 @@ surfaces (records 163 and 184, pp. 43–44 and 72–73). It checks ownership,
 handedness, unit axis, increasing turn limits, positive pitch, nonnegative
 tolerance, the surface form flag and the reserved gap field. It does not
 verify the geometric fit to the helix. Body import rejects this metadata.
+
+Original and extended B-surface ranges and flags are retained by
+`rewrite_text`. A control net spanning the entire extended domain can
+be imported into a body. Exporting that body preserves the full net
+but drops the pre-extension bounds. When a rational net spans only the
+original domain, standalone extension records can be rewritten. Body
+conversion refuses implicit extrapolation.

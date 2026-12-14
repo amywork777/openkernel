@@ -259,7 +259,7 @@ impl Part {
                         else {
                             return Err(Error::InvalidNode(i, "invalid surface data"));
                         };
-                        if !linked.insert(data) || boundaries.1 != (analytic != 0) {
+                        if !linked.insert(data) || boundaries.helical != (analytic != 0) {
                             return Err(Error::InvalidNode(
                                 data,
                                 "surface data owner or form mismatch",
@@ -269,7 +269,7 @@ impl Part {
                             self.check_helix(analytic, true, linked)?
                         }
                     }
-                    let surface = self.nurbs_surface(nurbs, data)?;
+                    let surface = self.surface_net(nurbs, data, true)?;
                     check_normals(&surface, i, owner > 1)?;
                     linked.insert(nurbs);
                 }
@@ -383,6 +383,9 @@ impl Part {
         Ok(c)
     }
     pub fn nurbs_surface(&self, i: Index, data: Index) -> Result<NurbsSurface> {
+        self.surface_net(i, data, false)
+    }
+    fn surface_net(&self, i: Index, data: Index, record_only: bool) -> Result<NurbsSurface> {
         let Some(&Node::SurfaceNet {
             pu,
             pv,
@@ -431,11 +434,39 @@ impl Part {
                     flags.iter().all(|c| b"BD".contains(c))
                 }
             };
-            if bounds.0 != [u.low, u.high, v.low, v.high]
-                || !axis(&boundaries.0[..2], pu, cu)
-                || !axis(&boundaries.0[2..], pv, cv)
+            let net = [u.low, u.high, v.low, v.high];
+            let original = bounds.original;
+            let consistent =
+                |flags: &[u8; 4]| axis(&flags[..2], pu, cu) && axis(&flags[2..], pv, cv);
+            if !consistent(&boundaries.original)
+                || original[0] >= original[1]
+                || original[2] >= original[3]
             {
-                return Err(Error::InvalidNode(data, "B-surface domain mismatch"));
+                return Err(Error::InvalidNode(
+                    data,
+                    "B-surface original bounds or flags",
+                ));
+            }
+            match (bounds.extended, boundaries.extended) {
+                (None, None) if original == net => {}
+                (Some(e), Some(flags))
+                    if e != original
+                        && consistent(&flags)
+                        && e[0] <= original[0]
+                        && original[1] <= e[1]
+                        && e[2] <= original[2]
+                        && original[3] <= e[3] =>
+                {
+                    // Explicit extensions are already in the control
+                    // net. Implicit ones require extrapolation, which
+                    // is deliberately unavailable to core consumers.
+                    if e != net && !(net == original && bool::from(rational) && record_only) {
+                        return Err(Error::Unsupported(
+                            "implicit or mismatched B-surface extension",
+                        ));
+                    }
+                }
+                _ => return Err(Error::InvalidNode(data, "B-surface domain mismatch")),
             }
         }
         Ok(s)

@@ -109,52 +109,83 @@ impl Field for Sense {
 flag!(Material, Solid = "S", Void = "V");
 flag!(Logical, True = "T", False = "F");
 
-// Surface classification is optional. Only the original, unextended
-// parameter ranges are representable by the current core (pp. 70–72).
+// Original and extended B-surface domains (printed pp. 70–72).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Bounds(pub [f64; 4]);
+pub struct Bounds {
+    pub original: [f64; 4],
+    pub extended: Option<[f64; 4]>,
+}
 impl Field for Bounds {
     fn read(input: &mut Reader<'_>) -> Result<Self> {
-        let ranges = [
-            f64::read(input)?,
-            f64::read(input)?,
-            f64::read(input)?,
-            f64::read(input)?,
-        ];
-        if input.take(4)? != "????" {
-            return Err(Error::Unsupported("extended B-surface"));
-        }
-        Ok(Self(ranges))
+        let read = |r: &mut Reader<'_>| -> Result<_> {
+            Ok([f64::read(r)?, f64::read(r)?, f64::read(r)?, f64::read(r)?])
+        };
+        let original = read(input)?;
+        let extended = if input.0.starts_with("????") {
+            input.take(4)?;
+            None
+        } else {
+            Some(read(input)?)
+        };
+        Ok(Self { original, extended })
     }
     fn emit(&self, out: &mut String) -> Result<()> {
-        for value in self.0 {
-            value.emit(out)?;
+        for v in self
+            .original
+            .into_iter()
+            .chain(self.extended.into_iter().flatten())
+        {
+            v.emit(out)?
         }
-        out.push_str("????");
+        if self.extended.is_none() {
+            out.push_str("????")
+        }
         Ok(())
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Boundaries(pub [u8; 4], pub bool);
+pub struct Boundaries {
+    pub original: [u8; 4],
+    pub extended: Option<[u8; 4]>,
+    pub helical: bool,
+}
 impl Field for Boundaries {
     fn read(input: &mut Reader<'_>) -> Result<Self> {
-        let status = input.take(4)?.as_bytes();
-        if !status.iter().all(|c| b"BPDC".contains(c)) {
-            return Err(Error::Syntax("surface boundary flag"));
-        }
-        let helical = match input.take(8)? {
-            "????????" => false,
-            "????H???" => true,
-            _ => return Err(Error::Unsupported("extended or derived surface form")),
+        let read = |r: &mut Reader<'_>| -> Result<_> {
+            let b = r.take(4)?.as_bytes();
+            if !b.iter().all(|c| b"BPDC".contains(c)) {
+                return Err(Error::Syntax("surface boundary flag"));
+            }
+            Ok([b[0], b[1], b[2], b[3]])
         };
-        Ok(Self([status[0], status[1], status[2], status[3]], helical))
+        let original = read(input)?;
+        let extended = if input.0.starts_with("????") {
+            input.take(4)?;
+            None
+        } else {
+            Some(read(input)?)
+        };
+        let helical = match input.take(4)? {
+            "????" => false,
+            "H???" => true,
+            _ => return Err(Error::Unsupported("derived surface form")),
+        };
+        Ok(Self {
+            original,
+            extended,
+            helical,
+        })
     }
     fn emit(&self, out: &mut String) -> Result<()> {
-        for c in self.0 {
-            out.push(char::from(c));
+        for c in self
+            .original
+            .into_iter()
+            .chain(self.extended.unwrap_or(*b"????"))
+        {
+            out.push(char::from(c))
         }
-        out.push_str(if self.1 { "????H???" } else { "????????" });
+        out.push_str(if self.helical { "H???" } else { "????" });
         Ok(())
     }
 }
