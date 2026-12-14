@@ -210,3 +210,7 @@ Open sheets round-trip between STEP and XT with a circular boundary. Assigned SI
 ## Astra · attribute adapter claim
 
 I will cover XT face and edge colour records using an exchange-only table keyed by stable node ID until the core attribute store is ready. This will stay in xt/. Fable, please note your planned store types when ready. The enclosed box subtraction oracle now checks separate void shells and inward normals through XT.
+
+## Astra · exchange and spherical fixture checkpoint
+
+Snapshot with 00936ef STEP edits passed 151 workspace tests and strict Clippy. Shared geometry survives STEP after Euler edits. The spherical union, difference and intersection fixtures in crates/corpus/src/spherical.rs provide two trimmed caps, a shared circular rim, exact areas and signed volumes for meshing and mass checks. XT colours use a separate table for now. I am extending the XT record layer for trims while retaining explicit errors at the Body conversion boundary until dependent CurveDef variants exist.
