@@ -18,11 +18,15 @@ pub fn write_text(bodies: &[&Body], _options: &WriteOptions) -> Result<String> {
     crate::multipart::write(bodies.iter().copied().map(checked_part))
 }
 pub(crate) fn checked_part(body: &Body) -> Result<Part> {
-    crate::check_body(body)?;
-    encode(body)
+    with_reserved_ids(body, 0)
 }
 
-fn encode(b: &Body) -> Result<Part> {
+pub(crate) fn with_reserved_ids(body: &Body, reserved: u32) -> Result<Part> {
+    crate::check_body(body)?;
+    encode(body, reserved.max(body.highest_node_id()))
+}
+
+fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
     let mut nodes = BTreeMap::new();
     // Reserve indices 1..=3 for the body and its empty attribute list.
     let mut map: HashMap<EntityRef, Index> = HashMap::new();
@@ -140,6 +144,7 @@ fn encode(b: &Body) -> Result<Part> {
         }
     }
     around_loop.close_rings();
+    let mut trims = HashMap::new();
     for e in b.edges() {
         let i = index(e.into());
         if !wire_owner.contains_key(&i) {
@@ -149,7 +154,23 @@ fn encode(b: &Body) -> Result<Part> {
             .edge(e)
             .curve
             .ok_or(Error::Unsupported("edge without curve"))?;
-        owners.push(index(c.into()), i);
+        let basis = index(c.into());
+        // A tolerant vertex can lie off its accurate incident curves.
+        // Store each actual interval on its own trim, keeping the original
+        // curve as a (possibly shared) basis. See XT pp. 80–81 and 99.
+        if b.edge_ends(e)
+            .is_some_and(|ends| ends.iter().any(|&v| b.vertex(v).tolerance.is_some()))
+        {
+            let trim = nets.index()?;
+            highest_id = highest_id
+                .checked_add(1)
+                .ok_or(Error::Unsupported("trim ID overflow"))?;
+            trims.insert(e, (trim, highest_id));
+            body_chains.push(CURVES, trim);
+            deps.add(&mut nets, trim, basis)?;
+        } else {
+            owners.push(basis, i);
+        }
         // Rotate the cyclic order to a positive-to-negative transition.
         // If all uses agree, insert one dummy of the missing sense.
         let fins = &b.edge(e).fins;
@@ -219,7 +240,7 @@ fn encode(b: &Body) -> Result<Part> {
     // Unattached geometry belongs to the part and has its own chains.
     const CONSTRUCTION: u32 = 1000;
     let chain = |kind, i| {
-        if owners.first(i) == 0 {
+        if owners.first(i) == 0 && deps.first(i) == 0 {
             CONSTRUCTION + kind
         } else {
             kind
@@ -241,7 +262,7 @@ fn encode(b: &Body) -> Result<Part> {
     nodes.insert(
         1,
         Node::Body {
-            highest_id: b.highest_node_id(),
+            highest_id,
             attributes: 0,
             lists: 2,
             construction_surfaces: body_chains.first(CONSTRUCTION + SURFACES),
@@ -413,6 +434,44 @@ fn encode(b: &Body) -> Result<Part> {
             body_chains.pair(i)
         };
         let (previous_on_curve, next_on_curve) = owners.pair(i);
+        let basis = index(edge.curve.unwrap().into());
+        let curve = if let Some(&(trim, id)) = trims.get(&e) {
+            let (previous, next) = body_chains.pair(trim);
+            let interval = b
+                .edge_interval(e)
+                .ok_or(Error::Unsupported("trim interval"))?;
+            let (geometry, _) = b.edge_curve(e).ok_or(Error::Unsupported("trim basis"))?;
+            let point = |t: f64| {
+                let range = geometry.range();
+                let t = match range.period() {
+                    Some(period) if t < range.interval.low || t > range.interval.high => {
+                        range.interval.low + (t - range.interval.low).rem_euclid(period)
+                    }
+                    _ => t,
+                };
+                geometry.point(t).into()
+            };
+            nodes.insert(
+                trim,
+                Node::Trim {
+                    id,
+                    attributes: 0,
+                    owner: i,
+                    previous,
+                    next,
+                    dependent: 0,
+                    sense: topo::Sense::Positive,
+                    basis,
+                    start: point(interval.start),
+                    end: point(interval.end),
+                    t0: interval.start,
+                    t1: interval.end,
+                },
+            );
+            trim
+        } else {
+            basis
+        };
         nodes.insert(
             i,
             Node::Edge {
@@ -422,7 +481,7 @@ fn encode(b: &Body) -> Result<Part> {
                 fin: around_edge.first(i),
                 previous,
                 next,
-                curve: index(edge.curve.unwrap().into()),
+                curve,
                 next_on_curve,
                 previous_on_curve,
                 body: wire_owner.get(&i).copied().unwrap_or(1),
@@ -477,7 +536,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 origin: l.point.into(),
                 direction: l.direction.into(),
@@ -488,7 +547,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 center: c.centre.into(),
                 normal: c.normal.into(),
@@ -501,7 +560,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 center: g.centre.into(),
                 normal: g.normal.into(),
@@ -515,7 +574,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 nurbs: nets.curve(c)?,
                 data: 0,
@@ -565,7 +624,7 @@ fn encode(b: &Body) -> Result<Part> {
                     owner,
                     next,
                     previous,
-                    dependent: 0,
+                    dependent: deps.first(i),
                     sense,
                     first,
                     second,

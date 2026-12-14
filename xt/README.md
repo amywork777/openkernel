@@ -104,8 +104,13 @@ attribute per owner is supported. Other definitions and groups require record-le
 a kernel body. It retains auxiliary spline fields, colour metadata and
 trimmed analytic, regular intersection or NURBS curves, including geometric-owner rings.
 It checks trim sense, domain, sampled endpoints and vertex tolerances.
-This validates file relationships only. The body reader still rejects
-trimmed curves until they are representable by the kernel.
+For an accurate edge incident to a tolerant vertex the writer adds
+a separate trim using the edge interval and its points on the curve.
+Each basis can still be shared by several edges. The body reader
+recovers the original basis and vertex tolerances when projection of
+the endpoints reproduces the trim parameters exactly. The wrapper
+itself and its ID are then implicit. Use record rewriting to retain
+wrapper IDs, explicit intervals or dependent trim records.
 
 Tolerant edge records can also be rewritten when each non-dummy fin
 owns a trimmed surface-parameter curve. Its planar B-curve uses UV pairs

@@ -4,7 +4,14 @@ const WIRE: &str = include_str!("corpus/trimmed-wire.x_t");
 fn tolerant_start_with_trimmed_line() {
     let file = rewrite_text(WIRE).unwrap();
     assert_eq!(rewrite_text(&file).unwrap(), file);
-    assert!(matches!(read_text(&file), Err(XtError::Unsupported(_))));
+    let body = read_text(&file).unwrap().remove(0);
+    let saved = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    openkernel_topo::compare(&body, &read_text(&saved).unwrap()[0]).unwrap();
+    // Both points fit the vertex tolerance, but the new explicit trim
+    // cannot be reconstructed by projecting the vertex onto the line.
+    let shifted = WIRE.replace("+12 0 0 0 2 0 0 0 2", "+12 1e-6 0 0 2 0 0 1e-6 2");
+    rewrite_text(&shifted).unwrap();
+    assert!(matches!(read_text(&shifted), Err(XtError::Unsupported(_))));
 }
 #[test]
 fn reject_bad_trim_parameters_owners_and_precision() {

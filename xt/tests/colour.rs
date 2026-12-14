@@ -108,3 +108,24 @@ fn colour_and_group_membership_share_an_owner_list() {
     assert_eq!(openkernel_xt::rewrite_text(&canonical).unwrap(), canonical);
     assert!(openkernel_xt::rewrite_text(&file.replace("21 7 0 11 0", "21 7 0 0 0")).is_err());
 }
+
+#[test]
+fn generated_trims_avoid_reserved_colour_ids_on_shared_lines() {
+    let mut b = read_text(include_str!("corpus/block.x_t"))
+        .unwrap()
+        .remove(0);
+    let edge = b.edges().next().unwrap();
+    let [a, z] = b.edge_ends(edge).unwrap().map(|v| b.position(v));
+    let (split, _) = b.split_edge(edge, a.lerp(z, 0.5));
+    b.set_vertex_tolerance(split, Some(1e-5)).unwrap();
+    let colour = Colour {
+        id: b.highest_node_id() + 1,
+        owner: b.edge(edge).node_id.get(),
+        rgb: [1., 0.2, 0.5],
+    };
+    let colours = [colour];
+    let file = write_coloured(&[(&b, &colours)], &Default::default()).unwrap();
+    let (part, attributes) = read_coloured(&file).unwrap().remove(0);
+    compare(&b, &part).unwrap();
+    assert_eq!(attributes, colours);
+}

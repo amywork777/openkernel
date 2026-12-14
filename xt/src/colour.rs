@@ -55,7 +55,8 @@ pub fn read_coloured(input: &str) -> Result<Vec<(Body, Vec<Colour>)>> {
 /// and stale references to deleted faces or edges are rejected.
 pub fn write_coloured(bodies: &[(&Body, &[Colour])], _options: &WriteOptions) -> Result<String> {
     let mut parts = bodies.iter().map(|(body, colours)| {
-        let mut part = crate::export::checked_part(body)?;
+        let reserved = colours.iter().map(|c| c.id).max().unwrap_or(0);
+        let mut part = crate::export::with_reserved_ids(body, reserved)?;
         if !colours.is_empty() {
             part.add_colours(colours)?;
         }

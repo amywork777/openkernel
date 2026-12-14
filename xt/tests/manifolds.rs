@@ -48,7 +48,7 @@ fn circular_sheet_boundary_and_isolated_vertex() {
 }
 
 #[test]
-fn explicit_vertex_precision_does_not_relax_edge_rules() {
+fn explicit_vertex_precision_adds_an_edge_trim() {
     let mut b = Body::new(BodyKind::Wire);
     let shell = b.add_shell(b.exterior());
     let p = b.add_point(Vec3::X);
@@ -68,7 +68,9 @@ fn explicit_vertex_precision_does_not_relax_edge_rules() {
     let line = b.add_curve(Line::through(Vec3::X, Vec3::Y).unwrap(), Sense::Positive);
     let edge = b.add_edge(Some([start, end]), Some(line));
     b.add_wire_edge(shell, edge);
-    assert!(write_text(&[&b], &Default::default()).is_err());
+    let text = write_text(&[&b], &Default::default()).unwrap();
+    assert!(text.contains("133 "));
+    trip(&b);
 }
 
 #[test]

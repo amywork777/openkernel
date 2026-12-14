@@ -98,11 +98,24 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             Node::Edge {
                 tolerance: Some(_),
                 ..
-            } | Node::Trim { .. }
-                | Node::SurfaceCurve { .. }
+            } | Node::SurfaceCurve { .. }
                 | Node::BCurve { owner: 0, .. }
         ) {
             return Err(Error::Unsupported("trimmed geometry requires rewrite_text"));
+        }
+        if let Node::Trim {
+            attributes,
+            dependent,
+            owner,
+            ..
+        } = node
+        {
+            if attributes != 0
+                || dependent != 0
+                || !matches!(part.node(owner)?,Node::Edge{curve,..} if curve==index)
+            {
+                return Err(Error::Unsupported("dependent trim requires rewrite_text"));
+            }
         }
         if matches!(node, Node::HelixCurve { .. } | Node::HelixSurface { .. }) {
             return Err(Error::Unsupported(
@@ -183,7 +196,27 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
                 return Err(Error::InvalidNode(other, "expected negative fin"));
             };
             let ends = (end != 0).then(|| [vertices[&start], vertices[&end]]);
-            let e = body.add_edge(ends, Some(curves[&curve]));
+            let e = if let Node::Trim { basis, t0, t1, .. } = part.node(curve)? {
+                let basis = curves
+                    .get(&basis)
+                    .copied()
+                    .ok_or(Error::Unsupported("trim basis"))?;
+                let e = body.add_edge(ends, Some(basis));
+                // The core uses the projections of the vertices. Only elide
+                // a trim if that representation recovers its actual parameters.
+                if !ends.is_some_and(|vs| vs.iter().any(|&v| body.vertex(v).tolerance.is_some()))
+                    || !body
+                        .edge_interval(e)
+                        .is_some_and(|t| t.start == t0 && t.end == t1)
+                {
+                    return Err(Error::Unsupported(
+                        "explicit trim interval requires rewrite_text",
+                    ));
+                }
+                e
+            } else {
+                body.add_edge(ends, Some(curves[&curve]))
+            };
             ids.push((e.into(), node_id(id)?));
             edges.insert(index, e);
         }
