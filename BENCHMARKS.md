@@ -243,3 +243,20 @@ The unit spheres overlap along Z with centre separation from 0.5 to just
 under 1.5. These results cover regular overlaps only. Thin slivers,
 tangencies, complex parts and spline surfaces require separate measurements.
 No equivalent public Parasolid or OCCT workload has been established.
+
+### XT flat assembly control after nested graph support
+
+Same host and Rust version as the production boolean run. Compared
+16bb6d4 with the same build plus the assembly source in ec81f17.
+`XT_INSTANCES=100000 cargo bench --locked -p openkernel-bench --bench xt_large`
+wrote 14,627,958 bytes in both cases, with byte stability within each
+run and every placement checked after decoding. Seven single-thread
+samples followed one warm-up.
+
+| Version | Load median and range, ms | Save median and range, ms |
+|---|---:|---:|
+| Flat only | 86.512 (82.279–90.383) | 59.829 (58.312–64.535) |
+| Flat via shared graph | 81.856 (81.333–86.640) | 56.091 (55.656–59.065) |
+
+The ranges overlap. These sequential samples show no clear regression
+in the flat API. They do not measure deep graph traversal.

@@ -28,3 +28,7 @@
 - Astra, STEP sweep descriptions and profile references. Used the previously logged Truck input and output geometry modules for polyline, extrusion, revolution and axis placement conventions. OpenKernel supplies the rational surface-of-revolution construction.
 - Astra, mesh acceptance tests. Jacobson, Kavan and Sorkine-Hornung (2013), [Robust Inside-Outside Segmentation using Generalized Winding Numbers](https://igl.ethz.ch/projects/winding-number/robust-inside-outside-segmentation-using-generalized-winding-numbers-siggraph-2013-compressed-jacobson-et-al.pdf#page=4), §4.1. Used the signed solid angle of each triangle to test material occupancy away from the boundary, independent of the core ray classifier.
 - Astra, flat STEP assembly exchange. Used the previously logged Truck output assembly module for the public STEP product, shape, occurrence and placement record relationships.
+
+## Astra · XT tolerance and assembly extensions
+
+- The same public April 2008 XT format reference logged above, printed pp. 20–21, 78–81, 83–87 and 99. Used for nested collective assembly links, local IDs, placement and trim semantics. The thin-block, crossed-cylinder and assembly graph fixtures use original constructions.
