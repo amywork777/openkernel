@@ -101,3 +101,7 @@ Consulted for format concepts only. No code copied.
 - [STEP trimmed curve record](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepGeom/RWStepGeom_RWTrimmedCurve.cxx) for the six fields and preference labels.
 - [STEP to geometry conversion](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/StepToGeom/StepToGeom.cxx) for parameter units, direction of travel and periodic endpoints.
 - Astra, XT non-clamped rational boundaries. Same public XT reference, printed pp. 70–72, and previously logged NURBS Book knot insertion concepts. Derived the in-place domain restriction and uniform quadratic test net independently.
+
+### Astra · STEP analytic offset exchange
+
+- [OCCT V7_8_0 STEP offset surface record](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepGeom/RWStepGeom_RWOffsetSurface.cxx), public LGPL with OCCT exception, for the basis, signed distance and logical self-intersection flag. The public StepToGeom module cited above confirms conversion using the file length unit. Used for concepts only. Derived the equivalent analytic surface equations from the OpenKernel frames and the public XT normal conventions already logged.
