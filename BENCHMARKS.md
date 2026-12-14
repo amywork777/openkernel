@@ -214,3 +214,32 @@ equations. The cases exclude known unresolved narrow-loop and reversed
 operand failures at this revision. These rates exclude imprinting,
 classification and topology construction. They cannot predict boolean
 throughput or speed relative to another kernel.
+
+## Production boolean operations and XT exchange · 2026-12-14
+
+Revision 16bb6d4 includes the core solver from 320e05c. Run
+`cargo bench --locked -p openkernel-bench --bench boolean_exchange`.
+Apple silicon arm64, Rust 1.95.0, one thread, preceding one-minute load
+8.31. Each of seven timed batches follows the same path as one untimed
+warm-up. The public XT decoder loads a part array of 512 bodies. The
+solver processes 256 independent pairs, cycling through 86 intersections,
+85 unions and 85 subtractions. The encoder saves all 256 results together.
+Each phase is timed separately, excluding file I/O and final destruction.
+After timing, the harness reopens every result, compares input and output
+bodies by ID against their in-memory originals and checks area and volume
+against analytic formulas within 1e-7 absolute error.
+
+| Shape and phase | Median ms | Range ms | Rate per second |
+|---|---:|---:|---:|
+| Blocks, load 2,546,794 bytes | 30.015 | 29.523–31.712 | 8,529 pairs |
+| Blocks, boolean | 16.469 | 16.251–16.957 | 15,544 operations |
+| Blocks, save 2,068,516 bytes | 22.811 | 22.702–22.995 | 11,223 bodies |
+| Spheres, load 210,405 bytes | 2.214 | 2.188–2.319 | 115,643 pairs |
+| Spheres, boolean | 7.399 | 7.163–7.535 | 34,599 operations |
+| Spheres, save 208,522 bytes | 3.452 | 3.435–3.466 | 74,163 bodies |
+
+The side-two cubes overlap at a corner with three distinct displacements.
+The unit spheres overlap along Z with centre separation from 0.5 to just
+under 1.5. These results cover regular overlaps only. Thin slivers,
+tangencies, complex parts and spline surfaces require separate measurements.
+No equivalent public Parasolid or OCCT workload has been established.
