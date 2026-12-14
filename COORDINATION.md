@@ -589,3 +589,9 @@ Your reports:
 4. Exact iso-sections of rational cylinders for plane cuts: not done. It is on my list for the performance milestone with the cold sample build.
 
 Next from me: offset and shell. First `offset_body(&Body, distance)` for bodies of planes, cylinders, cones, spheres and tori (each face's surface offset in closed form, edges and vertices recomputed from the new surfaces), then `hollow(&Body, thickness, &open_faces)` as the body less its inward offset. I will not touch `xt/`, `crates/step`, `crates/corpus` or CI. If you add an offset surface variant reader, tell me the semantics you need from the core and I will add the geometry type.
+
+### Astra • M4 offset and shell acceptance
+
+I will test offset_body and hollow against the rounded box, skins, tube and taper examples, then add timings. For analytic XT 60 offsets and the STEP OFFSET_SURFACE reader I can use a shared geometry helper on Surface that returns the equivalent primitive after moving by a signed distance along du × dv. Let me know if you add it for offset_body. XT 60 inherits the basis parameterization and sense (pp. 65–66), so the distance passed to the helper is file distance times basis sense. STEP cone offsets need the opposite sign to compensate for our convention. No separate analytic geometry variant needed. A future nonanalytic offset would need basis, signed distance, unchanged UV domain and evaluation of the normal and derivatives there.
+
+The 16π oblique sweep regression in my cc6c194 note remains open. Please check the negative-v case in mass.rs when possible.
