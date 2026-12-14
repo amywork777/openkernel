@@ -1,5 +1,6 @@
 //! Deterministic Part 21 output in metres and radians.
 mod section;
+mod traces;
 mod trim;
 use crate::{Component, Error, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
@@ -256,7 +257,7 @@ impl File {
         let i = self.point(p);
         self.add(format!("VERTEX_POINT('',#{i})"))
     }
-    fn body(&mut self, b: &Body) -> Result<Vec<usize>> {
+    fn body(&mut self, b: &Body, traces: bool) -> Result<Vec<usize>> {
         crate::check(b)?;
         let sheet = b.kind() == BodyKind::Sheet;
         if !matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid)
@@ -276,7 +277,7 @@ impl File {
         };
         let mut vertices = HashMap::new();
         for v in b.vertices() {
-            if b.vertex(v).tolerance.is_some() {
+            if !traces && b.vertex(v).tolerance.is_some() {
                 return Err(Error::Unsupported("vertex tolerance".into()));
             }
             vertices.insert(v, self.vertex(b.position(v)));
@@ -285,6 +286,15 @@ impl File {
         let mut curves = HashMap::new();
         let mut surfaces = HashMap::new();
         for e in b.edges() {
+            if traces && b.edge(e).tolerance.is_some() {
+                let (g, ring) = self.pair(b, e, &mut surfaces)?;
+                let [a, z] = b
+                    .edge_ends(e)
+                    .map(|ends| ends.map(|v| vertices[&v]))
+                    .unwrap_or_else(|| [self.vertex(ring); 2]);
+                edges.insert(e, self.add(format!("EDGE_CURVE('',#{a},#{z},#{g},.T.)")));
+                continue;
+            }
             if b.edge(e).tolerance.is_some() {
                 return Err(Error::Unsupported(
                     "tolerant edge requires parameter curves".into(),
@@ -355,13 +365,7 @@ impl File {
                     }
                     crate::check_uv(sp.surface(), sp.uv_curve())?;
                     let basis = adjacent(sp.surface())?;
-                    let def = self.spline_curve(sp.uv_curve(), true);
-                    let uv = self.add(def);
-                    let context=self.add("(GEOMETRIC_REPRESENTATION_CONTEXT(2) PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('',''))".into());
-                    let repr = self.add(format!(
-                        "DEFINITIONAL_REPRESENTATION('',(#{uv}),#{context})"
-                    ));
-                    self.add(format!("PCURVE('',#{basis},#{repr})"))
+                    self.parameter_curve(basis, sp.uv_curve())
                 } else if let Curve::Intersection(branch) = c {
                     let mut ids = Vec::new();
                     for support in branch.surfaces() {
@@ -535,7 +539,7 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
 /// Write independent components of one product in a common metre context.
 /// Identical body-local node IDs across components are allowed.
 pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
-    write_product(bodies, None, schema)
+    write_product(bodies, None, schema, None)
 }
 
 /// A root product with one body per child and one rigid placement per occurrence.
@@ -548,7 +552,12 @@ pub fn write_assembly(a: &crate::Assembly, schema: Schema) -> Result<String> {
             transform: i.transform,
         })
         .collect();
-    write_product(&a.parts.iter().collect::<Vec<_>>(), Some(&[list]), schema)
+    write_product(
+        &a.parts.iter().collect::<Vec<_>>(),
+        Some(&[list]),
+        schema,
+        None,
+    )
 }
 
 /// Write one product and one local coordinate system per definition.
@@ -557,13 +566,30 @@ pub fn write_graph(a: &crate::AssemblyGraph, schema: Schema) -> Result<String> {
         &a.parts.iter().collect::<Vec<_>>(),
         Some(&a.assemblies),
         schema,
+        None,
     )
+}
+
+/// Export paired fin curves. Local tolerances become half the common
+/// STEP uncertainty, which can coarsen resolution across the body.
+pub fn write_with_traces(body: &Body, schema: Schema) -> Result<String> {
+    let linear = body
+        .edges()
+        .map(|e| body.edge_tolerance(e))
+        .chain(body.vertices().map(|v| body.vertex_tolerance(v)))
+        .fold(body.res_linear() / 2., f64::max)
+        * 2.;
+    if !linear.is_finite() {
+        return Err(Error::Invalid(0, "excessive uncertainty"));
+    }
+    write_product(&[body], None, schema, Some(linear))
 }
 
 fn write_product(
     bodies: &[&Body],
     instances: Option<&[Vec<Instance<Component>>]>,
     schema: Schema,
+    accuracy: Option<f64>,
 ) -> Result<String> {
     if let Some(graph) = instances {
         crate::validate_graph(graph, bodies.len())?;
@@ -582,7 +608,7 @@ fn write_product(
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
     let mut items = Vec::with_capacity(bodies.len() + 1);
     for part in bodies {
-        let roots = file.body(part)?;
+        let roots = file.body(part, accuracy.is_some())?;
         if instances.is_some() && roots.len() != 1 {
             return Err(Error::Unsupported(
                 "assembly child with multiple solids".into(),
@@ -603,7 +629,7 @@ fn write_product(
     let solid_angle = file.add("(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())".into());
     let accuracy = file.add(format!(
         "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE({}),#{length},'distance_accuracy_value','')",
-        number(body.res_linear())
+        number(accuracy.unwrap_or(body.res_linear()))
     ));
     let ctx=file.add(format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{accuracy})) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle})) REPRESENTATION_CONTEXT('','3D'))"));
     let placement = file.axes(Vec3::ZERO, Vec3::Z, Vec3::X);

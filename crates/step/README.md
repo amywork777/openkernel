@@ -23,7 +23,7 @@ application protocol. Independent conformance testing is pending.
   Export always writes radians.
   Metadata, names, IDs, analytic parameter origins on rings, periodic flags
   and unreferenced construction geometry are not preserved.
-- Mapped instances, tolerance-bearing edges, closed sheets,
+- Mapped instances, local tolerances in the default API, closed sheets,
   complex trimming and general p-curves are outside this subset.
   The reader traverses referenced geometry, ignoring unrelated metadata.
   The writer uses a fixed header timestamp to make generated files reproducible.
@@ -77,11 +77,6 @@ B-surface. Spinning a line parallel to its axis yields a cylinder.
 A circular meridian clear of the axis produces a ring torus. Both
 respect the direction of the profile. Extruding a line produces a plane. Extruding a circle along
 either normal produces a cylinder with the corresponding surface sense.
-For an oblique circle, ellipse or periodic planar spline, two parallel
-complete rims define a finite rational or polynomial wall. The axial
-parameter measures travel in metres along the extrusion direction.
-The STEP vector magnitude and original sweep parameterization are
-discarded. Parameter curves on these converted walls are unsupported.
 The writer exports the resulting geometry and omits the sweep history.
 
 
@@ -164,3 +159,27 @@ branches are meridian circles. The exporter selects the side of the
 axis from the first chart point and checks every chart point and tangent
 against the selected circle. Parallel planes missing the axis generally
 give noncircular sections and are excluded from this reduction.
+
+## Paired parameter curves on tolerant edges
+
+Use `write_with_traces` and `read_with_traces` for a single body with
+two trimmed spline traces per tolerant edge. One trace must be on a
+plane. The second can be on a different plane, a cylinder or an
+explicit B-surface. The writer emits a SURFACE_CURVE with a planar
+master PCURVE, an exact 3D lift and the other PCURVE, all oriented
+along the edge. Reversing a spline reverses the knots and poles.
+Closed traces may start at different seams.
+
+This conversion is deliberately opt-in. The shared length uncertainty
+is the greater of the body's linear resolution and twice the largest
+local tolerance. Import assigns half this uncertainty to each paired
+edge. Individual vertex tolerances and smaller edge tolerances are
+lost. The ordinary writer still rejects local tolerances. The ordinary
+reader keeps only the selected master.
+
+The paired reader checks the planar lift's knots, weights and poles,
+matches both supports to adjacent faces, checks direction and endpoints,
+then invokes the body checker. Its curve agreement check is sampled.
+A SURFACE_CURVE with PCURVE_S1 and two associated items must follow
+this profile when using the paired reader. Assemblies and non-manifold
+edges are excluded.

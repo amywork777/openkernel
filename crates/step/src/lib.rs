@@ -22,7 +22,7 @@ impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
 
 mod write;
-pub use write::{write_assembly, write_graph, write_parts, write_text, Schema};
+pub use write::{write_assembly, write_graph, write_parts, write_text, write_with_traces, Schema};
 /// Flat product structure. Definitions are shared by occurrences.
 pub struct Assembly {
     pub parts: Vec<openkernel_topo::Body>,
@@ -43,7 +43,7 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
     }
 }
 mod read;
-pub use read::{read_assembly, read_graph, read_text};
+pub use read::{read_assembly, read_graph, read_text, read_with_traces};
 
 /// Local occurrences by assembly. Index zero is the root.
 pub struct AssemblyGraph {

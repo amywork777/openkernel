@@ -100,6 +100,7 @@ struct Model<'a> {
 mod assembly;
 mod bounded;
 mod extrusion;
+mod traces;
 pub use assembly::{read_assembly, read_graph};
 impl<'a> Model<'a> {
     fn new(data: &'a Lookup<'a>, scale: f64, radians: f64, sheet: bool) -> Self {
@@ -432,7 +433,7 @@ impl<'a> Model<'a> {
             _ => Err(Error::Unsupported(r.name.clone())),
         }
     }
-    fn parameter_master(&self, id: u32) -> Result<Curve> {
+    fn parameter_item(&self, id: u32) -> Result<(u32, u32)> {
         let p = self.expect(id, "PCURVE")?;
         let basis = p.link(id, 1)?;
         let repr = p.link(id, 2)?;
@@ -451,6 +452,10 @@ impl<'a> Model<'a> {
         {
             return Err(invalid(context));
         }
+        Ok((basis, curve))
+    }
+    fn parameter_master(&self, id: u32) -> Result<Curve> {
+        let (basis, curve) = self.parameter_item(id)?;
         // Match explicit supports. A converted sweep can have different parameters.
         if let Some(net) = self.spline(basis, "SURFACE", 7, 5)? {
             let surface = self.spline_surface(basis, net)?;
@@ -481,7 +486,9 @@ impl<'a> Model<'a> {
                 let (u, v) = self.pair(*p, "CARTESIAN_POINT")?;
                 // A B-surface has independent knot coordinates. A
                 // cylinder uses radians and an axial length.
-                let (u, v) = if matches!(surface, Surface::Cylinder(_)) {
+                let (u, v) = if matches!(surface, Surface::Plane(_)) {
+                    (u * self.scale, v * self.scale)
+                } else if matches!(surface, Surface::Cylinder(_)) {
                     (u * self.radians, v * self.scale)
                 } else {
                     (u, v)
@@ -581,7 +588,7 @@ impl<'a> Model<'a> {
         self.vertices.insert(i, v);
         Ok(v)
     }
-    fn edge(&mut self, i: u32) -> Result<EdgeId> {
+    fn edge(&mut self, i: u32, traces: bool) -> Result<EdgeId> {
         if let Some(&e) = self.edges.get(&i) {
             return Ok(e);
         }
@@ -591,6 +598,18 @@ impl<'a> Model<'a> {
         // A curve's sense belongs to the geometry in OpenKernel, so
         // opposite STEP edge directions require separate handles.
         let geometry = r.link(i, 3)?;
+        if traces && self.trace_pair(geometry)?.is_some() {
+            // Once both faces exist the two associated curves can be
+            // assigned to the fins. Do not create an orphan space curve.
+            let ends = if a == b {
+                None
+            } else {
+                Some([self.vertex(a)?, self.vertex(b)?])
+            };
+            let e = self.body.add_edge(ends, None);
+            self.edges.insert(i, e);
+            return Ok(e);
+        }
         let key = (geometry, forward);
         let curve = if let Some(&id) = self.curves.get(&key) {
             id
@@ -632,7 +651,7 @@ impl<'a> Model<'a> {
         self.edges.insert(i, e);
         Ok(e)
     }
-    fn load(mut self, i: u32, linear: f64) -> Result<Body> {
+    fn load(mut self, i: u32, linear: f64, traces: bool) -> Result<Body> {
         self.body
             .set_resolution(self.body.res_size(), linear)
             .map_err(|_| invalid(i))?;
@@ -726,7 +745,7 @@ impl<'a> Model<'a> {
                     for u in refs {
                         let use_ = self.expect(u, "ORIENTED_EDGE")?;
                         let sign = use_.flag(u, 4)? == direction;
-                        let e = self.edge(use_.link(u, 3)?)?;
+                        let e = self.edge(use_.link(u, 3)?, traces)?;
                         uses.push((e, sense(sign)));
                     }
                     self.body.add_loop(face, &uses).map_err(|_| invalid(l))?;
@@ -735,6 +754,9 @@ impl<'a> Model<'a> {
         }
         if sheet && !self.body.edges().any(|e| self.body.edge(e).fins.len() == 1) {
             return Err(invalid(i));
+        }
+        if traces {
+            self.attach_traces()?;
         }
         crate::check(&self.body)?;
         Ok(self.body)
@@ -746,6 +768,13 @@ use units::units;
 
 /// Read independent manifold solids and open sheets in one length unit context.
 pub fn read_text(text: &str) -> Result<Vec<Body>> {
+    read_parts(text, false)
+}
+/// Recover paired fin splines using half the STEP uncertainty as edge tolerance.
+pub fn read_with_traces(text: &str) -> Result<Vec<Body>> {
+    read_parts(text, true)
+}
+fn read_parts(text: &str, traces: bool) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
     let (scale, radians, linear) = units(&d)?;
     let lookup = Lookup::new(&d);
@@ -761,7 +790,7 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
                             radians,
                             part.name == "SHELL_BASED_SURFACE_MODEL",
                         )
-                        .load(id, linear)?,
+                        .load(id, linear, traces)?,
                     ),
                 "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" | "FACETED_BREP" => {
                     return Err(Error::Unsupported(part.name.clone()))

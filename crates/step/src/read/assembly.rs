@@ -194,7 +194,7 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
                 let index = result.parts.len();
                 result
                     .parts
-                    .push(Model::new(&lookup, scale, radians, sheet).load(item, linear)?);
+                    .push(Model::new(&lookup, scale, radians, sheet).load(item, linear, false)?);
                 indices.insert(child, Component::Body(index));
                 Component::Body(index)
             };
