@@ -20,14 +20,30 @@ pub(crate) fn unpack(input: &str) -> Result<String> {
     Ok(text)
 }
 
+// Keyword values may contain the trailer spelling, even immediately
+// after an escaped semicolon. A doubled caret quotes a literal caret.
+pub(crate) fn split_header(text: &str) -> Result<(&str, &str)> {
+    const END: &str = "**END_OF_HEADER";
+    for (i, _) in text.match_indices(END) {
+        let head = &text[..i];
+        if let Some(prefix) = head.strip_suffix(';') {
+            if prefix.bytes().rev().take_while(|&b| b == b'^').count() % 2 == 1 {
+                continue;
+            }
+        } else if !head.is_empty() {
+            continue;
+        }
+        return Ok((head, text[i + END.len()..].trim_start_matches('*')));
+    }
+    Err(Error::Syntax("missing header trailer"))
+}
+
 pub(crate) struct Reader<'a>(pub &'a str);
 
 impl<'a> Reader<'a> {
     pub fn start(text: &'a str) -> Result<(Self, usize)> {
-        let (_, payload) = text
-            .split_once("**END_OF_HEADER")
-            .ok_or(Error::Syntax("missing header trailer"))?;
-        let mut reader = Self(payload.trim_start_matches('*'));
+        let (_, payload) = split_header(text)?;
+        let mut reader = Self(payload);
         if reader.take(1)? != "T" {
             return Err(Error::Unsupported("expected text part"));
         }

@@ -39,8 +39,9 @@ The reader resolves forward and sparse references before checking chains.
 As specified on p. 11, absent indices become null. A null required reference
 is an error. Results preserve entity IDs, geometry, resolution and orientation.
 Rewriting can change the physical header, wrapping, numeric spelling and node
-order. The human-readable header is metadata. The counted internal schema
-selects the record layout.
+order. The human-readable header is metadata. The trailer is
+recognized only at a field boundary, even when an escaped delimiter spans
+physical lines. The counted internal schema selects the record layout.
 
 The following are outside this profile and may return an error.
 
