@@ -1,10 +1,12 @@
 //! Tolerant edges: fins that carry their own curves in the surfaces of
 //! their faces, and trimmed curves that say which part of a curve is meant.
 
-use openkernel_geom::{Curve, KnotVector, Line, NurbsCurve, Plane, SpCurve, TrimmedCurve};
+use openkernel_geom::{
+    Circle, Curve, KnotVector, Line, NurbsCurve, Plane, SpCurve, Surface, TrimmedCurve,
+};
 use openkernel_math::{Frame, Point3, Transform, Vec3};
 use openkernel_model::{
-    block, intersect, mass_properties, subtract, tessellate, unite, FacetOptions,
+    block, cylinder, intersect, mass_properties, subtract, tessellate, unite, FacetOptions,
 };
 use openkernel_topo::{check, compare, Body, EdgeId, FaultCode, FinId, Sense};
 use std::collections::BTreeSet;
@@ -349,4 +351,55 @@ fn booleans_trim_a_trimmed_curve_again() {
         .filter(|&v| notched.vertex(v).tolerance.is_some())
         .count();
     assert_eq!(loose, 2);
+}
+
+#[test]
+fn a_rim_of_spline_arcs_measures_as_a_circle() {
+    // The top rim of a cylinder as a tolerant edge: in the cap a circle of
+    // four rational arcs, in the wall a straight line once round. Either
+    // may be the first fin's curve, and whichever is, what is integrated
+    // along it is smooth only between its knots.
+    use std::f64::consts::TAU;
+    for shift in [0.0, 0.25] {
+        let mut body = cylinder(&Frame::world(), 2.0, 3.0).unwrap();
+        let rim = (body.edges())
+            .find(|&e| body.edge_curve(e).unwrap().0.point(0.0).z == 3.0)
+            .unwrap();
+        body.set_edge_curve(rim, None);
+        body.set_edge_tolerance(rim, Some(1e-6)).unwrap();
+        for fin in body.edge(rim).fins.clone() {
+            let face = body.face(body.fin_face(fin));
+            let surface = body.surface(face.surface.unwrap());
+            let surface = surface.def.as_basic().unwrap().clone();
+            let (uv, sense, shift) = match surface {
+                Surface::Cylinder(_) => (
+                    NurbsCurve::segment(Vec3::new(0.0, 3.0, 0.0), Vec3::new(TAU, 3.0, 0.0))
+                        .unwrap(),
+                    Sense::Negative,
+                    shift,
+                ),
+                Surface::Plane(_) => (
+                    NurbsCurve::circle(&Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 2.0).unwrap())
+                        .unwrap(),
+                    Sense::Positive,
+                    0.0,
+                ),
+                _ => unreachable!(),
+            };
+            let sp = SpCurve::new(surface, uv).unwrap();
+            let domain = sp.range().interval;
+            let shift = shift * domain.length();
+            let trimmed =
+                TrimmedCurve::new(Curve::Sp(sp), domain.low - shift, domain.high - shift).unwrap();
+            let curve = body.add_curve(trimmed, sense);
+            body.set_fin_curve(fin, Some(curve));
+        }
+        assert_eq!(check(&body), [], "{shift}");
+        let mass = mass_properties(&body).unwrap();
+        assert!((mass.volume - 6.0 * TAU).abs() < 1e-9, "{}", mass.volume);
+        assert!((mass.area - 10.0 * TAU).abs() < 1e-9, "{}", mass.area);
+        assert!(tessellate(&body, &FacetOptions::default())
+            .unwrap()
+            .is_closed());
+    }
 }

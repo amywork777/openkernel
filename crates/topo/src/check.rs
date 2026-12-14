@@ -952,32 +952,11 @@ fn edge_samples(curve: &Curve, start: f64, end: f64) -> Vec<f64> {
         .map(|i| low + (high - low) * i as f64 / EDGE_SAMPLES as f64)
         .collect();
     // The B-curve whose knots divide the curve's parameter, if there is one.
-    let spline = match curve {
-        Curve::Nurbs(nurbs) => Some(nurbs),
-        Curve::Sp(sp) => Some(sp.uv_curve()),
-        Curve::Trimmed(trimmed) => match trimmed.basis() {
-            Curve::Nurbs(nurbs) => Some(nurbs),
-            Curve::Sp(sp) => Some(sp.uv_curve()),
-            _ => None,
-        },
-        _ => None,
-    };
-    if let Some(nurbs) = spline {
-        let (knots, _) = nurbs.knots().distinct();
+    if let Some(nurbs) = curve.spline() {
         // An edge on a periodic curve may run on past the seam.
-        let turns: &[f64] = match curve.range().period() {
-            Some(_) => &[-1.0, 0.0, 1.0],
-            None => &[0.0],
-        };
-        let period = curve.range().period().unwrap_or(0.0);
-        let mut breaks: Vec<f64> = turns
-            .iter()
-            .flat_map(|turn| knots.iter().map(move |k| k + turn * period))
-            .filter(|&k| k > low && k < high)
-            .collect();
-        breaks.extend([low, high]);
-        breaks.sort_by(f64::total_cmp);
-        breaks.dedup();
+        let mut breaks = vec![low];
+        breaks.extend(curve.breaks_within(low, high));
+        breaks.push(high);
         let inside = nurbs.degree() + 1;
         for pair in breaks.windows(2) {
             samples.push(pair[0]);

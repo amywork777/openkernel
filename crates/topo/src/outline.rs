@@ -12,7 +12,7 @@
 
 use crate::body::Body;
 use crate::entity::{EdgeId, FaceId, FinId, LoopId, Sense};
-use openkernel_geom::{Curve, Surface};
+use openkernel_geom::Surface;
 use openkernel_math::Point3;
 
 /// A polyline that stands in for an edge, from its start to its end.
@@ -137,21 +137,20 @@ impl Body {
         let least = if closed { 3.0 } else { 1.0 };
         let n = segments.clamp(least, MOST_SEGMENTS) as usize;
         let mut parameters: Vec<f64> = (0..=n).map(|i| interval.at(i as f64 / n as f64)).collect();
-        if let Curve::Intersection(held) = curve {
-            // An intersection curve is smooth only between the points of
-            // its chart, so the polyline stops at each of them: whatever
-            // is integrated along a segment is then smooth.
+        let (breaks, period) = curve.breaks();
+        if !breaks.is_empty() {
+            // The curve is smooth only between its breaks, so the polyline
+            // stops at each of them: whatever is integrated along a
+            // segment is then smooth.
             let (low, high) = (
                 interval.start.min(interval.end),
                 interval.start.max(interval.end),
             );
-            let period = held.range().period();
             let turns = |t: f64| period.map_or(0.0, |period| ((low - t) / period).ceil());
-            let mut stops: Vec<f64> = held
-                .chart()
+            let mut stops: Vec<f64> = breaks
                 .iter()
-                .flat_map(|c| {
-                    let first = c.t + turns(c.t) * period.unwrap_or(0.0);
+                .flat_map(|&t| {
+                    let first = t + turns(t) * period.unwrap_or(0.0);
                     [Some(first), period.map(|period| first + period)]
                 })
                 .flatten()
@@ -159,13 +158,13 @@ impl Body {
                 .collect();
             stops.extend([low, high]);
             stops.sort_by(f64::total_cmp);
-            // Chart points all but on an end, or on each other, are left
-            // out: the ends stay exactly where the interval puts them.
+            // Breaks all but on an end, or on each other, are left out: the
+            // ends stay exactly where the interval puts them.
             let apart = 1e-6 * (high - low);
             stops.retain(|&t| t == low || t == high || (t - low > apart && high - t > apart));
             stops.dedup_by(|b, a| *b != high && (*b - *a).abs() <= apart);
             stops.dedup();
-            // Between chart points, as many steps as the curve needs.
+            // Between breaks, as many steps as the curve needs.
             let mut fine = vec![low];
             for pair in stops.windows(2) {
                 let steps = (n as f64 * (pair[1] - pair[0]) / (high - low))
