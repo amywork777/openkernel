@@ -282,3 +282,18 @@ fn parameter_traces_follow_a_periodic_spline_wall_across_the_seam() {
     }
     assert!(u.period().is_some() || v.period().is_some());
 }
+
+#[test]
+fn far_forward_reference_does_not_allocate_by_index_or_lose_order() {
+    let file = SPHERE
+        .replace("53 8 6", "53 2147483647 6")
+        .replace("6 8 0 0 2", "6 2147483647 0 0 2")
+        .replace("6 8 +0", "6 2147483647 +0");
+    let expected = crate::read_text(SPHERE).unwrap();
+    let copy = crate::read_text(&file).unwrap();
+    openkernel_topo::compare(&expected[0], &copy[0]).unwrap();
+    let first = crate::rewrite_text(&file).unwrap();
+    assert_eq!(crate::rewrite_text(&first).unwrap(), first);
+    let repeated = file.replace("14 7 5", "14 2147483647 5");
+    assert!(crate::read_text(&repeated).is_err());
+}

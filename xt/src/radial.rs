@@ -33,7 +33,7 @@ impl Part {
 
     pub(crate) fn radial_fins(&self) -> Result<Seen> {
         let mut seen = Seen::new(self.nodes.len());
-        for (&i, node) in &self.nodes {
+        for (&i, node) in self.nodes.iter() {
             let &Edge { fin, body, .. } = node else {
                 continue;
             };

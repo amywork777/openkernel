@@ -33,6 +33,7 @@ mod import;
 mod intersection;
 mod links;
 mod multipart;
+mod nodes;
 mod radial;
 mod records;
 mod seen;
@@ -90,7 +91,7 @@ type Result<T> = std::result::Result<T, Error>;
 struct Part {
     tails: BTreeMap<Index, attribute::Payload>,
     arrays: BTreeMap<Index, spline::Array>,
-    nodes: BTreeMap<Index, Node>,
+    nodes: nodes::Nodes,
 }
 
 impl Part {
@@ -121,7 +122,7 @@ impl Part {
                 "user words require read_with_user_fields, read_graph_with_user_fields or rewrite_text",
             ));
         }
-        let mut nodes = BTreeMap::new();
+        let mut nodes = nodes::Nodes::default();
         let mut arrays = BTreeMap::new();
         let mut tails = BTreeMap::new();
         loop {
@@ -220,7 +221,7 @@ impl Part {
             data.resolve(resolve);
         }
         let mut definitions = std::collections::HashSet::new();
-        for (&i, n) in &nodes {
+        for (&i, n) in nodes.iter() {
             if let Node::Definition { name, .. } = n {
                 if let Some(attribute::Payload::Text(label)) = tails.get(name) {
                     if !definitions.insert(label.as_str()) {
@@ -247,7 +248,7 @@ impl Part {
     fn write(&self) -> Result<String> {
         self.validate()?;
         let mut payload = String::new();
-        for (&index, node) in &self.nodes {
+        for (&index, node) in self.nodes.iter() {
             node.emit(index, self.tails.get(&index), &mut payload)?;
         }
         for (&i, a) in &self.arrays {

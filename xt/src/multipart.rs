@@ -27,7 +27,7 @@ pub(super) fn read_roots(r: &mut text::Reader<'_>, len: usize) -> Result<(Vec<In
 /// it also rejects cycles without recursion or allocating by file index.
 pub(super) fn complete_roots(
     (mut roots, mut i): (Vec<Index>, Index),
-    nodes: &mut BTreeMap<Index, Node>,
+    nodes: &mut crate::nodes::Nodes,
 ) -> Result<Vec<Index>> {
     while i != 0 {
         let Some(Node::PointerBlock {
@@ -99,7 +99,7 @@ impl Part {
         for root in roots {
             let mut part = Part {
                 tails: BTreeMap::new(),
-                nodes: BTreeMap::new(),
+                nodes: crate::nodes::Nodes::default(),
                 arrays: BTreeMap::new(),
             };
             let mut visited = BTreeSet::new();
@@ -226,7 +226,7 @@ pub(super) fn append(
     for (def, i) in new_defs {
         defs.0.insert(def.name.clone(), (def, global(i)));
     }
-    for (i, mut node) in part.nodes {
+    for (&i, node) in part.nodes.iter_mut() {
         let resolve = |p: &mut Index| {
             if *p != 0 {
                 *p = global(*p)
@@ -238,8 +238,7 @@ pub(super) fn append(
             data.resolve(resolve);
         }
         if let crate::Node::Body {
-            instance: ref mut first,
-            ..
+            instance: first, ..
         } = node
         {
             *first = instance;

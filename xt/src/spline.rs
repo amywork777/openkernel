@@ -241,7 +241,7 @@ impl Part {
 
     pub fn check_nets(&self, linked: &mut crate::Seen) -> Result<()> {
         let mut used = BTreeSet::new();
-        for (&i, &node) in &self.nodes {
+        for (&i, &node) in self.nodes.iter() {
             match node {
                 Node::BCurve {
                     nurbs, data, owner, ..

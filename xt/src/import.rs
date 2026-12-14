@@ -172,7 +172,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
     let mut points = HashMap::new();
     let mut curves = HashMap::new();
     let mut surfaces = HashMap::new();
-    for (&index, &node) in nodes {
+    for (&index, &node) in nodes.iter() {
         if let Node::BlendBoundary {
             attributes,
             dependent,
@@ -226,7 +226,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
     }
 
     let mut vertices = HashMap::new();
-    for (&index, &node) in nodes {
+    for (&index, &node) in nodes.iter() {
         if let Node::Vertex {
             id,
             point,
@@ -245,7 +245,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
     let mut pending = HashMap::<Index, Vec<topo::EdgeId>>::new();
     let mut implicit = std::collections::HashSet::new();
     let mut edges = HashMap::new();
-    for (&index, &node) in nodes {
+    for (&index, &node) in nodes.iter() {
         if let Node::Edge {
             id,
             curve,
@@ -299,7 +299,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
         }
     }
 
-    for (&index, &node) in nodes {
+    for (&index, &node) in nodes.iter() {
         let Node::Trim {
             id,
             basis,
@@ -333,7 +333,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             }
         }
     }
-    for (&i, &node) in nodes {
+    for (&i, &node) in nodes.iter() {
         if let Node::Shell {
             mut wires, vertex, ..
         } = node
@@ -351,7 +351,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
         }
     }
     let mut fin_map = HashMap::new();
-    for (&index, &node) in nodes {
+    for (&index, &node) in nodes.iter() {
         let Node::Face {
             id,
             surface,

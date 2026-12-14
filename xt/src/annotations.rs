@@ -115,7 +115,7 @@ impl Part {
         let mut attributes = vec![];
         let mut defs = HashMap::new();
         let node_id = |id| NodeId::new(id).ok_or(Error::InvalidNode(id, "attribute or group ID"));
-        for (&i, &n) in &self.nodes {
+        for (&i, &n) in self.nodes.iter() {
             match n {
                 Definition { .. } => {
                     let def = self.definition(i)?;

@@ -47,7 +47,7 @@ pub(super) fn rewrite(part: Part, roots: Option<Vec<Index>>, words: UserFields) 
     } else {
         part.validate()?;
     }
-    for (&i, node) in &part.nodes {
+    for (&i, node) in part.nodes.iter() {
         node.emit(i, part.tails.get(&i), &mut out)?;
         if let Some(values) = words.get(&i) {
             for v in values {

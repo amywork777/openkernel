@@ -194,7 +194,7 @@ impl Part {
     }
 }
 
-use crate::{links::Chains, spline::Builder, Node};
+use crate::{links::Chains, spline::Builder};
 use std::collections::BTreeMap;
 #[derive(Default)]
 pub(crate) struct Dependencies {
@@ -209,7 +209,7 @@ impl Dependencies {
         self.links.push((link, owner, shared));
         Ok(())
     }
-    pub fn finish(&mut self, nodes: &mut BTreeMap<Index, Node>) {
+    pub fn finish(&mut self, nodes: &mut crate::nodes::Nodes) {
         self.rings.close_rings();
         for (i, owner, shared) in self.links.drain(..) {
             let (previous, next) = self.rings.pair(i);

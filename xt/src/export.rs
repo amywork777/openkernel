@@ -1,7 +1,7 @@
 use crate::{links::Chains, Error, Index, Logical, Material, Node, Part, Result};
 use openkernel_geom::{Curve, Surface};
 use openkernel_topo::{self as topo, Body, BodyKind, EntityRef, Side};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 /// Write a schema 12006 body or array of independent bodies.
 #[derive(Clone, Debug, Default)]
@@ -27,7 +27,6 @@ pub(crate) fn with_reserved_ids(body: &Body, reserved: u32) -> Result<Part> {
 }
 
 fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
-    let mut nodes = BTreeMap::new();
     // Reserve indices 1..=3 for the body and its empty attribute list.
     let mut map: HashMap<EntityRef, Index> = HashMap::new();
     let mut register = |id: EntityRef| -> Result<()> {
@@ -41,6 +40,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
     for fin in b.fins() {
         register(fin.into())?;
     }
+    let mut nodes = crate::nodes::Nodes::reserved(map.len() + 3);
     let mut nets = crate::spline::Builder::new(map.len());
     let index = |id: EntityRef| map[&id];
     let mut body_chains = Chains::default();
@@ -228,7 +228,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
         }
     }
     around_edge.close_rings();
-    for (&k, node) in &mut nodes {
+    for (&k, node) in nodes.iter_mut() {
         if let Node::Fin {
             parent_loop,
             other,
@@ -854,7 +854,9 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
     {
         *high = highest_id;
     }
-    nodes.extend(nets.nodes);
+    for (i, n) in nets.nodes {
+        nodes.insert(i, n);
+    }
     let mut part = Part {
         tails: deps.tails,
         nodes,

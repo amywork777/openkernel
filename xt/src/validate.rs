@@ -93,7 +93,7 @@ impl Part {
     fn region_depths(&self, exterior: Index) -> Result<std::collections::HashMap<Index, usize>> {
         use std::collections::{HashMap, VecDeque};
         let mut neighbors = HashMap::<_, Vec<_>>::new();
-        for (&i, node) in &self.nodes {
+        for (&i, node) in self.nodes.iter() {
             if let Shell {
                 region,
                 front,
@@ -377,7 +377,7 @@ impl Part {
         let mut boundaries = std::collections::HashSet::new();
         let mut offsets = std::collections::HashSet::new();
         let mut references = std::collections::HashSet::new();
-        for (&i, &node) in &self.nodes {
+        for (&i, &node) in self.nodes.iter() {
             let head = match node {
                 Shell { attributes, .. } | Group { attributes, .. } => attributes,
                 _ => node.member_links().map_or(0, |(_, head)| head),
@@ -978,7 +978,7 @@ impl Part {
             1,
             "material region mismatch",
         )?;
-        for (&i, node) in &self.nodes {
+        for (&i, node) in self.nodes.iter() {
             require(linked.contains(i), i, "unreachable node")?;
             match node {
                 Member { .. } | Attribute { .. } => {

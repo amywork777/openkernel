@@ -23,7 +23,7 @@ pub fn read_coloured(input: &str) -> Result<Vec<(Body, Vec<Colour>)>> {
         .map(|part| {
             let body = crate::import::decode(part, false)?;
             let mut colours = Vec::new();
-            for (&index, &node) in &part.nodes {
+            for (&index, &node) in part.nodes.iter() {
                 if let Attribute {
                     id,
                     owner,
