@@ -264,7 +264,8 @@ impl<'a> Model<'a> {
     }
     fn curve_in(&self, i: u32, plane: Option<&Plane>) -> Result<Curve> {
         if let Some(fields) = self.spline(i, "CURVE", 5, 3)? {
-            return self.spline_curve(i, fields, plane);
+            let points = self.control_row(i, &fields.base[1], plane)?;
+            return self.spline_curve(i, fields, points).map(Curve::Nurbs);
         }
         let r = self.get(i)?;
         match r.name.as_str() {
@@ -356,11 +357,38 @@ impl<'a> Model<'a> {
         {
             return Err(invalid(context));
         }
+        // Only explicit spline surfaces keep the source UV frame.
+        // A converted sweep can have different parameters.
+        if let Some(net) = self.spline(basis, "SURFACE", 7, 5)? {
+            let surface = self.spline_surface(basis, net)?;
+            return self.parameter_spline(curve, surface);
+        }
         match (self.get(basis)?.name.as_str(), self.surface(basis)?.0) {
             ("PLANE", Surface::Plane(plane)) => self.curve_in(curve, Some(&plane)),
             ("CYLINDRICAL_SURFACE", Surface::Cylinder(c)) => self.cylinder_line(curve, c),
             _ => Err(Error::Unsupported("parameter curve support".into())),
         }
+    }
+    fn parameter_spline(&self, i: u32, surface: Surface) -> Result<Curve> {
+        let fields = self
+            .spline(i, "CURVE", 5, 3)?
+            .ok_or_else(|| Error::Unsupported("expected UV spline".into()))?;
+        let points = list(i, &fields.base[1])?
+            .iter()
+            .map(|item| {
+                let Value::Ref(p) = item else {
+                    return Err(invalid(i));
+                };
+                let (u, v) = self.pair(*p, "CARTESIAN_POINT")?;
+                // Parameters of a B-surface are independent of length units.
+                Ok(Vec3::new(u, v, 0.))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let uv = self.spline_curve(i, fields, points)?;
+        crate::check_uv(&surface, &uv)?;
+        openkernel_geom::SpCurve::new(surface, uv)
+            .map(Curve::Sp)
+            .map_err(|_| invalid(i))
     }
     fn cylinder_line(&self, i: u32, c: Cylinder) -> Result<Curve> {
         // The horizontal coordinate is an angle in radians. Only
@@ -397,6 +425,9 @@ impl<'a> Model<'a> {
             return self.curve(i);
         };
         let name = wrapper.name.as_str();
+        if name == "PCURVE" {
+            return self.parameter_master(i);
+        }
         if !matches!(name, "SURFACE_CURVE" | "SEAM_CURVE" | "INTERSECTION_CURVE") {
             return self.curve(i);
         }
@@ -827,8 +858,7 @@ impl Model<'_> {
             })
             .collect()
     }
-    fn spline_curve(&self, i: u32, fields: Spline<'_>, plane: Option<&Plane>) -> Result<Curve> {
-        let points = self.control_row(i, &fields.base[1], plane)?;
+    fn spline_curve(&self, i: u32, fields: Spline<'_>, points: Vec<Vec3>) -> Result<NurbsCurve> {
         let d = direction(
             i,
             points.len(),
@@ -853,9 +883,7 @@ impl Model<'_> {
                 .normalized()
                 .zip(c.derivs(d.high).d1.normalized())
                 .is_some_and(|(a, b)| a.distance(b) <= tol::UNIT);
-        c.with_periodic(periodic)
-            .map(Curve::Nurbs)
-            .map_err(|_| invalid(i))
+        c.with_periodic(periodic).map_err(|_| invalid(i))
     }
     fn spline_surface(&self, i: u32, fields: Spline<'_>) -> Result<Surface> {
         let rows = list(i, &fields.base[2])?;

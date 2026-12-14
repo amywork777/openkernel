@@ -105,3 +105,26 @@ fn check_rim(body: &Body) {
         assert!((q - 1.).abs() < 1e-12);
     }
 }
+
+#[test]
+fn step_uses_the_same_rational_surface_for_the_edge_and_face() {
+    for schema in [
+        openkernel_step::Schema::Ap203,
+        openkernel_step::Schema::Ap214,
+    ] {
+        let file = openkernel_step::write_text(&parameter_rim(), schema).unwrap();
+        assert_eq!(file.matches("RATIONAL_B_SPLINE_SURFACE(").count(), 1);
+        assert_eq!(file.matches("PCURVE(").count(), 1);
+        let b = openkernel_step::read_text(&file).unwrap().remove(0);
+        check_rim(&b);
+        let xt = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+        check_rim(&openkernel_xt::read_text(&xt).unwrap().remove(0));
+        for bad in [
+            file.replace("CONTEXT(2)", "CONTEXT(3)"),
+            file.replace("POINT('',(2.0,1.0))", "POINT('',(2.0,1.2))"),
+        ] {
+            assert_ne!(bad, file);
+            assert!(openkernel_step::read_text(&bad).is_err());
+        }
+    }
+}

@@ -144,7 +144,7 @@ impl File {
                 number(c.major_radius),
                 number(c.minor_radius)
             ),
-            Curve::Nurbs(n) => self.spline_curve(n),
+            Curve::Nurbs(n) => self.spline_curve(n, false),
             _ => return Err(Error::Unsupported("curve type".into())),
         };
         Ok(self.add(def))
@@ -250,32 +250,46 @@ impl File {
             let g = if let Some(&value) = curves.get(&id) {
                 value
             } else {
-                let value = if let Curve::Intersection(branch) = c {
+                let mut adjacent = |support: &Surface| -> Result<usize> {
+                    let sid = b
+                        .edge(e)
+                        .fins
+                        .iter()
+                        .filter_map(|&f| b.face(b.fin_face(f)).surface)
+                        .find(|&sid| b.surface(sid).def.as_basic() == Some(support))
+                        .ok_or_else(|| {
+                            Error::Unsupported("curve support outside adjacent faces".into())
+                        })?;
+                    let value = match surfaces.entry(sid) {
+                        std::collections::hash_map::Entry::Vacant(entry) => {
+                            *entry.insert(self.surface(support)?)
+                        }
+                        std::collections::hash_map::Entry::Occupied(entry) => *entry.get(),
+                    };
+                    Ok(value)
+                };
+                let value = if let Curve::Sp(sp) = c {
+                    if !matches!(sp.surface(), Surface::Nurbs(_)) {
+                        return Err(Error::Unsupported("parameter spline support".into()));
+                    }
+                    crate::check_uv(sp.surface(), sp.uv_curve())?;
+                    let basis = adjacent(sp.surface())?;
+                    let def = self.spline_curve(sp.uv_curve(), true);
+                    let uv = self.add(def);
+                    let context=self.add("(GEOMETRIC_REPRESENTATION_CONTEXT(2) PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('',''))".into());
+                    let repr = self.add(format!(
+                        "DEFINITIONAL_REPRESENTATION('',(#{uv}),#{context})"
+                    ));
+                    self.add(format!("PCURVE('',#{basis},#{repr})"))
+                } else if let Curve::Intersection(branch) = c {
+                    let mut ids = Vec::new();
+                    for support in branch.surfaces() {
+                        ids.push(adjacent(support)?);
+                    }
                     let master = analytic_master(branch, b.res_linear()).ok_or_else(|| {
                         Error::Unsupported("intersection without an exact STEP space curve".into())
                     })?;
                     let master = self.curve(&master)?;
-                    let mut ids = Vec::new();
-                    for support in branch.surfaces() {
-                        let sid = b
-                            .edge(e)
-                            .fins
-                            .iter()
-                            .filter_map(|&f| b.face(b.fin_face(f)).surface)
-                            .find(|&sid| b.surface(sid).def.as_basic() == Some(support))
-                            .ok_or_else(|| {
-                                Error::Unsupported(
-                                    "intersection support outside adjacent faces".into(),
-                                )
-                            })?;
-                        let value = match surfaces.entry(sid) {
-                            std::collections::hash_map::Entry::Vacant(entry) => {
-                                *entry.insert(self.surface(support)?)
-                            }
-                            std::collections::hash_map::Entry::Occupied(entry) => *entry.get(),
-                        };
-                        ids.push(value);
-                    }
                     self.add(format!(
                         "INTERSECTION_CURVE('',#{master},{},.CURVE_3D.)",
                         refs(&ids)
@@ -598,8 +612,19 @@ fn knot_lists(knots: &openkernel_geom::KnotVector) -> (String, String) {
     (list(m.iter().map(usize::to_string)), reals(&k))
 }
 impl File {
-    fn spline_curve(&mut self, c: &openkernel_geom::NurbsCurve) -> String {
-        let poles = list(c.points().iter().map(|&p| format!("#{}", self.point(p))));
+    fn spline_curve(&mut self, c: &openkernel_geom::NurbsCurve, uv: bool) -> String {
+        let poles = list(c.points().iter().map(|&p| {
+            let id = if uv {
+                self.add(format!(
+                    "CARTESIAN_POINT('',({},{}))",
+                    number(p.x),
+                    number(p.y)
+                ))
+            } else {
+                self.point(p)
+            };
+            format!("#{id}")
+        }));
         let (m, k) = knot_lists(c.knots());
         let base = format!(
             "{},{poles},.UNSPECIFIED.,{},.U.",

@@ -97,3 +97,19 @@ fn validate_graph(assemblies: &[Vec<Instance<Component>>], parts: usize) -> Resu
     }
     Ok(())
 }
+
+// For positive rational weights containment of the control hull proves
+// containment of the whole UV curve. Do not silently clamp a definition
+// outside the bounds of a non-periodic patch.
+fn check_uv(s: &openkernel_geom::Surface, c: &openkernel_geom::NurbsCurve) -> Result<()> {
+    let inside = |x: f64, r: openkernel_geom::ParamRange| {
+        r.periodic || (r.interval.low..=r.interval.high).contains(&x)
+    };
+    if c.points()
+        .iter()
+        .any(|p| !inside(p.x, s.u_range()) || !inside(p.y, s.v_range()))
+    {
+        return Err(Error::Unsupported("UV hull outside surface domain".into()));
+    }
+    Ok(())
+}
