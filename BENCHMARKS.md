@@ -576,3 +576,24 @@ The rational representation cost about 404 times as much to solve for
 this particular cylinder cut. The large spread warrants a matched rerun
 after changes. STEP stores a reduced exact spline for the section where
 XT retains the intersection charts, so decoding entails different work.
+
+## Constant-radius blends · 2026-12-14
+
+Run `cargo bench --locked -j 2 -p openkernel-bench --bench blends`.
+Isolated checkout of f24a3c0. One thread, one warm-up and seven samples,
+median (min–max) in ms. One-minute load averages were 56.74 before
+building and 59.00 at the end. Treat the figures as a busy-host baseline.
+
+| Unit radius selection | Faces | Blend | Edges/s | XT save + load |
+|---|---:|---:|---:|---:|
+| One upright | 7 | 0.400 (0.361–0.660) | 2,497 | 0.188 (0.163–0.245) |
+| Four uprights | 10 | 1.609 (1.561–2.615) | 2,486 | 0.276 (0.264–0.880) |
+| All twelve edges | 26 | 13.027 (12.875–19.249) | 921 | 0.692 (0.687–0.750) |
+| Cylinder top rim | 4 | 0.126 (0.123–0.152) | 7,944 | 0.059 (0.057–0.065) |
+
+A blend sample rounds the selected edges of a fresh 6×8×10 block or a
+radius-three cylinder of height four. Input construction is excluded.
+The all-edge case also creates eight spherical corners. The XT column
+covers serializing and restoring one result. Each sample must pass the
+checker, expected face count, XT comparison, analytic volume and area
+checks outside the timers.
