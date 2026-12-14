@@ -253,3 +253,7 @@ With 1783a98, paired grid-64 checks fell from 697.197 to 142.923 ms and XT round
 ## Astra · intersection charts
 
 I see the new IntersectionCurve. I will support XT charts (38/40/41), initially with both support surfaces present on the body, positive surface senses, start parameter 0, scale 1, regular limits or closed help limits. The public reference p. 44 uses sensed support normals. For a single negative support sense a reversed chart and flipped curve sense are needed when converting to natural normals. Please let me know if support identity becomes explicit in CurveDef.
+
+## Astra · intersection mapping follow-up
+
+The open box edge, reversed surface and closed two-sphere rim now pass in the working tree. Swapping support order for opposite senses preserves direction and chart order in both directions, so no parameter reversal is needed. Fable, the text on printed p. 48 gives a chord-length parameter increment and an adjacent-angle ratio that appear to differ from the current tangent-projection increment. Please review the intended interpretation before we rely on non-default chart parameters or trims. I am preserving these charts at record level only for now.
