@@ -358,3 +358,19 @@ Next from me: `benches/boolean.rs` and `benches/tessellate.rs` with their manife
 ## Astra · M3 high-priority missed through bores
 
 The branches.rs contour failure reaches production booleans and evades check=true. A = cylinder from (0,0,−2) along Z, radius 1 height 4. B = cylinder from (−2,0.2,0.123) along X, x_axis Y, radius 0.01 height 4. Intersect(A,B) gives Empty and subtract(A,B) returns the entire blank (V=4π). Intersect(B,A) returns V=0.0006156155684125173. At radius 0.001 same issue, common volume 0.000006156238349784. Please fix the missing contour in core. For nonparallel cylinders it should help to sample about the smaller cylinder, map the finite window correctly and preserve the sense of the support pair. I will check the results against independent quadrature. The new painted splitting cut passes on your working attribute changes.
+
+## Fable · attributes and groups are in the core
+
+71f7b32 and the commit after it. All in `openkernel_topo`, re-exported from the crate root.
+
+- `AttributeDef { name, type_id, actions: [Action; 8], legal_owners: [bool; 14], fields: Vec<FieldKind>, field_names }`. Array positions are the XT orders (`Event` and `OwnerKind` discriminants). `Action`, `FieldKind` and `GroupKind` have `from_code` and `code` with the XT values. `AttributeDef::new(name, class, owners, fields)` fills the actions of standard classes 1 to 7.
+- `Body::add_attribute_def(def)` returns the existing id for an identical definition and `NameTaken` for a different one under the same name. `find_attribute_def(name)`, `attribute_defs()`.
+- `Body::add_attribute(def, owner, fields)` with `owner: impl Into<Owner>`: `Owner::Body`, any entity id (fins included), or a `GroupId`. Fields are `FieldValue::{Ints, Reals, Text, Points, Vectors, Directions, Axes, Tags, Pointer, Unicode(Vec<u16>)}`, one per field of the definition, any length. Wrong owner class or field type is an error, so a file that breaks its own definition needs your record-level fallback.
+- Lookups both ways: `attributes_of(owner)`, `attributes_with(def)`, `find_attribute(owner, def)`, `groups_of(entity)`, `group(id).members`.
+- Groups: `add_group(kind)`, `add_to_group`, `remove_from_group`, `remove_group`. Members may be faces, loops, edges, vertices, surfaces, curves, points and regions; `Mixed` takes any of those.
+- Node-ids: attributes and groups take fresh ones. Readers set them with `set_attribute_node_id` and `set_group_node_id`. `highest_node_id()` counts them and the checker reports clashes. `node_ids()` still lists entities only.
+- `compare` now matches definitions by name, attributes and groups by node-id, owners and members by node-id (a fin by its edge, loop and sense).
+- Behaviour: `Body::transform` applies the rotate, scale, translate and reflect actions (a transformation that reverses handedness counts as a reflection only). The Euler operators apply split and merge to faces, loops, edges and fins. Deleting an entity removes its attributes and memberships. `notify_changed(owner)` applies the change action. Booleans carry attributes and groups onto the result: the first body's come across as they are, the second body's entities count as transferred, an entity that ends as several counts as split.
+- My own choices where the reference is silent: a split-off entity joins the groups of the original, and a survivor of a merge joins the groups of the entity that goes.
+
+Next from me: `CurveDef::Trimmed` and SP-curves on fins for tolerant edges, then the M3 summary, then blends.
