@@ -2,7 +2,8 @@
 
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    block, cone, cylinder, sphere, tessellate, torus, FacetError, FacetOptions, Mesh,
+    blend_edges, block, cone, cylinder, mass_properties, revolve, sphere, tessellate, torus,
+    FacetError, FacetOptions, Mesh, Profile,
 };
 use openkernel_topo::Body;
 use std::f64::consts::PI;
@@ -34,8 +35,21 @@ fn worst_gap(body: &Body, mesh: &Mesh) -> f64 {
     worst
 }
 
-/// Checks the mesh of a solid: closed, facing outward, close to the faces,
-/// and enclosing the expected volume.
+/// The greatest angle between the face normals at the two ends of a side
+/// of a facet.
+fn worst_turn(mesh: &Mesh) -> f64 {
+    let mut worst: f64 = 0.0;
+    for normals in &mesh.normals {
+        for i in 0..3 {
+            let (a, b) = (normals[i], normals[(i + 1) % 3]);
+            worst = worst.max(a.cross(b).norm().atan2(a.dot(b)));
+        }
+    }
+    worst
+}
+
+/// Checks the mesh of a solid: closed, facing outward, close to the faces
+/// in distance and in direction, and enclosing the expected volume.
 fn assert_good(name: &str, body: &Body, options: &FacetOptions, volume: f64, area: f64) -> Mesh {
     let mesh = tessellate(body, options).unwrap_or_else(|e| panic!("{name}: {e}"));
     assert!(mesh.is_closed(), "{name}: the mesh is not watertight");
@@ -58,6 +72,12 @@ fn assert_good(name: &str, body: &Body, options: &FacetOptions, volume: f64, are
         gap <= options.chord * 1.05,
         "{name}: a facet is {gap} from its surface, over {}",
         options.chord
+    );
+    let turn = worst_turn(&mesh);
+    assert!(
+        turn <= options.angle * (1.0 + 1e-9),
+        "{name}: the normal turns by {turn} along a side, over {}",
+        options.angle
     );
     // Inscribed facets lose volume and area in proportion to the chord error.
     let lost = (volume - mesh.volume()) / volume;
@@ -126,6 +146,31 @@ fn curved_primitives_mesh_watertight_within_tolerance() {
             PI * 4.0,
             PI * (4.0 + 2.0 * slant),
         );
+    }
+}
+
+#[test]
+fn blends_and_sweeps_mesh_within_tolerance() {
+    // Faces of several kinds meeting along curved edges, at a tolerance
+    // where the angle decides the facets and at one where the chord does.
+    let brick = block(&Frame::world(), 6.0, 8.0, 10.0).unwrap();
+    let edges: Vec<_> = brick.edges().collect();
+    let rounded = blend_edges(&brick, &edges, 1.0).unwrap();
+    let p = |x: f64, z: f64| Vec3::new(x, 0.0, z);
+    let section = [p(0.0, 0.0), p(3.0, 0.0), p(2.0, 2.0), p(0.0, 2.0)];
+    let frustum = revolve(
+        &Profile::polygon(-Vec3::Y, &section).unwrap(),
+        Vec3::ZERO,
+        Vec3::Z,
+    )
+    .unwrap();
+    let rims: Vec<_> = frustum.edges().collect();
+    let pebble = blend_edges(&frustum, &rims, 0.5).unwrap();
+    for (name, body) in [("rounded brick", &rounded), ("pebble", &pebble)] {
+        let mass = mass_properties(body).unwrap();
+        for options in [FacetOptions::new(0.005, 0.15), FacetOptions::new(1e-4, 0.5)] {
+            assert_good(name, body, &options, mass.volume, mass.area);
+        }
     }
 }
 

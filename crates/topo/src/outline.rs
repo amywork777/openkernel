@@ -104,6 +104,20 @@ impl Body {
     /// Returns `None` for an edge with no curve of its own or with an
     /// unbounded interval.
     pub fn edge_polyline(&self, edge: EdgeId, chord: f64, max_angle: f64) -> Option<EdgePolyline> {
+        self.edge_polyline_of(edge, chord, max_angle, 1)
+    }
+
+    /// A polyline along an edge as by [`Body::edge_polyline`], of at least
+    /// `least` segments: for a caller that knows of something the edge
+    /// must follow more closely than its own curve asks, such as the bend
+    /// of the faces beside it.
+    pub fn edge_polyline_of(
+        &self,
+        edge: EdgeId,
+        chord: f64,
+        max_angle: f64,
+        least: usize,
+    ) -> Option<EdgePolyline> {
         const PROBES: usize = 33;
         const MOST_SEGMENTS: f64 = 100_000.0;
         let (curve, _) = self.edge_curve(edge)?;
@@ -134,8 +148,8 @@ impl Body {
             .edge(edge)
             .ends
             .map_or(true, |[start, end]| start == end);
-        let least = if closed { 3.0 } else { 1.0 };
-        let n = segments.clamp(least, MOST_SEGMENTS) as usize;
+        let least = (least as f64).max(if closed { 3.0 } else { 1.0 });
+        let n = segments.clamp(least.min(MOST_SEGMENTS), MOST_SEGMENTS) as usize;
         let mut parameters: Vec<f64> = (0..=n).map(|i| interval.at(i as f64 / n as f64)).collect();
         let (breaks, period) = curve.breaks();
         if !breaks.is_empty() {

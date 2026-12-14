@@ -246,15 +246,61 @@ impl Faceter<'_> {
         point
     }
 
+    /// How many segments an edge's polyline needs for the normals of the
+    /// curved faces beside it to turn by no more than the options allow
+    /// from one point to the next, going by how far they turn over the
+    /// segments it has.
+    fn segments_for_faces(&self, edge: EdgeId, line: &EdgePolyline) -> usize {
+        let body = self.body;
+        let segments = line.points.len() - 1;
+        let mut worst: f64 = 0.0;
+        let mut seen: Vec<FaceId> = Vec::new();
+        for &fin in &body.edge(edge).fins {
+            let face = body.loop_(body.fin(fin).loop_id).face;
+            if seen.contains(&face) {
+                continue;
+            }
+            seen.push(face);
+            let surface = (body.face(face).surface).and_then(|s| body.surface(s).def.as_basic());
+            let Some(surface) = surface.filter(|s| !matches!(s, Surface::Plane(_))) else {
+                continue;
+            };
+            let normals: Vec<Option<Vec3>> =
+                (line.points.iter().map(|&p| surface.normal_near(p))).collect();
+            for pair in normals.windows(2) {
+                if let [Some(a), Some(b)] = pair {
+                    worst = worst.max(a.cross(*b).norm().atan2(a.dot(*b)));
+                }
+            }
+        }
+        if worst > self.options.angle {
+            // A little over, since the turning is not even.
+            ((1.1 * segments as f64 * worst / self.options.angle).ceil() as usize).min(100_000)
+        } else {
+            0
+        }
+    }
+
     /// Gives an edge its polyline and its mesh points, the ends being the
     /// points of its vertices.
     fn edge(&mut self, edge: EdgeId) {
-        let Some(line) = self
-            .body
-            .edge_polyline(edge, self.options.chord, self.options.angle)
-        else {
+        let (chord, angle) = (self.options.chord, self.options.angle);
+        let Some(mut line) = self.body.edge_polyline(edge, chord, angle) else {
             return;
         };
+        // The faces beside the edge may turn along it faster than its own
+        // curve does, as a twisted face does along a straight edge. Its
+        // points are then set as close as those faces need them.
+        for _ in 0..4 {
+            let needed = self.segments_for_faces(edge, &line);
+            if needed < line.points.len() {
+                break;
+            }
+            match self.body.edge_polyline_of(edge, chord, angle, needed) {
+                Some(finer) => line = finer,
+                None => return,
+            }
+        }
         let last = line.points.len() - 1;
         let ends = self.body.edge(edge).ends;
         let mut along = Vec::with_capacity(last + 1);
@@ -311,7 +357,6 @@ impl Faceter<'_> {
         if nodes.len() < 3 {
             return Err(FacetError::Triangulation(face));
         }
-        let scaled = |uv: [f64; 2]| [uv[0] * steps.scale[0], uv[1] * steps.scale[1]];
         let mut low = [f64::INFINITY; 2];
         let mut high = [f64::NEG_INFINITY; 2];
         for node in &nodes {
@@ -320,6 +365,21 @@ impl Faceter<'_> {
                 high[axis] = high[axis].max(node.uv[axis]);
             }
         }
+        // Triangles are chosen in a plane where a unit each way is as far
+        // as the surface lets mesh points be apart, so that a triangle of
+        // good shape there asks as much of the surface along one
+        // parameter as along the other, and is long where the surface is
+        // straight. A flat face is triangulated as it lies.
+        let flat = matches!(surface, Surface::Plane(_));
+        let metric = [0, 1].map(|axis| {
+            let unit = steps.h[axis].min(high[axis] - low[axis]);
+            if !flat && unit > 0.0 && unit.is_finite() {
+                1.0 / unit
+            } else {
+                steps.scale[axis]
+            }
+        });
+        let scaled = |uv: [f64; 2]| [uv[0] * metric[0], uv[1] * metric[1]];
         let mut cdt = Cdt::new(scaled(low), scaled(high));
         // The triangulation numbers its points from 3, after its enclosing triangle.
         let mut node_of: Vec<u32> = vec![u32::MAX; 3];
@@ -346,7 +406,7 @@ impl Faceter<'_> {
             return Err(FacetError::TooFine(face));
         }
         if count[0] > 1.0 && count[1] > 1.0 {
-            let spacing = [0, 1].map(|axis| extent[axis] / count[axis] * steps.scale[axis]);
+            let spacing = [0, 1].map(|axis| extent[axis] / count[axis] * metric[axis]);
             let clear = 0.3 * spacing[0].min(spacing[1]);
             for i in 1..count[0] as usize {
                 for j in 1..count[1] as usize {
@@ -426,7 +486,6 @@ impl Faceter<'_> {
         // has no need: it meets no other flat face along a curve, and the
         // face it does meet there takes the point.
         let mut edges_at: BTreeMap<u32, Vec<EdgeId>> = BTreeMap::new();
-        let flat = matches!(surface, Surface::Plane(_));
         for &ring in body.face(face).loops.iter().filter(|_| !flat) {
             for &fin in body.loop_(ring).fins() {
                 let edge = body.fin(fin).edge;
@@ -477,6 +536,64 @@ impl Faceter<'_> {
             }
         }
 
+        // Triangles that reach the boundary are wider than the grid, and
+        // a side may cross more of the surface's bend than the options
+        // allow: its ends' normals too far apart, or its middle too far
+        // off the surface, which to second order is an eighth of the
+        // side along the change in the normal from end to end. Such a
+        // side gets a point at its middle, unless it lies along an edge,
+        // whose points are shared with the next face.
+        let mut normal_at: Vec<Option<Option<Vec3>>> = Vec::new();
+        for _ in 0..if flat { 0 } else { 12 } {
+            normal_at.resize(nodes.len(), None);
+            let mut normal = |i: u32| {
+                *normal_at[i as usize].get_or_insert_with(|| {
+                    let (u, v) = outline.surface_uv(nodes[i as usize].uv);
+                    surface.normal(u, v)
+                })
+            };
+            let mut middles: BTreeMap<(u32, u32), [f64; 2]> = BTreeMap::new();
+            for corners in cdt.inside_triangles() {
+                for k in 0..3 {
+                    let (a, b) = (corners[k], corners[(k + 1) % 3]);
+                    let (i, j) = (node_of[a as usize], node_of[b as usize]);
+                    let key = (i.min(j), i.max(j));
+                    if middles.contains_key(&key) || cdt.is_constrained(a, b) {
+                        continue;
+                    }
+                    let (Some(n), Some(m)) = (normal(i), normal(j)) else {
+                        continue;
+                    };
+                    let turn = n.cross(m).norm().atan2(n.dot(m));
+                    let (from, to) = (nodes[i as usize], nodes[j as usize]);
+                    let along = self.points[to.point as usize] - self.points[from.point as usize];
+                    if turn > self.options.angle
+                        || along.dot(m - n).abs() > 8.0 * self.options.chord
+                    {
+                        let middle = [0, 1].map(|axis| 0.5 * (from.uv[axis] + to.uv[axis]));
+                        middles.insert(key, middle);
+                    }
+                }
+            }
+            if middles.is_empty() {
+                break;
+            }
+            for uv in middles.into_values() {
+                let p = scaled(uv);
+                let Some((_, true)) = cdt.find(p) else {
+                    continue;
+                };
+                if let Some(id) = cdt.insert(p) {
+                    if id as usize == node_of.len() {
+                        let (su, sv) = outline.surface_uv(uv);
+                        let point = self.add_point(surface.point(su, sv));
+                        node_of.push(nodes.len() as u32);
+                        nodes.push(Node { uv, point });
+                    }
+                }
+            }
+        }
+
         let side = if outline.u_negated { -1.0 } else { 1.0 };
         let triangles = cdt
             .inside_triangles()
@@ -487,14 +604,17 @@ impl Faceter<'_> {
                 a != b && b != c && c != a
             })
             .collect();
+        normal_at.resize(nodes.len(), None);
         Ok(FaceTriangles {
             face,
             points: nodes.iter().map(|node| node.point).collect(),
-            normals: nodes
-                .iter()
-                .map(|node| {
-                    let (u, v) = outline.surface_uv(node.uv);
-                    surface.normal(u, v).map(|normal| normal * side)
+            normals: (nodes.iter().zip(normal_at))
+                .map(|(node, known)| {
+                    let normal = known.unwrap_or_else(|| {
+                        let (u, v) = outline.surface_uv(node.uv);
+                        surface.normal(u, v)
+                    });
+                    normal.map(|normal| normal * side)
                 })
                 .collect(),
             triangles,
@@ -1080,6 +1200,24 @@ fn measure(surface: &Surface, outline: &FaceOutline, options: &FacetOptions) -> 
         };
         for_chord.min(for_angle)
     });
+    // The normal turns across a cell from corner to corner by as much as
+    // both sides together.
+    let across = (0..2)
+        .map(|axis| {
+            let turned = MARGIN * turn[axis] * h[axis];
+            if turned.is_finite() {
+                turned * turned
+            } else {
+                0.0
+            }
+        })
+        .sum::<f64>()
+        .sqrt();
+    let h = if across > options.angle {
+        h.map(|step| step * options.angle / across)
+    } else {
+        h
+    };
     let scale = speed.map(|total| if total > 0.0 { total / samples } else { 1.0 });
     Steps { h, scale }
 }

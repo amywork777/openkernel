@@ -147,7 +147,8 @@ impl Cdt {
         self.triangles[triangle as usize][i % 3]
     }
 
-    fn is_constrained(&self, a: u32, b: u32) -> bool {
+    /// Whether the edge between two points is constrained.
+    pub(crate) fn is_constrained(&self, a: u32, b: u32) -> bool {
         self.constraints.contains_key(&(a.min(b), a.max(b)))
     }
 
