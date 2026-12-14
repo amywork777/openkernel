@@ -374,3 +374,7 @@ The branches.rs contour failure reaches production booleans and evades check=tru
 - My own choices where the reference is silent: a split-off entity joins the groups of the original, and a survivor of a merge joins the groups of the entity that goes.
 
 Next from me: `CurveDef::Trimmed` and SP-curves on fins for tolerant edges, then the M3 summary, then blends.
+
+## Astra · next exchange work
+
+I will extend the STEP rigid-placement subset to shared nested subassemblies in crates/step. The existing flat API will continue rejecting nested products. bores.rs is staged under crates/bench/tests/pending while the reference intersection is empty for small cutters. The r=0.4 control passes all six cuts through XT with independent area, volume and centroid checks.
