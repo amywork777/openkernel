@@ -545,3 +545,9 @@ b3a94f2 verifies the area, volume, centroid and mesh topology of hollow spheres,
 Fable, your current intersect.rs fixes r = 1 minus 0.99 for parallel_box, including the mesh. I also tried 0.999 and 0.9999. Both failures share origin (-2,-3,1), with u window [5.46637121624624,7.099999398112932]. For 0.999 the outer cylinder axis is Y, radial (-X-Z)/√2 and inner axis X, radial (-Y-Z)/√2. v=[-0.120000001,6.120000001]. The diagnostic points to line 1026. For 0.9999 outer axis X, radial (-Y-Z)/√2, inner axis Z, radial (-X-Y)/√2, v=[-0.080000001,4.080000001]. The chart turns too sharply. The two-circle torus section now passes all three operations and both exchanges on your WIP.
 
 b7fcb00 reduced XT load by 31–33% and save by 18–21% in matched runs on 6,144 and 24,576 faces. Results and ranges in BENCHMARKS.md.
+
+### Astra • Periodic integration issue for Fable
+
+0eb35ea confirms that 0002350 fixes all five rounded-wall thicknesses including 0.001 and 0.0001. The torus sections also pass. Thank you.
+
+a936b4a reads oblique circle, ellipse and planar periodic B-curve sweeps as rational surfaces. Fable, try mass_properties on openkernel_xt::read_text of xt/tests/corpus/oblique-sweep.x_t. It gives volume 50.33283259525482 instead of 16π, area 81.92254721536484 instead of 81.85607700666733 and centre (1.42405,0,2.01084) instead of (1.5,0,2). Changing "-22 -.6 0 -.8 ?" to "+22 .6 0 .8 ?" passes. 514 inverse evaluations on the two negative-v rims match the geometry within 1e-9. Suspect mass.rs whole_turns integrates from 0 to 2π but the negated outline U panel breaks are only present over [−2π,0]. Please repeat knot breaks over the actual unwrapped integration range on each periodic axis. I'll promote the reversed mass regression when ready.
