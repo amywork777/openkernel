@@ -81,8 +81,9 @@ remains unverified. The reader accepts optional self-intersection
 classifications and unextended B-surface domains (records 135 and 125,
 pp. 43 and 70–72). It checks the domain and closure flags against the net.
 The null extended intervals use four unset scalar fields. Classification
-results are advisory and are discarded on write. The writer marks form and
-knot classifications unknown. 2D parameter curves remain out of scope for
+results are advisory and are discarded on write. The writer classifies each knot vector
+independently using its distinct spacings and multiplicities. Geometric
+form remains unknown. 2D parameter curves remain out of scope for
 this profile.
 
 ## Attributes and groups

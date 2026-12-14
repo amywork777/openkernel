@@ -228,3 +228,35 @@ fn keep_both_signs_when_surface_and_face_are_reversed() {
         }
     ));
 }
+
+#[test]
+fn emitted_knot_codes_distinguish_uniform_clamped_and_piecewise_bezier() {
+    use openkernel_geom::{KnotVector, NurbsCurve};
+    use openkernel_math::Vec3;
+    let mut body = crate::read_text(SPHERE).unwrap().remove(0);
+    for expanded in [
+        vec![0., 1., 2., 3., 4., 5., 6.],
+        vec![0., 0., 0., 1., 2., 2., 2.],
+        vec![0., 0., 0., 1., 1., 3., 3., 3.],
+        vec![0., 0., 0., 1., 3., 3., 3.],
+        vec![0., 1., 2., 3., 4., 5., 7.],
+    ] {
+        let poles = (0..expanded.len() - 3)
+            .map(|i| Vec3::X * i as f64)
+            .collect();
+        let curve = NurbsCurve::new(2, KnotVector::new(expanded).unwrap(), poles, None).unwrap();
+        body.add_curve(curve, Sense::Positive);
+    }
+    let file = crate::write_text(&[&body], &Default::default()).unwrap();
+    let part = Part::read(&file).unwrap();
+    let codes: Vec<_> = part
+        .nodes
+        .values()
+        .filter_map(|n| match n {
+            Node::CurveNet { kind, .. } => Some(*kind),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(codes, [3, 4, 5, 6, 2]);
+    openkernel_topo::compare(&body, &crate::read_text(&file).unwrap()[0]).unwrap();
+}

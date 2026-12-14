@@ -74,6 +74,32 @@ pub struct Builder {
 fn count(n: usize) -> Result<u32> {
     u32::try_from(n).map_err(|_| Error::Unsupported("spline size"))
 }
+// Printed pp. 40–41. Uniformity is tested on the stored values. Never
+// round or redistribute knots to manufacture a regular spacing.
+fn knot_kind(values: &[f64], mult: &[usize], degree: usize) -> u32 {
+    if values.len() < 2 {
+        return 1;
+    }
+    let spacing = values[1] - values[0];
+    let even = spacing.is_finite() && values.windows(2).all(|p| p[1] - p[0] == spacing);
+    let simple = |v: &[usize]| v.iter().all(|&m| m == 1);
+    if even && simple(mult) {
+        return 3;
+    }
+    let inner = &mult[1..mult.len() - 1];
+    if mult[0] == degree + 1 && mult[mult.len() - 1] == degree + 1 {
+        if even && simple(inner) {
+            4
+        } else if inner.iter().all(|&m| m == degree) {
+            5
+        } else {
+            6
+        }
+    } else {
+        2
+    }
+}
+
 impl Builder {
     pub fn new(entities: usize) -> Self {
         Self {
@@ -92,20 +118,22 @@ impl Builder {
         self.arrays.insert(n, v);
         Ok(n)
     }
-    fn knots(&mut self, k: &KnotVector) -> Result<(Index, Index, u32)> {
+    fn knots(&mut self, k: &KnotVector, degree: usize) -> Result<(Index, Index, u32, u32)> {
         let (v, m) = k.distinct();
         let n = count(v.len())?;
+        let kind = knot_kind(&v, &m, degree);
         Ok((
             self.array(Array::Knots(v))?,
             self.array(Array::Multiplicities(m))?,
             n,
+            kind,
         ))
     }
     pub fn curve(&mut self, c: &NurbsCurve) -> Result<Index> {
         let id = self.index()?;
         let (dim, values) = c.to_homogeneous();
         let coords = self.array(Array::Poles(values))?;
-        let (knots, mult, len) = self.knots(c.knots())?;
+        let (knots, mult, len, kind) = self.knots(c.knots(), c.degree())?;
         self.nodes.insert(
             id,
             Node::CurveNet {
@@ -113,7 +141,7 @@ impl Builder {
                 count: count(c.points().len())?,
                 dim: count(dim)?,
                 len,
-                kind: 1,
+                kind,
                 periodic: c.is_periodic().into(),
                 closed: c.is_closed().into(),
                 rational: c.is_rational().into(),
@@ -129,8 +157,8 @@ impl Builder {
         let id = self.index()?;
         let (dim, values) = s.to_homogeneous();
         let coords = self.array(Array::Poles(values))?;
-        let (u, mu, lu) = self.knots(s.u_knots())?;
-        let (v, mv, lv) = self.knots(s.v_knots())?;
+        let (u, mu, lu, ku) = self.knots(s.u_knots(), s.u_degree())?;
+        let (v, mv, lv, kv) = self.knots(s.v_knots(), s.v_degree())?;
         let (nu, nv) = s.counts();
         let (pu, pv) = s.is_periodic();
         let (cu, cv) = s.is_closed();
@@ -143,8 +171,8 @@ impl Builder {
                 dv: count(s.v_degree())?,
                 nu: count(nu)?,
                 nv: count(nv)?,
-                ku: 1,
-                kv: 1,
+                ku,
+                kv,
                 lu,
                 lv,
                 rational: s.is_rational().into(),
