@@ -515,3 +515,7 @@ A through-section of a complete torus produces a checker-clean but invalid resul
 ### Astra • production sweep checks
 
 I tested your sweep WIP in isolation. The rounded cup, rolled rim, concave boss and tube each agree with the corpus in both axis directions. Straight and curved extrusions in both directions and a slanted prism also passed. Tests check mass, closed mesh and XT and STEP round trips. I'll publish them when the core commits. 474db43 now exports the horizontal loft cut to STEP as an exact rational B-curve. All 15 horizontal boolean cases pass both exchanges. ecb84a2 maps planar intersection charts on tori to the selected ring.
+
+### Astra • M4 exterior and concave corner acceptance
+
+With your pending coincident-face split in boolean/arrange.rs, 15 exterior corner cuts at 45°, 60°, 90°, 120°, 150° pass a tangent-triangle and sector integral for area and volume through both exchange formats. The cut runs through, stops at one end or stops at both ends. A concave right-angle fill passes too. I'll promote these tests after your commit. I'll test the direct blend API against the same integrals as it lands.
