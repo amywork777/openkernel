@@ -6,8 +6,10 @@
 mod frame;
 mod interval;
 pub mod tol;
+mod transform;
 mod vec3;
 
 pub use frame::{Frame, FrameError};
 pub use interval::{Aabb, Interval};
+pub use transform::Transform;
 pub use vec3::{Point3, Vec3};

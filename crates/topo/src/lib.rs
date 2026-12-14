@@ -13,6 +13,7 @@ mod compare;
 mod entity;
 mod euler;
 mod id;
+mod outline;
 
 pub use body::{Body, BuildError, Census, EdgeInterval};
 pub use check::{check, Fault, FaultCode};
@@ -24,3 +25,4 @@ pub use entity::{
 };
 pub use euler::EulerError;
 pub use id::{Id, NodeId};
+pub use outline::{EdgePolyline, FaceOutline, OutlineFault, OutlineLoop, OutlinePoint};

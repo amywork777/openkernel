@@ -24,7 +24,7 @@ pub use nurbs_surface::{NurbsDirection, NurbsSurface};
 pub use param::ParamRange;
 pub use surface::{Cone, Cylinder, Plane, Sphere, SurfaceDerivs, Torus};
 
-use openkernel_math::{Point3, Vec3};
+use openkernel_math::{Point3, Transform, Vec3};
 
 /// A curve in 3-space.
 #[derive(Clone, Debug, PartialEq)]
@@ -86,6 +86,20 @@ impl Curve {
             Curve::Circle(c) => c.parameter_of(p),
             Curve::Ellipse(c) => c.parameter_of(p),
             Curve::Nurbs(c) => c.parameter_of(p),
+        }
+    }
+
+    /// The image of the curve under a similarity transformation.
+    ///
+    /// The image runs the same way as the original: the image of the point
+    /// at `t` is at `t` on a circle, ellipse or NURBS curve, and at
+    /// `t · scale` on a line.
+    pub fn transformed(&self, t: &Transform) -> Curve {
+        match self {
+            Curve::Line(c) => Curve::Line(c.transformed(t)),
+            Curve::Circle(c) => Curve::Circle(c.transformed(t)),
+            Curve::Ellipse(c) => Curve::Ellipse(c.transformed(t)),
+            Curve::Nurbs(c) => Curve::Nurbs(c.transformed(t)),
         }
     }
 
@@ -188,6 +202,31 @@ impl Surface {
             Surface::Torus(s) => s.parameters_of(p),
             Surface::Nurbs(s) => s.parameters_of(p),
         }
+    }
+
+    /// The image of the surface under a similarity transformation.
+    ///
+    /// The natural normal of the image is the image of the natural normal,
+    /// except where [`Surface::reflection_reverses_normal`] says otherwise.
+    pub fn transformed(&self, t: &Transform) -> Surface {
+        match self {
+            Surface::Plane(s) => Surface::Plane(s.transformed(t)),
+            Surface::Cylinder(s) => Surface::Cylinder(s.transformed(t)),
+            Surface::Cone(s) => Surface::Cone(s.transformed(t)),
+            Surface::Sphere(s) => Surface::Sphere(s.transformed(t)),
+            Surface::Torus(s) => Surface::Torus(s.transformed(t)),
+            Surface::Nurbs(s) => Surface::Nurbs(s.transformed(t)),
+        }
+    }
+
+    /// Whether the image of this surface under a reflection has its natural
+    /// normal opposite to the image of the natural normal.
+    ///
+    /// True of a NURBS surface, whose image keeps its parametrisation.
+    /// False of the analytic surfaces, whose images reverse one parameter
+    /// instead.
+    pub fn reflection_reverses_normal(&self) -> bool {
+        matches!(self, Surface::Nurbs(_))
     }
 
     /// The distance from `p` to the surface point at [`Surface::parameters_of`].

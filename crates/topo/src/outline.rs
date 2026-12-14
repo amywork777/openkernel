@@ -1,0 +1,499 @@
+//! The boundary of a face drawn in the parameter space of its surface.
+//!
+//! A [`FaceOutline`] holds each loop of a face as a closed polyline of
+//! `(u, v)` points. It answers the two questions the rest of the kernel asks
+//! of a trimmed face: is this parameter point inside the face, and do the
+//! loops bound one region that lies on their left?
+//!
+//! Outline coordinates are normalised so that the face is always on the
+//! left of its loops: where the face normal opposes the natural normal of
+//! the surface, `u` is negated. Periodic parameters are unwrapped, so a loop
+//! that runs round a cylinder ends one period away from where it starts.
+
+use crate::body::Body;
+use crate::entity::{EdgeId, FaceId, LoopId, Sense};
+use openkernel_geom::Surface;
+use openkernel_math::Point3;
+
+/// A polyline that stands in for an edge, from its start to its end.
+///
+/// A closed or ring edge repeats its first point at the end.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EdgePolyline {
+    /// The curve parameter of each point.
+    pub parameters: Vec<f64>,
+    pub points: Vec<Point3>,
+}
+
+/// One point of a loop polyline.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OutlinePoint {
+    /// Outline coordinates: `(±u, v)`, unwrapped. See [`FaceOutline::surface_uv`].
+    pub uv: [f64; 2],
+    /// The edge the point was sampled from.
+    pub edge: EdgeId,
+    /// The index of the point in the edge's polyline.
+    pub index: usize,
+}
+
+/// One loop of a face as a closed polyline.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OutlineLoop {
+    pub loop_id: LoopId,
+    /// The points in loop order. The polyline closes from the last point to
+    /// the first point shifted by `winding` periods.
+    pub points: Vec<OutlinePoint>,
+    /// How many periods of `u` and of `v` the loop advances in one circuit.
+    pub winding: [i32; 2],
+}
+
+/// The loops of a face in the parameter space of its surface.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FaceOutline {
+    pub face: FaceId,
+    pub loops: Vec<OutlineLoop>,
+    /// The periods of the outline's `u` and `v`.
+    pub periods: [Option<f64>; 2],
+    /// Whether outline `u` is the negative of the surface's `u`.
+    pub u_negated: bool,
+    /// Which ends of the `u` and `v` ranges, low then high, the surface
+    /// carries on beyond: a face that reaches one is unbounded or runs off
+    /// its surface.
+    open_ends: [[bool; 2]; 2],
+    /// A point just to the left of a loop, so inside the face.
+    reference: Option<[f64; 2]>,
+}
+
+/// Why the loops of a face do not bound it properly.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutlineFault {
+    /// Going by this loop, the face lies where another loop says it does not.
+    Inconsistent(LoopId),
+    /// The region on the left of the loops is not bounded by them: they run
+    /// the wrong way round or some are missing.
+    Unbounded,
+}
+
+/// An end of the `v` range where the surface closes to a point.
+#[derive(Clone, Copy, PartialEq)]
+enum Pole {
+    Low,
+    High,
+}
+
+struct Sample {
+    uv: (f64, f64),
+    pole: Option<Pole>,
+    edge: EdgeId,
+    index: usize,
+}
+
+impl Body {
+    /// A polyline along an edge whose chords stay within `chord` of the
+    /// curve and turn by at most `max_angle` radians from one to the next.
+    ///
+    /// Returns `None` for an edge with no curve of its own or with an
+    /// unbounded interval.
+    pub fn edge_polyline(&self, edge: EdgeId, chord: f64, max_angle: f64) -> Option<EdgePolyline> {
+        const PROBES: usize = 33;
+        const MOST_SEGMENTS: f64 = 100_000.0;
+        let (curve, _) = self.edge_curve(edge)?;
+        let interval = self.edge_interval(edge)?;
+        let span = (interval.end - interval.start).abs();
+        if !span.is_finite() {
+            return None;
+        }
+        // A chord of parameter length h strays about |C″| h² / 8 from the
+        // curve, and the tangent turns by about |C′ × C″| / |C′|² · h.
+        let mut segments: f64 = 1.0;
+        for i in 0..PROBES {
+            let d = curve.derivs(interval.at(i as f64 / (PROBES - 1) as f64));
+            let for_chord = span * (d.d2.norm() / (8.0 * chord)).sqrt();
+            let speed_squared = d.d1.norm_squared();
+            let for_angle = if speed_squared > 0.0 {
+                span * d.d1.cross(d.d2).norm() / speed_squared / max_angle
+            } else {
+                0.0
+            };
+            for needed in [for_chord, for_angle] {
+                if needed.is_finite() {
+                    segments = segments.max(needed.ceil());
+                }
+            }
+        }
+        let closed = self
+            .edge(edge)
+            .ends
+            .map_or(true, |[start, end]| start == end);
+        let least = if closed { 3.0 } else { 1.0 };
+        let n = segments.clamp(least, MOST_SEGMENTS) as usize;
+        let parameters: Vec<f64> = (0..=n).map(|i| interval.at(i as f64 / n as f64)).collect();
+        let mut points: Vec<Point3> = parameters.iter().map(|&t| curve.point(t)).collect();
+        if closed {
+            points[n] = points[0];
+        }
+        Some(EdgePolyline { parameters, points })
+    }
+
+    /// The outline of a face, with its edges sampled as by
+    /// [`Body::edge_polyline`].
+    ///
+    /// Returns `None` if the face has no surface or one of its edges has no
+    /// curve of its own.
+    pub fn face_outline(&self, face: FaceId, chord: f64, max_angle: f64) -> Option<FaceOutline> {
+        let mut polylines = std::collections::BTreeMap::new();
+        for &loop_id in &self.face(face).loops {
+            for &fin in self.loop_(loop_id).fins() {
+                let edge = self.fin(fin).edge;
+                if let std::collections::btree_map::Entry::Vacant(slot) = polylines.entry(edge) {
+                    slot.insert(self.edge_polyline(edge, chord, max_angle)?);
+                }
+            }
+        }
+        self.face_outline_from(face, |edge| polylines.get(&edge))
+    }
+
+    /// The outline of a face from polylines of its edges that the caller
+    /// already has, so that neighbouring faces can share them.
+    pub fn face_outline_from<'a>(
+        &self,
+        face: FaceId,
+        polyline: impl Fn(EdgeId) -> Option<&'a EdgePolyline>,
+    ) -> Option<FaceOutline> {
+        let surface = self.surface(self.face(face).surface?).def.as_basic()?;
+        let u_negated = self.face_orientation(face)? == Sense::Negative;
+        let periods = [surface.u_range().period(), surface.v_range().period()];
+        let poles = poles(surface);
+        let mut outline = FaceOutline {
+            face,
+            loops: Vec::new(),
+            periods,
+            u_negated,
+            open_ends: open_ends(surface, poles),
+            reference: None,
+        };
+        for &loop_id in &self.face(face).loops {
+            let mut samples = Vec::new();
+            for &fin_id in self.loop_(loop_id).fins() {
+                let fin = self.fin(fin_id);
+                let line = polyline(fin.edge)?;
+                let last = line.points.len() - 1;
+                // Leave out each fin's last point: it is the next fin's first.
+                for step in 0..last {
+                    let index = if fin.sense.is_positive() {
+                        step
+                    } else {
+                        last - step
+                    };
+                    let point = line.points[index];
+                    samples.push(Sample {
+                        uv: surface.parameters_of(point),
+                        pole: pole_at(surface, poles, point, self.res_linear()),
+                        edge: fin.edge,
+                        index,
+                    });
+                }
+            }
+            if let Some(traced) = outline.trace(loop_id, &samples, poles) {
+                outline.loops.push(traced);
+            }
+        }
+        outline.reference = outline.loops.first().and_then(left_of);
+        Some(outline)
+    }
+}
+
+/// The `v` values at which the surface closes to a point, low end then high.
+fn poles(surface: &Surface) -> [Option<f64>; 2] {
+    let range = surface.v_range();
+    let ends = [range.interval.low, range.interval.high].map(|v| v.is_finite().then_some(v));
+    match surface {
+        Surface::Sphere(_) | Surface::Cone(_) => ends,
+        // An apple or lemon torus closes where it meets its own axis.
+        Surface::Torus(_) if !range.periodic => ends,
+        _ => [None, None],
+    }
+}
+
+/// Which ends of each parameter range the surface carries on beyond.
+fn open_ends(surface: &Surface, poles: [Option<f64>; 2]) -> [[bool; 2]; 2] {
+    let u_open = surface.u_range().period().is_none();
+    let v_open = surface.v_range().period().is_none();
+    [
+        [u_open; 2],
+        [v_open && poles[0].is_none(), v_open && poles[1].is_none()],
+    ]
+}
+
+/// Whether a point of the surface is at one of its poles.
+fn pole_at(
+    surface: &Surface,
+    poles: [Option<f64>; 2],
+    point: Point3,
+    tolerance: f64,
+) -> Option<Pole> {
+    if poles == [None, None] {
+        return None;
+    }
+    let (u, _) = surface.parameters_of(point);
+    for (pole, at) in [(Pole::Low, poles[0]), (Pole::High, poles[1])] {
+        // A pole is one point of space whatever `u` is.
+        if at.is_some_and(|at| surface.point(u, at).distance(point) <= tolerance) {
+            return Some(pole);
+        }
+    }
+    None
+}
+
+/// A point a short way to the left of the longest segment of a loop.
+fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
+    let n = traced.points.len();
+    let mut best: Option<([f64; 2], f64)> = None;
+    for i in 0..n {
+        let (a, b) = (traced.points[i].uv, traced.points[(i + 1) % n].uv);
+        // The closing segment is left out: its far end is a period away.
+        if i + 1 == n && traced.winding != [0, 0] {
+            continue;
+        }
+        let (du, dv) = (b[0] - a[0], b[1] - a[1]);
+        let length = du.hypot(dv);
+        if length > best.map_or(0.0, |(_, longest)| longest) {
+            const NUDGE: f64 = 1e-6;
+            let middle = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
+            best = Some(([middle[0] - dv * NUDGE, middle[1] + du * NUDGE], length));
+        }
+    }
+    best.map(|(point, _)| point)
+}
+
+impl FaceOutline {
+    /// The surface parameters of a point given in outline coordinates.
+    pub fn surface_uv(&self, uv: [f64; 2]) -> (f64, f64) {
+        (if self.u_negated { -uv[0] } else { uv[0] }, uv[1])
+    }
+
+    /// The outline coordinates of a point given in surface parameters.
+    pub fn outline_uv(&self, u: f64, v: f64) -> [f64; 2] {
+        [if self.u_negated { -u } else { u }, v]
+    }
+
+    /// Turns the samples of a loop into an unwrapped polyline.
+    fn trace(
+        &self,
+        loop_id: LoopId,
+        samples: &[Sample],
+        poles: [Option<f64>; 2],
+    ) -> Option<OutlineLoop> {
+        let n = samples.len();
+        let start = samples.iter().position(|s| s.pole.is_none())?;
+        let mut points: Vec<OutlinePoint> = Vec::with_capacity(n + 2);
+        let mut previous = [0.0, 0.0];
+        let mut first = [0.0, 0.0];
+        let mut winding = [0, 0];
+        // A pole just passed, with the sample that sits on it.
+        let mut pending: Option<(Pole, f64, EdgeId, usize)> = None;
+        for k in 0..=n {
+            let sample = &samples[(start + k) % n];
+            if let Some(pole) = sample.pole {
+                // At a pole `u` means nothing. Arrive at the `u` already
+                // held, and leave at the `u` of the next sample: the pole
+                // becomes a segment along the edge of the parameter range.
+                let v = poles[pole as usize].expect("a pole has a parameter");
+                if pending.is_none() {
+                    points.push(OutlinePoint {
+                        uv: [previous[0], v],
+                        edge: sample.edge,
+                        index: sample.index,
+                    });
+                }
+                previous[1] = v;
+                pending = Some((pole, v, sample.edge, sample.index));
+                continue;
+            }
+            let mut uv = self.outline_uv(sample.uv.0, sample.uv.1);
+            if k > 0 {
+                for axis in 0..2 {
+                    if let Some(period) = self.periods[axis] {
+                        uv[axis] += period * ((previous[axis] - uv[axis]) / period).round();
+                    }
+                }
+                if let Some((pole, v, edge, index)) = pending.take() {
+                    // The face is on the left, so its corner at a high pole
+                    // spans decreasing `u`, and at a low pole increasing `u`.
+                    if let Some(period) = self.periods[0] {
+                        let step = uv[0] - previous[0];
+                        match pole {
+                            Pole::High if step > 0.0 => uv[0] -= period,
+                            Pole::Low if step < 0.0 => uv[0] += period,
+                            _ => {}
+                        }
+                    }
+                    points.push(OutlinePoint {
+                        uv: [uv[0], v],
+                        edge,
+                        index,
+                    });
+                }
+            } else {
+                first = uv;
+            }
+            if k == n {
+                for axis in 0..2 {
+                    if let Some(period) = self.periods[axis] {
+                        winding[axis] = ((uv[axis] - first[axis]) / period).round() as i32;
+                    }
+                }
+            } else {
+                points.push(OutlinePoint {
+                    uv,
+                    edge: sample.edge,
+                    index: sample.index,
+                });
+            }
+            previous = uv;
+        }
+        Some(OutlineLoop {
+            loop_id,
+            points,
+            winding,
+        })
+    }
+
+    /// Every segment of every loop, the closing ones included, as its two
+    /// ends and the whole periods to add to the second end. Keeping the
+    /// periods apart lets a closing segment end at exactly the point the
+    /// loop's first segment starts from, one period on.
+    fn segments(&self) -> impl Iterator<Item = ([f64; 2], [f64; 2], [i32; 2])> + '_ {
+        self.loops.iter().flat_map(move |traced| {
+            let n = traced.points.len();
+            (0..n).map(move |i| {
+                let shift = if i + 1 == n { traced.winding } else { [0, 0] };
+                (traced.points[i].uv, traced.points[(i + 1) % n].uv, shift)
+            })
+        })
+    }
+
+    /// The end of a segment with its periods added.
+    fn shifted(&self, b: [f64; 2], shift: [i32; 2]) -> [f64; 2] {
+        [0, 1].map(|axis| b[axis] + self.periods[axis].unwrap_or(0.0) * shift[axis] as f64)
+    }
+
+    /// The shifts of `x` by whole periods that lie between two ends, the
+    /// lower end included and the upper not. An end is a value and a number
+    /// of periods to add to it.
+    fn copies(
+        x: f64,
+        period: Option<f64>,
+        a: (f64, i32),
+        b: (f64, i32),
+    ) -> impl Iterator<Item = f64> {
+        let (from, to) = match period {
+            None => (0, (a.0.min(b.0) <= x && x < a.0.max(b.0)) as i64),
+            Some(period) => {
+                let first_beyond =
+                    |end: (f64, i32)| ((end.0 - x) / period).ceil() as i64 + end.1 as i64;
+                let (ka, kb) = (first_beyond(a), first_beyond(b));
+                (ka.min(kb), ka.max(kb))
+            }
+        };
+        let period = period.unwrap_or(0.0);
+        (from..to).map(move |k| x + k as f64 * period)
+    }
+
+    /// The net number of times a path from `from` to `to` crosses the loops
+    /// from their right to their left. The path runs along `v` and then
+    /// along `u`.
+    fn crossings(&self, from: [f64; 2], to: [f64; 2]) -> i32 {
+        let mut net = 0;
+        let direction = [0, 1].map(|axis| if to[axis] >= from[axis] { 1 } else { -1 });
+        for (a, base, shift) in self.segments() {
+            let b = self.shifted(base, shift);
+            // The leg along v, at u = from[0].
+            if a[0] != b[0] {
+                let towards = if b[0] > a[0] { 1 } else { -1 };
+                for u in Self::copies(from[0], self.periods[0], (a[0], 0), (base[0], shift[0])) {
+                    let v = a[1] + (u - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+                    let passes = Self::copies(v, self.periods[1], (from[1], 0), (to[1], 0)).count();
+                    net += towards * direction[1] * passes as i32;
+                }
+            }
+            // The leg along u, at v = to[1].
+            if a[1] != b[1] {
+                let towards = if b[1] > a[1] { 1 } else { -1 };
+                for v in Self::copies(to[1], self.periods[1], (a[1], 0), (base[1], shift[1])) {
+                    let u = a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+                    let passes = Self::copies(u, self.periods[0], (from[0], 0), (to[0], 0)).count();
+                    net -= towards * direction[0] * passes as i32;
+                }
+            }
+        }
+        net
+    }
+
+    /// How many times over the point is inside the face: 1 inside and 0
+    /// outside when the loops are sound.
+    fn depth(&self, uv: [f64; 2]) -> i32 {
+        match self.reference {
+            Some(reference) => 1 - self.crossings(uv, reference),
+            // No loops: the face is its whole surface.
+            None => 1,
+        }
+    }
+
+    /// Whether a point, in outline coordinates, is inside the face.
+    pub fn contains(&self, uv: [f64; 2]) -> bool {
+        self.depth(uv) > 0
+    }
+
+    /// Whether a point of the surface, given by its parameters, is inside the face.
+    pub fn contains_surface_point(&self, u: f64, v: f64) -> bool {
+        self.contains(self.outline_uv(u, v))
+    }
+
+    /// The smallest box of outline coordinates that holds every loop.
+    pub fn bounds(&self) -> Option<[[f64; 2]; 2]> {
+        let mut bounds: Option<[[f64; 2]; 2]> = None;
+        for (a, base, shift) in self.segments() {
+            for p in [a, self.shifted(base, shift)] {
+                let held = bounds.get_or_insert([[p[0], p[0]], [p[1], p[1]]]);
+                for axis in 0..2 {
+                    held[axis][0] = held[axis][0].min(p[axis]);
+                    held[axis][1] = held[axis][1].max(p[axis]);
+                }
+            }
+        }
+        bounds
+    }
+
+    /// Checks that the loops bound one region on their left: each loop has
+    /// the face where the others have it, and the face does not run off to
+    /// an open end of its surface.
+    pub fn validate(&self) -> Result<(), OutlineFault> {
+        for traced in self.loops.iter().skip(1) {
+            if let Some(inside) = left_of(traced) {
+                if self.depth(inside) != 1 {
+                    return Err(OutlineFault::Inconsistent(traced.loop_id));
+                }
+            }
+        }
+        let Some(bounds) = self.bounds() else {
+            return Ok(());
+        };
+        // Somewhere across the box that is unlikely to line up with a vertex.
+        const ACROSS: f64 = 0.381_966_011_250_105;
+        let middle =
+            [0, 1].map(|axis| bounds[axis][0] + ACROSS * (bounds[axis][1] - bounds[axis][0]));
+        for axis in 0..2 {
+            for (end, beyond) in [(0, bounds[axis][0] - 1.0), (1, bounds[axis][1] + 1.0)] {
+                if self.open_ends[axis][end] {
+                    let mut far = middle;
+                    far[axis] = beyond;
+                    if self.depth(far) != 0 {
+                        return Err(OutlineFault::Unbounded);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}

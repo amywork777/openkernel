@@ -3,7 +3,7 @@
 use crate::entity::*;
 use crate::id::{Arena, NodeId};
 use openkernel_geom::{Curve, ParamRange};
-use openkernel_math::{tol, Point3, Vec3};
+use openkernel_math::{tol, Point3, Transform, Vec3};
 use std::fmt;
 
 /// A body: faces, edges and vertices, the regions they divide space into,
@@ -575,6 +575,57 @@ impl Body {
             .get_mut(point)
             .unwrap_or_else(|| panic!("{point:?} is not in this body"))
             .position = position;
+    }
+
+    /// Applies a similarity transformation to the whole body: every point,
+    /// curve and surface is replaced by its image and local tolerances are
+    /// scaled.
+    ///
+    /// A reflection turns the body inside out as a set of oriented loops,
+    /// so the topology is reoriented to match: every edge is reversed (its
+    /// ends swap and its curve changes sense) and every loop lists its fins
+    /// in the opposite order. Fin senses, face senses and node-ids are
+    /// unchanged, and a valid body stays valid.
+    pub fn transform(&mut self, t: &Transform) {
+        for (_, point) in self.points.iter_mut() {
+            point.position = t.point(point.position);
+        }
+        for (_, curve) in self.curves.iter_mut() {
+            match &mut curve.def {
+                CurveDef::Basic(basic) => *basic = basic.transformed(t),
+            }
+            if t.is_reflection() {
+                curve.sense = curve.sense.flipped();
+            }
+        }
+        for (_, surface) in self.surfaces.iter_mut() {
+            match &mut surface.def {
+                SurfaceDef::Basic(basic) => {
+                    if t.is_reflection() && basic.reflection_reverses_normal() {
+                        surface.sense = surface.sense.flipped();
+                    }
+                    *basic = basic.transformed(t);
+                }
+            }
+        }
+        for (_, edge) in self.edges.iter_mut() {
+            edge.tolerance = edge.tolerance.map(|tolerance| t.length(tolerance));
+            if t.is_reflection() {
+                if let Some(ends) = &mut edge.ends {
+                    ends.reverse();
+                }
+            }
+        }
+        for (_, vertex) in self.vertices.iter_mut() {
+            vertex.tolerance = vertex.tolerance.map(|tolerance| t.length(tolerance));
+        }
+        if t.is_reflection() {
+            for (_, loop_) in self.loops.iter_mut() {
+                if let LoopBoundary::Fins(fins) = &mut loop_.boundary {
+                    fins.reverse();
+                }
+            }
+        }
     }
 
     // ---- Derived relations --------------------------------------------

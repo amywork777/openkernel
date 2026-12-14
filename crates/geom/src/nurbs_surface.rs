@@ -4,7 +4,7 @@ use crate::knots::KnotVector;
 use crate::nurbs_curve::{check_net, join_vertices, split_vertices, NurbsCurve};
 use crate::param::ParamRange;
 use crate::surface::SurfaceDerivs;
-use openkernel_math::{tol, Interval, Point3, Vec3};
+use openkernel_math::{tol, Interval, Point3, Transform, Vec3};
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, SQRT_2};
 
 /// A tensor-product non-uniform B-spline surface, rational when it has weights.
@@ -94,6 +94,16 @@ impl NurbsSurface {
         self.u_periodic = u_periodic;
         self.v_periodic = v_periodic;
         Ok(self)
+    }
+
+    /// The image of the surface, with the image of each point at the same
+    /// parameters. Under a reflection the natural normal of the image is
+    /// the opposite of the image of the natural normal.
+    pub fn transformed(&self, t: &Transform) -> NurbsSurface {
+        NurbsSurface {
+            points: self.points.iter().map(|&p| t.point(p)).collect(),
+            ..self.clone()
+        }
     }
 
     pub fn u_degree(&self) -> usize {

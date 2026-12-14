@@ -8,7 +8,7 @@
 use crate::curve::{check_perpendicular, check_point, check_positive, check_unit};
 use crate::error::{GeomError, Result};
 use crate::param::{turn_angle, ParamRange};
-use openkernel_math::{tol, Point3, Vec3};
+use openkernel_math::{tol, Point3, Transform, Vec3};
 use std::f64::consts::FRAC_PI_2;
 
 /// The position and first partial derivatives of a surface at a parameter pair.
@@ -397,3 +397,75 @@ impl Torus {
 
 /// The latitude range of a sphere.
 pub(crate) const LATITUDE: ParamRange = ParamRange::bounded(-FRAC_PI_2, FRAC_PI_2);
+
+// Images under a similarity transformation. The axis and X axis of each
+// surface are carried over as they are, so the natural normal of the image
+// is the image of the natural normal, reflection or not. Under a reflection
+// `Y = axis × X` becomes the opposite of the image of `Y`, so one parameter
+// of the image runs the other way: `v` on a plane, `u` on the others.
+
+impl Plane {
+    /// The image of the plane. See the note on reflections above.
+    pub fn transformed(&self, t: &Transform) -> Plane {
+        let (normal, x_axis) = t.axes(self.normal, self.x_axis);
+        Plane {
+            point: t.point(self.point),
+            normal,
+            x_axis,
+        }
+    }
+}
+
+impl Cylinder {
+    /// The image of the cylinder. See the note on reflections above.
+    pub fn transformed(&self, t: &Transform) -> Cylinder {
+        let (axis, x_axis) = t.axes(self.axis, self.x_axis);
+        Cylinder {
+            point: t.point(self.point),
+            axis,
+            radius: t.length(self.radius),
+            x_axis,
+        }
+    }
+}
+
+impl Cone {
+    /// The image of the cone. See the note on reflections above.
+    pub fn transformed(&self, t: &Transform) -> Cone {
+        let (axis, x_axis) = t.axes(self.axis, self.x_axis);
+        Cone {
+            point: t.point(self.point),
+            axis,
+            radius: t.length(self.radius),
+            x_axis,
+            ..*self
+        }
+    }
+}
+
+impl Sphere {
+    /// The image of the sphere. See the note on reflections above.
+    pub fn transformed(&self, t: &Transform) -> Sphere {
+        let (axis, x_axis) = t.axes(self.axis, self.x_axis);
+        Sphere {
+            centre: t.point(self.centre),
+            radius: t.length(self.radius),
+            axis,
+            x_axis,
+        }
+    }
+}
+
+impl Torus {
+    /// The image of the torus. See the note on reflections above.
+    pub fn transformed(&self, t: &Transform) -> Torus {
+        let (axis, x_axis) = t.axes(self.axis, self.x_axis);
+        Torus {
+            centre: t.point(self.centre),
+            axis,
+            major_radius: t.length(self.major_radius),
+            minor_radius: t.length(self.minor_radius),
+            x_axis,
+        }
+    }
+}

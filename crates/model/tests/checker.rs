@@ -1,7 +1,7 @@
 //! The checker accepts valid bodies of every kind and names what is wrong
 //! with broken ones.
 
-use openkernel_geom::{Circle, Line, Plane, Sphere};
+use openkernel_geom::{Circle, Cylinder, Line, Plane, Sphere};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{block, cylinder, sphere};
 use openkernel_topo::{
@@ -409,4 +409,205 @@ fn wire_bodies_are_one_dimensional_and_unbranched() {
     let (mut sheet, _, _) = square_sheet();
     sheet.set_kind(BodyKind::Wire);
     assert!(codes(&sheet).contains(&FaultCode::WrongDimension));
+}
+
+/// A sheet body with one face on a surface, bounded by circles of radius 1
+/// about the z axis at the given heights. Each circle runs anticlockwise
+/// seen from above, and the loop uses it with the given sense.
+fn ringed_sheet(
+    surface: impl Into<openkernel_topo::SurfaceDef>,
+    face_sense: Sense,
+    rings: &[(f64, Sense)],
+) -> Body {
+    let mut body = Body::new(BodyKind::Sheet);
+    let shell = body.add_shell(body.exterior());
+    let surface = body.add_surface(surface, Sense::Positive);
+    let face = body.add_face(Some(surface), face_sense, shell, shell);
+    for &(height, sense) in rings {
+        let circle = Circle::new(Vec3::Z * height, Vec3::Z, Vec3::X, 1.0).unwrap();
+        let curve = body.add_curve(circle, Sense::Positive);
+        let edge = body.add_edge(None, Some(curve));
+        body.add_loop(face, &[(edge, sense)]).unwrap();
+    }
+    body
+}
+
+#[test]
+fn loops_round_a_cylinder_keep_the_face_between_them() {
+    use Sense::{Negative, Positive};
+    let tube = || Cylinder::new(Vec3::ZERO, Vec3::Z, 1.0, Vec3::X).unwrap();
+    let orientation = BTreeSet::from([FaultCode::LoopOrientation]);
+    // Seen from outside, anticlockwise about +z has the face above it.
+    assert_eq!(
+        check(&ringed_sheet(
+            tube(),
+            Positive,
+            &[(0.0, Positive), (2.0, Negative)]
+        )),
+        []
+    );
+    // Seen from inside, everything is mirrored.
+    assert_eq!(
+        check(&ringed_sheet(
+            tube(),
+            Negative,
+            &[(0.0, Negative), (2.0, Positive)]
+        )),
+        []
+    );
+    // Both loops the wrong way: the face would be everything but the band.
+    assert_eq!(
+        codes(&ringed_sheet(
+            tube(),
+            Positive,
+            &[(0.0, Negative), (2.0, Positive)]
+        )),
+        orientation
+    );
+    assert_eq!(
+        codes(&ringed_sheet(
+            tube(),
+            Negative,
+            &[(0.0, Positive), (2.0, Negative)]
+        )),
+        orientation
+    );
+    // Loops that disagree about where the face is.
+    assert_eq!(
+        codes(&ringed_sheet(
+            tube(),
+            Positive,
+            &[(0.0, Positive), (2.0, Positive)]
+        )),
+        orientation
+    );
+    assert_eq!(
+        codes(&ringed_sheet(
+            tube(),
+            Positive,
+            &[(0.0, Negative), (2.0, Negative)]
+        )),
+        orientation
+    );
+    // One loop leaves a cylinder face that never ends.
+    assert_eq!(
+        codes(&ringed_sheet(tube(), Positive, &[(0.0, Positive)])),
+        orientation
+    );
+    // Three bands: the middle loop pair bounds a gap, not the face.
+    let gapped = ringed_sheet(
+        tube(),
+        Positive,
+        &[(0.0, Positive), (1.0, Positive), (2.0, Negative)],
+    );
+    assert_eq!(codes(&gapped), orientation);
+}
+
+#[test]
+fn one_loop_on_a_sphere_bounds_a_cap_either_way_round() {
+    use Sense::{Negative, Positive};
+    let ball = || Sphere::new(Vec3::ZERO, 2.0_f64.sqrt(), Vec3::Z, Vec3::X).unwrap();
+    // The circle of radius 1 at height 1 on a sphere of radius √2.
+    for face_sense in [Positive, Negative] {
+        for loop_sense in [Positive, Negative] {
+            assert_eq!(
+                check(&ringed_sheet(ball(), face_sense, &[(1.0, loop_sense)])),
+                []
+            );
+        }
+    }
+    // The band between two latitudes, and the two caps outside them, which
+    // are not one face.
+    assert_eq!(
+        check(&ringed_sheet(
+            ball(),
+            Positive,
+            &[(-1.0, Positive), (1.0, Negative)]
+        )),
+        []
+    );
+    assert_eq!(
+        codes(&ringed_sheet(
+            ball(),
+            Positive,
+            &[(-1.0, Positive), (1.0, Positive)]
+        )),
+        BTreeSet::from([FaultCode::LoopOrientation])
+    );
+}
+
+#[test]
+fn a_hole_must_lie_inside_its_face() {
+    let (mut body, _, _) = square_sheet();
+    let face = body.faces().next().unwrap();
+    let hole = |body: &mut Body, x: f64, clockwise: bool| {
+        let mut corners = [
+            Vec3::new(x + 0.25, 0.25, 0.0),
+            Vec3::new(x + 0.75, 0.25, 0.0),
+            Vec3::new(x + 0.75, 0.75, 0.0),
+            Vec3::new(x + 0.25, 0.75, 0.0),
+        ];
+        if clockwise {
+            corners.reverse();
+        }
+        let (_, edges) = polygon(body, &corners);
+        let uses: Vec<(EdgeId, Sense)> = edges.iter().map(|&e| (e, Sense::Positive)).collect();
+        body.add_loop(face, &uses).unwrap()
+    };
+    let mut holed = body.clone();
+    hole(&mut holed, 0.0, true);
+    assert_eq!(check(&holed), []);
+    // An island: a second outer loop inside the first.
+    let mut island = body.clone();
+    hole(&mut island, 0.0, false);
+    assert_eq!(codes(&island), BTreeSet::from([FaultCode::LoopOrientation]));
+    // A hole beside the face rather than in it.
+    hole(&mut body, 5.0, true);
+    assert_eq!(codes(&body), BTreeSet::from([FaultCode::LoopOrientation]));
+}
+
+#[test]
+fn faces_that_meet_only_at_a_vertex_are_not_manifold() {
+    // Two squares in the z = 0 plane that share the corner at (1, 1).
+    let (mut body, shell, _) = square_sheet();
+    let shared = body
+        .vertices()
+        .find(|&v| body.position(v) == Vec3::new(1.0, 1.0, 0.0))
+        .unwrap();
+    let far = [
+        Vec3::new(2.0, 1.0, 0.0),
+        Vec3::new(2.0, 2.0, 0.0),
+        Vec3::new(1.0, 2.0, 0.0),
+    ];
+    let mut vertices = vec![shared];
+    for p in far {
+        let point = body.add_point(p);
+        vertices.push(body.add_vertex(point));
+    }
+    let uses: Vec<(EdgeId, Sense)> = (0..4)
+        .map(|i| {
+            let (from, to) = (vertices[i], vertices[(i + 1) % 4]);
+            let line = Line::through(body.position(from), body.position(to)).unwrap();
+            let curve = body.add_curve(line, Sense::Positive);
+            (
+                body.add_edge(Some([from, to]), Some(curve)),
+                Sense::Positive,
+            )
+        })
+        .collect();
+    let plane = body.face(body.faces().next().unwrap()).surface;
+    let face = body.add_face(plane, Sense::Positive, shell, shell);
+    body.add_loop(face, &uses).unwrap();
+    let faults = check(&body);
+    assert_eq!(faults.len(), 1, "{faults:#?}");
+    assert_eq!(
+        (faults[0].code, faults[0].entity),
+        (
+            FaultCode::VertexNotManifold,
+            Some(EntityRef::Vertex(shared))
+        )
+    );
+    // As a general body the same thing is allowed.
+    body.set_kind(BodyKind::General);
+    assert_eq!(check(&body), []);
 }

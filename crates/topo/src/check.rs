@@ -3,7 +3,7 @@
 use crate::body::{Arenas, Body};
 use crate::entity::*;
 use crate::id::{Arena, Id, NodeId};
-use openkernel_geom::Surface;
+use crate::outline::OutlineFault;
 use openkernel_math::Aabb;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -520,6 +520,7 @@ impl Checker<'_> {
         for id in self.a.shells.ids() {
             self.shell_shape(id);
         }
+        self.vertex_fans();
     }
 
     /// Connectivity of a shell and, in a solid body, the Euler–Poincaré formula.
@@ -530,7 +531,7 @@ impl Checker<'_> {
             return;
         }
         // Group the faces that share an edge or a vertex.
-        let mut groups = Groups::default();
+        let mut groups: Groups = Groups::default();
         let (mut edges, mut vertices, mut loops) = (BTreeSet::new(), BTreeSet::new(), 0_i64);
         for &face in &faces {
             groups.add(Element::Face(face));
@@ -656,7 +657,7 @@ impl Checker<'_> {
             self.edge_geometry(id);
         }
         for id in self.a.faces.ids() {
-            self.planar_loop_orientation(id);
+            self.loop_orientation(id);
         }
     }
 
@@ -707,67 +708,85 @@ impl Checker<'_> {
         }
     }
 
-    /// On a planar face the loops enclose a positive area about the face
-    /// normal: outer loops run anticlockwise seen from the front, holes
-    /// clockwise, and the outer loops are bigger.
-    fn planar_loop_orientation(&mut self, id: FaceId) {
-        let body = self.body;
-        let face = body.face(id);
-        let Some(surface) = face.surface else { return };
-        let Some(Surface::Plane(plane)) = body.surface(surface).def.as_basic() else {
+    /// The loops of a face bound one region of its surface that lies on
+    /// their left seen from the front: outer loops run anticlockwise, holes
+    /// clockwise, and loops that run round a cylinder or cone come in pairs
+    /// with the face between them.
+    fn loop_orientation(&mut self, id: FaceId) {
+        let Some(outline) = self.body.face_outline(id, f64::INFINITY, OUTLINE_ANGLE) else {
             return;
         };
-        let Some(orientation) = body.face_orientation(id) else {
-            return;
-        };
-        let mut area = 0.0;
-        let mut fins = 0;
-        for &loop_id in &face.loops {
-            let mut outline = Vec::new();
-            for &fin_id in body.loop_(loop_id).fins() {
-                let fin = body.fin(fin_id);
-                let (Some((curve, _)), Some(interval)) =
-                    (body.edge_curve(fin.edge), body.edge_interval(fin.edge))
-                else {
-                    return;
-                };
-                fins += 1;
-                // Leave out each fin's last point: it is the next fin's first.
-                outline.extend((0..FIN_SAMPLES).map(|i| {
-                    let along = i as f64 / FIN_SAMPLES as f64;
-                    let s = if fin.sense.is_positive() {
-                        along
-                    } else {
-                        1.0 - along
-                    };
-                    plane.parameters_of(curve.point(interval.at(s)))
-                }));
-            }
-            // The shoelace formula in the plane's (u, v), where u × v is the natural normal.
-            let n = outline.len();
-            area += 0.5
-                * (0..n)
-                    .map(|i| {
-                        outline[i].0 * outline[(i + 1) % n].1
-                            - outline[(i + 1) % n].0 * outline[i].1
-                    })
-                    .sum::<f64>();
-        }
-        let facing = area * orientation.sign();
-        if fins > 0 && (facing.is_nan() || facing <= 0.0) {
-            self.fault(
+        match outline.validate() {
+            Ok(()) => {}
+            Err(OutlineFault::Unbounded) => self.fault(
                 FaultCode::LoopOrientation,
                 id,
                 "its loops do not keep the face on their left",
-            );
+            ),
+            Err(OutlineFault::Inconsistent(loop_id)) => self.fault(
+                FaultCode::LoopOrientation,
+                id,
+                format!("{loop_id:?} does not bound the region its other loops bound"),
+            ),
+        }
+    }
+
+    /// In a solid or sheet body the faces at a vertex form one fan: going
+    /// round the vertex from face to face across edges visits all of them.
+    fn vertex_fans(&mut self) {
+        let body = self.body;
+        // Each corner of a face at a vertex joins two edge ends there.
+        let mut groups: BTreeMap<VertexId, Groups<Corner>> = BTreeMap::new();
+        for (loop_id, loop_) in self.a.loops.iter() {
+            if let Some(vertex) = loop_.isolated_vertex() {
+                groups
+                    .entry(vertex)
+                    .or_default()
+                    .add(Corner::Alone(loop_id));
+            }
+            let fins = loop_.fins();
+            for (i, &arriving) in fins.iter().enumerate() {
+                let leaving = fins[(i + 1) % fins.len()];
+                let Some(vertex) = body.fin_vertex(arriving) else {
+                    continue;
+                };
+                let end = |fin: FinId, arrives: bool| {
+                    let fin = body.fin(fin);
+                    // A fin along its edge arrives at the edge's end and leaves from its start.
+                    Corner::EdgeEnd(fin.edge, fin.sense.is_positive() == arrives)
+                };
+                groups
+                    .entry(vertex)
+                    .or_default()
+                    .join(end(arriving, true), end(leaving, false));
+            }
+        }
+        for (vertex, mut fans) in groups {
+            let count = fans.count();
+            if count > 1 {
+                self.fault(
+                    FaultCode::VertexNotManifold,
+                    vertex,
+                    format!("its faces form {count} separate fans"),
+                );
+            }
         }
     }
 }
 
+/// An edge end at a vertex (`true` for the end of the edge, `false` for its
+/// start), or a loop that is the vertex alone.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Corner {
+    EdgeEnd(EdgeId, bool),
+    Alone(LoopId),
+}
+
+/// The greatest turn between neighbouring chords when a loop is sampled to
+/// test its orientation.
+const OUTLINE_ANGLE: f64 = std::f64::consts::PI / 12.0;
 /// Points sampled along an edge to test that it lies on a surface.
 const EDGE_SAMPLES: usize = 8;
-/// Points sampled along a fin to measure the area a loop encloses.
-const FIN_SAMPLES: usize = 16;
 
 fn count<T: PartialEq>(items: &[T], item: &T) -> usize {
     items.iter().filter(|&x| x == item).count()
@@ -780,15 +799,23 @@ enum Element {
     Vertex(VertexId),
 }
 
-/// Disjoint sets of faces, edges and vertices that touch one another.
-#[derive(Default)]
-struct Groups {
-    index: BTreeMap<Element, usize>,
+/// Disjoint sets of things that touch one another.
+struct Groups<T = Element> {
+    index: BTreeMap<T, usize>,
     parent: Vec<usize>,
 }
 
-impl Groups {
-    fn add(&mut self, element: Element) -> usize {
+impl<T> Default for Groups<T> {
+    fn default() -> Self {
+        Groups {
+            index: BTreeMap::new(),
+            parent: Vec::new(),
+        }
+    }
+}
+
+impl<T: Ord> Groups<T> {
+    fn add(&mut self, element: T) -> usize {
         let next = self.parent.len();
         let slot = *self.index.entry(element).or_insert(next);
         if slot == next {
@@ -805,7 +832,7 @@ impl Groups {
         slot
     }
 
-    fn join(&mut self, a: Element, b: Element) {
+    fn join(&mut self, a: T, b: T) {
         let (a, b) = (self.add(a), self.add(b));
         let (a, b) = (self.root(a), self.root(b));
         self.parent[a] = b;

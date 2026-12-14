@@ -3,7 +3,7 @@ use crate::curve::{Circle, CurveDerivs};
 use crate::error::{GeomError, Result};
 use crate::knots::KnotVector;
 use crate::param::ParamRange;
-use openkernel_math::{tol, Interval, Point3, Vec3};
+use openkernel_math::{tol, Interval, Point3, Transform, Vec3};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 /// A non-uniform B-spline curve, rational when it has weights.
@@ -67,6 +67,14 @@ impl NurbsCurve {
         }
         self.periodic = periodic;
         Ok(self)
+    }
+
+    /// The image of the curve, with the image of each point at the same parameter.
+    pub fn transformed(&self, t: &Transform) -> NurbsCurve {
+        NurbsCurve {
+            points: self.points.iter().map(|&p| t.point(p)).collect(),
+            ..self.clone()
+        }
     }
 
     pub fn degree(&self) -> usize {

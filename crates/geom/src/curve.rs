@@ -2,7 +2,7 @@
 
 use crate::error::{GeomError, Result};
 use crate::param::{turn_angle, ParamRange};
-use openkernel_math::{tol, Point3, Vec3};
+use openkernel_math::{tol, Point3, Transform, Vec3};
 
 /// The position and first two derivatives of a curve at a parameter.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -233,3 +233,45 @@ impl Ellipse {
 
 /// The parameter range shared by circles and ellipses.
 pub(crate) const CLOSED_CONIC: ParamRange = ParamRange::TURN;
+
+impl Line {
+    /// The image of the line. The parameter of the image of a point is the
+    /// parameter of the point times the scale.
+    pub fn transformed(&self, t: &Transform) -> Line {
+        let direction = t.direction(self.direction);
+        Line {
+            point: t.point(self.point),
+            direction: direction.normalized().unwrap_or(direction),
+        }
+    }
+}
+
+impl Circle {
+    /// The image of the circle, with the image of each point at the same
+    /// parameter. Under a reflection the normal is the opposite of the
+    /// image of the normal, which keeps `Y = normal × X` the image of `Y`.
+    pub fn transformed(&self, t: &Transform) -> Circle {
+        let (normal, x_axis) = t.axes(self.normal * t.handedness(), self.x_axis);
+        Circle {
+            centre: t.point(self.centre),
+            normal,
+            x_axis,
+            radius: t.length(self.radius),
+        }
+    }
+}
+
+impl Ellipse {
+    /// The image of the ellipse, with the image of each point at the same
+    /// parameter, as for [`Circle::transformed`].
+    pub fn transformed(&self, t: &Transform) -> Ellipse {
+        let (normal, x_axis) = t.axes(self.normal * t.handedness(), self.x_axis);
+        Ellipse {
+            centre: t.point(self.centre),
+            normal,
+            x_axis,
+            major_radius: t.length(self.major_radius),
+            minor_radius: t.length(self.minor_radius),
+        }
+    }
+}
