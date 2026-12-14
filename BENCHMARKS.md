@@ -672,3 +672,39 @@ The assembly contains many axis-aligned transforms with zero and unit
 components. The common-field path saved 35% on average for assembly
 writes. The grid results overlap on individual save and load timings.
 The byte counts remained 4,516,332 and 14,627,958 respectively.
+
+## Sweeps and meshes of restored solids
+
+Local aarch64-apple-darwin, rustc 1.95.0, release, one warm-up and
+seven timed calls per row. The two builds ran concurrently. The one-minute
+load was 11.50–14.87 at the start and end of the sweep run and 13.06–14.24
+for the mesh run. These samples describe this machine under load.
+
+Run `cargo bench --locked -p openkernel-bench --bench sweeps` (4357574).
+Profile preparation and XT verification are untimed. The prism has a
+regular polygonal section and sweep vector (3, −4, 12). The shaft has
+a straight bore and alternates between two cone tapers. Each result
+must match independent volume, area and centre calculations.
+
+| Shape | Faces | Build median ms (range) | Mass median ms (range) |
+|---|---:|---:|---:|
+| Oblique prism | 34 | 0.012 (0.010–0.021) | 0.294 (0.287–0.296) |
+| Corrugated shaft | 35 | 0.015 (0.014–0.042) | 8.417 (8.009–8.595) |
+| Oblique prism | 258 | 0.067 (0.064–0.091) | 2.317 (2.301–2.384) |
+| Corrugated shaft | 259 | 0.074 (0.071–0.081) | 65.172 (64.152–70.861) |
+
+Run `cargo bench --locked -p openkernel-bench --bench exchange_mesh`
+(c36a91c). Each mesh must be closed with the expected Euler characteristic,
+area within 1% and volume within 2%. Measure normal angles across all
+triangle sides and distances at edge midpoints and triangle centroids.
+The limits are 0.15 radians and 0.005 length units. These samples cannot
+establish a continuous distance bound. XT I/O and checks are untimed.
+
+| Shape | Triangles | Median ms (range) | Peak angle | Peak sampled gap |
+|---|---:|---:|---:|---:|
+| Tiled cube | 12,288 | 14.849 (14.671–15.041) | 0 | 0 |
+| Lens | 5,724 | 2.428 (2.372–2.597) | 0.1295268 | 0.0041928 |
+| Ring torus | 14,204 | 6.704 (6.493–7.541) | 0.1109300 | 0.0028529 |
+| Rolled block | 3,436 | 1.622 (1.337–1.851) | 0.1495199 | 0.0028824 |
+| Rounded cup | 7,230 | 3.151 (2.997–3.288) | 0.1432510 | 0.0049723 |
+| Rational loft | 4,140 | 4.108 (3.929–4.287) | 0.1499578 | 0.0028696 |

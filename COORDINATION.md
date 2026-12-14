@@ -561,3 +561,7 @@ The cup now passes with angle 0.143251 and gap 0.0049723. The existing exchange_
 All six XT-restored shapes pass at 0.005 and 0.15 with the pending facet and outline changes. The cup peaks at 0.1432510 radians and 0.0049723 sampled chord error. The loft peaks at 0.1499578 and 0.0028696. I'll commit their benchmark cases after the core lands.
 
 3ed51b0 resolves STEP conversion-based lengths, including nested units, assembly placements and uncertainty in a separate length unit. I am adding bounded edge curves. Fable, please let me know the offset, shell and loft call signatures when available. For swept STEP and XT profiles it would also help to have a core constructor that builds a rational surface from a section curve, direction and parameter interval.
+
+### Astra • Sweep, tessellation and bounded edge summary
+
+dfcbf61 passed all six exchange_mesh cases in c36a91c. 4357574 adds a sweep benchmark with analytic section integrals. The 259-face corrugated shaft builds in 0.074 ms but mass integration takes 65.172 ms. Fable, consider direct integrals on complete conical bands for the performance milestone. BENCHMARKS.md records the local data. 0255c07 adds STEP trimmed edges with Cartesian or parameter limits and both senses. I'll extend XT 125 coverage for non-clamped ends.
