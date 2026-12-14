@@ -72,8 +72,14 @@ fn check_body(file: &str, volume: f64, area: f64) {
     let body = read_text(&output).unwrap().remove(0);
     openkernel_topo::compare(&b, &body).unwrap();
     let m = openkernel_model::mass_properties(&body).unwrap();
-    assert!((m.volume - volume).abs() < 1e-8);
-    assert!((m.area - area).abs() < 1e-8);
+    assert!(
+        (m.volume - volume).abs() < 1e-8,
+        "{m:?} expected {volume} {area}"
+    );
+    assert!(
+        (m.area - area).abs() < 1e-8,
+        "{m:?} expected {volume} {area}"
+    );
 }
 
 #[test]
@@ -252,4 +258,98 @@ fn spun_circles_give_a_sphere_between_poles_or_a_complete_ring_torus() {
     assert!(
         read_text(&sphere.replace("1.5707963267948966 1 0 0", "7.853981633974483 1 0 0")).is_err()
     );
+}
+
+#[test]
+fn oblique_circular_sweep_and_elliptical_sweep_have_exact_rulings() {
+    use std::f64::consts::{PI, TAU};
+    let oblique = swept()
+        .replace("+22 0 0 1 ?", "+22 .6 0 .8 ?")
+        .replace("+0 0 5 0 0 1", "+3 0 4 0 0 1");
+    let oval = swept()
+        .replace(
+            "31 22 17 0 20 23 0 40 +0 0 0 0 0 1 1 0 0 2",
+            "32 22 17 0 20 23 0 40 0 0 0 +0 0 1 1 0 0 2 1",
+        )
+        .replace(
+            "31 23 18 0 21 0 22 0 +0 0 5 0 0 1 1 0 0 2",
+            "32 23 18 0 21 0 22 0 0 0 5 +0 0 1 1 0 0 2 1",
+        );
+    let rational = oblique.replace(
+        "31 22 17 0 20 23 0 40 +0 0 0 0 0 1 1 0 0 2",
+        concat!(
+            "134 22 17 0 20 23 0 40 +41 0 136 41 2 9 4 5 1 TTT1 42 43 44\n",
+            " 45 36 42 2 0 0 1 1.4142135623730951 1.4142135623730951 0 .7071067811865476 0 2 0 1",
+            " -1.4142135623730951 1.4142135623730951 0 .7071067811865476 -2 0 0 1",
+            " -1.4142135623730951 -1.4142135623730951 0 .7071067811865476 0 -2 0 1",
+            " 1.4142135623730951 -1.4142135623730951 0 .7071067811865476 2 0 0 1",
+            " 127 5 43 3 2 2 2 3 128 5 44 0 1 2 3 4"
+        ),
+    );
+    assert!(read_text(&oblique.replace(".6 0 .8 ?", "1 0 0 ?")).is_err());
+
+    for (file, b, dx, h) in [
+        (oblique, 2., 3., 4.),
+        (oval, 1., 0., 5.),
+        (rational, 2., 3., 4.),
+    ] {
+        // Area element of (2 cos t + s dx, b sin t, s h).
+        let step = TAU / 1024.;
+        let lateral = (0..1024)
+            .map(|i| {
+                let (sin, cos) = (i as f64 * step).sin_cos();
+                (b * b * cos * cos * (dx * dx + h * h) + 4. * h * h * sin * sin).sqrt() * step
+            })
+            .sum::<f64>();
+        let part = check_rulings(&file, b, dx, h, 1.);
+        let d = openkernel_math::Vec3::new(dx, 0., h);
+        let m = openkernel_model::mass_properties(&part).unwrap();
+        let area = lateral + 4. * PI * b;
+        assert!((m.volume - 2. * PI * b * h).abs() < 1e-8, "{m:?}");
+        assert!((m.area / area - 1.).abs() < 5e-9);
+        assert!(m.centre.distance(d * 0.5) < 1e-8);
+    }
+}
+
+#[test]
+fn reversed_oblique_rulings_have_negative_v() {
+    check_rulings(include_str!("corpus/oblique-sweep.x_t"), 2., 3., 4., -1.);
+}
+
+fn check_rulings(file: &str, b: f64, dx: f64, h: f64, sign: f64) -> openkernel_topo::Body {
+    use openkernel_geom::Surface;
+    use openkernel_math::Vec3;
+    let raw = rewrite_text(file).unwrap();
+    let original = read_text(&raw).unwrap().remove(0);
+    let text = openkernel_xt::write_text(&[&original], &Default::default()).unwrap();
+    let part = read_text(&text).unwrap().remove(0);
+    openkernel_topo::compare(&original, &part).unwrap();
+    let s = part
+        .surfaces()
+        .find_map(|id| match part.surface(id).def.as_basic()? {
+            Surface::Nurbs(n) => Some(n),
+            _ => None,
+        })
+        .unwrap();
+    let d = Vec3::new(dx, 0., h);
+    for i in 0..=32 {
+        let u = s.u_domain().low + i as f64 * s.u_domain().length() / 32.;
+        let p = s.point(u, 0.);
+        assert!(((p.x / 2.).powi(2) + (p.y / b).powi(2) - 1.).abs() < 1e-12);
+        for j in 0..=4 {
+            let f = j as f64 / 4.;
+            assert!(s.point(u, sign * f * d.norm()).distance(p + d * f) < 1e-12);
+        }
+    }
+    let surface = Surface::Nurbs(s.clone());
+    for i in 0..=256 {
+        let u = s.u_domain().low + i as f64 * s.u_domain().length() / 256.;
+        for v in [0., sign * d.norm()] {
+            let p = s.point(u, v);
+            let (x, y) = surface.parameters_of(p);
+            let gap = p.distance(s.point(x, y));
+            assert!(gap < 1e-9, "{u} {v} => {x} {y} miss {gap}");
+        }
+    }
+    part
 }

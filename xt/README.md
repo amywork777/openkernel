@@ -330,3 +330,12 @@ and may be empty when followed by a continuation. Subsequent blocks
 have 20 slots and must use at least one. Rewrites consolidate the
 root list into one block. Application words remain keyed by the
 original visible record indices. See printed pp. 101–102.
+
+For a single swept wall between two vertex-free parallel rims, an
+oblique circle, ellipse or planar periodic B-curve can become a ruled
+B-surface. The reader projects the rims on the profile normal to bound
+the sweep parameter, translates the poles to each end and repeats each
+weight along its ruling. This retains the signed sweep parameter.
+Analytic profile angles become rational parameters. The adapter rejects
+dependent UV geometry, coplanar sweep directions and nonplanar profiles.
+The unbounded extension outside the wall is omitted from the body.

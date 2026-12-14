@@ -36,6 +36,7 @@ mod multipart;
 mod nodes;
 mod radial;
 mod records;
+mod ruled;
 mod seen;
 mod spline;
 mod sweep;

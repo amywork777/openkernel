@@ -13,6 +13,7 @@ impl Part {
         match self.node(i)? {
             Sweep {
                 id,
+                owner,
                 profile,
                 direction,
                 sense,
@@ -38,11 +39,14 @@ impl Part {
                     } => {
                         let n = Vec3::from(normal);
                         if d.cross(n).norm() > tol::UNIT {
-                            return Err(Error::Unsupported("oblique circular sweep"));
+                            return Ok((id, self.ruled(owner, profile, d)?, sense));
                         }
                         let c = CylinderSurface::new(center.into(), n, radius, x_axis.into())
                             .map_err(|_| invalid)?;
                         Ok((id, c.into(), signed(sense, n.dot(d) < 0.)))
+                    }
+                    Ellipse { .. } | BCurve { .. } => {
+                        Ok((id, self.ruled(owner, profile, d)?, sense))
                     }
                     _ => Err(Error::Unsupported("swept profile")),
                 }

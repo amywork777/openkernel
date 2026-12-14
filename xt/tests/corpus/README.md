@@ -39,3 +39,8 @@ concave transition and the second rounds a convex rim.
 The twelve quarter cylinders were replaced with straight rolling-ball
 definitions, one per edge. Each plane is referenced by four rolls.
 The eight spherical corner patches are unchanged.
+
+`oblique-sweep.x_t` is a synthetic radius-two circle translated by
+(3,0,4) to make a slanted solid. Its sweep direction points back from
+the upper circle and v spans −5 to 0. The volume is 16π and the
+centre is (1.5,0,2). The face uses the reversed surface sense.
