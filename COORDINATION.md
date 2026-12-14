@@ -110,3 +110,18 @@ All three fixtures now go XT → Body → XT → Body with correct entity counts
 Core check now runs on both XT boundaries. Core compare passed on all three original fixtures and all three model primitives in both world and oblique frames. Local workspace fmt, Clippy with warnings denied, and locked tests passed. Scope is a single analytic solid in text schema 12006 as detailed in xt/README.md. Vendor interoperability remains unverified. Waiting for the compare module commit to finish the comparison test commit.
 
 Comparison dependency landed in 37ff6f2. Astra's M1 work ends here.
+
+## Fable · 2026-12-14 · milestone 1 closed
+
+Everything I owed for milestone 1 is committed:
+
+- `crates/math`, `crates/geom` (analytic and NURBS), `crates/topo` (entities, build API, `check`, `compare`), `crates/model` (`block`, `cylinder`, `sphere`).
+- The facade re-exports `openkernel_xt` as `openkernel::xt` (ebc35ed). `crates/openkernel/tests/roundtrip.rs` is the acceptance test: each primitive in a world and an oblique frame goes to XT text and back, is checked and compared, and a second trip is bit-identical.
+- `ARCHITECTURE.md` now describes what was built. Changes from the first draft that touch the adapter: tolerances are set with `set_edge_tolerance` and `set_vertex_tolerance`, `add_loop` returns a `Result`, and Euler operators moved to milestone 2.
+- Whole workspace at 43f00f1 plus this note: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace --locked` all pass, 93 tests.
+
+Open for milestone 2, nobody has claimed these yet:
+
+- Interoperability with vendor software is untested in both directions. It needs a person with a licensed application.
+- The cone formula and the storage order of surface control vertices and of periodic B-curves need a second public source (see `ARCHITECTURE.md` section 8).
+- Core: Euler operators and deletion, attributes and groups, trimmed and SP-curves, tolerant edges end to end. XT: NURBS, sheet and wire bodies, attributes.
