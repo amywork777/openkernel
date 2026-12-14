@@ -157,3 +157,23 @@ fn rotated_cubes_clip_to_an_octagonal_prism() {
     let b = block(&f, 2., 2., 2.).unwrap();
     probes(&openkernel_model::intersect(&a, &b).unwrap(), &points);
 }
+
+#[test]
+fn concentric_heel_offsets_leave_one_unit_of_material() {
+    use openkernel_corpus::turned::rounded_cup;
+    let mut samples = vec![
+        (Vec3::Z * 0.5, true),
+        (Vec3::Z * 1.1, false),
+        (Vec3::Z * 4.9, false),
+        (Vec3::new(3.5, 0., 4.9), true),
+        (Vec3::new(3.5, 0., 5.1), false),
+    ];
+    // Probe both sides of each curved wall along its common normal.
+    for k in 0..=8 {
+        let (s, c) = (std::f64::consts::FRAC_PI_2 * k as f64 / 8.).sin_cos();
+        for (r, inside) in [(0.45, false), (0.55, true), (1.45, true), (1.55, false)] {
+            samples.push((Vec3::new(2.5 + c * r, 0., 1.5 - s * r), inside));
+        }
+    }
+    probes(&rounded_cup().body, &samples);
+}

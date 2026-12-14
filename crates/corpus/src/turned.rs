@@ -148,3 +148,31 @@ pub fn filleted_boss() -> Expected {
         area: PI * (75. + 3. * PI),
     }
 }
+
+/// A cup with one open end and a one-unit wall throughout. The two
+/// rounded shoulders have the same centreline, radius 2.5 at z=1.5.
+pub fn rounded_cup() -> Expected {
+    let mut x = Sample::new();
+    let base = x.rim(2.5, 0.);
+    let heel = x.rim(4., 1.5);
+    let outer = x.rim(4., 5.);
+    let inner = x.rim(3., 5.);
+    let root = x.rim(3., 1.5);
+    let floor = x.rim(2.5, 1.);
+    let roll = |r| Torus::new(Vec3::Z * 1.5, Vec3::Z, 2.5, r, Vec3::X).unwrap();
+    x.face(cap(0.), N, &[(base, N)]);
+    x.face(roll(1.5), P, &[(base, P), (heel, N)]);
+    x.face(wall(4.), P, &[(heel, P), (outer, N)]);
+    x.face(cap(5.), P, &[(outer, P), (inner, N)]);
+    x.face(wall(3.), N, &[(inner, P), (root, N)]);
+    x.face(roll(0.5), N, &[(root, P), (floor, N)]);
+    x.face(cap(1.), P, &[(floor, P)]);
+    // Below the straight wall, each disk radius is 2.5 + sqrt(r²-t²)
+    // for -r <= t = z-1.5 <= 0. Integrate its square for each roll.
+    let heel_volume = |r: f64| PI * (6.25 * r + 1.25 * PI * r * r + 2. * r.powi(3) / 3.);
+    Expected {
+        body: x.body,
+        volume: 7. * 3.5 * PI + heel_volume(1.5) - heel_volume(0.5),
+        area: PI * (73.5 + 5. * PI),
+    }
+}
