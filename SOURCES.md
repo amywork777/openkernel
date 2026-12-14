@@ -105,3 +105,10 @@ Consulted for format concepts only. No code copied.
 ### Astra · STEP analytic offset exchange
 
 - [OCCT V7_8_0 STEP offset surface record](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepGeom/RWStepGeom_RWOffsetSurface.cxx), public LGPL with OCCT exception, for the basis, signed distance and logical self-intersection flag. The public StepToGeom module cited above confirms conversion using the file length unit. Used for concepts only. Derived the equivalent analytic surface equations from the OpenKernel frames and the public XT normal conventions already logged.
+
+### Astra · Additional exact rolling contacts
+
+Public April 2008 XT reference, printed pp. 57–65 and 80, for cone,
+sphere, torus, rolling-ball parameter direction and signed offsets.
+Derived the coaxial contact projection, meridian examples, areas and
+volumes independently. Uses the existing OpenKernel analytic surfaces.
