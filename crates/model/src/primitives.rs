@@ -1,4 +1,4 @@
-use openkernel_geom::{Circle, Cylinder, GeomError, Line, Plane, Sphere};
+use openkernel_geom::{Circle, Cone, Cylinder, GeomError, Line, Plane, Sphere, Torus};
 use openkernel_math::{Aabb, Frame, Point3, Vec3};
 use openkernel_topo::{Body, BodyKind, EdgeId, FaceId, Sense, ShellId, VertexId};
 use std::fmt;
@@ -240,4 +240,126 @@ pub fn block(frame: &Frame, x: f64, y: f64, z: f64) -> Result<Body, ModelError> 
     }
     let extremes: Vec<Vec3> = (0..8).map(corner_position).collect();
     solid.finish(&extremes)
+}
+
+/// A solid cone or frustum: a circle of radius `base_radius` centred on the
+/// frame's origin in its xy plane, tapering to a circle of radius
+/// `top_radius` at `height` along the z axis.
+///
+/// One of the radii may be zero, which gives a pointed cone, with a vertex
+/// at the apex as a loop of its own on the conical face. Equal radii are
+/// refused: that solid is a [`cylinder`].
+pub fn cone(
+    frame: &Frame,
+    base_radius: f64,
+    top_radius: f64,
+    height: f64,
+) -> Result<Body, ModelError> {
+    check_dimension(height, "cone height")?;
+    for (radius, what) in [
+        (base_radius, "cone base radius"),
+        (top_radius, "cone top radius"),
+    ] {
+        if !(radius.is_finite() && radius >= 0.0) {
+            return Err(ModelError::BadDimension(what));
+        }
+    }
+    if base_radius == top_radius {
+        return Err(ModelError::BadDimension("cone radii, which are equal"));
+    }
+    let (x, z) = (frame.x(), frame.z());
+    let ends = [
+        (frame.origin(), base_radius, -z),
+        (frame.point(0.0, 0.0, height), top_radius, z),
+    ];
+    let mut solid = Solid::new();
+
+    // A cap and a circular edge at each end that is not a point. Each
+    // circle runs anticlockwise about +z, so seen from outside the top cap
+    // is on its left and the base cap on its right.
+    let mut rings = Vec::new();
+    for (centre, radius, outward) in ends {
+        if radius > 0.0 {
+            let circle = solid
+                .body
+                .add_curve(Circle::new(centre, z, x, radius)?, Sense::Positive);
+            let edge = solid.body.add_edge(None, Some(circle));
+            let cap = solid.outward_face(Plane::new(centre, outward, x)?);
+            let sense = if outward == z {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            };
+            rings.push((cap, edge, sense));
+        }
+    }
+
+    // The cone surface is defined at its wide end, with its axis pointing
+    // at the apex. Its natural normal points towards the axis, so the face
+    // has the opposite sense to its surface.
+    let wide = if base_radius > top_radius { 0 } else { 1 };
+    let (wide_centre, wide_radius, away) = ends[wide];
+    let half_angle = ((base_radius - top_radius).abs() / height).atan();
+    let surface = Cone::new(wide_centre, -away, wide_radius, half_angle, x)?;
+    let surface = solid.body.add_surface(surface, Sense::Positive);
+    let side = solid.body.add_face(
+        Some(surface),
+        Sense::Negative,
+        solid.void_shell,
+        solid.solid_shell,
+    );
+
+    for &(cap, edge, sense) in &rings {
+        solid
+            .body
+            .add_loop(cap, &[(edge, sense)])
+            .expect("one edge use is a non-empty loop");
+    }
+    // The side is on the other side of each circle from the cap.
+    for &(_, edge, sense) in &rings {
+        solid
+            .body
+            .add_loop(side, &[(edge, sense.flipped())])
+            .expect("one edge use is a non-empty loop");
+    }
+    for (centre, radius, _) in ends {
+        if radius == 0.0 {
+            let point = solid.body.add_point(centre);
+            let apex = solid.body.add_vertex(point);
+            solid.body.add_vertex_loop(side, apex);
+        }
+    }
+    let widest = base_radius.max(top_radius);
+    solid.finish(&bounding_corners(frame, widest, widest, 0.0, height))
+}
+
+/// A solid torus: a circle of radius `minor_radius` swept round the frame's
+/// z axis with its centre at distance `major_radius`.
+///
+/// The solid has one toroidal face with no loops, edges or vertices. The
+/// minor radius must be less than the major radius.
+pub fn torus(frame: &Frame, major_radius: f64, minor_radius: f64) -> Result<Body, ModelError> {
+    check_dimension(major_radius, "torus major radius")?;
+    check_dimension(minor_radius, "torus minor radius")?;
+    if minor_radius >= major_radius {
+        return Err(ModelError::BadDimension(
+            "torus minor radius, which must be less than the major radius",
+        ));
+    }
+    let mut solid = Solid::new();
+    solid.outward_face(Torus::new(
+        frame.origin(),
+        frame.z(),
+        major_radius,
+        minor_radius,
+        frame.x(),
+    )?);
+    let reach = major_radius + minor_radius;
+    solid.finish(&bounding_corners(
+        frame,
+        reach,
+        reach,
+        -minor_radius,
+        minor_radius,
+    ))
 }

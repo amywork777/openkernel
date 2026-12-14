@@ -3,7 +3,7 @@
 
 use openkernel_geom::Surface;
 use openkernel_math::{Frame, Vec3};
-use openkernel_model::{block, cylinder, sphere, ModelError};
+use openkernel_model::{block, cone, cylinder, sphere, torus, ModelError};
 use openkernel_topo::{check, Body, BodyKind, Census, LoopBoundary, Sense, Side};
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
@@ -340,4 +340,116 @@ fn bodies_must_fit_in_the_size_box() {
         ModelError::OutsideSizeBox
     );
     assert!(block(&w, 1000.0, 1000.0, 500.0).is_ok());
+}
+
+#[test]
+fn frustums_have_three_faces_and_pointed_cones_two() {
+    let frame = tilted();
+    for (base, top) in [(2.0, 1.0), (1.0, 2.0), (2.0, 0.0), (0.0, 2.0)] {
+        let body = cone(&frame, base, top, 3.0).unwrap();
+        assert_valid(&body);
+        assert_one_lump(&body);
+        let pointed = base == 0.0 || top == 0.0;
+        let census = body.census();
+        if pointed {
+            assert_eq!(
+                (census.faces, census.edges, census.vertices, census.loops),
+                (2, 1, 1, 3)
+            );
+            let apex = body.vertices().next().unwrap();
+            let tip = frame.point(0.0, 0.0, if top == 0.0 { 3.0 } else { 0.0 });
+            assert!(body.position(apex).distance(tip) < 1e-12);
+        } else {
+            assert_eq!(
+                (census.faces, census.edges, census.vertices, census.loops),
+                (3, 2, 0, 4)
+            );
+        }
+        // Every face normal points away from a point on the axis inside the solid.
+        let inside = frame.point(0.0, 0.0, 1.5);
+        for face in body.faces() {
+            let surface = body
+                .surface(body.face(face).surface.unwrap())
+                .def
+                .as_basic()
+                .unwrap();
+            let ring = body
+                .face(face)
+                .loops
+                .iter()
+                .find(|&&l| !body.loop_(l).fins().is_empty())
+                .unwrap();
+            let (curve, _) = body
+                .edge_curve(body.fin(body.loop_(*ring).fins()[0]).edge)
+                .unwrap();
+            for t in [0.4, 2.9, 5.0] {
+                let on_face = curve.point(t);
+                let (u, v) = surface.parameters_of(on_face);
+                let normal = body.face_normal(face, u, v).unwrap();
+                assert!(
+                    normal.dot(on_face - inside) > 0.0,
+                    "cone {base} to {top}: {face:?} faces inward"
+                );
+                assert!(surface.point(u, v).distance(on_face) < 1e-12);
+            }
+            // The slanted face leans the way the solid tapers.
+            if let Surface::Cone(_) = surface {
+                let on_face = curve.point(1.0);
+                let (u, v) = surface.parameters_of(on_face);
+                let along_axis = body.face_normal(face, u, v).unwrap().dot(frame.z());
+                assert_eq!(along_axis > 0.0, base > top);
+            }
+        }
+    }
+    assert_eq!(
+        cone(&frame, 1.0, 1.0, 3.0).unwrap_err(),
+        ModelError::BadDimension("cone radii, which are equal")
+    );
+    assert!(matches!(
+        cone(&frame, -1.0, 1.0, 3.0),
+        Err(ModelError::BadDimension(_))
+    ));
+    assert!(matches!(
+        cone(&frame, 1.0, 2.0, 0.0),
+        Err(ModelError::BadDimension(_))
+    ));
+}
+
+#[test]
+fn torus_is_one_loopless_face_facing_away_from_its_spine() {
+    let frame = tilted();
+    let body = torus(&frame, 3.0, 1.0).unwrap();
+    assert_valid(&body);
+    assert_one_lump(&body);
+    let census = body.census();
+    assert_eq!(
+        (census.faces, census.loops, census.edges, census.vertices),
+        (1, 0, 0, 0)
+    );
+    let face = body.faces().next().unwrap();
+    let surface = body
+        .surface(body.face(face).surface.unwrap())
+        .def
+        .as_basic()
+        .unwrap();
+    for (u, v) in [(0.0, 0.0), (1.0, 2.0), (4.0, 3.5), (5.5, 6.0)] {
+        let on_face = surface.point(u, v);
+        let local = frame.local(on_face);
+        let spine = frame.point(local.x, local.y, 0.0) - frame.origin();
+        let spine = frame.origin() + spine.normalized().unwrap() * 3.0;
+        assert!((on_face.distance(spine) - 1.0).abs() < 1e-12);
+        assert!(body.face_normal(face, u, v).unwrap().dot(on_face - spine) > 0.0);
+    }
+    assert!(matches!(
+        torus(&frame, 1.0, 1.0),
+        Err(ModelError::BadDimension(_))
+    ));
+    assert!(matches!(
+        torus(&frame, 1.0, 0.0),
+        Err(ModelError::BadDimension(_))
+    ));
+    assert_eq!(
+        torus(&frame, 600.0, 1.0).unwrap_err(),
+        ModelError::OutsideSizeBox
+    );
 }

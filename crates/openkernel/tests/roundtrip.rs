@@ -2,7 +2,7 @@
 
 use openkernel::geom::Surface;
 use openkernel::math::{Frame, Vec3};
-use openkernel::model::{block, cylinder, sphere};
+use openkernel::model::{block, cone, cylinder, sphere, torus};
 use openkernel::topo::{check, compare, compare_with, Body};
 use openkernel::xt::{read_text, write_text, WriteOptions};
 
@@ -18,6 +18,9 @@ fn primitives(frame: &Frame) -> Vec<(&'static str, Body)> {
         ("sphere", sphere(frame, 2.5).unwrap()),
         ("cylinder", cylinder(frame, 1.5, 4.0).unwrap()),
         ("block", block(frame, 2.0, 3.0, 4.0).unwrap()),
+        ("frustum", cone(frame, 2.0, 1.0, 3.0).unwrap()),
+        ("cone", cone(frame, 0.0, 2.0, 3.0).unwrap()),
+        ("torus", torus(frame, 3.0, 1.0).unwrap()),
     ]
 }
 
