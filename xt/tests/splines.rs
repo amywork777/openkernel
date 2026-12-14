@@ -129,3 +129,34 @@ fn record_rewrites_enforce_geometry_constraints() {
         assert!(rewrite_text(&invalid).is_err());
     }
 }
+
+#[test]
+fn auxiliary_helical_forms_survive_record_rewrite() {
+    use openkernel_xt::rewrite_text;
+    // Deliberately loose fits to the planar patch and its straight edge.
+    // These describe optional classifications, never replacement geometry.
+    let model = derived()
+        .replace(
+            "135 115 2 0",
+            "135 115 2 116\n 163 116 -1 0 0 0 1 0 0 0 0 +0 1 3 2",
+        )
+        .replace(
+            "BBBB????????0 0 0 0",
+            "BBBB????H???107 0 0 0\n 184 107 0 0 0 1 0 0 -0 1 2 0 6",
+        );
+    let saved = rewrite_text(&model).unwrap();
+    assert_eq!(saved, rewrite_text(&saved).unwrap());
+    assert!(read_text(&saved).is_err());
+    for (a, b) in [
+        ("????H???", "????????"),
+        ("H???107", "H???116"),
+        ("-0 1 2 0 6", "-0 1 2 1 6"),
+        ("+0 1 3 2", "+1 0 3 2"),
+        ("-1 0 0 0 1 0", "-1 0 0 0 2 0"),
+        ("135 115 2 116", "135 115 2 107"),
+    ] {
+        let bad = model.replace(a, b);
+        assert_ne!(bad, model);
+        assert!(rewrite_text(&bad).is_err(), "{a}");
+    }
+}

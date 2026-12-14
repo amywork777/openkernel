@@ -164,3 +164,9 @@ attached to topology (pp. 36–39). The reader probes surface normals
 across periodic seams and, on faces, across full-multiplicity interior
 knots at three sites in each transverse span. These tests can reveal a
 crease but cannot certify global G1 continuity or exclude self-intersections.
+
+`rewrite_text` preserves optional helix descriptions for curves and
+surfaces (records 163 and 184, pp. 43–44 and 72–73). It checks ownership,
+handedness, unit axis, increasing turn limits, positive pitch, nonnegative
+tolerance, the surface form flag and the reserved gap field. It does not
+verify the geometric fit to the helix. Body import rejects this metadata.

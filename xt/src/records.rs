@@ -136,23 +136,25 @@ impl Field for Bounds {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Boundaries(pub [u8; 4]);
+pub struct Boundaries(pub [u8; 4], pub bool);
 impl Field for Boundaries {
     fn read(input: &mut Reader<'_>) -> Result<Self> {
         let status = input.take(4)?.as_bytes();
         if !status.iter().all(|c| b"BPDC".contains(c)) {
             return Err(Error::Syntax("surface boundary flag"));
         }
-        if input.take(8)? != "????????" {
-            return Err(Error::Unsupported("extended or derived surface form"));
-        }
-        Ok(Self([status[0], status[1], status[2], status[3]]))
+        let helical = match input.take(8)? {
+            "????????" => false,
+            "????H???" => true,
+            _ => return Err(Error::Unsupported("extended or derived surface form")),
+        };
+        Ok(Self([status[0], status[1], status[2], status[3]], helical))
     }
     fn emit(&self, out: &mut String) -> Result<()> {
         for c in self.0 {
             out.push(char::from(c));
         }
-        out.push_str("????????");
+        out.push_str(if self.1 { "????H???" } else { "????????" });
         Ok(())
     }
 }
@@ -348,6 +350,8 @@ records! {
     137 => SurfaceCurve {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,surface:Index,uv:Index,original:Index,tolerance:Tolerance},
     141 => GeometricOwner {owner:Index,next:Index,previous:Index,shared:Index},
     134 => BCurve {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
+    163 => HelixCurve {origin:Vector,axis:Vector,point:Vector,hand:Sense,low:f64,high:f64,pitch:f64,tolerance:f64},
+    184 => HelixSurface {origin:Vector,axis:Vector,hand:Sense,low:f64,high:f64,pitch:f64,gap:f64,tolerance:f64},
     135 => CurveData { check:u32, analytic:Index },
     136 => CurveNet {degree:u32,count:u32,dim:u32,len:u32,kind:u32,periodic:Logical,closed:Logical,rational:Logical,form:u32,coords:Index,mult:Index,knots:Index},
     74 => PointerBlock { used:u32, next:Index, entries:Entries },

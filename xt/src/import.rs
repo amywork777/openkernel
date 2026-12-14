@@ -103,6 +103,11 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         ) {
             return Err(Error::Unsupported("trimmed geometry requires rewrite_text"));
         }
+        if matches!(node, Node::HelixCurve { .. } | Node::HelixSurface { .. }) {
+            return Err(Error::Unsupported(
+                "helical form metadata requires rewrite_text",
+            ));
+        }
         if let Node::Point { id, position, .. } = node {
             let p = body.add_point(position.into());
             ids.push((p.into(), node_id(id)?));

@@ -164,6 +164,41 @@ impl Builder {
 }
 
 impl Part {
+    fn check_helix(&self, i: Index, surface: bool, linked: &mut crate::Seen) -> Result<()> {
+        let (axis, low, high, pitch, tolerance) = match self.node(i)? {
+            Node::HelixCurve {
+                axis,
+                low,
+                high,
+                pitch,
+                tolerance,
+                ..
+            } if !surface => (axis, low, high, pitch, tolerance),
+            Node::HelixSurface {
+                axis,
+                low,
+                high,
+                pitch,
+                tolerance,
+                gap: 0.,
+                ..
+            } if surface => (axis, low, high, pitch, tolerance),
+            _ => return Err(Error::InvalidNode(i, "helix form or gap")),
+        };
+        if !linked.insert(i)
+            || !openkernel_math::Vec3::from(axis).is_unit(openkernel_math::tol::UNIT)
+            || low >= high
+            || pitch <= 0.
+            || tolerance < 0.
+        {
+            return Err(Error::InvalidNode(
+                i,
+                "helix bounds, axis, pitch or tolerance",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn check_nets(&self, linked: &mut crate::Seen) -> Result<()> {
         let mut used = BTreeSet::new();
         for (&i, &node) in &self.nodes {
@@ -171,16 +206,20 @@ impl Part {
                 Node::BCurve {
                     nurbs, data, owner, ..
                 } => {
-                    if data != 0
-                        && (!matches!(
-                            self.nodes.get(&data),
-                            Some(Node::CurveData {
-                                check: 1..=4,
-                                analytic: 0
-                            })
-                        ) || !linked.insert(data))
-                    {
-                        return Err(Error::InvalidNode(i, "invalid or unsupported curve data"));
+                    if data != 0 {
+                        let Node::CurveData {
+                            check: 1..=4,
+                            analytic,
+                        } = self.node(data)?
+                        else {
+                            return Err(Error::InvalidNode(i, "invalid curve data"));
+                        };
+                        if !linked.insert(data) {
+                            return Err(Error::InvalidNode(data, "shared curve data"));
+                        }
+                        if analytic != 0 {
+                            self.check_helix(analytic, false, linked)?
+                        }
                     }
                     let c = self.curve_net(nurbs, owner == 0)?;
                     if owner > 1 && c.is_closed() && !c.is_periodic() {
@@ -207,20 +246,28 @@ impl Part {
                 Node::BSurface {
                     nurbs, data, owner, ..
                 } => {
-                    if data != 0
-                        && (!matches!(
-                            self.nodes.get(&data),
-                            Some(Node::SurfaceData {
-                                check: 1..=4,
-                                analytic: 0,
-                                swept: 0,
-                                spun: 0,
-                                blend: 0,
-                                ..
-                            })
-                        ) || !linked.insert(data))
-                    {
-                        return Err(Error::InvalidNode(i, "invalid or unsupported surface data"));
+                    if data != 0 {
+                        let Node::SurfaceData {
+                            check: 1..=4,
+                            analytic,
+                            swept: 0,
+                            spun: 0,
+                            blend: 0,
+                            boundaries,
+                            ..
+                        } = self.node(data)?
+                        else {
+                            return Err(Error::InvalidNode(i, "invalid surface data"));
+                        };
+                        if !linked.insert(data) || boundaries.1 != (analytic != 0) {
+                            return Err(Error::InvalidNode(
+                                data,
+                                "surface data owner or form mismatch",
+                            ));
+                        }
+                        if analytic != 0 {
+                            self.check_helix(analytic, true, linked)?
+                        }
                     }
                     let surface = self.nurbs_surface(nurbs, data)?;
                     check_normals(&surface, i, owner > 1)?;

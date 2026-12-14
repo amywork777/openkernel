@@ -322,9 +322,12 @@ impl Part {
                 self.check_attachments(i, head, &mut attachments)?;
             }
             let id = match node {
-                CurveNet { .. } | SurfaceNet { .. } | CurveData { .. } | SurfaceData { .. } => {
-                    continue
-                }
+                HelixCurve { .. }
+                | HelixSurface { .. }
+                | CurveNet { .. }
+                | SurfaceNet { .. }
+                | CurveData { .. }
+                | SurfaceData { .. } => continue,
                 Body { .. }
                 | List { .. }
                 | PointerBlock { .. }
