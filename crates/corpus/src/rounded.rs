@@ -3,7 +3,7 @@ use crate::spherical::Expected;
 use openkernel_geom::{Circle, Cylinder, Line, Plane, Sphere, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{
-    Body, BodyKind,
+    Body, BodyKind, RegionId, Sense,
     Sense::{Negative as N, Positive as P},
 };
 use std::{collections::HashMap, f64::consts::PI};
@@ -33,10 +33,50 @@ pub fn rounded_box() -> Expected {
 /// Centres of the rounds stay fixed as their radii change.
 pub fn parallel_box(r: f64) -> Expected {
     assert!(r.is_finite() && r > 0.);
-    let position = |(i, k): Key| centre(i) + r * direction(i, k);
     let mut body = Body::new(BodyKind::Solid);
-    let outer = body.add_shell(body.exterior());
     let region = body.add_region(true);
+    skin(&mut body, region, r, P);
+    Expected {
+        body,
+        volume: 4. * 6. * 8. + layer(0., r),
+        area: area(r),
+    }
+}
+
+/// Two concentric skins of a rounded block. The distance between the
+/// skins is constant across planes, cylinders and spherical corners.
+pub fn parallel_wall(outer: f64, inner: f64) -> Expected {
+    assert!(outer.is_finite() && inner > 0. && outer > inner);
+    let mut body = Body::new(BodyKind::Solid);
+    let region = body.add_region(true);
+    skin(&mut body, region, outer, P);
+    skin(&mut body, region, inner, N);
+    Expected {
+        body,
+        volume: layer(inner, outer),
+        area: area(outer) + area(inner),
+    }
+}
+
+fn area(r: f64) -> f64 {
+    // Six rectangles, twelve quarter cylinders and eight octants.
+    2. * (4. * 6. + 6. * 8. + 8. * 4.) + 2. * PI * r * (4. + 6. + 8.) + 4. * PI * r * r
+}
+
+fn layer(lo: f64, hi: f64) -> f64 {
+    // Simpson's rule integrates this quadratic exactly and avoids
+    // subtracting nearly equal volumes in a thin wall.
+    (hi - lo) * (area(lo) + 4. * area((lo + hi) * 0.5) + area(hi)) / 6.
+}
+
+fn skin(body: &mut Body, region: RegionId, r: f64, sense: Sense) {
+    let position = |(i, k): Key| centre(i) + r * direction(i, k);
+    let empty = if sense == P {
+        body.exterior()
+    } else {
+        body.add_region(false)
+    };
+    let outer = body.add_shell(empty);
     let inside = body.add_shell(region);
     let mut vertices = HashMap::new();
     for i in 0..8 {
@@ -51,6 +91,7 @@ pub fn parallel_box(r: f64) -> Expected {
         if (position(keys[1]) - a)
             .cross(position(keys[2]) - a)
             .dot(normal)
+            * sense.sign()
             < 0.
         {
             keys.reverse();
@@ -73,7 +114,7 @@ pub fn parallel_box(r: f64) -> Expected {
             }
         }
         let support = body.add_surface(surface, P);
-        let f = body.add_face(Some(support), P, outer, inside);
+        let f = body.add_face(Some(support), sense, outer, inside);
         body.add_loop(f, &ring).unwrap();
     };
     for (k, &axis) in AXES.iter().enumerate() {
@@ -107,13 +148,5 @@ pub fn parallel_box(r: f64) -> Expected {
         )
         .unwrap();
         patch(Surface::Sphere(sphere), n, vec![(i, 0), (i, 1), (i, 2)]);
-    }
-    // Add six face slabs, twelve quarter cylinders and eight octants.
-    let (a, b, c) = (4., 6., 8.);
-    let slabs = 2. * (a * b + b * c + c * a);
-    Expected {
-        body,
-        volume: a * b * c + r * slabs + PI * r * r * (a + b + c) + 4. * PI * r.powi(3) / 3.,
-        area: slabs + 2. * PI * r * (a + b + c) + 4. * PI * r * r,
     }
 }
