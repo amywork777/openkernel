@@ -3,21 +3,27 @@ use openkernel_geom::{Curve, Surface};
 use openkernel_topo::{self as topo, Body, BodyKind, EntityRef, Side};
 use std::collections::{BTreeMap, HashMap};
 
-/// The initial writer emits a single text part with schema number 12006.
+/// Write a schema 12006 body or array of independent bodies.
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct WriteOptions {}
 
 pub fn write_text(bodies: &[&Body], _options: &WriteOptions) -> Result<String> {
-    let [body] = bodies else {
-        return Err(Error::Unsupported("expected one part"));
-    };
+    if bodies.is_empty() {
+        return Err(Error::Unsupported("empty part array"));
+    }
+    if let [body] = bodies {
+        return checked_part(body)?.write();
+    }
+    crate::multipart::write(bodies.iter().copied().map(checked_part))
+}
+fn checked_part(body: &Body) -> Result<Part> {
     if body.kind() == BodyKind::General {
         return Err(Error::Unsupported("body kind"));
     }
 
     crate::check_body(body)?;
-    encode(body)?.write()
+    encode(body)
 }
 
 fn encode(b: &Body) -> Result<Part> {

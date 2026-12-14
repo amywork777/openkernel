@@ -8,10 +8,12 @@ fn node_id(id: u32) -> Result<NodeId> {
     NodeId::new(id).ok_or(Error::InvalidNode(id, "invalid entity ID"))
 }
 
-/// Read one schema 12006 body. All links are checked before any entity is
-/// created. The result vector leaves room for multi-part files in later schemas.
+/// Read schema 12006 bodies. All links are checked before any entity is
+/// created. Part arrays retain root order and body-local entity IDs.
 pub fn read_text(input: &str) -> Result<Vec<Body>> {
-    let part = Part::read(input)?;
+    Part::read_all(input)?.iter().map(decode).collect()
+}
+fn decode(part: &Part) -> Result<Body> {
     let nodes = &part.nodes;
     let Node::Body {
         kind,
@@ -212,5 +214,5 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
     }
 
     crate::check_body(&body)?;
-    Ok(vec![body])
+    Ok(body)
 }

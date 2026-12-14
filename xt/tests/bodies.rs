@@ -66,14 +66,26 @@ fn sparse_entity_ids_and_custom_resolution_survive() {
 }
 
 #[test]
-fn unsupported_part_counts_are_explicit() {
-    let bodies = read_text(SPHERE).unwrap();
-    for parts in [&[][..], &[&bodies[0], &bodies[0]][..]] {
-        assert!(matches!(
-            write_text(parts, &WriteOptions::default()),
-            Err(XtError::Unsupported(_))
-        ));
+fn multiple_parts_with_local_ids_and_over_twenty_entries() {
+    assert!(matches!(
+        write_text(&[], &Default::default()),
+        Err(XtError::Unsupported(_))
+    ));
+    let sphere = &read_text(SPHERE).unwrap()[0];
+    let block = &read_text(include_str!("corpus/block.x_t")).unwrap()[0];
+    let expected: Vec<_> = (0..23)
+        .map(|i| if i % 2 == 0 { sphere } else { block })
+        .collect();
+    let file = write_text(&expected, &Default::default()).unwrap();
+    let got = read_text(&file).unwrap();
+    assert_eq!(got.len(), 23);
+    for (a, b) in expected.iter().zip(&got) {
+        openkernel_topo::compare(a, b).unwrap();
     }
+    let bad = file
+        .replace('\n', "")
+        .replace("74 23 1 23 0 2 ", "74 23 1 23 0 1 ");
+    assert!(read_text(&bad).is_err());
 }
 
 #[test]

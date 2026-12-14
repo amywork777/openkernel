@@ -119,7 +119,7 @@ macro_rules! resolve_field {
         $resolve($field)
     };
     ($field:ident, Entries, $resolve:ident) => {
-        $field.iter_mut().for_each(&$resolve)
+        $field.iter_mut().for_each(&mut $resolve)
     };
     ($field:ident, $ty:ident, $resolve:ident) => {
         let _ = $field;
@@ -141,7 +141,7 @@ macro_rules! records {
                     _ => Err(Error::Unsupported("node type")),
                 }
             }
-            pub(crate) fn resolve_pointers(&mut self, resolve:impl Fn(&mut Index)) {
+            pub(crate) fn resolve_pointers(&mut self, mut resolve:impl FnMut(&mut Index)) {
                 match self {
                     $(Self::$kind { $($name),+ } => {
                         $(resolve_field!($name, $ty, resolve);)+

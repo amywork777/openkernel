@@ -28,7 +28,7 @@ the printed pagination of the [April 2008 reference](../SOURCES.md).
 
 ## M1 support
 
-The record codec reads and writes one solid, sheet or wire body with schema 12006,
+The record codec reads and writes solid, sheet and wire bodies, individually or as a part array with schema 12006,
 zero user fields and an optional empty attribute list. It handles points,
 lines, circles, planes, cylinders, spheres, accurate edges and vertices,
 ordinary closed fin loops and vertex-free circular edges. Both senses of an
@@ -45,7 +45,7 @@ selects the record layout.
 The following are outside this profile and may return an error.
 
 - Other schemas, embedded schema deltas, binary, user fields, partitions,
-  assemblies, multiple parts and general bodies.
+  assemblies, chained root lists and general bodies.
 - Attributes and groups, indexed transmit and
   dependent geometry, including trimmed and surface-parameter curves.
 - Explicit tolerances and auxiliary spline data.

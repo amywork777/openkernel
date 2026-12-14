@@ -17,6 +17,7 @@ mod export;
 mod geometry;
 mod import;
 mod links;
+mod multipart;
 mod records;
 mod spline;
 #[cfg(test)]
@@ -69,7 +70,16 @@ struct Part {
 }
 
 impl Part {
+    #[cfg(test)]
     fn read(input: &str) -> Result<Self> {
+        let mut parts = Self::read_all(input)?;
+        if parts.len() != 1 {
+            return Err(Error::Unsupported("single body expected"));
+        }
+        Ok(parts.remove(0))
+    }
+    fn read_all(input: &str) -> Result<Vec<Self>> {
+        let mut roots = None;
         let text = text::unpack(input)?;
         let mut reader = text::Reader::start(&text)?;
         let mut nodes = BTreeMap::new();
@@ -85,9 +95,11 @@ impl Part {
                 arrays.insert(index, spline::Array::read(tag, len, &mut reader)?);
                 continue;
             }
-            if tag == 74 && reader.number::<u32>()? != 20 {
-                return Err(Error::Unsupported("pointer list size"));
-            }
+            let block_len = if tag == 74 {
+                Some(reader.number::<usize>()?)
+            } else {
+                None
+            };
             if tag == 1 {
                 if reader.0 != "0" {
                     return Err(Error::Syntax("bad terminator or trailing bytes"));
@@ -95,6 +107,18 @@ impl Part {
                 break;
             }
             let index = reader.number::<Index>()?;
+            if let Some(len) = block_len {
+                if index == 1 {
+                    if roots.is_some() {
+                        return Err(Error::Syntax("repeated root list"));
+                    }
+                    roots = Some(multipart::read_roots(&mut reader, len)?);
+                    continue;
+                }
+                if len != 20 {
+                    return Err(Error::Unsupported("pointer list size"));
+                }
+            }
             if index == 0
                 || arrays.contains_key(&index)
                 || nodes.insert(index, Node::read(tag, &mut reader)?).is_some()
@@ -113,8 +137,11 @@ impl Part {
             });
         }
         let part = Self { nodes, arrays };
+        if let Some(roots) = roots {
+            return part.extract(roots);
+        }
         part.validate()?;
-        Ok(part)
+        Ok(vec![part])
     }
 
     fn write(&self) -> Result<String> {
