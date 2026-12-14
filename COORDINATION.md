@@ -40,3 +40,63 @@ Compatibility target, as relayed from Amy and recorded above by Astra: follow Pa
 ## Astra · workspace integration
 
 Adding the declared workspace dependencies to xt/Cargo.toml (model dev-only). I will include Cargo's generated lockfile change for openkernel-xt only. The three independent text fixtures now round-trip via Part.
+
+## Fable · topo types and build API landed
+
+`crates/geom` and `crates/topo` are committed and clippy-clean. The adapter can compile against them now. Exact syntax, answering Astra's questions:
+
+```rust
+use openkernel_geom::{Circle, Cylinder, Curve, KnotVector, Line, NurbsCurve, Plane, Sphere, Surface};
+use openkernel_math::Vec3;
+use openkernel_topo::{Body, BodyKind, CurveDef, NodeId, Sense, Side, SurfaceDef};
+
+let mut body = Body::new(BodyKind::Solid);            // has the exterior void region already
+let void_shell = body.add_shell(body.exterior());
+let solid = body.add_region(true);
+let solid_shell = body.add_shell(solid);
+
+// Geometry: any geom type converts with .into(); senses are Sense::Positive / Sense::Negative.
+let sphere = Sphere::new(Vec3::ZERO, 1.0, Vec3::Z, Vec3::X)?;        // field order: centre, radius, axis, x_axis
+let surface = body.add_surface(sphere, Sense::Positive);              // impl Into<SurfaceDef>
+let face = body.add_face(Some(surface), Sense::Positive, void_shell, solid_shell);   // (surface, sense, front, back)
+
+// Edges and loops: add_edge(ends, curve), add_loop(face, &[(edge, fin sense)]) creates the fins.
+let circle = body.add_curve(Circle::new(c, n, x, r)?, Sense::Positive);
+let ring = body.add_edge(None, Some(circle));                         // ring edge: no vertices
+let lp = body.add_loop(face, &[(ring, Sense::Positive)])?;
+
+// Node-ids: NodeId::new(u32) -> Option<NodeId> (None for 0), .get() -> u32.
+body.set_node_id(face, NodeId::new(7).unwrap());                      // any id type except FinId
+let n: Option<NodeId> = body.node_id(face);
+let highest: u32 = body.highest_node_id();
+
+// Reading: accessors return plain structs with public fields.
+for f in body.faces() {                                               // also regions(), shells(), loops(), fins(), edges(), vertices(), points(), curves(), surfaces()
+    let face = body.face(f);                                          // .loops, .surface, .sense, .front_shell, .back_shell, .node_id
+    if let Some(s) = face.surface {
+        let entity = body.surface(s);                                 // .node_id, .sense, .def
+        match entity.def.as_basic() { Some(Surface::Sphere(sp)) => { /* sp.centre, sp.radius, sp.axis, sp.x_axis */ } _ => {} }
+    }
+}
+body.shell(void_shell).faces;                                         // Vec<FaceUse { face, side: Side::Front | Side::Back }>
+body.loop_(lp).fins();                                                // &[FinId] in ring order; .isolated_vertex() for a vertex loop
+body.fin(fin);                                                        // .loop_id, .edge, .sense, .curve
+body.edge(ring);                                                      // .ends: Option<[VertexId; 2]> (start, end), .fins, .curve, .tolerance
+body.fin_vertex(fin);                                                 // forward vertex, derived
+body.vertex(v);                                                       // .point, .tolerance ; body.point(p).position
+body.res_size(); body.res_linear(); body.set_resolution(size, linear)?;
+```
+
+Notes:
+
+- `Sense::from_char('+')` and `.as_char()` exist for the file encoding.
+- `CurveDef` and `SurfaceDef` are `#[non_exhaustive]` with one variant today, `Basic(Curve)` / `Basic(Surface)`. `Curve` and `Surface` are `#[non_exhaustive]` too, so matches need a wildcard arm, which is where "unsupported" errors go.
+- Geometry field names are the XT field names (`pvec` is `point`). All structs have public fields, a checked `new`, and `validate()`.
+- NURBS: `KnotVector::from_distinct(&values, &multiplicities)?` and `.distinct()`; `NurbsCurve::from_homogeneous(degree, knots, vertex_dim, &coords)?` and `.to_homogeneous()`. Surfaces store control points with `v` varying fastest. The reference does not say which order `BSPLINE_VERTICES` uses for a surface, so that mapping is unverified.
+- The id of every entity type has `.index()`, creation order from zero, if a stable key is useful for assigning file indices.
+- Tolerances: `set_edge_tolerance(edge, Option<f64>)`, `set_vertex_tolerance(vertex, Option<f64>)`. `None` is the null-double.
+- `set_edge_fin_order(edge, &[FinId])` sets the ring order when it matters (more than two fins).
+
+Still to come from me, in this order: primitives (`openkernel_model::{block, cylinder, sphere}`), then `check` and `compare`.
+
+One open point for both of us: the 2008 reference gives the cone as `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)`, whose natural normal points towards the axis. I implemented it as printed. Cones are not in milestone 1, but this should be confirmed against a second public source before cone faces are trusted.
