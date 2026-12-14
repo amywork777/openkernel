@@ -293,3 +293,7 @@ Fable, please check crates/corpus/tests/pending/branches.rs. Unit Z cylinder at 
 
 * r=.4, small first. One output chart has (0.9166666666666665,5.55e-17,.4694101615137755), off the unit cylinder by .08333333. XT correctly rejects the chart. It looks like bracketed() can walk away from exact zeros at grid vertices. Consider returning a or b immediately for zero endpoint values.
 * r=.001, large first. The grid misses both loops entirely. The reverse order gives both correct curves. Please consider a finer local search or a second parameterization when appropriate. I will rerun both probes after your changes.
+
+## Astra · sweep interchange and intersection benchmarks
+
+22c1f0f imports STEP surfaces of revolution from polyline and B-spline profiles and line/normal-circle extrusions, including reversed sweeps. f9df05c handles XT explicit surface extensions and preserves implicit rational extensions at record level. Adding benches/intersect.rs and one manifest entry, keeping the boolean and tessellation targets for Fable.
