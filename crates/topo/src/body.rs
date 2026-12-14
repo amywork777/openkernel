@@ -1,0 +1,802 @@
+//! The body: owner of all topology and geometry, and the only way to change them.
+
+use crate::entity::*;
+use crate::id::{Arena, NodeId};
+use openkernel_geom::{Curve, ParamRange};
+use openkernel_math::{tol, Point3, Vec3};
+use std::fmt;
+
+/// A body: faces, edges and vertices, the regions they divide space into,
+/// and the geometry they lie on.
+///
+/// A body is a self-contained value. Ids taken from one body mean nothing in
+/// another, and methods panic when given an id that is not live in the body,
+/// in the way that indexing a slice out of range panics.
+#[derive(Clone, Debug)]
+pub struct Body {
+    kind: BodyKind,
+    res_size: f64,
+    res_linear: f64,
+    /// The regions in order. The first is the exterior region.
+    region_order: Vec<RegionId>,
+    regions: Arena<Region>,
+    shells: Arena<Shell>,
+    faces: Arena<Face>,
+    loops: Arena<Loop>,
+    fins: Arena<Fin>,
+    edges: Arena<Edge>,
+    vertices: Arena<Vertex>,
+    points: Arena<PointEntity>,
+    curves: Arena<CurveEntity>,
+    surfaces: Arena<SurfaceEntity>,
+    /// The highest node-id handed out or set so far.
+    node_id_mark: u32,
+}
+
+/// How many entities of each type a body has.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Census {
+    pub regions: usize,
+    pub shells: usize,
+    pub faces: usize,
+    pub loops: usize,
+    pub fins: usize,
+    pub edges: usize,
+    pub vertices: usize,
+    pub points: usize,
+    pub curves: usize,
+    pub surfaces: usize,
+}
+
+/// Why a change to a body was refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BuildError {
+    /// A loop needs at least one fin. Use a vertex loop for an isolated vertex.
+    EmptyLoop,
+    /// The fins given are not exactly the fins of the edge.
+    NotThisEdgesFins,
+    /// A tolerance must be positive and finite.
+    BadTolerance,
+    /// The resolution or size box must be positive and finite.
+    BadResolution,
+}
+
+impl fmt::Display for BuildError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            BuildError::EmptyLoop => "a loop needs at least one fin",
+            BuildError::NotThisEdgesFins => "the fins given are not exactly the fins of the edge",
+            BuildError::BadTolerance => "a tolerance must be positive and finite",
+            BuildError::BadResolution => "the resolution and size box must be positive and finite",
+        })
+    }
+}
+
+impl std::error::Error for BuildError {}
+
+/// The part of a curve an edge covers, as natural parameters of the curve.
+///
+/// `start` is the parameter at the edge's start vertex and `end` at its end
+/// vertex. `end < start` when the curve's sense is negative, because the edge
+/// then runs against the natural parametrisation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EdgeInterval {
+    pub start: f64,
+    pub end: f64,
+}
+
+impl EdgeInterval {
+    /// The parameter a fraction `s` of the way from the start to the end of the edge.
+    pub fn at(self, s: f64) -> f64 {
+        self.start + s * (self.end - self.start)
+    }
+}
+
+macro_rules! accessors {
+    ($($(#[$doc:meta])* $get:ident, $ids:ident, $field:ident: $ty:ty, $id:ty;)+) => {
+        $(
+            $(#[$doc])*
+            pub fn $get(&self, id: $id) -> &$ty {
+                self.$field.get(id).unwrap_or_else(|| panic!("{id:?} is not in this body"))
+            }
+
+            /// The ids of all live entities of this type, in creation order.
+            pub fn $ids(&self) -> impl Iterator<Item = $id> + '_ {
+                self.$field.ids()
+            }
+        )+
+    };
+}
+
+impl Body {
+    /// An empty body of the given kind: one void exterior region and nothing else.
+    pub fn new(kind: BodyKind) -> Body {
+        let mut body = Body {
+            kind,
+            res_size: tol::SIZE_BOX,
+            res_linear: tol::LINEAR,
+            region_order: Vec::new(),
+            regions: Arena::default(),
+            shells: Arena::default(),
+            faces: Arena::default(),
+            loops: Arena::default(),
+            fins: Arena::default(),
+            edges: Arena::default(),
+            vertices: Arena::default(),
+            points: Arena::default(),
+            curves: Arena::default(),
+            surfaces: Arena::default(),
+            node_id_mark: 0,
+        };
+        body.add_region(false);
+        body
+    }
+
+    // ---- Whole-body properties ----------------------------------------
+
+    pub fn kind(&self) -> BodyKind {
+        self.kind
+    }
+
+    pub fn set_kind(&mut self, kind: BodyKind) {
+        self.kind = kind;
+    }
+
+    /// The size box the body was built for: the edge of the origin-centred
+    /// cube it must fit in. XT field `res_size`.
+    pub fn res_size(&self) -> f64 {
+        self.res_size
+    }
+
+    /// The linear resolution the body was built for. XT field `res_linear`.
+    pub fn res_linear(&self) -> f64 {
+        self.res_linear
+    }
+
+    pub fn set_resolution(&mut self, res_size: f64, res_linear: f64) -> Result<(), BuildError> {
+        let ok = |x: f64| x.is_finite() && x > 0.0;
+        if !(ok(res_size) && ok(res_linear)) {
+            return Err(BuildError::BadResolution);
+        }
+        self.res_size = res_size;
+        self.res_linear = res_linear;
+        Ok(())
+    }
+
+    /// The exterior region: infinite, void and first in [`Body::regions`].
+    pub fn exterior(&self) -> RegionId {
+        self.region_order[0]
+    }
+
+    /// The regions in order, the exterior region first.
+    pub fn regions(&self) -> impl Iterator<Item = RegionId> + '_ {
+        self.region_order.iter().copied()
+    }
+
+    accessors! {
+        /// The region with this id.
+        region, region_ids, regions: Region, RegionId;
+        /// The shell with this id.
+        shell, shells, shells: Shell, ShellId;
+        /// The face with this id.
+        face, faces, faces: Face, FaceId;
+        /// The loop with this id.
+        loop_, loops, loops: Loop, LoopId;
+        /// The fin with this id.
+        fin, fins, fins: Fin, FinId;
+        /// The edge with this id.
+        edge, edges, edges: Edge, EdgeId;
+        /// The vertex with this id.
+        vertex, vertices, vertices: Vertex, VertexId;
+        /// The geometric point with this id.
+        point, points, points: PointEntity, PointId;
+        /// The curve entity with this id.
+        curve, curves, curves: CurveEntity, CurveId;
+        /// The surface entity with this id.
+        surface, surfaces, surfaces: SurfaceEntity, SurfaceId;
+    }
+
+    /// True when the entity is live in this body.
+    pub fn contains(&self, entity: impl Into<EntityRef>) -> bool {
+        match entity.into() {
+            EntityRef::Region(id) => self.regions.get(id).is_some(),
+            EntityRef::Shell(id) => self.shells.get(id).is_some(),
+            EntityRef::Face(id) => self.faces.get(id).is_some(),
+            EntityRef::Loop(id) => self.loops.get(id).is_some(),
+            EntityRef::Fin(id) => self.fins.get(id).is_some(),
+            EntityRef::Edge(id) => self.edges.get(id).is_some(),
+            EntityRef::Vertex(id) => self.vertices.get(id).is_some(),
+            EntityRef::Point(id) => self.points.get(id).is_some(),
+            EntityRef::Curve(id) => self.curves.get(id).is_some(),
+            EntityRef::Surface(id) => self.surfaces.get(id).is_some(),
+        }
+    }
+
+    pub fn census(&self) -> Census {
+        Census {
+            regions: self.regions.len(),
+            shells: self.shells.len(),
+            faces: self.faces.len(),
+            loops: self.loops.len(),
+            fins: self.fins.len(),
+            edges: self.edges.len(),
+            vertices: self.vertices.len(),
+            points: self.points.len(),
+            curves: self.curves.len(),
+            surfaces: self.surfaces.len(),
+        }
+    }
+
+    // ---- Node-ids -----------------------------------------------------
+
+    fn fresh_node_id(&mut self) -> NodeId {
+        self.node_id_mark = self
+            .node_id_mark
+            .checked_add(1)
+            .expect("node-ids exhausted");
+        NodeId::new(self.node_id_mark).expect("a positive count is non-zero")
+    }
+
+    fn node_id_slot(&mut self, entity: EntityRef) -> &mut NodeId {
+        fn slot<T>(
+            arena: &mut Arena<T>,
+            id: crate::Id<T>,
+            field: fn(&mut T) -> &mut NodeId,
+        ) -> &mut NodeId {
+            field(
+                arena
+                    .get_mut(id)
+                    .unwrap_or_else(|| panic!("{id:?} is not in this body")),
+            )
+        }
+        match entity {
+            EntityRef::Region(id) => slot(&mut self.regions, id, |e| &mut e.node_id),
+            EntityRef::Shell(id) => slot(&mut self.shells, id, |e| &mut e.node_id),
+            EntityRef::Face(id) => slot(&mut self.faces, id, |e| &mut e.node_id),
+            EntityRef::Loop(id) => slot(&mut self.loops, id, |e| &mut e.node_id),
+            EntityRef::Edge(id) => slot(&mut self.edges, id, |e| &mut e.node_id),
+            EntityRef::Vertex(id) => slot(&mut self.vertices, id, |e| &mut e.node_id),
+            EntityRef::Point(id) => slot(&mut self.points, id, |e| &mut e.node_id),
+            EntityRef::Curve(id) => slot(&mut self.curves, id, |e| &mut e.node_id),
+            EntityRef::Surface(id) => slot(&mut self.surfaces, id, |e| &mut e.node_id),
+            EntityRef::Fin(id) => panic!("{id:?} is a fin, and fins have no node-id"),
+        }
+    }
+
+    /// The node-id of an entity, or `None` for a fin, which has none.
+    pub fn node_id(&self, entity: impl Into<EntityRef>) -> Option<NodeId> {
+        Some(match entity.into() {
+            EntityRef::Region(id) => self.region(id).node_id,
+            EntityRef::Shell(id) => self.shell(id).node_id,
+            EntityRef::Face(id) => self.face(id).node_id,
+            EntityRef::Loop(id) => self.loop_(id).node_id,
+            EntityRef::Edge(id) => self.edge(id).node_id,
+            EntityRef::Vertex(id) => self.vertex(id).node_id,
+            EntityRef::Point(id) => self.point(id).node_id,
+            EntityRef::Curve(id) => self.curve(id).node_id,
+            EntityRef::Surface(id) => self.surface(id).node_id,
+            EntityRef::Fin(_) => return None,
+        })
+    }
+
+    /// Replaces the node-id the body gave an entity, for example with the one
+    /// it had in a file. Later entities get ids above every id set so far.
+    ///
+    /// The caller keeps node-ids unique; [`check`](crate::check) reports duplicates.
+    ///
+    /// # Panics
+    ///
+    /// Panics for a fin, which has no node-id.
+    pub fn set_node_id(&mut self, entity: impl Into<EntityRef>, node_id: NodeId) {
+        *self.node_id_slot(entity.into()) = node_id;
+        self.node_id_mark = self.node_id_mark.max(node_id.get());
+    }
+
+    /// The highest node-id of any entity in the body, or zero for none.
+    /// XT field `highest_node_id`.
+    pub fn highest_node_id(&self) -> u32 {
+        let ids = (self.regions.iter().map(|(_, e)| e.node_id))
+            .chain(self.shells.iter().map(|(_, e)| e.node_id))
+            .chain(self.faces.iter().map(|(_, e)| e.node_id))
+            .chain(self.loops.iter().map(|(_, e)| e.node_id))
+            .chain(self.edges.iter().map(|(_, e)| e.node_id))
+            .chain(self.vertices.iter().map(|(_, e)| e.node_id))
+            .chain(self.points.iter().map(|(_, e)| e.node_id))
+            .chain(self.curves.iter().map(|(_, e)| e.node_id))
+            .chain(self.surfaces.iter().map(|(_, e)| e.node_id));
+        ids.map(NodeId::get).max().unwrap_or(0)
+    }
+
+    /// Every entity that has a node-id, with it.
+    pub fn node_ids(&self) -> Vec<(EntityRef, NodeId)> {
+        let mut out: Vec<(EntityRef, NodeId)> = Vec::new();
+        out.extend(self.regions.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.shells.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.faces.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.loops.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.edges.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.vertices.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.points.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.curves.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out.extend(self.surfaces.iter().map(|(id, e)| (id.into(), e.node_id)));
+        out
+    }
+
+    // ---- Building: geometry -------------------------------------------
+
+    pub fn add_point(&mut self, position: Point3) -> PointId {
+        let node_id = self.fresh_node_id();
+        self.points.insert(PointEntity { node_id, position })
+    }
+
+    pub fn add_curve(&mut self, def: impl Into<CurveDef>, sense: Sense) -> CurveId {
+        let node_id = self.fresh_node_id();
+        self.curves.insert(CurveEntity {
+            node_id,
+            sense,
+            def: def.into(),
+        })
+    }
+
+    pub fn add_surface(&mut self, def: impl Into<SurfaceDef>, sense: Sense) -> SurfaceId {
+        let node_id = self.fresh_node_id();
+        self.surfaces.insert(SurfaceEntity {
+            node_id,
+            sense,
+            def: def.into(),
+        })
+    }
+
+    // ---- Building: topology -------------------------------------------
+
+    /// Adds a region after the existing ones.
+    pub fn add_region(&mut self, solid: bool) -> RegionId {
+        let node_id = self.fresh_node_id();
+        let id = self.regions.insert(Region {
+            node_id,
+            solid,
+            shells: Vec::new(),
+        });
+        self.region_order.push(id);
+        id
+    }
+
+    /// Adds an empty shell to a region.
+    pub fn add_shell(&mut self, region: RegionId) -> ShellId {
+        let node_id = self.fresh_node_id();
+        let id = self.shells.insert(Shell {
+            node_id,
+            region,
+            faces: Vec::new(),
+            wire_edges: Vec::new(),
+            vertex: None,
+        });
+        self.region_mut(region).shells.push(id);
+        id
+    }
+
+    /// Adds an accurate vertex at a point.
+    pub fn add_vertex(&mut self, point: PointId) -> VertexId {
+        self.point(point);
+        let node_id = self.fresh_node_id();
+        self.vertices.insert(Vertex {
+            node_id,
+            point,
+            tolerance: None,
+        })
+    }
+
+    /// Adds an accurate edge with no fins.
+    ///
+    /// `ends` are the start and end vertices in the direction of the oriented
+    /// curve, or `None` for a ring edge.
+    pub fn add_edge(&mut self, ends: Option<[VertexId; 2]>, curve: Option<CurveId>) -> EdgeId {
+        for v in ends.iter().flatten() {
+            self.vertex(*v);
+        }
+        if let Some(curve) = curve {
+            self.curve(curve);
+        }
+        let node_id = self.fresh_node_id();
+        self.edges.insert(Edge {
+            node_id,
+            ends,
+            fins: Vec::new(),
+            curve,
+            tolerance: None,
+        })
+    }
+
+    /// Adds a face with no loops between two shells.
+    ///
+    /// `front` is the shell of the region the face normal points into, and
+    /// `back` the shell of the region behind the face. They may be the same
+    /// shell, as on a sheet.
+    pub fn add_face(
+        &mut self,
+        surface: Option<SurfaceId>,
+        sense: Sense,
+        front: ShellId,
+        back: ShellId,
+    ) -> FaceId {
+        if let Some(surface) = surface {
+            self.surface(surface);
+        }
+        let node_id = self.fresh_node_id();
+        let id = self.faces.insert(Face {
+            node_id,
+            loops: Vec::new(),
+            surface,
+            sense,
+            front_shell: front,
+            back_shell: back,
+        });
+        self.shell_mut(front).faces.push(FaceUse {
+            face: id,
+            side: Side::Front,
+        });
+        self.shell_mut(back).faces.push(FaceUse {
+            face: id,
+            side: Side::Back,
+        });
+        id
+    }
+
+    /// Adds a loop to a face from the ring of edge uses given, creating one
+    /// fin per use. Each new fin is appended to its edge's fin ring.
+    pub fn add_loop(
+        &mut self,
+        face: FaceId,
+        uses: &[(EdgeId, Sense)],
+    ) -> Result<LoopId, BuildError> {
+        if uses.is_empty() {
+            return Err(BuildError::EmptyLoop);
+        }
+        self.face(face);
+        let node_id = self.fresh_node_id();
+        let loop_id = self.loops.insert(Loop {
+            node_id,
+            face,
+            boundary: LoopBoundary::Fins(Vec::new()),
+        });
+        let mut ring = Vec::with_capacity(uses.len());
+        for &(edge, sense) in uses {
+            let fin = self.fins.insert(Fin {
+                loop_id,
+                edge,
+                sense,
+                curve: None,
+            });
+            self.edge_mut(edge).fins.push(fin);
+            ring.push(fin);
+        }
+        self.loop_mut(loop_id).boundary = LoopBoundary::Fins(ring);
+        self.face_mut(face).loops.push(loop_id);
+        Ok(loop_id)
+    }
+
+    /// Adds an isolated loop, a single vertex, to a face.
+    pub fn add_vertex_loop(&mut self, face: FaceId, vertex: VertexId) -> LoopId {
+        self.vertex(vertex);
+        let node_id = self.fresh_node_id();
+        let loop_id = self.loops.insert(Loop {
+            node_id,
+            face,
+            boundary: LoopBoundary::Vertex(vertex),
+        });
+        self.face_mut(face).loops.push(loop_id);
+        loop_id
+    }
+
+    /// Puts an edge that bounds no face into a shell.
+    pub fn add_wire_edge(&mut self, shell: ShellId, edge: EdgeId) {
+        self.edge(edge);
+        self.shell_mut(shell).wire_edges.push(edge);
+    }
+
+    /// Makes a shell an acorn shell consisting of one vertex, or clears it.
+    pub fn set_acorn_vertex(&mut self, shell: ShellId, vertex: Option<VertexId>) {
+        if let Some(vertex) = vertex {
+            self.vertex(vertex);
+        }
+        self.shell_mut(shell).vertex = vertex;
+    }
+
+    /// Makes a region solid or void.
+    pub fn set_region_solid(&mut self, region: RegionId, solid: bool) {
+        self.region_mut(region).solid = solid;
+    }
+
+    /// Attaches a surface to a face, or detaches it, and sets the face sense.
+    pub fn set_face_surface(&mut self, face: FaceId, surface: Option<SurfaceId>, sense: Sense) {
+        if let Some(surface) = surface {
+            self.surface(surface);
+        }
+        let face = self.face_mut(face);
+        face.surface = surface;
+        face.sense = sense;
+    }
+
+    /// Attaches a curve to an edge, or detaches it.
+    pub fn set_edge_curve(&mut self, edge: EdgeId, curve: Option<CurveId>) {
+        if let Some(curve) = curve {
+            self.curve(curve);
+        }
+        self.edge_mut(edge).curve = curve;
+    }
+
+    /// Attaches a curve to a fin, as on a tolerant edge, or detaches it.
+    pub fn set_fin_curve(&mut self, fin: FinId, curve: Option<CurveId>) {
+        if let Some(curve) = curve {
+            self.curve(curve);
+        }
+        self.fin_mut(fin).curve = curve;
+    }
+
+    /// Makes an edge tolerant with the given tolerance, or accurate with `None`.
+    pub fn set_edge_tolerance(
+        &mut self,
+        edge: EdgeId,
+        tolerance: Option<f64>,
+    ) -> Result<(), BuildError> {
+        check_tolerance(tolerance)?;
+        self.edge_mut(edge).tolerance = tolerance;
+        Ok(())
+    }
+
+    /// Makes a vertex tolerant with the given tolerance, or accurate with `None`.
+    pub fn set_vertex_tolerance(
+        &mut self,
+        vertex: VertexId,
+        tolerance: Option<f64>,
+    ) -> Result<(), BuildError> {
+        check_tolerance(tolerance)?;
+        self.vertex_mut(vertex).tolerance = tolerance;
+        Ok(())
+    }
+
+    /// Sets the order of an edge's fins: clockwise about the edge when
+    /// looking along its direction. `ring` must hold exactly the edge's fins.
+    pub fn set_edge_fin_order(&mut self, edge: EdgeId, ring: &[FinId]) -> Result<(), BuildError> {
+        let mut current = self.edge(edge).fins.clone();
+        let mut wanted = ring.to_vec();
+        current.sort();
+        wanted.sort();
+        if current != wanted || wanted.windows(2).any(|w| w[0] == w[1]) {
+            return Err(BuildError::NotThisEdgesFins);
+        }
+        self.edge_mut(edge).fins = ring.to_vec();
+        Ok(())
+    }
+
+    /// Moves a point.
+    pub fn set_point_position(&mut self, point: PointId, position: Point3) {
+        self.points
+            .get_mut(point)
+            .unwrap_or_else(|| panic!("{point:?} is not in this body"))
+            .position = position;
+    }
+
+    // ---- Derived relations --------------------------------------------
+
+    /// The start and end vertices of an edge, or `None` for a ring edge.
+    pub fn edge_ends(&self, edge: EdgeId) -> Option<[VertexId; 2]> {
+        self.edge(edge).ends
+    }
+
+    /// The vertex a fin leads to: the end of its edge for a positive fin and
+    /// the start for a negative one. `None` on a ring edge.
+    pub fn fin_vertex(&self, fin: FinId) -> Option<VertexId> {
+        let fin = self.fin(fin);
+        let [start, end] = self.edge(fin.edge).ends?;
+        Some(if fin.sense.is_positive() { end } else { start })
+    }
+
+    /// The vertex a fin leads from. `None` on a ring edge.
+    pub fn fin_start_vertex(&self, fin: FinId) -> Option<VertexId> {
+        let fin = self.fin(fin);
+        let [start, end] = self.edge(fin.edge).ends?;
+        Some(if fin.sense.is_positive() { start } else { end })
+    }
+
+    /// The face a fin belongs to.
+    pub fn fin_face(&self, fin: FinId) -> FaceId {
+        self.loop_(self.fin(fin).loop_id).face
+    }
+
+    /// The position of a vertex.
+    pub fn position(&self, vertex: VertexId) -> Point3 {
+        self.point(self.vertex(vertex).point).position
+    }
+
+    /// The tolerance of a vertex: its own if it is tolerant, otherwise half
+    /// the body's linear resolution.
+    pub fn vertex_tolerance(&self, vertex: VertexId) -> f64 {
+        self.vertex(vertex)
+            .tolerance
+            .unwrap_or_else(|| tol::accurate(self.res_linear))
+    }
+
+    /// The tolerance of an edge: its own if it is tolerant, otherwise half
+    /// the body's linear resolution.
+    pub fn edge_tolerance(&self, edge: EdgeId) -> f64 {
+        self.edge(edge)
+            .tolerance
+            .unwrap_or_else(|| tol::accurate(self.res_linear))
+    }
+
+    /// The edges that start or end at a vertex.
+    pub fn edges_at(&self, vertex: VertexId) -> Vec<EdgeId> {
+        self.edges
+            .iter()
+            .filter(|(_, e)| e.ends.is_some_and(|ends| ends.contains(&vertex)))
+            .map(|(id, _)| id)
+            .collect()
+    }
+
+    /// The faces that use an edge, one per fin, in fin ring order.
+    pub fn faces_of_edge(&self, edge: EdgeId) -> Vec<FaceId> {
+        self.edge(edge)
+            .fins
+            .iter()
+            .map(|&fin| self.fin_face(fin))
+            .collect()
+    }
+
+    /// Whether the face normal is along (`Positive`) or against (`Negative`)
+    /// the natural normal of its surface, `dR/du × dR/dv`.
+    ///
+    /// This combines the face sense with the sense of the surface entity:
+    /// the face normal follows the natural normal exactly when they agree.
+    /// `None` for a face with no surface.
+    pub fn face_orientation(&self, face: FaceId) -> Option<Sense> {
+        let face = self.face(face);
+        Some(face.sense * self.surface(face.surface?).sense)
+    }
+
+    /// The unit normal of a face at surface parameters `(u, v)`, pointing to
+    /// the front of the face. `None` if the face has no surface, the surface
+    /// is not a basic one, or it has no normal there.
+    pub fn face_normal(&self, face: FaceId, u: f64, v: f64) -> Option<Vec3> {
+        let orientation = self.face_orientation(face)?;
+        let surface = self.surface(self.face(face).surface?).def.as_basic()?;
+        Some(surface.normal(u, v)? * orientation.sign())
+    }
+
+    /// The basic curve of an edge with the sense of its curve entity.
+    /// `None` for an edge with no curve or with a dependent curve.
+    pub fn edge_curve(&self, edge: EdgeId) -> Option<(&Curve, Sense)> {
+        let entity = self.curve(self.edge(edge).curve?);
+        Some((entity.def.as_basic()?, entity.sense))
+    }
+
+    /// The part of its curve that an edge covers.
+    ///
+    /// The ends are found by projecting the edge's vertices onto the curve.
+    /// On a periodic curve the end is moved by whole periods so that the
+    /// edge runs the right way, and a closed edge (start and end at one
+    /// vertex) or a ring edge covers one full period. `None` for an edge
+    /// with no basic curve, and for a ring edge on a curve that is not
+    /// periodic.
+    pub fn edge_interval(&self, edge: EdgeId) -> Option<EdgeInterval> {
+        let (curve, sense) = self.edge_curve(edge)?;
+        let range = curve.range();
+        let direction = sense.sign();
+        let Some([start_vertex, end_vertex]) = self.edge(edge).ends else {
+            return ring_interval(range, sense);
+        };
+        let start = curve.parameter_of(self.position(start_vertex));
+        let mut end = curve.parameter_of(self.position(end_vertex));
+        if let Some(period) = range.period() {
+            // Parameters closer than this are the same point of the curve.
+            let same = self.res_linear / curve.derivs(start).d1.norm().max(f64::MIN_POSITIVE);
+            let closed = start_vertex == end_vertex || (end - start).abs() <= same;
+            if closed {
+                end = start + direction * period;
+            } else if (end - start) * direction < 0.0 {
+                end += direction * period;
+            }
+        }
+        Some(EdgeInterval { start, end })
+    }
+
+    // ---- Crate-internal mutable access --------------------------------
+
+    pub(crate) fn region_mut(&mut self, id: RegionId) -> &mut Region {
+        self.regions
+            .get_mut(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"))
+    }
+
+    pub(crate) fn shell_mut(&mut self, id: ShellId) -> &mut Shell {
+        self.shells
+            .get_mut(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"))
+    }
+
+    pub(crate) fn face_mut(&mut self, id: FaceId) -> &mut Face {
+        self.faces
+            .get_mut(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"))
+    }
+
+    pub(crate) fn loop_mut(&mut self, id: LoopId) -> &mut Loop {
+        self.loops
+            .get_mut(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"))
+    }
+
+    pub(crate) fn fin_mut(&mut self, id: FinId) -> &mut Fin {
+        self.fins
+            .get_mut(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"))
+    }
+
+    pub(crate) fn edge_mut(&mut self, id: EdgeId) -> &mut Edge {
+        self.edges
+            .get_mut(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"))
+    }
+
+    pub(crate) fn vertex_mut(&mut self, id: VertexId) -> &mut Vertex {
+        self.vertices
+            .get_mut(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"))
+    }
+
+    /// Non-panicking lookups for the checker, which must survive dangling ids.
+    #[allow(dead_code)] // The checker lands in the next commit.
+    pub(crate) fn arenas(&self) -> Arenas<'_> {
+        Arenas {
+            regions: &self.regions,
+            shells: &self.shells,
+            faces: &self.faces,
+            loops: &self.loops,
+            fins: &self.fins,
+            edges: &self.edges,
+            vertices: &self.vertices,
+            points: &self.points,
+            curves: &self.curves,
+            surfaces: &self.surfaces,
+        }
+    }
+}
+
+/// Borrowed views of a body's storage.
+#[allow(dead_code)] // The checker lands in the next commit.
+pub(crate) struct Arenas<'a> {
+    pub(crate) regions: &'a Arena<Region>,
+    pub(crate) shells: &'a Arena<Shell>,
+    pub(crate) faces: &'a Arena<Face>,
+    pub(crate) loops: &'a Arena<Loop>,
+    pub(crate) fins: &'a Arena<Fin>,
+    pub(crate) edges: &'a Arena<Edge>,
+    pub(crate) vertices: &'a Arena<Vertex>,
+    pub(crate) points: &'a Arena<PointEntity>,
+    pub(crate) curves: &'a Arena<CurveEntity>,
+    pub(crate) surfaces: &'a Arena<SurfaceEntity>,
+}
+
+fn check_tolerance(tolerance: Option<f64>) -> Result<(), BuildError> {
+    match tolerance {
+        Some(t) if !(t.is_finite() && t > 0.0) => Err(BuildError::BadTolerance),
+        _ => Ok(()),
+    }
+}
+
+/// The interval of a ring edge: one full period, run in the curve's oriented direction.
+fn ring_interval(range: ParamRange, sense: Sense) -> Option<EdgeInterval> {
+    range.period()?;
+    let (low, high) = (range.interval.low, range.interval.high);
+    Some(if sense.is_positive() {
+        EdgeInterval {
+            start: low,
+            end: high,
+        }
+    } else {
+        EdgeInterval {
+            start: high,
+            end: low,
+        }
+    })
+}
