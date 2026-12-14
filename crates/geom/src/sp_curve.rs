@@ -204,8 +204,13 @@ impl SpCurve {
             if df.abs() < f64::MIN_POSITIVE {
                 break;
             }
-            let next = domain.clamp(t - f / df);
-            let step = (next - t).abs();
+            // A step past the end of a closed curve carries on round.
+            let (next, step) = if self.closed {
+                (self.wrapped(t - f / df), (f / df).abs())
+            } else {
+                let next = domain.clamp(t - f / df);
+                (next, (next - t).abs())
+            };
             t = next;
             if step * c.d1.norm() <= 0.01 * tol::LINEAR {
                 break;

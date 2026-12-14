@@ -333,8 +333,19 @@ impl NurbsSurface {
                     if c > 0.0 { -g / c } else { 0.0 },
                 )
             };
-            let (next_u, next_v) = (ud.clamp(u + step_u), vd.clamp(v + step_v));
-            let moved = (next_u - u).abs() * a.sqrt() + (next_v - v).abs() * c.sqrt();
+            // A step past the edge carries on round where the surface is
+            // periodic and stops at the edge where it is not.
+            let next_u = bspline::settle(u + step_u, ud.low, ud.high, self.u_periodic);
+            let next_v = bspline::settle(v + step_v, vd.low, vd.high, self.v_periodic);
+            let gone = |from: f64, to: f64, step: f64, periodic: bool| {
+                if periodic {
+                    step.abs()
+                } else {
+                    (to - from).abs()
+                }
+            };
+            let moved = gone(u, next_u, step_u, self.u_periodic) * a.sqrt()
+                + gone(v, next_v, step_v, self.v_periodic) * c.sqrt();
             u = next_u;
             v = next_v;
             if moved <= 0.01 * tol::LINEAR {
@@ -507,6 +518,26 @@ mod tests {
         }
         // Degenerate at the poles, where the parametrisation collapses.
         assert_eq!(s.normal(1.0, FRAC_PI_2), None);
+    }
+
+    #[test]
+    fn inversion_crosses_the_seam_of_a_periodic_surface() {
+        // Near the seam the nearest sample may be on the other side of
+        // it, and the search has to step across.
+        let meridian = Circle::new(Vec3::ZERO, -Vec3::Y, Vec3::X, 2.0).unwrap();
+        let profile = NurbsCurve::arc(&meridian, -1.0, 1.0).unwrap();
+        let s = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+        for u in [TAU - 0.2, TAU - 0.05, TAU - 1e-4, 1e-4, 0.05, 0.2] {
+            for v in [-0.7, 0.0, 0.4] {
+                let on = s.point(u, v);
+                // On the surface, and a little off it along the normal.
+                for p in [on, on * 1.01, on * 0.99] {
+                    let (fu, fv) = s.parameters_of(p);
+                    let apart = s.point(fu, fv).distance(on);
+                    assert!(apart < 1e-9, "({u}, {v}) found ({fu}, {fv}) {apart}");
+                }
+            }
+        }
     }
 
     #[test]

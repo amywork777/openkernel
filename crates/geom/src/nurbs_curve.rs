@@ -215,8 +215,13 @@ impl NurbsCurve {
             if df.abs() < f64::MIN_POSITIVE {
                 break;
             }
-            let next = domain.clamp(t - f / df);
-            let step = (next - t).abs();
+            // A step past the end of a periodic curve carries on round.
+            let next = bspline::settle(t - f / df, domain.low, domain.high, self.periodic);
+            let step = if self.periodic {
+                (f / df).abs()
+            } else {
+                (next - t).abs()
+            };
             t = next;
             if step * c.d1.norm() <= 0.01 * tol::LINEAR {
                 break;
@@ -619,6 +624,19 @@ mod tests {
         let p = Vec3::new(3.0, 3.0, 3.0);
         let d = c.derivs(c.parameter_of(p));
         assert!(d.d1.dot(d.point - p).abs() < 1e-7);
+    }
+
+    #[test]
+    fn inversion_crosses_the_seam_of_a_periodic_curve() {
+        let circle = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 2.0).unwrap();
+        let c = NurbsCurve::circle(&circle).unwrap();
+        for t in [TAU - 0.2, TAU - 0.05, TAU - 1e-4, 1e-4, 0.05, 0.2] {
+            let on = c.point(t);
+            for p in [on, on * 1.01, on * 0.99] {
+                let found = c.parameter_of(p);
+                assert!(c.point(found).distance(on) < 1e-9, "t {t} found {found}");
+            }
+        }
     }
 
     #[test]
