@@ -126,3 +126,70 @@ fn closed_spline_wall_and_rims_can_return_to_xt() {
     let xt = openkernel_xt::write_text(&[&copy], &Default::default()).unwrap();
     openkernel_topo::compare(&copy, &openkernel_xt::read_text(&xt).unwrap()[0]).unwrap();
 }
+
+#[test]
+fn revolving_parallel_line_profiles_respects_direction() {
+    let file = cylinder_with("SURFACE_OF_REVOLUTION('',#910,#904)")
+        .replace("#909=CIRCLE", "#910=LINE('',#901,#907);\n#909=CIRCLE");
+    let id = file
+        .lines()
+        .find(|line| line.contains("=SURFACE_OF_REVOLUTION"))
+        .unwrap()
+        .split_once('=')
+        .unwrap()
+        .0;
+    let reversed = file
+        .replace(
+            "#907=VECTOR('',#903,",
+            "#911=DIRECTION('',(0.,0.,-1.));\n#907=VECTOR('',#911,",
+        )
+        .replace(&format!(",{id},.T.);"), &format!(",{id},.F.);"));
+    for text in [file, reversed] {
+        let b = read_text(&text).unwrap().remove(0);
+        let m = openkernel_model::mass_properties(&b).unwrap();
+        assert!((m.volume - 20. * std::f64::consts::PI).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn revolving_an_offset_meridian_produces_a_ring_torus() {
+    use std::f64::consts::PI;
+    let b = openkernel_model::torus(&Frame::world(), 3., 1.).unwrap();
+    let file = write_text(&b, Schema::Ap214).unwrap();
+    let old = file
+        .lines()
+        .find(|line| line.contains("=TOROIDAL_SURFACE("))
+        .unwrap();
+    let id = old.split_once('=').unwrap().0;
+    let torus = file.replace(
+        old,
+        &format!(
+            "{id}=SURFACE_OF_REVOLUTION('',#910,#904);\n{}",
+            concat!(
+                "#900=CARTESIAN_POINT('',(0.,0.,2.));\n",
+                "#901=CARTESIAN_POINT('',(3.,0.,0.));\n",
+                "#902=DIRECTION('',(0.,-1.,0.));\n",
+                "#904=AXIS1_PLACEMENT('',#900,$);\n",
+                "#905=AXIS2_PLACEMENT_3D('',#901,#902,$);\n",
+                "#910=CIRCLE('',#905,1.);"
+            )
+        ),
+    );
+    let flipped = torus
+        .replace("(0.,-1.,0.)", "(0.,1.,0.)")
+        .replace(&format!(",{id},.T.);"), &format!(",{id},.F.);"));
+    for text in [&torus, &flipped] {
+        let b = read_text(text).unwrap().remove(0);
+        let xt = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+        let part = openkernel_xt::read_text(&xt).unwrap().remove(0);
+        let m = openkernel_model::mass_properties(&part).unwrap();
+        assert!((m.volume - 6. * PI * PI).abs() < 1e-9);
+        assert!((m.area - 12. * PI * PI).abs() < 1e-9);
+    }
+    for bad in [
+        torus.replace("(0.,-1.,0.)", "(0.,-1.,1.)"),
+        torus.replace("#905,1.", "#905,3."),
+    ] {
+        assert!(read_text(&bad).is_err());
+    }
+}

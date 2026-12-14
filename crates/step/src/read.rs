@@ -142,6 +142,9 @@ impl<'a> Model<'a> {
     }
     fn surface(&self, i: u32) -> Result<(Surface, Sense)> {
         if let Some([r]) = self.data.data.get(&i).map(Vec::as_slice) {
+            if r.name == "SURFACE_OF_REVOLUTION" {
+                return self.revolution(i, r);
+            }
             if r.name == "SURFACE_OF_LINEAR_EXTRUSION" {
                 let vector = r.link(i, 2)?;
                 let v = self.expect(vector, "VECTOR")?;
@@ -174,29 +177,53 @@ impl<'a> Model<'a> {
         self.basic_surface(i).map(|s| (s, Sense::Positive))
     }
 
+    fn revolution(&self, i: u32, r: &Record) -> Result<(Surface, Sense)> {
+        let axis = r.link(i, 2)?;
+        let placement = self.expect(axis, "AXIS1_PLACEMENT")?;
+        let origin = self.point(placement.link(axis, 1)?)?;
+        let dir = if placement.value(axis, 2)? == &Value::Omitted {
+            Vec3::Z
+        } else {
+            self.dir(placement.link(axis, 2)?)?
+        };
+        let foot = |p: Vec3| origin + dir * dir.dot(p - origin);
+        // The first parameter follows the rotation. At the outer
+        // meridian the second runs along the profile's own tangent.
+        match self.curve(r.link(i, 1)?)? {
+            Curve::Nurbs(profile) => NurbsSurface::revolve(&profile, origin, dir)
+                .map(|s| (Surface::Nurbs(s), Sense::Positive))
+                .map_err(|_| invalid(i)),
+            Curve::Line(line) if line.direction.cross(dir).norm() <= tol::ANGULAR => {
+                let centre = foot(line.point);
+                let delta = line.point - centre;
+                let x = delta.normalized().ok_or_else(|| invalid(i))?;
+                let cylinder =
+                    Cylinder::new(centre, dir, delta.norm(), x).map_err(|_| invalid(i))?;
+                Ok((
+                    Surface::Cylinder(cylinder),
+                    sense(dir.dot(line.direction) > 0.),
+                ))
+            }
+            Curve::Circle(c) => {
+                let centre = foot(c.centre);
+                let delta = c.centre - centre;
+                let x = delta.normalized().ok_or_else(|| invalid(i))?;
+                let y = dir.cross(x);
+                if c.normal.cross(y).norm() > tol::ANGULAR || c.radius >= delta.norm() {
+                    return Err(Error::Unsupported("expected a ring torus meridian".into()));
+                }
+                let torus =
+                    Torus::new(centre, dir, delta.norm(), c.radius, x).map_err(|_| invalid(i))?;
+                Ok((Surface::Torus(torus), sense(c.normal.dot(y) < 0.)))
+            }
+            _ => Err(Error::Unsupported("revolution profile".into())),
+        }
+    }
     fn basic_surface(&self, i: u32) -> Result<Surface> {
         if let Some(fields) = self.spline(i, "SURFACE", 7, 5)? {
             return self.spline_surface(i, fields);
         }
         let r = self.get(i)?;
-        if r.name == "SURFACE_OF_REVOLUTION" {
-            let axis = r.link(i, 2)?;
-            let placement = self.expect(axis, "AXIS1_PLACEMENT")?;
-            let origin = self.point(placement.link(axis, 1)?)?;
-            let dir = if placement.value(axis, 2)? == &Value::Omitted {
-                Vec3::Z
-            } else {
-                self.dir(placement.link(axis, 2)?)?
-            };
-            let Curve::Nurbs(profile) = self.curve(r.link(i, 1)?)? else {
-                return Err(Error::Unsupported(
-                    "revolution requires a spline profile".into(),
-                ));
-            };
-            return NurbsSurface::revolve(&profile, origin, dir)
-                .map(Surface::Nurbs)
-                .map_err(|_| invalid(i));
-        }
         let (p, z, x) = self.axes(r.link(i, 1)?)?;
         let len = |n| r.number(i, n).map(|v| v * self.scale);
         Ok(match r.name.as_str() {

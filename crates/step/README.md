@@ -62,7 +62,9 @@ Other intersections fail instead of being approximated from samples.
 
 The reader converts polylines to linear B-splines. A surface of
 revolution with a polyline or spline profile becomes a periodic rational
-B-surface. Extruding a line produces a plane. Extruding a circle along
+B-surface. Spinning a line parallel to its axis yields a cylinder.
+A circular meridian clear of the axis produces a ring torus. Both
+respect the direction of the profile. Extruding a line produces a plane. Extruding a circle along
 either normal produces a cylinder with the corresponding surface sense.
 The writer exports the resulting geometry and omits the sweep history.
 

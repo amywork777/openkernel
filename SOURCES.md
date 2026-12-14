@@ -67,3 +67,5 @@
 - Astra, STEP parameter splines. Reused the public Truck input module cited above for PCURVE as a 3D curve choice, and its definitional representation. The UV control hull check uses the same positive-weight property as the XT checker. External acceptance under the chosen schema labels has not been established.
 
 - Astra, STEP section masters. Used the previously logged NURBS Book concepts of tensor products and homogeneous coordinates, with OpenKernel curve evaluation. The plane–torus branches follow by intersecting a meridian circle with the section height. All section inputs and integrals are original.
+
+- Astra, additional revolutions. Public April 2008 XT reference printed pp. 74–76 for the spin axis, oriented radial frame and limits at the poles. Used the previously cited Truck input module for the STEP angular and profile parameter order. Circle reductions and input variants are original.
