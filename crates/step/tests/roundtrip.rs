@@ -284,3 +284,38 @@ fn explicit_space_curve_master_and_missing_associations() {
         assert!(read_text(&bad).is_err());
     }
 }
+
+#[test]
+fn euler_splits_retain_shared_curves_and_surfaces() {
+    use openkernel_geom::Line;
+    use openkernel_topo::Sense;
+    let mut b = block(&Frame::world(), 2., 3., 4.).unwrap();
+    let f = b.faces().next().unwrap();
+    let ring = b.loop_(b.face(f).loops[0]).fins();
+    let (u, v) = (ring[0], ring[2]);
+    let line = Line::through(
+        b.position(b.fin_vertex(u).unwrap()),
+        b.position(b.fin_vertex(v).unwrap()),
+    )
+    .unwrap();
+    let (diagonal, _) = b.make_edge_face(u, v).unwrap();
+    let c = b.add_curve(line, Sense::Positive);
+    b.set_edge_curve(diagonal, Some(c));
+    let [a, z] = b.edge_ends(diagonal).unwrap().map(|v| b.position(v));
+    b.split_edge(diagonal, a.lerp(z, 0.25));
+    let text = write_text(&b, Schema::Ap214).unwrap();
+    assert_eq!(text.matches("=PLANE(").count(), 6);
+    assert_eq!(text.matches("=LINE(").count(), 13);
+    let copy = openkernel_step::read_text(&text).unwrap().remove(0);
+    assert_eq!(copy.census(), b.census());
+    assert!(copy.curves().any(|c| copy
+        .edges()
+        .filter(|&e| copy.edge(e).curve == Some(c))
+        .count()
+        == 2));
+    assert!(copy.surfaces().any(|s| copy
+        .faces()
+        .filter(|&f| copy.face(f).surface == Some(s))
+        .count()
+        == 2));
+}

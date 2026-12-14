@@ -62,6 +62,8 @@ struct Model<'a> {
     scale: f64,
     body: Body,
     vertices: BTreeMap<u32, VertexId>,
+    curves: BTreeMap<(u32, bool), openkernel_topo::CurveId>,
+    surfaces: BTreeMap<u32, openkernel_topo::SurfaceId>,
     edges: BTreeMap<u32, EdgeId>,
 }
 impl Model<'_> {
@@ -254,7 +256,24 @@ impl Model<'_> {
         let r = self.expect(i, "EDGE_CURVE")?;
         let (a, b) = (r.link(i, 1)?, r.link(i, 2)?);
         let forward = r.flag(i, 4)?;
-        let c = self.edge_geometry(r.link(i, 3)?)?;
+        // A curve's sense belongs to the geometry in OpenKernel, so
+        // opposite STEP edge directions require separate handles.
+        let geometry = r.link(i, 3)?;
+        let key = (geometry, forward);
+        let curve = if let Some(&id) = self.curves.get(&key) {
+            id
+        } else {
+            let def = self.edge_geometry(geometry)?;
+            let id = self.body.add_curve(def, sense(forward));
+            self.curves.insert(key, id);
+            id
+        };
+        let c = self
+            .body
+            .curve(curve)
+            .def
+            .as_basic()
+            .ok_or_else(|| invalid(i))?;
         let ends = if a == b && c.range().period().is_some() {
             if c.distance_to(self.vertex_point(a)?) > self.body.res_linear() {
                 return Err(invalid(i));
@@ -263,7 +282,6 @@ impl Model<'_> {
         } else {
             Some([self.vertex(a)?, self.vertex(b)?])
         };
-        let curve = self.body.add_curve(c, sense(forward));
         let e = self.body.add_edge(ends, Some(curve));
         self.edges.insert(i, e);
         Ok(e)
@@ -311,10 +329,23 @@ impl Model<'_> {
                 }
                 let bounds = r.links(f, 1)?;
                 let surface = r.link(f, 2)?;
-                let def = self.surface(surface)?;
+                let same = r.flag(f, 3)?;
+                let s = if let Some(&id) = self.surfaces.get(&surface) {
+                    id
+                } else {
+                    let def = self.surface(surface)?;
+                    let id = self.body.add_surface(def, Sense::Positive);
+                    self.surfaces.insert(surface, id);
+                    id
+                };
+                let def = self
+                    .body
+                    .surface(s)
+                    .def
+                    .as_basic()
+                    .ok_or_else(|| invalid(f))?;
                 let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
-                let forward = reverse ^ r.flag(f, 3)? ^ matches!(def, Surface::Cone(_));
-                let s = self.body.add_surface(def, Sense::Positive);
+                let forward = reverse ^ same ^ matches!(def, Surface::Cone(_));
                 let face = self.body.add_face(Some(s), sense(forward), outside, inside);
                 let whole = closed && bounds.len() == 1;
                 if !closed && bounds.is_empty() {
@@ -462,6 +493,8 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
                                 BodyKind::Solid
                             }),
                             vertices: BTreeMap::new(),
+                            curves: BTreeMap::new(),
+                            surfaces: BTreeMap::new(),
                             edges: BTreeMap::new(),
                         }
                         .load(id, linear)?,

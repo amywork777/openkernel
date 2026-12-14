@@ -143,6 +143,8 @@ impl File {
             vertices.insert(v, self.vertex(b.position(v)));
         }
         let mut edges = HashMap::new();
+        let mut curves = HashMap::new();
+        let mut surfaces = HashMap::new();
         for e in b.edges() {
             let (c, sense) = b
                 .edge_curve(e)
@@ -156,7 +158,17 @@ impl File {
                     [self.vertex(c.point(interval.start)); 2]
                 }
             };
-            let g = self.curve(c)?;
+            let id = b
+                .edge(e)
+                .curve
+                .ok_or(Error::Unsupported("edge basis".into()))?;
+            let g = if let Some(&value) = curves.get(&id) {
+                value
+            } else {
+                let value = self.curve(c)?;
+                curves.insert(id, value);
+                value
+            };
             edges.insert(
                 e,
                 self.add(format!(
@@ -171,14 +183,24 @@ impl File {
             let region = b.shell(face.front_shell).region;
             let inner = region != b.exterior();
             let faces = groups.entry(region).or_insert_with(Vec::new);
-            let s = face
+            let sid = face
                 .surface
-                .and_then(|s| b.surface(s).def.as_basic())
+                .ok_or(Error::Unsupported("missing surface".into()))?;
+            let s = b
+                .surface(sid)
+                .def
+                .as_basic()
                 .ok_or(Error::Unsupported("surface".into()))?;
             if b.region(b.shell(face.shell(Side::Front)).region).solid {
                 return Err(Error::Invalid(0, "inverted shell"));
             }
-            let surface = self.surface(s)?;
+            let surface = if let Some(&value) = surfaces.get(&sid) {
+                value
+            } else {
+                let value = self.surface(s)?;
+                surfaces.insert(sid, value);
+                value
+            };
             let mut bounds = vec![];
             for &l in &face.loops {
                 let boundary = b.loop_(l);
