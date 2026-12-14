@@ -212,7 +212,8 @@ each edge's radial order to begin with a positive use followed by a
 negative one. A missing sense gets a dummy record. Import checks the
 entire ring, recovers endpoints from the first pair and restores the
 cyclic order of all visible uses. Face and edge geometry are required.
-Tolerant edges with more than one use of a given sense are unsupported.
+For tolerant edges the record checker compares all visible fins pairwise,
+including multiple uses of the same sense. Dummy fins carry no curves.
 
 Fin checks split the sampling grid at the UV curve's knots. On spline
 supports they also locate crossings of surface knot lines bracketed by

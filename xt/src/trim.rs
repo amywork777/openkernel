@@ -141,7 +141,7 @@ impl Part {
             curve,
             parent_loop,
             vertex,
-            other,
+            sense,
             ..
         } = self.node(i)?
         else {
@@ -181,9 +181,9 @@ impl Part {
                 return Err(Error::InvalidNode(i, "open ring trim"));
             }
         } else {
-            let Fin { vertex: from, .. } = self.node(other)? else {
-                return Err(Error::InvalidNode(other, "expected partner"));
-            };
+            // The next fin around a general edge can have the same
+            // sense. Only the first pair determines both endpoints.
+            let from = self.endpoints(edge)?[usize::from(!sense.is_positive())];
             self.trim_endpoint(from, start, res)?;
             self.trim_endpoint(vertex, end, res)?;
         }

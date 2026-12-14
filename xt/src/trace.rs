@@ -262,22 +262,61 @@ impl Part {
         trace.sample(t0, t1)?;
         Ok(Some(trace))
     }
+    // On a non-manifold edge the first two fins need not bound the
+    // largest gap. XT p. 23 requires agreement between every pair.
     pub(crate) fn check_traces(
         &self,
         edge: Index,
-        fin: Index,
-        other: Index,
+        first: Index,
         tol: f64,
+        general: bool,
     ) -> Result<()> {
-        if let (Some(a), Some(b)) = (self.fin_trace(fin)?, self.fin_trace(other)?) {
-            for (source, target) in [(&a, &b), (&b, &a)] {
-                if source.samples.iter().any(|&(_, p)| !target.near(p, tol)) {
-                    return Err(Error::InvalidNode(
-                        edge,
-                        "fin traces exceed edge tolerance at a sample",
-                    ));
-                }
+        let mut traces = Vec::new();
+        let mut fin = first;
+        loop {
+            let Fin {
+                parent_loop,
+                curve,
+                other,
+                ..
+            } = self.node(fin)?
+            else {
+                return Err(Error::InvalidNode(fin, "missing tolerant fin"));
+            };
+            if (parent_loop == 0) != (curve == 0) {
+                return Err(Error::InvalidNode(
+                    fin,
+                    "missing or unexpected surface curve",
+                ));
             }
+            if let Some(trace) = self.fin_trace(fin)? {
+                for previous in &traces {
+                    for (source, target) in [(&trace, previous), (previous, &trace)] {
+                        if source.samples.iter().any(|&(_, p)| !target.near(p, tol)) {
+                            return Err(Error::InvalidNode(
+                                edge,
+                                "fin traces exceed edge tolerance at a sample",
+                            ));
+                        }
+                    }
+                }
+                traces.push(trace);
+            }
+            // General rings have already passed radial_fins. Bound the
+            // traversal for manifold edges even before checking reciprocity.
+            if !general && fin != first && other != first {
+                return Err(Error::InvalidNode(fin, "unpaired tolerant fin"));
+            }
+            fin = other;
+            if fin == first {
+                break;
+            }
+        }
+        if traces.is_empty() {
+            return Err(Error::InvalidNode(
+                edge,
+                "tolerant edge without surface curves",
+            ));
         }
         Ok(())
     }

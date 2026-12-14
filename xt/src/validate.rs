@@ -627,33 +627,9 @@ impl Part {
                     previous_on_curve: 0,
                     ..
                 } => {
-                    let Fin {
-                        edge,
-                        other,
-                        sense: Sense::Positive,
-                        ..
-                    } = self.node(fin)?
-                    else {
-                        return Err(Error::InvalidNode(i, "positive fin"));
-                    };
-                    require(t > 0. && edge == i && kind != 2, i, "invalid tolerant edge")?;
-                    let mut real = false;
-                    for u in [fin, other] {
-                        let Fin {
-                            parent_loop, curve, ..
-                        } = self.node(u)?
-                        else {
-                            return Err(Error::InvalidNode(u, "missing tolerant fin"));
-                        };
-                        require(
-                            (parent_loop == 0) == (curve == 0),
-                            u,
-                            "missing or unexpected surface curve",
-                        )?;
-                        real |= parent_loop != 0;
-                    }
-                    require(real, i, "tolerant edge without surface curves")?;
-                    self.check_traces(i, fin, other, t)?;
+                    require(t > 0. && kind != 2, i, "invalid tolerant edge")?;
+                    self.endpoints(i)?;
+                    self.check_traces(i, fin, t, kind == 6)?;
                     id
                 }
                 Edge {

@@ -34,13 +34,7 @@ impl Part {
     pub(crate) fn radial_fins(&self) -> Result<Seen> {
         let mut seen = Seen::new(self.nodes.len());
         for (&i, node) in &self.nodes {
-            let &Edge {
-                fin,
-                body,
-                tolerance,
-                ..
-            } = node
-            else {
+            let &Edge { fin, body, .. } = node else {
                 continue;
             };
             let ends = self.endpoints(i)?;
@@ -83,9 +77,6 @@ impl Part {
                     i,
                     "radial uses disagree with wire ownership",
                 ));
-            }
-            if tolerance.is_some() && visible.iter().any(|&n| n > 1) {
-                return Err(Error::Unsupported("tolerant non-manifold edge"));
             }
         }
         Ok(seen)

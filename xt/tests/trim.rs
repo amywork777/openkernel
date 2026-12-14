@@ -178,3 +178,59 @@ fn fin_validation_resolves_short_spans_of_the_support_itself() {
         assert!(rewrite_text(&model.replace("HEIGHT", "1.34e-5")).is_err());
     }
 }
+
+fn three_sided_edge() -> String {
+    // Add a triangular sheet in z=0, from the shared edge to (-4,0,0).
+    // Fin 209 follows 90 and precedes 70. Both 209 and 70 are positive.
+    tolerant_box()
+        .replace("12 1 67 ", "12 1 79 ")
+        .replace("1 0 1 1 5 12 36", "1 0 6 1 0 12 36")
+        .replace("13 4 3 0 0 0 0 0 0 2", "13 4 3 0 0 0 200 0 0 2")
+        .replace("23 5 17 +0 0 0 10 4", "23 5 17 +0 0 200 10 4")
+        .replace("50 17 16 0 11 0", "50 17 16 0 11 202")
+        .replace("16 35 34 0 ?92 34 0", "16 35 34 0 ?92 34 203")
+        .replace("18 55 54 0 76 54 0", "18 55 54 0 76 54 205")
+        .replace("29 63 62 0 55 0", "29 63 62 0 55 206")
+        .replace("30 47 46 0 35 0", "30 47 46 0 35 207")
+        .replace("48 70 24 110 0 -", "48 209 24 110 211 -")
+        .replace("51 87 33 0 0 -", "51 87 33 0 209 -")
+        .replace("70 94 0 1", concat!(
+            "14 200 68 0 ?0 0 201 4 202 +0 0 0 11 4 15 201 69 0 209 200 0\n",
+            " 50 202 70 0 200 0 17 222 +0 0 0 0 0 1 0 1 0\n",
+            " 16 203 71 0 ?210 35 204 207 0 0 1 16 204 72 0 ?211 203 0 208 0 0 1\n",
+            " 18 205 73 0 210 55 0 206 ?1 29 206 74 0 205 0 63 -4 0 0\n",
+            " 30 207 75 0 203 208 47 0 +0 3 0 -.8 -.6 0 30 208 76 0 204 214 207 0 +-4 0 0 1 0 0\n",
+            " 17 209 0 201 210 211 51 70 24 214 0 +17 210 0 201 211 209 205 212 203 0 0 +",
+            "17 211 0 201 209 210 48 213 204 0 0 +17 212 0 0 0 0 51 210 203 0 0 -17 213 0 0 0 0 205 211 204 0 0 -",
+            "133 214 77 0 209 215 208 0 +215 0 0 0 0 3 0 0 1\n",
+            " 137 215 78 0 1 0 214 221 +202 216 0 ?134 216 79 0 0 0 0 0 +217 0\n",
+            " 136 217 1 2 2 2 1 FFF1 218 219 220 45 4 218 0 0 3 0\n",
+            " 127 2 219 2 2 128 2 220 0 1 141 221 214 221 221 215 141 222 215 222 222 202\n",
+            " 70 94 0 1"
+        ))
+}
+
+#[test]
+fn every_pair_of_radial_fins_must_agree() {
+    let sheet = three_sided_edge();
+    let valid = rewrite_text(&sheet).unwrap();
+    assert_eq!(rewrite_text(&valid).unwrap(), valid);
+    assert!(rewrite_text(&sheet.replace("24 214 0 +", "24 0 0 +")).is_err());
+    let displaced = sheet
+        .replace("217 1 2 2 2 1 FFF", "217 2 3 2 2 1 FFF")
+        .replace("45 4 218 0 0 3 0", "45 6 218 0 0 1.5 2.1e-5 3 0")
+        .replace("219 2 2 128", "219 3 3 128");
+    assert!(rewrite_text(&displaced).is_err());
+    // Both non-reference traces are within 8e-6 of the first one.
+    // Their midpoint offsets are perpendicular, so they miss each other
+    // by more than the edge tolerance of 1e-5.
+    let third = displaced.replace("2.1e-5", "1.6e-5");
+    let second = |file: &str| {
+        file.replace("113 1 2 3 2 1 FFT", "113 2 3 2 2 1 FFF")
+            .replace("45 6 114 0 0 1 6 0 2", "45 6 114 0 0 1.5 1.6e-5 3 0")
+            .replace("115 2 2 128", "115 3 3 128")
+    };
+    rewrite_text(&third).unwrap();
+    rewrite_text(&second(&sheet)).unwrap();
+    assert!(rewrite_text(&second(&third)).is_err());
+}
