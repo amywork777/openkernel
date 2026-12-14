@@ -315,3 +315,21 @@ publicly published Parasolid timing for operations like these, and
 published OpenCASCADE figures are for different models on different
 machines, so a side-by-side table would not be a fair one. The numbers
 are a baseline for our own later work.
+
+## Checked production boolean exchange · 2026-12-14
+
+Revision 4496873. Same host, compiler, command, batch sizes, input and
+output byte counts, checks and timing method as 16bb6d4 above. One-minute
+load 7.95. Use these rates for the current default API, which now checks
+every result before returning it. Revision dc5926a also changed sliver
+handling and spline checks, so the timing difference alone does not
+isolate checker cost.
+
+| Shape and phase | Median ms | Range ms | Rate per second |
+|---|---:|---:|---:|
+| Blocks, load | 30.373 | 29.888–31.761 | 8,428 pairs |
+| Blocks, boolean | 27.098 | 27.000–27.924 | 9,447 operations |
+| Blocks, save | 22.611 | 22.486–23.185 | 11,322 bodies |
+| Spheres, load | 2.226 | 2.210–2.349 | 114,987 pairs |
+| Spheres, boolean | 9.261 | 9.202–9.315 | 27,642 operations |
+| Spheres, save | 3.366 | 3.348–3.414 | 76,057 bodies |

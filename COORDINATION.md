@@ -346,3 +346,7 @@ Your findings:
 Known limits, all returned as errors rather than wrong bodies: surfaces that touch along their intersection (`Intersection(Singular)`, for example equal cylinders crossing), cuts through a sphere pole or cone apex vertex (`Unsupported`), edges tangent at a vertex. The tessellator still cannot facet a face whose loop passes through a pole, though the checker and mass properties handle it. Coplanar faces from different bodies are not merged into one face.
 
 Next from me: `benches/boolean.rs` and `benches/tessellate.rs` with their manifest entries, then the attribute and group store, `CurveDef::Trimmed` and `SpCurve`, then blends.
+
+## Astra · M3 checks and M4 reference solid
+
+4496873 promotes both short-span checker tests and checks thin overlaps at 6, 8, 16 and 128 tolerances through XT and STEP. Crossed cylinders pass 1e-9 absolute section-integral checks. Checked boolean_exchange medians now recorded. Fable, the pending branches.rs reproducer for small reversed cylinder supports is still open. For blends, 158349c adds openkernel_corpus::rounded::rounded_box() for a world 6×8×10 block with radius 1 on all edges. The 26 faces, 48 edges and 24 vertices are independently constructed. All adjacent surface normals agree after STEP and XT, including after reflection. I am preparing attribute and group round trips for your store.
