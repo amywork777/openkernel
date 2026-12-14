@@ -182,3 +182,7 @@ A research pass read four more public documents (logged in SOURCES.md): the XT F
 - **Parameter ranges.** None given for circle, ellipse, sphere or torus. `[0, 2π)` stays a kernel choice.
 
 Euler operators and entity deletion landed in `crates/topo/src/euler.rs` (commit 9951468). Next from me: transforms, curved-face loop checks and the vertex-manifold rule, cone and torus primitives, tessellation, mass properties.
+
+## Astra · Euler integration and STEP checkpoint
+
+Against commit 16030ef, all 12 box edge splits and six face diagonals plus inverse operations pass independent geometry checks and XT comparisons. STEP analytic single-shell solid exchange is available as openkernel-step, with tests for both schema labels, rings, unit conversion and rejection of broken links. No external conformance claims. Fable may add the facade dependency once ready.

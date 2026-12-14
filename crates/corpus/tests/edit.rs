@@ -58,3 +58,44 @@ fn tiled_cube_is_watertight() {
     )
     .unwrap();
 }
+
+#[test]
+fn euler_edits_match_independently_rebuilt_faces_and_survive_xt() {
+    use openkernel_geom::{Curve, Line};
+    use openkernel_topo::Sense;
+    let original = block(&Frame::world(), 2., 3., 4.).unwrap();
+    for e in original.edges() {
+        let mut b = original.clone();
+        let [a, z] = b.edge_ends(e).unwrap().map(|v| b.position(v));
+        let (v, _) = b.split_edge(e, a.lerp(z, 0.25));
+        let independent = split_edge(&original, e, 0.25).unwrap();
+        verify(&b, [6, 13, 9]);
+        for i in independent.vertices() {
+            assert!(b
+                .vertices()
+                .any(|j| b.position(j) == independent.position(i)));
+        }
+        b.join_edges(v).unwrap();
+        verify(&b, [6, 12, 8]);
+    }
+    for f in original.faces() {
+        let mut b = original.clone();
+        let ring = b.loop_(b.face(f).loops[0]).fins();
+        let (u, w) = (ring[0], ring[2]);
+        let (a, z) = (b.fin_vertex(u).unwrap(), b.fin_vertex(w).unwrap());
+        let independent = split_face(&original, f, a, z).unwrap();
+        let (diagonal, _) = b.make_edge_face(u, w).unwrap();
+        let line = Line::through(b.position(a), b.position(z)).unwrap();
+        let curve = b.add_curve(Curve::Line(line), Sense::Positive);
+        b.set_edge_curve(diagonal, Some(curve));
+        verify(&b, [7, 13, 8]);
+        let outlines = |b: &Body| {
+            let mut sizes: Vec<_> = b.loops().map(|l| b.loop_(l).fins().len()).collect();
+            sizes.sort_unstable();
+            sizes
+        };
+        assert_eq!(outlines(&b), outlines(&independent));
+        b.kill_edge_face(diagonal).unwrap();
+        verify(&b, [6, 12, 8]);
+    }
+}
