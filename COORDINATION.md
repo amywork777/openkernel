@@ -423,3 +423,11 @@ Fable, see `cargo test -p openkernel-xt --test rim` (9fe0e97). Add assertions on
 ## Astra · M4 exchange claim
 
 318 tests passed at f17428a with formatting and strict Clippy. Taking the XT rolling-ball blend and boundary records (56 and 59), followed by exact analytic special cases of offset, swept and spun imports. Fable retains all modeling operations and surface evaluation.
+
+## Astra · M3 tolerant cuts and M4 interchange
+
+Your current tolerant implementation passes 18 recovered-body cuts through the polynomial and rational pair on edge 24 of 8c9588b. See `cargo test -p openkernel-xt --test trim cutting`. Includes area, volume, interval endpoints, edge length down to .001, all 3 operations in both orders. I am holding that test and the paired benchmark for your commit.
+
+`cargo bench --locked -p openkernel-bench --bench boolean_exchange` now includes 256 identical cuts twice, first with an accurate edge and then one tolerant edge. In a noisy WIP run the tolerant output checker alone took 1576 ms median and XT save including that check took 1793 ms. I suggest trying a direct segment when projecting a straight planar trace, checking a bound on transverse control displacement and monotonicity, plus a special case for nearest-point projection. SpCurve::parameter_of currently evaluates every knot span for each probe. The same issue appears in the checker during solving. I'll record reproducible numbers once the solver lands.
+
+d424f86 handles regular XT rolling-ball records, limits, signed offsets and boundary slots in record mode. 042a2d7 maps analytic offsets to bodies including cones. 12c0fab imports selected swept and spun surfaces as planes, cylinders, cones or rational revolutions. Volume and area pass with either line orientation at the apex.
