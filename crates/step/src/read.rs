@@ -143,6 +143,9 @@ impl<'a> Model<'a> {
     }
     fn surface(&self, i: u32) -> Result<(Surface, Sense)> {
         if let Some([r]) = self.data.data.get(&i).map(Vec::as_slice) {
+            if r.name == "OFFSET_SURFACE" {
+                return self.offset(i, r).map(|s| (s, Sense::Positive));
+            }
             if r.name == "SURFACE_OF_REVOLUTION" {
                 return self.revolution(i, r);
             }
@@ -219,6 +222,37 @@ impl<'a> Model<'a> {
             }
             _ => Err(Error::Unsupported("revolution profile".into())),
         }
+    }
+    // Retain a parallel analytic surface in the same local frame. A
+    // second offset wrapper is not a basic surface, bounding recursion.
+    fn offset(&self, i: u32, r: &Record) -> Result<Surface> {
+        if r.args.len() != 4 || !matches!(r.value(i,3)?, Value::Enum(v) if v=="F" || v=="U") {
+            return Err(invalid(i));
+        }
+        let basis = r.link(i, 1)?;
+        let mut s = self.basic_surface(basis)?;
+        s.validate().map_err(|_| invalid(basis))?;
+        let d = r.number(i, 2)? * self.scale;
+        match &mut s {
+            Surface::Plane(p) => p.point += p.normal * d,
+            Surface::Cylinder(c) => c.radius += d,
+            Surface::Sphere(b) => b.radius += d,
+            Surface::Torus(t)
+                if t.minor_radius < t.major_radius && t.minor_radius + d < t.major_radius =>
+            {
+                t.minor_radius += d
+            }
+            Surface::Cone(c) => {
+                // The STEP normal points out on the positive sheet.
+                // Our axis points towards the apex. The perpendicular
+                // shift moves both the origin and the reference radius.
+                c.point += c.axis * (d * c.sin_half_angle);
+                c.radius += d * c.cos_half_angle;
+            }
+            _ => return Err(Error::Unsupported("offset basis or singularity".into())),
+        }
+        s.validate().map_err(|_| invalid(i))?;
+        Ok(s)
     }
     fn basic_surface(&self, i: u32) -> Result<Surface> {
         if let Some(fields) = self.spline(i, "SURFACE", 7, 5)? {

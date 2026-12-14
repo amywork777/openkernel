@@ -138,3 +138,13 @@ translated by whole surface periods. A jump between unrelated parameter
 values at a singularity is unsupported. The exchange keeps the path
 and direction but drops the original untrimmed basis and may shift a
 periodic interval by whole periods.
+
+## Parallel analytic surfaces
+
+The reader resolves one OFFSET_SURFACE over a plane, cylinder, sphere,
+ring torus or cone into its equivalent primitive. The distance is a
+signed length in the file unit. On cones the positive direction is the
+outward normal of the positive sheet. The origin and reference radius
+both change. The reader rejects a declared self-intersection, a collapsed
+radius on a cylinder, sphere or torus, and offsets that cease to be ring
+tori. Export writes the resulting primitive and omits construction history.
