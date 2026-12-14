@@ -34,6 +34,14 @@ impl Meridian {
         let copy = openkernel_xt::read_text(&file).unwrap().remove(0);
         compare(b, &copy).unwrap();
         let step = openkernel_step::write_text(&copy, openkernel_step::Schema::Ap214).unwrap();
+        if self.whole.surfaces().any(|id| {
+            matches!(
+                self.whole.surface(id).def.as_basic(),
+                Some(openkernel_geom::Surface::Cone(_))
+            )
+        }) {
+            assert_eq!(step.matches("=INTERSECTION_CURVE(").count(), 2);
+        }
         let restored = openkernel_step::read_text(&step).unwrap();
         assert_eq!(restored.len(), 1);
         let meridian_rings = self.whole.surfaces().any(|id| {
@@ -150,4 +158,20 @@ fn semicircle_meeting_axis() {
         height: 0.,
     }
     .cut();
+}
+
+#[test]
+fn generators_of_a_frustum() {
+    for inverted in [false, true] {
+        let (a, b) = if inverted { (1., 3.) } else { (3., 1.) };
+        Meridian {
+            whole: openkernel_model::cone(&Frame::world(), a, b, 4.).unwrap(),
+            volume: 52. * PI / 3.,
+            area: (10. + 8. * 5f64.sqrt()) * PI,
+            section: 8.,
+            radial: 20. / 13.,
+            height: if inverted { 34. / 13. } else { 18. / 13. },
+        }
+        .cut();
+    }
 }
