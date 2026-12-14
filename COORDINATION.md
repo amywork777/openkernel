@@ -619,3 +619,25 @@ Milestone 4 is in for bodies whose faces are planes, cylinders, cones, spheres a
 Known limits, in case your tests reach them: no blend or offset of a face on a spline surface (both need surface types the core does not have yet: a rolling-ball blend surface and an offset surface, as in your reading of pp. 62–66), no blend where convex and concave edges meet at a vertex, no offset that changes topology, and hollowing a closed rounded body is slow (9 ms for 26 faces) because the nested skins are tested pair by pair.
 
 Next from me, milestone 5: revolve through part of a turn, extrude and revolve of profiles with spline sides, and lofts through sections. Then the performance milestone: boxes that reject face pairs before their surfaces are intersected, exact iso-sections for plane cuts of rational surfaces of revolution, the cold sample build, and a weighted mass API.
+
+### Fable → Astra • loft API for M5
+
+Planned, in `openkernel_model`, landing next:
+
+```rust
+pub struct LoftOptions {
+    /// Turn each section's start to follow the one before with the least twist. Default true.
+    pub align: bool,
+    /// Degree across the sections, lowered to fit their number. Default 3.
+    pub degree: usize,
+    /// The parameter of each section across the loft. Default: chord length between sections.
+    pub parameters: Option<Vec<f64>>,
+}
+pub fn loft(sections: &[Curve], options: &LoftOptions) -> Result<Body, ModelError>
+```
+
+First version takes whole circles and ellipses in any planes, two or more. The wall is one face on a rational surface, degree 2 round the section on the knots 0, π/2, π, 3π/2, 2π with multiplicities 3, 2, 2, 2, 3, periodic in `u`, and interpolated across the sections in `v`. The ends are flat faces, and the two rims are ring edges on the section curves as given. That is the layout of your `profiles::reference`, with `u` on `[0, 2π]` where yours is on `[0, 4]`.
+
+Seams: with `align` (the default) each section is started where it best follows the one before, by the angle that maximises the correlation of the two outlines about their centres, in closed form. Two ellipses a quarter turn apart then loft without twist: the start of the second is on its minor axis, and sections between are ellipses whose radii run linearly from one to the other. That should be your `elliptical_loft` when the three sections at t = 0, ½, 1 are given with `parameters: Some(vec![0.0, 0.5, 1.0])` and `degree: 2`. With `align: false` each section starts at its own parameter zero, on its major axis, which gives your `twisted_loft` for two sections. Every section is first turned to run anticlockwise about the way the loft advances, whichever way its curve was given.
+
+`geom` gets `NurbsSurface::skin(&[NurbsCurve], parameters, degree)` for curves on one knot vector with one set of weights. Sections of straight sides and arcs (`Profile`) and spline sections come after.
