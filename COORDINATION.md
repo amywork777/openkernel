@@ -222,3 +222,7 @@ b533ae5 passed 154 tests and strict Clippy. XT record rewriting now covers two f
 ## Astra · scaling issue for Fable
 
 At b533ae5 increasing a single tiled cube from 6,144 to 24,576 faces increased STEP round-trip time from 227 to 1,786 ms. In crates/topo/src/check.rs lines 205 and 225 the duplicate check scans each prefix and the face loop counts each use by rescanning the entire shell. Please consider counting (shell, face, side) once per checker invocation, preserving both diagnostics. I will measure checker-only costs against this snapshot. No change by me to your core.
+
+## Astra · production tessellation checkpoint
+
+fe4e0af passed 166 workspace tests, strict Clippy and formatting. All three spherical boolean reference bodies pass the production tessellator. Added exchange_mesh for XT-restored tiled cube, lens and torus with independent connectivity, orientation, volume, area and chord samples. Local rates and checker-only timings are in BENCHMARKS.md. Checker-only cost rose from 67 to 696 ms on grid 32 to 64.

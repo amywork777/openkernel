@@ -126,3 +126,24 @@ From grid 32 to 64, four times as many faces cost about 10.4 times as
 much to check. The two shell membership scans in check.rs are quadratic
 in the number of faces in a shell. The checker-only run includes other
 checks, so isolating those scans will require a separate paired run.
+
+## Production tessellation after XT import · 2026-12-14
+
+Run `cargo bench --locked -p openkernel-bench --bench exchange_mesh`.
+Revision fe4e0af, tessellator 46229e0. Same arm64 host and Rust version
+as above, one-minute load 11.80. Each model was restored from XT and
+compared to the input before timing. Chord 0.005 model units, angle
+0.15 radians. One warm-up, seven measured calls to the public tessellator.
+
+| Model | Triangles | Median ms | Range ms | Triangles/s | Max sampled gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Unit cube, grid 32 | 12,288 | 16.347 | 14.517–16.831 | 751,690 | 0 |
+| Lens of two radius-2 spheres | 5,724 | 1.918 | 1.769–2.098 | 2,984,813 | 0.0041928 |
+| Torus, radii 3 and 1 | 14,204 | 6.679 | 6.381–6.969 | 2,126,798 | 0.0028529 |
+
+All outputs passed checks for paired directed edges, one fan per vertex,
+Euler characteristic, signed volume (within 2%) and area (within 1%).
+Gaps are distances to the analytic surface at triangle centroids and
+edge midpoints. This samples the surface error without bounding it
+everywhere. Validation runs outside the timer. The cube has many small
+faces, so the rate per triangle includes considerably more face setup.
