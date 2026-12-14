@@ -35,7 +35,7 @@ fn offset() -> String {
 
 #[test]
 fn dependent_surfaces_keep_profile_links_and_senses() {
-    for file in [swept(), spun(), offset()] {
+    for file in [swept(), spun()] {
         let canonical = rewrite_text(&file).unwrap();
         assert_eq!(canonical, rewrite_text(&canonical).unwrap());
         assert!(matches!(
@@ -57,4 +57,98 @@ fn reject_wrong_bases_directions_and_offsets() {
     ] {
         assert!(rewrite_text(&bad).is_err());
     }
+}
+
+fn check_body(file: &str, volume: f64, area: f64) {
+    let canonical = rewrite_text(file).unwrap();
+    assert_eq!(canonical, rewrite_text(&canonical).unwrap());
+    let b = read_text(&canonical).unwrap().remove(0);
+    let output = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    let body = read_text(&output).unwrap().remove(0);
+    openkernel_topo::compare(&b, &body).unwrap();
+    let m = openkernel_model::mass_properties(&body).unwrap();
+    assert!((m.volume - volume).abs() < 1e-8);
+    assert!((m.area - area).abs() < 1e-8);
+}
+
+#[test]
+fn offsets_use_the_sensed_normal_and_keep_the_original_basis() {
+    use std::f64::consts::PI;
+    check_body(&offset(), 20. * PI, 28. * PI);
+    for (part, old, base, volume, area) in [
+        (
+            include_str!("corpus/sphere.x_t"),
+            "53 8 6 0 7 0 0 0 +1 -2 3 2.5 0 0 1 1 0 0",
+            "53 11 7 0 1 0 8 12 -1 -2 3 3.5 0 0 1 1 0 0",
+            4. * PI * 2.5f64.powi(3) / 3.,
+            25. * PI,
+        ),
+        (
+            include_str!("corpus/torus.x_t"),
+            "54 8 6 0 7 0 0 0 +1 -2 3 0 0 1 5 2.5 1 0 0",
+            "54 11 7 0 1 0 8 12 -1 -2 3 0 0 1 5 3.5 1 0 0",
+            2. * PI * PI * 5. * 2.5 * 2.5,
+            4. * PI * PI * 5. * 2.5,
+        ),
+    ] {
+        let text = part
+            .replace("12 1 6 ", "12 1 7 ")
+            .replace("6 8 +", "6 8 -")
+            .replace(
+                old,
+                &format!("60 8 6 0 7 11 0 0 -UF11 1 ?{base} 141 12 8 12 12 11"),
+            );
+        check_body(&text, volume, area);
+        assert!(read_text(&text.replace("-UF11 1", "-UF11 4")).is_err());
+    }
+}
+
+#[test]
+fn cone_offset_moves_the_reference_circle_outward_and_up() {
+    use std::f64::consts::PI;
+    let file = include_str!("corpus/frustum.x_t")
+        .replace("12 1 18 ", "12 1 19 ")
+        .replace(
+            "52 9 8 0 6 10 0 0 -0 0 0 0 0 1 6 0.6 0.8 1 0 0",
+            "60 9 8 0 6 10 0 0 -VF41 1 ?141 40 9 40 40 41",
+        )
+        .replace(
+            "50 11 10 0 8 0 10 0 +",
+            "52 41 19 0 1 0 11 40 -0 0 -.6 0 0 1 5.2 .6 .8 1 0 0 50 11 10 0 8 41 10 0 +",
+        );
+    let r = 2.25;
+    check_body(
+        &file,
+        PI * 5. * (36. + 6. * r + r * r) / 3.,
+        PI * (36. + r * r + (6. + r) * 6.25),
+    );
+    let b = read_text(&file).unwrap().remove(0);
+    let face = b.faces().find(|&f| b.face(f).loops.len() == 2).unwrap();
+    let Some(openkernel_geom::Surface::Cone(c)) =
+        b.surface(b.face(face).surface.unwrap()).def.as_basic()
+    else {
+        panic!()
+    };
+    assert!(c.point.norm() < 1e-14);
+    assert!((c.radius - 6.).abs() < 1e-14);
+    assert!(
+        b.face_normal(face, 0., -2.)
+            .unwrap()
+            .distance(openkernel_math::Vec3::new(0.8, 0., 0.6))
+            < 1e-12
+    );
+}
+
+#[test]
+fn parallel_plane_moves_along_its_normal() {
+    let file = CYLINDER.replace("12 1 18 ", "12 1 19 ").replace(
+        "50 11 10 0 8 0 10 0 +0 0 5 0 0 1 1 0 0",
+        "60 11 10 0 8 41 10 0 +VF41 -1 ?141 40 11 40 40 41 50 41 19 0 1 0 11 40 +0 0 6 0 0 1 1 0 0",
+    );
+    check_body(
+        &file,
+        20. * std::f64::consts::PI,
+        28. * std::f64::consts::PI,
+    );
+    assert!(read_text(&file.replace("+VF41", "+IF41")).is_err());
 }

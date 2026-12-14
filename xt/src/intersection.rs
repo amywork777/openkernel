@@ -9,6 +9,7 @@ use openkernel_math::Vec3;
 impl Part {
     pub(crate) fn support(&self, i: Index) -> Result<(Surface, Sense)> {
         let pair = match self.node(i)? {
+            Offset { sense, .. } => (self.parallel(i)?, sense),
             BSurface {
                 nurbs, data, sense, ..
             } => (Surface::Nurbs(self.nurbs_surface(nurbs, data)?), sense),

@@ -176,7 +176,6 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             node,
             Node::Blend { .. }
                 | Node::BlendBoundary { .. }
-                | Node::Offset { .. }
                 | Node::Sweep { .. }
                 | Node::Spin { .. }
         ) {
@@ -203,6 +202,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             curves.insert(index, (c, id));
         }
         if let Some((id, def, sense)) = match node {
+            Node::Offset { id, sense, .. } => Some((id, part.parallel(index)?, sense)),
             Node::BSurface {
                 id,
                 nurbs,

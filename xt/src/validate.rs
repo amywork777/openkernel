@@ -532,7 +532,8 @@ impl Part {
                             true
                         };
                         require(
-                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if kind==3 || kind==6 || (s==sense)==outside)
+                            matches!(self.node(surface)?, Offset{basis,sense:s,..} if matches!(self.node(basis)?,Sphere{..}|Torus{..}) && (kind==3 || kind==6 || (s==sense)==outside))
+                                || matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if kind==3 || kind==6 || (s==sense)==outside)
                                 || matches!(self.node(surface)?,BSurface{nurbs,..} if matches!(self.node(nurbs)?,SurfaceNet{cu:crate::Logical::True,..}|SurfaceNet{cv:crate::Logical::True,..})),
                             i,
                             "invalid untrimmed face orientation",

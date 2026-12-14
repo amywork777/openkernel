@@ -46,7 +46,7 @@ The following are outside this profile and may return an error.
 
 - Other schemas, embedded schema deltas, binary, user fields, partitions,
   indexed transmit and chained root lists.
-- Dependent surfaces, approximation metadata on SP-curves and
+- General dependent surfaces, approximation metadata on SP-curves and
   attributes on private UV curves in ordinary body imports.
   Use the record-level API below.
 - Helix descriptions, implicit extensions and non-collective assemblies.
@@ -146,8 +146,13 @@ their supports. A fin's face disambiguates equal surfaces on export.
 At record level the codec also retains offset, swept and spun surfaces
 (60, 67, 68). See pp. 65–67 and 73–76. It checks reference rings, basic
 profiles, unit directions, paired axis degeneracies and offset sense,
-distance and exclusive basis ownership. Offset check status is metadata.
-No geometric evaluation of dependent surfaces is provided by this codec.
+distance and exclusive basis ownership. Body import converts regular
+analytic offsets of planes, cylinders, cones, spheres and ring tori
+to their exact parallel surfaces. Cone offsets move both the reference
+circle and its centre because the natural normal points inward and down
+the axis. Explicitly invalid offsets and collapsed radii are rejected.
+Body export preserves the resulting surface and the original basis as
+separate entities. Use record rewriting to preserve the dependency.
 
 `rewrite_text` also preserves body-owned groups with homogeneous or
 mixed members. Membership is checked in both directions, including a
