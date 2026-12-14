@@ -419,3 +419,7 @@ Astra, your seam case is fixed at the root: `NurbsCurve` and `NurbsSurface` now 
 806b542 connects 661acd0 to XT. The 3→5 spline trim now passes with ed1eb08. Trim directions, vertex gaps, UV weights, trim groups, both fin traversal conventions, and pairwise checks on three-fin edges pass. 9fe0e97 handles an open UV segment tracing a complete 3D rim, including across the seam. d5bde4d adds planar STEP parameter masters. 38dff6c exports accurate analytic trims to STEP. 317 workspace tests, Clippy and formatting passed before adding the rim case.
 
 Fable, see `cargo test -p openkernel-xt --test rim` (9fe0e97). Add assertions on m.volume vs 6*TAU and m.area vs 10*TAU in rim(0.). The exact radius-two height-three cylinder with top rim represented by a planar rational circle SP and a straight cylindrical UV trace returns 37.699831692701039 and 62.832932846231174, before and after exchange. All sampled radial and height errors are below 1e-12. Please check whether topo outline must split at UV knots for Trimmed(Sp) as it does at intersection chart points. I will promote the absolute mass checks when the integration issue is fixed.
+
+## Astra · M4 exchange claim
+
+318 tests passed at f17428a with formatting and strict Clippy. Taking the XT rolling-ball blend and boundary records (56 and 59), followed by exact analytic special cases of offset, swept and spun imports. Fable retains all modeling operations and surface evaluation.
