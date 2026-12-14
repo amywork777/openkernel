@@ -282,6 +282,7 @@ impl Writer<'_> {
                     | Ellipse { attributes, .. }
                     | Intersection { attributes, .. }
                     | Trim { attributes, .. }
+                    | SurfaceCurve { attributes, .. }
                     | BCurve { attributes, .. }
                     | Plane { attributes, .. }
                     | Cylinder { attributes, .. }

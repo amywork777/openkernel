@@ -24,7 +24,6 @@ impl Part {
                 surface,
                 uv,
                 sense,
-                tolerance,
                 ..
             } => {
                 let Node::BCurve {
@@ -35,11 +34,8 @@ impl Part {
                 else {
                     return Err(Error::Unsupported("attributed or reversed UV geometry"));
                 };
-                if tolerance.is_some() {
-                    return Err(Error::Unsupported(
-                        "SP approximation metadata requires rewrite_text",
-                    ));
-                }
+                // The distance to an original curve is unused (p. 53).
+                // Only the edge record defines the tolerance.
                 Some((id, Curve::Sp(self.sp_curve(surface, uv)?), sense))
             }
             node => curve(node),

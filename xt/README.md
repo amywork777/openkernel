@@ -46,8 +46,7 @@ The following are outside this profile and may return an error.
 
 - Other schemas, embedded schema deltas, binary, partitions,
   indexed transmit and chained root lists.
-- General dependent surfaces, approximation metadata on SP-curves and
-  attributes on private UV curves in ordinary body imports.
+- General dependent surfaces and attributes on private UV curves in ordinary body imports.
   Use the record-level API below.
 - Helix descriptions, implicit extensions and non-collective assemblies.
   Collective assemblies use separate entry points.
@@ -140,7 +139,11 @@ a trimmed `Curve::Sp` on the adjacent surface. The writer emits a private
 2D control net of UV pairs or weighted UV triples. The reader selects
 the traversal matching the fin's vertices, keeping the written direction
 when both fit. Curve and group IDs on the trim survive, while the helper
-SP and UV records may be renumbered. Curve values in the core include
+SP and UV records may be renumbered. An SP basis with its own group or
+attribute keeps a separate handle. The writer links it back to a trim
+when the basis value identifies it uniquely. The unused distance on an
+SP record survives record rewriting and has no effect on edge precision.
+Curve values in the core include
 their supports. A fin's face disambiguates equal surfaces on export.
 
 At record level the codec also retains offset, swept and spun surfaces

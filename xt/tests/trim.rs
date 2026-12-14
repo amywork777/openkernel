@@ -393,3 +393,34 @@ fn cutting_across_a_tolerant_edge_preserves_both_shortened_traces() {
         }
     }
 }
+
+#[test]
+fn group_on_an_sp_basis_retains_its_curve_handle_and_link() {
+    let file = tolerant_box()
+        .replace("12 1 67 0", "12 1 68 120")
+        .replace("137 100 63 0", "137 100 63 121")
+        .replace(
+            "70 94 0 1",
+            "90 120 68 0 1 0 0 7 121 91 121 0 120 100 0 0 0 0 70 94 0 1",
+        );
+    let body = roundtrip(&file);
+    let c = body
+        .curves()
+        .find(|&c| body.curve(c).node_id.get() == 63)
+        .unwrap();
+    assert!(matches!(
+        body.curve(c).def.as_basic(),
+        Some(openkernel_geom::Curve::Sp(_))
+    ));
+    assert_eq!(body.groups().count(), 1);
+}
+
+#[test]
+fn unused_sp_distance_is_not_the_edge_precision() {
+    let input = tolerant_box().replace("101 0 ?134 101", "101 0 .1 134 101");
+    let saved = rewrite_text(&input).unwrap();
+    assert_ne!(saved, rewrite_text(&tolerant_box()).unwrap());
+    let b = roundtrip(&saved);
+    let e = b.edges().find(|&e| b.edge(e).tolerance.is_some()).unwrap();
+    assert_eq!(b.edge(e).tolerance, Some(1e-5));
+}

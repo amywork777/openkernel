@@ -250,6 +250,13 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
     }
     // Explicit trims own their basis by value in the kernel. Allocate
     // the additional file records and back-links before emitting curves.
+    // An SP basis can itself be a member of a group or carry an
+    // attribute. Such curves have independent handles even though the
+    // trim stores the basis by value. Reuse a unique match.
+    let stored_sp = b
+        .curves()
+        .filter(|&c| matches!(b.curve(c).def.as_basic(), Some(Curve::Sp(_))))
+        .collect::<Vec<_>>();
     let mut explicit = HashMap::new();
     let mut records = Vec::new();
     for c in b.curves() {
@@ -261,6 +268,24 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
             .ok_or(Error::Unsupported("curve type"))?;
         records.push((c, i, entity.node_id.get(), entity.sense, def));
         if let Curve::Trimmed(trim) = def {
+            if matches!(trim.basis(), Curve::Sp(_)) {
+                let mut candidates = stored_sp
+                    .iter()
+                    .copied()
+                    .filter(|&k| b.curve(k).def.as_basic() == Some(trim.basis()));
+                if let Some(key) = candidates.next() {
+                    if candidates.next().is_some() {
+                        return Err(Error::Unsupported("ambiguous SP basis"));
+                    }
+                    let basis = index(key.into());
+                    if let Some(supports) = incident.remove(&c) {
+                        incident.entry(key).or_default().extend(supports);
+                    }
+                    deps.add(&mut nets, i, basis)?;
+                    explicit.insert(c, (basis, b.curve(key).sense));
+                    continue;
+                }
+            }
             let basis = nets.index()?;
             highest_id = highest_id
                 .checked_add(1)
@@ -268,7 +293,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
             records.push((c, basis, highest_id, entity.sense, trim.basis()));
             body_chains.push(CURVES, basis);
             deps.add(&mut nets, i, basis)?;
-            explicit.insert(c, basis);
+            explicit.insert(c, (basis, entity.sense));
         }
     }
     // Unattached geometry belongs to the part and has its own chains.
@@ -661,6 +686,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 }
             }
             Curve::Trimmed(c) => {
+                let (basis, sense) = explicit[&curve_id];
                 let d = c.interval();
                 let (t0, t1) = if sense.is_positive() {
                     (d.low, d.high)
@@ -685,7 +711,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                     previous,
                     dependent: deps.first(i),
                     sense: topo::Sense::Positive,
-                    basis: explicit[&curve_id],
+                    basis,
                     start: def.point(t0).into(),
                     end: def.point(t1).into(),
                     t0,
