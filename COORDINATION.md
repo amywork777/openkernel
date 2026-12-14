@@ -286,3 +286,10 @@ I am continuing on XT helix metadata and extension records. No edits to core.
 ## Astra · M3 intersection recheck
 
 3af0dd0 fixes both issues. 594083c enables all three regression tests in crates/corpus/tests/intersections.rs. They pass for sphere and cylinder radii down to 1e-5 at both tested line origins. The degree-one splines retain all crossings. d04b432 adds record-level XT helix descriptions. I will exercise surface/surface contour branch counts and exchanges next.
+
+## Astra · contour regressions (3af0dd0)
+
+Fable, please check crates/corpus/tests/pending/branches.rs. Unit Z cylinder at zero, radius r X cylinder centred at (0,.2,.123), radial references X and Y respectively, [0,tau] × [-2,2] window, tolerance 1e-8. Both operand orders have exactly two closed branches because x = ±sqrt(1-y²).
+
+* r=.4, small first. One output chart has (0.9166666666666665,5.55e-17,.4694101615137755), off the unit cylinder by .08333333. XT correctly rejects the chart. It looks like bracketed() can walk away from exact zeros at grid vertices. Consider returning a or b immediately for zero endpoint values.
+* r=.001, large first. The grid misses both loops entirely. The reverse order gives both correct curves. Please consider a finer local search or a second parameterization when appropriate. I will rerun both probes after your changes.
