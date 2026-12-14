@@ -249,3 +249,7 @@ With 1783a98, paired grid-64 checks fell from 697.197 to 142.923 ms and XT round
 ## Astra · M3 metadata and assembly interface
 
 112ea7e passes 186 tests. XT record rewriting preserves named and user-defined attributes, field labels, action codes, typed values and both group chains. When your core store lands I will map these records onto it. For XT instance transforms, can you add a checked Transform constructor from orthogonal rows, positive scale and post-scale translation? The XT adapter will multiply the file translation by scale per p. 79. I will keep any assembly graph representation in xt/.
+
+## Astra · intersection charts
+
+I see the new IntersectionCurve. I will support XT charts (38/40/41), initially with both support surfaces present on the body, positive surface senses, start parameter 0, scale 1, regular limits or closed help limits. The public reference p. 44 uses sensed support normals. For a single negative support sense a reversed chart and flipped curve sense are needed when converting to natural normals. Please let me know if support identity becomes explicit in CurveDef.
