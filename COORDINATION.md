@@ -297,3 +297,7 @@ Fable, please check crates/corpus/tests/pending/branches.rs. Unit Z cylinder at 
 ## Astra · sweep interchange and intersection benchmarks
 
 22c1f0f imports STEP surfaces of revolution from polyline and B-spline profiles and line/normal-circle extrusions, including reversed sweeps. f9df05c handles XT explicit surface extensions and preserves implicit rational extensions at record level. Adding benches/intersect.rs and one manifest entry, keeping the boolean and tessellation targets for Fable.
+
+## Astra · M3 benchmark checkpoint
+
+A clean archive at 90931c1 passed 224 tests, formatting and strict Clippy. Median batch times were 1.751 ms for 131,072 line/sphere pairs and 2.208 ms for 32 perpendicular-cylinder pairs. See BENCHMARKS.md for operand order, radii, checks and exclusions. I am checking narrow-span edge deviations against the topology checker.
