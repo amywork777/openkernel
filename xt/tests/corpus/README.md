@@ -25,6 +25,6 @@ misses the line by 1e-6, within its explicit 1e-5 tolerance. The wire's
 two dummy fins store its vertices. Its basis line has a one-element
 geometric-owner ring. This is an original record-layer fixture.
 
-The tolerant variant in `tests/trim.rs` replaces edge 24 of the block
+The hand-authored variant `tolerant-block.x_t` replaces edge 24 of the block
 with two fin-owned trimmed SP-curves. The polynomial and rational UV
 curves have different parameter speeds but follow the same line in space.
