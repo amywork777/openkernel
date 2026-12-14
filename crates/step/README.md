@@ -148,3 +148,9 @@ outward normal of the positive sheet. The origin and reference radius
 both change. The reader rejects a declared self-intersection, a collapsed
 radius on a cylinder, sphere or torus, and offsets that cease to be ring
 tori. Export writes the resulting primitive and omits construction history.
+
+For a plane containing the axis of a ring torus the two intersection
+branches are meridian circles. The exporter selects the side of the
+axis from the first chart point and checks every chart point and tangent
+against the selected circle. Parallel planes missing the axis generally
+give noncircular sections and are excluded from this reduction.

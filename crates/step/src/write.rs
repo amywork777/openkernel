@@ -103,6 +103,25 @@ fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
             let normal = s.axis * radial.cross(start.tangent).dot(s.axis).signum();
             Curve::Circle(Circle::new(centre, normal, radial.normalized()?, radius).ok()?)
         }
+        [Plane(p), Torus(s)] | [Torus(s), Plane(p)]
+            if s.major_radius > s.minor_radius
+                && s.axis.dot(p.normal).abs() <= 8. * f64::EPSILON =>
+        {
+            // A plane containing the torus axis cuts two meridian
+            // circles. An offset parallel plane generally does not.
+            let delta = p.point - s.centre;
+            let eps = 8. * f64::EPSILON * delta.norm().max(s.major_radius);
+            if delta.dot(p.normal).abs() > eps.min(res) {
+                return None;
+            }
+            let line = s.axis.cross(p.normal).normalized()?;
+            let side = (start.point - s.centre).dot(line).signum();
+            let centre = s.centre + line * (side * s.major_radius);
+            let r = start.point - centre;
+            let radial = (r - p.normal * r.dot(p.normal)).normalized()?;
+            let normal = p.normal * radial.cross(start.tangent).dot(p.normal).signum();
+            Curve::Circle(Circle::new(centre, normal, radial, s.minor_radius).ok()?)
+        }
         [Plane(p), Cylinder(s)] | [Cylinder(s), Plane(p)] => {
             let cosine = p.normal.dot(s.axis);
             if cosine.abs() <= f64::EPSILON {
