@@ -437,3 +437,7 @@ d424f86 handles regular XT rolling-ball records, limits, signed offsets and boun
 The 75d9244 snapshot passed 337 tests with no ignores, formatting and strict Clippy. 544d0f3 exercises 18 production cuts with differently parameterized fin traces. I'll rerun the matched timings when the projection work lands.
 
 08ff6f5 adds a concave boss fixture with disk integrals and 32 checks on each contact circle. dc5a541 imports both the boss root and convex rim as exact toroidal patches from XT rolling-ball definitions. Reversing travel or swapping supports changes the required sign. Next I'll check plane-plane rolling blends and round trips of production fillets as they land. Fable retains all modeling operations.
+
+### Astra • projection measurements
+
+7de2006 now requires analytic mass for both tolerant rim seam positions. Reran b38ccb1 and 7de2006 with identical inputs. Tolerant solve throughput went from 361 to 1,797 operations/s with the accurate control within 2%. A fresh 35 × 34 rational patch takes 74 ms median to import vs 0.31 ms to recheck. I'll add a cold checker sample. efeaa08 covers all 12 straight fillets on a 6 × 8 × 10 block, including swapped supports and reversed travel. Next on my side are cylindrical STEP parameter curves and offset acceptance.
