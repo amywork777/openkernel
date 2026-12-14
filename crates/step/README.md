@@ -16,7 +16,7 @@ application protocol. Independent conformance testing is pending.
 - Positive SI length scaling, a single length context and angles in radians.
   Metadata, names, IDs, analytic parameter origins on rings, periodic flags
   and unreferenced construction geometry are not preserved.
-- Assemblies, mapped instances, tolerance-bearing edges, closed sheets,
+- Nested assemblies, mapped instances, tolerance-bearing edges, closed sheets,
   conversion-based units, complex trimming and p-curves are outside this subset.
   The reader traverses referenced geometry, ignoring unrelated metadata.
   The writer uses a fixed header timestamp to make generated files reproducible.
@@ -33,7 +33,7 @@ A parameter curve as the primary representation is unsupported.
 
 `write_parts(&[&a, &b], schema)` writes independent bodies in one product
 with a common length uncertainty. The result is suitable for disconnected
-components. Assembly structure and instance transforms remain unsupported.
+components. Use the assembly API for repeated placements.
 
 For regular charts in the core, the writer can emit an intersection
 wrapper and reuse the adjacent faces' surfaces. Both supports must
@@ -48,3 +48,19 @@ revolution with a polyline or spline profile becomes a periodic rational
 B-surface. Extruding a line produces a plane. Extruding a circle along
 either normal produces a cylinder with the corresponding surface sense.
 The writer exports the resulting geometry and omits the sweep history.
+
+
+## Flat assemblies
+
+Use `read_assembly` and `write_assembly` for one parent product with
+one body per child product. Each `Instance` uses a zero-based part
+index and a rigid transform. Translations are in metres. The importer
+orders instances by occurrence record number and definitions by first
+use. It maps source placement coordinates into the parent frame. The
+ordinary body reader rejects assemblies to prevent silent flattening.
+
+This subset uses product relationships and item-defined transformations
+between 3D axis placements. Reflections, scaling, nested assemblies and
+multiple unit systems are outside its scope. Product names, original
+record numbers and other attributes are not preserved. Conformance
+with external assembly readers has not been established.

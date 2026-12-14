@@ -22,7 +22,18 @@ impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
 
 mod write;
-pub use write::{write_parts, write_text, Schema};
+pub use write::{write_assembly, write_parts, write_text, Schema};
+/// Flat product structure. Definitions are shared by occurrences.
+pub struct Assembly {
+    pub parts: Vec<openkernel_topo::Body>,
+    pub instances: Vec<Instance>,
+}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Instance {
+    /// Zero-based index in Assembly::parts.
+    pub part: usize,
+    pub transform: openkernel_math::Transform,
+}
 fn check(body: &openkernel_topo::Body) -> Result<()> {
     let faults = openkernel_topo::check(body);
     if faults.is_empty() {
@@ -32,4 +43,4 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
     }
 }
 mod read;
-pub use read::read_text;
+pub use read::{read_assembly, read_text};

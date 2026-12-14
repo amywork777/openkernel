@@ -66,7 +66,24 @@ struct Model<'a> {
     surfaces: BTreeMap<u32, openkernel_topo::SurfaceId>,
     edges: BTreeMap<u32, EdgeId>,
 }
-impl Model<'_> {
+mod assembly;
+pub use assembly::read_assembly;
+impl<'a> Model<'a> {
+    fn new(data: &'a Document, scale: f64, sheet: bool) -> Self {
+        Self {
+            data,
+            scale,
+            body: Body::new(if sheet {
+                BodyKind::Sheet
+            } else {
+                BodyKind::Solid
+            }),
+            vertices: BTreeMap::new(),
+            curves: BTreeMap::new(),
+            surfaces: BTreeMap::new(),
+            edges: BTreeMap::new(),
+        }
+    }
     fn get(&self, i: u32) -> Result<&Record> {
         let Some(parts) = self.data.data.get(&i) else {
             return Err(Error::Invalid(i, "dangling reference"));
@@ -555,20 +572,8 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
             match part.name.as_str() {
                 "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" | "SHELL_BASED_SURFACE_MODEL" => bodies
                     .push(
-                        Model {
-                            data: &d,
-                            scale,
-                            body: Body::new(if part.name == "SHELL_BASED_SURFACE_MODEL" {
-                                BodyKind::Sheet
-                            } else {
-                                BodyKind::Solid
-                            }),
-                            vertices: BTreeMap::new(),
-                            curves: BTreeMap::new(),
-                            surfaces: BTreeMap::new(),
-                            edges: BTreeMap::new(),
-                        }
-                        .load(id, linear)?,
+                        Model::new(&d, scale, part.name == "SHELL_BASED_SURFACE_MODEL")
+                            .load(id, linear)?,
                     ),
                 "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" | "FACETED_BREP" => {
                     return Err(Error::Unsupported(part.name.clone()))

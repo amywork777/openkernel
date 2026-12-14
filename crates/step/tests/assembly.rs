@@ -1,0 +1,116 @@
+use openkernel_math::{Frame, Transform, Vec3};
+use openkernel_model::{block, sphere};
+use openkernel_step::{read_assembly, write_assembly, Assembly, Instance, Schema};
+
+fn fixture() -> Assembly {
+    let parts = vec![
+        block(&Frame::world(), 1., 2., 3.).unwrap(),
+        sphere(&Frame::world(), 1.).unwrap(),
+    ];
+    let angle = Transform::rotation(Vec3::ZERO, Vec3::Y, 0.8).unwrap();
+    let offset = Transform::translation(Vec3::new(-1., 2., 8.));
+    let instances = vec![
+        Instance {
+            part: 0,
+            transform: Transform::IDENTITY,
+        },
+        Instance {
+            part: 1,
+            transform: offset,
+        },
+        Instance {
+            part: 0,
+            transform: angle.then(&offset),
+        },
+    ];
+    Assembly { parts, instances }
+}
+
+#[test]
+fn repeated_parts_retain_placements_in_both_protocols() {
+    let a = fixture();
+    for schema in [Schema::Ap203, Schema::Ap214] {
+        let file = write_assembly(&a, schema).unwrap();
+        assert_eq!(file.matches("=MANIFOLD_SOLID_BREP(").count(), 2);
+        assert_eq!(file.matches("=NEXT_ASSEMBLY_USAGE_OCCURRENCE(").count(), 3);
+        assert!(openkernel_step::read_text(&file).is_err());
+        let b = read_assembly(&file).unwrap();
+        assert_eq!(b.parts.len(), 2);
+        assert_eq!(b.instances.len(), 3);
+        for (i, j) in a.instances.iter().zip(&b.instances) {
+            assert_eq!(i.part, j.part);
+            assert_eq!(a.parts[i.part].census(), b.parts[j.part].census());
+            for p in [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z] {
+                assert!(i.transform.point(p).distance(j.transform.point(p)) < 1e-12);
+            }
+        }
+    }
+}
+#[test]
+fn reject_nonrigid_transforms_and_ambiguous_structure() {
+    let mut a = fixture();
+    let file = write_assembly(&a, Schema::Ap214).unwrap();
+    assert!(
+        read_assembly(&file.replacen("ITEM_DEFINED_TRANSFORMATION", "BAD_PLACEMENT", 1)).is_err()
+    );
+    assert!(read_assembly(&file.replacen(
+        "CONTEXT_DEPENDENT_SHAPE_REPRESENTATION",
+        "UNRELATED",
+        1
+    ))
+    .is_err());
+    a.instances[0].transform = Transform::reflection(Vec3::ZERO, Vec3::Y).unwrap();
+    assert!(write_assembly(&a, Schema::Ap214).is_err());
+    a.instances[0].transform = Transform::scaling(Vec3::ZERO, 1.01).unwrap();
+    assert!(write_assembly(&a, Schema::Ap214).is_err());
+}
+
+#[test]
+fn thousands_of_placements_share_two_definitions() {
+    let mut a = fixture();
+    a.instances = (0..2048)
+        .map(|i| Instance {
+            part: i % 2,
+            transform: Transform::translation(Vec3::new((i % 64) as f64, (i / 64) as f64, 1.)),
+        })
+        .collect();
+    let text = write_assembly(&a, Schema::Ap214).unwrap();
+    let b = read_assembly(&text).unwrap();
+    assert_eq!(b.parts.len(), 2);
+    assert_eq!(b.instances, a.instances);
+    let mm = text.replace("SI_UNIT($,.METRE.)", "SI_UNIT(.MILLI.,.METRE.)");
+    let converted = read_assembly(&mm).unwrap();
+    assert!(
+        converted.instances[2047]
+            .transform
+            .offset()
+            .distance(Vec3::new(0.063, 0.031, 0.001))
+            < 1e-14
+    );
+}
+
+#[test]
+fn source_frame_is_inverted_before_the_parent_placement() {
+    let mut a = fixture();
+    a.parts.truncate(1);
+    a.instances = vec![Instance {
+        part: 0,
+        transform: Transform::translation(10. * Vec3::X),
+    }];
+    let file = write_assembly(&a, Schema::Ap214).unwrap();
+    // The child origin is shifted by +2 along X. Its local X points
+    // along world Y. A point at (2,1,0) therefore has local coords (1,0,0).
+    let transform = file
+        .lines()
+        .find(|s| s.contains("=ITEM_DEFINED_TRANSFORMATION("))
+        .unwrap();
+    let from = transform.split(',').nth(2).unwrap();
+    let anchor = file
+        .lines()
+        .find(|s| s.starts_with(&format!("{from}=AXIS2_PLACEMENT_3D(")))
+        .unwrap();
+    let changed=file.replace(anchor,&format!("{from}=AXIS2_PLACEMENT_3D('',#9997,#9998,#9999);\n#9997=CARTESIAN_POINT('',(2.,0.,0.));\n#9998=DIRECTION('',(0.,0.,1.));\n#9999=DIRECTION('',(0.,1.,0.));"));
+    let b = read_assembly(&changed).unwrap();
+    let mapped = b.instances[0].transform.point(Vec3::new(2., 1., 0.));
+    assert!(mapped.distance(11. * Vec3::X) < 1e-12);
+}

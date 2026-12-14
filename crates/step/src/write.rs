@@ -333,6 +333,36 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
 /// Write independent components of one product in a common metre context.
 /// Identical body-local node IDs across components are allowed.
 pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
+    write_product(bodies, None, schema)
+}
+
+/// A root product with one body per child and one rigid placement per occurrence.
+pub fn write_assembly(a: &crate::Assembly, schema: Schema) -> Result<String> {
+    let mut used = vec![false; a.parts.len()];
+    for inst in &a.instances {
+        let t = inst.transform;
+        if t.scale() != 1. || t.is_reflection() || !t.offset().is_finite() {
+            return Err(Error::Unsupported("expected rigid placement".into()));
+        }
+        *used
+            .get_mut(inst.part)
+            .ok_or_else(|| Error::Unsupported("invalid component index".into()))? = true;
+    }
+    if used.contains(&false) {
+        return Err(Error::Unsupported("unused assembly part".into()));
+    }
+    write_product(
+        &a.parts.iter().collect::<Vec<_>>(),
+        Some(&a.instances),
+        schema,
+    )
+}
+
+fn write_product(
+    bodies: &[&Body],
+    instances: Option<&[crate::Instance]>,
+    schema: Schema,
+) -> Result<String> {
     let body = bodies
         .first()
         .ok_or(Error::Unsupported("empty product".into()))?;
@@ -354,15 +384,9 @@ pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
         "APPLICATION_PROTOCOL_DEFINITION('international standard','{protocol}',{year},#{app})"
     ));
     let pc = file.add(format!("PRODUCT_CONTEXT('',#{app},'mechanical')"));
-    let product = file.add(format!("PRODUCT('1','part','',(#{pc}))"));
-    let form = file.add(format!("PRODUCT_DEFINITION_FORMATION('','',#{product})"));
     let context = file.add(format!(
         "PRODUCT_DEFINITION_CONTEXT('part definition',#{app},'design')"
     ));
-    let def = file.add(format!(
-        "PRODUCT_DEFINITION('design','',#{form},#{context})"
-    ));
-    let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{def})"));
     let length = file.add("(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.))".into());
     let angle = file.add("(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.))".into());
     let solid_angle = file.add("(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())".into());
@@ -372,14 +396,66 @@ pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
     ));
     let ctx=file.add(format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{accuracy})) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle})) REPRESENTATION_CONTEXT('','3D'))"));
     let placement = file.axes(Vec3::ZERO, Vec3::Z, Vec3::X);
-    let kind = if bodies.iter().any(|b| b.kind() == BodyKind::Sheet) {
-        "SHAPE_REPRESENTATION"
-    } else {
-        "ADVANCED_BREP_SHAPE_REPRESENTATION"
+    let product = |file: &mut File, no: usize, items: &[usize], brep: bool| {
+        let product = file.add(format!("PRODUCT('{no}','part {no}','',(#{pc}))"));
+        let form = file.add(format!("PRODUCT_DEFINITION_FORMATION('','',#{product})"));
+        let def = file.add(format!(
+            "PRODUCT_DEFINITION('design','',#{form},#{context})"
+        ));
+        let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{def})"));
+        let kind = if brep {
+            "ADVANCED_BREP_SHAPE_REPRESENTATION"
+        } else {
+            "SHAPE_REPRESENTATION"
+        };
+        let repr = file.add(format!("{kind}('',{},#{ctx})", refs(items)));
+        file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
+        (def, repr)
     };
-    items.insert(0, placement);
-    let repr = file.add(format!("{kind}('',{},#{ctx})", refs(&items)));
-    file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
+    if let Some(occurrences) = instances {
+        let mut locations = vec![placement];
+        for inst in occurrences {
+            let t = inst.transform;
+            locations.push(file.axes(t.offset(), t.direction(Vec3::Z), t.direction(Vec3::X)));
+        }
+        let (parent, root) = product(&mut file, 1, &locations, false);
+        let children = items
+            .iter()
+            .enumerate()
+            .map(|(i, &body)| {
+                product(
+                    &mut file,
+                    i + 2,
+                    &[placement, body],
+                    bodies[i].kind() == BodyKind::Solid,
+                )
+            })
+            .collect::<Vec<_>>();
+        for (i, inst) in occurrences.iter().enumerate() {
+            let (child, repr) = children[inst.part];
+            let usage = file.add(format!(
+                "NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}','','',#{parent},#{child},$)",
+                i + 1
+            ));
+            let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{usage})"));
+            let transform = file.add(format!(
+                "ITEM_DEFINED_TRANSFORMATION('','',#{placement},#{})",
+                locations[i + 1]
+            ));
+            let relation=file.add(format!("(REPRESENTATION_RELATIONSHIP('','',#{root},#{repr}) REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transform}) SHAPE_REPRESENTATION_RELATIONSHIP())"));
+            file.add(format!(
+                "CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relation},#{shape})"
+            ));
+        }
+    } else {
+        items.insert(0, placement);
+        product(
+            &mut file,
+            1,
+            &items,
+            bodies.iter().all(|b| b.kind() == BodyKind::Solid),
+        );
+    }
     file.text.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
     Ok(file.text)
 }
