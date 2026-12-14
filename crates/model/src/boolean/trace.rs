@@ -219,7 +219,7 @@ fn scratch(
                     } else {
                         Sense::Negative
                     };
-                    let curve = body.add_curve((*piece.curve).clone(), sense);
+                    let curve = body.add_curve(piece.bounded_curve(), sense);
                     let edge = body.add_edge(ends, Some(curve));
                     edges.insert(used.piece, edge);
                     edge

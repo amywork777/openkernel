@@ -3,7 +3,9 @@
 
 use openkernel_geom::{Curve, KnotVector, Line, NurbsCurve, Plane, SpCurve, TrimmedCurve};
 use openkernel_math::{Frame, Point3, Transform, Vec3};
-use openkernel_model::{block, mass_properties, tessellate, FacetOptions};
+use openkernel_model::{
+    block, intersect, mass_properties, subtract, tessellate, unite, FacetOptions,
+};
 use openkernel_topo::{check, compare, Body, EdgeId, FaultCode, FinId, Sense};
 use std::collections::BTreeSet;
 
@@ -227,4 +229,124 @@ fn a_trimmed_curve_says_what_an_accurate_edge_covers() {
             .unwrap()
             .is_closed());
     }
+}
+
+/// How many edges of a body are tolerant.
+fn tolerant_edges(body: &Body) -> usize {
+    (body.edges())
+        .filter(|&e| body.edge(e).tolerance.is_some())
+        .count()
+}
+
+/// A cube of side `size` centred on a point.
+fn cube_about(centre: Point3, size: f64) -> Body {
+    let corner = centre - Vec3::new(0.0, 0.0, 0.5 * size);
+    block(&Frame::at(corner), size, size, size).unwrap()
+}
+
+#[test]
+fn booleans_keep_tolerant_edges_tolerant() {
+    for bows in [[0.0, 0.0], [0.0, 2e-6], [-1.5e-6, 1.5e-6]] {
+        // How far the result may be from the exact one.
+        let slack = if bows == [0.0, 0.0] { 1e-9 } else { 1e-4 };
+        let mut body = cube();
+        let edge = body.edges().next().unwrap();
+        make_tolerant(&mut body, edge, 1e-5, bows);
+        assert_eq!(check(&body), []);
+        let [start, end] = body.edge_ends(edge).unwrap();
+        let (from, to) = (body.position(start), body.position(end));
+        let middle = from.lerp(to, 0.5);
+        let centre = Vec3::new(0.0, 0.0, 1.0);
+
+        // A notch out of the middle of the edge leaves both ends of it,
+        // each still tolerant with a curve on both its fins.
+        let notch = cube_about(middle, 0.5);
+        let notched = subtract(&body, &notch).unwrap();
+        assert_eq!(check(&notched), [], "{bows:?}");
+        assert_eq!(tolerant_edges(&notched), 2);
+        let volume = mass_properties(&notched).unwrap().volume;
+        assert!((volume - (8.0 - 0.125 / 4.0)).abs() < slack, "{volume}");
+        assert!(tessellate(&notched, &FacetOptions::default())
+            .unwrap()
+            .is_closed());
+        for e in notched
+            .edges()
+            .filter(|&e| notched.edge(e).tolerance.is_some())
+        {
+            assert_eq!(notched.edge(e).curve, None);
+            for &fin in &notched.edge(e).fins {
+                let (curve, _) = notched.fin_curve(fin).unwrap();
+                assert!(matches!(curve, Curve::Trimmed(_)));
+            }
+        }
+
+        // The part of the notch inside the block has a piece of the edge.
+        let quarter = intersect(&body, &notch).unwrap();
+        assert_eq!(check(&quarter), [], "{bows:?}");
+        assert_eq!(tolerant_edges(&quarter), 1);
+        let volume = mass_properties(&quarter).unwrap().volume;
+        assert!((volume - 0.125 / 4.0).abs() < slack, "{volume}");
+
+        // A block over the far corner leaves the edge whole.
+        let far = cube_about(centre + (centre - middle) * 1.0, 1.0);
+        let joined = unite(&body, &far).unwrap();
+        assert_eq!(check(&joined), [], "{bows:?}");
+        assert_eq!(tolerant_edges(&joined), 1);
+        let whole = (joined.edges())
+            .find(|&e| joined.edge(e).tolerance.is_some())
+            .unwrap();
+        let ends = joined.edge_ends(whole).unwrap().map(|v| joined.position(v));
+        assert!(ends.contains(&from) && ends.contains(&to));
+
+        // A block that swallows the edge leaves nothing tolerant, and the
+        // operands may come in either order.
+        let cover = cube_about(middle, 3.0);
+        let rest = subtract(&body, &cover).unwrap();
+        assert_eq!(check(&rest), [], "{bows:?}");
+        assert_eq!(tolerant_edges(&rest), 0);
+        let common = intersect(&cover, &body).unwrap();
+        assert_eq!(check(&common), [], "{bows:?}");
+        assert_eq!(tolerant_edges(&common), 1);
+
+        // The result of one operation goes into the next.
+        let again = subtract(&notched, &far).unwrap();
+        assert_eq!(check(&again), [], "{bows:?}");
+        assert_eq!(tolerant_edges(&again), 2);
+    }
+}
+
+#[test]
+fn booleans_trim_a_trimmed_curve_again() {
+    // An accurate edge on a trimmed line between tolerant vertices, cut in
+    // the middle: each piece covers its own part of the line.
+    let mut body = cube();
+    let edge = body.edges().next().unwrap();
+    let [start, end] = body.edge_ends(edge).unwrap();
+    let (from, to) = (body.position(start), body.position(end));
+    let trimmed = TrimmedCurve::new(Line::through(from, to).unwrap().into(), 0.0, 2.0).unwrap();
+    let curve = body.add_curve(trimmed, Sense::Positive);
+    body.set_edge_curve(edge, Some(curve));
+    for vertex in [start, end] {
+        body.set_vertex_tolerance(vertex, Some(1e-5)).unwrap();
+    }
+    assert_eq!(check(&body), []);
+    let notched = subtract(&body, &cube_about(from.lerp(to, 0.5), 0.5)).unwrap();
+    assert_eq!(check(&notched), []);
+    let volume = mass_properties(&notched).unwrap().volume;
+    assert!((volume - (8.0 - 0.125 / 4.0)).abs() < 1e-9);
+    let mut spans: Vec<(f64, f64)> = (notched.edges())
+        .filter_map(|e| match notched.edge_curve(e)? {
+            (Curve::Trimmed(t), _) => Some((t.interval().low, t.interval().high)),
+            _ => None,
+        })
+        .collect();
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(spans.len(), 2);
+    assert!((spans[0].0 - 0.0).abs() < 1e-12 && (spans[0].1 - 0.75).abs() < 1e-9);
+    assert!((spans[1].0 - 1.25).abs() < 1e-9 && (spans[1].1 - 2.0).abs() < 1e-12);
+    // The tolerant vertices are still tolerant.
+    let loose = (notched.vertices())
+        .filter(|&v| notched.vertex(v).tolerance.is_some())
+        .count();
+    assert_eq!(loose, 2);
 }

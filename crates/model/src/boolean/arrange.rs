@@ -9,7 +9,9 @@
 
 use super::prepare::{EdgeData, Prepared, Where};
 use super::BooleanError;
-use openkernel_geom::{intersect_curve_surface, intersect_surfaces, Curve, SurfaceMeeting};
+use openkernel_geom::{
+    intersect_curve_surface, intersect_surfaces, Curve, SurfaceMeeting, TrimmedCurve,
+};
 use openkernel_math::{Interval, Point3};
 use openkernel_topo::{EdgeId, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -65,7 +67,26 @@ pub(crate) struct Arrangement {
     pub vertex_of: [BTreeMap<VertexId, usize>; 2],
 }
 
+/// The curve for an edge that covers `curve` between two parameters. A
+/// trimmed curve says what it covers itself, so it is trimmed again to
+/// fit; any other curve serves as it is.
+pub(crate) fn bounded(curve: &Curve, low: f64, high: f64) -> Curve {
+    match curve {
+        Curve::Trimmed(trimmed) if high > low => {
+            TrimmedCurve::new(trimmed.basis().clone(), low, high)
+                .map_or_else(|_| curve.clone(), Curve::Trimmed)
+        }
+        _ => curve.clone(),
+    }
+}
+
 impl Piece {
+    /// The piece's curve, bounded to the piece.
+    pub fn bounded_curve(&self) -> Curve {
+        let interval = self.interval();
+        bounded(&self.curve, interval.low, interval.high)
+    }
+
     pub fn interval(&self) -> Interval {
         Interval::new(self.span.0.min(self.span.1), self.span.0.max(self.span.1))
     }
@@ -117,9 +138,22 @@ struct Segment {
     span: (f64, f64),
     /// A whole closed curve that meets no edge.
     ring: bool,
+    /// Where the two ends are: on the curve, or at the point of a tolerant
+    /// edge that the curve passes within the edge's tolerance of.
+    ends: [Point3; 2],
     faces: [usize; 2],
     /// Whether it lies along the boundary of each face.
     on: [bool; 2],
+}
+
+/// A place where a curve may be cut.
+#[derive(Clone, Copy)]
+struct Cut {
+    t: f64,
+    /// How close together two cuts are one cut.
+    radius: f64,
+    /// The point the cut was made for, when that is off the curve.
+    snap: Option<Point3>,
 }
 
 /// The pairs of faces, one from each body, whose boxes overlap: a sweep
@@ -161,13 +195,20 @@ fn overlapping(bodies: [&Prepared; 2], margin: f64) -> Vec<(usize, usize)> {
     pairs
 }
 
-/// The parameters of `curve` at those of `points` that are on it.
-fn parameters_on(curve: &Curve, points: &[Point3], tolerance: f64) -> Vec<f64> {
+/// The cuts of `curve` at those of `points` that are on it, each point
+/// with how far off the curve it may be. A point further off than `merge`
+/// is on a tolerant edge, and the cut is made to end there.
+fn cuts_on(curve: &Curve, points: &[(Point3, f64)], merge: f64) -> Vec<Cut> {
     points
         .iter()
-        .filter_map(|&p| {
+        .filter_map(|&(p, radius)| {
             let t = curve.parameter_of(p);
-            (curve.point(t).distance(p) <= tolerance).then_some(t)
+            let off = curve.point(t).distance(p);
+            (off <= radius).then_some(Cut {
+                t,
+                radius,
+                snap: (off > merge).then_some(p),
+            })
         })
         .collect()
 }
@@ -204,7 +245,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             continue;
         }
         // Everywhere a boundary of either face could cross a curve.
-        let mut candidates: Vec<Point3> = Vec::new();
+        let mut candidates: Vec<(Point3, f64)> = Vec::new();
         for k in 0..2 {
             let (body, other) = (bodies[k], bodies[1 - k]);
             for &(edge, _) in &body.faces[faces[k]].fins {
@@ -222,42 +263,82 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                         .map(|t| data.curve.point(t))
                         .collect()
                 });
-                candidates.extend(found.iter().copied());
+                // A tolerant edge is anywhere within its tolerance of its
+                // curve, so a curve that close to it is cut by it.
+                let radius = merge.max(data.tolerance);
+                candidates.extend(found.iter().map(|&p| (p, radius)));
                 if let Some(ends) = data.ends {
-                    candidates.extend(ends.map(|v| body.body.position(v)));
+                    candidates.extend(ends.map(|v| (body.body.position(v), radius)));
                 }
             }
         }
         for curve in curves {
             let curve = Arc::new(curve);
             let range = curve.range();
-            let mut cuts = parameters_on(&curve, &candidates, merge);
+            let mut found = cuts_on(&curve, &candidates, merge);
             let period = range.period();
             if period.is_none() && range.interval.length().is_finite() {
-                cuts.extend([range.interval.low, range.interval.high]);
+                found.extend([range.interval.low, range.interval.high].map(|t| Cut {
+                    t,
+                    radius: merge,
+                    snap: None,
+                }));
             }
-            cuts.sort_by(f64::total_cmp);
-            let apart =
-                |a: f64, b: f64| (b - a).abs() * curve.derivs(0.5 * (a + b)).d1.norm() > merge;
-            cuts.dedup_by(|b, a| !apart(*a, *b));
+            found.sort_by(|a, b| a.t.total_cmp(&b.t));
+            let apart = |a: &Cut, b: &Cut, shift: f64| {
+                let (from, to) = (a.t, b.t + shift);
+                (to - from).abs() * curve.derivs(0.5 * (from + to)).d1.norm()
+                    > a.radius.max(b.radius)
+            };
+            // Cuts too close to tell apart are one, at a tolerant edge's
+            // point if any of them is.
+            let mut cuts: Vec<Cut> = Vec::with_capacity(found.len());
+            for cut in found {
+                match cuts.last_mut() {
+                    Some(last) if !apart(last, &cut, 0.0) => {
+                        if last.snap.is_none() && cut.snap.is_some() {
+                            *last = cut;
+                        } else {
+                            last.radius = last.radius.max(cut.radius);
+                        }
+                    }
+                    _ => cuts.push(cut),
+                }
+            }
             if let (Some(period), [first, .., last]) = (period, &cuts[..]) {
-                if !apart(*last, *first + period) {
+                if !apart(last, first, period) {
+                    if first.snap.is_none() && last.snap.is_some() {
+                        cuts[0] = Cut {
+                            t: last.t - period,
+                            ..*last
+                        };
+                    }
                     cuts.pop();
                 }
             }
-            let mut spans: Vec<(f64, f64, bool)> =
+            let mut spans: Vec<(Cut, Cut, bool)> =
                 cuts.windows(2).map(|w| (w[0], w[1], false)).collect();
+            let whole = |t: f64| Cut {
+                t,
+                radius: merge,
+                snap: None,
+            };
             match (period, cuts.first(), cuts.last()) {
                 (Some(period), Some(&first), Some(&last)) => {
-                    spans.push((last, first + period, false))
+                    let wrapped = Cut {
+                        t: first.t + period,
+                        ..first
+                    };
+                    spans.push((last, wrapped, false))
                 }
                 (Some(period), _, _) => {
                     let low = range.interval.low;
-                    spans.push((low, low + period, true));
+                    spans.push((whole(low), whole(low + period), true));
                 }
                 _ => {}
             }
-            for (from, to, ring) in spans {
+            for (start, end, ring) in spans {
+                let (from, to) = (start.t, end.t);
                 let middle = curve.point(0.5 * (from + to));
                 let places = [bodies[0].locate(fa, middle), bodies[1].locate(fb, middle)];
                 if places.contains(&Where::Outside) {
@@ -267,6 +348,10 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                     curve: curve.clone(),
                     span: (from, to),
                     ring,
+                    ends: [
+                        start.snap.unwrap_or_else(|| curve.point(from)),
+                        end.snap.unwrap_or_else(|| curve.point(to)),
+                    ],
                     faces,
                     on: places.map(|w| w == Where::Boundary),
                 });
@@ -283,8 +368,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
     }
     let originals = points.len();
     for segment in segments.iter().filter(|s| !s.ring) {
-        points.push(segment.curve.point(segment.span.0));
-        points.push(segment.curve.point(segment.span.1));
+        points.extend(segment.ends);
     }
     let cluster = merge_points(&points, merge, &mut arrangement);
     arrangement.original = vec![false; arrangement.vertices.len()];
@@ -304,7 +388,16 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
         if segment.ring {
             segment_ends.push(None);
         } else {
-            segment_ends.push(Some([cluster[next], cluster[next + 1]]));
+            let ends = [cluster[next], cluster[next + 1]];
+            // A vertex is as wide as the curves that end at it are far.
+            for (vertex, t) in ends.into_iter().zip([segment.span.0, segment.span.1]) {
+                let off = segment
+                    .curve
+                    .point(t)
+                    .distance(arrangement.vertices[vertex]);
+                arrangement.spread[vertex] = arrangement.spread[vertex].max(off);
+            }
+            segment_ends.push(Some(ends));
             next += 2;
         }
     }

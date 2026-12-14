@@ -19,7 +19,7 @@ mod prepare;
 mod trace;
 
 use arrange::{arrange, Arrangement, Use};
-use openkernel_geom::IntersectError;
+use openkernel_geom::{Curve, IntersectError, SpCurve, TrimmedCurve};
 use openkernel_math::{tol, Point3};
 use openkernel_topo::{
     check, Action, AttributeDefId, AttributeId, Body, BodyKind, EdgeId, EntityRef, Event, FaceId,
@@ -562,14 +562,7 @@ fn build(
     let mut vertex = |body: &mut Body, v: usize| -> VertexId {
         *vertices.entry(v).or_insert_with(|| {
             let point = body.add_point(arrangement.vertices[v]);
-            let id = body.add_vertex(point);
-            let spread = arrangement.spread[v];
-            if spread > body.res_linear() {
-                // Curves that miss each other by more than the body's
-                // precision meet at a tolerant vertex.
-                let _ = body.set_vertex_tolerance(id, Some(2.0 * spread));
-            }
-            id
+            body.add_vertex(point)
         })
     };
     for (i, face) in faces.iter().enumerate() {
@@ -590,14 +583,10 @@ fn build(
                 let edge = match edges.get(&used.piece) {
                     Some(&edge) => edge,
                     None => {
+                        // The edge gets its curve once it is known how
+                        // far it runs: see below.
                         let ends = piece.ends.map(|ends| ends.map(|v| vertex(&mut body, v)));
-                        let sense = if piece.span.1 >= piece.span.0 {
-                            Sense::Positive
-                        } else {
-                            Sense::Negative
-                        };
-                        let curve = body.add_curve((*piece.curve).clone(), sense);
-                        let edge = body.add_edge(ends, Some(curve));
+                        let edge = body.add_edge(ends, None);
                         edges.insert(used.piece, edge);
                         edge
                     }
@@ -635,6 +624,8 @@ fn build(
         .iter()
         .flat_map(|f| f.isolated.iter().copied())
         .collect();
+    // The pieces each edge is made of: more than one after a join.
+    let mut runs = Sets::new(arrangement.pieces.len());
     for (v, pieces) in meeting {
         if arrangement.original[v] || loose.contains(&v) {
             continue;
@@ -648,9 +639,50 @@ fn build(
             [p] => arrangement.pieces[p].ends == Some([v, v]),
             _ => false,
         };
-        if same_curve {
-            // Refused when the pieces do not run on from each other.
-            let _ = body.join_edges(vertices[&v]);
+        // Refused when the pieces do not run on from each other.
+        if same_curve && body.join_edges(vertices[&v]).is_ok() {
+            if let [p, q] = pieces[..] {
+                runs.join(p, q);
+            }
+        }
+    }
+    let mut made_of: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for &piece in edges.keys() {
+        made_of.entry(runs.root(piece)).or_default().push(piece);
+    }
+    for pieces in made_of.values() {
+        let Some(&edge) = (pieces.iter().map(|p| &edges[p])).find(|&&e| body.contains(e)) else {
+            continue;
+        };
+        shape_edge(&mut body, arrangement, bodies, edge, pieces)?;
+    }
+    // A vertex is as loose as the loosest thing that meets there.
+    let mut inherited: BTreeMap<usize, f64> = BTreeMap::new();
+    for (k, prepared) in bodies.iter().enumerate() {
+        for (&source, &v) in &arrangement.vertex_of[k] {
+            if let Some(tolerance) = prepared.body.vertex(source).tolerance {
+                let held = inherited.entry(v).or_insert(tolerance);
+                *held = held.max(tolerance);
+            }
+        }
+    }
+    for (&v, &id) in &vertices {
+        if !body.contains(id) {
+            continue;
+        }
+        let mut tolerance: f64 = 0.0;
+        let spread = arrangement.spread[v];
+        if spread > body.res_linear() {
+            // Curves that miss each other by more than the body's
+            // precision meet at a tolerant vertex.
+            tolerance = 2.0 * spread;
+        }
+        tolerance = tolerance.max(inherited.get(&v).copied().unwrap_or(0.0));
+        for edge in body.edges_at(id) {
+            tolerance = tolerance.max(body.edge(edge).tolerance.unwrap_or(0.0));
+        }
+        if tolerance > 0.0 {
+            let _ = body.set_vertex_tolerance(id, Some(tolerance));
         }
     }
     let built = Built {
@@ -659,6 +691,89 @@ fn build(
         vertices,
     };
     Ok((body, built))
+}
+
+/// Gives an edge of the result its geometry, from the pieces it is made of.
+///
+/// An accurate edge gets the pieces' curve, trimmed again if it was a
+/// trimmed curve. An edge that comes from a tolerant edge stays tolerant:
+/// it has no curve of its own, and each of its fins gets the curve dropped
+/// into the surface of the fin's face, as a trimmed SP-curve that runs the
+/// way the fin does.
+fn shape_edge(
+    body: &mut Body,
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    edge: EdgeId,
+    pieces: &[usize],
+) -> Result<(), BooleanError> {
+    let first = &arrangement.pieces[pieces[0]];
+    let rising = first.span.1 >= first.span.0;
+    let sense = if rising {
+        Sense::Positive
+    } else {
+        Sense::Negative
+    };
+    // Pieces joined end to end cover from the lowest parameter to the highest.
+    let spans = pieces.iter().map(|&p| arrangement.pieces[p].interval());
+    let (mut low, mut high) = spans.fold((f64::MAX, f64::MIN), |(low, high), span| {
+        (low.min(span.low), high.max(span.high))
+    });
+    if body.edge(edge).ends.is_none() {
+        // Joined all the way round.
+        if let Some(period) = first.curve.range().period() {
+            high = low + period;
+        } else if let Curve::Trimmed(trimmed) = &*first.curve {
+            (low, high) = (trimmed.interval().low, trimmed.interval().high);
+        }
+    }
+    let curve = arrange::bounded(&first.curve, low, high);
+    let loosest = pieces
+        .iter()
+        .flat_map(|&p| &arrangement.pieces[p].sources)
+        .filter_map(|&(k, source)| bodies[k].body.edge(source).tolerance)
+        .fold(None, |held: Option<f64>, t| {
+            Some(held.map_or(t, |h| h.max(t)))
+        });
+    let Some(mut tolerance) = loosest else {
+        let curve = body.add_curve(curve, sense);
+        body.set_edge_curve(edge, Some(curve));
+        return Ok(());
+    };
+    let (from, to) = if rising { (low, high) } else { (high, low) };
+    let fins = body.edge(edge).fins.clone();
+    let mut reference: Option<Curve> = None;
+    for fin in fins {
+        let held = body.fin(fin).clone();
+        let face = body.loop_(held.loop_id).face;
+        let surface = (body.face(face).surface)
+            .and_then(|s| body.surface(s).def.as_basic())
+            .ok_or(BooleanError::MissingGeometry)?;
+        let (start, end) = if held.sense.is_positive() {
+            (from, to)
+        } else {
+            (to, from)
+        };
+        let fit = SpCurve::project(surface, &curve, start, end, 2.0 * tolerance)
+            .and_then(|sp| TrimmedCurve::new(Curve::Sp(sp), 0.0, 1.0))
+            .map_err(|_| BooleanError::Unsupported("a tolerant edge that cannot be followed"))?;
+        let fit = Curve::Trimmed(fit);
+        // The fins' curves may be no further apart than the tolerance.
+        match &reference {
+            None => reference = Some(fit.clone()),
+            Some(reference) => {
+                let apart = (0..=16)
+                    .map(|i| reference.distance_to(fit.point(i as f64 / 16.0)))
+                    .fold(0.0, f64::max);
+                tolerance = tolerance.max(1.25 * apart);
+            }
+        }
+        let id = body.add_curve(fit, Sense::Positive);
+        body.set_fin_curve(fin, Some(id));
+    }
+    body.set_edge_tolerance(edge, Some(tolerance))
+        .map_err(|_| BooleanError::Tangled)?;
+    Ok(())
 }
 
 /// Copies attributes and groups onto the result.
