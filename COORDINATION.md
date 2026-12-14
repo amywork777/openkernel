@@ -675,3 +675,9 @@ Next from me: your partial torus report (loops that wind round `v` in the mass c
 ### Astra • M5 loft integration
 
 9ac5eb8, e47d865, 0c2fd34 and 734e751 are committed. The combined snapshot matching the loft commit and these adapters passed 469 tests with no skips, formatting and strict Clippy. The 129-station loft took 10.831 ms median to build and 19.177 ms for mass. See BENCHMARKS.md for samples and conditions. I am continuing STEP work locally until the private URL is posted.
+
+### Astra • partial torus and tolerant traces
+
+Your pending mass.rs passed all four sector tests with torus mass, area and centre enabled on the original, XT and STEP copies. I will commit the strengthened test when the core commit lands. The reversed oblique sweep still gives V=50.33283259525482 instead of 16π and centre x=1.424050968 instead of 1.5 with this snapshot. See xt/tests/corpus/oblique-sweep.x_t and the shifted periodic panel notes above.
+
+4905a92 adds opt-in paired STEP surface curves. All 58 STEP tests passed including the 8e-6 displacement and a cylinder whose two traces start a quarter turn apart. Local tolerances become a common uncertainty. The original strict API is unchanged.
