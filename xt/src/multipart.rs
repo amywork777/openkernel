@@ -4,13 +4,10 @@ use crate::{text, Error, Index, Node, Part, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
-pub(super) fn read_roots(r: &mut text::Reader<'_>, len: usize) -> Result<Vec<Index>> {
+pub(super) fn read_roots(r: &mut text::Reader<'_>, len: usize) -> Result<(Vec<Index>, Index)> {
     let used = r.number::<usize>()?;
     let next = r.number::<Index>()?;
-    if next != 0 {
-        return Err(Error::Unsupported("chained root blocks"));
-    }
-    if used == 0 || used > len || len > r.0.len() / 2 {
+    if (used == 0 && next == 0) || used > len || len > r.0.len() / 2 {
         return Err(Error::Syntax("invalid part count"));
     }
     let mut roots = vec![];
@@ -21,6 +18,39 @@ pub(super) fn read_roots(r: &mut text::Reader<'_>, len: usize) -> Result<Vec<Ind
         } else if i < used || index != 0 {
             return Err(Error::Syntax("invalid part pointer"));
         }
+    }
+    Ok((roots, next))
+}
+
+/// The first block has variable capacity. Continuations have 20 entries
+/// and cannot be empty (XT pp. 101–102). Removing each one as we visit
+/// it also rejects cycles without recursion or allocating by file index.
+pub(super) fn complete_roots(
+    (mut roots, mut i): (Vec<Index>, Index),
+    nodes: &mut BTreeMap<Index, Node>,
+) -> Result<Vec<Index>> {
+    while i != 0 {
+        let Some(Node::PointerBlock {
+            used,
+            next,
+            entries,
+        }) = nodes.remove(&i)
+        else {
+            return Err(Error::InvalidNode(
+                i,
+                "missing or repeated root continuation",
+            ));
+        };
+        let count = used as usize;
+        if count == 0
+            || count > entries.len()
+            || entries[..count].iter().any(|&j| j <= 1)
+            || entries[count..].iter().any(|&j| j != 0)
+        {
+            return Err(Error::InvalidNode(i, "invalid root continuation entries"));
+        }
+        roots.extend_from_slice(&entries[..count]);
+        i = next;
     }
     Ok(roots)
 }

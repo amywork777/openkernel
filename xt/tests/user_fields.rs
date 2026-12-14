@@ -42,8 +42,7 @@ fn refuse_impossible_widths_overflow_and_missing_words() {
     }
 }
 
-#[test]
-fn part_array_keeps_global_indices_even_with_repeated_body_local_ids() {
+fn tagged_array() -> String {
     let header = include_str!("corpus/sphere.x_t")
         .split_once("_120060\n")
         .unwrap()
@@ -71,6 +70,11 @@ fn part_array_keeps_global_indices_even_with_repeated_body_local_ids() {
         }
     }
     text.push_str(" 1 0\n");
+    text
+}
+#[test]
+fn part_array_keeps_global_indices_even_with_repeated_body_local_ids() {
+    let text = tagged_array();
     let saved = rewrite_text(&text).unwrap();
     let (bodies, words) = read_with_user_fields(&saved).unwrap();
     assert_eq!(words.len(), 14);
@@ -79,4 +83,43 @@ fn part_array_keeps_global_indices_even_with_repeated_body_local_ids() {
         assert_eq!(w, &[i as i32; 16])
     }
     assert_eq!(rewrite_text(&saved).unwrap(), saved);
+}
+
+#[test]
+fn chained_part_arrays_follow_list_order_and_validate_links() {
+    let base = tagged_array();
+    let expected = rewrite_text(&base).unwrap();
+    let block = |next: u32, first: u32| format!("74 20 81 1 {next} {first}{}", " 0".repeat(19));
+    let chain =
+        |head: &str, tail: &str| base.replace("74 2 1 2 0 201 101", &format!("{head} {tail}"));
+    let head = "74 1 1 1 81 201";
+    let second = block(0, 101);
+    let linked = chain(head, &second);
+    assert_eq!(rewrite_text(&linked).unwrap(), expected);
+    assert_eq!(
+        read_with_user_fields(&linked).unwrap().1,
+        read_with_user_fields(&base).unwrap().1
+    );
+    let empty = chain(
+        "74 1 1 0 81 0",
+        &format!("74 20 81 2 0 201 101{}", " 0".repeat(18)),
+    );
+    assert_eq!(rewrite_text(&empty).unwrap(), expected);
+    let reverse = chain(&second, head);
+    assert_eq!(rewrite_text(&reverse).unwrap(), expected);
+    for invalid in [
+        chain(head, &block(81, 101)),
+        chain(head, &block(1, 101)),
+        chain(head, &block(0, 201)),
+        chain(head, &block(0, 0)),
+        chain(head, &second.replace("81 1 0", "81 0 0")),
+        chain(head, &second.replace("81 1 0", "81 21 0")),
+        chain(head, &second.replace("101 0", "101 9")),
+        chain(head, ""),
+        chain(head, &second.replace("81 1 0", "1 1 0")),
+        chain("74 1 1 0 0 0", ""),
+        chain("74 1 1 1 101 201", ""),
+    ] {
+        assert!(rewrite_text(&invalid).is_err());
+    }
 }

@@ -45,7 +45,7 @@ selects the record layout.
 The following are outside this profile and may return an error.
 
 - Other schemas, embedded schema deltas, binary, partitions,
-  indexed transmit and chained root lists.
+  and indexed transmit.
 - General dependent surfaces and attributes on private UV curves in ordinary body imports.
   Use the record-level API below.
 - Helix descriptions, some implicit extensions and non-collective assemblies.
@@ -315,3 +315,12 @@ can differ by a surface period. Direct curves and standalone construction
 curves are sampled over their full domains. A trim used on a tolerant
 fin is checked over just the interval used by that fin. Support and
 curve records follow the ownership rules on printed pp. 52–53 and 91.
+
+## Part arrays
+
+The reader follows the root pointer list in link order even if the
+records occur out of order. The first block can have variable capacity
+and may be empty when followed by a continuation. Subsequent blocks
+have 20 slots and must use at least one. Rewrites consolidate the
+root list into one block. Application words remain keyed by the
+original visible record indices. See printed pp. 101–102.

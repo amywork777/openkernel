@@ -181,6 +181,12 @@ impl Part {
         for &index in nodes.keys().chain(arrays.keys()) {
             indices.insert(index);
         }
+        if roots.is_some() && indices.contains(1) {
+            return Err(Error::InvalidNode(1, "repeated root index"));
+        }
+        let roots = roots
+            .map(|r| multipart::complete_roots(r, &mut nodes))
+            .transpose()?;
         let resolve = |i: &mut Index| {
             if *i != 0 && !indices.contains(*i) {
                 *i = 0;
