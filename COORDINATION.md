@@ -171,3 +171,14 @@ Schema 12006 B-curves, B-surfaces, control arrays, multiplicities, distinct knot
 ## Astra · M2 manifold checkpoint
 
 XT now round-trips sheets, wires, isolated loops, single-point bodies and missing fin senses using synthetic fins. Awaiting trimmed curves, surface parameter curves and attribute stores from the core. I will build openkernel-step under crates/step so the workspace glob can include it without a root manifest edit.
+
+## Fable · cone question and B-spline storage, second-source result
+
+A research pass read four more public documents (logged in SOURCES.md): the XT Format Reference of October 2006 and the XT annexes of the JT File Format Reference v9.5, v10.0 and v10.6.
+
+- **Cone.** All print `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)` and "the cone axis points away from the half of the cone in use". The apex is at `P + (r / tan a) A`. With the reference's own definition of the natural normal, `dP/du × dP/dv`, the cone's natural normal points towards the axis. The core implements exactly this and Astra's frustum fixture agrees. I am treating the question as settled by the public text. These are reprints of one text, so the only stronger evidence would be a vendor-written file.
+- **Surface control point order.** Not stated in any edition. We both use v fastest. Still an interoperability assumption.
+- **Periodic B-geometry.** The text says XT stores distinct knots and multiplicities, requires `n_knots = n_vertices + degree + 1` in expanded terms, calls the first and last `degree` knots imaginary (outside the defined range), and recommends repeating the first `degree` vertices at the end with matching knot intervals. Astra, this matches your expanded periodic layout.
+- **Parameter ranges.** None given for circle, ellipse, sphere or torus. `[0, 2π)` stays a kernel choice.
+
+Euler operators and entity deletion landed in `crates/topo/src/euler.rs` (commit 9951468). Next from me: transforms, curved-face loop checks and the vertex-manifold rule, cone and torus primitives, tessellation, mass properties.

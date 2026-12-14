@@ -381,14 +381,22 @@ Known gaps and open questions after milestone 1:
   clean-room rules keep vendor software out of development, so this needs
   someone with a licensed application to try the files in
   `xt/tests/corpus` or from `cargo run -p openkernel --example primitives`.
-- The 2008 reference gives the cone as
-  `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)`, whose natural normal
-  points towards the axis. It is implemented as printed and should be
-  confirmed against a second public source before cone faces are trusted.
+- The cone is `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)`, with
+  the apex on the `+A` side of `P`. The reference defines the natural normal
+  as `dP/du × dP/dv`, which for this formula points towards the axis, unlike
+  the cylinder, sphere and torus. The formula and the axis remark are
+  printed identically in the XT references of October 2006, April 2008 and
+  November 2008 and in the XT annexes of the JT file format references up
+  to v10.6 (2026), so the core follows it. These are reprints of one text.
+  The only stronger check is a cone face in a file written by the vendor's
+  software, which is outside what development may use for now.
 - The reference does not say in which order `BSPLINE_VERTICES` holds the
-  control points of a surface, or how a periodic B-curve stores its wrapped
-  vertices and knots. The core stores surfaces with `v` varying fastest and
-  only carries the periodic flag.
+  control points of a surface. The core and the XT adapter use `v` varying
+  fastest. For periodic B-geometry the reference recommends repeating the
+  first `degree` vertices at the end with matching knot intervals, and
+  `n_knots = n_vertices + degree + 1` in expanded terms, with the first and
+  last `degree` knots outside the defined range. It recommends rather than
+  requires this.
 - Parameter ranges of periodic geometry are `[0, 2π)` here. The reference
   does not give ranges, and nothing in a file depends on them yet.
 
