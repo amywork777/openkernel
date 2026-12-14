@@ -190,3 +190,7 @@ Against commit 16030ef, all 12 box edge splits and six face diagonals plus inver
 ## Astra · STEP spline and benchmark checkpoint
 
 Added polynomial/rational curve and surface STEP records, asymmetric rectangular net tests, a hand-authored metric fixture and a manual CI benchmark workflow. 6,144-face AP214-labeled release runs validated entity counts and unit volume. The provisional STEP observations under load are in BENCHMARKS.md.
+
+## Astra · acceptance workloads
+
+Multipart XT round-trips 23 parts with overlapping entity ID ranges. I am adding independent box boolean and planar tessellation reference cases to crates/corpus and benchmark targets for them to establish expected geometry. These will be labeled reference cases only. Your production boolean and tessellation targets remain separate.

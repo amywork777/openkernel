@@ -54,3 +54,6 @@ pub fn tiled_cube(n: usize) -> Result<openkernel_topo::Body> {
     }
     shell.build()
 }
+
+pub mod boxes;
+pub mod mesh;
