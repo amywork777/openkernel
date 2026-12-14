@@ -308,3 +308,88 @@ fn a_trace_given_in_edge_order_is_reoriented_to_the_fin() {
     let t = body.fin_interval(f).unwrap();
     assert_eq!((t.start, t.end), (1., 0.));
 }
+
+#[test]
+fn cutting_across_a_tolerant_edge_preserves_both_shortened_traces() {
+    use openkernel_math::{Frame, Vec3};
+    use openkernel_model::{block, boolean, mass_properties, BooleanOp::*};
+    let blank = read_text(&tolerant_box()).unwrap().remove(0);
+    for cut in [0.001, 1.5, 2.875] {
+        let cutter = block(&Frame::at(Vec3::new(1., cut + 1.5, -1.)), 4., 3., 6.).unwrap();
+        // The block has area 8 in a constant-y section, perimeter 12.
+        // Cutting a blind pocket loses and gains one end cap of area 8.
+        let overlap = 3. - cut;
+        for (a, b, op, len, volume, area) in [
+            (
+                &blank,
+                &cutter,
+                Intersect,
+                overlap,
+                8. * overlap,
+                16. + 12. * overlap,
+            ),
+            (
+                &cutter,
+                &blank,
+                Intersect,
+                overlap,
+                8. * overlap,
+                16. + 12. * overlap,
+            ),
+            (&blank, &cutter, Subtract, cut, 8. * cut, 16. + 12. * cut),
+            (
+                &cutter,
+                &blank,
+                Subtract,
+                overlap,
+                72. - 8. * overlap,
+                108. + 12. * overlap,
+            ),
+            (
+                &blank,
+                &cutter,
+                Unite,
+                cut,
+                72. + 8. * cut,
+                108. + 12. * cut,
+            ),
+            (
+                &cutter,
+                &blank,
+                Unite,
+                cut,
+                72. + 8. * cut,
+                108. + 12. * cut,
+            ),
+        ] {
+            let result =
+                boolean(a, b, op, &Default::default()).unwrap_or_else(|e| panic!("{op:?}: {e}"));
+            let saved = openkernel_xt::write_text(&[&result], &Default::default()).unwrap();
+            let restored = read_text(&saved).unwrap().remove(0);
+            openkernel_topo::compare(&result, &restored).unwrap();
+            let m = mass_properties(&restored).unwrap();
+            assert!((m.volume - volume).abs() < 1e-7, "{op:?} {}", m.volume);
+            assert!((m.area - area).abs() < 1e-7, "{op:?} {}", m.area);
+            let edge = restored
+                .edges()
+                .find(|&e| restored.edge(e).tolerance.is_some())
+                .expect("lost tolerant edge");
+            let [p, q] = restored
+                .edge_ends(edge)
+                .unwrap()
+                .map(|v| restored.position(v));
+            assert!((p.distance(q) - len).abs() < 1e-8);
+            for &fin in &restored.edge(edge).fins {
+                let t = restored.fin_interval(fin).unwrap();
+                let c = restored.fin_curve(fin).unwrap().0;
+                let from = if restored.fin(fin).sense.is_positive() {
+                    p
+                } else {
+                    q
+                };
+                assert!(c.point(t.start).distance(from) < 1e-8);
+                assert!((c.point(t.end).distance(from) - len).abs() < 1e-8);
+            }
+        }
+    }
+}
