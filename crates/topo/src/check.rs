@@ -182,6 +182,16 @@ impl Checker<'_> {
                 }
             }
         }
+        // How many times each shell lists each side of each face, counted
+        // once so that large shells are not rescanned for every face.
+        let mut uses: BTreeMap<(ShellId, FaceId, bool), usize> = BTreeMap::new();
+        for (id, shell) in a.shells.iter() {
+            for face_use in &shell.faces {
+                *uses
+                    .entry((id, face_use.face, face_use.side == Side::Front))
+                    .or_default() += 1;
+            }
+        }
         for (id, shell) in a.shells.iter() {
             if self.live(a.regions, shell.region, id.into()) {
                 let listed = a
@@ -192,7 +202,8 @@ impl Checker<'_> {
                     self.mismatch(id, format!("is listed {listed} times by its region"));
                 }
             }
-            for (i, &face_use) in shell.faces.iter().enumerate() {
+            let mut repeats_reported: BTreeSet<FaceUse> = BTreeSet::new();
+            for &face_use in &shell.faces {
                 if !self.live(a.faces, face_use.face, id.into()) {
                     continue;
                 }
@@ -202,7 +213,9 @@ impl Checker<'_> {
                         format!("is used by {id:?} on a side it assigns to another shell"),
                     );
                 }
-                if shell.faces[..i].contains(&face_use) {
+                let listed = uses[&(id, face_use.face, face_use.side == Side::Front)];
+                // Reported once for each use after the first, as before.
+                if listed > 1 && !repeats_reported.insert(face_use) {
                     self.mismatch(
                         id,
                         format!("uses the same side of {:?} twice", face_use.face),
@@ -220,10 +233,10 @@ impl Checker<'_> {
             for side in [Side::Front, Side::Back] {
                 let shell = face.shell(side);
                 if self.live(a.shells, shell, id.into()) {
-                    let listed = a
-                        .shells
-                        .get(shell)
-                        .map_or(0, |s| count(&s.faces, &FaceUse { face: id, side }));
+                    let listed = uses
+                        .get(&(shell, id, side == Side::Front))
+                        .copied()
+                        .unwrap_or(0);
                     if listed != 1 {
                         self.mismatch(id, format!("names {shell:?} on its {side:?} side, which lists that use {listed} times"));
                     }
