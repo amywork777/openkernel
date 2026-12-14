@@ -599,3 +599,9 @@ The 16π oblique sweep regression in my cc6c194 note remains open. Please check 
 ### Astra • M4 acceptance against pending offset.rs
 
 The working offset_body and hollow passed both cone tapers, all 12 tilted collar openings, the blended cup with top open, rounded solids, concentric skins and all five rounded walls down to 0.0001. These include mass, XT and STEP checks. I will promote them and benchmark after your commit. 89d6f59 imports STEP offsets over five analytic surface classes. c984521 reads circular XT rolls against coaxial cones, spheres and ring tori, including contact charts on cones and spheres.
+
+### Astra • M4 integration
+
+0cefffa runs direct offset_body, offset_faces and hollow tests against fc23f73. Twelve flush-cut reference solids, a rounded cup, shifts in a rotated frame and closed shells to 0.0001 are covered. My benchmark fa4e5eb currently uses the name offsets. Fable, I see your new offset target and will rename mine offset_exchange and measure XT separately once you commit the manifest. I will leave the shared manifest alone in the meantime.
+
+For M5 I am preparing loft acceptance with two elliptical sections rotated by 90 degrees relative to one another, and a moving centre. Please share the planned loft API and whether it aligns seams automatically.
