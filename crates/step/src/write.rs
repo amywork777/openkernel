@@ -1,0 +1,243 @@
+//! Deterministic Part 21 output in metres and radians.
+use crate::{Error, Result};
+use openkernel_geom::{Curve, Surface};
+use openkernel_math::Vec3;
+use openkernel_topo::{Body, BodyKind, Side};
+use std::collections::HashMap;
+use std::fmt::Write;
+
+#[derive(Copy, Clone)]
+pub enum Schema {
+    Ap203,
+    Ap214,
+}
+
+fn number(x: f64) -> String {
+    let mut n = format!("{x:?}").replace('e', "E");
+    if !n.contains('.') {
+        let pos = n.find('E').unwrap_or(n.len());
+        n.insert_str(pos, ".0");
+    }
+    n
+}
+fn xyz(v: Vec3) -> String {
+    format!("({},{},{})", number(v.x), number(v.y), number(v.z))
+}
+fn flag(v: bool) -> &'static str {
+    if v {
+        ".T."
+    } else {
+        ".F."
+    }
+}
+fn refs(ids: &[usize]) -> String {
+    format!(
+        "({})",
+        ids.iter()
+            .map(|i| format!("#{i}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}
+
+#[derive(Default)]
+struct File {
+    text: String,
+    last: usize,
+}
+impl File {
+    fn add(&mut self, item: String) -> usize {
+        self.last += 1;
+        writeln!(self.text, "#{}={item};", self.last).unwrap();
+        self.last
+    }
+    fn point(&mut self, p: Vec3) -> usize {
+        self.add(format!("CARTESIAN_POINT('',{})", xyz(p)))
+    }
+    fn dir(&mut self, p: Vec3) -> usize {
+        self.add(format!("DIRECTION('',{})", xyz(p)))
+    }
+    fn axes(&mut self, p: Vec3, z: Vec3, x: Vec3) -> usize {
+        let o = self.point(p);
+        let a = self.dir(z);
+        let b = self.dir(x);
+        self.add(format!("AXIS2_PLACEMENT_3D('',#{o},#{a},#{b})"))
+    }
+    fn curve(&mut self, c: &Curve) -> Result<usize> {
+        let def = match c {
+            Curve::Line(l) => {
+                let p = self.point(l.point);
+                let d = self.dir(l.direction);
+                let v = self.add(format!("VECTOR('',#{d},1.)"));
+                format!("LINE('',#{p},#{v})")
+            }
+            Curve::Circle(c) => format!(
+                "CIRCLE('',#{},{})",
+                self.axes(c.centre, c.normal, c.x_axis),
+                number(c.radius)
+            ),
+            Curve::Ellipse(c) => format!(
+                "ELLIPSE('',#{},{},{})",
+                self.axes(c.centre, c.normal, c.x_axis),
+                number(c.major_radius),
+                number(c.minor_radius)
+            ),
+            _ => return Err(Error::Unsupported("curve type".into())),
+        };
+        Ok(self.add(def))
+    }
+    fn surface(&mut self, s: &Surface) -> Result<usize> {
+        let def = match s {
+            Surface::Plane(p) => format!("PLANE('',#{})", self.axes(p.point, p.normal, p.x_axis)),
+            Surface::Cylinder(c) => format!(
+                "CYLINDRICAL_SURFACE('',#{},{})",
+                self.axes(c.point, c.axis, c.x_axis),
+                number(c.radius)
+            ),
+            Surface::Sphere(c) => format!(
+                "SPHERICAL_SURFACE('',#{},{})",
+                self.axes(c.centre, c.axis, c.x_axis),
+                number(c.radius)
+            ),
+            Surface::Torus(c) => format!(
+                "TOROIDAL_SURFACE('',#{},{},{})",
+                self.axes(c.centre, c.axis, c.x_axis),
+                number(c.major_radius),
+                number(c.minor_radius)
+            ),
+            Surface::Cone(c) => format!(
+                "CONICAL_SURFACE('',#{},{},{})",
+                self.axes(c.point, -c.axis, c.x_axis),
+                number(c.radius),
+                number(c.sin_half_angle.atan2(c.cos_half_angle))
+            ),
+            _ => return Err(Error::Unsupported("surface type".into())),
+        };
+        Ok(self.add(def))
+    }
+    fn vertex(&mut self, p: Vec3) -> usize {
+        let i = self.point(p);
+        self.add(format!("VERTEX_POINT('',#{i})"))
+    }
+    fn body(&mut self, b: &Body) -> Result<usize> {
+        crate::check(b)?;
+        if b.kind() != BodyKind::Solid || b.census().shells != 2 || b.regions().count() != 2 {
+            return Err(Error::Unsupported("expected a single-shell solid".into()));
+        }
+        let mut vertices = HashMap::new();
+        for v in b.vertices() {
+            if b.vertex(v).tolerance.is_some() {
+                return Err(Error::Unsupported("vertex tolerance".into()));
+            }
+            vertices.insert(v, self.vertex(b.position(v)));
+        }
+        let mut edges = HashMap::new();
+        for e in b.edges() {
+            let (c, sense) = b
+                .edge_curve(e)
+                .ok_or(Error::Unsupported("missing or tolerant edge".into()))?;
+            let [a, z] = match b.edge_ends(e) {
+                Some(ends) => ends.map(|v| vertices[&v]),
+                None => {
+                    let interval = b
+                        .edge_interval(e)
+                        .ok_or(Error::Unsupported("unbounded ring".into()))?;
+                    [self.vertex(c.point(interval.start)); 2]
+                }
+            };
+            let g = self.curve(c)?;
+            edges.insert(
+                e,
+                self.add(format!(
+                    "EDGE_CURVE('',#{a},#{z},#{g},{})",
+                    flag(sense.is_positive())
+                )),
+            );
+        }
+        let mut faces = vec![];
+        for f in b.faces() {
+            let face = b.face(f);
+            let s = face
+                .surface
+                .and_then(|s| b.surface(s).def.as_basic())
+                .ok_or(Error::Unsupported("surface".into()))?;
+            if b.region(b.shell(face.shell(Side::Front)).region).solid {
+                return Err(Error::Invalid(0, "inverted shell"));
+            }
+            let surface = self.surface(s)?;
+            let mut bounds = vec![];
+            for &l in &face.loops {
+                let boundary = b.loop_(l);
+                let loop_id = if let Some(v) = boundary.isolated_vertex() {
+                    self.add(format!("VERTEX_LOOP('',#{})", vertices[&v]))
+                } else {
+                    let mut fins = vec![];
+                    for &fin in boundary.fins() {
+                        let u = b.fin(fin);
+                        fins.push(self.add(format!(
+                            "ORIENTED_EDGE('',*,*,#{},{})",
+                            edges[&u.edge],
+                            flag(u.sense.is_positive())
+                        )));
+                    }
+                    self.add(format!("EDGE_LOOP('',{})", refs(&fins)))
+                };
+                bounds.push(self.add(format!("FACE_BOUND('',#{loop_id},.T.)")));
+            }
+            if bounds.is_empty() {
+                let p = self.add(format!("POINT_ON_SURFACE('',#{surface},0.,0.)"));
+                let v = self.add(format!("VERTEX_POINT('',#{p})"));
+                let l = self.add(format!("VERTEX_LOOP('',#{v})"));
+                bounds.push(self.add(format!("FACE_BOUND('',#{l},.T.)")));
+            }
+            let forward =
+                b.face_orientation(f).unwrap().is_positive() ^ matches!(s, Surface::Cone(_));
+            faces.push(self.add(format!(
+                "ADVANCED_FACE('',{},#{surface},{})",
+                refs(&bounds),
+                flag(forward)
+            )));
+        }
+        let shell = self.add(format!("CLOSED_SHELL('',{})", refs(&faces)));
+        Ok(self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})")))
+    }
+}
+
+pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
+    let (name, protocol, year) = match schema {
+        Schema::Ap203 => ("CONFIG_CONTROL_DESIGN", "config_control_design", 1994),
+        Schema::Ap214 => ("AUTOMOTIVE_DESIGN", "automotive_design", 2000),
+    };
+    let mut file = File::default();
+    writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
+    let solid = file.body(body)?;
+    let app = file.add("APPLICATION_CONTEXT('mechanical design')".into());
+    file.add(format!(
+        "APPLICATION_PROTOCOL_DEFINITION('international standard','{protocol}',{year},#{app})"
+    ));
+    let pc = file.add(format!("PRODUCT_CONTEXT('',#{app},'mechanical')"));
+    let product = file.add(format!("PRODUCT('1','part','',(#{pc}))"));
+    let form = file.add(format!("PRODUCT_DEFINITION_FORMATION('','',#{product})"));
+    let context = file.add(format!(
+        "PRODUCT_DEFINITION_CONTEXT('part definition',#{app},'design')"
+    ));
+    let def = file.add(format!(
+        "PRODUCT_DEFINITION('design','',#{form},#{context})"
+    ));
+    let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{def})"));
+    let length = file.add("(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.))".into());
+    let angle = file.add("(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.))".into());
+    let solid_angle = file.add("(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())".into());
+    let accuracy = file.add(format!(
+        "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE({}),#{length},'distance_accuracy_value','')",
+        number(body.res_linear())
+    ));
+    let ctx=file.add(format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{accuracy})) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle})) REPRESENTATION_CONTEXT('','3D'))"));
+    let placement = file.axes(Vec3::ZERO, Vec3::Z, Vec3::X);
+    let repr = file.add(format!(
+        "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{placement},#{solid}),#{ctx})"
+    ));
+    file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
+    file.text.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
+    Ok(file.text)
+}

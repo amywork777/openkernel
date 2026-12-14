@@ -20,3 +20,14 @@ impl std::fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
+
+mod write;
+pub use write::{write_text, Schema};
+fn check(body: &openkernel_topo::Body) -> Result<()> {
+    let faults = openkernel_topo::check(body);
+    if faults.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Topology(faults))
+    }
+}
