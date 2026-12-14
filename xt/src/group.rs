@@ -20,6 +20,8 @@ impl Node {
             | Cylinder { attributes, .. }
             | Cone { attributes, .. }
             | Torus { attributes, .. }
+            | Blend { attributes, .. }
+            | BlendBoundary { attributes, .. }
             | Offset { attributes, .. }
             | Sweep { attributes, .. }
             | Spin { attributes, .. }

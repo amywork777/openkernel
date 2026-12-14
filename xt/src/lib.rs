@@ -14,6 +14,7 @@
 #![forbid(unsafe_code)]
 
 mod assembly;
+mod blend;
 pub use assembly::{
     read_assembly, read_graph, write_assembly, write_graph, Assembly, AssemblyDefinition,
     AssemblyGraph, Component, Instance,

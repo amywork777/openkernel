@@ -258,6 +258,21 @@ impl Field for LimitKind {
         Ok(())
     }
 }
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub struct Rolling;
+impl Field for Rolling {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        match input.take(1)? {
+            "R" => Ok(Self),
+            "E" => Err(Error::Unsupported("cliff-edge blend")),
+            _ => Err(Error::Syntax("blend type")),
+        }
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        out.push('R');
+        Ok(())
+    }
+}
 type Entries = [Index; 20];
 type Actions = [u32; 8];
 type Owners = [Logical; 14];
@@ -359,6 +374,10 @@ records! {
         dependent:Index, sense:Sense, center:Vector, radius:f64, axis:Vector, x_axis:Vector },
     54 => Torus { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
         dependent:Index, sense:Sense, center:Vector, axis:Vector, major_radius:f64, minor_radius:f64, x_axis:Vector },
+    56 => Blend {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,
+        kind:Rolling,first:Index,second:Index,spine:Index,a:f64,b:f64,weight_a:f64,weight_b:f64,
+        boundary_a:Index,boundary_b:Index,start:Index,end:Index},
+    59 => BlendBoundary {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,side:u32,blend:Index},
     60 => Offset{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,check:Status,exact:Logical,basis:Index,distance:f64,scale:Tolerance},
     67 => Sweep{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,profile:Index,direction:Vector,scale:Tolerance},
     68 => Spin{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,profile:Index,base:Vector,axis:Vector,start:OptionalPoint,end:OptionalPoint,start_param:Tolerance,end_param:Tolerance,x_axis:Vector,scale:Tolerance},

@@ -174,7 +174,11 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
     for (&index, &node) in nodes {
         if matches!(
             node,
-            Node::Offset { .. } | Node::Sweep { .. } | Node::Spin { .. }
+            Node::Blend { .. }
+                | Node::BlendBoundary { .. }
+                | Node::Offset { .. }
+                | Node::Sweep { .. }
+                | Node::Spin { .. }
         ) {
             return Err(Error::Unsupported(
                 "dependent surface requires rewrite_text",

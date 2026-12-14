@@ -228,3 +228,19 @@ UV samples. A narrow support span can contain a large excursion even
 along a straight UV segment. Undetected turns between samples are still
 possible. The test measures the distance between sampled traces in
 model space and does not certify a continuous error bound.
+
+## Rolling-ball blend records
+
+`rewrite_text` preserves regular rolling-ball surfaces (56) and
+construction boundaries (59), including signed offsets, spine sense
+and paired limits on periodic spines. Each boundary identifies the
+support opposite its stored index. Checks cover the dependency rings,
+unit weights, reserved fields, equal absolute radii and boundary slots.
+For line, circle and ellipse spines the reader samples signed offsets
+on planar, spherical and cylindrical supports. It checks the direction
+of a straight spine against a plane and tests analytic limit positions.
+Other supported shapes receive structural checks only. Sampling cannot
+prove a continuous fit. The codec does not infer the undocumented shape
+of a boundary surface. Cliff-edge blends, intersection charts on implicit
+blend boundaries and conversion of these records to kernel surfaces
+remain unsupported.

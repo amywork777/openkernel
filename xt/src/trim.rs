@@ -29,6 +29,8 @@ impl Part {
                 || !linked.insert(i)
                 || !refs.insert((owner, basis))
                 || !(matches!(self.node(owner)?,Intersection{first,second,..} if first==basis || second==basis)
+                    || matches!(self.node(owner)?,Blend{first,second,spine,..} if [first,second,spine].contains(&basis))
+                    || matches!(self.node(owner)?,BlendBoundary{blend,..} if blend==basis)
                     || matches!(self.node(owner)?,Trim{basis:b,..}|SurfaceCurve{surface:b,..}|Offset{basis:b,..}|Sweep{profile:b,..}|Spin{profile:b,..} if b==basis))
                 || !matches!(self.node(previous)?,GeometricOwner{next:n,..} if n==i)
                 || !matches!(self.node(next)?,GeometricOwner{previous:p,..} if p==i)

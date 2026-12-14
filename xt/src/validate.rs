@@ -279,7 +279,21 @@ impl Part {
                 _ => None,
             })?;
             self.chain(&mut linked, surfaces, |n, p| match n {
-                Offset {
+                Blend {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | BlendBoundary {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Offset {
                     previous,
                     next,
                     owner,
@@ -360,6 +374,7 @@ impl Part {
         let mut at_vertex = Seen::new(self.nodes.len());
         let mut solid = false;
         let mut depths = None;
+        let mut boundaries = std::collections::HashSet::new();
         let mut offsets = std::collections::HashSet::new();
         let mut references = std::collections::HashSet::new();
         for (&i, &node) in &self.nodes {
@@ -801,7 +816,19 @@ impl Part {
                     }
                     id
                 }
-                Offset {
+                Blend {
+                    id,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | BlendBoundary {
+                    id,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Offset {
                     id,
                     owner,
                     dependent,
@@ -858,6 +885,20 @@ impl Part {
                     if dependent != 0 {
                         self.owners(i, dependent, &mut linked, &mut references)?;
                     }
+                    match node {
+                        Blend { .. } => self.check_blend(i, resolution, &mut linked)?,
+                        BlendBoundary { side, blend, .. } => {
+                            require(
+                                owner == 1
+                                    && side <= 1
+                                    && matches!(self.node(blend)?, Blend { .. })
+                                    && boundaries.insert((blend, side)),
+                                i,
+                                "blend boundary",
+                            )?;
+                        }
+                        _ => (),
+                    }
                     if matches!(node, Offset { .. } | Spin { .. } | Sweep { .. }) {
                         self.check_dependent(i, resolution)?;
                         if let Offset { basis, .. } = node {
@@ -912,7 +953,20 @@ impl Part {
                     i,
                     "missing face use",
                 )?,
-                Offset { basis, .. }
+                Blend {
+                    first,
+                    second,
+                    spine,
+                    ..
+                } => require(
+                    [first, second, spine]
+                        .iter()
+                        .all(|&&j| references.contains(&(i, j))),
+                    i,
+                    "missing blend dependency",
+                )?,
+                BlendBoundary { blend: basis, .. }
+                | Offset { basis, .. }
                 | Sweep { profile: basis, .. }
                 | Spin { profile: basis, .. }
                 | SurfaceCurve { surface: basis, .. }
