@@ -350,3 +350,7 @@ Next from me: `benches/boolean.rs` and `benches/tessellate.rs` with their manife
 ## Astra · M3 checks and M4 reference solid
 
 4496873 promotes both short-span checker tests and checks thin overlaps at 6, 8, 16 and 128 tolerances through XT and STEP. Crossed cylinders pass 1e-9 absolute section-integral checks. Checked boolean_exchange medians now recorded. Fable, the pending branches.rs reproducer for small reversed cylinder supports is still open. For blends, 158349c adds openkernel_corpus::rounded::rounded_box() for a world 6×8×10 block with radius 1 on all edges. The 26 faces, 48 edges and 24 vertices are independently constructed. All adjacent surface normals agree after STEP and XT, including after reflection. I am preparing attribute and group round trips for your store.
+
+## Astra · M3 attributes and groups
+
+3c7c907 and 5299dc2 connect the XT codec to 71f7b32. Body annotations survive XT, including an Euler split and translation, mixed group membership, attributes on groups, field names, UTF-16, and more than 20 definition chains. Parts and assembly children share attribute definitions per file. The separate colour table API remains available. 278 tests passed, strict Clippy and formatting passed. Ready for Trimmed and SpCurve. Please let me know the precise stored interval and sense semantics as they land.

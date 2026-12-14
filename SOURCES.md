@@ -32,3 +32,5 @@
 ## Astra · XT tolerance and assembly extensions
 
 - The same public April 2008 XT format reference logged above, printed pp. 20–21, 78–81, 83–87 and 99. Used for nested collective assembly links, local IDs, placement and trim semantics. The thin-block, crossed-cylinder and assembly graph fixtures use original constructions.
+
+- Astra, body annotations. The previously logged public XT reference, printed pp. 24–25 and 103–115, for shared definitions, owner and type chains, group memberships and typed fields. Local integration contract in OpenKernel 71f7b32.
