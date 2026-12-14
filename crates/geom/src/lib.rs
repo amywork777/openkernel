@@ -11,6 +11,7 @@ mod bspline;
 mod curve;
 mod error;
 mod implicit;
+mod intersect;
 mod intersection_curve;
 mod knots;
 mod nurbs_curve;
@@ -20,6 +21,9 @@ mod surface;
 
 pub use curve::{Circle, CurveDerivs, Ellipse, Line};
 pub use error::GeomError;
+pub use intersect::{
+    intersect_curve_surface, intersect_surfaces, CurveMeeting, IntersectError, SurfaceMeeting,
+};
 pub use intersection_curve::{ChartPoint, IntersectionCurve};
 pub use knots::KnotVector;
 pub use nurbs_curve::NurbsCurve;
