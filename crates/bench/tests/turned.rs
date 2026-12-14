@@ -1,6 +1,6 @@
 use openkernel_corpus::{
     mesh::measure_closed,
-    turned::{filleted_boss, rounded_rim, tube},
+    turned::{filleted_boss, rounded_cup, rounded_rim, tube},
 };
 use openkernel_math::{Transform, Vec3};
 use openkernel_model::{mass_properties, tessellate, FacetOptions};
@@ -9,7 +9,12 @@ use openkernel_topo::compare;
 
 #[test]
 fn rounded_and_hollow_blanks_survive_reflection_and_exchange() {
-    for (expected, euler) in [(rounded_rim(), 2), (tube(), 0), (filleted_boss(), 2)] {
+    for (expected, euler) in [
+        (rounded_rim(), 2),
+        (tube(), 0),
+        (filleted_boss(), 2),
+        (rounded_cup(), 2),
+    ] {
         let mut body = expected.body;
         for reflected in [false, true] {
             if reflected {
@@ -65,4 +70,36 @@ fn concave_root_is_tangent_at_both_contact_circles() {
     let moment = PI * (50. + 54. + 3. * (29. / 3. - 1.5 * PI) - 2.75);
     let m = mass_properties(&body).unwrap();
     assert!(m.centre.distance(Vec3::Z * (moment / m.volume)) < 1e-8);
+}
+
+#[test]
+fn hollow_cup_integrals_are_independent_of_both_torus_seams() {
+    use openkernel_geom::Surface;
+    use std::f64::consts::PI;
+    let expected = rounded_cup();
+    // z = 1.5 + t on each shoulder. Integrate the extra t times
+    // the disk area on -r <= t <= 0 for the outer and inner radii.
+    let moment = |r: f64| 6.25 * r * r / 2. + 5. * r.powi(3) / 3. + r.powi(4) / 4.;
+    let z = 1.5 + PI * (7. * 3.5 * 3.5 / 2. - moment(1.5) + moment(0.5)) / expected.volume;
+    for mask in 0..4 {
+        let mut b = rounded_cup().body;
+        for face in b.faces().collect::<Vec<_>>() {
+            let s = b.face(face).surface.unwrap();
+            let Some(Surface::Torus(t)) = b.surface(s).def.as_basic() else {
+                continue;
+            };
+            let bit = if t.minor_radius > 1. { 1 } else { 2 };
+            if mask & bit == 0 {
+                continue;
+            }
+            let mut torus = *t;
+            torus.axis = -Vec3::Z;
+            let new_s = b.add_surface(torus, b.surface(s).sense);
+            b.set_face_surface(face, Some(new_s), b.face(face).sense);
+        }
+        let m = mass_properties(&b).unwrap();
+        assert!((m.volume - expected.volume).abs() < 1e-8, "{mask}");
+        assert!((m.area - expected.area).abs() < 1e-8, "{mask}");
+        assert!(m.centre.distance(Vec3::Z * z) < 1e-8, "{mask}");
+    }
 }
