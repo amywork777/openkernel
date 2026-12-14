@@ -1,8 +1,9 @@
-use crate::bspline::{self, homogeneous, xyz, Homogeneous};
+use crate::bspline::{self, homogeneous, xyz, Homogeneous, Row};
 use crate::error::{GeomError, Result};
 use crate::knots::KnotVector;
 use crate::nurbs_curve::{check_net, join_vertices, split_vertices, NurbsCurve};
 use crate::param::ParamRange;
+use crate::samples::{Cloud, Lazy};
 use crate::surface::SurfaceDerivs;
 use openkernel_math::{tol, Interval, Point3, Transform, Vec3};
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, SQRT_2};
@@ -23,6 +24,15 @@ pub struct NurbsSurface {
     weights: Option<Vec<f64>>,
     u_periodic: bool,
     v_periodic: bool,
+    samples: Lazy<Samples>,
+}
+
+/// Points of a surface over a grid of parameters, `v` varying fastest.
+#[derive(Clone)]
+struct Samples {
+    us: Vec<f64>,
+    vs: Vec<f64>,
+    cloud: Cloud,
 }
 
 /// One parametric direction of a surface definition: degree, knots and the
@@ -62,6 +72,7 @@ impl NurbsSurface {
             weights,
             u_periodic: false,
             v_periodic: false,
+            samples: Lazy::default(),
         })
     }
 
@@ -102,6 +113,11 @@ impl NurbsSurface {
     pub fn transformed(&self, t: &Transform) -> NurbsSurface {
         NurbsSurface {
             points: self.points.iter().map(|&p| t.point(p)).collect(),
+            samples: self.samples.map(|held| Samples {
+                us: held.us.clone(),
+                vs: held.vs.clone(),
+                cloud: held.cloud.transformed(t),
+            }),
             ..self.clone()
         }
     }
@@ -204,19 +220,22 @@ impl NurbsSurface {
         let sv = bspline::find_span(vk, self.v_degree, self.n_v, v);
         // Evaluate each active row in u, then treat the results as the
         // control points of a curve in v.
-        let mut value_row = Vec::with_capacity(self.v_degree + 1);
-        let mut du_row = Vec::with_capacity(self.v_degree + 1);
+        let (mut value_row, mut du_row) = (Row::new(), Row::new());
         for j in sv - self.v_degree..=sv {
-            let active: Vec<Homogeneous> = (su - self.u_degree..=su)
-                .map(|i| self.control(i, j))
-                .collect();
-            let d = bspline::derivs(uk, self.u_degree, su, u, &active, 1);
+            let mut active = Row::new();
+            for i in su - self.u_degree..=su {
+                active.push(self.control(i, j));
+            }
+            let mut d = [[0.0; 4]; 2];
+            bspline::derivs(uk, self.u_degree, su, u, active.as_slice(), &mut d);
             value_row.push(d[0]);
             du_row.push(d[1]);
         }
-        let along_v = bspline::derivs(vk, self.v_degree, sv, v, &value_row, 1);
-        let du = bspline::derivs(vk, self.v_degree, sv, v, &du_row, 0)[0];
-        [along_v[0], du, along_v[1]]
+        let mut along_v = [[0.0; 4]; 2];
+        bspline::derivs(vk, self.v_degree, sv, v, value_row.as_slice(), &mut along_v);
+        let mut du = [[0.0; 4]; 1];
+        bspline::derivs(vk, self.v_degree, sv, v, du_row.as_slice(), &mut du);
+        [along_v[0], du[0], along_v[1]]
     }
 
     /// The point at `(u, v)`. Parameters outside the domain are clamped to it.
@@ -258,21 +277,44 @@ impl NurbsSurface {
             let n = 2 * degree + 1;
             (0..=n).map(move |i| low + (high - low) * i as f64 / n as f64)
         };
-        let us: Vec<f64> = bspline::spans(self.u_knots.as_slice(), self.u_degree, self.n_u)
-            .flat_map(|(a, b)| samples(a, b, self.u_degree))
-            .collect();
-        let vs: Vec<f64> = bspline::spans(self.v_knots.as_slice(), self.v_degree, self.n_v)
-            .flat_map(|(a, b)| samples(a, b, self.v_degree))
-            .collect();
-        let mut best = (f64::INFINITY, ud.low, vd.low);
-        for &u in &us {
-            for &v in &vs {
-                let distance = self.point(u, v).distance(p);
-                if distance < best.0 {
-                    best = (distance, u, v);
+        let grid = || {
+            let us: Vec<f64> = bspline::spans(self.u_knots.as_slice(), self.u_degree, self.n_u)
+                .flat_map(|(a, b)| samples(a, b, self.u_degree))
+                .collect();
+            let vs: Vec<f64> = bspline::spans(self.v_knots.as_slice(), self.v_degree, self.n_v)
+                .flat_map(|(a, b)| samples(a, b, self.v_degree))
+                .collect();
+            (us, vs)
+        };
+        let spans = |n: usize, degree: usize| (n - degree) * (2 * degree + 2);
+        let many = spans(self.n_u, self.u_degree).saturating_mul(spans(self.n_v, self.v_degree));
+        let best = if many <= Cloud::MOST {
+            // The samples are kept: only the first search evaluates them.
+            let held = self.samples.get_or_init(|| {
+                let (us, vs) = grid();
+                let points = (us.iter())
+                    .flat_map(|&u| vs.iter().map(move |&v| (u, v)))
+                    .map(|(u, v)| self.point(u, v))
+                    .collect();
+                let cloud = Cloud::grid(points, vs.len());
+                Samples { us, vs, cloud }
+            });
+            let (index, distance) = held.cloud.nearest(p);
+            let columns = held.vs.len();
+            (distance, held.us[index / columns], held.vs[index % columns])
+        } else {
+            let (us, vs) = grid();
+            let mut best = (f64::INFINITY, ud.low, vd.low);
+            for &u in &us {
+                for &v in &vs {
+                    let distance = self.point(u, v).distance(p);
+                    if distance < best.0 {
+                        best = (distance, u, v);
+                    }
                 }
             }
-        }
+            best
+        };
         let (mut u, mut v) = (best.1, best.2);
         for _ in 0..50 {
             let d = self.derivs(u, v);

@@ -1,6 +1,8 @@
 //! A curve drawn in the parameter space of a surface.
 
-use crate::{bspline, Curve, CurveDerivs, GeomError, KnotVector, NurbsCurve, ParamRange, Surface};
+use crate::nurbs_curve::{span_samples, Samples};
+use crate::samples::{Cloud, Lazy};
+use crate::{Curve, CurveDerivs, GeomError, KnotVector, NurbsCurve, ParamRange, Surface};
 use openkernel_math::{tol, Point3, Transform, Vec3};
 use std::sync::Arc;
 
@@ -19,6 +21,7 @@ pub struct SpCurve {
     uv: NurbsCurve,
     /// Whether the curve in space ends where it starts and runs on smoothly.
     closed: bool,
+    samples: Lazy<Samples>,
 }
 
 impl SpCurve {
@@ -32,6 +35,7 @@ impl SpCurve {
             surface: Arc::new(surface),
             uv,
             closed: false,
+            samples: Lazy::default(),
         };
         let domain = curve.uv.domain();
         let (start, end) = (curve.derivs(domain.low), curve.derivs(domain.high));
@@ -130,6 +134,11 @@ impl SpCurve {
         (p.x, p.y)
     }
 
+    pub fn point(&self, t: f64) -> Point3 {
+        let uv = self.uv.point(self.wrapped(t));
+        self.surface.point(uv.x, uv.y)
+    }
+
     fn velocity(&self, t: f64) -> (Point3, Vec3) {
         // A closed curve carries on round: its 2D curve need not.
         let c = self.uv.derivs(self.wrapped(t));
@@ -175,18 +184,17 @@ impl SpCurve {
     /// from the best of several samples in every knot span.
     pub fn parameter_of(&self, p: Point3) -> f64 {
         let domain = self.uv.domain();
-        let samples = 4 * self.uv.degree() + 1;
-        let knots = self.uv.knots().as_slice();
-        let mut best = (f64::INFINITY, domain.low);
-        for (low, high) in bspline::spans(knots, self.uv.degree(), self.uv.points().len()) {
-            for i in 0..=samples {
-                let t = low + (high - low) * i as f64 / samples as f64;
-                let distance = self.velocity(t).0.distance(p);
-                if distance < best.0 {
-                    best = (distance, t);
-                }
-            }
-        }
+        let held = self.samples.get_or_init(|| {
+            let parameters = span_samples(
+                self.uv.knots().as_slice(),
+                self.uv.degree(),
+                self.uv.points().len(),
+            );
+            let cloud = Cloud::line(parameters.iter().map(|&t| self.point(t)).collect());
+            Samples { parameters, cloud }
+        });
+        let (index, distance) = held.cloud.nearest(p);
+        let best = (distance, held.parameters[index]);
         let mut t = best.1;
         for _ in 0..50 {
             let c = self.derivs(t);
@@ -234,6 +242,10 @@ impl SpCurve {
             surface: Arc::new(self.surface.transformed(t)),
             uv,
             closed: self.closed,
+            samples: self.samples.map(|held| Samples {
+                parameters: held.parameters.clone(),
+                cloud: held.cloud.transformed(t),
+            }),
         }
     }
 }

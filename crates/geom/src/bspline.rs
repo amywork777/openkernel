@@ -44,8 +44,70 @@ pub(crate) fn find_span(knots: &[f64], degree: usize, n: usize, t: f64) -> usize
     knots[..=n].partition_point(|&k| k <= t) - 1
 }
 
-/// The value and the first `order` derivatives at `t` of a spline of the
-/// given degree, in homogeneous coordinates.
+/// A few homogeneous values in a row: the control points active on a
+/// span, or the workings of an evaluation. Up to [`Row::INLINE`] of them
+/// are held in place, so evaluating a spline of ordinary degree asks the
+/// allocator for nothing.
+pub(crate) struct Row {
+    inline: [Homogeneous; Row::INLINE],
+    spilled: Vec<Homogeneous>,
+    len: usize,
+}
+
+impl Row {
+    pub const INLINE: usize = 8;
+
+    pub fn new() -> Row {
+        Row {
+            inline: [[0.0; 4]; Row::INLINE],
+            spilled: Vec::new(),
+            len: 0,
+        }
+    }
+
+    pub fn from_slice(values: &[Homogeneous]) -> Row {
+        let mut row = Row::new();
+        if values.len() <= Row::INLINE {
+            row.inline[..values.len()].copy_from_slice(values);
+        } else {
+            row.spilled.extend_from_slice(values);
+        }
+        row.len = values.len();
+        row
+    }
+
+    pub fn push(&mut self, value: Homogeneous) {
+        if self.len < Row::INLINE {
+            self.inline[self.len] = value;
+        } else {
+            if self.len == Row::INLINE {
+                self.spilled.extend_from_slice(&self.inline);
+            }
+            self.spilled.push(value);
+        }
+        self.len += 1;
+    }
+
+    pub fn as_slice(&self) -> &[Homogeneous] {
+        if self.len <= Row::INLINE {
+            &self.inline[..self.len]
+        } else {
+            &self.spilled
+        }
+    }
+
+    fn as_mut_slice(&mut self) -> &mut [Homogeneous] {
+        if self.len <= Row::INLINE {
+            &mut self.inline[..self.len]
+        } else {
+            &mut self.spilled
+        }
+    }
+}
+
+/// The value and the first derivatives at `t` of a spline of the given
+/// degree, in homogeneous coordinates: `out[0]` is the value, `out[1]` the
+/// first derivative, and so on for as many as `out` holds.
 ///
 /// `span` is the result of [`find_span`] and `active` holds the `degree + 1`
 /// control points with indices `span - degree ..= span`.
@@ -55,15 +117,18 @@ pub(crate) fn derivs(
     span: usize,
     t: f64,
     active: &[Homogeneous],
-    order: usize,
-) -> Vec<Homogeneous> {
+    out: &mut [Homogeneous],
+) {
     debug_assert_eq!(active.len(), degree + 1);
-    let mut out = Vec::with_capacity(order + 1);
-    // Control points of the d-th derivative spline that are active on the span.
-    let mut control = active.to_vec();
-    for d in 0..=order {
+    // Control points of the d-th derivative spline that are active on the
+    // span: the first `degree - d + 1` of these.
+    let mut control = Row::from_slice(active);
+    let control = control.as_mut_slice();
+    let mut work = Row::from_slice(active);
+    let work = work.as_mut_slice();
+    for (d, value) in out.iter_mut().enumerate() {
         if d > degree {
-            out.push([0.0; 4]);
+            *value = [0.0; 4];
             continue;
         }
         if d > 0 {
@@ -73,11 +138,10 @@ pub(crate) fn derivs(
                 control[j] =
                     std::array::from_fn(|i| (control[j + 1][i] - control[j][i]) * scale / width);
             }
-            control.truncate(degree - d + 1);
         }
         // De Boor's algorithm for a spline of degree q over the same knots.
         let q = degree - d;
-        let mut work = control.clone();
+        work[..=q].copy_from_slice(&control[..=q]);
         for r in 1..=q {
             for j in (r..=q).rev() {
                 let start = knots[j + span - q];
@@ -85,9 +149,8 @@ pub(crate) fn derivs(
                 work[j] = lerp(work[j - 1], work[j], alpha);
             }
         }
-        out.push(work[q]);
+        *value = work[q];
     }
-    out
 }
 
 /// The first three components of a homogeneous value.

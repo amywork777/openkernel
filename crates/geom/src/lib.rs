@@ -17,6 +17,7 @@ mod knots;
 mod nurbs_curve;
 mod nurbs_surface;
 mod param;
+mod samples;
 mod sp_curve;
 mod surface;
 mod trimmed_curve;
@@ -66,7 +67,65 @@ impl Curve {
     }
 
     pub fn point(&self, t: f64) -> Point3 {
-        self.derivs(t).point
+        match self {
+            // The point alone costs these much less than the derivatives.
+            Curve::Nurbs(c) => c.point(t),
+            Curve::Intersection(c) => c.point(t),
+            Curve::Trimmed(c) => c.basis().point(t),
+            Curve::Sp(c) => c.point(t),
+            _ => self.derivs(t).point,
+        }
+    }
+
+    /// The B-curve whose knots divide the curve's parameter, if there is
+    /// one: the curve itself, the 2D curve of an SP-curve, or either as
+    /// the basis of a trimmed curve.
+    pub fn spline(&self) -> Option<&NurbsCurve> {
+        match self {
+            Curve::Nurbs(nurbs) => Some(nurbs),
+            Curve::Sp(sp) => Some(sp.uv_curve()),
+            Curve::Trimmed(trimmed) => trimmed.basis().spline(),
+            _ => None,
+        }
+    }
+
+    /// The parameters between which the curve is smooth, and the period
+    /// they repeat with: the knots of a B-curve, those of the 2D curve of
+    /// an SP-curve, and the chart points of an intersection curve. A
+    /// trimmed curve has those of its basis, period included, since it
+    /// may run past the seam of a periodic basis. Empty for the curves
+    /// that are smooth throughout.
+    pub fn breaks(&self) -> (Vec<f64>, Option<f64>) {
+        match self {
+            Curve::Intersection(held) => (
+                held.chart().iter().map(|c| c.t).collect(),
+                held.range().period(),
+            ),
+            Curve::Nurbs(nurbs) => (nurbs.knots().distinct().0, nurbs.range().period()),
+            Curve::Sp(sp) => (sp.uv_curve().knots().distinct().0, sp.range().period()),
+            Curve::Trimmed(trimmed) => trimmed.basis().breaks(),
+            _ => (Vec::new(), None),
+        }
+    }
+
+    /// The breaks strictly between two parameters, in order, with those
+    /// a periodic curve repeats a period on.
+    pub fn breaks_within(&self, low: f64, high: f64) -> Vec<f64> {
+        let (breaks, period) = self.breaks();
+        let mut inside: Vec<f64> = match period {
+            Some(period) if period > 0.0 => (breaks.iter())
+                .flat_map(|&t| {
+                    let first = t + ((low - t) / period).ceil() * period;
+                    let copies = ((high - first) / period).floor().max(-1.0) as i64 + 1;
+                    (0..copies.min(1 << 20)).map(move |i| first + i as f64 * period)
+                })
+                .collect(),
+            _ => breaks,
+        };
+        inside.retain(|&t| t > low && t < high);
+        inside.sort_by(f64::total_cmp);
+        inside.dedup();
+        inside
     }
 
     /// The point and first two derivatives at `t`.
@@ -179,7 +238,10 @@ impl Surface {
     }
 
     pub fn point(&self, u: f64, v: f64) -> Point3 {
-        self.derivs(u, v).point
+        match self {
+            Surface::Nurbs(s) => s.point(u, v),
+            _ => self.derivs(u, v).point,
+        }
     }
 
     /// The point and first partial derivatives at `(u, v)`.

@@ -1,8 +1,9 @@
-use crate::bspline::{self, homogeneous, xyz, Homogeneous};
+use crate::bspline::{self, homogeneous, xyz, Homogeneous, Row};
 use crate::curve::{Circle, CurveDerivs};
 use crate::error::{GeomError, Result};
 use crate::knots::KnotVector;
 use crate::param::ParamRange;
+use crate::samples::{Cloud, Lazy};
 use openkernel_math::{tol, Interval, Point3, Transform, Vec3};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
@@ -18,6 +19,25 @@ pub struct NurbsCurve {
     points: Vec<Point3>,
     weights: Option<Vec<f64>>,
     periodic: bool,
+    samples: Lazy<Samples>,
+}
+
+/// Points of a curve at parameters spread over every knot span.
+#[derive(Clone)]
+pub(crate) struct Samples {
+    pub parameters: Vec<f64>,
+    pub cloud: Cloud,
+}
+
+/// The parameters a curve is sampled at to start a search: several in
+/// every knot span, the more the higher the degree.
+pub(crate) fn span_samples(knots: &[f64], degree: usize, n: usize) -> Vec<f64> {
+    let samples = 4 * degree + 1;
+    bspline::spans(knots, degree, n)
+        .flat_map(|(low, high)| {
+            (0..=samples).map(move |i| low + (high - low) * i as f64 / samples as f64)
+        })
+        .collect()
 }
 
 impl NurbsCurve {
@@ -37,6 +57,7 @@ impl NurbsCurve {
             points,
             weights,
             periodic: false,
+            samples: Lazy::default(),
         })
     }
 
@@ -73,6 +94,10 @@ impl NurbsCurve {
     pub fn transformed(&self, t: &Transform) -> NurbsCurve {
         NurbsCurve {
             points: self.points.iter().map(|&p| t.point(p)).collect(),
+            samples: self.samples.map(|held| Samples {
+                parameters: held.parameters.clone(),
+                cloud: held.cloud.transformed(t),
+            }),
             ..self.clone()
         }
     }
@@ -124,18 +149,28 @@ impl NurbsCurve {
         homogeneous(self.points[i], self.weights.as_ref().map_or(1.0, |w| w[i]))
     }
 
-    /// Homogeneous value and derivatives up to `order` at `t`, which is
-    /// wrapped into the domain of a periodic curve and clamped to it
-    /// otherwise.
-    fn homogeneous_derivs(&self, t: f64, order: usize) -> Vec<Homogeneous> {
+    /// Homogeneous value and derivatives up to `order`, two at most, at
+    /// `t`, which is wrapped into the domain of a periodic curve and
+    /// clamped to it otherwise.
+    fn homogeneous_derivs(&self, t: f64, order: usize) -> [Homogeneous; 3] {
         let domain = self.domain();
         let t = bspline::settle(t, domain.low, domain.high, self.periodic);
         let knots = self.knots.as_slice();
         let span = bspline::find_span(knots, self.degree, self.points.len(), t);
-        let active: Vec<Homogeneous> = (span - self.degree..=span)
-            .map(|i| self.control(i))
-            .collect();
-        bspline::derivs(knots, self.degree, span, t, &active, order)
+        let mut active = Row::new();
+        for i in span - self.degree..=span {
+            active.push(self.control(i));
+        }
+        let mut out = [[0.0; 4]; 3];
+        bspline::derivs(
+            knots,
+            self.degree,
+            span,
+            t,
+            active.as_slice(),
+            &mut out[..=order],
+        );
+        out
     }
 
     /// The point at `t`. A `t` outside the domain is clamped to it, or on
@@ -163,18 +198,13 @@ impl NurbsCurve {
     /// almost as close somewhere else.
     pub fn parameter_of(&self, p: Point3) -> f64 {
         let domain = self.domain();
-        let samples = 4 * self.degree + 1;
-        let knots = self.knots.as_slice();
-        let mut best = (f64::INFINITY, domain.low);
-        for (low, high) in bspline::spans(knots, self.degree, self.points.len()) {
-            for i in 0..=samples {
-                let t = low + (high - low) * i as f64 / samples as f64;
-                let distance = self.point(t).distance(p);
-                if distance < best.0 {
-                    best = (distance, t);
-                }
-            }
-        }
+        let held = self.samples.get_or_init(|| {
+            let parameters = span_samples(self.knots.as_slice(), self.degree, self.points.len());
+            let cloud = Cloud::line(parameters.iter().map(|&t| self.point(t)).collect());
+            Samples { parameters, cloud }
+        });
+        let (index, distance) = held.cloud.nearest(p);
+        let best = (distance, held.parameters[index]);
         let mut t = best.1;
         for _ in 0..50 {
             let c = self.derivs(t);

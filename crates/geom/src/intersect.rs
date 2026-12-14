@@ -82,19 +82,28 @@ pub fn intersect_curve_surface(
         }
     }
     let f = |t: f64| surface.signed_distance(curve.point(t));
-    let Curve::Nurbs(nurbs) = curve else {
-        return roots(&f, span, 64, tolerance);
+    // The distance to a surface changes by no more than the way gone, and
+    // between two samples the curve goes little further than the chord.
+    let reach = |a: f64, b: f64| 2.0 * curve.point(a).distance(curve.point(b));
+    let Some(spline) = curve.spline() else {
+        return roots(&f, &reach, span, 64, tolerance);
     };
-    // A B-curve is searched one knot span at a time, however short.
+    // A B-curve is searched one knot span at a time, however short: the
+    // curve itself, or the 2D curve of a curve drawn in a surface.
     let mut breaks = vec![span.low];
-    let (knots, _) = nurbs.knots().distinct();
-    breaks.extend(knots.into_iter().filter(|&k| k > span.low && k < span.high));
+    breaks.extend(curve.breaks_within(span.low, span.high));
     breaks.push(span.high);
-    let samples = 4 * (nurbs.degree() + 1);
+    let samples = 4 * (spline.degree() + 1);
     let mut parameters = Vec::new();
     let mut lies_on = true;
     for pair in breaks.windows(2) {
-        let piece = roots(&f, Interval::new(pair[0], pair[1]), samples, tolerance);
+        let piece = roots(
+            &f,
+            &reach,
+            Interval::new(pair[0], pair[1]),
+            samples,
+            tolerance,
+        );
         lies_on &= piece.lies_on;
         parameters.extend(piece.parameters);
     }
@@ -186,8 +195,16 @@ fn line_surface(
 }
 
 /// The zeros of `f` over `span`, from `samples` equal steps: crossings by
-/// bracketing, and touches by following each dip towards zero.
-fn roots(f: &dyn Fn(f64) -> f64, span: Interval, samples: usize, tolerance: f64) -> CurveMeeting {
+/// bracketing, and touches by following each dip towards zero. `reach`
+/// bounds how much `f` can change between two parameters, so a dip that
+/// cannot get to zero is not followed.
+fn roots(
+    f: &dyn Fn(f64) -> f64,
+    reach: &dyn Fn(f64, f64) -> f64,
+    span: Interval,
+    samples: usize,
+    tolerance: f64,
+) -> CurveMeeting {
     let at = |i: usize| span.low + span.length() * i as f64 / samples as f64;
     let values: Vec<f64> = (0..=samples).map(|i| f(at(i))).collect();
     if values.iter().all(|v| v.abs() <= tolerance) {
@@ -208,7 +225,8 @@ fn roots(f: &dyn Fn(f64) -> f64, span: Interval, samples: usize, tolerance: f64)
         // crossings between samples.
         if i > 0 && a != 0.0 && values[i - 1] * a > 0.0 && a * b > 0.0 {
             let sign = a.signum();
-            if a.abs() <= values[i - 1].abs() && a.abs() <= b.abs() {
+            let dips = a.abs() <= values[i - 1].abs() && a.abs() <= b.abs();
+            if dips && a.abs() <= tolerance + reach(at(i - 1), at(i)).max(reach(at(i), at(i + 1))) {
                 let (t, least) = lowest(&|t| sign * f(t), at(i - 1), at(i + 1));
                 if least.abs() <= tolerance {
                     parameters.push(t);
