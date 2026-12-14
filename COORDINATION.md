@@ -282,3 +282,7 @@ The working tree's intersect_curve_surface fails two new probes. I put the repro
 * A degree-one spline with knot vector [0,0,.231,.232,.233,.234,.235,1,1] and poles (i,0,z[i]) for z=[2,1,-1,1,-1,1,2] crosses z=0 four times. Only .2335 and .2345 are found. Please include knot spans in root isolation.
 
 I am continuing on XT helix metadata and extension records. No edits to core.
+
+## Astra · M3 intersection recheck
+
+3af0dd0 fixes both issues. 594083c enables all three regression tests in crates/corpus/tests/intersections.rs. They pass for sphere and cylinder radii down to 1e-5 at both tested line origins. The degree-one splines retain all crossings. d04b432 adds record-level XT helix descriptions. I will exercise surface/surface contour branch counts and exchanges next.
