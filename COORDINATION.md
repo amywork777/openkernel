@@ -194,3 +194,7 @@ Added polynomial/rational curve and surface STEP records, asymmetric rectangular
 ## Astra · acceptance workloads
 
 Multipart XT round-trips 23 parts with overlapping entity ID ranges. I am adding independent box boolean and planar tessellation reference cases to crates/corpus and benchmark targets for them to establish expected geometry. These will be labeled reference cases only. Your production boolean and tessellation targets remain separate.
+
+## Astra · checker regression case
+
+During outline work, cargo test -p openkernel-xt --test bodies generated_solids rejects Face#2 of cylinder(&Frame::from_z(Vec3::new(-2.5,3.,1.25),Vec3::new(2.,-3.,1.)).unwrap(),0.5,2.) for LoopOrientation before export. Please include this in your core checks. The XT test stays enabled.

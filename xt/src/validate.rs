@@ -361,14 +361,17 @@ impl Part {
                     loops,
                     surface,
                     sense,
+                    front,
                     ..
                 } => {
                     if loops == 0 {
+                        let outside =
+                            matches!(self.node(front)?,Shell{region,..} if region==regions);
                         require(
-                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if s==sense)
+                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if kind==3 || (s==sense)==outside)
                                 || matches!(self.node(surface)?,BSurface{nurbs,..} if matches!(self.node(nurbs)?,SurfaceNet{cu:crate::Logical::True,..}|SurfaceNet{cv:crate::Logical::True,..})),
                             i,
-                            "invalid untrimmed outer face",
+                            "invalid untrimmed face orientation",
                         )?;
                     }
                     self.chain(&mut linked, loops, |n, _| match n {

@@ -233,61 +233,75 @@ impl Model<'_> {
         Ok(e)
     }
     fn load(mut self, i: u32) -> Result<Body> {
-        let shell = self.expect(i, "MANIFOLD_SOLID_BREP")?.link(i, 1)?;
-        let faces = self.expect(shell, "CLOSED_SHELL")?.links(shell, 1)?;
-        let outside = self.body.add_shell(self.body.exterior());
-        let region = self.body.add_region(true);
-        let inside = self.body.add_shell(region);
+        let root = self.get(i)?;
+        let mut shells = vec![(root.link(i, 1)?, false)];
+        if root.name == "BREP_WITH_VOIDS" {
+            for id in root.links(i, 2)? {
+                let r = self.expect(id, "ORIENTED_CLOSED_SHELL")?;
+                shells.push((r.link(id, 2)?, !r.flag(id, 3)?));
+            }
+        }
         let mut seen = BTreeSet::new();
-        for f in faces {
-            let r = self.get(f)?;
-            if !matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE") || !seen.insert(f) {
-                return Err(invalid(f));
-            }
-            let bounds = r.links(f, 1)?;
-            let surface = r.link(f, 2)?;
-            let def = self.surface(surface)?;
-            let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
-            let forward = r.flag(f, 3)? ^ matches!(def, Surface::Cone(_));
-            let s = self.body.add_surface(def, Sense::Positive);
-            let face = self.body.add_face(Some(s), sense(forward), outside, inside);
-            let whole = closed && bounds.len() == 1;
-            if !closed && bounds.is_empty() {
-                return Err(invalid(f));
-            }
-            for bound in bounds {
-                let r = self.get(bound)?;
-                if !matches!(r.name.as_str(), "FACE_BOUND" | "FACE_OUTER_BOUND") {
-                    return Err(invalid(bound));
+        let region = self.body.add_region(true);
+        for (slot, (shell, reverse)) in shells.into_iter().enumerate() {
+            let faces = self.expect(shell, "CLOSED_SHELL")?.links(shell, 1)?;
+            let void = if slot == 0 {
+                self.body.exterior()
+            } else {
+                self.body.add_region(false)
+            };
+            let outside = self.body.add_shell(void);
+            let inside = self.body.add_shell(region);
+            for f in faces {
+                let r = self.get(f)?;
+                if !matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE") || !seen.insert(f) {
+                    return Err(invalid(f));
                 }
-                let l = r.link(bound, 1)?;
-                let direction = r.flag(bound, 2)?;
-                let boundary = self.get(l)?;
-                if boundary.name == "VERTEX_LOOP" {
-                    let v = boundary.link(l, 1)?;
-                    let p = self.expect(v, "VERTEX_POINT")?.link(v, 1)?;
-                    if whole
-                        && self.get(p)?.name == "POINT_ON_SURFACE"
-                        && self.get(p)?.link(p, 1)? == surface
-                    {
+                let bounds = r.links(f, 1)?;
+                let surface = r.link(f, 2)?;
+                let def = self.surface(surface)?;
+                let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
+                let forward = reverse ^ r.flag(f, 3)? ^ matches!(def, Surface::Cone(_));
+                let s = self.body.add_surface(def, Sense::Positive);
+                let face = self.body.add_face(Some(s), sense(forward), outside, inside);
+                let whole = closed && bounds.len() == 1;
+                if !closed && bounds.is_empty() {
+                    return Err(invalid(f));
+                }
+                for bound in bounds {
+                    let r = self.get(bound)?;
+                    if !matches!(r.name.as_str(), "FACE_BOUND" | "FACE_OUTER_BOUND") {
+                        return Err(invalid(bound));
+                    }
+                    let l = r.link(bound, 1)?;
+                    let direction = reverse ^ r.flag(bound, 2)?;
+                    let boundary = self.get(l)?;
+                    if boundary.name == "VERTEX_LOOP" {
+                        let v = boundary.link(l, 1)?;
+                        let p = self.expect(v, "VERTEX_POINT")?.link(v, 1)?;
+                        if whole
+                            && self.get(p)?.name == "POINT_ON_SURFACE"
+                            && self.get(p)?.link(p, 1)? == surface
+                        {
+                            continue;
+                        }
+                        let vertex = self.vertex(v)?;
+                        self.body.add_vertex_loop(face, vertex);
                         continue;
                     }
-                    let vertex = self.vertex(v)?;
-                    self.body.add_vertex_loop(face, vertex);
-                    continue;
+                    let mut refs = self.expect(l, "EDGE_LOOP")?.links(l, 1)?;
+                    if !direction {
+                        refs.reverse()
+                    }
+                    let mut uses = Vec::new();
+                    for u in refs {
+                        let use_ = self.expect(u, "ORIENTED_EDGE")?;
+                        let sign = use_.flag(u, 4)? == direction;
+                        let e = self.edge(use_.link(u, 3)?)?;
+                        uses.push((e, sense(sign)));
+                    }
+                    self.body.add_loop(face, &uses).map_err(|_| invalid(l))?;
                 }
-                let mut refs = self.expect(l, "EDGE_LOOP")?.links(l, 1)?;
-                if !direction {
-                    refs.reverse()
-                }
-                let mut uses = Vec::new();
-                for u in refs {
-                    let use_ = self.expect(u, "ORIENTED_EDGE")?;
-                    let sign = use_.flag(u, 4)? == direction;
-                    let e = self.edge(use_.link(u, 3)?)?;
-                    uses.push((e, sense(sign)));
-                }
-                self.body.add_loop(face, &uses).map_err(|_| invalid(l))?;
             }
         }
         crate::check(&self.body)?;
@@ -335,7 +349,7 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
     for (&id, parts) in &d.data {
         for part in parts {
             match part.name.as_str() {
-                "MANIFOLD_SOLID_BREP" => bodies.push(
+                "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" => bodies.push(
                     Model {
                         data: &d,
                         scale,
@@ -345,8 +359,7 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
                     }
                     .load(id)?,
                 ),
-                "BREP_WITH_VOIDS"
-                | "SHELL_BASED_SURFACE_MODEL"
+                "SHELL_BASED_SURFACE_MODEL"
                 | "MAPPED_ITEM"
                 | "NEXT_ASSEMBLY_USAGE_OCCURRENCE"
                 | "FACETED_BREP" => return Err(Error::Unsupported(part.name.clone())),

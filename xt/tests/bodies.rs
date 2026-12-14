@@ -99,7 +99,8 @@ fn generated_solids_round_trip_in_world_and_oblique_frames() {
             cylinder(&frame, 0.5, 2.).unwrap(),
             block(&frame, 1., 2., 3.).unwrap(),
         ] {
-            let file = write_text(&[&body], &WriteOptions::default()).unwrap();
+            let file = write_text(&[&body], &WriteOptions::default())
+                .unwrap_or_else(|err| panic!("{frame:?} {:?} {err}", body.census()));
             let restored = read_text(&file).unwrap();
             let copy = &restored[0];
             openkernel_topo::compare(&body, copy).unwrap();

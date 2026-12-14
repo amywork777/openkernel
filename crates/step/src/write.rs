@@ -123,8 +123,12 @@ impl File {
     }
     fn body(&mut self, b: &Body) -> Result<usize> {
         crate::check(b)?;
-        if b.kind() != BodyKind::Solid || b.census().shells != 2 || b.regions().count() != 2 {
-            return Err(Error::Unsupported("expected a single-shell solid".into()));
+        if b.kind() != BodyKind::Solid
+            || b.regions().filter(|&r| b.region(r).solid).count() != 1
+            || b.regions()
+                .any(|r| !b.region(r).solid && b.region(r).shells.len() != 1)
+        {
+            return Err(Error::Unsupported("expected one connected solid".into()));
         }
         let mut vertices = HashMap::new();
         for v in b.vertices() {
@@ -156,9 +160,12 @@ impl File {
                 )),
             );
         }
-        let mut faces = vec![];
+        let mut groups = std::collections::BTreeMap::new();
         for f in b.faces() {
             let face = b.face(f);
+            let region = b.shell(face.front_shell).region;
+            let inner = region != b.exterior();
+            let faces = groups.entry(region).or_insert_with(Vec::new);
             let s = face
                 .surface
                 .and_then(|s| b.surface(s).def.as_basic())
@@ -184,7 +191,7 @@ impl File {
                     }
                     self.add(format!("EDGE_LOOP('',{})", refs(&fins)))
                 };
-                bounds.push(self.add(format!("FACE_BOUND('',#{loop_id},.T.)")));
+                bounds.push(self.add(format!("FACE_BOUND('',#{loop_id},{})", flag(!inner))));
             }
             if bounds.is_empty() {
                 let p = self.add(format!("POINT_ON_SURFACE('',#{surface},0.,0.)"));
@@ -197,11 +204,22 @@ impl File {
             faces.push(self.add(format!(
                 "ADVANCED_FACE('',{},#{surface},{})",
                 refs(&bounds),
-                flag(forward)
+                flag(forward ^ inner)
             )));
         }
+        let faces = groups
+            .remove(&b.exterior())
+            .ok_or(Error::Invalid(0, "missing exterior boundary"))?;
         let shell = self.add(format!("CLOSED_SHELL('',{})", refs(&faces)));
-        Ok(self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})")))
+        if groups.is_empty() {
+            return Ok(self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})")));
+        }
+        let mut voids = vec![];
+        for inner in groups.values() {
+            let closed = self.add(format!("CLOSED_SHELL('',{})", refs(inner)));
+            voids.push(self.add(format!("ORIENTED_CLOSED_SHELL('',*,#{closed},.F.)")));
+        }
+        Ok(self.add(format!("BREP_WITH_VOIDS('',#{shell},{})", refs(&voids))))
     }
 }
 

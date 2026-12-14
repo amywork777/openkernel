@@ -163,3 +163,32 @@ fn independent_metric_sphere() {
     assert_eq!(s.axis, Vec3::Z);
     assert_eq!(b.census().loops, 0);
 }
+
+#[test]
+fn cavity_keeps_an_inward_normal_across_both_formats() {
+    use openkernel_geom::{Sphere, Surface};
+    use openkernel_math::Vec3;
+    use openkernel_topo::Sense;
+    let mut b = sphere(&Frame::world(), 3.).unwrap();
+    let solid = b.regions().find(|&r| b.region(r).solid).unwrap();
+    let hole = b.add_region(false);
+    let cavity = b.add_shell(hole);
+    let wall = b.add_shell(solid);
+    let s = b.add_surface(
+        Surface::Sphere(Sphere::new(Vec3::ZERO, 1., Vec3::Z, Vec3::X).unwrap()),
+        Sense::Positive,
+    );
+    b.add_face(Some(s), Sense::Negative, cavity, wall);
+    let file = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    let xt = &openkernel_xt::read_text(&file).unwrap()[0];
+    openkernel_topo::compare(&b, xt).unwrap();
+    let text = write_text(xt, Schema::Ap214).unwrap();
+    assert!(text.contains("BREP_WITH_VOIDS"));
+    let step = &openkernel_step::read_text(&text).unwrap()[0];
+    assert_eq!(step.census(), b.census());
+    for face in step.faces() {
+        let exterior = step.shell(step.face(face).front_shell).region == step.exterior();
+        let expected = if exterior { Vec3::X } else { -Vec3::X };
+        assert_eq!(step.face_normal(face, 0., 0.).unwrap(), expected);
+    }
+}
