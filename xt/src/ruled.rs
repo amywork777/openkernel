@@ -2,8 +2,8 @@
 //! homogeneous poles. The unbounded support is only needed between
 //! the extreme rulings of the faces that use it.
 use crate::{Error, Index, Node::*, Part, Result};
-use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface, Surface};
-use openkernel_math::{tol, Vec3};
+use openkernel_geom::{NurbsCurve, NurbsSurface, Surface};
+use openkernel_math::{tol, Transform, Vec3};
 
 fn unsupported() -> Error {
     Error::Unsupported("unbounded or degenerate swept face")
@@ -34,23 +34,7 @@ impl Part {
         let centre = Vec3::from(center);
         let x = Vec3::from(x);
         let y = n.cross(x);
-        // Scale a rational unit circle in its own frame.
-        let circle = openkernel_geom::Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 1.)
-            .map_err(|_| unsupported())?;
-        let unit = NurbsCurve::circle(&circle).map_err(|_| unsupported())?;
-        let points = unit
-            .points()
-            .iter()
-            .map(|p| centre + x * (a * p.x) + y * (b * p.y))
-            .collect();
-        NurbsCurve::new(
-            2,
-            unit.knots().clone(),
-            points,
-            unit.weights().map(|w| w.to_vec()),
-        )
-        .and_then(|c| c.with_periodic(true))
-        .map_err(|_| unsupported())
+        NurbsCurve::conic(centre, x * a, y * b).map_err(|_| unsupported())
     }
 
     // Bound the projections of closed rims on the supplied vector. Positive weights put
@@ -146,26 +130,8 @@ impl Part {
         if hi - lo <= resolution || b - a > resolution {
             return Err(unsupported());
         }
-        let u = NurbsDirection {
-            degree: c.degree(),
-            knots: c.knots().clone(),
-            count: c.points().len(),
-        };
-        let v = NurbsDirection {
-            degree: 1,
-            knots: KnotVector::bezier(1, lo, hi).map_err(|_| unsupported())?,
-            count: 2,
-        };
-        let poles = c
-            .points()
-            .iter()
-            .flat_map(|&p| [p + d * lo, p + d * hi])
-            .collect();
-        let weights = c
-            .weights()
-            .map(|ws| ws.iter().flat_map(|&w| [w, w]).collect());
-        NurbsSurface::new(u, v, poles, weights)
-            .and_then(|s| s.with_periodic(true, false))
+        let sections = [lo, hi].map(|v| c.transformed(&Transform::translation(d * v)));
+        NurbsSurface::skin(&sections, Some(&[lo, hi]), 1)
             .map(Surface::Nurbs)
             .map_err(|_| unsupported())
     }
