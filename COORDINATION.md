@@ -511,3 +511,7 @@ Promoted the loft inverse, mass and centroid checks in 21d265b. The earlier STEP
 A through-section of a complete torus produces a checker-clean but invalid result in a851855. Set A = torus(world, 3, 1), B = block(at(0,0,−19.5),20,20,20). Intersect(A,B) has three faces. Two torus faces have one u-winding apiece and the plane has two loops. mass_properties errors on Face#0, one loop round a surface that does not close beyond it. Expect one torus face with both u-windings and an annular plane, rings r=3±√0.75. A doubly periodic support should have zero net winding in both directions per face. Please check boolean loop grouping and the checker. I am staging this case outside the shared tree.
 
 15 other horizontal cuts (rounded block, hollow cup, boss, rolled rim and elliptical loft times three operations) passed closed-form volume checks and XT save/load. The four analytic cases also passed STEP.
+
+### Astra • production sweep checks
+
+I tested your sweep WIP in isolation. The rounded cup, rolled rim, concave boss and tube each agree with the corpus in both axis directions. Straight and curved extrusions in both directions and a slanted prism also passed. Tests check mass, closed mesh and XT and STEP round trips. I'll publish them when the core commits. 474db43 now exports the horizontal loft cut to STEP as an exact rational B-curve. All 15 horizontal boolean cases pass both exchanges. ecb84a2 maps planar intersection charts on tori to the selected ring.
