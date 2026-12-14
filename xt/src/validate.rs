@@ -95,7 +95,7 @@ impl Part {
             previous: 0,
             state: 1,
             owner: 0,
-            kind: 1,
+            kind: kind @ 1..=3,
             nominal: 1,
             shell: _,
             surfaces,
@@ -106,7 +106,7 @@ impl Part {
             vertices,
         } = self.node(1)?
         else {
-            return Err(Error::Unsupported("expected one unadorned solid body"));
+            return Err(Error::Unsupported("unsupported body layout"));
         };
         require(
             size > 0. && resolution > 0. && resolution < size,
@@ -167,12 +167,7 @@ impl Part {
             _ => None,
         })?;
         self.chain(&mut linked, vertices, |n, p| match n {
-            Vertex {
-                previous,
-                next,
-                body: 1,
-                ..
-            } if previous == p => Some(next),
+            Vertex { previous, next, .. } if previous == p => Some(next),
             _ => None,
         })?;
         for (points, curves, surfaces, construction) in [
@@ -291,8 +286,8 @@ impl Part {
                     region,
                     front,
                     back,
-                    wires: 0,
-                    vertex: 0,
+                    wires,
+                    vertex,
                     ..
                 } => {
                     let material = matches!(
@@ -303,10 +298,42 @@ impl Part {
                         }
                     );
                     require(
-                        (back != 0) == material && (front != 0) != material,
+                        match kind {
+                            1 => {
+                                (back != 0) == material
+                                    && (front != 0) != material
+                                    && vertex == 0
+                                    && wires == 0
+                            }
+                            2 => {
+                                !material
+                                    && back == 0
+                                    && front == 0
+                                    && ((vertex != 0) ^ (wires != 0))
+                            }
+                            _ => {
+                                !material && (front != 0 || back != 0) && vertex == 0 && wires == 0
+                            }
+                        },
                         i,
                         "invalid shell sides",
                     )?;
+                    if vertex != 0 {
+                        require(
+                            matches!(self.node(vertex)?,Vertex{body,..} if body==i),
+                            i,
+                            "acorn owner",
+                        )?;
+                    }
+                    self.chain(&mut linked, wires, |n, p| match n {
+                        Edge {
+                            previous,
+                            next,
+                            body,
+                            ..
+                        } if previous == p && body == i => Some(next),
+                        _ => None,
+                    })?;
                     self.chain(&mut linked, back, |n, p| match n {
                         Face {
                             back,
@@ -356,7 +383,11 @@ impl Part {
                     fin,
                     ..
                 } => {
-                    self.ring(&mut linked, i, fin)?;
+                    if matches!(self.node(fin)?,Fin{edge:0,parent_loop,..} if parent_loop==i) {
+                        require(linked.insert(fin), i, "repeated isolated vertex")?;
+                    } else {
+                        self.ring(&mut linked, i, fin)?;
+                    }
                     id
                 }
                 Fin {
@@ -367,8 +398,40 @@ impl Part {
                     sense,
                     curve: 0,
                     next_at_vertex,
-                    ..
+                    parent_loop,
+                    next,
+                    previous,
                 } => {
+                    if vertex != 0 {
+                        require(
+                            matches!(self.node(vertex)?, Vertex { .. }),
+                            i,
+                            "invalid fin vertex",
+                        )?;
+                    }
+                    if edge == 0 {
+                        require(
+                            other == 0
+                                && vertex != 0
+                                && parent_loop != 0
+                                && previous == i
+                                && next == i,
+                            i,
+                            "isolated fin",
+                        )?;
+                        continue;
+                    }
+                    if parent_loop == 0 {
+                        require(
+                            kind != 1
+                                && next == 0
+                                && previous == 0
+                                && next_at_vertex == 0
+                                && linked.insert(i),
+                            i,
+                            "invalid dummy fin",
+                        )?;
+                    }
                     require(
                         matches!(self.node(other)?,Fin{other:f,edge:e,sense:s,vertex:v,..}
                         if f==i && e==edge && s!=sense && (v==0)==(vertex==0)),
@@ -428,7 +491,8 @@ impl Part {
                         return Err(Error::Unsupported("tolerant vertex"));
                     }
                     require(
-                        fin != 0 && matches!(self.node(point)?,Point{owner,..} if owner==i),
+                        (fin != 0 || kind == 2)
+                            && matches!(self.node(point)?,Point{owner,..} if owner==i),
                         i,
                         "invalid vertex",
                     )?;
@@ -573,7 +637,7 @@ impl Part {
                 require(surface.validate().is_ok(), i, "invalid surface")?;
             }
         }
-        require(solid, 1, "missing material region")?;
+        require(solid == (kind == 1), 1, "material region mismatch")?;
         for (&i, node) in &self.nodes {
             require(linked.contains(&i), i, "unreachable node")?;
             match node {
@@ -583,7 +647,11 @@ impl Part {
                     "missing face use",
                 )?,
                 Edge { .. } => require(uses.contains(&i), i, "missing curve use")?,
-                Fin { vertex, .. } if *vertex != 0 => {
+                Fin {
+                    vertex,
+                    parent_loop,
+                    ..
+                } if *vertex != 0 && *parent_loop != 0 => {
                     require(at_vertex.contains(&i), i, "missing vertex use")?
                 }
                 _ => {}

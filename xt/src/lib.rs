@@ -1,4 +1,4 @@
-//! Clean-room text XT codec for single analytic solids in schema 12006.
+//! Clean-room text XT codec for individual bodies in schema 12006.
 //! See the crate README for supported geometry and file restrictions.
 //!
 //! ```
@@ -44,7 +44,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidBody(faults) => {
-                write!(f, "invalid solid ({} faults)", faults.len())?;
+                write!(f, "invalid body ({} faults)", faults.len())?;
                 for fault in faults {
                     write!(f, "\n{fault}")?;
                 }

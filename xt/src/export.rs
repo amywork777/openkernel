@@ -12,7 +12,7 @@ pub fn write_text(bodies: &[&Body], _options: &WriteOptions) -> Result<String> {
     let [body] = bodies else {
         return Err(Error::Unsupported("expected one part"));
     };
-    if body.kind() != BodyKind::Solid {
+    if body.kind() == BodyKind::General {
         return Err(Error::Unsupported("body kind"));
     }
 
@@ -46,6 +46,9 @@ fn encode(b: &Body) -> Result<Part> {
     let mut around_edge = Chains::default();
     let mut at_vertex = Chains::default();
     let mut owners = Chains::default();
+    let mut wires = Chains::default();
+    let mut wire_owner = HashMap::new();
+    let mut acorns = HashMap::new();
     let mut solid_shell = 0;
     const REGIONS: u32 = 19;
     const EDGES: u32 = 16;
@@ -58,10 +61,18 @@ fn encode(b: &Body) -> Result<Part> {
         body_chains.push(REGIONS, i);
         for &s in &b.region(r).shells {
             let j = index(s.into());
-            if b.region(r).solid && solid_shell == 0 {
+            if (b.kind() != BodyKind::Solid || b.region(r).solid) && solid_shell == 0 {
                 solid_shell = j;
             }
             shells.push(i, j);
+            if let Some(v) = b.shell(s).vertex {
+                acorns.insert(index(v.into()), j);
+            }
+            for &edge in &b.shell(s).wire_edges {
+                let k = index(edge.into());
+                wires.push(j, k);
+                wire_owner.insert(k, j);
+            }
             for usage in &b.shell(s).faces {
                 let face = index(usage.face.into());
                 match usage.side {
@@ -85,6 +96,27 @@ fn encode(b: &Body) -> Result<Part> {
         for &l in &b.face(f).loops {
             let j = index(l.into());
             loops.push(i, j);
+            if let Some(v) = b.loop_(l).isolated_vertex() {
+                let k = nets.index()?;
+                let vertex = index(v.into());
+                around_loop.push(j, k);
+                at_vertex.push(vertex, k);
+                nodes.insert(
+                    k,
+                    Node::Fin {
+                        attributes: 0,
+                        parent_loop: j,
+                        next: k,
+                        previous: k,
+                        vertex,
+                        other: 0,
+                        edge: 0,
+                        curve: 0,
+                        next_at_vertex: 0,
+                        sense: topo::Sense::Positive,
+                    },
+                );
+            }
             for &fin in b.loop_(l).fins() {
                 let k = index(fin.into());
                 around_loop.push(j, k);
@@ -97,14 +129,56 @@ fn encode(b: &Body) -> Result<Part> {
     around_loop.close_rings();
     for e in b.edges() {
         let i = index(e.into());
-        body_chains.push(EDGES, i);
+        if !wire_owner.contains_key(&i) {
+            body_chains.push(EDGES, i);
+        }
         let c = b
             .edge(e)
             .curve
             .ok_or(Error::Unsupported("edge without curve"))?;
         owners.push(index(c.into()), i);
-        for &fin in &b.edge(e).fins {
-            around_edge.push(i, index(fin.into()));
+        // XT always carries a positive and a negative fin, even on wires.
+        for sense in [topo::Sense::Positive, topo::Sense::Negative] {
+            let k = if let Some(&f) = b.edge(e).fins.iter().find(|&&f| b.fin(f).sense == sense) {
+                index(f.into())
+            } else {
+                let dummy = nets.index()?;
+                let vertex = b
+                    .edge_ends(e)
+                    .map_or(0, |v| index(v[usize::from(sense.is_positive())].into()));
+                nodes.insert(
+                    dummy,
+                    Node::Fin {
+                        attributes: 0,
+                        parent_loop: 0,
+                        next: 0,
+                        previous: 0,
+                        vertex,
+                        other: 0,
+                        edge: i,
+                        curve: 0,
+                        next_at_vertex: 0,
+                        sense,
+                    },
+                );
+                dummy
+            };
+            around_edge.push(i, k);
+        }
+    }
+    for (&k, node) in &mut nodes {
+        if let Node::Fin {
+            parent_loop,
+            other,
+            next_at_vertex,
+            ..
+        } = node
+        {
+            if *parent_loop == 0 {
+                *other = around_edge.pair(k).0.max(around_edge.pair(k).1);
+            } else {
+                *next_at_vertex = at_vertex.pair(k).1;
+            }
         }
     }
     around_edge.close_rings();
@@ -152,7 +226,12 @@ fn encode(b: &Body) -> Result<Part> {
             previous: 0,
             state: 1,
             owner: 0,
-            kind: 1,
+            kind: match b.kind() {
+                BodyKind::Solid => 1,
+                BodyKind::Wire => 2,
+                BodyKind::Sheet => 3,
+                BodyKind::General => return Err(Error::Unsupported("general body")),
+            },
             nominal: 1,
             shell: solid_shell,
             surfaces: body_chains.first(SURFACES),
@@ -217,11 +296,11 @@ fn encode(b: &Body) -> Result<Part> {
             Node::Shell {
                 id: shell.node_id.get(),
                 attributes: 0,
-                body: u32::from(b.region(shell.region).solid),
+                body: u32::from(b.kind() != BodyKind::Solid || b.region(shell.region).solid),
                 next: shells.pair(i).1,
                 back: back.first(i),
-                wires: 0,
-                vertex: 0,
+                wires: wires.first(i),
+                vertex: shell.vertex.map_or(0, |v| index(v.into())),
                 region: index(shell.region.into()),
                 front: front.first(i),
             },
@@ -296,26 +375,25 @@ fn encode(b: &Body) -> Result<Part> {
     for e in b.edges() {
         let i = index(e.into());
         let edge = b.edge(e);
-        let (previous, next) = body_chains.pair(i);
+        let (previous, next) = if wire_owner.contains_key(&i) {
+            wires.pair(i)
+        } else {
+            body_chains.pair(i)
+        };
         let (previous_on_curve, next_on_curve) = owners.pair(i);
-        let fin = edge
-            .fins
-            .iter()
-            .find(|&&f| b.fin(f).sense == topo::Sense::Positive)
-            .ok_or(Error::InvalidNode(i, "missing positive fin"))?;
         nodes.insert(
             i,
             Node::Edge {
                 id: edge.node_id.get(),
                 attributes: 0,
                 tolerance: edge.tolerance,
-                fin: index((*fin).into()),
+                fin: around_edge.first(i),
                 previous,
                 next,
                 curve: index(edge.curve.unwrap().into()),
                 next_on_curve,
                 previous_on_curve,
-                body: 1,
+                body: wire_owner.get(&i).copied().unwrap_or(1),
             },
         );
     }
@@ -333,7 +411,7 @@ fn encode(b: &Body) -> Result<Part> {
                 next,
                 point: index(vertex.point.into()),
                 tolerance: vertex.tolerance,
-                body: 1,
+                body: acorns.get(&i).copied().unwrap_or(1),
             },
         );
     }

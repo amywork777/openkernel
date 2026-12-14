@@ -8,12 +8,13 @@ fn node_id(id: u32) -> Result<NodeId> {
     NodeId::new(id).ok_or(Error::InvalidNode(id, "invalid entity ID"))
 }
 
-/// Read one schema 12006 solid. All links are checked before any entity is
+/// Read one schema 12006 body. All links are checked before any entity is
 /// created. The result vector leaves room for multi-part files in later schemas.
 pub fn read_text(input: &str) -> Result<Vec<Body>> {
     let part = Part::read(input)?;
     let nodes = &part.nodes;
     let Node::Body {
+        kind,
         regions,
         size,
         resolution,
@@ -23,7 +24,12 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
         return Err(Error::Unsupported("root node"));
     };
 
-    let mut body = Body::new(BodyKind::Solid);
+    let mut body = Body::new(match kind {
+        1 => BodyKind::Solid,
+        2 => BodyKind::Wire,
+        3 => BodyKind::Sheet,
+        _ => return Err(Error::Unsupported("body kind")),
+    });
     body.set_resolution(size, resolution)
         .map_err(|_| Error::InvalidNode(1, "invalid resolution"))?;
     // Allocate all handles before restoring file IDs. Interleaving those
@@ -129,6 +135,23 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
         }
     }
 
+    for (&i, &node) in nodes {
+        if let Node::Shell {
+            mut wires, vertex, ..
+        } = node
+        {
+            if vertex != 0 {
+                body.set_acorn_vertex(shells[&i], Some(vertices[&vertex]));
+            }
+            while wires != 0 {
+                let Node::Edge { next, .. } = nodes[&wires] else {
+                    return Err(Error::InvalidNode(wires, "wire edge"));
+                };
+                body.add_wire_edge(shells[&i], edges[&wires]);
+                wires = next;
+            }
+        }
+    }
     for &node in nodes.values() {
         let Node::Face {
             id,
@@ -153,6 +176,15 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
             let Node::Loop { id, fin, next, .. } = nodes[&loops] else {
                 return Err(Error::InvalidNode(loops, "expected loop"));
             };
+            if let Node::Fin {
+                edge: 0, vertex, ..
+            } = nodes[&fin]
+            {
+                let l = body.add_vertex_loop(f, vertices[&vertex]);
+                ids.push((l.into(), node_id(id)?));
+                loops = next;
+                continue;
+            }
             let mut ring = Vec::new();
             let mut i: Index = fin;
             loop {

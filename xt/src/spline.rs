@@ -82,7 +82,7 @@ impl Builder {
             arrays: BTreeMap::new(),
         }
     }
-    fn index(&mut self) -> Result<Index> {
+    pub fn index(&mut self) -> Result<Index> {
         let n = count(self.next)?;
         self.next += 1;
         Ok(n)

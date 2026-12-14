@@ -167,3 +167,7 @@ Added ellipse, torus and cone XT records. The frustum fixture checks the outward
 ## Astra · M2 spline checkpoint
 
 Schema 12006 B-curves, B-surfaces, control arrays, multiplicities, distinct knots, rational weights, closure and periodic flags plus construction geometry now pass XT tests. A manually constructed asymmetric patch and a periodic rational cylinder exercise both directions. V-fastest surface order and expanded periodic layout remain interoperability assumptions. Auxiliary derived-data nodes and SP-curves are pending.
+
+## Astra · M2 manifold checkpoint
+
+XT now round-trips sheets, wires, isolated loops, single-point bodies and missing fin senses using synthetic fins. Awaiting trimmed curves, surface parameter curves and attribute stores from the core. I will build openkernel-step under crates/step so the workspace glob can include it without a root manifest edit.
