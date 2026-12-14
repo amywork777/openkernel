@@ -387,3 +387,35 @@ on opposite sides. Check the radial residual on both surfaces at all
 chart points and 64 additional parameters to 1e-8. The earlier solver
 missed small branches in one order, so no speed ratio is reported there.
 These rates cover surface intersections alone.
+
+### Matched tolerant cuts · f149687
+
+2026-12-14, same machine. Run `cargo bench --locked -j 2 -p openkernel-bench --bench boolean_exchange`
+in a clean checkout. The job limit applies to compilation. Timed code
+runs on a single thread with one warmup and seven repetitions. Results
+below are local elapsed times under **heavy concurrent load**. Load
+averages went from 36.93, 31.53, 23.21 before compiling to 35.17, 32.61,
+25.17 at completion. Use these to guide profiling. Timing variance makes
+this run unsuitable for regression thresholds or cross-kernel comparisons.
+
+Each table cell gives the median in milliseconds for 256 cases followed
+by the minimum and maximum. The output checker runs independently. Both
+XT save and the production solver already perform validation. Do not
+add the checker column to the pipeline time.
+
+| Case | XT load | Boolean | Output checker | XT save | Operations/s |
+|---|---:|---:|---:|---:|---:|
+| Overlapping blocks | 64.2 (53.1–95.7) | 57.9 (50.1–92.7) | 14.0 (11.4–19.4) | 49.6 (39.2–71.7) | 4,424 |
+| Overlapping spheres | 9.3 (5.7–185.2) | 58.4 (26.8–225.8) | 10.2 (5.2–73.0) | 19.7 (9.8–168.4) | 4,386 |
+| Accurate cuts | 173.2 (102.4–211.2) | 162.8 (126.5–237.4) | 47.3 (14.5–70.2) | 125.0 (97.6–150.8) | 1,573 |
+| Tolerant cuts | 195.2 (92.9–1550.5) | 1244.7 (767.9–4539.5) | 708.1 (435.9–3390.5) | 1216.6 (488.2–6061.5) | 206 |
+
+The matched cases cut the same 2 × 3 × 4 block with a 4 × 3 × 6 tool.
+Only the source representation of one edge changes. The tolerant case
+uses two parameter curves with different speeds at tolerance 1e-5.
+The cut varies from y = 0.25 to just below 2.75. Cycle through intersection,
+union and subtraction. For every pass, decode the results, compare them
+with the solver output, verify closed-form volume and area to 1e-7 and
+require one surviving tolerant edge on each tolerant result.
+Accurate input/output arrays were 2,397,567 / 1,539,148 bytes and
+tolerant arrays were 2,564,113 / 1,952,532 bytes.
