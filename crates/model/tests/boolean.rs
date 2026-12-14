@@ -136,6 +136,40 @@ fn blocks_with_faces_in_one_plane() {
 }
 
 #[test]
+fn faces_that_carry_on_from_each_other_become_one() {
+    let counts = |body: &Body| {
+        let census = body.census();
+        (census.faces, census.edges, census.vertices)
+    };
+    let a = block(&at(0.0, 0.0, 0.0), 2.0, 2.0, 2.0).unwrap();
+    // Stacked blocks of one width make one block, with nothing left to
+    // show where they met.
+    let c = block(&at(0.0, 0.0, 2.0), 2.0, 2.0, 1.0).unwrap();
+    let tower = unite(&a, &c).unwrap();
+    assert_solid("tower", &tower, 12.0, 4.0 + 4.0 + 4.0 * 6.0);
+    assert_eq!(counts(&tower), (6, 12, 8));
+    assert_eq!(counts(&unite(&c, &a).unwrap()), (6, 12, 8));
+    // With an overhang the sides in one plane become two faces like a Z,
+    // and the body is that Z pushed along: eight sides and two ends.
+    let d = block(&at(1.0, 0.0, 2.0), 2.0, 2.0, 1.0).unwrap();
+    let step = unite(&a, &d).unwrap();
+    assert_solid("step", &step, 12.0, 24.0 + 16.0 - 2.0 * 2.0);
+    assert_eq!(counts(&step), (10, 24, 16));
+    // A block flush in a corner of another disappears into it.
+    let b = block(&at(0.5, 0.5, 1.0), 1.0, 1.0, 1.0).unwrap();
+    assert_eq!(counts(&unite(&a, &b).unwrap()), (6, 12, 8));
+    // A cylinder stood on another of its size: one wall, two ends.
+    let lower = cylinder(&at(0.0, 0.0, 0.0), 0.5, 1.0).unwrap();
+    let upper = cylinder(&at(0.0, 0.0, 1.0), 0.5, 2.0).unwrap();
+    let rod = unite(&lower, &upper).unwrap();
+    assert_solid("rod", &rod, PI * 0.25 * 3.0, PI * 3.0 + 2.0 * PI * 0.25);
+    assert_eq!(counts(&rod), counts(&lower));
+    // What is cut away leaves the faces it does not reach as they were.
+    let slot = block(&at(0.0, 0.0, 1.5), 2.0, 1.0, 1.0).unwrap();
+    assert_eq!(counts(&subtract(&tower, &slot).unwrap()), (10, 24, 16));
+}
+
+#[test]
 fn a_cylinder_drilled_through_a_block() {
     let a = block(&at(0.0, 0.0, 0.0), 4.0, 4.0, 1.0).unwrap();
     let b = cylinder(&at(0.5, 0.25, -1.0), 0.5, 3.0).unwrap();

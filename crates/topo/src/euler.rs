@@ -312,6 +312,28 @@ impl Body {
         Ok(())
     }
 
+    /// Turns an edge round: its start becomes its end, and each fin runs
+    /// against it where it ran with it. Nothing moves, and every loop runs
+    /// as it did.
+    pub fn reverse_edge(&mut self, edge: EdgeId) {
+        let held = self.edge(edge).clone();
+        for &fin in &held.fins {
+            let sense = self.fin(fin).sense;
+            self.fin_mut(fin).sense = sense.flipped();
+        }
+        if let Some(curve) = held.curve {
+            // The curve may be shared, so the edge gets its own, reversed.
+            let entity = self.curve(curve);
+            let (def, sense) = (entity.def.clone(), entity.sense.flipped());
+            let turned = self.add_curve(def, sense);
+            self.edge_mut(edge).curve = Some(turned);
+        }
+        let turned = self.edge_mut(edge);
+        turned.ends = held.ends.map(|[start, end]| [end, start]);
+        // Clockwise about the edge is anticlockwise about its reverse.
+        turned.fins.reverse();
+    }
+
     /// Makes an edge and a face: joins two vertices of one loop with a new
     /// edge, which splits the loop in two and its face in two (MEF).
     ///

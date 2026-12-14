@@ -484,6 +484,26 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
         }
     }
 
+    // ---- Faces on one surface cut each other along their edges ---------
+    // Where two faces share a surface, the edge of one that runs across
+    // the other divides it, though no two surfaces cross there: the
+    // face beyond the edge may only touch the surface, as a blend does.
+    for fa in 0..bodies[0].faces.len() {
+        for &(fb, _) in &arrangement.coincident[0][fa].clone() {
+            for (k, face, other) in [(0, fa, fb), (1, fb, fa)] {
+                for &(edge, _) in &bodies[k].faces[face].fins {
+                    for used in &edge_pieces[k][&edge] {
+                        let middle = arrangement.pieces[used.piece].midpoint();
+                        if bodies[1 - k].locate(other, middle) == Where::Inside {
+                            arrangement.pieces[used.piece].cut = true;
+                            arrangement.interior[1 - k][other].insert(used.piece);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ---- Segments become pieces, unless an edge is already there --------
     for (segment, &ends) in segments.iter().zip(&segment_ends) {
         let piece = Piece {

@@ -19,8 +19,8 @@ mod prepare;
 mod trace;
 
 use arrange::{arrange, Arrangement, Use};
-use openkernel_geom::{Curve, IntersectError, SpCurve, TrimmedCurve};
-use openkernel_math::{tol, Point3};
+use openkernel_geom::{Curve, IntersectError, Line, SpCurve, TrimmedCurve};
+use openkernel_math::{tol, Interval, Point3};
 use openkernel_topo::{
     check, Action, AttributeDefId, AttributeId, Body, BodyKind, EdgeId, EntityRef, Event, FaceId,
     Owner, Sense, VertexId,
@@ -527,7 +527,118 @@ fn choose(
             isolated: group.isolated,
         }));
     }
-    Ok(faces)
+    merge_shared(arrangement, bodies, faces, tolerance)
+}
+
+/// Joins faces that came from the two bodies, lie on one surface, face
+/// the same way and share an edge: where one body's face carries on from
+/// the other's, the result has one face and no edge between them.
+fn merge_shared(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    faces: Vec<NewFace>,
+    tolerance: f64,
+) -> Result<Vec<NewFace>, BooleanError> {
+    let mut of_face: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
+    for (i, face) in faces.iter().enumerate() {
+        of_face.entry((face.body, face.face)).or_default().push(i);
+    }
+    // Whether the uses of a face of the second body run the same way
+    // round as those of a face of the first that it shares a surface with.
+    let agree = |fa: usize, fb: usize, same_normal: bool| {
+        (bodies[0].faces[fa].orientation == bodies[1].faces[fb].orientation) == same_normal
+    };
+    let uses_of = |face: &NewFace, reversed: bool| -> BTreeSet<Use> {
+        (face.loops.iter().flatten())
+            .map(|&u| if reversed { u.reversed() } else { u })
+            .collect()
+    };
+    let mut sets = Sets::new(faces.len());
+    // For each face of the second body that joins one of the first,
+    // whether its uses are turned round.
+    let mut turned: BTreeMap<usize, bool> = BTreeMap::new();
+    let mut any = false;
+    for (i, face) in faces.iter().enumerate().filter(|(_, f)| f.body == 0) {
+        let own = uses_of(face, false);
+        for &(fb, same_normal) in &arrangement.coincident[0][face.face] {
+            let runs_with = agree(face.face, fb, same_normal);
+            for &j in of_face.get(&(1, fb)).into_iter().flatten() {
+                // Facing the same way in the result.
+                if runs_with != (face.flip == faces[j].flip) {
+                    continue;
+                }
+                let theirs = uses_of(&faces[j], !runs_with);
+                if own.iter().any(|u| theirs.contains(&u.reversed())) {
+                    sets.join(i, j);
+                    turned.insert(j, !runs_with);
+                    any = true;
+                }
+            }
+        }
+    }
+    if !any {
+        return Ok(faces);
+    }
+    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for i in 0..faces.len() {
+        groups.entry(sets.root(i)).or_default().push(i);
+    }
+    let mut merged = Vec::with_capacity(faces.len());
+    let mut done = vec![false; faces.len()];
+    for i in 0..faces.len() {
+        if done[i] {
+            continue;
+        }
+        let members = &groups[&sets.root(i)];
+        if members.len() == 1 {
+            done[i] = true;
+            let face = &faces[i];
+            merged.push(NewFace {
+                body: face.body,
+                face: face.face,
+                flip: face.flip,
+                loops: face.loops.clone(),
+                isolated: face.isolated.clone(),
+            });
+            continue;
+        }
+        // Faces are joined only across the two bodies, so a group holds
+        // a face of the first, and the merged face is made on its surface.
+        let lead = (members.iter().map(|&m| &faces[m]))
+            .find(|face| face.body == 0)
+            .expect("a joined group holds a face of the first body");
+        let mut uses: BTreeSet<Use> = BTreeSet::new();
+        let mut isolated = Vec::new();
+        for &m in members {
+            done[m] = true;
+            // Two faces of the first body are joined only through a face
+            // of the second, so every face of the first runs as the lead.
+            let reversed = turned.get(&m).copied().unwrap_or(false);
+            uses.extend(uses_of(&faces[m], reversed));
+            isolated.extend(faces[m].isolated.iter().copied());
+        }
+        let left: Vec<Use> = (uses.iter().copied())
+            .filter(|u| !uses.contains(&u.reversed()))
+            .collect();
+        let data = &bodies[0].faces[lead.face];
+        let loops = trace_loops(arrangement, data.surface, data.orientation, &left)?;
+        let found = group_loops(
+            arrangement,
+            data.surface,
+            data.orientation,
+            &loops,
+            &isolated,
+            tolerance,
+        )?;
+        merged.extend(found.into_iter().map(|group| NewFace {
+            body: 0,
+            face: lead.face,
+            flip: lead.flip,
+            loops: group.loops.iter().map(|&i| loops[i].clone()).collect(),
+            isolated: group.isolated,
+        }));
+    }
+    Ok(merged)
 }
 
 /// Builds the body of the result from its faces.
@@ -626,21 +737,67 @@ fn build(
         .collect();
     // The pieces each edge is made of: more than one after a join.
     let mut runs = Sets::new(arrangement.pieces.len());
+    // The vertices that were vertices of each body.
+    let own =
+        [0, 1].map(|k| -> BTreeSet<usize> { arrangement.vertex_of[k].values().copied().collect() });
+    // The edges that run against the piece they were made for.
+    let mut turned: BTreeSet<EdgeId> = BTreeSet::new();
     for (v, pieces) in meeting {
-        if arrangement.original[v] || loose.contains(&v) {
+        if loose.contains(&v) {
             continue;
         }
         let pieces: Vec<usize> = pieces.into_iter().collect();
-        let same_curve = match pieces[..] {
+        let (same_curve, turn) = match pieces[..] {
             [p, q] => {
-                std::sync::Arc::ptr_eq(&arrangement.pieces[p].curve, &arrangement.pieces[q].curve)
+                let (first, second) = (&arrangement.pieces[p], &arrangement.pieces[q]);
+                // A vertex of a body between two pieces of its own edges
+                // stays. One that is only where an edge of the other body
+                // ended, on an edge that runs on through it, is of no use
+                // to the result.
+                let kept = (0..2).any(|k| {
+                    own[k].contains(&v)
+                        && first.sources.iter().any(|s| s.0 == k)
+                        && second.sources.iter().any(|s| s.0 == k)
+                });
+                if kept {
+                    (false, false)
+                } else if std::sync::Arc::ptr_eq(&first.curve, &second.curve) {
+                    (true, false)
+                } else {
+                    // An edge of one body that carries straight on as an
+                    // edge of the other.
+                    let straight = one_line(&first.curve, &second.curve, body.res_linear());
+                    (straight, straight)
+                }
             }
             // One closed piece that starts and ends here.
-            [p] => arrangement.pieces[p].ends == Some([v, v]),
-            _ => false,
+            [p] => (
+                !arrangement.original[v] && arrangement.pieces[p].ends == Some([v, v]),
+                false,
+            ),
+            _ => (false, false),
         };
+        if !same_curve {
+            continue;
+        }
+        let at = vertices[&v];
+        if turn {
+            // Edges of different bodies may run opposite ways.
+            let [p, q] = [edges[&pieces[0]], edges[&pieces[1]]];
+            let ends = |body: &Body, e: EdgeId| body.edge(e).ends;
+            if let (Some([s, e]), Some([t, f])) = (ends(&body, p), ends(&body, q)) {
+                if (e == at && f == at && s != at && t != at)
+                    || (s == at && t == at && e != at && f != at)
+                {
+                    body.reverse_edge(q);
+                    if !turned.remove(&q) {
+                        turned.insert(q);
+                    }
+                }
+            }
+        }
         // Refused when the pieces do not run on from each other.
-        if same_curve && body.join_edges(vertices[&v]).is_ok() {
+        if body.join_edges(at).is_ok() {
             if let [p, q] = pieces[..] {
                 runs.join(p, q);
             }
@@ -651,10 +808,21 @@ fn build(
         made_of.entry(runs.root(piece)).or_default().push(piece);
     }
     for pieces in made_of.values() {
-        let Some(&edge) = (pieces.iter().map(|p| &edges[p])).find(|&&e| body.contains(e)) else {
+        // The piece whose edge the others were joined to comes first.
+        let Some(lead) = pieces.iter().position(|p| body.contains(edges[p])) else {
             continue;
         };
-        shape_edge(&mut body, arrangement, bodies, edge, pieces)?;
+        let mut pieces = pieces.clone();
+        pieces.swap(0, lead);
+        let edge = edges[&pieces[0]];
+        shape_edge(
+            &mut body,
+            arrangement,
+            bodies,
+            edge,
+            &pieces,
+            turned.contains(&edge),
+        )?;
     }
     // A vertex is as loose as the loosest thing that meets there.
     let mut inherited: BTreeMap<usize, f64> = BTreeMap::new();
@@ -701,6 +869,25 @@ fn build(
     Ok((body, built))
 }
 
+/// The line a curve runs along, if it is straight.
+fn straight(curve: &Curve) -> Option<&Line> {
+    match curve {
+        Curve::Line(line) => Some(line),
+        Curve::Trimmed(trimmed) => straight(trimmed.basis()),
+        _ => None,
+    }
+}
+
+/// Whether two curves run along one straight line.
+fn one_line(a: &Curve, b: &Curve, tolerance: f64) -> bool {
+    let (Some(a), Some(b)) = (straight(a), straight(b)) else {
+        return false;
+    };
+    let between = b.point - a.point;
+    a.direction.cross(b.direction).norm() <= 1e-11
+        && (between - a.direction * between.dot(a.direction)).norm() <= tolerance
+}
+
 /// Gives an edge of the result its geometry, from the pieces it is made of.
 ///
 /// An accurate edge gets the pieces' curve, trimmed again if it was a
@@ -714,16 +901,28 @@ fn shape_edge(
     bodies: [&Prepared; 2],
     edge: EdgeId,
     pieces: &[usize],
+    turned: bool,
 ) -> Result<(), BooleanError> {
     let first = &arrangement.pieces[pieces[0]];
-    let rising = first.span.1 >= first.span.0;
+    let rising = (first.span.1 >= first.span.0) != turned;
     let sense = if rising {
         Sense::Positive
     } else {
         Sense::Negative
     };
     // Pieces joined end to end cover from the lowest parameter to the highest.
-    let spans = pieces.iter().map(|&p| arrangement.pieces[p].interval());
+    let spans = pieces.iter().map(|&p| {
+        let piece = &arrangement.pieces[p];
+        match (straight(&first.curve), piece.ends) {
+            // A piece of another line that carries this one on is
+            // measured along this one.
+            (Some(line), Some(ends)) if !std::sync::Arc::ptr_eq(&piece.curve, &first.curve) => {
+                let [a, b] = ends.map(|v| line.parameter_of(arrangement.vertices[v]));
+                Interval::new(a.min(b), a.max(b))
+            }
+            _ => piece.interval(),
+        }
+    });
     let (mut low, mut high) = spans.fold((f64::MAX, f64::MIN), |(low, high), span| {
         (low.min(span.low), high.max(span.high))
     });
