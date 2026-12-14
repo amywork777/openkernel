@@ -10,6 +10,7 @@ dependencies = [
  "openkernel-math",
  "openkernel-model",
  "openkernel-topo",
+ "openkernel-xt",
 ]
 
 [[package]]
