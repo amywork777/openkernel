@@ -105,6 +105,17 @@ or sampled seam normals across each transverse surface knot span.
 This heuristic permits smooth periodic rims to remain vertex-free,
 but does not prove continuity across the entire seam.
 
+## Bounded edge curves
+
+The reader accepts a single TRIMMED_CURVE on a 3D edge, including a
+primary space curve in a surface wrapper. Limits may use parameters,
+Cartesian points or both. Redundant positions must agree within the
+body resolution. The adapter combines the trim and edge directions
+and checks the resulting endpoints against the vertices. A STEP line
+parameter multiplies the vector magnitude in file units. Angles stay
+in radians and spline parameters stay in the basis domain. Periodic
+trims can cross the seam or cover one complete turn.
+
 For accurate trims on lines, circles or ellipses the STEP writer uses
 the analytic basis with the directed edge endpoints. These specify the
 arc including a complete turn on a ring. Explicit interval metadata is

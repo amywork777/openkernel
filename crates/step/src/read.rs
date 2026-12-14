@@ -67,6 +67,7 @@ struct Model<'a> {
     edges: BTreeMap<u32, EdgeId>,
 }
 mod assembly;
+mod bounded;
 pub use assembly::{read_assembly, read_graph};
 impl<'a> Model<'a> {
     fn new(data: &'a Document, scale: f64, sheet: bool) -> Self {
@@ -458,16 +459,16 @@ impl<'a> Model<'a> {
         }
     }
     // Resolve exactly one level so cyclic or nested wrappers fail.
-    fn edge_geometry(&self, i: u32) -> Result<Curve> {
+    fn edge_geometry(&self, i: u32) -> Result<(Curve, bool)> {
         let Some([wrapper]) = self.data.data.get(&i).map(Vec::as_slice) else {
-            return self.curve(i);
+            return self.space_curve(i);
         };
         let name = wrapper.name.as_str();
         if name == "PCURVE" {
-            return self.parameter_master(i);
+            return Ok((self.parameter_master(i)?, true));
         }
         if !matches!(name, "SURFACE_CURVE" | "SEAM_CURVE" | "INTERSECTION_CURVE") {
-            return self.curve(i);
+            return self.space_curve(i);
         }
         let refs = wrapper.links(i, 2)?;
         if refs.is_empty() || refs.len() > 2 || (name != "SURFACE_CURVE" && refs.len() != 2) {
@@ -489,11 +490,13 @@ impl<'a> Model<'a> {
         if name == "SEAM_CURVE" && supports[0] != supports[1] {
             return Err(invalid(i));
         }
-        let space = self.curve(wrapper.link(i, 1)?)?;
+        let space = self.space_curve(wrapper.link(i, 1)?)?;
         match wrapper.value(i, 3)? {
             Value::Enum(v) if v == "CURVE_3D" => Ok(space),
-            Value::Enum(v) if v == "PCURVE_S1" => self.parameter_master(refs[0]),
-            Value::Enum(v) if v == "PCURVE_S2" && refs.len() == 2 => self.parameter_master(refs[1]),
+            Value::Enum(v) if v == "PCURVE_S1" => Ok((self.parameter_master(refs[0])?, true)),
+            Value::Enum(v) if v == "PCURVE_S2" && refs.len() == 2 => {
+                Ok((self.parameter_master(refs[1])?, true))
+            }
             _ => Err(invalid(i)),
         }
     }
@@ -524,8 +527,8 @@ impl<'a> Model<'a> {
         let curve = if let Some(&id) = self.curves.get(&key) {
             id
         } else {
-            let def = self.edge_geometry(geometry)?;
-            let id = self.body.add_curve(def, sense(forward));
+            let (def, same) = self.edge_geometry(geometry)?;
+            let id = self.body.add_curve(def, sense(forward == same));
             self.curves.insert(key, id);
             id
         };
@@ -535,6 +538,20 @@ impl<'a> Model<'a> {
             .def
             .as_basic()
             .ok_or_else(|| invalid(i))?;
+        if let Curve::Trimmed(t) = c {
+            if a != b || !t.is_whole() {
+                let mut ends = t.ends();
+                if self.body.curve(curve).sense == Sense::Negative {
+                    ends.reverse();
+                }
+                for (v, p) in [a, b].into_iter().zip(ends) {
+                    let gap = self.vertex_point(v)?.distance(p);
+                    if !gap.is_finite() || gap > self.body.res_linear() {
+                        return Err(invalid(i));
+                    }
+                }
+            }
+        }
         let ends = if a == b && c.range().period().is_some() {
             if c.distance_to(self.vertex_point(a)?) > self.body.res_linear() {
                 return Err(invalid(i));
