@@ -133,3 +133,5 @@ volumes independently. Uses the existing OpenKernel analytic surfaces.
 - Astra, XT header keywords. Public April 2008 XT reference, printed pp. 13–17, for the three parts, printable bytes, keyword syntax, escape sequences and physical line wrapping. Examples are original.
 
 - Astra, conical STEP sections and XT weight refinement. Derived the conic axes by substitution into the cone equation and the mass tests by subtracting a cone over the elliptical cap. The bounded homogeneous subdivision uses the previously logged NURBS Book knot insertion concepts and public XT record 125. All test nets and equations are original.
+
+- Astra, tolerant STEP traces. The public Apache-2.0 Truck input module logged above supplies surface curve and associated PCURVE record conventions. XT tolerance and trace semantics use the same public reference, pp. 23–24, 48–49 and 52–53. The mapping to one STEP uncertainty is an OpenKernel policy. The test cases adapt our own tolerant block, displaced quadratic and cylinder rim tests.
