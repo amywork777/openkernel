@@ -359,6 +359,152 @@ impl NurbsSurface {
         }
     }
 
+    /// The surface through `sections` in order: `u` runs along each
+    /// section and `v` from the first to the last.
+    ///
+    /// The sections must be alike as curves: of one degree, on one knot
+    /// vector and, if rational, with one set of weights. Each is the curve
+    /// of constant `v` at its parameter in `parameters`, which must
+    /// increase. Without parameters, they grow from zero to one with the
+    /// mean distance between the control points of successive sections.
+    /// Across the sections the surface is of the given degree, lowered to
+    /// fit when there are few, on averaged knots (Piegl and Tiller, *The
+    /// NURBS Book*, sections 9.2.1 and 10.3). It is periodic in `u` if the
+    /// sections are periodic.
+    pub fn skin(
+        sections: &[NurbsCurve],
+        parameters: Option<&[f64]>,
+        degree: usize,
+    ) -> Result<NurbsSurface> {
+        let n = sections.len();
+        let Some(first) = sections.first().filter(|_| n >= 2 && degree >= 1) else {
+            return Err(GeomError::CountMismatch("sections to skin"));
+        };
+        let m = first.points().len();
+        let alike = sections.iter().all(|section| {
+            let weights_match = match (section.weights(), first.weights()) {
+                (None, None) => true,
+                (Some(a), Some(b)) => {
+                    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a - b).abs() <= 1e-12 * b)
+                }
+                _ => false,
+            };
+            section.degree() == first.degree()
+                && section.knots() == first.knots()
+                && section.points().len() == m
+                && section.is_periodic() == first.is_periodic()
+                && weights_match
+        });
+        if !alike {
+            return Err(GeomError::CountMismatch(
+                "sections to skin, which must share a degree, knots and weights",
+            ));
+        }
+        let at: Vec<f64> = match parameters {
+            Some(given) => {
+                let rising = given.windows(2).all(|pair| pair[1] > pair[0]);
+                if given.len() != n || !rising || given.iter().any(|t| !t.is_finite()) {
+                    return Err(GeomError::OutOfRange("parameters of sections to skin"));
+                }
+                given.to_vec()
+            }
+            None => {
+                let apart: Vec<f64> = (sections.windows(2))
+                    .map(|pair| {
+                        let (a, b) = (pair[0].points(), pair[1].points());
+                        a.iter().zip(b).map(|(a, b)| a.distance(*b)).sum::<f64>() / m as f64
+                    })
+                    .collect();
+                let total: f64 = apart.iter().sum();
+                if apart.iter().any(|&d| d.is_nan() || d <= 0.0) || !total.is_finite() {
+                    return Err(GeomError::OutOfRange("distance between sections to skin"));
+                }
+                let mut at = vec![0.0];
+                let mut run = 0.0;
+                for d in &apart[..n - 2] {
+                    run += d;
+                    at.push(run / total);
+                }
+                at.push(1.0);
+                at
+            }
+        };
+        let degree = degree.min(n - 1);
+        let (low, high) = (at[0], at[n - 1]);
+        let mut knots = vec![low; degree + 1];
+        for j in 1..n - degree {
+            knots.push(at[j..j + degree].iter().sum::<f64>() / degree as f64);
+        }
+        knots.extend(std::iter::repeat(high).take(degree + 1));
+        // Row k says that the surface at the k-th parameter is the k-th
+        // section. The rows are few, so they are solved in full, once for
+        // all the columns of control points.
+        let mut rows = vec![vec![0.0; n]; n];
+        for (k, &t) in at.iter().enumerate() {
+            let span = bspline::find_span(&knots, degree, n, t);
+            let values = bspline::basis(&knots, degree, span, t);
+            rows[k][span - degree..=span].copy_from_slice(&values);
+        }
+        // Each column of the net, down the sections.
+        let mut columns: Vec<Vec<Point3>> = (0..m)
+            .map(|j| sections.iter().map(|s| s.points()[j]).collect())
+            .collect();
+        for k in 0..n {
+            let pivot = (k..n)
+                .max_by(|&a, &b| rows[a][k].abs().total_cmp(&rows[b][k].abs()))
+                .expect("a row at or below the diagonal");
+            if rows[pivot][k].abs() < 1e-14 {
+                return Err(GeomError::OutOfRange("parameters of sections to skin"));
+            }
+            rows.swap(k, pivot);
+            for column in &mut columns {
+                column.swap(k, pivot);
+            }
+            let (above, rest) = rows.split_at_mut(k + 1);
+            let lead = &above[k];
+            for (offset, row) in rest.iter_mut().enumerate() {
+                let below = k + 1 + offset;
+                let factor = row[k] / lead[k];
+                if factor == 0.0 {
+                    continue;
+                }
+                for (entry, &held) in row[k..].iter_mut().zip(&lead[k..]) {
+                    *entry -= factor * held;
+                }
+                for column in &mut columns {
+                    let held = column[k];
+                    column[below] -= held * factor;
+                }
+            }
+        }
+        for column in &mut columns {
+            for k in (0..n).rev() {
+                let mut value = column[k];
+                for i in k + 1..n {
+                    value -= column[i] * rows[k][i];
+                }
+                column[k] = value / rows[k][k];
+            }
+        }
+        let points: Vec<Point3> = columns.into_iter().flatten().collect();
+        let weights = first.weights().map(|weights| {
+            (weights.iter())
+                .flat_map(|&w| std::iter::repeat(w).take(n))
+                .collect()
+        });
+        let u = NurbsDirection {
+            degree: first.degree(),
+            knots: first.knots().clone(),
+            count: m,
+        };
+        let v = NurbsDirection {
+            degree,
+            knots: KnotVector::new(knots)?,
+            count: n,
+        };
+        NurbsSurface::new(u, v, points, weights)?.with_periodic(first.is_periodic(), false)
+    }
+
     /// The surface swept by turning `profile` once about the axis through
     /// `origin` along `axis`, as an exact rational surface.
     ///
@@ -416,6 +562,67 @@ impl NurbsSurface {
 mod tests {
     use super::*;
     use crate::curve::Circle;
+
+    #[test]
+    fn skinned_surfaces_go_through_their_sections() {
+        // Five rings whose centres and half-diameters wander.
+        let ring = |k: usize| {
+            let t = k as f64;
+            let centre = Point3::new(0.3 * t * t, t.sin(), 2.0 * t);
+            let a = Vec3::new(2.0 + 0.5 * t, 0.2 * t, 0.1 * t);
+            let b = Vec3::new(-0.1 * t, 1.0 + 0.3 * t * t, 0.0);
+            NurbsCurve::conic(centre, a, b).unwrap()
+        };
+        let rings: Vec<NurbsCurve> = (0..5).map(ring).collect();
+        let given = [0.0, 0.5, 1.5, 2.0, 4.0];
+        for degree in 1..=5 {
+            for parameters in [None, Some(&given[..])] {
+                let surface = NurbsSurface::skin(&rings, parameters, degree).unwrap();
+                assert_eq!(surface.v_degree(), degree.min(4));
+                assert_eq!(surface.counts(), (9, 5));
+                assert_eq!(surface.is_periodic(), (true, false));
+                let domain = surface.v_domain();
+                let at: Vec<f64> = match parameters {
+                    Some(given) => given.to_vec(),
+                    // The first and the last are at the ends; those between
+                    // are found by where the surface meets their centres.
+                    None => vec![domain.low, domain.high],
+                };
+                let ends = [&rings[0], &rings[4]];
+                for (k, &v) in at.iter().enumerate() {
+                    let ring = if parameters.is_some() {
+                        &rings[k]
+                    } else {
+                        ends[k]
+                    };
+                    for i in 0..40 {
+                        let u = std::f64::consts::TAU * i as f64 / 40.0;
+                        let apart = surface.point(u, v).distance(ring.point(u));
+                        assert!(apart < 1e-12, "degree {degree}, section {k}: {apart}");
+                    }
+                }
+            }
+        }
+        // Two sections make a ruled surface.
+        let ruled = NurbsSurface::skin(&rings[..2], None, 3).unwrap();
+        assert_eq!(ruled.v_degree(), 1);
+        let middle = ruled.point(1.0, 0.5);
+        let mean = rings[0].point(1.0) + (rings[1].point(1.0) - rings[0].point(1.0)) * 0.5;
+        assert!(middle.distance(mean) < 1e-13);
+    }
+
+    #[test]
+    fn sections_that_are_not_alike_are_not_skinned() {
+        let ring = NurbsCurve::conic(Point3::ZERO, Vec3::X, Vec3::Y).unwrap();
+        let above = NurbsCurve::conic(Point3::new(0.0, 0.0, 1.0), Vec3::X, Vec3::Y).unwrap();
+        let line = NurbsCurve::segment(Point3::ZERO, Point3::new(1.0, 0.0, 0.0)).unwrap();
+        assert!(NurbsSurface::skin(std::slice::from_ref(&ring), None, 3).is_err());
+        assert!(NurbsSurface::skin(&[ring.clone(), line], None, 3).is_err());
+        assert!(NurbsSurface::skin(&[ring.clone(), ring.clone()], None, 3).is_err());
+        assert!(NurbsSurface::skin(&[ring.clone(), above.clone()], None, 0).is_err());
+        assert!(NurbsSurface::skin(&[ring.clone(), above.clone()], Some(&[1.0, 1.0]), 1).is_err());
+        assert!(NurbsSurface::skin(&[ring, above], Some(&[0.0, 1.0, 2.0]), 1).is_err());
+    }
     use std::f64::consts::TAU;
 
     /// A bicubic-by-quadratic rational patch with nothing special about it.

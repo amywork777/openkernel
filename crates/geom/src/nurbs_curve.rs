@@ -388,6 +388,39 @@ impl NurbsCurve {
     pub fn circle(circle: &Circle) -> Result<NurbsCurve> {
         NurbsCurve::arc(circle, 0.0, TAU)?.with_periodic(true)
     }
+
+    /// The closed curve `centre + a cos t + b sin t` on `[0, 2π]` as an
+    /// exact rational quadratic curve: an ellipse with `a` and `b` as
+    /// conjugate half-diameters, which need not be square to each other,
+    /// or a circle when they are equal in length and are.
+    ///
+    /// Its parametrisation agrees with the formula at the quarter turns,
+    /// not in between.
+    pub fn conic(centre: Point3, a: Vec3, b: Vec3) -> Result<NurbsCurve> {
+        let span = a.cross(b).norm();
+        if span.is_nan() || span <= 0.0 {
+            return Err(GeomError::OutOfRange("half-diameters of a conic"));
+        }
+        let half = std::f64::consts::FRAC_1_SQRT_2;
+        let corners = [
+            (1.0, 0.0),
+            (1.0, 1.0),
+            (0.0, 1.0),
+            (-1.0, 1.0),
+            (-1.0, 0.0),
+            (-1.0, -1.0),
+            (0.0, -1.0),
+            (1.0, -1.0),
+            (1.0, 0.0),
+        ];
+        let points = corners.map(|(x, y)| centre + a * x + b * y).to_vec();
+        let weights = corners
+            .map(|(x, y)| if x * y == 0.0 { 1.0 } else { half })
+            .to_vec();
+        let turns = [0.0, FRAC_PI_2, 2.0 * FRAC_PI_2, 3.0 * FRAC_PI_2, TAU];
+        let knots = KnotVector::from_distinct(&turns, &[3, 2, 2, 2, 3])?;
+        NurbsCurve::new(2, knots, points, Some(weights))?.with_periodic(true)
+    }
 }
 
 /// Checks control points and weights: finite, one positive weight per point.
@@ -458,6 +491,41 @@ pub(crate) fn join_vertices(points: &[Point3], weights: Option<&[f64]>) -> (usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_conic_is_the_ellipse_on_its_half_diameters() {
+        // Half-diameters that are not square to each other.
+        let centre = Point3::new(1.0, -2.0, 0.5);
+        let (a, b) = (Vec3::new(3.0, 0.0, 1.0), Vec3::new(1.0, 2.0, 0.0));
+        let ring = NurbsCurve::conic(centre, a, b).unwrap();
+        assert!(ring.is_periodic());
+        assert_eq!(ring.domain(), Interval::new(0.0, TAU));
+        // Every point is `centre + a x + b y` with `x² + y² = 1`, and the
+        // curve goes once round, forwards.
+        let normal = a.cross(b);
+        let mut turned = 0.0;
+        let mut last = 0.0_f64;
+        for i in 0..=400 {
+            let offset = ring.point(TAU * i as f64 / 400.0) - centre;
+            let x = offset.cross(b).dot(normal) / normal.norm_squared();
+            let y = a.cross(offset).dot(normal) / normal.norm_squared();
+            assert!((x * x + y * y - 1.0).abs() < 1e-13);
+            assert!(offset.dot(normal).abs() < 1e-12);
+            let angle = y.atan2(x);
+            if i > 0 {
+                let step = (angle - last).rem_euclid(TAU);
+                assert!(step > 0.0 && step < 0.1);
+                turned += step;
+            }
+            last = angle;
+        }
+        assert!((turned - TAU).abs() < 1e-12);
+        for (quarter, expected) in [a, b, -a, -b].into_iter().enumerate() {
+            let point = ring.point(FRAC_PI_2 * quarter as f64);
+            assert!(point.distance(centre + expected) < 1e-14);
+        }
+        assert!(NurbsCurve::conic(centre, a, a * 2.0).is_err());
+    }
 
     #[test]
     fn interpolation_passes_through_its_points_in_order() {
