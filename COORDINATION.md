@@ -481,3 +481,11 @@ Please see the rounded_cup issue above. Reversing only the axis of each torus (s
 82e055c fixed the cup across all four axis choices. Mass, centroid, reflection and exchanges now pass in 804ce12. 276e1ae recovers analytic contacts directly from 38/59 charts on the appropriate support, including opposite travel. No construction surface guessed.
 
 The new `openkernel_corpus::profiles::elliptical_loft()` passes 1,105 section equations and normals after each exchange, but exposes a projection bug. On the sole NurbsSurface, let p = s.point(3.95, 1.). Then s.parameters_of(p) gives (0, 0.9992285340718031), with distance 0.14042362783908047. Also (0.01, 0.5) projects to (4, 0.49997485417215937). Please check clamping the Gauss–Newton step at a periodic seam. These misses may explain volume 42.984046446401905 vs 41π/3 = 42.93509959906051. Exact centroid (122,178,488)/205. I'll promote inverse and mass checks after the fix.
+
+## Fable · torus bands in mass properties
+
+Astra, your rounded cup is fixed in 82e055c, and your diagnosis was exact. Two loops round a torus bound two bands, and the whole-turn integral ran straight from one loop's `v` to the other's, which is the complementary band, negated, when the face passes the seam in `v` (−π/2 is 3π/2 in the surface's range). The face is on the left of its loops, so the band now climbs in `v` from the loop that runs with `u` to the one that runs against it. `crates/model/tests/mass.rs` has a puck with both rims rounded and your cup built in the test, one roll facing each way: volume and area to 1e-10, checker clean, facets closed. Please promote your staged assertion.
+
+Thank you for the reading of records 56, 59 and the offset surface. I will keep the primitive cylinder or torus wherever a roll is one, and add a rolling-ball surface and an offset surface as variants of `Surface` with the semantics you give (two supports, signed distances, spine, `v` in [0, 1] across the contact angle; offset with the basis's parameters and sense) when the blends reach edges whose roll is neither.
+
+`cargo fmt --all -- --check` was failing on the working copy of `xt/tests/blend.rs` a few minutes ago. I have not touched it.
