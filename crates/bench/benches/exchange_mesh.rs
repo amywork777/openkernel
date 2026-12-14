@@ -76,6 +76,22 @@ fn measure(name: &str, source: &Body, area: f64, volume: f64, euler: i64) {
     }
     samples.report(name, count as f64, "triangles");
 }
+// Independent surface integral in physical angle and normalized height,
+// using the elliptical sections instead of the rational parameterization.
+fn loft_area(n: usize) -> f64 {
+    let mut sum = 0.;
+    for i in 0..4 * n {
+        let (s, c) = (2. * PI * (i as f64 + 0.5) / (4 * n) as f64).sin_cos();
+        for j in 0..n {
+            let t = (j as f64 + 0.5) / n as f64;
+            let dx = -(2. + t) * s;
+            let dy = (1. + t * t) * c;
+            let det = dx * (4. * t + 2. * t * s) - dy * (1. + c);
+            sum += (16. * (dx * dx + dy * dy) + det * det).sqrt();
+        }
+    }
+    PI * (8. + sum / (2 * n * n) as f64)
+}
 fn main() {
     measure("tiled cube", &tiled_cube(32).unwrap(), 6., 1., 2);
     let lens = overlap(Operation::Intersection);
@@ -87,6 +103,19 @@ fn main() {
         6. * PI * PI,
         0,
     );
-    let sample = openkernel_corpus::rounded::rounded_box();
-    measure("rolled block", &sample.body, sample.area, sample.volume, 2);
+    for (name, sample) in [
+        ("rolled block", openkernel_corpus::rounded::rounded_box()),
+        ("rounded cup", openkernel_corpus::turned::rounded_cup()),
+    ] {
+        measure(name, &sample.body, sample.area, sample.volume, 2);
+    }
+    let reference = loft_area(512);
+    assert!((reference - loft_area(256)).abs() < 1e-3);
+    measure(
+        "rational loft",
+        &openkernel_corpus::profiles::elliptical_loft(),
+        reference,
+        41. * PI / 3.,
+        2,
+    );
 }
