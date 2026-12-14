@@ -38,10 +38,11 @@ and a vertical one becomes an axial line. The first coordinate is an
 angle in radians and the second is a length in the file's units.
 A cylindrical UV spline uses the same mixed units, including on every
 rational control point. A 2D polynomial or rational spline on a
-cylinder or an explicit B-surface is kept as a surface curve. Its coordinates are in the original knot domains. Control
-points in nonperiodic directions must lie in range. The writer can use
-this curve directly for an accurate edge incident on the matching face,
-reusing the face's surface record. The selected definition must have one
+cylinder or an explicit B-surface is kept as a surface curve. A
+B-surface uses its original knot domains. Control points in nonperiodic
+directions must lie in range. The writer can use a plane, cylinder or
+B-surface parameter spline directly for an accurate edge incident on
+the matching face, reusing the face's surface record. The selected definition must have one
 item and a 2D parametric context. A direct PCURVE needs no additional
 space curve. In a wrapper the space curve must also be readable.
 Agreement with that secondary representation is not checked. Other

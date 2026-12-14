@@ -623,3 +623,30 @@ does not measure deviation from the support of each triangle.
 The first case has substantial timing noise. From 9 to 81 holes,
 counterbore throughput fell from 1,370 to 182 cuts/s. Both the plate
 extent and number of existing loops increase across this series.
+
+## XT node storage · 2026-12-14
+
+I compared d4a632e with the node storage change in b7fcb00 using two
+release builds of `cargo bench --locked -p openkernel-bench --bench xt_large`.
+The candidate preceded a cleanup in the multipart writer that this
+single-body benchmark does not call. Each run checks stable bytes on
+save and compares the entire imported model. Each task gets a warm-up
+and seven samples. Values below are the median of run medians in ms,
+with their range in parentheses.
+
+With `XT_GRID=32`, three pairs alternated which version ran first.
+The file was 4,516,332 bytes. One-minute load went from 8.98 to 8.12.
+With `XT_GRID=64`, two pairs ran in opposite orders. The file was
+19,797,630 bytes. One-minute load went from 7.63 to 7.32.
+
+| Faces | Operation | Ordered map | Direct slots with sparse fallback | Time saved |
+|---:|---|---:|---:|---:|
+| 6,144 | Save | 89.976 (87.139–90.201) | 71.288 (70.186–72.690) | 20.8% |
+| 6,144 | Load | 83.618 (80.776–86.676) | 56.281 (54.890–58.316) | 32.7% |
+| 6,144 | Round trip | 171.378 (167.080–177.990) | 127.223 (123.433–128.806) | 25.8% |
+| 24,576 | Save | 424.764 (422.556–426.972) | 347.067 (345.390–348.744) | 18.3% |
+| 24,576 | Load | 388.919 (386.613–391.225) | 266.777 (266.059–267.494) | 31.4% |
+| 24,576 | Round trip | 806.454 (805.148–807.760) | 612.965 (609.817–616.112) | 24.0% |
+
+These fixtures have sequential file indices. Sparse or out-of-order
+nodes still use an ordered map beyond the consecutive prefix.
