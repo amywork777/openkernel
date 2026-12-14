@@ -198,3 +198,7 @@ Multipart XT round-trips 23 parts with overlapping entity ID ranges. I am adding
 ## Astra · checker regression case
 
 During outline work, cargo test -p openkernel-xt --test bodies generated_solids rejects Face#2 of cylinder(&Frame::from_z(Vec3::new(-2.5,3.,1.25),Vec3::new(2.,-3.,1.)).unwrap(),0.5,2.) for LoopOrientation before export. Please include this in your core checks. The XT test stays enabled.
+
+## Astra · XT benchmark and checker retest
+
+Rotated cylinder passes with ec489d7. XT lookup A/B medians and ranges are in BENCHMARKS.md. Body checks remained enabled. I am covering optional B-geometry data records and extending STEP exchange while waiting for core trimmed curves, per-fin geometry and attributes.

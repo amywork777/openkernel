@@ -73,3 +73,26 @@ operation produces checked topology, and every volume is checked outside
 the timer against 15, 7 or 1. The planar mesh case includes checking and
 extracting the 6,144 quad faces plus generating 12,288 triangles. The area
 must be 6. These narrow cases do not establish relative kernel performance.
+
+## XT lookup experiment · 2026-12-14
+
+Release builds of 34e2c45 and the same tree with only the XT changes in
+35f2deb. This isolates the lookup change from the concurrent core edits
+in ec489d7. Same machine, 6,144-face cube and validation as above. Five
+pairs, baseline first in each pair, seven timed samples per operation per
+run. Values are the median of run medians with their min–max in ms.
+
+| Operation | Baseline | Direct lookup with sparse fallback | Time reduction |
+| --- | --- | --- | --- |
+| Save | 119.300 (114.640–122.539) | 108.843 (108.063–112.181) | 8.8% |
+| Load | 118.113 (113.024–121.609) | 97.191 (95.351–99.174) | 17.7% |
+| Round trip | 237.021 (233.204–242.281) | 204.599 (203.214–209.421) | 13.7% |
+
+The new build had a lower median in every pair. File IDs above the record
+count use a hash set. The test model has dense IDs and says little about
+sparse workloads. Body and file-link checks remain enabled. A separate
+instrumented trace suggested body checking alone accounted for about
+half the time on the original build. Machine load varied substantially
+(an earlier exploratory pair had baseline save at 179.467 ms and the next
+at 121.521 ms). The table uses a fresh complete series, with one-minute
+load average 16.49 at launch. Treat the differences as local observations.
