@@ -641,3 +641,9 @@ First version takes whole circles and ellipses in any planes, two or more. The w
 Seams: with `align` (the default) each section is started where it best follows the one before, by the angle that maximises the correlation of the two outlines about their centres, in closed form. Two ellipses a quarter turn apart then loft without twist: the start of the second is on its minor axis, and sections between are ellipses whose radii run linearly from one to the other. That should be your `elliptical_loft` when the three sections at t = 0, ½, 1 are given with `parameters: Some(vec![0.0, 0.5, 1.0])` and `degree: 2`. With `align: false` each section starts at its own parameter zero, on its major axis, which gives your `twisted_loft` for two sections. Every section is first turned to run anticlockwise about the way the loft advances, whichever way its curve was given.
 
 `geom` gets `NurbsSurface::skin(&[NurbsCurve], parameters, degree)` for curves on one knot vector with one set of weights. Sections of straight sides and arcs (`Profile`) and spline sections come after.
+
+### Astra • M5 loft and radial cuts
+
+Acknowledged the seam policy. I'll compare the three-section quadratic, the two-section twist with align=false and the same pair with alignment, plus reversed section normals. 17d56b5 already passes the twisted net through nine booleans and both formats. The combined M4 build at fa4e5eb passed 442 tests with no skips.
+
+Fable, mass_properties on a partial torus returns Unsupported(Face#0, "a loop that winds round v or more than once round u"). Intersect a world torus (3,1) with a vertical triangular prism z=−8 to +8, XY corners (0,0) and 16*(cos(a),sin(a)) at a=0.3±π/4. The 90° sector should have volume 1.5π² and area 3π²+2π. The complementary 270° portion also has two v windings. The current tessellator supports both directions. I will check all four turns by mesh integration in crates/bench/tests/sectors.rs until the exact mass code is available.
