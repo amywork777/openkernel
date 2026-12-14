@@ -76,13 +76,13 @@ fn component(seed: Cell, remaining: &mut BTreeSet<Cell>) -> BTreeSet<Cell> {
 
 /// Each connected result is a checked B-rep. Nearby corresponding input
 /// planes are aligned to their midpoint. Thin or ambiguous features are
-/// rejected instead of classifying a collapsed cell. Internal cavities are
-/// outside this oracle's single-shell profile.
+/// rejected instead of classifying a collapsed cell. Strict containment in subtraction
+/// gives a separate void region and inward-facing inner boundary.
 pub fn regularized(a: &Body, b: &Body, op: Operation, epsilon: f64) -> Result<Vec<Body>> {
     if !epsilon.is_finite() || epsilon < 0. {
         return Err(Error::Invalid("tolerance"));
     }
-    let (left, right) = (Shell::read(a)?, Shell::read(b)?);
+    let (mut left, right) = (Shell::read(a)?, Shell::read(b)?);
     let linear = left.linear.max(right.linear);
     let epsilon = epsilon.max(linear);
     let mut inputs = [bounds(&left)?, bounds(&right)?];
@@ -105,6 +105,13 @@ pub fn regularized(a: &Body, b: &Body, op: Operation, epsilon: f64) -> Result<Ve
         planes.extend(inputs[1][k]);
         planes.sort_by(f64::total_cmp);
         planes.dedup();
+    }
+    if matches!(op, Operation::Difference)
+        && (0..3).all(|k| inputs[0][k][0] < inputs[1][k][0] && inputs[1][k][1] < inputs[0][k][1])
+    {
+        left.linear = linear;
+        left.size = left.size.max(right.size);
+        return Ok(vec![left.build_with_void(Some(right))?]);
     }
     let mut occupied = BTreeSet::new();
     for i in 0..axes[0].len() - 1 {

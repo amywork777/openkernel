@@ -1,7 +1,7 @@
 use crate::{Error, Result};
 use openkernel_geom::{Curve, Line, Plane, Surface};
 use openkernel_math::{tol, Vec3};
-use openkernel_topo::{check, Body, BodyKind, Sense};
+use openkernel_topo::{check, Body, BodyKind, Sense, ShellId};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Oriented, indexed polygon loops for one closed shell. Operations rebuild
@@ -36,10 +36,13 @@ pub(crate) fn checked(b: &Body) -> Result<()> {
 
 impl Shell {
     pub fn read(b: &Body) -> Result<Self> {
-        checked(b)?;
         if b.census().shells != 2 || b.regions().count() != 2 {
             return Err(Error::Unsupported("one solid shell required"));
         }
+        Self::read_boundaries(b)
+    }
+    fn read_boundaries(b: &Body) -> Result<Self> {
+        checked(b)?;
         let mut shell = Self {
             size: b.res_size(),
             linear: b.res_linear(),
@@ -94,12 +97,34 @@ impl Shell {
             / 6.
     }
     pub fn build(&self) -> Result<Body> {
+        self.build_with_void(None)
+    }
+    pub fn build_with_void(&self, cavity: Option<Self>) -> Result<Body> {
         let mut b = Body::new(BodyKind::Solid);
         b.set_resolution(self.size, self.linear)
             .map_err(|_| Error::Invalid("resolution"))?;
         let outside = b.add_shell(b.exterior());
         let r = b.add_region(true);
         let inside = b.add_shell(r);
+        self.append(&mut b, outside, inside)?;
+        let mut volume = self.volume();
+        if let Some(mut inner) = cavity {
+            volume -= inner.volume();
+            let void = b.add_region(false);
+            let air = b.add_shell(void);
+            let material = b.add_shell(r);
+            for ring in &mut inner.faces {
+                ring.reverse();
+            }
+            inner.append(&mut b, air, material)?;
+        }
+        checked(&b)?;
+        if volume <= self.linear.powi(3) {
+            return Err(Error::Invalid("inverted or collapsed shell"));
+        }
+        Ok(b)
+    }
+    fn append(&self, b: &mut Body, outside: ShellId, inside: ShellId) -> Result<()> {
         let mut vertices = BTreeMap::new();
         let mut edges = BTreeMap::new();
         for face in &self.faces {
@@ -156,14 +181,10 @@ impl Shell {
             }
             b.add_loop(f, &uses).map_err(|_| Error::Invalid("loop"))?;
         }
-        checked(&b)?;
-        if self.volume() <= self.linear.powi(3) {
-            return Err(Error::Invalid("inverted or collapsed shell"));
-        }
-        Ok(b)
+        Ok(())
     }
 }
 
 pub fn signed_volume(body: &Body) -> Result<f64> {
-    Ok(Shell::read(body)?.volume())
+    Ok(Shell::read_boundaries(body)?.volume())
 }

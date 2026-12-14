@@ -48,3 +48,26 @@ fn tolerance_and_mesh() {
     assert_eq!(mesh.triangles.len(), 192);
     assert_eq!(mesh.area(), 6.);
 }
+
+#[test]
+fn enclosed_subtraction_keeps_both_shell_pairs() {
+    let a = block(&Frame::world(), 6., 8., 10.).unwrap();
+    let b = block(&Frame::at(Vec3::new(0.2, 1., 2.)), 1., 2., 3.).unwrap();
+    let parts = regularized(&a, &b, Difference, 0.).unwrap();
+    assert_eq!(parts.len(), 1);
+    let result = &parts[0];
+    assert_eq!(result.census().shells, 4);
+    assert_eq!(
+        result
+            .regions()
+            .filter(|&r| !result.region(r).solid)
+            .count(),
+        2
+    );
+    assert!((signed_volume(result).unwrap() - 474.).abs() < 1e-10);
+    let text = openkernel_xt::write_text(&[result], &Default::default()).unwrap();
+    let copy = openkernel_xt::read_text(&text).unwrap().remove(0);
+    openkernel_topo::compare(result, &copy).unwrap();
+    assert!((signed_volume(&copy).unwrap() - 474.).abs() < 1e-10);
+    assert!(regularized(&b, &a, Difference, 0.).unwrap().is_empty());
+}
