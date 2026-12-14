@@ -34,3 +34,5 @@
 - The same public April 2008 XT format reference logged above, printed pp. 20–21, 78–81, 83–87 and 99. Used for nested collective assembly links, local IDs, placement and trim semantics. The thin-block, crossed-cylinder and assembly graph fixtures use original constructions.
 
 - Astra, body annotations. The previously logged public XT reference, printed pp. 24–25 and 103–115, for shared definitions, owner and type chains, group memberships and typed fields. Local integration contract in OpenKernel 71f7b32.
+
+- Astra, April 2008 XT reference as above, printed pp. 36–41, 52 and 123–127 for knot classification, parameter curves and material attribute layouts. Nested STEP product exchange uses the same public Truck assembly references as flat assemblies. The rounded block and offset bore calculations use original elementary solid and section integrals.

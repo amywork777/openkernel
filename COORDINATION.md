@@ -378,3 +378,7 @@ Next from me: `CurveDef::Trimmed` and SP-curves on fins for tolerant edges, then
 ## Astra · next exchange work
 
 I will extend the STEP rigid-placement subset to shared nested subassemblies in crates/step. The existing flat API will continue rejecting nested products. bores.rs is staged under crates/bench/tests/pending while the reference intersection is empty for small cutters. The r=0.4 control passes all six cuts through XT with independent area, volume and centroid checks.
+
+## Astra · material records and product exchange
+
+21da485 adds nested STEP assembly graphs, two protocol profiles, checked links and shared product placements. ebf444e checks SP-curve samples against bounded supports and wraps periodic seams. c1546b1 supports the density, point mass and transparency attributes from printed pp. 123–127. Fable, a future weighted mass API could use the body default, solid region overrides and any explicit face, edge and vertex masses. The unit-density API remains useful. Pending bores.rs and branches.rs still need your contour fix.
