@@ -15,7 +15,12 @@ impl Field for u32 {
         input.number()
     }
     fn emit(&self, out: &mut String) -> Result<()> {
-        write!(out, "{self} ").unwrap();
+        if *self < 10 {
+            out.push((b'0' + *self as u8) as char);
+            out.push(' ');
+        } else {
+            write!(out, "{self} ").unwrap();
+        }
         Ok(())
     }
 }
@@ -33,7 +38,15 @@ impl Field for f64 {
         real(input.number()?)
     }
     fn emit(&self, out: &mut String) -> Result<()> {
-        write!(out, "{:e} ", real(*self)?).unwrap();
+        // Axis-aligned models use these components throughout.
+        // Match the ordinary exponential spelling, including -0.
+        match *self {
+            0. if self.is_sign_negative() => out.push_str("-0e0 "),
+            0. => out.push_str("0e0 "),
+            1. => out.push_str("1e0 "),
+            -1. => out.push_str("-1e0 "),
+            x => write!(out, "{:e} ", real(x)?).unwrap(),
+        }
         Ok(())
     }
 }
@@ -314,7 +327,7 @@ macro_rules! records {
             pub(crate) fn emit(&self, index: Index, tail:Option<&crate::attribute::Payload>, out: &mut String) -> Result<()> {
                 match self {
                     $(Self::$kind { $($name),* } => {
-                        write!(out, "{} ", $tag).unwrap();
+                        out.push_str(concat!(stringify!($tag)," "));
                         if $tag==74 {out.push_str("20 ");}else if let Some(payload)=tail{write!(out,"{} ",payload.len()).unwrap();}
                         index.emit(out)?;
                         $($name.emit(out)?;)*

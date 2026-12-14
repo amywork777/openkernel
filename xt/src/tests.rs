@@ -297,3 +297,18 @@ fn far_forward_reference_does_not_allocate_by_index_or_lose_order() {
     let repeated = file.replace("14 7 5", "14 2147483647 5");
     assert!(crate::read_text(&repeated).is_err());
 }
+
+#[test]
+fn common_numeric_fields_keep_the_same_text() {
+    use crate::records::Field;
+    for value in [0., -0., 1., -1., 2., -12.5, f64::MIN_POSITIVE, f64::MAX] {
+        let mut out = String::new();
+        value.emit(&mut out).unwrap();
+        assert_eq!(out, format!("{value:e} "));
+    }
+    for value in (0u32..=11).chain([u32::MAX]) {
+        let mut out = String::new();
+        value.emit(&mut out).unwrap();
+        assert_eq!(out, format!("{value} "));
+    }
+}

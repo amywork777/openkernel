@@ -1,20 +1,22 @@
 use crate::{Error, Result};
-use std::fmt::Write;
 
 const VERSION: &str = ": TRANSMIT FILE created by modeller version 1200000";
 const SCHEMA: &str = "SCH_1200000_12006";
 
 pub(crate) fn unpack(input: &str) -> Result<String> {
-    if !input
-        .bytes()
-        .all(|b| matches!(b, b' '..=b'~' | b'\r' | b'\n'))
-    {
-        return Err(Error::Syntax("non-printing character"));
-    }
     let mut text = String::with_capacity(input.len());
-    for line in input.split(['\r', '\n']) {
-        text.push_str(line.trim_end_matches(' '));
+    let mut start = 0;
+    for (i, b) in input.bytes().enumerate() {
+        match b {
+            b' '..=b'~' => {}
+            b'\r' | b'\n' => {
+                text.push_str(input[start..i].trim_end_matches(' '));
+                start = i + 1;
+            }
+            _ => return Err(Error::Syntax("non-printing character")),
+        }
     }
+    text.push_str(input[start..].trim_end_matches(' '));
     Ok(text)
 }
 
@@ -89,13 +91,15 @@ pub(crate) fn wrap_fields(payload: &str, width: usize) -> Result<String> {
         VERSION.len(),
         SCHEMA.len()
     );
+    output.reserve(stream.len() + stream.len() / 75 + 1);
     let mut remaining = stream.as_str();
     while !remaining.is_empty() {
         let line = remaining[..remaining.len().min(80)].trim_end_matches(' ');
         if line.is_empty() {
             return Err(Error::Unsupported("run of spaces exceeds physical record"));
         }
-        writeln!(output, "{line}").unwrap();
+        output.push_str(line);
+        output.push('\n');
         remaining = &remaining[line.len()..];
     }
     Ok(output)
@@ -123,5 +127,14 @@ mod tests {
             let (reader, _) = Reader::start(&text).unwrap();
             assert_eq!(reader.0, format!("{payload}1 0"));
         }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn physical_padding_and_mixed_terminators() {
+    assert_eq!(unpack("a   \nb  \r\n  c   \rd  ").unwrap(), "ab  cd");
+    for bad in ["\t", "\x7f", "a\r\nß", "\0"] {
+        assert!(unpack(bad).is_err());
     }
 }
