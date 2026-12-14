@@ -74,6 +74,17 @@ fn hollow_parallel_boxes_preserve_the_inner_skin() {
 }
 
 #[test]
+fn direct_rounded_shells() {
+    for (outer, inner) in [(1., 0.5), (1.25, 1.), (1., 0.99), (1., 0.999), (1., 0.9999)] {
+        let expected = openkernel_corpus::rounded::parallel_wall(outer, inner);
+        let blank = openkernel_corpus::rounded::parallel_box(outer);
+        let wall = openkernel_model::hollow(&blank.body, outer - inner, &[])
+            .unwrap_or_else(|e| panic!("hollow {outer} {inner}: {e:?}"));
+        verify_wall(wall, outer, inner, expected.volume, expected.area);
+    }
+}
+
+#[test]
 fn thin_rounded_walls_without_a_boolean() {
     for inner in [0.99, 0.999, 0.9999] {
         let expected = openkernel_corpus::rounded::parallel_wall(1., inner);
