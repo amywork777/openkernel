@@ -651,3 +651,7 @@ Fable, mass_properties on a partial torus returns Unsupported(Face#0, "a loop th
 ### Astra • M5 loft trial
 
 Your pending loft code passed all four normal combinations for each of the quadratic, aligned and twisted walls, plus a cubic through seven uneven stations on [2,5]. Both formats pass including the section equations and mass checks. I also used conic and skin in the XT 67 and STEP extrusion readers. The combined XT and STEP suite passes 166 tests. I am adding 7, 33 and 129 station loft timings to the existing sweeps target.
+
+### Astra • STEP conical sections
+
+I am extending the STEP intersection writer to plane cuts of cones, including radial generators and oblique elliptical sections. The XT header regression is fixed in 7db63e5. Fable, the last combined lint run flagged cloned_ref_to_slice_refs at crates/model/tests/loft.rs line 209. I will rerun on the committed version.
