@@ -3,14 +3,15 @@
 //! Pairs of planes, cylinders, cones, spheres and tori that share an axis
 //! of revolution, and a plane or a parallel cylinder against a cylinder,
 //! meet in lines, circles and ellipses that are found in closed form. Every
-//! other pair is contoured: the signed distance from the second surface is
-//! sampled over a window of the first surface's parameters, and the zero
-//! contour is handed to an [`IntersectionCurve`], which is exact wherever
-//! it is evaluated.
+//! other pair is followed: points of the intersection are found by sampling
+//! the signed distance from the second surface over a window of the first
+//! surface's parameters, each curve is marched from one of its points, and
+//! the points are handed to an [`IntersectionCurve`], which is exact
+//! wherever it is evaluated.
 
+use crate::implicit::solve3;
 use crate::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
 use openkernel_math::{Interval, Point3, Vec3};
-use std::collections::BTreeMap;
 use std::fmt;
 
 /// Sines of angles below this are zero: directions are parallel.
@@ -233,6 +234,12 @@ fn roots(f: &dyn Fn(f64) -> f64, span: Interval, samples: usize, tolerance: f64)
 /// of opposite sign: false position with the Illinois correction, which
 /// keeps the bracket and so cannot leave it.
 fn bracketed(f: &dyn Fn(f64) -> f64, mut a: f64, mut b: f64, mut fa: f64, mut fb: f64) -> f64 {
+    if fa == 0.0 {
+        return a;
+    }
+    if fb == 0.0 {
+        return b;
+    }
     let mut side = 0;
     for _ in 0..200 {
         let mut t = (a * fb - b * fa) / (fb - fa);
@@ -294,15 +301,7 @@ pub fn intersect_surfaces(
     if let Some(found) = closed_form(a, b, tolerance) {
         return Ok(found);
     }
-    let mut cells = 48;
-    loop {
-        match contour(a, b, window, cells) {
-            Ok(curves) => return Ok(SurfaceMeeting::Curves(curves)),
-            // A chart too coarse for its curve looks like a singular one.
-            Err(IntersectError::Singular) if cells < 192 => cells *= 2,
-            Err(error) => return Err(error),
-        }
-    }
+    contour(a, b, window).map(SurfaceMeeting::Curves)
 }
 
 /// The half-plane section of a surface of revolution: a line or a circle
@@ -563,14 +562,27 @@ fn closed_form(a: &Surface, b: &Surface, tolerance: f64) -> Option<SurfaceMeetin
     curves(circles)
 }
 
-/// The zero contour of the signed distance from `b` over a window of
-/// `a`'s parameters, as intersection curves.
-fn contour(
-    a: &Surface,
-    b: &Surface,
-    window: [Interval; 2],
-    cells: usize,
-) -> Result<Vec<Curve>, IntersectError> {
+/// How many cells each way the window is first sampled with.
+const GRID: usize = 32;
+
+/// How many times a cell that may hide a small loop is quartered.
+const DEPTH: usize = 14;
+
+/// The cosine of the most a curve may turn in one step along it.
+const COS_TURN: f64 = 0.995;
+
+/// The intersection curves of `a` and `b` that pass through a window of
+/// `a`'s parameters.
+///
+/// Points on the curves are found first: the signed distance from `b` is
+/// sampled over the window, a change of sign along a grid line gives a
+/// point, and cells that could hide a loop smaller than themselves are
+/// quartered until it shows. Each curve is then followed from a point on it
+/// in both directions until it closes or leaves the window, by stepping
+/// along the cross product of the normals and pulling the point back onto
+/// both surfaces (the marching method of Bajaj, Hoffmann, Lynch and
+/// Hopcroft, 1988, and Barnhill and Kersey, 1990).
+fn contour(a: &Surface, b: &Surface, window: [Interval; 2]) -> Result<Vec<Curve>, IntersectError> {
     let ranges = [a.u_range(), a.v_range()];
     let mut spans = window;
     let mut wraps = [false; 2];
@@ -598,126 +610,27 @@ fn contour(
         let apex = cone.apex_parameter();
         spans[1].low = spans[1].low.max(apex + 1e-6 * (1.0 + apex.abs()));
     }
-    let n = cells;
-    // Grid nodes: a wrapped direction has no last column.
-    let counts = [
-        if wraps[0] { n } else { n + 1 },
-        if wraps[1] { n } else { n + 1 },
-    ];
-    let parameter = |k: usize, i: usize| spans[k].low + spans[k].length() * i as f64 / n as f64;
-    let f = |u: f64, v: f64| b.signed_distance(a.point(u, v));
-    let mut values = vec![0.0; counts[0] * counts[1]];
-    for i in 0..counts[0] {
-        for j in 0..counts[1] {
-            values[i * counts[1] + j] = f(parameter(0, i), parameter(1, j));
-        }
-    }
-    let node = |i: usize, j: usize| (i % counts[0]) * counts[1] + (j % counts[1]);
-    let value = |i: usize, j: usize| values[node(i, j)];
-    // A crossing on a grid edge, named by its lower node and direction.
-    type EdgeKey = (usize, usize);
-    let mut crossings: BTreeMap<EdgeKey, Point3> = BTreeMap::new();
-    let mut crossing = |i: usize, j: usize, k: usize| -> EdgeKey {
-        let key = (node(i, j), k);
-        crossings.entry(key).or_insert_with(|| {
-            let (u, v) = (parameter(0, i), parameter(1, j));
-            let (i2, j2) = if k == 0 { (i + 1, j) } else { (i, j + 1) };
-            let (fa, fb) = (value(i, j), value(i2, j2));
-            if k == 0 {
-                let u2 = parameter(0, i + 1);
-                let t = bracketed(&|t| f(t, v), u, u2, fa, fb);
-                a.point(t, v)
-            } else {
-                let v2 = parameter(1, j + 1);
-                let t = bracketed(&|t| f(u, t), v, v2, fa, fb);
-                a.point(u, t)
-            }
-        });
-        key
+    let mut tracer = Tracer {
+        a,
+        b,
+        spans,
+        wraps,
+        periods: [ranges[0].period(), ranges[1].period()],
+        size: 0.0,
     };
-    // Each cell joins the crossings on its sides in pairs.
-    let mut links: BTreeMap<EdgeKey, Vec<EdgeKey>> = BTreeMap::new();
-    let positive = |x: f64| x >= 0.0;
-    for i in 0..n {
-        for j in 0..n {
-            let corners = [
-                value(i, j),
-                value(i + 1, j),
-                value(i + 1, j + 1),
-                value(i, j + 1),
-            ];
-            // Sides in order: bottom, right, top, left.
-            let sides = [(i, j, 0), (i + 1, j, 1), (i, j + 1, 0), (i, j, 1)];
-            let cut: Vec<usize> = (0..4)
-                .filter(|&s| positive(corners[s]) != positive(corners[(s + 1) % 4]))
-                .collect();
-            if cut.len() == 4 {
-                // All four sides cut: two branches too close to tell
-                // apart at this step, or one crossing itself.
-                return Err(IntersectError::Singular);
-            }
-            for pair in cut.chunks(2) {
-                if let [s, t] = *pair {
-                    let (p, q) = (sides[s], sides[t]);
-                    let (p, q) = (crossing(p.0, p.1, p.2), crossing(q.0, q.1, q.2));
-                    links.entry(p).or_default().push(q);
-                    links.entry(q).or_default().push(p);
-                }
-            }
-        }
-    }
-    // Walk the links into chains, open ones first from their ends.
-    let mut seen: BTreeMap<EdgeKey, bool> = links.keys().map(|&k| (k, false)).collect();
-    let mut starts: Vec<EdgeKey> = links
-        .iter()
-        .filter(|(_, next)| next.len() == 1)
-        .map(|(&k, _)| k)
-        .collect();
-    starts.extend(links.keys().copied());
-    let cell = (spans[0].length() / n as f64, spans[1].length() / n as f64);
-    let step = {
-        let d = a.derivs(spans[0].at(0.5), spans[1].at(0.5));
-        (d.du.norm() * cell.0).min(d.dv.norm() * cell.1)
-    };
-    let mut curves = Vec::new();
-    for start in starts {
-        if seen[&start] {
+    let seeds = tracer.seeds()?;
+    let mut branches: Vec<(Vec<Point3>, bool)> = Vec::new();
+    for seed in seeds {
+        if branches
+            .iter()
+            .any(|(points, _)| tracer.on_branch(points, seed))
+        {
             continue;
         }
-        let mut chain = vec![start];
-        seen.insert(start, true);
-        let closed = loop {
-            let last = *chain.last().expect("a chain has a start");
-            match links[&last].iter().find(|k| !seen[k]) {
-                Some(&next) => {
-                    seen.insert(next, true);
-                    chain.push(next);
-                }
-                None => break chain.len() > 2 && links[&last].contains(&start),
-            }
-        };
-        let mut points: Vec<Point3> = Vec::with_capacity(chain.len() + 1);
-        for key in &chain {
-            let p = crossings[key];
-            // Where the normals line up the curve has no direction.
-            let sine = match (a.normal_near(p), b.normal_near(p)) {
-                (Some(n), Some(m)) => n.cross(m).norm(),
-                _ => 0.0,
-            };
-            if sine < SINGULAR {
-                return Err(IntersectError::Singular);
-            }
-            // Crossings either side of a grid node can all but coincide.
-            if points.last().map_or(true, |q| q.distance(p) > 1e-3 * step) {
-                points.push(p);
-            }
-        }
-        if closed {
-            if points.len() > 1 && points[0].distance(points[points.len() - 1]) <= 1e-3 * step {
-                points.pop();
-            }
-            points.push(points[0]);
-        }
+        branches.push(tracer.trace(seed)?);
+    }
+    let mut curves = Vec::new();
+    for (points, closed) in branches {
         if points.len() < 2 || (closed && points.len() < 4) {
             continue;
         }
@@ -726,6 +639,402 @@ fn contour(
         curves.push(Curve::Intersection(curve));
     }
     Ok(curves)
+}
+
+/// A sample of the window: parameters on `a`, the point there and its
+/// signed distance from `b`.
+#[derive(Clone, Copy)]
+struct Node {
+    uv: [f64; 2],
+    point: Point3,
+    value: f64,
+}
+
+impl Node {
+    fn positive(&self) -> bool {
+        self.value >= 0.0
+    }
+}
+
+/// Follows the intersection of two surfaces through a window of the first.
+struct Tracer<'a> {
+    a: &'a Surface,
+    b: &'a Surface,
+    spans: [Interval; 2],
+    /// Whether the window goes all the way round each direction.
+    wraps: [bool; 2],
+    periods: [Option<f64>; 2],
+    /// The size of the window in space.
+    size: f64,
+}
+
+impl Tracer<'_> {
+    fn node(&self, u: f64, v: f64) -> Node {
+        let point = self.a.point(u, v);
+        Node {
+            uv: [u, v],
+            point,
+            value: self.b.signed_distance(point),
+        }
+    }
+
+    fn between(&self, p: &Node, q: &Node, s: f64) -> Node {
+        self.node(
+            p.uv[0] + (q.uv[0] - p.uv[0]) * s,
+            p.uv[1] + (q.uv[1] - p.uv[1]) * s,
+        )
+    }
+
+    /// The point of the intersection on the straight line in parameters
+    /// between two nodes on opposite sides of `b`.
+    fn crossing(&self, p: &Node, q: &Node) -> Option<Point3> {
+        if p.positive() == q.positive() {
+            return None;
+        }
+        let s = if p.value == 0.0 {
+            0.0
+        } else if q.value == 0.0 {
+            1.0
+        } else {
+            let f = |s: f64| self.between(p, q, s).value;
+            bracketed(&f, 0.0, 1.0, p.value, q.value)
+        };
+        Some(self.between(p, q, s).point)
+    }
+
+    /// A point on every intersection curve in the window, and usually
+    /// several.
+    fn seeds(&mut self) -> Result<Vec<Point3>, IntersectError> {
+        let n = GRID;
+        let at =
+            |k: usize, i: usize| self.spans[k].low + self.spans[k].length() * i as f64 / n as f64;
+        let mut nodes = Vec::with_capacity((n + 1) * (n + 1));
+        for i in 0..=n {
+            for j in 0..=n {
+                nodes.push(self.node(at(0, i), at(1, j)));
+            }
+        }
+        let node = |i: usize, j: usize| &nodes[i * (n + 1) + j];
+        let (mut low, mut high) = (nodes[0].point, nodes[0].point);
+        for held in &nodes {
+            low = Vec3::new(
+                low.x.min(held.point.x),
+                low.y.min(held.point.y),
+                low.z.min(held.point.z),
+            );
+            high = Vec3::new(
+                high.x.max(held.point.x),
+                high.y.max(held.point.y),
+                high.z.max(held.point.z),
+            );
+        }
+        self.size = low.distance(high);
+        if !(self.size > 0.0 && self.size.is_finite()) {
+            return Err(IntersectError::BadWindow);
+        }
+        let mut seeds = Vec::new();
+        for i in 0..=n {
+            for j in 0..=n {
+                if i < n {
+                    seeds.extend(self.crossing(node(i, j), node(i + 1, j)));
+                }
+                if j < n {
+                    seeds.extend(self.crossing(node(i, j), node(i, j + 1)));
+                }
+            }
+        }
+        let mut budget = 100_000;
+        for i in 0..n {
+            for j in 0..n {
+                let corners = [
+                    *node(i, j),
+                    *node(i + 1, j),
+                    *node(i + 1, j + 1),
+                    *node(i, j + 1),
+                ];
+                self.hidden(corners, 0, &mut seeds, &mut budget)?;
+            }
+        }
+        Ok(seeds)
+    }
+
+    /// The direction the signed distance from `b` grows in along `a`: the
+    /// normal of `b` projected into the tangent plane of `a`.
+    fn slope(&self, node: &Node) -> Option<Vec3> {
+        let n = self.a.normal(node.uv[0], node.uv[1])?;
+        let m = self.b.normal_near(node.point)?;
+        let g = m - n * n.dot(m);
+        let size = g.norm();
+        (size > SINGULAR).then(|| g / size)
+    }
+
+    /// Looks for a loop of the intersection inside a cell whose corners are
+    /// all on one side of `b`, and adds a point of any it finds.
+    ///
+    /// A cell cannot hold one when its corners are further from `b` than
+    /// any point of the cell is from the nearest corner, because signed
+    /// distance changes no faster than position. Nor does it hold one when
+    /// the slope of the distance points much the same way all over it,
+    /// because a loop surrounds a point where the slope vanishes. Any other
+    /// cell is quartered.
+    fn hidden(
+        &self,
+        corners: [Node; 4],
+        depth: usize,
+        seeds: &mut Vec<Point3>,
+        budget: &mut usize,
+    ) -> Result<(), IntersectError> {
+        let side = corners[0].positive();
+        if corners.iter().any(|c| c.positive() != side) {
+            // The first sampling has already taken points from its own
+            // cells' sides.
+            if depth > 0 {
+                let found = (0..4).find_map(|k| self.crossing(&corners[k], &corners[(k + 1) % 4]));
+                seeds.extend(found);
+            }
+            return Ok(());
+        }
+        let across = (corners[2].point.distance(corners[0].point))
+            .max(corners[3].point.distance(corners[1].point));
+        let nearest = corners
+            .iter()
+            .map(|c| c.value.abs())
+            .fold(f64::MAX, f64::min);
+        if nearest > 0.75 * across || depth == DEPTH {
+            return Ok(());
+        }
+        let centre = self.between(&corners[0], &corners[2], 0.5);
+        if centre.positive() != side {
+            seeds.extend(self.crossing(&corners[0], &centre));
+            return Ok(());
+        }
+        let steady = self.slope(&centre).is_some_and(|g| {
+            (corners.iter()).all(|c| self.slope(c).is_some_and(|h| h.dot(g) > 0.5))
+        });
+        if steady {
+            return Ok(());
+        }
+        if *budget == 0 {
+            // Close to each other over a whole region without crossing.
+            return Err(IntersectError::Singular);
+        }
+        *budget -= 1;
+        let mid: Vec<Node> = (0..4)
+            .map(|k| self.between(&corners[k], &corners[(k + 1) % 4], 0.5))
+            .collect();
+        for k in 0..4 {
+            let mut quarter = [corners[k], mid[k], centre, mid[(k + 3) % 4]];
+            // Keep the corners in order round the cell from the lowest.
+            quarter.rotate_right(k);
+            self.hidden(quarter, depth + 1, seeds, budget)?;
+        }
+        Ok(())
+    }
+
+    /// The unit direction of the intersection at a point on it.
+    fn tangent(&self, p: Point3) -> Result<Vec3, IntersectError> {
+        let (Some(n), Some(m)) = (self.a.normal_near(p), self.b.normal_near(p)) else {
+            return Err(IntersectError::Singular);
+        };
+        let t = n.cross(m);
+        let sine = t.norm();
+        // Where the normals line up the curve has no direction.
+        if sine.is_nan() || sine < SINGULAR {
+            return Err(IntersectError::Singular);
+        }
+        Ok(t / sine)
+    }
+
+    /// Pulls a point onto both surfaces within the plane through `anchor`
+    /// across `direction`.
+    fn pull(&self, start: Point3, anchor: Point3, direction: Vec3) -> Option<Point3> {
+        let mut p = start;
+        for _ in 0..40 {
+            let rows = [self.a.normal_near(p)?, self.b.normal_near(p)?, direction];
+            let residual = [
+                -self.a.signed_distance(p),
+                -self.b.signed_distance(p),
+                (anchor - p).dot(direction),
+            ];
+            let step = solve3(rows, residual)?;
+            p += step;
+            if !step.norm().is_finite() {
+                return None;
+            }
+            if step.norm() <= 1e-14 * (1.0 + p.norm()) {
+                return Some(p);
+            }
+        }
+        None
+    }
+
+    /// The parameters of a point on `a`, with a periodic one brought next
+    /// to the window.
+    fn parameters(&self, p: Point3) -> [f64; 2] {
+        let (u, v) = self.a.parameters_of(p);
+        let mut uv = [u, v];
+        for (k, x) in uv.iter_mut().enumerate() {
+            if let Some(period) = self.periods[k] {
+                let middle = self.spans[k].at(0.5);
+                *x -= period * ((*x - middle) / period).round();
+            }
+        }
+        uv
+    }
+
+    /// Whether parameters are strictly inside the window.
+    fn inside(&self, uv: [f64; 2]) -> bool {
+        (0..2).all(|k| self.wraps[k] || (uv[k] > self.spans[k].low && uv[k] < self.spans[k].high))
+    }
+
+    /// Where the intersection leaves the window, on its way from
+    /// parameters inside to parameters outside.
+    fn exit(&self, from: [f64; 2], to: [f64; 2]) -> Option<Point3> {
+        // The side of the window that is reached first.
+        let mut first: Option<(f64, usize, f64)> = None;
+        for k in 0..2 {
+            if self.wraps[k] {
+                continue;
+            }
+            let bound = if to[k] <= self.spans[k].low {
+                self.spans[k].low
+            } else if to[k] >= self.spans[k].high {
+                self.spans[k].high
+            } else {
+                continue;
+            };
+            let s = if to[k] == from[k] {
+                0.0
+            } else {
+                ((bound - from[k]) / (to[k] - from[k])).clamp(0.0, 1.0)
+            };
+            if first.map_or(true, |held| s < held.0) {
+                first = Some((s, k, bound));
+            }
+        }
+        let (s, k, bound) = first?;
+        let other = 1 - k;
+        let along = |w: f64| {
+            let mut uv = [0.0; 2];
+            uv[k] = bound;
+            uv[other] = w;
+            self.node(uv[0], uv[1])
+        };
+        // The zero of the distance along that side, by the secant rule.
+        let mut w0 = from[other] + (to[other] - from[other]) * s;
+        let mut f0 = along(w0).value;
+        let mut w1 = w0 + 1e-4 * self.spans[other].length();
+        for _ in 0..60 {
+            let held = along(w1);
+            if held.value == 0.0 || (w1 - w0).abs() <= 1e-15 * (1.0 + w1.abs()) {
+                return Some(held.point);
+            }
+            if held.value == f0 {
+                return None;
+            }
+            let next = w1 - held.value * (w1 - w0) / (held.value - f0);
+            (w0, f0, w1) = (w1, held.value, next);
+            if !w1.is_finite() {
+                return None;
+            }
+        }
+        None
+    }
+
+    /// Follows the curve from `seed` one way until it comes back to the
+    /// seed or leaves the window. Returns the points after the seed and
+    /// whether the curve closed.
+    fn march(&self, seed: Point3, way: f64) -> Result<(Vec<Point3>, bool), IntersectError> {
+        let mut points: Vec<Point3> = Vec::new();
+        let (mut p, mut t) = (seed, self.tangent(seed)? * way);
+        let mut uv = self.parameters(p);
+        let mut h = self.size / GRID as f64;
+        for _ in 0..200_000 {
+            // Shorten the step until the curve turns little over it.
+            let (q, tq, to) = loop {
+                if h < 1e-9 * self.size {
+                    return Err(IntersectError::Singular);
+                }
+                let predicted = p + t * h;
+                let ahead = self.parameters(predicted);
+                if !self.inside(ahead) && h <= 0.05 * self.size {
+                    // About to leave: finish on the window's edge.
+                    break (None, t, ahead);
+                }
+                let found = (self.pull(predicted, predicted, t))
+                    .filter(|q| q.distance(predicted) <= 0.25 * h);
+                if let Some(q) = found {
+                    let tq = self.tangent(q)? * way;
+                    if tq.dot(t) >= COS_TURN {
+                        break (Some(q), tq, self.parameters(q));
+                    }
+                }
+                h *= 0.5;
+            };
+            let Some(q) = q.filter(|_| self.inside(to)) else {
+                let last = self.exit(uv, to).ok_or(IntersectError::Singular)?;
+                if last.distance(p) > 1e-9 * h {
+                    points.push(last);
+                }
+                return Ok((points, false));
+            };
+            // Back at the start: the seed lies between this point and the last.
+            let reach = 1.01 * q.distance(p);
+            if !points.is_empty()
+                && (seed - p).dot(t) > 0.0
+                && (seed - q).dot(tq) <= 0.0
+                && seed.distance(p) <= reach
+                && seed.distance(q) <= reach
+            {
+                if seed.distance(p) <= 1e-3 * h {
+                    points.pop();
+                }
+                return Ok((points, true));
+            }
+            points.push(q);
+            if tq.dot(t) > 0.5 * (1.0 + COS_TURN) {
+                h = (1.6 * h).min(self.size / 8.0);
+            }
+            (p, t, uv) = (q, tq, to);
+        }
+        Err(IntersectError::Singular)
+    }
+
+    /// The whole curve through `seed`: its points in order and whether it
+    /// is closed, in which case the last point repeats the first.
+    fn trace(&self, seed: Point3) -> Result<(Vec<Point3>, bool), IntersectError> {
+        let (forward, closed) = self.march(seed, 1.0)?;
+        let mut points = vec![seed];
+        if closed {
+            points.extend(forward);
+            points.push(seed);
+            return Ok((points, true));
+        }
+        let (mut backward, _) = self.march(seed, -1.0)?;
+        backward.reverse();
+        backward.push(seed);
+        backward.extend(forward);
+        Ok((backward, false))
+    }
+
+    /// Whether a point of the intersection is on a curve already followed.
+    fn on_branch(&self, points: &[Point3], seed: Point3) -> bool {
+        points.windows(2).any(|pair| {
+            let chord = pair[1] - pair[0];
+            let length = chord.norm();
+            if length == 0.0 {
+                return false;
+            }
+            let along = ((seed - pair[0]).dot(chord) / (length * length)).clamp(0.0, 1.0);
+            let foot = pair[0] + chord * along;
+            if seed.distance(foot) > 0.3 * length {
+                return false;
+            }
+            // The curve's own point level with the seed is the seed.
+            (self.pull(foot, seed, chord / length))
+                .is_some_and(|on| on.distance(seed) <= 1e-6 * length)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -966,5 +1275,58 @@ mod tests {
             intersect_surfaces(&upright, &twin, window, TOL),
             Err(IntersectError::Singular)
         );
+    }
+
+    #[test]
+    fn loops_far_smaller_than_the_window_are_found() {
+        // A thin cylinder through a wide one, off its axis: two small
+        // closed curves where it goes in and comes out, whichever surface
+        // the window is on.
+        let wide: Surface = Cylinder::new(Vec3::ZERO, Vec3::Z, 1.0, Vec3::X)
+            .unwrap()
+            .into();
+        let window = [Interval::new(0.0, TAU), Interval::new(-2.0, 2.0)];
+        for radius in [0.4, 0.01, 0.001, 1e-5] {
+            let thin: Surface = Cylinder::new(Vec3::new(0.0, 0.2, 0.123), Vec3::X, radius, Vec3::Y)
+                .unwrap()
+                .into();
+            for (first, second) in [(&wide, &thin), (&thin, &wide)] {
+                let found = curves(first, second, window);
+                assert_eq!(found.len(), 2, "radius {radius}");
+                let mut sides = Vec::new();
+                for curve in &found {
+                    let Curve::Intersection(curve) = curve else {
+                        panic!("expected an intersection curve");
+                    };
+                    assert!(curve.is_closed());
+                    let side = curve.chart()[0].point.x.signum();
+                    sides.push(side);
+                    let domain = curve.domain();
+                    for i in 0..128 {
+                        let p = curve.point(domain.at(i as f64 / 128.0));
+                        assert_eq!(p.x.signum(), side);
+                        assert!(wide.signed_distance(p).abs() < 1e-12);
+                        assert!(thin.signed_distance(p).abs() < 1e-12);
+                    }
+                }
+                sides.sort_by(f64::total_cmp);
+                assert_eq!(sides, [-1.0, 1.0]);
+            }
+        }
+        // A small sphere poking through a plane-like part of a torus, a
+        // pair with no closed form.
+        let torus: Surface = Torus::new(Vec3::ZERO, Vec3::Z, 3.0, 1.0, Vec3::X)
+            .unwrap()
+            .into();
+        let on = torus.point(0.07, 0.1);
+        let ball: Surface = Sphere::new(on, 0.004, Vec3::Z, Vec3::X).unwrap().into();
+        let window = [Interval::new(0.0, TAU), Interval::new(0.0, TAU)];
+        let found = curves(&torus, &ball, window);
+        assert_eq!(found.len(), 1);
+        assert_on_both(&found, &torus, &ball);
+        // Surfaces that stay apart give nothing.
+        let out = on + torus.normal(0.07, 0.1).unwrap() * 0.0041;
+        let away: Surface = Sphere::new(out, 0.004, Vec3::Z, Vec3::X).unwrap().into();
+        assert!(curves(&torus, &away, window).is_empty());
     }
 }

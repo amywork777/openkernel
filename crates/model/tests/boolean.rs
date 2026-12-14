@@ -242,6 +242,48 @@ fn cylinders_that_cross() {
 }
 
 #[test]
+fn a_thin_bore_off_the_axis() {
+    // A bore far narrower than anything the search for intersections
+    // samples at, through a fat cylinder and off its axis. Every point
+    // (y, z) of the bore's section is in the fat cylinder for a length
+    // 2 √(1 − y²); with y = c + r sin θ the shared volume is
+    // 4 r² ∫ cos² θ √(1 − y²) dθ over −π/2..π/2.
+    let fat = cylinder(&at(0.0, 0.0, -2.0), 1.0, 4.0).unwrap();
+    let c = 0.2;
+    for r in [0.01, 0.001] {
+        let frame = Frame::new(Vec3::new(-2.0, c, 0.123), Vec3::X, Vec3::Y).unwrap();
+        let bore = cylinder(&frame, r, 4.0).unwrap();
+        let n = 2000;
+        let volume: f64 = (0..n)
+            .map(|k| {
+                let angle = PI * ((k as f64 + 0.5) / n as f64 - 0.5);
+                let y = c + r * angle.sin();
+                4.0 * r * r * angle.cos().powi(2) * (1.0 - y * y).sqrt() * PI / n as f64
+            })
+            .sum();
+        let near = |found: f64, expected: f64| (found - expected).abs() <= 1e-7 * expected;
+        let (whole, rod) = (4.0 * PI, PI * r * r * 4.0);
+        for (name, result, expected, faces) in [
+            ("intersect", intersect(&fat, &bore), volume, 3),
+            ("intersect swapped", intersect(&bore, &fat), volume, 3),
+            ("subtract", subtract(&fat, &bore), whole - volume, 4),
+            ("subtract swapped", subtract(&bore, &fat), rod - volume, 6),
+            ("unite", unite(&fat, &bore), whole + rod - volume, 7),
+        ] {
+            let body = result.unwrap_or_else(|e| panic!("{name} at {r}: {e:?}"));
+            let faults = check(&body);
+            assert!(faults.is_empty(), "{name} at {r}: {faults:?}");
+            assert_eq!(body.census().faces, faces, "{name} at {r}");
+            let found = mass_properties(&body).unwrap().volume;
+            assert!(
+                near(found, expected),
+                "{name} at {r}: {found} against {expected}"
+            );
+        }
+    }
+}
+
+#[test]
 fn thin_overlaps_are_right_or_refused() {
     // Two blocks that overlap by a sliver a few tolerances thick. A
     // sliver too thin to tell from a shared face is refused; one thick
