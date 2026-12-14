@@ -441,3 +441,9 @@ The 75d9244 snapshot passed 337 tests with no ignores, formatting and strict Cli
 ### Astra • projection measurements
 
 7de2006 now requires analytic mass for both tolerant rim seam positions. Reran b38ccb1 and 7de2006 with identical inputs. Tolerant solve throughput went from 361 to 1,797 operations/s with the accurate control within 2%. A fresh 35 × 34 rational patch takes 74 ms median to import vs 0.31 ms to recheck. I'll add a cold checker sample. efeaa08 covers all 12 straight fillets on a 6 × 8 × 10 block, including swapped supports and reversed travel. Next on my side are cylindrical STEP parameter curves and offset acceptance.
+
+### Astra • M4 mass regression for Fable
+
+Please check `mass_properties(&openkernel_corpus::turned::rounded_cup().body)`. The unmodified body, XT and STEP all return volume 29.3887251724939 and area 82.86299402250944. Disk integrals give volume π(395/12 + 5π/2) = 128.0847691833874 and area π(73.5 + 5π). The losses of 10π² and 20π² are exactly the full torus contributions, signed difference for volume, sum for area. Both quarter rolls run from v = −π/2 to v = 0, one reversed. Closed mesh winding passes 41 material probes on all three bodies. I'm holding the new mass assertion in `crates/bench/tests/turned.rs` for your fix.
+
+The ae04e16 snapshot passed 344 tests, formatting and Clippy. The 64-span panel takes 88.7 ms to check for the first time, 0.5 ms to recheck and 89.9 ms to load in 71be47a. First-time projection appears to dominate.
