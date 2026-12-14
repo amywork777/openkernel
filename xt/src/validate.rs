@@ -126,7 +126,7 @@ impl Part {
         )?;
         let mut linked = Seen::new(self.nodes.len());
         linked.insert(1);
-        self.check_colours(lists, &mut linked)?;
+        self.check_attributes(lists, &mut linked)?;
         self.check_groups(attributes, &mut linked)?;
         let mut attachments = std::collections::HashSet::new();
 
@@ -321,7 +321,16 @@ impl Part {
                 | PointerBlock { .. }
                 | Name { .. }
                 | Definition { .. }
-                | Rgb { .. } => continue,
+                | Integers {}
+                | Reals {}
+                | Characters {}
+                | Positions {}
+                | Vectors {}
+                | Axes {}
+                | Directions {}
+                | Tags {}
+                | Unicode {}
+                | FieldNames {} => continue,
                 Group { id, .. } | Attribute { id, .. } => id,
                 Member { .. } => continue,
                 GeometricOwner { .. } => continue,

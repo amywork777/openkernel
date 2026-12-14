@@ -204,31 +204,6 @@ impl Field for Status {
 type Entries = [Index; 20];
 type Actions = [u32; 8];
 type Owners = [Logical; 14];
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ColourName;
-impl Field for ColourName {
-    fn read(input: &mut Reader<'_>) -> Result<Self> {
-        if input.take(15)? != "SDL/TYSA_COLOUR" {
-            return Err(Error::Unsupported("attribute name"));
-        }
-        Ok(Self)
-    }
-    fn emit(&self, out: &mut String) -> Result<()> {
-        out.push_str("SDL/TYSA_COLOUR");
-        Ok(())
-    }
-}
-/// Supported variable-length records have fixed sizes in this profile.
-pub fn arity(tag: u32) -> Option<usize> {
-    match tag {
-        74 => Some(20),
-        79 => Some(15),
-        80 | 81 => Some(1),
-        83 => Some(3),
-        _ => None,
-    }
-}
-
 // Only pointer fields use the file index space. Entity IDs and counts must
 // survive even when no record has the same numerical index.
 macro_rules! resolve_field {
@@ -245,32 +220,33 @@ macro_rules! resolve_field {
 
 // Define each field order once for both directions.
 macro_rules! records {
-    ($($tag:literal => $kind:ident { $($name:ident : $ty:ident),+ $(,)? }),+ $(,)?) => {
+    ($($tag:literal => $kind:ident { $($name:ident : $ty:ident),* $(,)? }),* $(,)?) => {
         #[derive(Debug, Copy, Clone, PartialEq)]
         pub enum Node {
-            $($kind { $($name: $ty),+ }),+
+            $($kind { $($name: $ty),* }),+
         }
         impl Node {
             pub(crate) fn read(tag: u32, input: &mut Reader<'_>) -> Result<Self> {
                 match tag {
-                    $($tag => Ok(Self::$kind { $($name: <$ty>::read(input)?),+ })),+,
+                    $($tag => Ok(Self::$kind { $($name: <$ty>::read(input)?),* })),+,
                     _ => Err(Error::Unsupported("node type")),
                 }
             }
             pub(crate) fn resolve_pointers(&mut self, mut resolve:impl FnMut(&mut Index)) {
                 match self {
-                    $(Self::$kind { $($name),+ } => {
-                        $(resolve_field!($name, $ty, resolve);)+
+                    $(Self::$kind { $($name),* } => {
+                        $(resolve_field!($name, $ty, resolve);)*
                     }),+
                 }
             }
-            pub(crate) fn emit(&self, index: Index, out: &mut String) -> Result<()> {
+            pub(crate) fn emit(&self, index: Index, tail:Option<&crate::attribute::Payload>, out: &mut String) -> Result<()> {
                 match self {
-                    $(Self::$kind { $($name),+ } => {
+                    $(Self::$kind { $($name),* } => {
                         write!(out, "{} ", $tag).unwrap();
-                        if let Some(n)=arity($tag) {write!(out,"{n} ").unwrap();}
+                        if $tag==74 {out.push_str("20 ");}else if let Some(payload)=tail{write!(out,"{} ",payload.len()).unwrap();}
                         index.emit(out)?;
-                        $($name.emit(out)?;)+
+                        $($name.emit(out)?;)*
+                        if let Some(payload)=tail{payload.emit(out)?;}
                     }),+
                 }
                 Ok(())
@@ -326,10 +302,12 @@ records! {
     70 => List { id:u32, owner:Index, next:Index, previous:Index, kind:u32,
         length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
         position:u32, transient:Logical },
-    79 => Name {name:ColourName},
-    80 => Definition {next:Index,name:Index,token:u32,actions:Actions,fields:Index,owners:Owners,kind:u32},
-    81 => Attribute {id:u32,definition:Index,owner:Index,next:Index,previous:Index,next_type:Index,previous_type:Index,value:Index},
-    83 => Rgb {rgb:Vector},
+    79 => Name {},
+    80 => Definition {next:Index,name:Index,token:u32,actions:Actions,fields:Index,owners:Owners},
+    81 => Attribute {id:u32,definition:Index,owner:Index,next:Index,previous:Index,next_type:Index,previous_type:Index},
+    82 => Integers {}, 83 => Reals {}, 84 => Characters {}, 85 => Positions {},
+    86 => Vectors {}, 87 => Axes {}, 88 => Tags {}, 89 => Directions {},
+    98 => Unicode {}, 99 => FieldNames {},
     90 => Group {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,kind:u32,first:Index},
     91 => Member {label:u32,group:Index,owner:Index,next:Index,previous:Index,next_member:Index,previous_member:Index},
     124 => BSurface {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},

@@ -13,6 +13,7 @@
 //! ```
 #![forbid(unsafe_code)]
 
+mod attribute;
 mod colour;
 pub use colour::{read_coloured, write_coloured, Colour};
 mod export;
@@ -71,6 +72,7 @@ type Result<T> = std::result::Result<T, Error>;
 /// Wire records keyed by file index. Index 1 denotes the body.
 #[derive(Clone, Debug, PartialEq)]
 struct Part {
+    tails: BTreeMap<Index, attribute::Payload>,
     arrays: BTreeMap<Index, spline::Array>,
     nodes: BTreeMap<Index, Node>,
 }
@@ -90,6 +92,7 @@ impl Part {
         let mut reader = text::Reader::start(&text)?;
         let mut nodes = BTreeMap::new();
         let mut arrays = BTreeMap::new();
+        let mut tails = BTreeMap::new();
         loop {
             let tag = reader.number::<u32>()?;
             if matches!(tag, 45 | 127 | 128) {
@@ -101,7 +104,7 @@ impl Part {
                 arrays.insert(index, spline::Array::read(tag, len, &mut reader)?);
                 continue;
             }
-            let block_len = if arity(tag).is_some() {
+            let block_len = if matches!(tag, 74 | 79..=89 | 98 | 99) {
                 Some(reader.number::<usize>()?)
             } else {
                 None
@@ -121,7 +124,7 @@ impl Part {
                     roots = Some(multipart::read_roots(&mut reader, len)?);
                     continue;
                 }
-                if Some(len) != arity(tag) {
+                if tag == 74 && len != 20 {
                     return Err(Error::Unsupported("variable record size"));
                 }
             }
@@ -131,6 +134,9 @@ impl Part {
             {
                 return Err(Error::InvalidNode(index, "zero or repeated index"));
             }
+            if let Some(len) = block_len.filter(|_| tag != 74) {
+                tails.insert(index, attribute::Payload::read(tag, len, &mut reader)?);
+            }
         }
         // Unresolved indices are null only after all forward references
         // have had a chance to appear (public reference, printed p. 11).
@@ -138,14 +144,22 @@ impl Part {
         for &index in nodes.keys().chain(arrays.keys()) {
             indices.insert(index);
         }
+        let resolve = |i: &mut Index| {
+            if *i != 0 && !indices.contains(*i) {
+                *i = 0;
+            }
+        };
         for node in nodes.values_mut() {
-            node.resolve_pointers(|i| {
-                if *i != 0 && !indices.contains(*i) {
-                    *i = 0;
-                }
-            });
+            node.resolve_pointers(resolve);
         }
-        let part = Self { nodes, arrays };
+        for data in tails.values_mut() {
+            data.resolve(resolve);
+        }
+        let part = Self {
+            nodes,
+            arrays,
+            tails,
+        };
         if let Some(roots) = roots {
             return part.extract(roots);
         }
@@ -157,12 +171,12 @@ impl Part {
         self.validate()?;
         let mut payload = String::new();
         for (&index, node) in &self.nodes {
-            node.emit(index, &mut payload)?;
+            node.emit(index, self.tails.get(&index), &mut payload)?;
         }
         for (&i, a) in &self.arrays {
             a.emit(i, &mut payload)?;
         }
-        Ok(text::wrap(&payload))
+        text::wrap(&payload)
     }
 }
 

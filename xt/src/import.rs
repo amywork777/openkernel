@@ -14,9 +14,9 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
     Part::read_all(input)?
         .iter()
         .map(|p| {
-            if matches!(p.nodes[&1],Node::Body{lists,..} if matches!(p.nodes.get(&lists),Some(Node::List{length:1,..})))
+            if matches!(p.nodes[&1],Node::Body{lists,..} if matches!(p.nodes.get(&lists),Some(Node::List{length:1..,..})))
             {
-                return Err(Error::Unsupported("colour metadata requires read_coloured"));
+                return Err(Error::Unsupported("attribute metadata requires read_coloured or rewrite_text"));
             }
             decode(p)
         })

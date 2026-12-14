@@ -1,12 +1,13 @@
 //! One real-valued RGB attribute per face or edge. Public XT reference
 //! pp. 100–108, 126. The attribute and its owner have independent node IDs.
-use crate::{records::*, Error, Part, Result, Seen, WriteOptions};
+use crate::attribute::Payload;
+use crate::{records::*, Error, Part, Result, WriteOptions};
 use openkernel_topo::Body;
 use Logical::{False as F, True as T};
 use Node::*;
 
-const LEGAL: [Logical; 14] = [F, F, F, F, T, F, T, F, F, F, F, F, F, F];
-const ACTIONS: [u32; 8] = [0, 0, 0, 0, 3, 5, 0, 0];
+pub(crate) const LEGAL: [Logical; 14] = [F, F, F, F, T, F, T, F, F, F, F, F, F, F];
+pub(crate) const ACTIONS: [u32; 8] = [0, 0, 0, 0, 3, 5, 0, 0];
 
 /// Body-local node IDs, not file indices. Components range from zero to one.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,19 +24,26 @@ pub fn read_coloured(input: &str) -> Result<Vec<(Body, Vec<Colour>)>> {
         .map(|part| {
             let body = crate::import::decode(part)?;
             let mut colours = Vec::new();
-            for node in part.nodes.values() {
+            for (&index, &node) in &part.nodes {
                 if let Attribute {
-                    id, owner, value, ..
-                } = *node
+                    id,
+                    owner,
+                    definition,
+                    ..
+                } = node
                 {
+                    if !matches!(part.node(definition)?, Definition { token: 8001, .. }) {
+                        return Err(Error::Unsupported("non-colour attribute"));
+                    }
                     let (Face { id: owner, .. } | Edge { id: owner, .. }) = part.node(owner)?
                     else {
-                        return Err(Error::InvalidNode(owner, "colour owner"));
+                        return Err(Error::InvalidNode(index, "colour owner"));
                     };
-                    let Rgb { rgb } = part.node(value)? else {
-                        return Err(Error::InvalidNode(value, "RGB"));
-                    };
-                    colours.push(Colour { id, owner, rgb });
+                    colours.push(Colour {
+                        id,
+                        owner,
+                        rgb: part.rgb(index)?,
+                    });
                 }
             }
             Ok((body, colours))
@@ -70,7 +78,9 @@ impl Part {
             Ok(last)
         };
         let name = allocate()?;
-        self.nodes.insert(name, Name { name: ColourName });
+        self.nodes.insert(name, Name {});
+        self.tails
+            .insert(name, Payload::Text("SDL/TYSA_COLOUR".into()));
         let definition = allocate()?;
         self.nodes.insert(
             definition,
@@ -81,9 +91,9 @@ impl Part {
                 actions: ACTIONS,
                 fields: 0,
                 owners: LEGAL,
-                kind: 2,
             },
         );
+        self.tails.insert(definition, Payload::Kinds(vec![2]));
         let mut owners: std::collections::HashMap<_, _> = self
             .nodes
             .iter()
@@ -99,7 +109,9 @@ impl Part {
                 .ok_or(Error::Unsupported("unknown or repeated colour owner"))?;
             let attribute = allocate()?;
             let value = allocate()?;
-            self.nodes.insert(value, Rgb { rgb });
+            self.nodes.insert(value, Reals {});
+            self.tails.insert(value, Payload::Reals(rgb.to_vec()));
+            self.tails.insert(attribute, Payload::Links(vec![value]));
             self.nodes.insert(
                 attribute,
                 Attribute {
@@ -110,7 +122,6 @@ impl Part {
                     previous: 0,
                     previous_type: previous,
                     next_type: 0,
-                    value,
                 },
             );
             if let Some(Face { attributes, .. } | Edge { attributes, .. }) =
@@ -134,95 +145,6 @@ impl Part {
                 *highest_id = (*highest_id).max(id);
             }
             previous = attribute;
-        }
-        Ok(())
-    }
-    pub(crate) fn check_colours(&self, lists: Index, linked: &mut Seen) -> Result<()> {
-        if lists == 0 {
-            return Ok(());
-        }
-        let List {
-            id: 0,
-            owner: 1,
-            next: 0,
-            previous: 0,
-            kind: 4,
-            length,
-            capacity: 20,
-            block,
-            ..
-        } = self.node(lists)?
-        else {
-            return Err(Error::Unsupported("attribute list"));
-        };
-        let PointerBlock {
-            used,
-            next: 0,
-            entries,
-        } = self.node(block)?
-        else {
-            return Err(Error::InvalidNode(block, "invalid attribute block"));
-        };
-        if used != length
-            || used > 1
-            || entries[used as usize..].iter().any(|&v| v != 0)
-            || (used == 1 && entries[0] == 0)
-        {
-            return Err(Error::InvalidNode(block, "attribute heads"));
-        }
-        linked.insert(lists);
-        linked.insert(block);
-        let mut i = entries[0];
-        let mut previous = 0;
-        let mut expected = 0;
-        let mut owners = std::collections::HashSet::new();
-        while i != 0 {
-            let Attribute {
-                definition,
-                owner,
-                next_type,
-                previous_type,
-                value,
-                ..
-            } = self.node(i)?
-            else {
-                return Err(Error::InvalidNode(i, "colour chain"));
-            };
-            if previous_type != previous
-                || !owners.insert(owner)
-                || !linked.insert(i)
-                || !matches!(self.node(owner)?, Face { .. } | Edge { .. })
-            {
-                return Err(Error::InvalidNode(i, "colour owner or type links"));
-            }
-            if previous == 0 {
-                let Definition {
-                    next: 0,
-                    name,
-                    token: 8001,
-                    actions: ACTIONS,
-                    fields: 0,
-                    owners: LEGAL,
-                    kind: 2,
-                } = self.node(definition)?
-                else {
-                    return Err(Error::Unsupported("attribute definition"));
-                };
-                if !matches!(self.node(name)?, Name { .. }) {
-                    return Err(Error::InvalidNode(name, "colour name"));
-                }
-                linked.insert(name);
-                linked.insert(definition);
-                expected = definition;
-            }
-            if definition != expected
-                || !matches!(self.node(value)?,Rgb{rgb} if rgb.iter().all(|x|(0.0..=1.).contains(x)))
-                || !linked.insert(value)
-            {
-                return Err(Error::InvalidNode(i, "colour definition or components"));
-            }
-            previous = i;
-            i = next_type;
         }
         Ok(())
     }

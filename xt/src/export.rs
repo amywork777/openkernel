@@ -590,6 +590,7 @@ fn encode(b: &Body) -> Result<Part> {
     }
     nodes.extend(nets.nodes);
     Ok(Part {
+        tails: BTreeMap::new(),
         nodes,
         arrays: nets.arrays,
     })

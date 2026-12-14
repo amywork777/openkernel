@@ -67,7 +67,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-pub(crate) fn wrap(payload: &str) -> String {
+pub(crate) fn wrap(payload: &str) -> Result<String> {
     let mut output = String::from(concat!(
         "**ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz************\n",
         "**PARASOLID !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~0123456789************\n",
@@ -84,10 +84,13 @@ pub(crate) fn wrap(payload: &str) -> String {
     let mut remaining = stream.as_str();
     while !remaining.is_empty() {
         let line = remaining[..remaining.len().min(80)].trim_end_matches(' ');
+        if line.is_empty() {
+            return Err(Error::Unsupported("run of spaces exceeds physical record"));
+        }
         writeln!(output, "{line}").unwrap();
         remaining = &remaining[line.len()..];
     }
-    output
+    Ok(output)
 }
 
 #[cfg(test)]
@@ -105,7 +108,7 @@ mod tests {
     fn preserve_delimiters_at_every_wrap_position() {
         for n in 0..81 {
             let payload = format!("{}1e-8 2 ", "0 ".repeat(n));
-            let file = wrap(&payload);
+            let file = wrap(&payload).unwrap();
             assert!(file.lines().all(|s| s.len() <= 80 && !s.ends_with(' ')));
             let text = unpack(&file.replace('\n', "  \r\n")).unwrap();
             assert_eq!(Reader::start(&text).unwrap().0, format!("{payload}1 0"));

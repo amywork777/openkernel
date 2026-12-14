@@ -30,6 +30,7 @@ impl Part {
         let mut parts = Vec::new();
         for root in roots {
             let mut part = Part {
+                tails: BTreeMap::new(),
                 nodes: BTreeMap::new(),
                 arrays: BTreeMap::new(),
             };
@@ -47,14 +48,20 @@ impl Part {
                     .nodes
                     .remove(&i)
                     .ok_or(Error::InvalidNode(i, "shared or absent part reference"))?;
-                node.resolve_pointers(|p| {
+                let mut resolve = |p: &mut Index| {
                     if *p == root {
                         *p = 1
                     } else if *p != 0 {
                         stack.push(*p)
                     }
-                });
-                part.nodes.insert(if i == root { 1 } else { i }, node);
+                };
+                node.resolve_pointers(&mut resolve);
+                let target = if i == root { 1 } else { i };
+                if let Some(mut tail) = self.tails.remove(&i) {
+                    tail.resolve(resolve);
+                    part.tails.insert(target, tail);
+                }
+                part.nodes.insert(target, node);
             }
             part.validate()?;
             parts.push(part);
@@ -71,7 +78,7 @@ pub(super) fn write(parts: impl Iterator<Item = Result<Part>>) -> Result<String>
     let mut records = String::new();
     let mut base = 1u32;
     for part in parts {
-        let part = part?;
+        let mut part = part?;
         part.validate()?;
         let overflow = Error::Unsupported("too many part records");
         let count =
@@ -86,12 +93,17 @@ pub(super) fn write(parts: impl Iterator<Item = Result<Part>>) -> Result<String>
         let global = |i: Index| base + local.as_ref().map_or(i, |map| map[&i]);
         roots.push(global(1));
         for (i, mut node) in part.nodes {
-            node.resolve_pointers(|p| {
+            let resolve = |p: &mut Index| {
                 if *p != 0 {
                     *p = global(*p)
                 }
-            });
-            node.emit(global(i), &mut records)?;
+            };
+            node.resolve_pointers(resolve);
+            let tail = part.tails.get_mut(&i);
+            if let Some(data) = tail {
+                data.resolve(resolve);
+            }
+            node.emit(global(i), part.tails.get(&i), &mut records)?;
         }
         for (i, a) in part.arrays {
             a.emit(global(i), &mut records)?;
@@ -104,5 +116,5 @@ pub(super) fn write(parts: impl Iterator<Item = Result<Part>>) -> Result<String>
         write!(payload, "{root} ").unwrap();
     }
     payload.push_str(&records);
-    Ok(text::wrap(&payload))
+    text::wrap(&payload)
 }
