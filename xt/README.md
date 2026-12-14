@@ -46,10 +46,9 @@ The following are outside this profile and may return an error.
 
 - Other schemas, embedded schema deltas, binary, user fields, partitions,
   assemblies, multiple parts, sheets, wire and general bodies.
-- Attributes and groups, construction geometry, indexed transmit and
+- Attributes and groups, indexed transmit and
   dependent geometry, including trimmed and surface-parameter curves.
-- Explicit tolerances, isolated loops, dummy fins, NURBS interchange and
-  analytic types beyond the ones listed above.
+- Explicit tolerances, isolated loops, dummy fins and auxiliary spline data.
 
 Run `cargo test -p openkernel-xt` from the workspace. The original
 [corpus](tests/corpus/README.md) checks the wire model independently of
@@ -64,3 +63,18 @@ du × dv = −ρ (radial + axis tan(a)). This follows from Y = axis × X.
 The natural normal therefore points inward. Use opposite surface and face
 senses to orient a frustum outward. The test checks the actual normals
 against the slope of a known frustum rather than the derivative code.
+
+## Spline exchange
+
+The reader and writer support 3D polynomial and rational B-curves and
+tensor-product B-surfaces (printed pp. 35–43 and 67–70). Control vertices
+are encoded in Cartesian triples or homogeneous quadruples. Knot values and
+multiplicities are separate variable-length records. The adapter checks
+array sizes, domains, weights, closure and periodic flags against the core.
+Construction curves, surfaces and points are kept on their own body chains.
+
+The implementation uses V-fastest control nets and expanded periodic
+representations with repeated poles as described on p. 37. Independent
+interoperability for control-net ordering and compact periodic layouts
+remains unverified. Auxiliary derived-data nodes and 2D parameter curves
+are outside this profile. The writer marks classification hints unknown.

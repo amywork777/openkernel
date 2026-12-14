@@ -1,0 +1,77 @@
+use openkernel_geom::{Circle, Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
+use openkernel_math::Vec3;
+use openkernel_topo::compare;
+use openkernel_xt::{read_text, write_text};
+
+fn patch() -> String {
+    // The bottom plane is parameterized with u along Y and v along X.
+    // The two distinct knot sets have different lengths and domains.
+    include_str!("corpus/block.x_t")
+        .replace("50 12 11 0 6 13 0 0 +0 0 0 0 0 -1 0 1 0",
+            "124 12 11 0 6 13 0 0 +100 0\n 126 100 FF1 1 3 2 1 1 3 2 FFF3 3 101 102 103 104 105\n 45 18 101 0 0 0 2 0 0 0 1 0 2 1 0 0 3 0 2 3 0\n 127 3 102 2 1 2 127 2 103 2 2 128 3 104 0 1 3 128 2 105 0 2")
+        .replace("30 36 35 0 24 37 0 0 +0 0 0 0 1 0",
+            "134 36 35 0 24 37 0 0 +110 0\n 136 110 2 3 4 2 1 FFT1 111 112 113\n 45 12 111 0 0 0 1 0 3 0 2 0 3 0 1 127 2 112 3 3 128 2 113 0 1")
+}
+
+#[test]
+fn asymmetric_surface_and_rational_curve() {
+    let b = &read_text(&patch()).unwrap()[0];
+    let s = b
+        .surfaces()
+        .find_map(|s| match b.surface(s).def.as_basic()? {
+            Surface::Nurbs(n) => Some(n),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(s.counts(), (3, 2));
+    assert!(s.point(2., 0.5).distance(Vec3::new(0.5, 2., 0.)) < 1e-11);
+    let c = b
+        .curves()
+        .find_map(|c| match b.curve(c).def.as_basic()? {
+            Curve::Nurbs(n) => Some(n),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(c.weights().unwrap(), &[1., 2., 1.]);
+    assert_eq!(c.points()[1], Vec3::new(0., 1.5, 0.));
+    let file = write_text(&[b], &Default::default()).unwrap();
+    compare(b, &read_text(&file).unwrap()[0]).unwrap();
+}
+
+#[test]
+fn reject_inconsistent_nets() {
+    for (from, to) in [
+        ("127 3 102 2 1 2", "127 3 102 2 0 2"),
+        ("45 18 101", "45 999999999 101"),
+        ("FF1 1 3 2", "FF1 1 2 3"),
+        ("FFT1", "FFF1"),
+        ("128 2 113 0 1", "128 2 113 0 0"),
+        ("0 3 0 2 0 3 0 1 127", "0 3 0 -1 0 3 0 1 127"),
+    ] {
+        assert!(read_text(&patch().replace(from, to)).is_err(), "{from}");
+    }
+}
+
+#[test]
+fn periodic_rational_mantle_and_rim() {
+    let mut bodies = read_text(include_str!("corpus/cylinder.x_t")).unwrap();
+    let b = &mut bodies[0];
+    let f = b.faces().find(|&f| b.face(f).loops.len() == 2).unwrap();
+    let e = b.edges().next().unwrap();
+    let circle = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 2.).unwrap();
+    let ring = NurbsCurve::circle(&circle).unwrap();
+    let curve = b.add_curve(Curve::Nurbs(ring), openkernel_topo::Sense::Positive);
+    b.set_edge_curve(e, Some(curve));
+    let line = NurbsCurve::new(
+        1,
+        KnotVector::new(vec![0., 0., 1., 1.]).unwrap(),
+        vec![2. * Vec3::X, Vec3::new(2., 0., 5.)],
+        None,
+    )
+    .unwrap();
+    let wall = NurbsSurface::revolve(&line, Vec3::ZERO, Vec3::Z).unwrap();
+    let s = b.add_surface(Surface::Nurbs(wall), openkernel_topo::Sense::Positive);
+    b.set_face_surface(f, Some(s), openkernel_topo::Sense::Positive);
+    let file = write_text(&[b], &Default::default()).unwrap();
+    compare(b, &read_text(&file).unwrap()[0]).unwrap();
+}

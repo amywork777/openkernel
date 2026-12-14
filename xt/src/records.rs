@@ -5,7 +5,7 @@ use std::fmt::Write;
 pub type Index = u32;
 pub type Vector = [f64; 3];
 
-trait Field: Sized {
+pub(crate) trait Field: Sized {
     fn read(input: &mut Reader<'_>) -> Result<Self>;
     fn emit(&self, out: &mut String) -> Result<()>;
 }
@@ -207,6 +207,10 @@ records! {
     70 => List { id:u32, owner:Index, next:Index, previous:Index, kind:u32,
         length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
         position:u32, transient:Logical },
+    124 => BSurface {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
+    126 => SurfaceNet {pu:Logical,pv:Logical,du:u32,dv:u32,nu:u32,nv:u32,ku:u32,kv:u32,lu:u32,lv:u32,rational:Logical,cu:Logical,cv:Logical,form:u32,dim:u32,coords:Index,mu:Index,mv:Index,u:Index,v:Index},
+    134 => BCurve {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
+    136 => CurveNet {degree:u32,count:u32,dim:u32,len:u32,kind:u32,periodic:Logical,closed:Logical,rational:Logical,form:u32,coords:Index,mult:Index,knots:Index},
     74 => PointerBlock { used:u32, next:Index, entries:Entries },
 }
 

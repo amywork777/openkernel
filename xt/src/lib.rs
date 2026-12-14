@@ -18,6 +18,7 @@ mod geometry;
 mod import;
 mod links;
 mod records;
+mod spline;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -63,6 +64,7 @@ type Result<T> = std::result::Result<T, Error>;
 /// Wire records keyed by file index. Index 1 denotes the body.
 #[derive(Clone, Debug, PartialEq)]
 struct Part {
+    arrays: BTreeMap<Index, spline::Array>,
     nodes: BTreeMap<Index, Node>,
 }
 
@@ -71,8 +73,18 @@ impl Part {
         let text = text::unpack(input)?;
         let mut reader = text::Reader::start(&text)?;
         let mut nodes = BTreeMap::new();
+        let mut arrays = BTreeMap::new();
         loop {
             let tag = reader.number::<u32>()?;
+            if matches!(tag, 45 | 127 | 128) {
+                let len = reader.number::<usize>()?;
+                let index = reader.number::<Index>()?;
+                if index == 0 || nodes.contains_key(&index) || arrays.contains_key(&index) {
+                    return Err(Error::InvalidNode(index, "zero or repeated index"));
+                }
+                arrays.insert(index, spline::Array::read(tag, len, &mut reader)?);
+                continue;
+            }
             if tag == 74 && reader.number::<u32>()? != 20 {
                 return Err(Error::Unsupported("pointer list size"));
             }
@@ -83,13 +95,16 @@ impl Part {
                 break;
             }
             let index = reader.number::<Index>()?;
-            if index == 0 || nodes.insert(index, Node::read(tag, &mut reader)?).is_some() {
+            if index == 0
+                || arrays.contains_key(&index)
+                || nodes.insert(index, Node::read(tag, &mut reader)?).is_some()
+            {
                 return Err(Error::InvalidNode(index, "zero or repeated index"));
             }
         }
         // Unresolved indices are null only after all forward references
         // have had a chance to appear (public reference, printed p. 11).
-        let indices: BTreeSet<_> = nodes.keys().copied().collect();
+        let indices: BTreeSet<_> = nodes.keys().chain(arrays.keys()).copied().collect();
         for node in nodes.values_mut() {
             node.resolve_pointers(|i| {
                 if *i != 0 && !indices.contains(i) {
@@ -97,7 +112,7 @@ impl Part {
                 }
             });
         }
-        let part = Self { nodes };
+        let part = Self { nodes, arrays };
         part.validate()?;
         Ok(part)
     }
@@ -107,6 +122,9 @@ impl Part {
         let mut payload = String::new();
         for (&index, node) in &self.nodes {
             node.emit(index, &mut payload)?;
+        }
+        for (&i, a) in &self.arrays {
+            a.emit(i, &mut payload)?;
         }
         Ok(text::wrap(&payload))
     }

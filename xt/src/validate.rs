@@ -84,9 +84,9 @@ impl Part {
             highest_id,
             attributes: 0,
             lists,
-            construction_surfaces: 0,
-            construction_curves: 0,
-            construction_points: 0,
+            construction_surfaces,
+            construction_curves,
+            construction_points,
             key: 0,
             size,
             resolution,
@@ -175,33 +175,92 @@ impl Part {
             } if previous == p => Some(next),
             _ => None,
         })?;
-        self.chain(&mut linked, points, |n, p| match n {
-            Point { previous, next, .. } if previous == p => Some(next),
-            _ => None,
-        })?;
-        self.chain(&mut linked, curves, |n, p| match n {
-            Ellipse { previous, next, .. }
-            | Line { previous, next, .. }
-            | Circle { previous, next, .. }
-                if previous == p =>
-            {
-                Some(next)
-            }
-            _ => None,
-        })?;
-        self.chain(&mut linked, surfaces, |n, p| match n {
-            Cone { previous, next, .. }
-            | Torus { previous, next, .. }
-            | Plane { previous, next, .. }
-            | Sphere { previous, next, .. }
-            | Cylinder { previous, next, .. }
-                if previous == p =>
-            {
-                Some(next)
-            }
-            _ => None,
-        })?;
-
+        for (points, curves, surfaces, construction) in [
+            (points, curves, surfaces, false),
+            (
+                construction_points,
+                construction_curves,
+                construction_surfaces,
+                true,
+            ),
+        ] {
+            self.chain(&mut linked, points, |n, p| match n {
+                Point {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                } if previous == p && (owner == 1) == construction => Some(next),
+                _ => None,
+            })?;
+            self.chain(&mut linked, curves, |n, p| match n {
+                BCurve {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Ellipse {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Line {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Circle {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                } if previous == p && (owner == 1) == construction => Some(next),
+                _ => None,
+            })?;
+            self.chain(&mut linked, surfaces, |n, p| match n {
+                BSurface {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Cone {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Torus {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Plane {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Sphere {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                }
+                | Cylinder {
+                    previous,
+                    next,
+                    owner,
+                    ..
+                } if previous == p && (owner == 1) == construction => Some(next),
+                _ => None,
+            })?;
+        }
+        self.check_nets(&mut linked)?;
         let mut ids = BTreeSet::new();
         let mut fronts = BTreeSet::new();
         let mut uses = BTreeSet::new();
@@ -209,6 +268,7 @@ impl Part {
         let mut solid = false;
         for (&i, &node) in &self.nodes {
             let id = match node {
+                CurveNet { .. } | SurfaceNet { .. } => continue,
                 Body { .. } | List { .. } | PointerBlock { .. } => continue,
                 Region {
                     id,
@@ -278,7 +338,8 @@ impl Part {
                 } => {
                     if loops == 0 {
                         require(
-                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if s==sense),
+                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if s==sense)
+                                || matches!(self.node(surface)?,BSurface{nurbs,..} if matches!(self.node(nurbs)?,SurfaceNet{cu:crate::Logical::True,..}|SurfaceNet{cv:crate::Logical::True,..})),
                             i,
                             "invalid untrimmed outer face",
                         )?;
@@ -346,7 +407,10 @@ impl Part {
                     require(
                         edge == i
                             && (vertex != 0
-                                || matches!(self.node(curve)?, Circle { .. } | Ellipse { .. })),
+                                || matches!(
+                                    self.node(curve)?,
+                                    Circle { .. } | Ellipse { .. } | BCurve { .. }
+                                )),
                         i,
                         "invalid edge endpoints",
                     )?;
@@ -385,13 +449,21 @@ impl Part {
                     ..
                 } => {
                     require(
-                        matches!(self.node(owner)?,Vertex{point,..} if point==i),
+                        owner == 1 || matches!(self.node(owner)?,Vertex{point,..} if point==i),
                         i,
                         "unowned point",
                     )?;
                     id
                 }
-                Ellipse {
+                BCurve {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    data: 0,
+                    owner,
+                    ..
+                }
+                | Ellipse {
                     id,
                     attributes: 0,
                     dependent: 0,
@@ -413,18 +485,28 @@ impl Part {
                     ..
                 } => {
                     require(owner != 0, i, "unowned curve")?;
-                    self.chain(&mut uses, owner, |n, p| match n {
-                        Edge {
-                            curve,
-                            previous_on_curve,
-                            next_on_curve,
-                            ..
-                        } if curve == i && previous_on_curve == p => Some(next_on_curve),
-                        _ => None,
-                    })?;
+                    if owner != 1 {
+                        self.chain(&mut uses, owner, |n, p| match n {
+                            Edge {
+                                curve,
+                                previous_on_curve,
+                                next_on_curve,
+                                ..
+                            } if curve == i && previous_on_curve == p => Some(next_on_curve),
+                            _ => None,
+                        })?;
+                    }
                     id
                 }
-                Cone {
+                BSurface {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    data: 0,
+                    owner,
+                    ..
+                }
+                | Cone {
                     id,
                     attributes: 0,
                     dependent: 0,
@@ -460,15 +542,17 @@ impl Part {
                     ..
                 } => {
                     require(owner != 0, i, "unowned surface")?;
-                    self.chain(&mut uses, owner, |n, p| match n {
-                        Face {
-                            surface,
-                            previous_on_surface,
-                            next_on_surface,
-                            ..
-                        } if surface == i && previous_on_surface == p => Some(next_on_surface),
-                        _ => None,
-                    })?;
+                    if owner != 1 {
+                        self.chain(&mut uses, owner, |n, p| match n {
+                            Face {
+                                surface,
+                                previous_on_surface,
+                                next_on_surface,
+                                ..
+                            } if surface == i && previous_on_surface == p => Some(next_on_surface),
+                            _ => None,
+                        })?;
+                    }
                     id
                 }
                 _ => {

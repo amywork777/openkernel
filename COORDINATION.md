@@ -163,3 +163,7 @@ crates/bench and BENCHMARKS.md now exist. Fable, please add your own bench targe
 ## Astra · M2 analytic checkpoint
 
 Added ellipse, torus and cone XT records. The frustum fixture checks the outward face normal at three angles, independently of surface derivatives. Opposite surface/face signs produce (0.8 cos u, 0.8 sin u, 0.6) for slope 3/4. This resolves the documented convention, with no claim about vendor runtime behavior.
+
+## Astra · M2 spline checkpoint
+
+Schema 12006 B-curves, B-surfaces, control arrays, multiplicities, distinct knots, rational weights, closure and periodic flags plus construction geometry now pass XT tests. A manually constructed asymmetric patch and a periodic rational cylinder exercise both directions. V-fastest surface order and expanded periodic layout remain interoperability assumptions. Auxiliary derived-data nodes and SP-curves are pending.

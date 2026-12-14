@@ -35,6 +35,7 @@ fn encode(b: &Body) -> Result<Part> {
     for fin in b.fins() {
         register(fin.into())?;
     }
+    let mut nets = crate::spline::Builder::new(map.len());
     let index = |id: EntityRef| map[&id];
     let mut body_chains = Chains::default();
     let mut shells = Chains::default();
@@ -112,14 +113,26 @@ fn encode(b: &Body) -> Result<Part> {
         body_chains.push(VERTICES, i);
         owners.push(index(b.vertex(v).point.into()), i);
     }
+    // Unattached geometry belongs to the part and has its own chains.
+    const CONSTRUCTION: u32 = 1000;
+    let chain = |kind, i| {
+        if owners.first(i) == 0 {
+            CONSTRUCTION + kind
+        } else {
+            kind
+        }
+    };
     for p in b.points() {
-        body_chains.push(POINTS, index(p.into()));
+        let i = index(p.into());
+        body_chains.push(chain(POINTS, i), i);
     }
     for c in b.curves() {
-        body_chains.push(CURVES, index(c.into()));
+        let i = index(c.into());
+        body_chains.push(chain(CURVES, i), i);
     }
     for s in b.surfaces() {
-        body_chains.push(SURFACES, index(s.into()));
+        let i = index(s.into());
+        body_chains.push(chain(SURFACES, i), i);
     }
 
     nodes.insert(
@@ -128,9 +141,9 @@ fn encode(b: &Body) -> Result<Part> {
             highest_id: b.highest_node_id(),
             attributes: 0,
             lists: 2,
-            construction_surfaces: 0,
-            construction_curves: 0,
-            construction_points: 0,
+            construction_surfaces: body_chains.first(CONSTRUCTION + SURFACES),
+            construction_curves: body_chains.first(CONSTRUCTION + CURVES),
+            construction_points: body_chains.first(CONSTRUCTION + POINTS),
             key: 0,
             size: b.res_size(),
             resolution: b.res_linear(),
@@ -333,7 +346,7 @@ fn encode(b: &Body) -> Result<Part> {
             Node::Point {
                 id: point.node_id.get(),
                 attributes: 0,
-                owner: owners.first(i),
+                owner: owners.first(i).max(1),
                 next,
                 previous,
                 position: point.position.into(),
@@ -344,7 +357,7 @@ fn encode(b: &Body) -> Result<Part> {
         let i = index(c.into());
         let curve = b.curve(c);
         let (previous, next) = body_chains.pair(i);
-        let owner = owners.first(i);
+        let owner = owners.first(i).max(1);
         let id = curve.node_id.get();
         let sense = curve.sense;
         let record = match &curve.def {
@@ -386,6 +399,17 @@ fn encode(b: &Body) -> Result<Part> {
                 major_radius: g.major_radius,
                 minor_radius: g.minor_radius,
             },
+            topo::CurveDef::Basic(Curve::Nurbs(c)) => Node::BCurve {
+                id,
+                attributes: 0,
+                owner,
+                next,
+                previous,
+                dependent: 0,
+                sense,
+                nurbs: nets.curve(c)?,
+                data: 0,
+            },
             _ => return Err(Error::Unsupported("curve type")),
         };
         nodes.insert(i, record);
@@ -394,7 +418,7 @@ fn encode(b: &Body) -> Result<Part> {
         let i = index(s.into());
         let surface = b.surface(s);
         let (previous, next) = body_chains.pair(i);
-        let owner = owners.first(i);
+        let owner = owners.first(i).max(1);
         let id = surface.node_id.get();
         let sense = surface.sense;
         let record = match &surface.def {
@@ -465,9 +489,24 @@ fn encode(b: &Body) -> Result<Part> {
                 minor_radius: g.minor_radius,
                 x_axis: g.x_axis.into(),
             },
+            topo::SurfaceDef::Basic(Surface::Nurbs(s)) => Node::BSurface {
+                id,
+                attributes: 0,
+                owner,
+                next,
+                previous,
+                dependent: 0,
+                sense,
+                nurbs: nets.surface(s)?,
+                data: 0,
+            },
             _ => return Err(Error::Unsupported("surface type")),
         };
         nodes.insert(i, record);
     }
-    Ok(Part { nodes })
+    nodes.extend(nets.nodes);
+    Ok(Part {
+        nodes,
+        arrays: nets.arrays,
+    })
 }

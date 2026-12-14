@@ -69,12 +69,30 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
             ids.push((p.into(), node_id(id)?));
             points.insert(index, p);
         }
-        if let Some((id, def, sense)) = curve(node) {
+        if let Some((id, def, sense)) = match node {
+            Node::BCurve {
+                id, nurbs, sense, ..
+            } => Some((
+                id,
+                openkernel_geom::Curve::Nurbs(part.nurbs_curve(nurbs)?),
+                sense,
+            )),
+            _ => curve(node),
+        } {
             let c = body.add_curve(def, sense);
             ids.push((c.into(), node_id(id)?));
             curves.insert(index, c);
         }
-        if let Some((id, def, sense)) = surface(node) {
+        if let Some((id, def, sense)) = match node {
+            Node::BSurface {
+                id, nurbs, sense, ..
+            } => Some((
+                id,
+                openkernel_geom::Surface::Nurbs(part.nurbs_surface(nurbs)?),
+                sense,
+            )),
+            _ => surface(node),
+        } {
             let s = body.add_surface(def, sense);
             ids.push((s.into(), node_id(id)?));
             surfaces.insert(index, s);
