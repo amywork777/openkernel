@@ -2,7 +2,7 @@
 use openkernel_bench::Samples;
 use openkernel_corpus::{
     boxes::{regularized, Operation::*},
-    mesh::triangulate,
+    mesh::{measure_closed, triangulate},
     signed_volume, tiled_cube,
 };
 use openkernel_math::{Frame, Vec3};
@@ -40,7 +40,10 @@ fn main() {
         let work = || triangulate(black_box(&grid)).unwrap();
         let mesh = if round == 0 { work() } else { tess.time(work) };
         assert_eq!(mesh.triangles.len(), 12288);
-        assert_eq!(mesh.area(), 6.);
+        let stats = measure_closed(&mesh.points, &mesh.triangles).unwrap();
+        assert_eq!(stats.area, 6.);
+        assert_eq!(stats.euler, 2);
+        assert!((stats.signed_volume - 1.).abs() < 1e-11);
     }
     for (op, _, mut samples) in cases {
         samples.report(&format!("oracle-{op:?}"), N as f64, "operations");
