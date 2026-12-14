@@ -11,8 +11,9 @@ use openkernel_xt::{read_text, write_text};
 use std::{f64::consts::PI, hint::black_box};
 
 const N: usize = 256;
+type Cases = (Vec<Body>, Vec<(BooleanOp, f64, f64)>);
 
-fn fixtures(round: bool) -> (Vec<Body>, Vec<(BooleanOp, f64, f64)>) {
+fn fixtures(round: bool) -> Cases {
     let mut inputs = Vec::with_capacity(2 * N);
     let mut expected = Vec::with_capacity(N);
     for i in 0..N {
@@ -46,13 +47,38 @@ fn fixtures(round: bool) -> (Vec<Body>, Vec<(BooleanOp, f64, f64)>) {
     }
     (inputs, expected)
 }
-fn run(round: bool) {
-    let (inputs, expected) = fixtures(round);
+// Identical blanks and cuts in both sets. Only the representation of
+// one edge differs. Every operation cuts that edge in two.
+fn cross_cuts(tolerant: bool) -> Cases {
+    let file = if tolerant {
+        include_str!("../../../xt/tests/corpus/tolerant-block.x_t")
+    } else {
+        include_str!("../../../xt/tests/corpus/block.x_t")
+    };
+    let mut inputs = Vec::with_capacity(2 * N);
+    let mut expected = Vec::with_capacity(N);
+    for i in 0..N {
+        let y = 0.25 + i as f64 * 2.5 / N as f64;
+        let cut = block(&Frame::at(Vec3::new(1., y + 1.5, -1.)), 4., 3., 6.).unwrap();
+        inputs.push(read_text(file).unwrap().remove(0));
+        inputs.push(cut);
+        // Blank section area 8, perimeter 12. On the cutter a new
+        // exposed cap replaces an equally sized patch.
+        expected.push(match i % 3 {
+            0 => (Intersect, 8. * (3. - y), 16. + 12. * (3. - y)),
+            1 => (Unite, 72. + 8. * y, 108. + 12. * y),
+            _ => (Subtract, 8. * y, 16. + 12. * y),
+        });
+    }
+    (inputs, expected)
+}
+fn run(name: &str, (inputs, expected): Cases, tolerant: bool) {
     let options = Default::default();
     let source = write_text(&inputs.iter().collect::<Vec<_>>(), &options).unwrap();
     let mut load = Samples::default();
     let mut compute = Samples::default();
     let mut save = Samples::default();
+    let mut check = Samples::default();
     let mut output_bytes = 0;
     for pass in 0..8 {
         let read = || read_text(black_box(&source)).unwrap();
@@ -74,6 +100,16 @@ fn run(round: bool) {
         } else {
             compute.time(solve)
         };
+        let verify = || {
+            black_box(&results)
+                .iter()
+                .all(|b| openkernel_topo::check(b).is_empty())
+        };
+        assert!(if pass == 0 {
+            verify()
+        } else {
+            check.time(verify)
+        });
         let refs = results.iter().collect::<Vec<_>>();
         let write = || write_text(black_box(&refs), &options).unwrap();
         let text = if pass == 0 { write() } else { save.time(write) };
@@ -84,6 +120,13 @@ fn run(round: bool) {
             compare(a, b).unwrap();
         }
         for (i, (body, &(op, v, a))) in copy.iter().zip(&expected).enumerate() {
+            if tolerant {
+                let count = body
+                    .edges()
+                    .filter(|&e| body.edge(e).tolerance.is_some())
+                    .count();
+                assert_eq!(count, 1, "pair {i} {op:?} tolerant edge count");
+            }
             let props = mass_properties(body).unwrap();
             assert!(
                 (props.volume - v).abs() < 1e-7 && (props.area - a).abs() < 1e-7,
@@ -91,16 +134,18 @@ fn run(round: bool) {
             );
         }
     }
-    let name = if round { "spheres" } else { "blocks" };
     println!(
         "{name} {N} pairs {} input bytes {output_bytes} output bytes",
         source.len()
     );
     load.report("XT load", N as f64, "pairs");
     compute.report("boolean", N as f64, "operations");
+    check.report("output checker alone", N as f64, "results");
     save.report("XT save", N as f64, "results");
 }
 fn main() {
-    run(false);
-    run(true);
+    run("blocks", fixtures(false), false);
+    run("spheres", fixtures(true), false);
+    run("accurate cross cuts", cross_cuts(false), false);
+    run("tolerant cross cuts", cross_cuts(true), true);
 }
