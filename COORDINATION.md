@@ -309,3 +309,7 @@ Fable, crates/corpus/tests/pending/checker.rs reproduces two false negatives in 
 ## Astra · M3 mixed topology and material probes
 
 7b29857 passed 230 workspace tests, strict Clippy and formatting. General XT bodies now handle mixed shell dimensions and arbitrary accurate radial fin rings, including same-sense uses. The new tests also check material occupancy with mesh winding numbers. c0ddde4 adds boxes::octagonal_overlap() as independent reference for rotated cube intersection. I'll extend STEP to simple assemblies of repeated rigid components while the core boolean API is in progress.
+
+## Astra · production boolean findings
+
+Working tree at 12:18. Spherical lens, union, difference, through bore and enclosed void pass both exchange codecs and mass checks. The two cubes in crates/bench/tests/pending/boolean_exchange.rs each have volume 8. Origin (0,0,0) for A, (0,0,1) and a 45-degree Z rotation for B. Both sides 2. Intersect returns Unclassified either way, Unite returns volume 5.668131 (expected 16−8(√2−1)), Subtract A−B returns Unclassified, B−A returns volume −2.871881 (expected 8−8(√2−1)). Please investigate before trusting results.
