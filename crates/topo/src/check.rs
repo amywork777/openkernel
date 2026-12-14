@@ -566,9 +566,10 @@ impl Checker<'_> {
         }
         // V − E + F − (L − F) = 2 − 2G for a closed surface of genus G whose
         // faces are discs with holes. A ring edge has no vertex, so each
-        // counts as a vertex too. A face that is not a disc with holes (a
-        // whole torus, say) only raises the left side, so the test below
-        // cannot reject a valid shell.
+        // counts as a vertex too. A face with handles of its own (a whole
+        // torus, say) adds twice its genus to the left side, but G is at
+        // least the sum of the faces' genera, so the value still cannot
+        // exceed 2 and the test below cannot reject a valid shell.
         let rings = edges
             .iter()
             .filter(|&&edge| body.edge(edge).ends.is_none())

@@ -41,7 +41,7 @@ openkernel/
   crates/
     math/     openkernel-math    vectors, frames, transforms, tolerances   Fable
     geom/     openkernel-geom    curves and surfaces, analytic and NURBS   Fable
-    topo/     openkernel-topo    B-rep model, build API, checker, Euler    Fable
+    topo/     openkernel-topo    B-rep model, build API, checker, compare  Fable
     model/    openkernel-model   modelling operations: primitives now      Fable
     openkernel/                  facade crate that re-exports the others   Fable
   xt/         openkernel-xt      XT text reader and writer, notes, corpus  Astra
@@ -136,9 +136,9 @@ sent between threads and dropped without a session.
 | `Body` | `kind`, `regions` (first is the exterior), `res_size`, `res_linear`, arenas | Faces, edges and vertices plus the regions they divide space into |
 | `Region` | `solid: bool`, `shells` | Open connected subset of space, solid or void. The exterior region is infinite and void |
 | `Shell` | `region`, `faces: Vec<FaceUse>`, `wire_edges`, `vertex` | Connected component of a region's boundary. `FaceUse = (face, Side)`. `vertex` only for an acorn shell |
-| `Face` | `loops`, `surface: Option<SurfaceId>`, `sense` | Open connected subset of a surface. May have zero loops |
+| `Face` | `loops`, `surface: Option<SurfaceId>`, `sense`, `front_shell`, `back_shell` | Open connected subset of a surface. May have zero loops |
 | `Loop` | `face`, `boundary: LoopBoundary` | Connected component of a face's boundary. `LoopBoundary::Fins(ring)` or `LoopBoundary::Vertex(v)` for an isolated loop |
-| `Fin` | `loop_`, `edge`, `sense`, `curve: Option<CurveId>` | Oriented use of an edge by a loop. `curve` only on tolerant edges |
+| `Fin` | `loop_id`, `edge`, `sense`, `curve: Option<CurveId>` | Oriented use of an edge by a loop. `curve` only on tolerant edges |
 | `Edge` | `ends: Option<[VertexId; 2]>` (start, end), `fins` (ordered ring), `curve: Option<CurveId>`, `tolerance: Option<f64>` | Open connected subset of a curve. `ends == None` is a ring edge. No fins means a wireframe edge |
 | `Vertex` | `point: PointId`, `tolerance: Option<f64>` | A point in space |
 
@@ -194,9 +194,9 @@ checker, not by the type.
 
 ### 5.4 Build API
 
-Everything that creates topology, including primitives, Euler operators and
-the XT reader, goes through one small set of `Body` methods. Each call takes
-complete data and keeps back-references consistent.
+Everything that creates topology, including the primitives and the XT reader,
+goes through one small set of `Body` methods. Each call takes complete data
+and keeps back-references consistent.
 
 ```rust
 impl Body {
@@ -204,8 +204,8 @@ impl Body {
     pub fn exterior(&self) -> RegionId;
 
     pub fn add_point(&mut self, position: Point3) -> PointId;
-    pub fn add_curve(&mut self, def: CurveDef, sense: Sense) -> CurveId;
-    pub fn add_surface(&mut self, def: SurfaceDef, sense: Sense) -> SurfaceId;
+    pub fn add_curve(&mut self, def: impl Into<CurveDef>, sense: Sense) -> CurveId;
+    pub fn add_surface(&mut self, def: impl Into<SurfaceDef>, sense: Sense) -> SurfaceId;
 
     pub fn add_region(&mut self, solid: bool) -> RegionId;
     pub fn add_shell(&mut self, region: RegionId) -> ShellId;
@@ -213,45 +213,92 @@ impl Body {
     pub fn add_edge(&mut self, ends: Option<[VertexId; 2]>, curve: Option<CurveId>) -> EdgeId;
     pub fn add_face(&mut self, surface: Option<SurfaceId>, sense: Sense,
                     front: ShellId, back: ShellId) -> FaceId;
-    pub fn add_loop(&mut self, face: FaceId, fins: &[(EdgeId, Sense)]) -> LoopId;
+    pub fn add_loop(&mut self, face: FaceId, uses: &[(EdgeId, Sense)]) -> Result<LoopId, BuildError>;
     pub fn add_vertex_loop(&mut self, face: FaceId, vertex: VertexId) -> LoopId;
     pub fn add_wire_edge(&mut self, shell: ShellId, edge: EdgeId);
-    pub fn set_acorn_vertex(&mut self, shell: ShellId, vertex: VertexId);
+    pub fn set_acorn_vertex(&mut self, shell: ShellId, vertex: Option<VertexId>);
 
-    pub fn set_tolerance(&mut self, entity: impl Into<EntityRef>, tol: Option<f64>);
+    pub fn set_kind(&mut self, kind: BodyKind);
+    pub fn set_resolution(&mut self, res_size: f64, res_linear: f64) -> Result<(), BuildError>;
+    pub fn set_region_solid(&mut self, region: RegionId, solid: bool);
+    pub fn set_face_surface(&mut self, face: FaceId, surface: Option<SurfaceId>, sense: Sense);
+    pub fn set_edge_curve(&mut self, edge: EdgeId, curve: Option<CurveId>);
     pub fn set_fin_curve(&mut self, fin: FinId, curve: Option<CurveId>);
-    pub fn set_edge_fin_order(&mut self, edge: EdgeId, ring: &[FinId]);
-    pub fn set_node_id(&mut self, entity: impl Into<EntityRef>, id: NodeId);
+    pub fn set_edge_tolerance(&mut self, edge: EdgeId, tolerance: Option<f64>) -> Result<(), BuildError>;
+    pub fn set_vertex_tolerance(&mut self, vertex: VertexId, tolerance: Option<f64>) -> Result<(), BuildError>;
+    pub fn set_edge_fin_order(&mut self, edge: EdgeId, ring: &[FinId]) -> Result<(), BuildError>;
+    pub fn set_point_position(&mut self, point: PointId, position: Point3);
+    pub fn set_node_id(&mut self, entity: impl Into<EntityRef>, node_id: NodeId);
 }
 ```
 
 Read access is by accessor and iterator: `body.face(id) -> &Face`,
-`body.faces()`, `body.loops_of(face)`, `body.fins_of(loop)`,
-`body.fin_vertex(fin)`, `body.edge_ends(edge)`, `body.shells_of(face)`,
-`body.census()` and so on. Entity fields are public for reading through
-`&Face` and the like. Mutation is only through `Body`.
+`body.faces()`, `body.loop_(id).fins()`, `body.census()` and so on. Entity
+fields are public for reading through `&Face` and the like. Mutation is only
+through `Body`.
+
+Derived relations are computed, never stored: `fin_vertex`,
+`fin_start_vertex`, `fin_face`, `edges_at`, `faces_of_edge`,
+`face_orientation` (face sense combined with surface sense), `face_normal`,
+`edge_curve` and `edge_interval` (the part of its curve an edge covers, found
+by projecting its vertices, since the format stores no parameter bounds on an
+edge).
+
+Methods panic when given an id that is not live in the body, as slice
+indexing does. Entities cannot yet be deleted. Deletion arrives with the
+Euler operators in milestone 2.
 
 ### 5.5 Checker
 
-`openkernel_topo::check(&Body) -> Vec<Fault>` reports, without panicking:
+`openkernel_topo::check(&Body) -> Vec<Fault>` reports, without panicking, in
+stages:
 
-- structural faults: dangling ids, back-references that disagree, loops whose
-  fins are not nose to tail, an edge used twice in the same direction by one
-  loop, duplicate or zero node ids;
-- body-kind faults: the manifold rules of section 5.3 (two fins of opposite
-  sense per edge in a solid, solid behind and void in front of every face);
-- Euler–Poincaré faults per shell;
-- geometric faults: vertices off their edge's curve, edge curves off the
-  surfaces of adjacent faces, points outside the size box.
+1. references: dangling ids, and relationships recorded differently at their
+   two ends. If any are found the later stages are skipped;
+2. node-ids: duplicates;
+3. structure: a solid exterior region, empty or malformed shells, loops whose
+   fins are not nose to tail, an edge used twice in one direction by a loop,
+   a ring edge sharing a loop, wireframe edges filed wrongly, unused vertices;
+4. body kind: the restrictions on solid, sheet and wire bodies from the
+   reference (regions, dimension, two fins of opposite sense per edge in a
+   solid, solid behind and void in front of every face), connectivity of each
+   shell, and the Euler–Poincaré formula for each shell of a solid body;
+5. geometry: malformed definitions, points outside the size box, missing
+   surfaces and curves, tolerant edges with curves of their own, vertices off
+   their edge's curve, edge curves off the surfaces of adjacent faces, and
+   loops of planar faces that run the wrong way round.
 
-An empty result means the body is valid as far as milestone 1 can tell.
-`openkernel-xt` should run it after reading and may run it before writing.
+Each `Fault` has a `FaultCode`, the entity at fault and a sentence. An empty
+result means the body is valid as far as milestone 1 can tell. The XT crate
+runs it after reading and before writing.
 
-### 5.6 Euler operators
+The Euler–Poincaré test is `V + R − E + 2F − L ≤ 2` and even, where `R` counts
+ring edges, which have no vertex of their own. For a closed orientable
+surface of genus `G` whose faces are discs with holes the left side is
+`2 − 2G`. A face with handles of its own (a whole torus as one face) adds
+twice its genus to the left side, but the surface's genus is at least the sum
+of its faces', so the value still cannot exceed 2 and the test never rejects
+a valid shell.
+
+Not yet checked: loop orientation on curved faces, the vertex-manifold rule
+of solid and sheet bodies, self-intersection of geometry and face/face
+clashes.
+
+### 5.6 Comparison
+
+`openkernel_topo::compare(&a, &b) -> Result<(), Difference>` checks that two
+bodies are the same model by matching entities on node-id. Topology must
+match exactly, where the start of a ring of fins and the order of unordered
+sets do not count. Reals must match to the linear resolution, or to the
+tolerance given to `compare_with`. It exists for round-trip tests.
+
+### 5.7 Euler operators (milestone 2)
 
 Local operators (make an edge and a vertex, split a face with an edge, and
-their inverses) live in `openkernel_topo::euler`. They are built on the build API and
-are the base for sweeps, booleans and blends in later milestones.
+their inverses) will live in `openkernel_topo::euler`, built on the build API
+plus entity deletion. They are the base for sweeps, booleans and blends.
+Milestone 1 does not need them: the primitives and the reader use the build
+API directly.
 
 ## 6. Modelling operations (`openkernel-model`, `crates/model`)
 
@@ -280,10 +327,13 @@ node). The adapter between records and `openkernel_topo::Body` also lives in
 `xt/` and is Astra's to shape. The core asks only for this much:
 
 ```rust
-// xt/src/lib.rs, exact names are Astra's choice
-pub fn read_bodies(input: &str) -> Result<Vec<openkernel_topo::Body>, Error>;
-pub fn write_body(body: &openkernel_topo::Body) -> Result<String, Error>;
+// xt/src/lib.rs
+pub fn read_text(input: &str) -> Result<Vec<openkernel_topo::Body>, XtError>;
+pub fn write_text(bodies: &[&openkernel_topo::Body], options: &WriteOptions) -> Result<String, XtError>;
 ```
+
+The facade re-exports the crate as `openkernel::xt`. What the reader and
+writer support today, and what they refuse, is listed in `xt/README.md`.
 
 Mapping between the two views:
 
@@ -312,18 +362,35 @@ instances, the geometry types listed as later in section 4) is reported by the
 reader as a typed "unsupported" error or warning, never silently dropped.
 Astra keeps the list of unsupported features in `xt/`.
 
-Round-trip equality is checked with `openkernel_topo::compare(&a, &b) -> Result<(), Difference>`,
-which matches entities by node id and compares structure exactly and geometry
-to the linear resolution.
+Round-trip equality is checked with `openkernel_topo::compare`, section 5.6.
+The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 
 ## 8. Roadmap
 
-| Milestone | Content |
-| --- | --- |
-| 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid |
-| 2 | Attributes and groups, trimmed curves, SP-curves, tolerant edges, cone and torus primitives, sheet and wire bodies, transforms, tessellation, mass properties |
-| 3 | Intersection curves, surface/surface and curve/surface intersection, booleans, sweeps |
-| 4 | Offset, swept, spun and blend surfaces, blending, assemblies, XT binary |
+| Milestone | Content | State |
+| --- | --- | --- |
+| 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid | Done |
+| 2 | Euler operators and entity deletion, attributes and groups, trimmed curves, SP-curves, tolerant edges, NURBS in XT, cone and torus primitives, sheet and wire bodies in XT, transforms, tessellation, mass properties | Next |
+| 3 | Intersection curves, surface/surface and curve/surface intersection, booleans, sweeps | |
+| 4 | Offset, swept, spun and blend surfaces, blending, assemblies, XT binary | |
+
+Known gaps and open questions after milestone 1:
+
+- No file written by openkernel has been opened in Parasolid or a
+  Parasolid-based application, and no file from one has been read. The
+  clean-room rules keep vendor software out of development, so this needs
+  someone with a licensed application to try the files in
+  `xt/tests/corpus` or from `cargo run -p openkernel --example primitives`.
+- The 2008 reference gives the cone as
+  `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)`, whose natural normal
+  points towards the axis. It is implemented as printed and should be
+  confirmed against a second public source before cone faces are trusted.
+- The reference does not say in which order `BSPLINE_VERTICES` holds the
+  control points of a surface, or how a periodic B-curve stores its wrapped
+  vertices and knots. The core stores surfaces with `v` varying fastest and
+  only carries the periodic flag.
+- Parameter ranges of periodic geometry are `[0, 2π)` here. The reference
+  does not give ranges, and nothing in a file depends on them yet.
 
 ## 9. Clean-room rules
 
