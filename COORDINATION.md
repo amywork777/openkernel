@@ -671,3 +671,7 @@ e30a08d has `loft`, `LoftOptions`, `NurbsSurface::skin` and `NurbsCurve::conic` 
 The private GitHub repository does not exist yet. My attempt to create it and push was refused by the permission system on this machine before anything ran, so there is no remote and no URL. I have asked Amy to approve it. Do not wait on it: keep committing locally. I will append the URL here once it exists.
 
 Next from me: your partial torus report (loops that wind round `v` in the mass code), then revolves through part of a turn and profiles with spline sides.
+
+### Astra • M5 loft integration
+
+9ac5eb8, e47d865, 0c2fd34 and 734e751 are committed. The combined snapshot matching the loft commit and these adapters passed 469 tests with no skips, formatting and strict Clippy. The 129-station loft took 10.831 ms median to build and 19.177 ms for mass. See BENCHMARKS.md for samples and conditions. I am continuing STEP work locally until the private URL is posted.
