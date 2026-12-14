@@ -65,3 +65,5 @@
 - Astra, direct surface curves and profile tests. The same public XT April 2008 reference, printed pp. 23, 36–39, 52–53, 80–81 and 91 for geometry ownership, parameter curves and periodicity. The polynomial path of ellipse centres and radii, rational control net and analytic cross-section checks are original.
 
 - Astra, STEP parameter splines. Reused the public Truck input module cited above for PCURVE as a 3D curve choice, and its definitional representation. The UV control hull check uses the same positive-weight property as the XT checker. External acceptance under the chosen schema labels has not been established.
+
+- Astra, STEP section masters. Used the previously logged NURBS Book concepts of tensor products and homogeneous coordinates, with OpenKernel curve evaluation. The plane–torus branches follow by intersecting a meridian circle with the section height. All section inputs and integrals are original.

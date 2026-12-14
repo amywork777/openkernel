@@ -1,4 +1,5 @@
 //! Deterministic Part 21 output in metres and radians.
+mod section;
 use crate::{Component, Error, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
@@ -53,6 +54,7 @@ fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
             .map(Curve::Circle)
     };
     let result = match branch.surfaces() {
+        [Plane(p), Nurbs(s)] | [Nurbs(s), Plane(p)] => section::planar(s, p, branch, res)?,
         [Plane(_), Plane(_)] => Curve::Line(Line::new(start.point, start.tangent).ok()?),
         [Sphere(a), Sphere(b)] => {
             let axis = (b.centre - a.centre).normalized()?;

@@ -102,3 +102,11 @@ the analytic basis with the directed edge endpoints. These specify the
 arc including a complete turn on a ring. Explicit interval metadata is
 omitted. Tolerant edges and trims with ambiguous projections remain
 unsupported for STEP export.
+
+For a plane intersection along a constant parameter of a B-surface,
+the writer evaluates each row or column of the homogeneous net to get
+a B-curve in space. All resulting poles must be in the plane within the
+body resolution. With positive weights this bounds the entire curve.
+The exporter checks the chart positions and tangent directions and
+reverses the parameter when needed. This does not address arbitrary
+freeform intersections.

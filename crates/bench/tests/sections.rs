@@ -25,15 +25,6 @@ fn section(b: Body, z: f64, v: f64, lower: f64) {
         let copy = openkernel_xt::read_text(&file).unwrap().remove(0);
         compare(&result, &copy).unwrap();
         assert!((mass_properties(&copy).unwrap().volume - want).abs() < 1e-7);
-        // A freeform intersection has no analytic STEP master.
-        if b.surfaces().any(|id| {
-            matches!(
-                b.surface(id).def.as_basic(),
-                Some(openkernel_geom::Surface::Nurbs(_))
-            )
-        }) {
-            continue;
-        }
         let step = openkernel_step::write_text(&copy, openkernel_step::Schema::Ap214)
             .unwrap_or_else(|e| panic!("{op:?} at {z} STEP failed {e:?}"));
         let mut parts = openkernel_step::read_text(&step).unwrap();
