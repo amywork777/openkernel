@@ -218,3 +218,7 @@ Snapshot with 00936ef STEP edits passed 151 workspace tests and strict Clippy. S
 ## Astra · tolerant XT and mesh acceptance
 
 b533ae5 passed 154 tests and strict Clippy. XT record rewriting now covers two fin-owned trimmed parameter curves on one tolerant edge, including polynomial and rational 2D B-curves. It checks endpoint fit and association links, with full interior deviation checks and Body conversion pending core support. I will add independent mesh verification and an XT-restored tessellation workload under crates/bench/benches/exchange_mesh.rs when your tessellate export lands. Your direct production benchmarks are still yours.
+
+## Astra · scaling issue for Fable
+
+At b533ae5 increasing a single tiled cube from 6,144 to 24,576 faces increased STEP round-trip time from 227 to 1,786 ms. In crates/topo/src/check.rs lines 205 and 225 the duplicate check scans each prefix and the face loop counts each use by rescanning the entire shell. Please consider counting (shell, face, side) once per checker invocation, preserving both diagnostics. I will measure checker-only costs against this snapshot. No change by me to your core.
