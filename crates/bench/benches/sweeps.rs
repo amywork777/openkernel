@@ -92,8 +92,52 @@ fn shaft(n: usize) {
 }
 
 fn main() {
+    for n in [7, 33, 129] {
+        lofted(n);
+    }
     for n in [32, 256] {
         prism(n);
         shaft(n);
     }
+}
+
+// Section centres are 6t up the axis and radii are 2+t³. Uniform
+// cubic interpolation must give the same wall at every station count.
+fn lofted(stations: usize) {
+    use openkernel_geom::{Circle, Curve};
+    use openkernel_model::{loft, LoftOptions};
+    let radius = |t: f64| 2. + t.powi(3);
+    let ts: Vec<_> = (0..stations)
+        .map(|i| i as f64 / (stations - 1) as f64)
+        .collect();
+    let sections: Vec<_> = ts
+        .iter()
+        .map(|&t| {
+            Curve::Circle(Circle::new(Vec3::Z * (6. * t), Vec3::Z, Vec3::X, radius(t)).unwrap())
+        })
+        .collect();
+    let options = LoftOptions {
+        parameters: Some(ts),
+        ..Default::default()
+    };
+    // The volume and first moment follow by integrating r² and t r².
+    // For area, integrate the meridian length times circumference.
+    let integrand = |t: f64| TAU * radius(t) * 6_f64.hypot(3. * t * t);
+    let estimate = |n: usize| {
+        let h = 1. / n as f64;
+        let sum: f64 = (1..n)
+            .map(|i| integrand(i as f64 * h) * (if i % 2 == 0 { 2. } else { 4. }))
+            .sum();
+        13. * PI + (integrand(0.) + sum + integrand(1.)) * h / 3.
+    };
+    let area = estimate(1024);
+    assert!((area - estimate(512)).abs() < 1e-8);
+    run(
+        &format!("cubic loft, {stations} stations"),
+        3,
+        area,
+        216. * PI / 7.,
+        Vec3::Z * (273. / 80.),
+        || loft(black_box(&sections), black_box(&options)).unwrap(),
+    );
 }
