@@ -1,4 +1,4 @@
-//! Convert planar cuts along a B-surface parameter line to STEP curves.
+//! Convert conic sections and planar cuts along B-surface parameter lines to STEP.
 //! Use the surface's exact control net, never an interpolant of the chart.
 use openkernel_geom::{Curve, IntersectionCurve, KnotVector, NurbsCurve, NurbsSurface, Plane};
 use openkernel_math::Vec3;
@@ -91,6 +91,78 @@ pub(super) fn planar(
         return Some(Curve::Nurbs(curve));
     }
     None
+}
+
+// Write the equation in the cutting plane, x along the projection of
+// the axis. At the axis crossing let r be the radius and k the slope.
+// (c²-k²s²)x² + 2rks x + y² = r², c and s from the plane normal.
+// Completing the square gives a bounded ellipse only for positive D.
+pub(super) fn cone(
+    q: &openkernel_geom::Cone,
+    p: &Plane,
+    branch: &IntersectionCurve,
+    res: f64,
+) -> Option<Curve> {
+    use openkernel_geom::{Circle, Ellipse, Line};
+    let start = branch.chart()[0];
+    let c = p.normal.dot(q.axis);
+    let s = p.normal.cross(q.axis).norm();
+    let delta = p.point - q.point;
+    let offset = delta.dot(p.normal);
+    let eps = 8. * f64::EPSILON;
+    if c.abs() <= eps {
+        // A plane through the axis contains two generators. Each
+        // regular branch stays on its own side of the apex.
+        if offset.abs() > (eps * delta.norm().max(q.radius)).min(res) {
+            return None;
+        }
+        let cross = q.axis.cross(p.normal).normalized()?;
+        let radial = cross * (start.point - q.point).dot(cross).signum();
+        let dir = q.axis * q.cos_half_angle - radial * q.sin_half_angle;
+        let line = Line::new(
+            q.point + radial * q.radius,
+            dir * dir.dot(start.tangent).signum(),
+        )
+        .ok()?;
+        return Some(Curve::Line(line));
+    }
+    let k = q.sin_half_angle / q.cos_half_angle;
+    let d = ((c.abs() - k * s) * (c.abs() + k * s)).min(1.);
+    if d <= eps {
+        return None;
+    }
+    let h = offset / c;
+    let r = q.radius - k * h;
+    if r <= 0. {
+        return None;
+    }
+    let origin = q.point + q.axis * h;
+    let normal_at = |centre| {
+        p.normal
+            * (start.point - centre)
+                .cross(start.tangent)
+                .dot(p.normal)
+                .signum()
+    };
+    if s <= eps {
+        let x = (start.point - origin).normalized()?;
+        return Some(Curve::Circle(
+            Circle::new(origin, normal_at(origin), x, r).ok()?,
+        ));
+    }
+    let major = p.normal.cross(q.axis.cross(p.normal)).normalized()?;
+    let centre = origin - major * (r * k * s / d);
+    let scale = r * c.abs();
+    Some(Curve::Ellipse(
+        Ellipse::new(
+            centre,
+            normal_at(centre),
+            major,
+            scale / d,
+            scale / d.sqrt(),
+        )
+        .ok()?,
+    ))
 }
 
 #[cfg(test)]

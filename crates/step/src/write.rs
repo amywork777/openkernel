@@ -122,6 +122,7 @@ fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
             let normal = p.normal * radial.cross(start.tangent).dot(p.normal).signum();
             Curve::Circle(Circle::new(centre, normal, radial, s.minor_radius).ok()?)
         }
+        [Plane(p), Cone(s)] | [Cone(s), Plane(p)] => section::cone(s, p, branch, res)?,
         [Plane(p), Cylinder(s)] | [Cylinder(s), Plane(p)] => {
             let cosine = p.normal.dot(s.axis);
             if cosine.abs() <= f64::EPSILON {

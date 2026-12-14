@@ -40,7 +40,7 @@ A primary parameter curve on an explicit plane is lifted exactly into
 3D using the plane frame and length scale. Supported 2D geometry includes
 lines, circles, ellipses, polylines and polynomial or rational B-splines.
 On a cylindrical surface a horizontal parameter line becomes a circle
-and a vertical one becomes an axial line. The first coordinate is an
+and a vertical one becomes an axial line. The first coordinate is a
 plane angle and the second is a length, each in its assigned unit.
 A cylindrical UV spline uses the same mixed units, including on every
 rational control point. A 2D polynomial or rational spline on a
@@ -63,7 +63,10 @@ wrapper and reuse the adjacent faces' surfaces. Both supports must
 identify an analytic master curve. Supported cases are two planes
 (line), two spheres or plane and sphere (circle), and a plane cutting a
 cylinder (line, circle or ellipse according to inclination). A plane
-normal to a ring torus axis gives two circles. The chart selects a
+normal to a ring torus axis gives two circles. A plane through a cone
+axis gives two generators. Bounded regular sections of the positive
+cone sheet give a circle or ellipse. Hyperbolas and parabolas are
+unsupported. The chart selects a
 regular branch and its direction. Import uses the explicit space curve,
 so the XT chart parameterisation does not survive this conversion.
 Other intersections fail instead of being approximated from samples.

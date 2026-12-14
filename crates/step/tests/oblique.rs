@@ -125,3 +125,71 @@ fn horizontal_torus_charts_keep_both_branches() {
         assert!((m.area - PI * (4. * PI + 6. * 3f64.sqrt())).abs() < 1e-8);
     }
 }
+
+// Base radius 3 at z=0 and apex z=6. Substituting z=4+x/2 into
+// x²+y²=(3-z/2)² gives 15x²+8x+16y²=16.
+#[test]
+fn oblique_cone_cap_preserves_the_removed_pyramid_moments() {
+    for reversed in [false, true] {
+        for slope in [-0.5, 0., 0.5] {
+            let mut body = openkernel_model::cone(&Frame::world(), 3., 1., 4.).unwrap();
+            let cap = body
+                .faces()
+                .find(|&f| body.face_normal(f, 0., 0.) == Some(Vec3::Z))
+                .unwrap();
+            let edge = body.fin(body.loop_(body.face(cap).loops[0]).fins()[0]).edge;
+            let wall = body
+                .faces_of_edge(edge)
+                .into_iter()
+                .find(|&f| f != cap)
+                .unwrap();
+            let side = body
+                .surface(body.face(wall).surface.unwrap())
+                .def
+                .as_basic()
+                .unwrap()
+                .clone();
+            let normal = Vec3::new(-slope, 0., 1.).normalized().unwrap();
+            let plane = Surface::Plane(Plane::new(4. * Vec3::Z, normal, Vec3::Y).unwrap());
+            let surface = body.add_surface(plane.clone(), Sense::Positive);
+            body.set_face_surface(cap, Some(surface), Sense::Positive);
+            let (x0, rx, ry) = if slope == 0. {
+                (0., 1., 1.)
+            } else {
+                (-8. * slope / 15., 16. / 15., 4. / 15f64.sqrt())
+            };
+            let centre = Vec3::new(x0, 0., 4. + slope * x0);
+            let samples = (0..=64)
+                .map(|k| {
+                    let (s, c) = (TAU * k as f64 / 64.).sin_cos();
+                    centre + Vec3::new(c * rx, s * ry, slope * c * rx)
+                })
+                .collect();
+            let (a, b) = if reversed {
+                (plane, side)
+            } else {
+                (side, plane)
+            };
+            let branch = IntersectionCurve::new(a, b, samples, true).unwrap();
+            let p = branch.chart()[0];
+            let sense = if (p.point - centre).cross(p.tangent).dot(normal) > 0. {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            };
+            let c = body.add_curve(branch, sense);
+            body.set_edge_curve(edge, Some(c));
+            let xt = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+            let copy = openkernel_xt::read_text(&xt).unwrap().remove(0);
+            let text = openkernel_step::write_text(&copy, openkernel_step::Schema::Ap214).unwrap();
+            assert_eq!(text.matches("=ELLIPSE(").count(), usize::from(slope != 0.));
+            let part = openkernel_step::read_text(&text).unwrap().remove(0);
+            let m = mass_properties(&part).unwrap();
+            let full = 18. * PI;
+            let removed = PI * rx * ry * 2. / 3.;
+            let moment = Vec3::Z * 1.5 * full - (Vec3::Z * 6. + centre * 3.) * (removed / 4.);
+            assert!((m.volume - (full - removed)).abs() < 1e-8, "{m:?}");
+            assert!(m.centre.distance(moment / (full - removed)) < 1e-8, "{m:?}");
+        }
+    }
+}
