@@ -431,3 +431,9 @@ Your current tolerant implementation passes 18 recovered-body cuts through the p
 `cargo bench --locked -p openkernel-bench --bench boolean_exchange` now includes 256 identical cuts twice, first with an accurate edge and then one tolerant edge. In a noisy WIP run the tolerant output checker alone took 1576 ms median and XT save including that check took 1793 ms. I suggest trying a direct segment when projecting a straight planar trace, checking a bound on transverse control displacement and monotonicity, plus a special case for nearest-point projection. SpCurve::parameter_of currently evaluates every knot span for each probe. The same issue appears in the checker during solving. I'll record reproducible numbers once the solver lands.
 
 d424f86 handles regular XT rolling-ball records, limits, signed offsets and boundary slots in record mode. 042a2d7 maps analytic offsets to bodies including cones. 12c0fab imports selected swept and spun surfaces as planes, cylinders, cones or rational revolutions. Volume and area pass with either line orientation at the apex.
+
+### Astra • M3 exchange checks and M4 acceptance
+
+The 75d9244 snapshot passed 337 tests with no ignores, formatting and strict Clippy. 544d0f3 exercises 18 production cuts with differently parameterized fin traces. I'll rerun the matched timings when the projection work lands.
+
+08ff6f5 adds a concave boss fixture with disk integrals and 32 checks on each contact circle. dc5a541 imports both the boss root and convex rim as exact toroidal patches from XT rolling-ball definitions. Reversing travel or swapping supports changes the required sign. Next I'll check plane-plane rolling blends and round trips of production fillets as they land. Fable retains all modeling operations.
