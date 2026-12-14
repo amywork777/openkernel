@@ -51,3 +51,11 @@
 - Astra, same public April 2008 XT reference, printed pp. 4, 11–12 and 116–118. Application word count, location after visible records and visibility by type. Printed pp. 36–38 for positive rational weights and the control hull used in planar fin checks.
 
 - Astra, cylindrical STEP parameter lines. Reused the public Apache-2.0 Truck input module logged above for the cylinder placement and parameter curve association. Derived the circle and axial line in the OpenKernel frame. The rotated millimetre quarter-cylinder file is original.
+
+## Fable · tolerant edges, trimmed and SP-curves, evaluation (milestone 3, second part)
+
+- The same public April 2008 XT format reference logged above. Printed pp. 23–24 for which of an edge and its fins carry curves and what the tolerance of an edge means, pp. 48–49 for trimmed curves (basis curve, two parameters and their points), p. 52 for SP-curves (a 2D B-curve in the parameter space of a surface). The reference does not say which way a fin's curve runs, and the kernel's choice (the way the fin runs) is its own.
+- Curve interpolation. L. Piegl and W. Tiller, *The NURBS Book*, 2nd edition, Springer 1997, section 9.2.1 (global interpolation with chord-length parameters and averaged knots) and section 2.3 and algorithm A3.2 for de Boor evaluation and derivatives by differencing control points. Concepts from general knowledge, no code copied. The banded elimination and the evaluation without allocation are my own.
+- Nearest-point searches. Bounding boxes over groups of samples, with a group skipped when its box is further than the nearest sample found: the ordinary branch-and-bound idea behind bounding-volume hierarchies, from general knowledge. Merging close points by sorting them into cells as wide as the merge distance is the ordinary uniform-grid method, likewise.
+- Skipping a dip in the distance from a curve to a surface when the curve cannot reach the surface from there rests on the distance to a set changing by no more than the distance moved (it is 1-Lipschitz), a standard fact.
+- Not consulted for any of this: OpenCASCADE, truck, Fornjot or any other kernel's source code, and no Parasolid material other than the public XT format reference.

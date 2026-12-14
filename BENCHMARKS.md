@@ -474,3 +474,50 @@ At 32 and 64 spans the medians for first check and full load are
 within 3% of each other. Doubling the spans in both directions roughly
 quadruples each time. Reducing the initial projection cost is the
 most promising next experiment for this family of models.
+
+## Core booleans after milestone 3 · 2026-12-14 (Fable)
+
+Commit 8cd832d, the same arm64 host, release mode, one thread,
+`cargo bench --locked -p openkernel-bench --bench boolean`. The machine
+was under heavy load from other work throughout (load average above 30),
+so each row gives the same binary's figure for commit 92138b3, run
+minutes apart under the same load, as its control. Compare within a row
+and not with the quieter run in the first table.
+
+| Boolean | Input faces | 92138b3 ms | 8cd832d ms |
+| --- | ---: | ---: | ---: |
+| Unite two blocks at a corner | 12 | 0.193 | 0.236 |
+| The same, result not checked | 12 | 0.112 | 0.149 |
+| Subtract a cylinder from a plate | 9 | 0.490 | 0.284 |
+| Intersect two spheres | 2 | 0.179 | 0.070 |
+| Intersect crossed cylinders (marched) | 6 | 1.745 | 1.306 |
+| Bar through a tiled cube, unchecked | 1,542 | 9.416 | 10.348 |
+| Bar through a tiled cube, unchecked | 6,150 | 34.613 | 37.213 |
+| Bar through a tiled cube, unchecked | 24,582 | 157.562 | 150.586 |
+| 16 holes drilled in turn, unchecked | grows | 20.261 | 13.865 |
+| 64 holes drilled in turn, unchecked | grows | 280.036 | 212.974 |
+
+Between the two commits the boolean learned to keep tolerant edges, which
+adds a pass that gives every edge its geometry after the body is sewn.
+Differences of a fifth either way are within what the load does to
+repeated runs. Two steps that grew with the square of the size were
+removed on the way: vertices are merged by cell and no longer by a sweep
+along x, and the tolerance of each vertex is gathered in one pass.
+
+A cut through a tolerant edge (a 2 by 2 by 2 block with one edge held as
+two SP-curves 2e-6 apart, a half-unit notch taken out of the middle of
+it, measured in a scratch test, 200 repetitions):
+
+| Step | Before 8026414 | After |
+| --- | ---: | ---: |
+| Subtract, result not checked | 11.2 ms | 0.65 ms |
+| Checker on the result | 1.2 ms | 0.34 ms |
+
+The gain is from four changes in `crates/geom`: B-spline evaluation that
+allocates nothing, a point evaluated without its derivatives, sample
+points kept with each curve and surface for nearest-point searches, and
+a curve that runs beside a surface no longer searched for a touch at
+every sample. For scale, uniting two accurate blocks without the check
+takes 0.15 ms in the table above, so a cut through a tolerant edge still
+costs a few times one through accurate edges.
+

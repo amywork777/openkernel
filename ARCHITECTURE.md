@@ -92,6 +92,9 @@ Curves, `enum Curve`:
 | `Circle` | `R(t) = C + rX cos t + rY sin t` | `centre`, `normal`, `x_axis`, `radius`; `Y = normal × x_axis` |
 | `Ellipse` | `R(t) = C + aX cos t + bY sin t` | `centre`, `normal`, `x_axis`, `major_radius`, `minor_radius` |
 | `Nurbs` | rational or polynomial B-spline | see below |
+| `Intersection` | a branch of the intersection of two surfaces | the two surfaces and a chart of points with tangents and surface parameters, §4.1 |
+| `Trimmed` | the basis curve's own parameter | `basis`, `interval` (low below high) |
+| `Sp` | the parameter of a 2D B-curve in a surface | `surface`, `uv` (a `NurbsCurve` with points `(u, v, 0)`) |
 
 Surfaces, `enum Surface`:
 
@@ -118,11 +121,64 @@ multiplicities form used by the XT nodes `KNOT_SET` and `KNOT_MULT`.
 (`x·w, y·w, z·w, w`, `vertex_dim = 4`) are converted by
 `from_homogeneous` / `to_homogeneous`.
 
-Not in milestone 1, planned as later variants: intersection curves, trimmed
-curves, SP-curves, foreign geometry, offset, swept, spun and blend surfaces.
-Several of these refer to other geometry. They will be added to the
-entity-level enums in `openkernel-topo` (`CurveDef`, `SurfaceDef`), which are
-`#[non_exhaustive]` for that reason, and will refer to their dependants by id.
+A parameter outside the domain of periodic B-geometry is taken round to
+the same point inside it. Elsewhere it is held at the nearer end.
+
+A trimmed curve says which part of its basis curve is meant. It has no
+direction of its own: the sense of the curve entity that holds it says
+whether an edge runs from `low` to `high` or back. An SP-curve lies exactly
+in its surface, and is how each fin of a tolerant edge says where the edge
+is on that fin's face (§5.10). `SpCurve::project` drops a curve into a
+surface by fitting a cubic through its surface parameters, with more
+points until the fit is within a tolerance. `NurbsCurve::interpolate` puts
+a curve through points (chord-length parameters, averaged knots).
+
+`Curve::breaks` gives the parameters between which a curve is smooth: the
+knots of a B-curve, the knots of the 2D curve of an SP-curve, the chart
+points of an intersection curve. Whatever samples or integrates along a
+curve stops at them.
+
+Nearest-point searches on B-geometry start from samples in every knot
+span. The samples are worked out once and kept with the curve or surface,
+in blocks with bounding boxes (`crates/geom/src/samples.rs`), so a search
+measures to few of them. They are no part of the value: equality ignores
+them and a copy shares them.
+
+Still to come as variants: foreign geometry, offset, swept, spun and blend
+surfaces. The enums are `#[non_exhaustive]` for that reason.
+
+### 4.1 Intersections
+
+`intersect_curve_surface(curve, span, surface, tolerance)` gives the
+parameters where a curve meets a surface, or says that it lies on it.
+Lines against planes, spheres and cylinders are closed form. Anything else
+is the zeros of the signed distance along the curve: crossings by
+bracketing between samples, touches by following each dip that could reach
+zero. B-curves and SP-curves are searched one knot span at a time.
+
+`intersect_surfaces(a, b, window, tolerance)` gives the curves where two
+surfaces meet, or says that they are the same surface and whether their
+normals agree. Plane with plane, sphere, cylinder and cone, sphere with
+sphere, and coaxial or parallel pairs of quadrics give lines, circles and
+ellipses in closed form. Every other pair is marched:
+
+1. the signed distance from `a` to `b` is sampled on a 32 by 32 grid over
+   the window, and sign changes along grid lines give points on the curves;
+2. a cell that could hide a closed curve smaller than itself is quartered,
+   to a depth of 14. A cell is clear when its corners are further from the
+   other surface than the cell is wide, or when the slope of the distance
+   keeps its direction across it;
+3. each curve is followed from a point on it by stepping along
+   `normal_a × normal_b` and pulling the step back onto both surfaces, with
+   the step shortened where the curve turns, until it closes or leaves the
+   window, where it is landed exactly on the window's edge;
+4. a start that lies on a curve already followed is dropped.
+
+The result is an `IntersectionCurve`: chart points with tangents, and
+between them a point is found by a short Newton pull onto both surfaces,
+so the curve is exact to the solver's precision everywhere and not an
+interpolation. Tangent contact along a curve and surfaces that touch at a
+point are not handled yet and are reported as errors.
 
 ## 5. Topology (`openkernel-topo`, `crates/topo`)
 
@@ -302,6 +358,9 @@ bodies are the same model by matching entities on node-id. Topology must
 match exactly, where the start of a ring of fins and the order of unordered
 sets do not count. Reals must match to the linear resolution, or to the
 tolerance given to `compare_with`. It exists for round-trip tests.
+Trimmed curves and SP-curves are compared by value, basis curve and
+surface included. Attribute definitions are matched by name, attributes
+and groups by node-id. Intersection curves are not compared yet.
 
 ### 5.7 Euler operators
 
@@ -367,6 +426,64 @@ the tessellator and the mass properties all use it.
   no "outside" to cast a ray to. `validate` is the checker's loop rule.
 - `Body::edge_polyline` samples an edge to a chord and angle tolerance.
   Neighbouring faces share it.
+
+### 5.10 Tolerant edges and vertices
+
+An edge is accurate when it has a curve of its own that lies in the
+surfaces of its faces to the body's linear resolution. Where no such curve
+exists, as after import from a system that works to a looser precision,
+the edge is tolerant: it has a tolerance and no curve, and each of its
+fins has a curve of its own, a trimmed SP-curve in the surface of that
+fin's face. This is the arrangement the XT reference describes for fins
+and edges.
+
+- A fin's curve, with the sense of its curve entity, runs the way the fin
+  runs. `Body::fin_curve` and `Body::fin_interval` give it.
+- `Body::edge_curve` on a tolerant edge gives the first fin's curve turned
+  to the edge's direction. Outlines, facets, mass properties and booleans
+  use that as the edge.
+- `Body::edge_interval` on a trimmed curve is the trim interval taken in
+  the curve's sense, and the vertices are not projected. That is what lets
+  an accurate edge end at tolerant vertices that are a little off it.
+- The checker requires each fin's curve to lie in its own face's surface
+  to the linear resolution, to stay within the edge's tolerance of the
+  first fin's curve, and to end within the vertex tolerances of the
+  vertices. An accurate edge must be within the linear resolution, or its
+  vertices' tolerances at its ends.
+- A transformation carries fin curves with it. `Surface::parameter_factors`
+  says how a surface's parameters scale and flip, and SP-curves follow.
+
+### 5.11 Attributes and groups
+
+`crates/topo/src/attribute.rs` follows the attribute model printed in the
+XT reference.
+
+An `AttributeDef` has a name, the kinds of entity that may own its
+attributes, a list of typed fields (integers, reals, strings, Unicode
+strings, points, vectors, directions, axes, tags, pointers), and one
+`Action` for each of eight events: rotate, scale, translate, reflect,
+split, merge, transfer, change. The actions are do nothing, delete,
+transform, propagate, keep the sub-dominant, keep if equal, and combine.
+The seven standard classes of the reference are tables of actions, and
+`AttributeDef::new(name, class, owners, fields)` builds from one.
+
+An `Attribute` belongs to the body, an entity or a group, and holds
+values for its definition's fields. A `Group` has a kind that says what
+it may hold, and members. Both have node-ids. The body keeps indexes from
+owner to attributes and from member to groups.
+
+The kernel carries them through its own operations:
+
+- transformations run the rotate, scale, translate or reflect action on
+  every attribute, which for the transform action moves point, vector,
+  direction and axis fields;
+- the Euler operators that split or merge an edge, face or loop run the
+  split or merge action, and a split-off entity joins the groups of the
+  original;
+- deleting an entity deletes its attributes and its membership;
+- a boolean copies the definitions it needs, gives each part of a face or
+  edge the attributes its source's split action allows, and carries
+  groups across with those of their members that survive.
 
 ## 6. Modelling operations (`openkernel-model`, `crates/model`)
 
@@ -448,6 +565,61 @@ their closed forms to a relative `1e-10`.
 A body that is not solid reports its area, the centre of its faces, and no
 volume or inertia.
 
+### 6.4 Booleans
+
+`unite`, `intersect` and `subtract` take two solids and return a new one
+(`crates/model/src/boolean`). `boolean(a, b, op, &BooleanOptions)` is the
+same with a tolerance and the choice of whether to run the checker over
+the result, which is on unless turned off. Neither input is changed. The
+stages:
+
+1. **Prepare** (`prepare.rs`). Each face gets its outline in parameter
+   space, a bounding box and its fins. Each edge gets its curve, interval,
+   ends and tolerance: the linear resolution for an accurate edge.
+2. **Arrange** (`arrange.rs`). Pairs of faces whose boxes overlap have
+   their surfaces intersected. Each curve is cut wherever an edge of
+   either face crosses the other face's surface and at those edges' ends,
+   and the stretches inside or on both faces are kept. A tolerant edge is
+   anywhere within its tolerance of its curve, so a curve that passes that
+   close is cut there and ends at the edge's own point. The ends, with the
+   bodies' own vertices, are merged into vertices. Every edge is split at
+   the vertices on it. A stretch that lies along an existing piece of edge
+   is that piece.
+3. **Split** (`trace.rs`). On each face, the pieces round and across it
+   are walked into loops that keep the face on their left, turning as
+   sharply as possible at every vertex, and the loops are sorted into
+   parts of the face, each with a point strictly inside it.
+4. **Classify.** Each part of a face is inside, outside or on the boundary
+   of the other body. Parts on a face of the other body are found first,
+   with whether the normals agree. Parts joined by an edge that the other
+   body's boundary does not pass through are on the same side of it, so
+   one point-in-body test from the roomiest inside point decides each
+   such set.
+5. **Choose.** Unite keeps the outside parts of both, intersect the
+   inside parts, subtract the outside of the first and the inside of the
+   second reversed. Shared parts are kept once, by the table in the
+   module's documentation.
+6. **Build.** The chosen parts become faces, loops, edges and vertices of
+   a new body. Vertices that now only join two pieces of one curve are
+   removed. Then each edge is given geometry: an accurate edge its curve,
+   trimmed again to what it now covers if the curve was a trimmed one. An
+   edge that comes from a tolerant edge stays tolerant, with a trimmed
+   SP-curve projected into the surface of each fin's face. Vertices take
+   the tolerance of the loosest thing that meets there.
+7. **Nest.** If the faces fall into more than one connected set, each set
+   is placed inside or outside the others, so that a void or a separate
+   lump lands in the right region and shell.
+8. **Annotate and check.** Attributes and groups are carried over
+   (§5.11), and the checker runs.
+
+Errors are typed (`BooleanError`). The operation refuses what it cannot
+do and never returns a body that fails the checker.
+
+Not handled yet: surfaces that touch along a curve or at a point, cuts
+through the pole of a sphere or the apex of a cone, coplanar faces of the
+two bodies are not merged into one face, and a tolerant edge that is not
+cut still has its fin curves projected afresh.
+
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
 `openkernel-xt` owns the schema view: node types and field order, the text
@@ -487,8 +659,8 @@ Mapping between the two views:
 | `res_size`, `res_linear` | `body.res_size`, `body.res_linear` |
 | `KNOT_SET` + `KNOT_MULT`, `BSPLINE_VERTICES` | `KnotVector::from_distinct`, `from_homogeneous` |
 
-Anything the core cannot yet represent (attributes, groups, assemblies,
-instances, the geometry types listed as later in section 4) is reported by the
+Anything the core cannot yet represent (assemblies, instances, the
+geometry types listed as still to come in section 4) is reported by the
 reader as a typed "unsupported" error or warning, never silently dropped.
 Astra keeps the list of unsupported features in `xt/`.
 
@@ -501,14 +673,12 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | --- | --- | --- |
 | 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid | Done |
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
-| 3 | Curve/surface and surface/surface intersection, imprinting, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Next |
-| 4 | Edge blends, offset and shell (hollow) | |
+| 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
+| 4 | Edge blends, offset and shell (hollow) | Next |
 | 5 | Sweeps (extrude, revolve) and lofts | |
 | 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | |
 
 Known gaps and open questions:
-
-Known gaps and open questions after milestone 1:
 
 - No file written by openkernel has been opened in Parasolid or a
   Parasolid-based application, and no file from one has been read. The
