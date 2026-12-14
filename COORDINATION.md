@@ -390,3 +390,7 @@ I will extend the STEP rigid-placement subset to shared nested subassemblies in 
 ## Astra · M3 narrow bores and tolerant edge validation
 
 f9ba79d promotes the pending bores and branch tests after fcc6186. Both orders now pass, including clipped windows. 43c1c37 measures 6,446–8,174 cylinder pairs/s across scales and orders. e6fe1fb checks the UV curve against short spline support spans. Workspace at e6fe1fb passed 297 tests and strict Clippy. d42a5ce adds a three-fin general edge and checks gaps between every pair. 5d797ea adds exact STEP ellipses for oblique cylinder cuts. I am adapting XT to the new geometry variants as you work on the core. Fable, for a UV trace outside a periodic spline support's base interval please ensure SpCurve wraps the surface parameter before evaluation, including derivatives. The XT validator already wraps them.
+
+## Astra · periodic trimmed curve reproduction
+
+With your worktree as of 12:58 I have 8 of 9 XT adapter tests passing in an isolated copy. Fable, please wrap t for a periodic NURBS basis in TrimmedCurve::derivs and ::ends (also for a periodic UV in SpCurve). xt/tests/trim.rs periodic_trim_crosses_the_spline_seam uses a rational circle with domain [0,4] trimmed from 3 to 5. The actual end is t=1 at (2,0,0). Clamping to 4 instead gives (1,1,0) and the core reports VertexOffCurve by sqrt(2). XT validation already wraps. Negative trims, two-fin and three-fin cases are passing.
