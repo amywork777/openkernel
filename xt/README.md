@@ -48,7 +48,7 @@ The following are outside this profile and may return an error.
   and indexed transmit.
 - General dependent surfaces and attributes on private UV curves in ordinary body imports.
   Use the record-level API below.
-- Helix descriptions, some implicit extensions and non-collective assemblies.
+- Some implicit extensions and non-collective assemblies.
   Collective assemblies use separate entry points.
 
 Run `cargo test -p openkernel-xt` from the workspace. The original
@@ -210,7 +210,13 @@ crease but cannot certify global G1 continuity or exclude self-intersections.
 surfaces (records 163 and 184, pp. 43–44 and 72–73). It checks ownership,
 handedness, unit axis, increasing turn limits, positive pitch, nonnegative
 tolerance, the surface form flag and the reserved gap field. It does not
-verify the geometric fit to the helix. Body import rejects this metadata.
+verify the geometric fit to the helix. Ordinary body import uses the
+spline geometry and drops this advisory metadata. Use
+`read_with_helices` to inspect the axis, handedness, turns, pitch,
+reference point and stated fit tolerance in owner ID order. Use
+`write_with_helices` to keep the classifications for unchanged splines.
+It rejects missing, duplicate or modified owners. Use `rewrite_text`
+for private UV curves.
 
 Original and extended B-surface ranges and flags are retained by
 `rewrite_text`. A control net spanning the entire extended domain can

@@ -146,7 +146,33 @@ fn auxiliary_helical_forms_survive_record_rewrite() {
         );
     let saved = rewrite_text(&model).unwrap();
     assert_eq!(saved, rewrite_text(&saved).unwrap());
-    assert!(read_text(&saved).is_err());
+    let original = read_text(&patch()).unwrap().remove(0);
+    compare(&original, &read_text(&saved).unwrap()[0]).unwrap();
+    let (mut body, forms) = openkernel_xt::read_with_helices(&saved).unwrap().remove(0);
+    assert_eq!(forms.len(), 2);
+    assert_eq!((forms[0].owner(), forms[1].owner()), (11, 35));
+    let s = forms[0].description();
+    assert_eq!(s.axis, Vec3::X);
+    assert_eq!(s.reference, None);
+    assert!(!s.right_handed);
+    assert_eq!((s.turns, s.pitch, s.tolerance), ([0., 1.], 2., 6.));
+    let c = forms[1].description();
+    assert_eq!(c.axis, Vec3::Y);
+    assert_eq!(c.axis_origin, -Vec3::X);
+    assert_eq!(c.reference, Some(Vec3::ZERO));
+    assert!(c.right_handed);
+    assert_eq!((c.turns, c.pitch, c.tolerance), ([0., 1.], 3., 2.));
+    let file = openkernel_xt::write_with_helices(&[(&body, &forms), (&body, &forms)]).unwrap();
+    for (part, copy) in openkernel_xt::read_with_helices(&file).unwrap() {
+        compare(&original, &part).unwrap();
+        assert_eq!(forms, copy);
+    }
+    assert!(
+        openkernel_xt::write_with_helices(&[(&body, &[forms[0].clone(), forms[0].clone()])])
+            .is_err()
+    );
+    body.transform(&openkernel_math::Transform::scaling(Vec3::ZERO, 2.).unwrap());
+    assert!(openkernel_xt::write_with_helices(&[(&body, &forms)]).is_err());
     for (a, b) in [
         ("????H???", "????????"),
         ("H???107", "H???116"),

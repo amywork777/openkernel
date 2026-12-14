@@ -192,11 +192,6 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
         if part.inline_basis(node)? {
             continue;
         }
-        if matches!(node, Node::HelixCurve { .. } | Node::HelixSurface { .. }) {
-            return Err(Error::Unsupported(
-                "helical form metadata requires rewrite_text",
-            ));
-        }
         if let Node::Point { id, position, .. } = node {
             let p = body.add_point(position.into());
             ids.push((index, p.into(), node_id(id)?));
