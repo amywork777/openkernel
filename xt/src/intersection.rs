@@ -61,12 +61,34 @@ impl Part {
         {
             return Err(Error::InvalidNode(chart, "invalid chart data"));
         }
-        let (a, _) = self.support(first)?;
-        let (b, _) = self.support(second)?;
+        let (a, sa) = self.support(first)?;
+        let (b, sb) = self.support(second)?;
         let on_both =
             |&p: &Vector| a.distance_to(p.into()) <= res && b.distance_to(p.into()) <= res;
         if !points.iter().all(on_both) {
             return Err(Error::InvalidNode(chart, "chart off support"));
+        }
+        let tangent = |p: Vec3| -> Option<Vec3> {
+            let v = a.normal_near(p)?.cross(b.normal_near(p)?);
+            if v.norm() <= openkernel_math::tol::ANGULAR {
+                return None;
+            }
+            Some(if sa == sb { v } else { -v })
+        };
+        // Both end tangents of a chord must project forward. A branch
+        // singularity belongs to a limit, outside the transmitted chart.
+        let mut before: Option<(Vec3, Vec3)> = None;
+        for &v in points {
+            let p = Vec3::from(v);
+            let direction =
+                tangent(p).ok_or(Error::InvalidNode(chart, "singularity inside chart"))?;
+            if let Some((q, last)) = before {
+                let step = p - q;
+                if !(step.dot(last) > 0. && step.dot(direction) > 0.) {
+                    return Err(Error::InvalidNode(chart, "inconsistent branch direction"));
+                }
+            }
+            before = Some((p, direction))
         }
         let mut closed = 0;
         for (k, endpoint) in [(start, points[0]), (end, points[points.len() - 1])] {
@@ -86,6 +108,7 @@ impl Part {
                 || v.len() != n
                 || Vec3::from(v[n - 1]).distance(endpoint.into()) > res
                 || !v.iter().all(on_both)
+                || (kind == LimitKind::Terminator && tangent(v[0].into()).is_some())
             {
                 return Err(Error::InvalidNode(k, "invalid intersection limit"));
             }

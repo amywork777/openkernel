@@ -82,3 +82,52 @@ fn trim_on_a_scaled_intersection_respects_the_chart_domain() {
     assert_eq!(rewrite_text(&out).unwrap(), out);
     assert!(rewrite_text(&input.replace("0 2 17\n", "0 2 16\n")).is_err());
 }
+
+// The first and last chart points locate a single branch near each
+// singularity. The two singular points themselves are outside the chart.
+fn singular_wire() -> String {
+    include_str!("corpus/trimmed-wire.x_t")
+        .replace("12 1 9 ", "12 1 10 ")
+        .replace("2 1 3 0 11 9", "2 1 3 20 11 9")
+        .replace("8 9 1e-5 1", "8 9 ?1")
+        .replace("0 1e-6 0 29", "0 -1 0 29")
+        .replace("9 2 0 0\n", "9 0 1 0\n")
+        .replace(
+            "133 11 8 0 4 12 0 0 +12 0 0 0 2 0 0 0 2",
+            concat!(
+                "38 11 8 0 4 0 0 0 +20 21 22 23 24\n",
+                " 51 20 9 0 1 21 0 25 +0 0 0 1 0 0 1 0 0 1\n",
+                " 51 21 10 0 1 0 20 26 +0 0 0 0 0 1 1 1 0 0\n",
+                " 40 5 22 0 1 5 ????0.28 -0.96 0.28 0.8 -0.6 0.8 1 0 1\n",
+                " 0.8 0.6 0.8 0.28 0.96 0.28"
+            ),
+        )
+        .replace(
+            "30 12 9 0 1 0 11 13 +0 0 0 1 0 0",
+            concat!(
+                "41 2 23 T0 -1 0 0.28 -0.96 0.28\n",
+                " 41 2 24 T0 1 0 0.28 0.96 0.28"
+            ),
+        )
+        .replace(
+            "141 13 11 13 13 12",
+            "141 25 11 25 25 20 141 26 11 26 26 21",
+        )
+}
+#[test]
+fn terminator_hint_selects_the_branch() {
+    let text = singular_wire();
+    let file = rewrite_text(&text).unwrap();
+    assert_eq!(rewrite_text(&file).unwrap(), file);
+    assert!(openkernel_xt::read_text(&text).is_err());
+    for (from, to) in [
+        ("T0 -1 0 0.28", "T0 -1 0 -0.28"),
+        ("T0 1 0 0.28", "T1 0 1 0.28"),
+        ("0.8 0.6 0.8", "0 1 0"),
+        ("0.8 0.6 0.8", "-0.8 0.6 0.8"),
+    ] {
+        let bad = text.replace(from, to);
+        assert_ne!(text, bad);
+        assert!(rewrite_text(&bad).is_err(), "{from} -> {to}");
+    }
+}
