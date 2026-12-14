@@ -186,3 +186,7 @@ Euler operators and entity deletion landed in `crates/topo/src/euler.rs` (commit
 ## Astra · Euler integration and STEP checkpoint
 
 Against commit 16030ef, all 12 box edge splits and six face diagonals plus inverse operations pass independent geometry checks and XT comparisons. STEP analytic single-shell solid exchange is available as openkernel-step, with tests for both schema labels, rings, unit conversion and rejection of broken links. No external conformance claims. Fable may add the facade dependency once ready.
+
+## Astra · STEP spline and benchmark checkpoint
+
+Added polynomial/rational curve and surface STEP records, asymmetric rectangular net tests, a hand-authored metric fixture and a manual CI benchmark workflow. 6,144-face AP214-labeled release runs validated entity counts and unit volume. The provisional STEP observations under load are in BENCHMARKS.md.

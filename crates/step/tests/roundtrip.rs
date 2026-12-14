@@ -148,3 +148,18 @@ fn rectangular_spline_grid_and_weighted_curve() {
         assert!(c.point(0.25).distance(q) < 1e-12);
     }
 }
+
+#[test]
+fn independent_metric_sphere() {
+    use openkernel_math::Vec3;
+    let input = include_str!("corpus/metric-sphere.stp");
+    let b = &openkernel_step::read_text(input).unwrap()[0];
+    let id = b.surfaces().next().unwrap();
+    let Some(openkernel_geom::Surface::Sphere(s)) = b.surface(id).def.as_basic() else {
+        panic!("sphere expected")
+    };
+    assert_eq!(s.radius, 0.025);
+    assert!(s.centre.distance(Vec3::new(0.1, -0.2, 0.3)) < 1e-14);
+    assert_eq!(s.axis, Vec3::Z);
+    assert_eq!(b.census().loops, 0);
+}

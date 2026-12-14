@@ -1,0 +1,21 @@
+# openkernel-step
+
+`write_text(&body, Schema::Ap214)` or `Schema::Ap203` emits a Part 21 file.
+`read_text(&text)` returns independent manifold solids, in metres. Use
+`part21::parse` for direct access to the header and entity records.
+See [sources](../../SOURCES.md) for the public format references.
+
+This is a geometry interchange subset. Schema labels describe the target
+application protocol. Independent conformance testing is pending.
+
+- One connected closed shell per solid. Planes, cones, spheres, cylinders,
+  ring tori, lines, circles, ellipses and polynomial or rational B-splines.
+- Cartesian points, axis placements, shared edge uses, face bounds,
+  closed curves, vertex loops and reversed face and edge orientations.
+- Positive SI length scaling, a single length context and angles in radians.
+  Metadata, names, IDs, analytic parameter origins on rings, periodic flags
+  and unreferenced construction geometry are not preserved.
+- Assemblies, mapped instances, tolerance-bearing edges, sheets, void shells,
+  conversion-based units, complex trimming and p-curves are outside this subset.
+  The reader traverses referenced geometry, ignoring unrelated metadata.
+  The writer uses a fixed header timestamp to make generated files reproducible.

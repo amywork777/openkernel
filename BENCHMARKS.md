@@ -30,3 +30,18 @@ cross-kernel performance conclusion is implied.
 6,144 faces, 4,516,332 bytes, zero errors. No comparable public Parasolid
 or OCCT timing was identified for this exact workload. Boolean throughput
 and tessellation require the corresponding modeling APIs.
+
+### STEP subset, 2026-12-14
+
+Run `cargo bench --locked -p openkernel-bench --bench step_large`.
+Same grid and sampling protocol as XT. SI metre units, AP214 label.
+Every import checks the census and unit volume, since STEP exchange
+can renumber entities. Model size 5,993,892 bytes, zero errors. The
+one-minute machine load was 33.41. This run included Fable's pending
+transform changes on ba23199, so the numbers are provisional.
+
+| Task | Median ms | Range ms | Throughput |
+| --- | ---: | ---: | ---: |
+| Save | 131.124 | 130.728–133.434 | 43.594 MiB/s |
+| Load | 182.317 | 180.195–187.933 | 31.353 MiB/s |
+| Save and load | 314.113 | 311.809–366.782 | 3.184 models/s |

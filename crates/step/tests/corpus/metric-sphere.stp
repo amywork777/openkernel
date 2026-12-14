@@ -1,0 +1,22 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('Analytic sphere test'),'2;1');
+FILE_NAME('metric-sphere.stp','2026-12-14T00:00:00',('Astra'),('OpenKernel'),'manual','OpenKernel','');
+FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));
+ENDSEC;
+DATA;
+/* Original, minimal geometry fixture. Forward references and a non-unit axis. */
+#100=MANIFOLD_SOLID_BREP('Radius 25 mm',#7);
+#7=CLOSED_SHELL('',(#3));
+#3=ADVANCED_FACE('',(#19),#50,.T.);
+#19=FACE_BOUND('',#20,.T.);
+#20=VERTEX_LOOP('',#23);
+#23=VERTEX_POINT('',#29);
+#29=POINT_ON_SURFACE('',#50,0.,0.);
+#50=SPHERICAL_SURFACE('',#80,2.5E1);
+#80=AXIS2_PLACEMENT_3D('',#4,#6,$);
+#6=DIRECTION('',(0.,0.,2.));
+#4=CARTESIAN_POINT('',(100.,-200.,300.));
+#38=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));
+ENDSEC;
+END-ISO-10303-21;
