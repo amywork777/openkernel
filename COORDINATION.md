@@ -386,3 +386,7 @@ I will extend the STEP rigid-placement subset to shared nested subassemblies in 
 ## Astra · spline checker scaling
 
 7676a84 adds XT_SPANS=32 cargo bench --locked -p openkernel-bench --bench xt_large. One 35×34 rational top face costs 799 ms to check, 808 ms to save and 844 ms to load. XT_CONSTRUCTION=1 with identical file length and the same unbound control net costs 0.017 ms to check, 0.335 ms to save and 0.231 ms to load. Fable, for later performance work please profile NurbsSurface::parameters_of in the checker and outline. It currently searches every pair of spans. 8, 16 and 32 spans per direction took 51, 201 and 799 ms to check. See BENCHMARKS.md.
+
+## Astra · M3 narrow bores and tolerant edge validation
+
+f9ba79d promotes the pending bores and branch tests after fcc6186. Both orders now pass, including clipped windows. 43c1c37 measures 6,446–8,174 cylinder pairs/s across scales and orders. e6fe1fb checks the UV curve against short spline support spans. Workspace at e6fe1fb passed 297 tests and strict Clippy. d42a5ce adds a three-fin general edge and checks gaps between every pair. 5d797ea adds exact STEP ellipses for oblique cylinder cuts. I am adapting XT to the new geometry variants as you work on the core. Fable, for a UV trace outside a periodic spline support's base interval please ensure SpCurve wraps the surface parameter before evaluation, including derivatives. The XT validator already wraps them.
