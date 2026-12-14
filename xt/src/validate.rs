@@ -1,11 +1,11 @@
 //! Validate file-specific links before handing any index to the core.
 use crate::geometry;
+use crate::Seen;
 use crate::{
     Error, Index, Material,
     Node::{self, *},
     Part, Result, Sense,
 };
-use std::collections::BTreeSet;
 
 fn require(ok: bool, i: Index, detail: &'static str) -> Result<()> {
     if ok {
@@ -27,7 +27,7 @@ impl Part {
     // traversal. A repeated index is either a cycle or conflicting ownership.
     fn chain(
         &self,
-        seen: &mut BTreeSet<Index>,
+        seen: &mut Seen,
         mut i: Index,
         step: impl Fn(Node, Index) -> Option<Index>,
     ) -> Result<()> {
@@ -42,7 +42,7 @@ impl Part {
         Ok(())
     }
 
-    fn ring(&self, seen: &mut BTreeSet<Index>, parent: Index, start: Index) -> Result<()> {
+    fn ring(&self, seen: &mut Seen, parent: Index, start: Index) -> Result<()> {
         let mut i = start;
         loop {
             require(seen.insert(i), i, "overlapping fin rings")?;
@@ -124,7 +124,8 @@ impl Part {
             1,
             "missing exterior",
         )?;
-        let mut linked = BTreeSet::from([1]);
+        let mut linked = Seen::new(self.nodes.len());
+        linked.insert(1);
         if lists != 0 {
             let List {
                 id: 0,
@@ -145,7 +146,8 @@ impl Part {
                 block,
                 "invalid empty list",
             )?;
-            linked.extend([lists, block]);
+            linked.insert(lists);
+            linked.insert(block);
         }
 
         self.chain(&mut linked, regions, |n, p| match n {
@@ -256,10 +258,10 @@ impl Part {
             })?;
         }
         self.check_nets(&mut linked)?;
-        let mut ids = BTreeSet::new();
-        let mut fronts = BTreeSet::new();
-        let mut uses = BTreeSet::new();
-        let mut at_vertex = BTreeSet::new();
+        let mut ids = Seen::new(self.nodes.len());
+        let mut fronts = Seen::new(self.nodes.len());
+        let mut uses = Seen::new(self.nodes.len());
+        let mut at_vertex = Seen::new(self.nodes.len());
         let mut solid = false;
         for (&i, &node) in &self.nodes {
             let id = match node {
@@ -642,20 +644,20 @@ impl Part {
         }
         require(solid == (kind == 1), 1, "material region mismatch")?;
         for (&i, node) in &self.nodes {
-            require(linked.contains(&i), i, "unreachable node")?;
+            require(linked.contains(i), i, "unreachable node")?;
             match node {
                 Face { .. } => require(
-                    fronts.contains(&i) && uses.contains(&i),
+                    fronts.contains(i) && uses.contains(i),
                     i,
                     "missing face use",
                 )?,
-                Edge { .. } => require(uses.contains(&i), i, "missing curve use")?,
+                Edge { .. } => require(uses.contains(i), i, "missing curve use")?,
                 Fin {
                     vertex,
                     parent_loop,
                     ..
                 } if *vertex != 0 && *parent_loop != 0 => {
-                    require(at_vertex.contains(&i), i, "missing vertex use")?
+                    require(at_vertex.contains(i), i, "missing vertex use")?
                 }
                 _ => {}
             }

@@ -19,6 +19,7 @@ mod import;
 mod links;
 mod multipart;
 mod records;
+mod seen;
 mod spline;
 #[cfg(test)]
 mod tests;
@@ -29,7 +30,8 @@ pub use export::{write_text, WriteOptions};
 pub use import::read_text;
 
 use records::*;
-use std::collections::{BTreeMap, BTreeSet};
+use seen::Seen;
+use std::collections::BTreeMap;
 use std::fmt;
 use XtError as Error;
 
@@ -128,10 +130,13 @@ impl Part {
         }
         // Unresolved indices are null only after all forward references
         // have had a chance to appear (public reference, printed p. 11).
-        let indices: BTreeSet<_> = nodes.keys().chain(arrays.keys()).copied().collect();
+        let mut indices = Seen::new(nodes.len() + arrays.len());
+        for &index in nodes.keys().chain(arrays.keys()) {
+            indices.insert(index);
+        }
         for node in nodes.values_mut() {
             node.resolve_pointers(|i| {
-                if *i != 0 && !indices.contains(i) {
+                if *i != 0 && !indices.contains(*i) {
                     *i = 0;
                 }
             });

@@ -164,7 +164,7 @@ impl Builder {
 }
 
 impl Part {
-    pub fn check_nets(&self, linked: &mut BTreeSet<Index>) -> Result<()> {
+    pub fn check_nets(&self, linked: &mut crate::Seen) -> Result<()> {
         let mut used = BTreeSet::new();
         for (&i, &node) in &self.nodes {
             match node {
