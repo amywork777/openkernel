@@ -327,6 +327,7 @@ impl Body {
             let (def, sense) = (entity.def.clone(), entity.sense.flipped());
             let turned = self.add_curve(def, sense);
             self.edge_mut(edge).curve = Some(turned);
+            self.discard_if_unused(curve);
         }
         let turned = self.edge_mut(edge);
         turned.ends = held.ends.map(|[start, end]| [end, start]);

@@ -1,0 +1,543 @@
+//! Offsetting and hollowing: moving the faces of a body along their
+//! normals.
+//!
+//! Each face's surface is replaced by the surface a fixed distance from
+//! it: a plane moves, and a cylinder, cone, sphere or torus grows or
+//! shrinks about its axis or centre. The body keeps its faces, edges and
+//! vertices. Each vertex goes to where the new surfaces of the faces round
+//! it meet, and each edge gets the curve in which its two faces' new
+//! surfaces meet. Nothing is added or taken away, so an offset that would
+//! make a face or an edge vanish is refused.
+//!
+//! A hollow body is the body less a copy of itself offset inwards, with
+//! the faces that are to be left open pushed outwards instead so that the
+//! cavity breaks through them.
+
+use crate::boolean::{subtract, BooleanError};
+use openkernel_geom::{
+    intersect_surfaces, Circle, Cone, Curve, Cylinder, IntersectionCurve, Line, Plane, Sphere,
+    Surface, SurfaceMeeting, Torus,
+};
+use openkernel_math::{Interval, Point3, Vec3};
+use openkernel_topo::{check, Body, BodyKind, EdgeId, FaceId, Fault, Sense, VertexId};
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// Normals whose cross product is shorter than this are taken to be one
+/// direction: the surfaces touch there.
+const TANGENT: f64 = 1e-7;
+
+/// Why a body could not be offset or hollowed.
+#[derive(Clone, Debug, PartialEq)]
+pub enum OffsetError {
+    /// The distance or thickness is not finite, or a thickness is not
+    /// positive.
+    BadDistance,
+    /// The body is not a solid.
+    NotSolid,
+    /// A face to leave open is not a face of the body.
+    NotAFace(FaceId),
+    /// The face's surface, or something on its boundary, is of a kind
+    /// that is not offset yet.
+    Unsupported(FaceId, &'static str),
+    /// The face would shrink to nothing: its cylinder, sphere or torus
+    /// has no radius left.
+    FaceCollapsed(FaceId),
+    /// The edge would shrink to nothing or turn round.
+    EdgeCollapsed(EdgeId),
+    /// The new surfaces of the faces at the vertex do not meet in one
+    /// point near it: the body would need more or fewer faces there.
+    VertexSplits(VertexId),
+    /// The offset body does not pass the checker.
+    Invalid(Vec<Fault>),
+    /// The inside could not be cut out of the body.
+    Boolean(BooleanError),
+}
+
+impl fmt::Display for OffsetError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            OffsetError::BadDistance => {
+                write!(f, "the distance must be finite, and a thickness positive")
+            }
+            OffsetError::NotSolid => write!(f, "the body is not a solid"),
+            OffsetError::NotAFace(_) => write!(f, "a face to leave open is not in the body"),
+            OffsetError::Unsupported(_, what) => write!(f, "not offset yet: {what}"),
+            OffsetError::FaceCollapsed(_) => write!(f, "a face would shrink to nothing"),
+            OffsetError::EdgeCollapsed(_) => write!(f, "an edge would shrink to nothing"),
+            OffsetError::VertexSplits(_) => {
+                write!(f, "the faces at a vertex would no longer meet in one point")
+            }
+            OffsetError::Invalid(faults) => {
+                write!(f, "the offset body is not valid: {} faults", faults.len())
+            }
+            OffsetError::Boolean(e) => write!(f, "the inside could not be cut out: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for OffsetError {}
+
+impl From<BooleanError> for OffsetError {
+    fn from(e: BooleanError) -> OffsetError {
+        OffsetError::Boolean(e)
+    }
+}
+
+/// A copy of a solid with every face moved outwards by `distance`, or
+/// inwards by a negative one.
+pub fn offset_body(body: &Body, distance: f64) -> Result<Body, OffsetError> {
+    offset_faces(body, distance, &BTreeMap::new())
+}
+
+/// A copy of a solid with every face moved outwards along its normal:
+/// the faces in `distances` by the distance given for each, and the rest
+/// by `distance`. A negative distance moves a face inwards.
+///
+/// The result has the faces, edges and vertices of the body, in the same
+/// order. Faces that meet smoothly must move by the same distance.
+pub fn offset_faces(
+    body: &Body,
+    distance: f64,
+    distances: &BTreeMap<FaceId, f64>,
+) -> Result<Body, OffsetError> {
+    if !(distance.is_finite() && distances.values().all(|d| d.is_finite())) {
+        return Err(OffsetError::BadDistance);
+    }
+    if body.kind() != BodyKind::Solid {
+        return Err(OffsetError::NotSolid);
+    }
+    if let Some(&face) = distances.keys().find(|&&face| !body.contains(face)) {
+        return Err(OffsetError::NotAFace(face));
+    }
+    // What can come loose is measured against the size of the body.
+    let size = (body.vertices())
+        .map(|v| body.position(v).norm())
+        .fold(1.0, f64::max);
+    let tolerance = body.res_linear().max(1e-11 * size);
+
+    // The new surface of every face.
+    let mut moved: BTreeMap<FaceId, Surface> = BTreeMap::new();
+    for face in body.faces() {
+        let unsupported = |what| OffsetError::Unsupported(face, what);
+        let surface = (body.face(face).surface)
+            .and_then(|s| body.surface(s).def.as_basic())
+            .ok_or(unsupported("a face with no surface"))?;
+        let outward = body
+            .face_orientation(face)
+            .ok_or(unsupported("a face with no surface"))?;
+        let by = distances.get(&face).copied().unwrap_or(distance) * outward.sign();
+        moved.insert(face, offset_surface(surface, by, face)?);
+    }
+
+    let mut result = body.clone();
+    // Vertices go to where the new surfaces round them meet.
+    let mut at: BTreeMap<VertexId, Point3> = BTreeMap::new();
+    for vertex in body.vertices() {
+        let faces = faces_at(body, vertex);
+        let old = body.position(vertex);
+        let position = match faces[..] {
+            [] => old,
+            // Alone on a cone, a vertex is its apex.
+            [face] if body.edges_at(vertex).is_empty() => match &moved[&face] {
+                Surface::Cone(cone) => cone.point - cone.axis * cone.apex_parameter(),
+                _ => {
+                    return Err(OffsetError::Unsupported(
+                        face,
+                        "a vertex alone on a face that is not a cone",
+                    ))
+                }
+            },
+            _ => {
+                let surfaces: Vec<&Surface> = faces.iter().map(|f| &moved[f]).collect();
+                settle(&surfaces, old, tolerance).ok_or(OffsetError::VertexSplits(vertex))?
+            }
+        };
+        at.insert(vertex, position);
+    }
+
+    // Edges get the curves the new surfaces meet in.
+    let mut curves: BTreeMap<EdgeId, (Curve, Sense, Point3)> = BTreeMap::new();
+    for edge in body.edges() {
+        let faces = body.faces_of_edge(edge);
+        let Some(&first) = faces.first() else {
+            continue;
+        };
+        let unsupported = |what| OffsetError::Unsupported(first, what);
+        let (curve, sense) = body
+            .edge_curve(edge)
+            .ok_or(unsupported("a tolerant edge"))?;
+        let interval = body
+            .edge_interval(edge)
+            .ok_or(unsupported("an edge with no interval"))?;
+        let mut surfaces: Vec<&Surface> = Vec::new();
+        for face in &faces {
+            if !surfaces.contains(&&moved[face]) {
+                surfaces.push(&moved[face]);
+            }
+        }
+        if surfaces.len() > 2 {
+            return Err(unsupported("an edge where more than two faces meet"));
+        }
+        let ends = body.edge(edge).ends;
+        let open = ends.is_some_and(|[start, end]| start != end);
+        // Points of the new edge, from points spread along the old one.
+        let fractions: &[f64] = if open {
+            &[0.0, 0.25, 0.5, 0.75, 1.0]
+        } else {
+            &[0.0, 0.2, 0.4, 0.6, 0.8]
+        };
+        let mut samples = Vec::with_capacity(fractions.len());
+        for &fraction in fractions {
+            let old = curve.point(interval.at(fraction));
+            let new = settle(&surfaces, old, tolerance).ok_or(OffsetError::EdgeCollapsed(edge))?;
+            samples.push(new);
+        }
+        if let (true, Some([start, end])) = (open, ends) {
+            // The ends are where the vertices went, which more faces
+            // than these two may have had a say in.
+            samples[0] = at[&start];
+            samples[4] = at[&end];
+        }
+        if open && samples[0].distance(samples[4]) <= tolerance {
+            return Err(OffsetError::EdgeCollapsed(edge));
+        }
+        let new = follow(curve, &surfaces, &samples, open, tolerance)
+            .ok_or(unsupported("an edge whose new curve could not be found"))?;
+        // The new edge runs the way the old one did.
+        let along = curve.derivs(interval.at(0.5)).d1 * sense.sign();
+        let new_along = new.derivs(new.parameter_of(samples[2])).d1;
+        let new_sense = if new_along.dot(along) >= 0.0 {
+            Sense::Positive
+        } else {
+            Sense::Negative
+        };
+        curves.insert(edge, (new, new_sense, samples[2]));
+    }
+
+    // Put the new geometry in place of the old.
+    for (&vertex, &position) in &at {
+        result.set_point_position(result.vertex(vertex).point, position);
+    }
+    for (face, surface) in moved {
+        let old = result.face(face).surface;
+        let outward = body.face_orientation(face).expect("checked above");
+        let id = result.add_surface(surface, Sense::Positive);
+        result.set_face_surface(face, Some(id), outward);
+        if let Some(old) = old {
+            result.discard_if_unused(old);
+        }
+    }
+    for (&edge, (curve, sense, _)) in &curves {
+        let old = result.edge(edge).curve;
+        let id = result.add_curve(curve.clone(), *sense);
+        result.set_edge_curve(edge, Some(id));
+        if let Some(old) = old {
+            result.discard_if_unused(old);
+        }
+    }
+
+    // An edge that has turned round no longer passes through the middle
+    // it was given, going from its start to its end.
+    for (&edge, (curve, _, middle)) in &curves {
+        let Some([start, end]) = result.edge(edge).ends else {
+            continue;
+        };
+        if start == end {
+            continue;
+        }
+        let interval = result
+            .edge_interval(edge)
+            .ok_or(OffsetError::EdgeCollapsed(edge))?;
+        let (low, high) = (
+            interval.start.min(interval.end),
+            interval.start.max(interval.end),
+        );
+        let mut t = curve.parameter_of(*middle);
+        if let Some(period) = curve.range().period() {
+            t += period * ((low - t) / period).ceil();
+        }
+        let length = at[&start].distance(at[&end]);
+        if !(t > low && t < high) || length <= tolerance {
+            return Err(OffsetError::EdgeCollapsed(edge));
+        }
+    }
+    let faults = check(&result);
+    if !faults.is_empty() {
+        return Err(OffsetError::Invalid(faults));
+    }
+    Ok(result)
+}
+
+/// A solid with its inside taken out, leaving walls of the given
+/// thickness behind every face but those in `open`, where the cavity
+/// comes through.
+///
+/// With no open faces the cavity is a void inside the body.
+pub fn hollow(body: &Body, thickness: f64, open: &[FaceId]) -> Result<Body, OffsetError> {
+    if !(thickness.is_finite() && thickness > 0.0) {
+        return Err(OffsetError::BadDistance);
+    }
+    if let Some(&face) = open.iter().find(|&&face| !body.contains(face)) {
+        return Err(OffsetError::NotAFace(face));
+    }
+    // The cavity: the body moved in by the thickness, and out through the
+    // open faces by as much, so that it cuts cleanly across them.
+    let outwards: BTreeMap<FaceId, f64> = open.iter().map(|&face| (face, thickness)).collect();
+    let cavity = offset_faces(body, -thickness, &outwards)?;
+    Ok(subtract(body, &cavity)?)
+}
+
+/// The surface a signed distance `by` from `surface` along its own
+/// normal.
+fn offset_surface(surface: &Surface, by: f64, face: FaceId) -> Result<Surface, OffsetError> {
+    let collapsed = |_| OffsetError::FaceCollapsed(face);
+    Ok(match surface {
+        Surface::Plane(s) => Plane::new(s.point + s.normal * by, s.normal, s.x_axis)
+            .map_err(collapsed)?
+            .into(),
+        Surface::Cylinder(s) => {
+            let radius = s.radius + by;
+            if radius <= 0.0 {
+                return Err(OffsetError::FaceCollapsed(face));
+            }
+            Cylinder::new(s.point, s.axis, radius, s.x_axis)
+                .map_err(collapsed)?
+                .into()
+        }
+        Surface::Sphere(s) => {
+            let radius = s.radius + by;
+            if radius <= 0.0 {
+                return Err(OffsetError::FaceCollapsed(face));
+            }
+            Sphere::new(s.centre, radius, s.axis, s.x_axis)
+                .map_err(collapsed)?
+                .into()
+        }
+        Surface::Torus(s) => {
+            let minor = s.minor_radius + by;
+            if minor <= 0.0 || minor >= s.major_radius {
+                return Err(OffsetError::FaceCollapsed(face));
+            }
+            Torus::new(s.centre, s.axis, s.major_radius, minor, s.x_axis)
+                .map_err(collapsed)?
+                .into()
+        }
+        Surface::Cone(s) => {
+            // The normal of a cone points at its axis and towards its
+            // apex. Moving along it by a distance narrows the cone by
+            // that distance over the cosine of the half angle at every
+            // height, which is the same cone slid along its axis.
+            let half_angle = s.sin_half_angle.atan2(s.cos_half_angle);
+            let radius = s.radius - by / s.cos_half_angle;
+            let (point, radius) = if radius >= 0.0 {
+                (s.point, radius)
+            } else {
+                (s.point - s.axis * (by / s.sin_half_angle), s.radius)
+            };
+            Cone::new(point, s.axis, radius, half_angle, s.x_axis)
+                .map_err(collapsed)?
+                .into()
+        }
+        _ => {
+            return Err(OffsetError::Unsupported(
+                face,
+                "a face on a surface that is not a plane, cylinder, cone, sphere or torus",
+            ))
+        }
+    })
+}
+
+/// The faces that meet at a vertex, each once.
+fn faces_at(body: &Body, vertex: VertexId) -> Vec<FaceId> {
+    let mut faces: Vec<FaceId> = Vec::new();
+    for edge in body.edges_at(vertex) {
+        for face in body.faces_of_edge(edge) {
+            if !faces.contains(&face) {
+                faces.push(face);
+            }
+        }
+    }
+    if faces.is_empty() {
+        for ring in body.loops() {
+            let held = body.loop_(ring);
+            if held.isolated_vertex() == Some(vertex) && !faces.contains(&held.face) {
+                faces.push(held.face);
+            }
+        }
+    }
+    faces
+}
+
+/// The point on every one of `surfaces` that is reached from `start` by
+/// the shortest steps: each step is the least move that puts the point on
+/// the tangent planes of all of them. Surfaces that touch each other
+/// there count once. `None` if no point near the start is on them all.
+fn settle(surfaces: &[&Surface], start: Point3, tolerance: f64) -> Option<Point3> {
+    let mut p = start;
+    for _ in 0..60 {
+        // Tangent planes in different directions, three at most.
+        let mut rows: Vec<(Vec3, f64)> = Vec::with_capacity(3);
+        for surface in surfaces {
+            let normal = surface.normal_near(p)?;
+            let mut rest = normal;
+            for (held, _) in &rows {
+                rest = rest - *held * rest.dot(*held);
+            }
+            if rows.len() < 3 && rest.norm() > TANGENT {
+                rows.push((normal, surface.signed_distance(p)));
+            }
+        }
+        // The least step is a sum of the normals: N Nᵀ c = -f.
+        let n = rows.len();
+        let mut gram = [[0.0; 3]; 3];
+        let mut rhs = [0.0; 3];
+        for i in 0..3 {
+            for j in 0..3 {
+                gram[i][j] = if i < n && j < n {
+                    rows[i].0.dot(rows[j].0)
+                } else if i == j {
+                    1.0
+                } else {
+                    0.0
+                };
+            }
+            if i < n {
+                rhs[i] = -rows[i].1;
+            }
+        }
+        let c = solve3(gram, rhs)?;
+        let step = (0..n).fold(Vec3::ZERO, |sum, i| sum + rows[i].0 * c[i]);
+        p += step;
+        if !step.norm().is_finite() {
+            return None;
+        }
+        if step.norm() <= 1e-14 * (1.0 + p.norm()) {
+            // The surfaces left out as touching must pass through too.
+            let on_all = (surfaces.iter()).all(|s| s.signed_distance(p).abs() <= tolerance);
+            return on_all.then_some(p);
+        }
+    }
+    None
+}
+
+/// Solves a 3 by 3 system by Cramer's rule.
+fn solve3(m: [[f64; 3]; 3], rhs: [f64; 3]) -> Option<[f64; 3]> {
+    let det = |m: &[[f64; 3]; 3]| {
+        m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+    };
+    let d = det(&m);
+    if !(d.abs() > 1e-30 && d.is_finite()) {
+        return None;
+    }
+    let mut out = [0.0; 3];
+    for (k, slot) in out.iter_mut().enumerate() {
+        let mut replaced = m;
+        for row in 0..3 {
+            replaced[row][k] = rhs[row];
+        }
+        *slot = det(&replaced) / d;
+    }
+    Some(out)
+}
+
+/// The curve of the new edge: of the kind the old one was where that
+/// passes through the points found for it, and otherwise the curve in
+/// which the two new surfaces meet.
+fn follow(
+    old: &Curve,
+    surfaces: &[&Surface],
+    samples: &[Point3],
+    open: bool,
+    tolerance: f64,
+) -> Option<Curve> {
+    let fits = |curve: &Curve| {
+        samples
+            .iter()
+            .all(|&q| curve.distance_to(q) <= 10.0 * tolerance)
+    };
+    let basis = match old {
+        Curve::Trimmed(trimmed) => trimmed.basis(),
+        other => other,
+    };
+    let (first, middle, last) = (samples[0], samples[2], samples[4]);
+    match basis {
+        Curve::Line(_) => {
+            let line: Curve = Line::through(first, last)?.into();
+            if fits(&line) {
+                return Some(line);
+            }
+        }
+        Curve::Circle(held) => {
+            // The circle through three of the points, turning the way
+            // the old one did and measured from as near its start.
+            let (a, b) = (middle - first, last - first);
+            let normal = a.cross(b).normalized()?;
+            let normal = if normal.dot(held.normal) < 0.0 {
+                -normal
+            } else {
+                normal
+            };
+            // The centre is as far from all three: in their plane, on
+            // the planes halfway between them.
+            let rows = [a, b, normal];
+            let rhs = [0.5 * a.dot(a), 0.5 * b.dot(b), 0.0];
+            let matrix = rows.map(|r| [r.x, r.y, r.z]);
+            let offset = solve3(matrix, rhs)?;
+            let centre = first + Vec3::new(offset[0], offset[1], offset[2]);
+            let x_axis = (held.x_axis - normal * held.x_axis.dot(normal))
+                .normalized()
+                .or_else(|| normal.any_perpendicular())?;
+            let circle: Curve = Circle::new(centre, normal, x_axis, centre.distance(first))
+                .ok()?
+                .into();
+            if fits(&circle) {
+                return Some(circle);
+            }
+        }
+        _ => {}
+    }
+    // Whatever the two surfaces meet in near the points.
+    let [a, b] = surfaces else {
+        return None;
+    };
+    let mut window = [Interval::new(f64::MAX, f64::MIN); 2];
+    let ranges = [a.u_range(), a.v_range()];
+    for &q in samples {
+        let (u, v) = a.parameters_of(q);
+        for (k, x) in [u, v].into_iter().enumerate() {
+            window[k] = Interval::new(window[k].low.min(x), window[k].high.max(x));
+        }
+    }
+    for k in 0..2 {
+        let natural = ranges[k].interval;
+        window[k] = if ranges[k].periodic {
+            natural
+        } else {
+            let pad = 0.25 * window[k].length() + 1e-3;
+            Interval::new(
+                (window[k].low - pad).max(natural.low),
+                (window[k].high + pad).min(natural.high),
+            )
+        };
+    }
+    match intersect_surfaces(a, b, window, tolerance) {
+        Ok(SurfaceMeeting::Curves(found)) => {
+            if let Some(curve) = found.into_iter().find(|curve| fits(curve)) {
+                return Some(curve);
+            }
+        }
+        Ok(SurfaceMeeting::Coincident { .. }) => return None,
+        Err(_) => {}
+    }
+    // The points themselves, as the chart of an intersection curve from
+    // one end of the edge to the other.
+    if !open {
+        return None;
+    }
+    let chart = IntersectionCurve::new((*a).clone(), (*b).clone(), samples.to_vec(), false).ok()?;
+    let curve = Curve::Intersection(chart);
+    fits(&curve).then_some(curve)
+}

@@ -544,6 +544,28 @@ impl Body {
         self.fin_mut(fin).curve = curve;
     }
 
+    /// Removes a curve or a surface that no edge, fin or face refers to
+    /// any more, as one is left when its owner is given another. Returns
+    /// whether it was removed. Anything else, and geometry still in use,
+    /// is left alone.
+    pub fn discard_if_unused(&mut self, geometry: impl Into<EntityRef>) -> bool {
+        match geometry.into() {
+            EntityRef::Curve(curve) if self.curves.get(curve).is_some() => {
+                self.drop_curve_if_unused(curve);
+                self.curves.get(curve).is_none()
+            }
+            EntityRef::Surface(surface) if self.surfaces.get(surface).is_some() => {
+                let used = self.faces.iter().any(|(_, f)| f.surface == Some(surface));
+                if !used {
+                    self.surfaces.remove(surface);
+                    self.forget(surface.into());
+                }
+                !used
+            }
+            _ => false,
+        }
+    }
+
     /// Makes an edge tolerant with the given tolerance, or accurate with `None`.
     pub fn set_edge_tolerance(
         &mut self,
