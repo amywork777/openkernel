@@ -1,5 +1,6 @@
 //! The body: owner of all topology and geometry, and the only way to change them.
 
+use crate::attribute::Annotations;
 use crate::entity::*;
 use crate::id::{Arena, NodeId};
 use openkernel_geom::{Curve, ParamRange};
@@ -29,6 +30,8 @@ pub struct Body {
     points: Arena<PointEntity>,
     curves: Arena<CurveEntity>,
     surfaces: Arena<SurfaceEntity>,
+    /// Attributes and groups.
+    pub(crate) notes: Annotations,
     /// The highest node-id handed out or set so far.
     node_id_mark: u32,
 }
@@ -126,6 +129,7 @@ impl Body {
             points: Arena::default(),
             curves: Arena::default(),
             surfaces: Arena::default(),
+            notes: Annotations::default(),
             node_id_mark: 0,
         };
         body.add_region(false);
@@ -229,12 +233,17 @@ impl Body {
 
     // ---- Node-ids -----------------------------------------------------
 
-    fn fresh_node_id(&mut self) -> NodeId {
+    pub(crate) fn fresh_node_id(&mut self) -> NodeId {
         self.node_id_mark = self
             .node_id_mark
             .checked_add(1)
             .expect("node-ids exhausted");
         NodeId::new(self.node_id_mark).expect("a positive count is non-zero")
+    }
+
+    /// Records that a node-id is in use, so that fresh ones come after it.
+    pub(crate) fn note_node_id(&mut self, node_id: NodeId) {
+        self.node_id_mark = self.node_id_mark.max(node_id.get());
     }
 
     fn node_id_slot(&mut self, entity: EntityRef) -> &mut NodeId {
@@ -292,8 +301,8 @@ impl Body {
         self.node_id_mark = self.node_id_mark.max(node_id.get());
     }
 
-    /// The highest node-id of any entity in the body, or zero for none.
-    /// XT field `highest_node_id`.
+    /// The highest node-id of any entity, attribute or group in the body,
+    /// or zero for none. XT field `highest_node_id`.
     pub fn highest_node_id(&self) -> u32 {
         let ids = (self.regions.iter().map(|(_, e)| e.node_id))
             .chain(self.shells.iter().map(|(_, e)| e.node_id))
@@ -303,11 +312,13 @@ impl Body {
             .chain(self.vertices.iter().map(|(_, e)| e.node_id))
             .chain(self.points.iter().map(|(_, e)| e.node_id))
             .chain(self.curves.iter().map(|(_, e)| e.node_id))
-            .chain(self.surfaces.iter().map(|(_, e)| e.node_id));
+            .chain(self.surfaces.iter().map(|(_, e)| e.node_id))
+            .chain(self.notes.node_ids());
         ids.map(NodeId::get).max().unwrap_or(0)
     }
 
-    /// Every entity that has a node-id, with it.
+    /// Every entity that has a node-id, with it. Attributes and groups
+    /// have node-ids too, which they carry themselves.
     pub fn node_ids(&self) -> Vec<(EntityRef, NodeId)> {
         let mut out: Vec<(EntityRef, NodeId)> = Vec::new();
         out.extend(self.regions.iter().map(|(id, e)| (id.into(), e.node_id)));
@@ -631,6 +642,7 @@ impl Body {
                 }
             }
         }
+        self.transform_attributes(t);
     }
 
     // ---- Derived relations --------------------------------------------
@@ -811,6 +823,7 @@ impl Body {
             .fins
             .remove(id)
             .unwrap_or_else(|| panic!("{id:?} is not in this body"));
+        self.forget(id.into());
         if let Some(Loop {
             boundary: LoopBoundary::Fins(ring),
             ..
@@ -832,6 +845,7 @@ impl Body {
             .remove(id)
             .unwrap_or_else(|| panic!("{id:?} is not in this body"));
         debug_assert!(loop_.fins().is_empty(), "delete a loop's fins first");
+        self.forget(id.into());
         if let Some(face) = self.faces.get_mut(loop_.face) {
             face.loops.retain(|&l| l != id);
         }
@@ -843,6 +857,7 @@ impl Body {
             .remove(id)
             .unwrap_or_else(|| panic!("{id:?} is not in this body"));
         debug_assert!(edge.fins.is_empty(), "delete an edge's fins first");
+        self.forget(id.into());
         for (_, shell) in self.shells.iter_mut() {
             shell.wire_edges.retain(|&e| e != id);
         }
@@ -856,8 +871,10 @@ impl Body {
             .vertices
             .remove(id)
             .unwrap_or_else(|| panic!("{id:?} is not in this body"));
+        self.forget(id.into());
         if !self.vertices.iter().any(|(_, v)| v.point == vertex.point) {
             self.points.remove(vertex.point);
+            self.forget(vertex.point.into());
         }
     }
 
@@ -867,6 +884,7 @@ impl Body {
             .remove(id)
             .unwrap_or_else(|| panic!("{id:?} is not in this body"));
         debug_assert!(face.loops.is_empty(), "delete or move a face's loops first");
+        self.forget(id.into());
         for shell in [face.front_shell, face.back_shell] {
             if let Some(shell) = self.shells.get_mut(shell) {
                 shell.faces.retain(|u| u.face != id);
@@ -875,6 +893,7 @@ impl Body {
         if let Some(surface) = face.surface {
             if !self.faces.iter().any(|(_, f)| f.surface == Some(surface)) {
                 self.surfaces.remove(surface);
+                self.forget(surface.into());
             }
         }
     }
@@ -884,6 +903,7 @@ impl Body {
             || self.fins.iter().any(|(_, f)| f.curve == Some(curve));
         if !used {
             self.curves.remove(curve);
+            self.forget(curve.into());
         }
     }
 

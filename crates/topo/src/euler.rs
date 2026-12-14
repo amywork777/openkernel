@@ -229,9 +229,11 @@ impl Body {
             let mut ring = self.ring(loop_id);
             ring.insert(if sense.is_positive() { at + 1 } else { at }, twin);
             self.set_ring(loop_id, ring);
+            self.split_notes(fin.into(), twin.into());
             second_fins.push(twin);
         }
         self.edge_mut(second).fins = second_fins;
+        self.split_notes(edge.into(), second.into());
         let holders: Vec<ShellId> = self
             .shells()
             .filter(|&s| self.shell(s).wire_edges.contains(&edge))
@@ -299,9 +301,11 @@ impl Body {
         if twins.len() != self.edge(second).fins.len() {
             return Err(EulerError::NotMergeable);
         }
-        for twin in twins {
+        for (fin, twin) in self.edge(first).fins.clone().into_iter().zip(twins) {
+            self.merge_notes(fin.into(), twin.into());
             self.delete_fin(twin);
         }
+        self.merge_notes(first.into(), second.into());
         self.delete_edge(second);
         self.edge_mut(first).ends = Some([start, end]);
         self.delete_vertex(vertex);
@@ -347,6 +351,8 @@ impl Body {
         moved.push(backward);
         let new_loop = self.new_loop(new_face, LoopBoundary::Fins(Vec::new()));
         self.set_ring(new_loop, moved);
+        self.split_notes(old_face.into(), new_face.into());
+        self.split_notes(loop_id.into(), new_loop.into());
         Ok((edge, new_face))
     }
 
@@ -383,6 +389,7 @@ impl Body {
         self.delete_fin(keep);
         self.delete_fin(lose);
         self.loop_mut(lose_loop).boundary = LoopBoundary::Fins(Vec::new());
+        self.merge_notes(keep_loop.into(), lose_loop.into());
         self.delete_loop(lose_loop);
         if ring.is_empty() {
             self.loop_mut(keep_loop).boundary = LoopBoundary::Fins(Vec::new());
@@ -394,6 +401,7 @@ impl Body {
         for loop_id in self.face(dying).loops.clone() {
             self.move_loop(loop_id, survivor)?;
         }
+        self.merge_notes(survivor.into(), dying.into());
         self.delete_face(dying);
         Ok(survivor)
     }
@@ -419,6 +427,7 @@ impl Body {
         let mut ring = self.ring(keep_loop);
         ring.splice(at_from + 1..at_from + 1, bridge);
         self.loop_mut(lose_loop).boundary = LoopBoundary::Fins(Vec::new());
+        self.merge_notes(keep_loop.into(), lose_loop.into());
         self.delete_loop(lose_loop);
         self.set_ring(keep_loop, ring);
         Ok(edge)
@@ -444,6 +453,7 @@ impl Body {
         let (edge, forward, backward) = self.new_edge_with_fins(keep_loop, start, end);
         let mut ring = self.ring(keep_loop);
         ring.splice(at_from + 1..at_from + 1, [forward, backward]);
+        self.merge_notes(keep_loop.into(), isolated.into());
         self.delete_loop(isolated);
         self.set_ring(keep_loop, ring);
         Ok(edge)
@@ -499,6 +509,7 @@ impl Body {
             LoopBoundary::Fins(fins) => self.set_ring(loop_id, fins),
             isolated => self.loop_mut(loop_id).boundary = isolated,
         }
+        self.split_notes(loop_id.into(), new_loop.into());
         Ok(new_loop)
     }
 
@@ -516,6 +527,7 @@ impl Body {
             .expect("one use is a loop");
         self.add_loop(new_face, &[(edge, Sense::Negative)])
             .expect("one use is a loop");
+        self.split_notes(face.into(), new_face.into());
         (edge, new_face)
     }
 

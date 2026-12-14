@@ -336,6 +336,15 @@ impl Checker<'_> {
                 );
             }
         }
+        let mut noted: BTreeSet<NodeId> = BTreeSet::new();
+        for node_id in self.body.notes().node_ids() {
+            if seen.contains_key(&node_id) || !noted.insert(node_id) {
+                self.body_fault(
+                    FaultCode::DuplicateNodeId,
+                    format!("an attribute or group shares node-id {node_id}"),
+                );
+            }
+        }
     }
 
     /// Stage 3: rules that hold for every body kind.

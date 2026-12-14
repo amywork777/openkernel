@@ -7,6 +7,7 @@
 //! `ARCHITECTURE.md` for the orientation rules.
 #![forbid(unsafe_code)]
 
+mod attribute;
 mod body;
 mod check;
 mod compare;
@@ -15,6 +16,10 @@ mod euler;
 mod id;
 mod outline;
 
+pub use attribute::{
+    Action, Attribute, AttributeDef, AttributeDefId, AttributeError, AttributeId, Event, FieldKind,
+    FieldValue, Group, GroupId, GroupKind, Owner, OwnerKind,
+};
 pub use body::{Body, BuildError, Census, EdgeInterval};
 pub use check::{check, Fault, FaultCode};
 pub use compare::{compare, compare_with, Difference};

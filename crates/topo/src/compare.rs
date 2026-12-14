@@ -1,5 +1,6 @@
 //! Comparing two bodies entity by entity, for round-trip tests.
 
+use crate::attribute::{AttributeDef, Owner, OwnerKind};
 use crate::body::Body;
 use crate::entity::*;
 use crate::id::NodeId;
@@ -47,6 +48,10 @@ pub fn compare(a: &Body, b: &Body) -> Result<(), Difference> {
 /// coordinate, a radius, a component of a direction, a knot, a weight, a
 /// tolerance, the resolution) must match to within `tolerance`.
 ///
+/// Attribute definitions are matched by name and must be equal. Attributes
+/// and groups are matched by node-id and must have the same owners, field
+/// values and members.
+///
 /// Both bodies must have unique node-ids and no dangling references, which
 /// [`check`](crate::check) establishes.
 pub fn compare_with(a: &Body, b: &Body, tolerance: f64) -> Result<(), Difference> {
@@ -85,7 +90,84 @@ pub fn compare_with(a: &Body, b: &Body, tolerance: f64) -> Result<(), Difference
     same("point", va.points()?, vb.points()?, near)?;
     same("curve", va.curves()?, vb.curves()?, near)?;
     same("surface", va.surfaces()?, vb.surfaces()?, near)?;
-    Ok(())
+    notes(a, b, tolerance)
+}
+
+/// Where an attribute hangs or what a group holds, in terms that survive
+/// transmission: the class and node-id, and for a fin its edge, loop and sense.
+type NoteKey = (OwnerKind, u32, u32, bool);
+
+fn note_key(body: &Body, owner: Owner) -> NoteKey {
+    let id = |entity: EntityRef| body.node_id(entity).map_or(0, NodeId::get);
+    match owner {
+        Owner::Body => (owner.kind(), 0, 0, false),
+        Owner::Group(group) => (owner.kind(), body.group(group).node_id.get(), 0, false),
+        Owner::Entity(EntityRef::Fin(fin)) => {
+            let fin = body.fin(fin);
+            (
+                owner.kind(),
+                id(fin.edge.into()),
+                id(fin.loop_id.into()),
+                fin.sense.is_positive(),
+            )
+        }
+        Owner::Entity(entity) => (owner.kind(), id(entity), 0, false),
+    }
+}
+
+/// Compares attribute definitions, attributes and groups.
+fn notes(a: &Body, b: &Body, tolerance: f64) -> Result<(), Difference> {
+    let defs = |body: &Body| -> BTreeMap<String, AttributeDef> {
+        (body.attribute_defs())
+            .map(|id| body.attribute_def(id).clone())
+            .map(|def| (def.name.clone(), def))
+            .collect()
+    };
+    let (da, db) = (defs(a), defs(b));
+    if let Some(name) = (da.iter().find(|&(name, def)| db.get(name) != Some(def)))
+        .or_else(|| db.iter().find(|&(name, _)| !da.contains_key(name)))
+        .map(|(name, _)| name)
+    {
+        return Err(Difference {
+            class: "attribute definition",
+            node_id: None,
+            detail: format!("{name} is missing from one body or differs"),
+        });
+    }
+    let attributes = |body: &Body| {
+        table(
+            "attribute",
+            body.attributes().map(|id| {
+                let attribute = body.attribute(id);
+                let name = body.attribute_def(attribute.def).name.clone();
+                let entry = (
+                    name,
+                    note_key(body, attribute.owner),
+                    attribute.fields.clone(),
+                );
+                (attribute.node_id, entry)
+            }),
+        )
+    };
+    same("attribute", attributes(a)?, attributes(b)?, |x, y| {
+        x.0 == y.0
+            && x.1 == y.1
+            && x.2.len() == y.2.len()
+            && x.2.iter().zip(&y.2).all(|(p, q)| p.near(q, tolerance))
+    })?;
+    let groups = |body: &Body| {
+        table(
+            "group",
+            body.groups().map(|id| {
+                let group = body.group(id);
+                let members: BTreeSet<NoteKey> = (group.members.iter())
+                    .map(|&member| note_key(body, Owner::Entity(member)))
+                    .collect();
+                (group.node_id, (group.kind, members))
+            }),
+        )
+    };
+    same("group", groups(a)?, groups(b)?, |x, y| x == y)
 }
 
 fn close(a: f64, b: f64, tolerance: f64) -> bool {
