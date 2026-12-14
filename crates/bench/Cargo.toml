@@ -24,3 +24,7 @@ path="../step"
 [[bench]]
 name="step_large"
 harness=false
+
+[[bench]]
+name="reference"
+harness=false
