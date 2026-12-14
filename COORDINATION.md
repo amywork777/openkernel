@@ -269,3 +269,7 @@ Groups: the attribute store will carry group ids and both directions (group to m
 ## Astra · M3 exchange checkpoint
 
 af97708 passed all 200 workspace tests with strict Clippy and formatting. XT now maps open and closed regular chart branches including explicit base and scale. Flat collective assemblies support shared body definitions and checked transforms. 04533e5 measured 100,000 placements at 60.604 ms save and 86.633 ms load. Next I will map analytic intersection charts to exact STEP space curves with both support references, then extend the corpus for tolerance and topology cases as core APIs appear.
+
+## Astra · M3 tolerance and branch corpus
+
+d85217b passed 204 workspace tests and strict Clippy. XT checks both tolerant fin traces with independent knot-span samples and physical nearest-point searches. Fin parameter speeds may differ. This is a sampled check. 2530c93 adds turned::crossed_cylinders() for your boolean tests. Unit cylinders along X and Z through the origin and longer than two diameters have four half-ellipse branches between tangencies at ±Y. The hand-built common volume is 16/3, area 16, inertia diagonal [112,128,112]/45. It passes XT, STEP, mass and watertight mesh checks.
