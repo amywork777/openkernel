@@ -110,3 +110,166 @@ impl Part {
         Ok(())
     }
 }
+
+impl Part {
+    /// A full circle rolling between a perpendicular plane and a coaxial
+    /// cylinder has an exact torus as its support. Require both complete
+    /// contact rings so no inferred angular limit can change the face.
+    pub(crate) fn rolling_torus(
+        &self,
+        i: Index,
+        res: f64,
+    ) -> Result<(u32, openkernel_geom::Surface, crate::Sense)> {
+        let unsupported = Error::Unsupported("blend outside full circular plane-cylinder case");
+        let Blend {
+            id,
+            owner,
+            first,
+            second,
+            spine,
+            a,
+            b,
+            sense,
+            start: 0,
+            end: 0,
+            dependent: 0,
+            ..
+        } = self.node(i)?
+        else {
+            return Err(unsupported);
+        };
+        let Circle {
+            center,
+            normal,
+            x_axis,
+            radius: major,
+            sense: travel,
+            ..
+        } = self.node(spine)?
+        else {
+            return Err(unsupported);
+        };
+        let centre = Vec3::from(center);
+        let z = Vec3::from(normal);
+        let minor = a.abs();
+        if minor != b.abs() || major <= minor || owner == 1 {
+            return Err(unsupported);
+        }
+        // Each displacement from the spine is expressed as (radial,
+        // axial). Offsetting toward the spine reverses that vector.
+        let contact = |support, d: f64| -> Result<(f64, f64)> {
+            match self.node(support)? {
+                Plane {
+                    normal,
+                    sense,
+                    origin,
+                    ..
+                } => {
+                    let n = Vec3::from(normal);
+                    if n.cross(z).norm() > tol::UNIT {
+                        return Err(unsupported.clone());
+                    }
+                    let h = -d * sense.sign() * n.dot(z);
+                    if ((Vec3::from(origin) - centre).dot(z) - h).abs() > res {
+                        return Err(unsupported.clone());
+                    }
+                    Ok((0., h))
+                }
+                Cylinder {
+                    origin,
+                    axis,
+                    radius,
+                    sense,
+                    ..
+                } => {
+                    let r = -d * sense.sign();
+                    if Vec3::from(axis).cross(z).norm() > tol::UNIT
+                        || (Vec3::from(origin) - centre).cross(z).norm() > res
+                        || (major + r - radius).abs() > res
+                    {
+                        return Err(unsupported.clone());
+                    }
+                    Ok((r, 0.))
+                }
+                _ => Err(unsupported.clone()),
+            }
+        };
+        let p = contact(first, a)?;
+        let q = contact(second, b)?;
+        // The sign of the quarter-turn from the first radius to the
+        // second tells whether increasing v increases the torus angle.
+        // A negative spine interchanges the two ends of v (XT p. 63).
+        let turn = (p.0 * q.1 - p.1 * q.0) * travel.sign();
+        if turn == 0. {
+            return Err(unsupported);
+        }
+        let Face {
+            mut loops,
+            sense: face,
+            next_on_surface: 0,
+            ..
+        } = self.node(owner)?
+        else {
+            return Err(unsupported);
+        };
+        let mut seen = [false; 2];
+        while loops != 0 {
+            let Loop { fin, next, .. } = self.node(loops)? else {
+                return Err(unsupported);
+            };
+            let Fin {
+                edge,
+                sense: usage,
+                vertex: 0,
+                next: again,
+                ..
+            } = self.node(fin)?
+            else {
+                return Err(unsupported);
+            };
+            let Edge {
+                curve,
+                tolerance: None,
+                ..
+            } = self.node(edge)?
+            else {
+                return Err(unsupported);
+            };
+            let Circle {
+                normal,
+                center,
+                radius,
+                sense: direction,
+                ..
+            } = self.node(curve)?
+            else {
+                return Err(unsupported);
+            };
+            let n = Vec3::from(normal);
+            if again != fin || n.cross(z).norm() > tol::UNIT {
+                return Err(unsupported);
+            }
+            let forward = (usage * direction).sign() * n.dot(z) > 0.;
+            let side = usize::from(forward != (face * sense * travel).is_positive());
+            let (r, h) = [p, q][side];
+            if seen[side]
+                || (major + r - radius).abs() > res
+                || (centre + z * h).distance(center.into()) > res
+            {
+                return Err(Error::InvalidNode(i, "blend contact circle or direction"));
+            }
+            seen[side] = true;
+            loops = next;
+        }
+        if seen != [true, true] {
+            return Err(unsupported);
+        }
+        let torus = openkernel_geom::Torus::new(centre, z, major, minor, x_axis.into())
+            .map_err(|_| Error::InvalidNode(i, "invalid toroidal blend"))?;
+        Ok((
+            id,
+            torus.into(),
+            if turn < 0. { sense.flipped() } else { sense },
+        ))
+    }
+}

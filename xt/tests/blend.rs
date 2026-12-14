@@ -79,3 +79,41 @@ fn circular_spine_pairs_arbitrary_limits_on_the_offset_intersection() {
         assert!(rewrite_text(&bad).is_err(), "{to}");
     }
 }
+
+#[test]
+fn exact_boss_root_respects_spine_sense_and_support_order() {
+    use std::f64::consts::PI;
+    let boss = include_str!("corpus/boss-root.x_t")
+        .lines()
+        .collect::<String>();
+    for file in [
+        boss.clone(),
+        boss.replace("-R36 38 50", "+R38 36 50"),
+        boss.replace("-R36 38 50", "+R36 38 50")
+            .replace("33 53 +", "33 53 -"),
+    ] {
+        let raw = rewrite_text(&file).unwrap();
+        let b = read_text(&raw).unwrap().remove(0);
+        let normalized = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+        let copy = read_text(&normalized).unwrap().remove(0);
+        openkernel_topo::compare(&b, &copy).unwrap();
+        let m = openkernel_model::mass_properties(&copy).unwrap();
+        assert!((m.volume - PI * (215. / 3. - 1.5 * PI)).abs() < 1e-8);
+        assert!((m.area - PI * (75. + 3. * PI)).abs() < 1e-8);
+    }
+}
+
+#[test]
+fn a_convex_roll_cannot_be_mistaken_for_the_other_three_quarters() {
+    use std::f64::consts::PI;
+    let rim = include_str!("corpus/rolled-rim.x_t")
+        .lines()
+        .collect::<String>();
+    let b = read_text(&rim).unwrap().remove(0);
+    let m = openkernel_model::mass_properties(&b).unwrap();
+    assert!((m.volume - PI * (95. / 3. + PI)).abs() < 1e-8);
+    assert!((m.area - PI * (33. + 2. * PI)).abs() < 1e-8);
+    let swapped = rim.replace("+R25 27 34", "+R27 25 34");
+    assert_ne!(rim, swapped);
+    assert!(read_text(&swapped).is_err());
+}

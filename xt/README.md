@@ -249,9 +249,16 @@ on planar, spherical and cylindrical supports. It checks the direction
 of a straight spine against a plane and tests analytic limit positions.
 Other supported shapes receive structural checks only. Sampling cannot
 prove a continuous fit. The codec does not infer the undocumented shape
-of a boundary surface. Cliff-edge blends, intersection charts on implicit
-blend boundaries and conversion of these records to kernel surfaces
-remain unsupported.
+of a boundary surface. Cliff-edge blends and intersection charts on
+implicit blend boundaries remain unsupported.
+
+Body import recognizes a circular spine between a plane and a coaxial
+cylinder when both complete contact circles bound one face. With no
+limits or dependent geometry, that patch becomes an exact torus. The
+support order and spine sense determine the surface orientation. Body
+export writes the torus and retains the spine as construction geometry.
+Use record rewriting to keep the rolling-ball definition or its explicit
+boundary records.
 
 ## Sweeps and revolutions
 

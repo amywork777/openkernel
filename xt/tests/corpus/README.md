@@ -28,3 +28,9 @@ geometric-owner ring. This is an original record-layer fixture.
 The hand-authored variant `tolerant-block.x_t` replaces edge 24 of the block
 with two fin-owned trimmed SP-curves. The polynomial and rational UV
 curves have different parameter speeds but follow the same line in space.
+
+`boss-root.x_t` and `rolled-rim.x_t` start from this project's own
+`openkernel_corpus::turned::{filleted_boss, rounded_rim}` exports.
+Each analytic torus was replaced by a rolling-ball surface (56), its
+circular spine and three geometric-owner rings (141). The first is a
+concave transition and the second rounds a convex rim.
