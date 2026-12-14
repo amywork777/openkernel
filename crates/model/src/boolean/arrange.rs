@@ -14,7 +14,7 @@ use openkernel_geom::{
 };
 use openkernel_math::{Interval, Point3};
 use openkernel_topo::{EdgeId, VertexId};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 /// A stretch of curve between two vertices, or a whole closed curve.
@@ -569,8 +569,6 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
 /// point of each group giving the position. Returns the vertex of each
 /// point.
 fn merge_points(points: &[Point3], radius: f64, arrangement: &mut Arrangement) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..points.len()).collect();
-    order.sort_by(|&i, &j| points[i].x.total_cmp(&points[j].x));
     let mut parent: Vec<usize> = (0..points.len()).collect();
     fn root(parent: &mut [usize], mut i: usize) -> usize {
         while parent[i] != i {
@@ -579,17 +577,30 @@ fn merge_points(points: &[Point3], radius: f64, arrangement: &mut Arrangement) -
         }
         i
     }
-    for (at, &i) in order.iter().enumerate() {
-        for &j in &order[at + 1..] {
-            if points[j].x - points[i].x > radius {
-                break;
-            }
-            if points[i].distance(points[j]) <= radius {
-                let (a, b) = (root(&mut parent, i), root(&mut parent, j));
-                // The earliest point leads its group.
-                parent[a.max(b)] = a.min(b);
+    // Points are sorted into cells as wide as the radius, so that a point
+    // is only measured against those in its own cell and the cells round
+    // it, however many points share a coordinate.
+    let cell = |p: Point3| [p.x, p.y, p.z].map(|x| (x / radius).floor() as i64);
+    let mut cells: HashMap<[i64; 3], Vec<usize>> = HashMap::with_capacity(points.len());
+    for (i, &p) in points.iter().enumerate() {
+        let [x, y, z] = cell(p);
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                for dz in -1..=1 {
+                    let Some(near) = cells.get(&[x + dx, y + dy, z + dz]) else {
+                        continue;
+                    };
+                    for &j in near {
+                        if points[i].distance(points[j]) <= radius {
+                            let (a, b) = (root(&mut parent, i), root(&mut parent, j));
+                            // The earliest point leads its group.
+                            parent[a.max(b)] = a.min(b);
+                        }
+                    }
+                }
             }
         }
+        cells.entry([x, y, z]).or_default().push(i);
     }
     let mut vertex: Vec<Option<usize>> = vec![None; points.len()];
     let mut cluster = Vec::with_capacity(points.len());

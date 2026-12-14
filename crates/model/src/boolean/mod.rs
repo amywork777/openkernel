@@ -666,6 +666,16 @@ fn build(
             }
         }
     }
+    let mut loosest: BTreeMap<VertexId, f64> = BTreeMap::new();
+    for edge in body.edges() {
+        let held = body.edge(edge);
+        if let (Some(tolerance), Some(ends)) = (held.tolerance, held.ends) {
+            for end in ends {
+                let most = loosest.entry(end).or_insert(tolerance);
+                *most = most.max(tolerance);
+            }
+        }
+    }
     for (&v, &id) in &vertices {
         if !body.contains(id) {
             continue;
@@ -678,9 +688,7 @@ fn build(
             tolerance = 2.0 * spread;
         }
         tolerance = tolerance.max(inherited.get(&v).copied().unwrap_or(0.0));
-        for edge in body.edges_at(id) {
-            tolerance = tolerance.max(body.edge(edge).tolerance.unwrap_or(0.0));
-        }
+        tolerance = tolerance.max(loosest.get(&id).copied().unwrap_or(0.0));
         if tolerance > 0.0 {
             let _ = body.set_vertex_tolerance(id, Some(tolerance));
         }
