@@ -212,6 +212,11 @@ impl File {
         let mut curves = HashMap::new();
         let mut surfaces = HashMap::new();
         for e in b.edges() {
+            if b.edge(e).tolerance.is_some() {
+                return Err(Error::Unsupported(
+                    "tolerant edge requires parameter curves".into(),
+                ));
+            }
             let (c, sense) = b
                 .edge_curve(e)
                 .ok_or(Error::Unsupported("missing or tolerant edge".into()))?;
@@ -228,6 +233,20 @@ impl File {
                 .edge(e)
                 .curve
                 .ok_or(Error::Unsupported("edge basis".into()))?;
+            // STEP's two vertices and same_sense delimit a unique arc
+            // on these analytic bases (one full turn for a ring). This
+            // inference is ambiguous on self-intersecting splines.
+            let c = match c {
+                Curve::Trimmed(trim)
+                    if matches!(
+                        trim.basis(),
+                        Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_)
+                    ) =>
+                {
+                    trim.basis()
+                }
+                _ => c,
+            };
             let g = if let Some(&value) = curves.get(&id) {
                 value
             } else {

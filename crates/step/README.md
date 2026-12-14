@@ -85,3 +85,9 @@ true or unknown closure. It requires matching curve tangent directions
 or sampled seam normals across each transverse surface knot span.
 This heuristic permits smooth periodic rims to remain vertex-free,
 but does not prove continuity across the entire seam.
+
+For accurate trims on lines, circles or ellipses the STEP writer uses
+the analytic basis with the directed edge endpoints. These specify the
+arc including a complete turn on a ring. Explicit interval metadata is
+omitted. Tolerant edges and trims with ambiguous projections remain
+unsupported for STEP export.
