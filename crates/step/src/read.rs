@@ -122,6 +122,9 @@ impl Model<'_> {
         ))
     }
     fn surface(&self, i: u32) -> Result<Surface> {
+        if let Some(fields) = self.spline(i, "SURFACE", 7, 5)? {
+            return self.spline_surface(i, fields);
+        }
         let r = self.get(i)?;
         let (p, z, x) = self.axes(r.link(i, 1)?)?;
         let len = |n| r.number(i, n).map(|v| v * self.scale);
@@ -157,6 +160,9 @@ impl Model<'_> {
         })
     }
     fn curve(&self, i: u32) -> Result<Curve> {
+        if let Some(fields) = self.spline(i, "CURVE", 5, 3)? {
+            return self.spline_curve(i, fields);
+        }
         let r = self.get(i)?;
         match r.name.as_str() {
             "LINE" => {
@@ -352,4 +358,174 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
         return Err(Error::Unsupported("no manifold solid".into()));
     }
     Ok(bodies)
+}
+
+use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface};
+
+struct Spline<'a> {
+    base: &'a [Value],
+    knots: &'a [Value],
+    weights: Option<&'a Value>,
+}
+fn list(i: u32, v: &Value) -> Result<&[Value]> {
+    if let Value::List(v) = v {
+        Ok(v)
+    } else {
+        Err(invalid(i))
+    }
+}
+fn scalar(i: u32, v: &Value) -> Result<f64> {
+    if let Value::Real(n) = v {
+        Ok(*n)
+    } else {
+        Err(invalid(i))
+    }
+}
+fn integer(i: u32, v: &Value) -> Result<usize> {
+    let n = scalar(i, v)?;
+    if n < 1. || n.fract() != 0. || n > i32::MAX as f64 {
+        return Err(invalid(i));
+    }
+    Ok(n as usize)
+}
+fn direction(i: u32, count: usize, degree: &Value, m: &Value, k: &Value) -> Result<NurbsDirection> {
+    let degree = integer(i, degree)?;
+    let mult = list(i, m)?
+        .iter()
+        .map(|v| integer(i, v))
+        .collect::<Result<Vec<_>>>()?;
+    let values = list(i, k)?
+        .iter()
+        .map(|v| scalar(i, v))
+        .collect::<Result<Vec<_>>>()?;
+    if count <= degree
+        || mult.iter().any(|&v| v > degree + 1)
+        || mult.iter().sum::<usize>() != count + degree + 1
+    {
+        return Err(invalid(i));
+    }
+    let knots = KnotVector::from_distinct(&values, &mult).map_err(|_| invalid(i))?;
+    Ok(NurbsDirection {
+        degree,
+        count,
+        knots,
+    })
+}
+impl Model<'_> {
+    fn spline(
+        &self,
+        i: u32,
+        kind: &str,
+        base_len: usize,
+        knot_len: usize,
+    ) -> Result<Option<Spline<'_>>> {
+        let parts = self.data.data.get(&i).ok_or_else(|| invalid(i))?;
+        let base_kind = format!("B_SPLINE_{kind}");
+        let with_knots = format!("{base_kind}_WITH_KNOTS");
+        let Some(ks) = parts.iter().find(|r| r.name == with_knots) else {
+            return Ok(None);
+        };
+        let result = if parts.len() == 1 {
+            if ks.args.len() != 1 + base_len + knot_len {
+                return Err(invalid(i));
+            }
+            let (base, knots) = ks.args[1..].split_at(base_len);
+            Spline {
+                base,
+                knots,
+                weights: None,
+            }
+        } else {
+            let base = parts
+                .iter()
+                .find(|r| r.name == base_kind)
+                .ok_or_else(|| invalid(i))?;
+            let weights = parts
+                .iter()
+                .find(|r| r.name == format!("RATIONAL_{base_kind}"))
+                .map(|r| r.value(i, 0))
+                .transpose()?;
+            Spline {
+                base: &base.args,
+                knots: &ks.args,
+                weights,
+            }
+        };
+        if result.base.len() != base_len || result.knots.len() != knot_len {
+            return Err(invalid(i));
+        }
+        Ok(Some(result))
+    }
+    fn control_row(&self, i: u32, row: &Value) -> Result<Vec<Vec3>> {
+        list(i, row)?
+            .iter()
+            .map(|v| match v {
+                Value::Ref(p) => self.point(*p),
+                _ => Err(invalid(i)),
+            })
+            .collect()
+    }
+    fn spline_curve(&self, i: u32, fields: Spline<'_>) -> Result<Curve> {
+        let points = self.control_row(i, &fields.base[1])?;
+        let d = direction(
+            i,
+            points.len(),
+            &fields.base[0],
+            &fields.knots[0],
+            &fields.knots[1],
+        )?;
+        let weights = fields
+            .weights
+            .map(|w| {
+                list(i, w)?
+                    .iter()
+                    .map(|v| scalar(i, v))
+                    .collect::<Result<Vec<_>>>()
+            })
+            .transpose()?;
+        let c = NurbsCurve::new(d.degree, d.knots, points, weights).map_err(|_| invalid(i))?;
+        Ok(Curve::Nurbs(c))
+    }
+    fn spline_surface(&self, i: u32, fields: Spline<'_>) -> Result<Surface> {
+        let rows = list(i, &fields.base[2])?;
+        let nv = list(i, rows.first().ok_or_else(|| invalid(i))?)?.len();
+        let u = direction(
+            i,
+            rows.len(),
+            &fields.base[0],
+            &fields.knots[0],
+            &fields.knots[2],
+        )?;
+        let v = direction(i, nv, &fields.base[1], &fields.knots[1], &fields.knots[3])?;
+        let mut points = vec![];
+        for row in rows {
+            let pts = self.control_row(i, row)?;
+            if pts.len() != nv {
+                return Err(invalid(i));
+            }
+            points.extend(pts);
+        }
+        let weights = if let Some(w) = fields.weights {
+            let mut weights = vec![];
+            let grid = list(i, w)?;
+            if grid.len() != rows.len() {
+                return Err(invalid(i));
+            }
+            for row in grid {
+                let values = list(i, row)?;
+                if values.len() != nv {
+                    return Err(invalid(i));
+                }
+                for value in values {
+                    weights.push(scalar(i, value)?);
+                }
+            }
+            Some(weights)
+        } else {
+            None
+        };
+        Ok(Surface::Nurbs(
+            NurbsSurface::new(u, v, points, weights).map_err(|_| invalid(i))?,
+        ))
+    }
 }

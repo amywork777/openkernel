@@ -82,6 +82,7 @@ impl File {
                 number(c.major_radius),
                 number(c.minor_radius)
             ),
+            Curve::Nurbs(n) => self.spline_curve(n),
             _ => return Err(Error::Unsupported("curve type".into())),
         };
         Ok(self.add(def))
@@ -111,6 +112,7 @@ impl File {
                 number(c.radius),
                 number(c.sin_half_angle.atan2(c.cos_half_angle))
             ),
+            Surface::Nurbs(n) => self.spline_surface(n),
             _ => return Err(Error::Unsupported("surface type".into())),
         };
         Ok(self.add(def))
@@ -240,4 +242,58 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
     file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
     file.text.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
     Ok(file.text)
+}
+
+fn list(items: impl Iterator<Item = String>) -> String {
+    format!("({})", items.collect::<Vec<_>>().join(","))
+}
+fn reals(v: &[f64]) -> String {
+    list(v.iter().copied().map(number))
+}
+fn knot_lists(knots: &openkernel_geom::KnotVector) -> (String, String) {
+    let (k, m) = knots.distinct();
+    (list(m.iter().map(usize::to_string)), reals(&k))
+}
+impl File {
+    fn spline_curve(&mut self, c: &openkernel_geom::NurbsCurve) -> String {
+        let poles = list(c.points().iter().map(|&p| format!("#{}", self.point(p))));
+        let (m, k) = knot_lists(c.knots());
+        let base = format!(
+            "{},{poles},.UNSPECIFIED.,{},.U.",
+            c.degree(),
+            flag(c.is_closed())
+        );
+        let knots = format!("{m},{k},.UNSPECIFIED.");
+        if let Some(weights) = c.weights() {
+            format!("(BOUNDED_CURVE() B_SPLINE_CURVE({base}) B_SPLINE_CURVE_WITH_KNOTS({knots}) CURVE() GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_CURVE({}) REPRESENTATION_ITEM(''))",reals(weights))
+        } else {
+            format!("B_SPLINE_CURVE_WITH_KNOTS('',{base},{knots})")
+        }
+    }
+
+    fn spline_surface(&mut self, s: &openkernel_geom::NurbsSurface) -> String {
+        let (_, nv) = s.counts();
+        let grid = list(
+            s.points()
+                .chunks(nv)
+                .map(|row| list(row.iter().map(|&p| format!("#{}", self.point(p))))),
+        );
+        let (mu, u) = knot_lists(s.u_knots());
+        let (mv, v) = knot_lists(s.v_knots());
+        let (cu, cv) = s.is_closed();
+        let base = format!(
+            "{},{},{grid},.UNSPECIFIED.,{},{},.U.",
+            s.u_degree(),
+            s.v_degree(),
+            flag(cu),
+            flag(cv)
+        );
+        let knots = format!("{mu},{mv},{u},{v},.UNSPECIFIED.");
+        if let Some(w) = s.weights() {
+            let weights = list(w.chunks(nv).map(reals));
+            format!("(BOUNDED_SURFACE() B_SPLINE_SURFACE({base}) B_SPLINE_SURFACE_WITH_KNOTS({knots}) GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE({weights}) REPRESENTATION_ITEM('') SURFACE())")
+        } else {
+            format!("B_SPLINE_SURFACE_WITH_KNOTS('',{base},{knots})")
+        }
+    }
 }

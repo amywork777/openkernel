@@ -82,3 +82,69 @@ fn units_and_broken_references() {
     assert!(read_text(&file.replace("VERTEX_POINT('',#", "VERTEX_POINT('',#999")).is_err());
     assert!(read_text(&file.replace(".MILLI.", ".UNKNOWN.")).is_err());
 }
+
+#[test]
+fn rectangular_spline_grid_and_weighted_curve() {
+    use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsDirection, NurbsSurface, Surface};
+    use openkernel_math::Vec3;
+    use openkernel_topo::Sense;
+    for rational in [true, false] {
+        let mut b = block(&Frame::world(), 2., 4., 6.).unwrap();
+        let f = b
+            .faces()
+            .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+            .unwrap();
+        let net = [-1., 0., 1.]
+            .into_iter()
+            .flat_map(|x| [-2., 2.].map(|y| Vec3::new(x, y, 6.)))
+            .collect();
+        let axis = |degree| NurbsDirection {
+            degree,
+            knots: KnotVector::bezier(degree, 0., 1.).unwrap(),
+            count: degree + 1,
+        };
+        let surface = NurbsSurface::new(
+            axis(2),
+            axis(1),
+            net,
+            rational.then(|| vec![1., 1., 2., 2., 1., 1.]),
+        )
+        .unwrap();
+        let expected = surface.point(0.3, 0.6);
+        let s = b.add_surface(Surface::Nurbs(surface), Sense::Positive);
+        b.set_face_surface(f, Some(s), Sense::Positive);
+        let e = b.edges().next().unwrap();
+        let [a, z] = b.edge_ends(e).unwrap().map(|v| b.position(v));
+        let c = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![a, a.lerp(z, 0.5), z],
+            rational.then(|| vec![1., 2., 1.]),
+        )
+        .unwrap();
+        let q = c.point(0.25);
+        let curve = b.add_curve(Curve::Nurbs(c), Sense::Positive);
+        b.set_edge_curve(e, Some(curve));
+        let text = write_text(&b, Schema::Ap214).unwrap();
+        let restored = openkernel_step::read_text(&text).unwrap();
+        let body = &restored[0];
+        let patch = body
+            .surfaces()
+            .find_map(|s| match body.surface(s).def.as_basic()? {
+                Surface::Nurbs(g) => Some(g),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(patch.counts(), (3, 2));
+        assert!(patch.point(0.3, 0.6).distance(expected) < 1e-12);
+        let c = body
+            .curves()
+            .find_map(|id| match body.curve(id).def.as_basic()? {
+                Curve::Nurbs(g) => Some(g),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(c.is_rational(), rational);
+        assert!(c.point(0.25).distance(q) < 1e-12);
+    }
+}
