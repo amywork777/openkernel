@@ -31,6 +31,7 @@ mod spline;
 #[cfg(test)]
 mod tests;
 mod text;
+mod trace;
 mod trim;
 mod validate;
 

@@ -75,19 +75,27 @@ impl Part {
                 });
                 (Curve::Nurbs(self.curve_net(nurbs, true)?), sense)
             }
+            Intersection { sense, .. } => (Curve::Intersection(self.intersection(basis)?), sense),
             BCurve { nurbs, sense, .. } => (Curve::Nurbs(self.nurbs_curve(nurbs)?), sense),
             node => {
                 let (_, c, s) = geometry::curve(node).ok_or(Error::InvalidNode(i, "trim basis"))?;
                 (c, s)
             }
         };
-        let point = |t| {
-            let value = curve.point(t);
+        let range = curve.range();
+        let point = |t: f64| {
+            // XT permits the second parameter to cross a periodic
+            // seam. The spline evaluator clamps outside its base range.
+            let value = match range.period() {
+                Some(period) if t < range.interval.low || t > range.interval.high => {
+                    curve.point(range.interval.low + (t - range.interval.low).rem_euclid(period))
+                }
+                _ => curve.point(t),
+            };
             support
                 .as_ref()
                 .map_or(value, |s| s.point(value.x, value.y))
         };
-        let range = curve.range();
         let inside = |t| range.interval.low <= t && t <= range.interval.high;
         let p = Vec3::from(start);
         let q = Vec3::from(end);

@@ -7,7 +7,7 @@ use openkernel_geom::Surface;
 use openkernel_math::Vec3;
 
 impl Part {
-    fn support(&self, i: Index) -> Result<(Surface, Sense)> {
+    pub(crate) fn support(&self, i: Index) -> Result<(Surface, Sense)> {
         let pair = match self.node(i)? {
             BSurface {
                 nurbs, data, sense, ..

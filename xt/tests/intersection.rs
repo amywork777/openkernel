@@ -63,3 +63,22 @@ fn sensed_normals_preserve_the_edge_direction() {
     assert_eq!(c.chart()[0].t, 2.);
     assert_eq!(c.chart()[1].t, 17.);
 }
+
+#[test]
+fn trim_on_a_scaled_intersection_respects_the_chart_domain() {
+    let input = block()
+        .replace("12 1 62 ", "12 1 63 ")
+        .replace("100 0 1 2", "100 2 5 2")
+        .replace("?70 0 25 36", "?70 0 25 105")
+        .replace(
+            "38 36 35 0 24 37 0 0",
+            concat!(
+                "133 105 63 0 24 36 0 0 +36 0 0 0 0 3 0 2 17\n",
+                " 141 106 105 106 106 36 38 36 35 0 1 37 105 106"
+            ),
+        )
+        .replace("5 12 36 56", "5 12 105 56");
+    let out = rewrite_text(&input).unwrap();
+    assert_eq!(rewrite_text(&out).unwrap(), out);
+    assert!(rewrite_text(&input.replace("0 2 17\n", "0 2 16\n")).is_err());
+}

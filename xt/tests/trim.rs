@@ -68,3 +68,46 @@ fn each_tolerant_fin_has_its_own_trimmed_surface_curve() {
         assert!(rewrite_text(&bad).is_err(), "{from}");
     }
 }
+
+#[test]
+fn interior_gap_counts_even_with_coincident_trim_ends() {
+    // Quadratic first fin reaches half its middle pole's normal displacement.
+    // The rational second fin traverses the same segment at a different speed.
+    let bowed = |v: &str| {
+        tolerant_box()
+            .replace("102 1 2 2 2 1 FFF", "102 2 3 2 2 1 FFF")
+            .replace("45 4 103 0 0 3 0", &format!("45 6 103 0 0 1.5 {v} 3 0"))
+            .replace("104 2 2 128", "104 3 3 128")
+    };
+    rewrite_text(&bowed("1.98e-5")).unwrap();
+    assert!(rewrite_text(&bowed("2.02e-5")).is_err());
+    // The peer can be wrong even when every sampled point of the first
+    // trace lies on the other face. Here the UV line doubles back.
+    let overlap = tolerant_box()
+        .replace("102 1 2 2 2 1 FFF", "102 2 3 2 2 1 FFF")
+        .replace("45 4 103 0 0 3 0", "45 6 103 0 0 6 0 3 0")
+        .replace("104 2 2 128", "104 3 3 128");
+    assert!(rewrite_text(&overlap).is_err());
+}
+
+#[test]
+fn periodic_trim_crosses_the_spline_seam() {
+    let file = WIRE
+        .replace("0 9 2 0 0", "0 9 2 2 0")
+        .replace("+12 0 0 0 2 0 0 0 2", "+12 0 0 0 2 2 0 3 5")
+        .replace(
+            "30 12 9 0 1 0 11 13 +0 0 0 1 0 0",
+            concat!(
+                "134 12 9 0 1 0 11 13 +14 0 136 14 1 5 3 5 1 TTF1 15 16 17\n",
+                " 45 15 15 2 0 0 2 2 0 0 2 0 0 0 0 2 0 0\n",
+                " 127 5 16 2 1 1 1 2 128 5 17 0 1 2 3 4"
+            ),
+        );
+    let out = rewrite_text(&file).unwrap();
+    assert_eq!(rewrite_text(&out).unwrap(), out);
+    // Clamping the second endpoint to t=4 would incorrectly accept this.
+    let clamped = file
+        .replace("0 9 2 2 0", "0 9 2 0 0")
+        .replace("2 2 0 3 5", "2 0 0 3 5");
+    assert!(rewrite_text(&clamped).is_err());
+}

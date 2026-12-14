@@ -575,6 +575,7 @@ impl Part {
                         real |= parent_loop != 0;
                     }
                     require(real, i, "tolerant edge without surface curves")?;
+                    self.check_traces(i, fin, other, t)?;
                     id
                 }
                 Edge {

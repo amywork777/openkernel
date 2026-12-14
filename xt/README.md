@@ -102,7 +102,7 @@ attribute per owner is supported. Other definitions and groups require record-le
 
 `rewrite_text` decodes and re-encodes file records without constructing
 a kernel body. It retains auxiliary spline fields, colour metadata and
-trimmed analytic or NURBS curves, including geometric-owner rings.
+trimmed analytic, regular intersection or NURBS curves, including geometric-owner rings.
 It checks trim sense, domain, sampled endpoints and vertex tolerances.
 This validates file relationships only. The body reader still rejects
 trimmed curves until they are representable by the kernel.
@@ -111,7 +111,10 @@ Tolerant edge records can also be rewritten when each non-dummy fin
 owns a trimmed surface-parameter curve. Its planar B-curve uses UV pairs
 or homogeneous UV triples. Each trim is checked against its own face,
 vertices and parameter endpoints. Fin trims in this subset run in fin
-order. Agreement of the two traces over their interiors is unverified.
+order. Both traces are sampled on every trimmed knot span and checked against
+the other in 3D. The check permits different parameter speeds. A local
+search may miss a nearby branch, and sampling cannot certify the maximum
+gap between samples.
 Neither the ordinary body reader nor its writer approximates such edges.
 
 At record level the codec also retains offset, swept and spun surfaces
