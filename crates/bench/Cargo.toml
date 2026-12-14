@@ -40,3 +40,7 @@ harness=false
 [[bench]]
 name="intersect"
 harness=false
+
+[[bench]]
+name="boolean_exchange"
+harness=false
