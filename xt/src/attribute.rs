@@ -4,6 +4,8 @@
 use crate::{text::Reader, Error, Field, Index, Result, Vector};
 use std::fmt::Write;
 
+pub(crate) const CLASS_ONE: [u32; 8] = [0, 0, 0, 0, 3, 5, 0, 0];
+
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Payload {
     Text(String),
@@ -192,9 +194,30 @@ impl Part {
         match token {
             8001 if label == "SDL/TYSA_COLOUR"
                 && kinds == &[2]
-                && actions == crate::colour::ACTIONS
+                && actions == CLASS_ONE
                 && owners == crate::colour::LEGAL => {}
             8017 if label == "SDL/TYSA_NAME" && kinds == &[3] => {}
+            8004 | 8015 | 8023..=8026 => {
+                // Public system definitions, printed pp. 123–127.
+                let (identifier, slot) = match token {
+                    8004 => ("SDL/TYSA_DENSITY", 2),
+                    8023 => ("SDL/TYSA_REGION_DENSITY", 12),
+                    8024 => ("SDL/TYSA_FACE_DENSITY", 4),
+                    8025 => ("SDL/TYSA_EDGE_DENSITY", 6),
+                    8026 => ("SDL/TYSA_VERTEX_DENSITY", 7),
+                    _ => ("SDL/TYSA_TRANSLUCENCY", 4),
+                };
+                let expected: &[u8] = if token == 8015 { &[2] } else { &[2, 3] };
+                let mut legal = [Logical::False; 14];
+                legal[slot] = Logical::True;
+                if label != identifier
+                    || owners != legal
+                    || kinds != expected
+                    || actions != CLASS_ONE
+                {
+                    return Err(Error::InvalidNode(definition, "system attribute layout"));
+                }
+            }
             9000 if !kinds.contains(&8) => {}
             _ => return Err(Error::Unsupported("attribute definition")),
         }
@@ -224,6 +247,14 @@ impl Part {
             }
             for (&v, &kind) in links.iter().zip(kinds) {
                 self.field(v, kind, linked)?;
+            }
+            if matches!(token, 8004 | 8015 | 8023..=8026) {
+                let Payload::Reals(values) = self.payload(links[0])? else {
+                    return Err(Error::InvalidNode(i, "missing material value"));
+                };
+                if values.len() != 1 || (token == 8015 && !(0.0..=1.).contains(&values[0])) {
+                    return Err(Error::InvalidNode(i, "invalid material value"));
+                }
             }
             if token == 8001 {
                 self.rgb(i)?;

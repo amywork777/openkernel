@@ -102,6 +102,11 @@ to empty values. Pointer fields are always empty. Fin attributes and
 user-defined tag fields are unsupported. Only one colour per owner is
 accepted. Body edits use the core's attribute actions.
 
+The material records on pp. 123–127 cover body and region density, mass
+per unit area or length, vertex mass and face transparency. These are
+stored as annotations with their original values and any unit strings.
+The codec does not compute a weighted mass or render transparency.
+
 For callers maintaining a separate face or edge colour table,
 `read_coloured` and `write_coloured` exchange unannotated bodies plus
 the table. This separate path rejects other metadata. Table entries

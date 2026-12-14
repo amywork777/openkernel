@@ -7,7 +7,6 @@ use Logical::{False as F, True as T};
 use Node::*;
 
 pub(crate) const LEGAL: [Logical; 14] = [F, F, F, F, T, F, T, F, F, F, F, F, F, F];
-pub(crate) const ACTIONS: [u32; 8] = [0, 0, 0, 0, 3, 5, 0, 0];
 
 /// Body-local node IDs, not file indices. Components range from zero to one.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,7 +91,7 @@ impl Part {
                 next: 0,
                 name,
                 token: 8001,
-                actions: ACTIONS,
+                actions: crate::attribute::CLASS_ONE,
                 fields: 0,
                 owners: LEGAL,
             },
