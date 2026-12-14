@@ -79,19 +79,12 @@ fn cylinder_contours_match_independent_section_integrals() {
         let copy = openkernel_xt::read_text(&file).unwrap().remove(0);
         compare(&result, &copy).unwrap();
         let m = model::mass_properties(&copy).unwrap();
-        // Integration over the charted boundary is approximate. Even
-        // there the file exchange should preserve the computed properties.
+        // Also check the core result independently of exchange.
         let original = model::mass_properties(&result).unwrap();
         assert!((original.volume - m.volume).abs() < 1e-10);
         assert!((original.area - m.area).abs() < 1e-10);
-        assert!(
-            (m.volume / v - 1.).abs() < 1e-4,
-            "{op:?} {m:?} expected {v}"
-        );
-        assert!(
-            (m.area / area - 1.).abs() < 1e-4,
-            "{op:?} {m:?} expected {area}"
-        );
+        assert!((m.volume - v).abs() < 1e-9, "{op:?} {m:?} expected {v}");
+        assert!((m.area - area).abs() < 1e-9, "{op:?} {m:?} expected {area}");
     }
 }
 #[test]
