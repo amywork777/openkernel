@@ -1,6 +1,6 @@
 //! Deterministic Part 21 output in metres and radians.
 use crate::{Error, Result};
-use openkernel_geom::{Curve, Surface};
+use openkernel_geom::{Circle, Curve, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, BodyKind, Side};
 use std::collections::HashMap;
@@ -38,6 +38,46 @@ fn refs(ids: &[usize]) -> String {
             .collect::<Vec<_>>()
             .join(",")
     )
+}
+
+// STEP requires an explicit space curve. Only reduce branches whose
+// supports establish the analytic type, never fit a polyline to the chart.
+fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
+    use Surface::*;
+    let start = branch.chart()[0];
+    let circular = |centre: Vec3| {
+        let radial = start.point - centre;
+        let normal = radial.cross(start.tangent).normalized()?;
+        Circle::new(centre, normal, radial.normalized()?, radial.norm())
+            .ok()
+            .map(Curve::Circle)
+    };
+    let result = match branch.surfaces() {
+        [Plane(_), Plane(_)] => Curve::Line(Line::new(start.point, start.tangent).ok()?),
+        [Sphere(a), Sphere(b)] => {
+            let axis = (b.centre - a.centre).normalized()?;
+            circular(a.centre + axis * (start.point - a.centre).dot(axis))?
+        }
+        [Plane(p), Sphere(s)] | [Sphere(s), Plane(p)] => {
+            circular(s.centre + p.normal * (p.point - s.centre).dot(p.normal))?
+        }
+        [Plane(p), Cylinder(s)] | [Cylinder(s), Plane(p)]
+            if s.axis.cross(p.normal).norm() <= f64::EPSILON =>
+        {
+            circular(s.point + s.axis * (start.point - s.point).dot(s.axis))?
+        }
+        _ => return None,
+    };
+    branch
+        .chart()
+        .iter()
+        .all(|p| {
+            result.distance_to(p.point) <= res
+                && result
+                    .tangent(result.parameter_of(p.point))
+                    .is_some_and(|t| t.dot(p.tangent) > 0.)
+        })
+        .then_some(result)
 }
 
 #[derive(Default)]
@@ -165,7 +205,39 @@ impl File {
             let g = if let Some(&value) = curves.get(&id) {
                 value
             } else {
-                let value = self.curve(c)?;
+                let value = if let Curve::Intersection(branch) = c {
+                    let master = analytic_master(branch, b.res_linear()).ok_or_else(|| {
+                        Error::Unsupported("intersection without an exact STEP space curve".into())
+                    })?;
+                    let master = self.curve(&master)?;
+                    let mut ids = Vec::new();
+                    for support in branch.surfaces() {
+                        let sid = b
+                            .edge(e)
+                            .fins
+                            .iter()
+                            .filter_map(|&f| b.face(b.fin_face(f)).surface)
+                            .find(|&sid| b.surface(sid).def.as_basic() == Some(support))
+                            .ok_or_else(|| {
+                                Error::Unsupported(
+                                    "intersection support outside adjacent faces".into(),
+                                )
+                            })?;
+                        let value = match surfaces.entry(sid) {
+                            std::collections::hash_map::Entry::Vacant(entry) => {
+                                *entry.insert(self.surface(support)?)
+                            }
+                            std::collections::hash_map::Entry::Occupied(entry) => *entry.get(),
+                        };
+                        ids.push(value);
+                    }
+                    self.add(format!(
+                        "INTERSECTION_CURVE('',#{master},{},.CURVE_3D.)",
+                        refs(&ids)
+                    ))
+                } else {
+                    self.curve(c)?
+                };
                 curves.insert(id, value);
                 value
             };

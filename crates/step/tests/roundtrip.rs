@@ -319,3 +319,49 @@ fn euler_splits_retain_shared_curves_and_surfaces() {
         .count()
         == 2));
 }
+
+#[test]
+fn intersecting_planes_share_their_step_surface_ids() {
+    use openkernel_geom::IntersectionCurve;
+    use openkernel_topo::Sense;
+    let mut b = block(&Frame::world(), 2., 3., 4.).unwrap();
+    let original = b.census();
+    let edges = b.edges().collect::<Vec<_>>();
+    for e in edges {
+        let points = b.edge_ends(e).unwrap().map(|v| b.position(v));
+        let support = |i: usize| {
+            let face = b.fin_face(b.edge(e).fins[i]);
+            b.surface(b.face(face).surface.unwrap())
+                .def
+                .as_basic()
+                .unwrap()
+                .clone()
+        };
+        let branch =
+            IntersectionCurve::new(support(0), support(1), points.to_vec(), false).unwrap();
+        let sense = if branch.chart()[0].point == points[0] {
+            Sense::Positive
+        } else {
+            Sense::Negative
+        };
+        let c = b.add_curve(branch, sense);
+        b.set_edge_curve(e, Some(c));
+    }
+    let file = write_text(&b, Schema::Ap214).unwrap();
+    assert_eq!(file.matches("=PLANE(").count(), 6);
+    assert_eq!(file.matches("=INTERSECTION_CURVE(").count(), 12);
+    let copy = openkernel_step::read_text(&file).unwrap().remove(0);
+    assert_eq!(copy.census(), original);
+    for e in copy.edges() {
+        let ends = copy.edge_ends(e).unwrap().map(|v| copy.position(v));
+        let (curve, sense) = copy.edge_curve(e).unwrap();
+        let openkernel_geom::Curve::Line(line) = curve else {
+            panic!("expected analytic line")
+        };
+        assert!((ends[1] - ends[0]).dot(line.direction) * sense.sign() > 0.);
+        assert!(b
+            .edges()
+            .any(|id| b.edge_ends(id).unwrap().map(|v| b.position(v)) == ends));
+    }
+    assert!(openkernel_topo::check(&copy).is_empty());
+}

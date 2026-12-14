@@ -34,3 +34,11 @@ A parameter curve as the primary representation is unsupported.
 `write_parts(&[&a, &b], schema)` writes independent bodies in one product
 with a common length uncertainty. The result is suitable for disconnected
 components. Assembly structure and instance transforms remain unsupported.
+
+For regular charts in the core, the writer can emit an intersection
+wrapper and reuse the adjacent faces' surfaces. Both supports must
+identify an analytic master curve. Supported cases are two planes
+(line), two spheres, plane and sphere, or a transverse cylinder section
+normal to its axis (circle). Import uses the explicit line or circle,
+so the XT chart parameterisation does not survive this conversion.
+Other intersections fail instead of being approximated from samples.

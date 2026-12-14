@@ -151,5 +151,17 @@ fn closed_intersection_chart_keeps_its_branch_and_parameters() {
         compare(&lens, &body).unwrap();
         let id = body.edge(body.edges().next().unwrap()).curve.unwrap();
         assert_eq!(body.curve(id).def, lens.curve(curve).def);
+        let step = write_text(&body, Schema::Ap214).unwrap();
+        assert_eq!(step.matches("=INTERSECTION_CURVE(").count(), 1);
+        assert_eq!(step.matches("=SPHERICAL_SURFACE(").count(), 2);
+        let imported = read_text(&step).unwrap().remove(0);
+        let edge = imported.edges().next().unwrap();
+        let (master, sense) = imported.edge_curve(edge).unwrap();
+        let openkernel_geom::Curve::Circle(circle) = master else {
+            panic!("expected analytic circle")
+        };
+        assert!((circle.radius - 3f64.sqrt()).abs() < 1e-12);
+        assert!(circle.normal.distance(Vec3::Z) < 1e-12);
+        assert_eq!(sense, Sense::Positive);
     }
 }
