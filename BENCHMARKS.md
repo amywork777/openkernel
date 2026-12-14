@@ -45,3 +45,31 @@ transform changes on ba23199, so the numbers are provisional.
 | Save | 131.124 | 130.728–133.434 | 43.594 MiB/s |
 | Load | 182.317 | 180.195–187.933 | 31.353 MiB/s |
 | Save and load | 314.113 | 311.809–366.782 | 3.184 models/s |
+
+### Clean snapshot aa58488 on 2026-12-14
+
+Run `cargo bench --locked -p openkernel-bench --benches` or trigger the
+Performance samples workflow manually. Same machine, one-minute load
+12.90 at start. Seven timed runs per row after warm-up. Zero failures.
+
+| Workload | Median ms | Range ms | Throughput |
+| --- | ---: | ---: | ---: |
+| XT save | 181.011 | 179.774–184.301 | 23.795 MiB/s |
+| XT load | 179.162 | 177.468–180.374 | 24.040 MiB/s |
+| XT round trip | 359.429 | 358.522–369.868 | 2.782 models/s |
+| STEP save | 134.420 | 132.274–157.653 | 42.525 MiB/s |
+| STEP load | 186.770 | 182.612–404.781 | 30.606 MiB/s |
+| STEP round trip | 331.797 | 314.058–350.961 | 3.014 models/s |
+| Box union reference ×100 | 19.970 | 19.466–32.859 | 5,007 ops/s |
+| Box difference reference ×100 | 12.454 | 12.255–19.027 | 8,030 ops/s |
+| Box intersection reference ×100 | 5.597 | 5.442–5.800 | 17,866 ops/s |
+| Planar reference mesh | 92.749 | 92.617–97.999 | 132,486 triangles/s |
+
+The final four rows time independent **test implementations** in
+`openkernel-corpus`. They do not measure the production boolean or
+tessellation algorithms. The box cases use two side-2 blocks offset by
+(1, 1, 1), aligned to the coordinate axes. Inputs are prebuilt. Each
+operation produces checked topology, and every volume is checked outside
+the timer against 15, 7 or 1. The planar mesh case includes checking and
+extracting the 6,144 quad faces plus generating 12,288 triangles. The area
+must be 6. These narrow cases do not establish relative kernel performance.
