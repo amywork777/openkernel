@@ -77,3 +77,16 @@ fn both_torus_circles() {
     let lower = 6. * PI * (PI / 2. + z.asin() + z * (1. - z * z).sqrt());
     section(ring, z, 6. * PI * PI, lower);
 }
+
+#[test]
+fn rotating_elliptical_sections() {
+    for t in [0.25_f64, 0.5, 0.875] {
+        let lower = 4. * PI * (2. * t - 2. * t * t + 8. * t.powi(3) / 3.);
+        section(
+            openkernel_corpus::profiles::twisted_loft(),
+            4. * t,
+            32. * PI / 3.,
+            lower,
+        );
+    }
+}

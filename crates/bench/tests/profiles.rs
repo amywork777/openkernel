@@ -149,7 +149,11 @@ fn step_uses_the_same_rational_surface_for_the_edge_and_face() {
 
 #[test]
 fn tessellated_rational_wall_is_closed_with_positive_volume() {
-    for b in [elliptical_loft(), parameter_rim()] {
+    for (b, n) in [
+        (elliptical_loft(), 41.),
+        (parameter_rim(), 41.),
+        (openkernel_corpus::profiles::twisted_loft(), 32.),
+    ] {
         let mesh =
             openkernel_model::tessellate(&b, &openkernel_model::FacetOptions::new(0.0075, 0.15))
                 .unwrap();
@@ -160,7 +164,62 @@ fn tessellated_rational_wall_is_closed_with_positive_volume() {
             .collect();
         let m = openkernel_corpus::mesh::measure_closed(&mesh.points, &indices).unwrap();
         assert_eq!(m.euler, 2);
-        let volume = 41. * std::f64::consts::PI / 3.;
+        let volume = n * std::f64::consts::PI / 3.;
         assert!((m.signed_volume - volume).abs() < volume * 0.01);
     }
+}
+
+// A straight ruling connects corresponding locations on the bottom
+// ellipse to the top ellipse rotated by a quarter turn. Inverting the
+// affine section map recovers a point on the unit circle at any height.
+fn twisted_sections(b: &Body) {
+    assert!(check(b).is_empty());
+    let wall = b
+        .surfaces()
+        .find_map(|s| match b.surface(s).def.as_basic()? {
+            Surface::Nurbs(n) => Some(n),
+            _ => None,
+        })
+        .unwrap();
+    for i in 0..=64 {
+        let u = wall.u_domain().at(i as f64 / 64.);
+        let a = wall.point(u, 0.);
+        let q = wall.point(u, 1.);
+        assert!(q.distance(Vec3::new(1. - 2. * a.y, 2. + 1.5 * a.x, 4.)) < 1e-11);
+        for j in 0..=16 {
+            let t = j as f64 / 16.;
+            let p = wall.point(u, t);
+            let (x, y) = (p.x - t, p.y - 2. * t);
+            let det = 2. * (1. - t).powi(2) + 6. * t * t;
+            let c = ((1. - t) * x + 2. * t * y) / det;
+            let s = (-3. * t * x + 2. * (1. - t) * y) / det;
+            assert!((p.z - 4. * t).abs() < 1e-11);
+            assert!((c * c + s * s - 1.).abs() < 1e-11);
+            assert!(p.distance(a + (q - a) * t) < 1e-11);
+            let (r, h) = wall.parameters_of(p);
+            assert!(wall.point(r, h).distance(p) < 1e-8, "{u} {t} -> {r} {h}");
+        }
+    }
+    // Integrals of det and t*det are 8/3 and 5/3 respectively.
+    let m = openkernel_model::mass_properties(b).unwrap();
+    assert!(
+        (m.volume - 32. * std::f64::consts::PI / 3.).abs() < 1e-8,
+        "{m:?}"
+    );
+    assert!(
+        m.centre.distance(Vec3::new(1., 2., 4.) * (5. / 8.)) < 1e-8,
+        "{m:?}"
+    );
+}
+
+#[test]
+fn twisted_rulings_survive_both_formats() {
+    let b = openkernel_corpus::profiles::twisted_loft();
+    twisted_sections(&b);
+    let text = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    let xt = openkernel_xt::read_text(&text).unwrap().remove(0);
+    compare(&b, &xt).unwrap();
+    twisted_sections(&xt);
+    let file = openkernel_step::write_text(&xt, openkernel_step::Schema::Ap214).unwrap();
+    twisted_sections(&openkernel_step::read_text(&file).unwrap()[0]);
 }
