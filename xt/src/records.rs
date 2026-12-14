@@ -310,6 +310,7 @@ records! {
     98 => Unicode {}, 99 => FieldNames {},
     90 => Group {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,kind:u32,first:Index},
     91 => Member {label:u32,group:Index,owner:Index,next:Index,previous:Index,next_member:Index,previous_member:Index},
+    102 => Key {},
     124 => BSurface {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
     125 => SurfaceData { bounds:Bounds, check:u32, boundaries:Boundaries, analytic:Index, swept:Index, spun:Index, blend:Index },
     126 => SurfaceNet {pu:Logical,pv:Logical,du:u32,dv:u32,nu:u32,nv:u32,ku:u32,kv:u32,lu:u32,lv:u32,rational:Logical,cu:Logical,cv:Logical,form:u32,dim:u32,coords:Index,mu:Index,mv:Index,u:Index,v:Index},

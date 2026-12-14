@@ -20,7 +20,7 @@ impl Payload {
             return Err(Error::Syntax("attribute length"));
         }
         Ok(match tag {
-            79 | 84 => Self::Text(r.take(n)?.to_string()),
+            79 | 84 | 102 => Self::Text(r.take(n)?.to_string()),
             80 => Self::Kinds((0..n).map(|_| r.number()).collect::<Result<_>>()?),
             81 | 99 => Self::Links((0..n).map(|_| r.number()).collect::<Result<_>>()?),
             82 | 88 => Self::Integers((0..n).map(|_| r.number()).collect::<Result<_>>()?),

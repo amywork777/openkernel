@@ -174,3 +174,16 @@ fn torus_and_ellipse() {
         .unwrap();
     }
 }
+
+#[test]
+fn ignore_obsolete_body_state_and_key() {
+    let keyed = SPHERE
+        .replace("0 0 0 0 1e3 1e-8 0 0 0 1 0", "0 0 0 45 1e3 1e-8 0 0 0 4 0")
+        .replace(" 0 0 0 0 1 0\n", " 0 0 0 0 102 6 45 opaque1 0\n");
+    let body = read_text(&keyed).unwrap().remove(0);
+    openkernel_topo::compare(&body, &read_text(SPHERE).unwrap()[0]).unwrap();
+    assert!(!openkernel_xt::rewrite_text(&keyed)
+        .unwrap()
+        .contains("opaque"));
+    assert!(read_text(&keyed.replace("45 1e3", "7 1e3")).is_err());
+}

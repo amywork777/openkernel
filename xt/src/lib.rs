@@ -104,7 +104,7 @@ impl Part {
                 arrays.insert(index, spline::Array::read(tag, len, &mut reader)?);
                 continue;
             }
-            let block_len = if matches!(tag, 74 | 79..=89 | 98 | 99) {
+            let block_len = if matches!(tag, 74 | 79..=89 | 98 | 99 | 102) {
                 Some(reader.number::<usize>()?)
             } else {
                 None
@@ -149,8 +149,23 @@ impl Part {
                 *i = 0;
             }
         };
+        // Printed pp. 84 and 88 specify that readers ignore part
+        // state and keys. Writers use state one and omit the key.
+        let mut keys = std::collections::BTreeSet::new();
         for node in nodes.values_mut() {
             node.resolve_pointers(resolve);
+            if let Node::Body { key, state, .. } = node {
+                if *key != 0 {
+                    keys.insert(std::mem::take(key));
+                }
+                *state = 1;
+            }
+        }
+        for key in keys {
+            if !matches!(nodes.remove(&key), Some(Node::Key {})) {
+                return Err(Error::InvalidNode(key, "expected key record"));
+            }
+            tails.remove(&key);
         }
         for data in tails.values_mut() {
             data.resolve(resolve);
