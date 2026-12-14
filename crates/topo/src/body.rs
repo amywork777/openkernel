@@ -745,7 +745,6 @@ impl Body {
     }
 
     /// Non-panicking lookups for the checker, which must survive dangling ids.
-    #[allow(dead_code)] // The checker lands in the next commit.
     pub(crate) fn arenas(&self) -> Arenas<'_> {
         Arenas {
             regions: &self.regions,
@@ -763,7 +762,6 @@ impl Body {
 }
 
 /// Borrowed views of a body's storage.
-#[allow(dead_code)] // The checker lands in the next commit.
 pub(crate) struct Arenas<'a> {
     pub(crate) regions: &'a Arena<Region>,
     pub(crate) shells: &'a Arena<Shell>,

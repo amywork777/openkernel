@@ -8,10 +8,12 @@
 #![forbid(unsafe_code)]
 
 mod body;
+mod check;
 mod entity;
 mod id;
 
 pub use body::{Body, BuildError, Census, EdgeInterval};
+pub use check::{check, Fault, FaultCode};
 pub use entity::{
     BodyKind, CurveDef, CurveEntity, CurveId, Edge, EdgeId, EntityRef, Face, FaceId, FaceUse, Fin,
     FinId, Loop, LoopBoundary, LoopId, PointEntity, PointId, Region, RegionId, Sense, Shell,

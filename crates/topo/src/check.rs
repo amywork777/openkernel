@@ -1,0 +1,818 @@
+//! The checker: everything about a body that the types cannot rule out.
+
+use crate::body::{Arenas, Body};
+use crate::entity::*;
+use crate::id::{Arena, Id, NodeId};
+use openkernel_geom::Surface;
+use openkernel_math::Aabb;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+/// The kind of problem a [`Fault`] reports.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FaultCode {
+    /// An entity refers to an id that is not live in the body.
+    DanglingReference,
+    /// Two entities disagree about their relationship, for example a loop
+    /// that names a face which does not list it.
+    BackReferenceMismatch,
+    /// Two entities have the same node-id.
+    DuplicateNodeId,
+    /// The exterior region is solid. It must be void.
+    ExteriorRegionSolid,
+    /// A shell with no face, edge or vertex, or an acorn shell with more
+    /// than its one vertex.
+    MalformedShell,
+    /// Consecutive fins of a loop do not meet at a vertex.
+    LoopNotClosed,
+    /// A loop uses the same edge twice in the same direction.
+    LoopRepeatsEdge,
+    /// A fin on a ring edge shares its loop with other fins.
+    RingEdgeNotAlone,
+    /// An edge with no fins is not a wireframe edge of exactly one shell, or
+    /// an edge with fins is listed as a wireframe edge.
+    WireEdgeMismatch,
+    /// A vertex that no edge, isolated loop or acorn shell uses.
+    UnusedVertex,
+    /// The regions do not suit the body kind, for example a solid body with
+    /// no solid region.
+    WrongRegions,
+    /// A solid or sheet body has a wireframe edge or an acorn vertex, or no
+    /// face, or a wire body has a face.
+    WrongDimension,
+    /// An edge has the wrong number of fins for the body kind, or two fins
+    /// of the same sense.
+    EdgeNotManifold,
+    /// A wire body's vertex is used by more than two edge ends.
+    VertexNotManifold,
+    /// A face of a solid body does not have solid behind it and void in
+    /// front, or a face of a sheet body has a solid side.
+    WrongFaceSides,
+    /// The faces of a shell are not connected through edges and vertices.
+    ShellNotConnected,
+    /// The counts of a closed shell break the Euler–Poincaré formula.
+    EulerPoincare,
+    /// A face has no surface, or an edge has neither a curve nor a tolerance.
+    MissingGeometry,
+    /// A tolerant edge has a curve of its own or a fin without one, or an
+    /// accurate edge has a fin with a curve.
+    ToleranceMismatch,
+    /// A curve or surface definition is not well formed.
+    BadGeometry,
+    /// A point is not finite or lies outside the size box.
+    OutsideSizeBox,
+    /// A vertex is further from its edge's curve than their tolerances allow.
+    VertexOffCurve,
+    /// An edge's curve leaves the surface of one of its faces.
+    EdgeOffSurface,
+    /// The loops of a planar face run the wrong way round: the face is not
+    /// on their left.
+    LoopOrientation,
+}
+
+/// One problem found by [`check`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fault {
+    pub code: FaultCode,
+    /// The entity at fault, when there is one.
+    pub entity: Option<EntityRef>,
+    /// A sentence for people.
+    pub detail: String,
+}
+
+impl fmt::Display for Fault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.entity {
+            Some(entity) => write!(f, "{:?} at {entity:?}: {}", self.code, self.detail),
+            None => write!(f, "{:?}: {}", self.code, self.detail),
+        }
+    }
+}
+
+/// Checks a body and returns every fault found. An empty result means the
+/// body is valid as far as this checker can tell.
+///
+/// The check has stages. If references dangle or disagree, only those faults
+/// are reported, because nothing further can be trusted.
+pub fn check(body: &Body) -> Vec<Fault> {
+    let mut checker = Checker {
+        body,
+        a: body.arenas(),
+        faults: Vec::new(),
+    };
+    checker.references();
+    if !checker.faults.is_empty() {
+        return checker.faults;
+    }
+    checker.node_ids();
+    checker.structure();
+    checker.body_kind();
+    checker.geometry();
+    checker.faults
+}
+
+struct Checker<'a> {
+    body: &'a Body,
+    a: Arenas<'a>,
+    faults: Vec<Fault>,
+}
+
+impl Checker<'_> {
+    fn fault(&mut self, code: FaultCode, entity: impl Into<EntityRef>, detail: impl Into<String>) {
+        self.faults.push(Fault {
+            code,
+            entity: Some(entity.into()),
+            detail: detail.into(),
+        });
+    }
+
+    fn body_fault(&mut self, code: FaultCode, detail: impl Into<String>) {
+        self.faults.push(Fault {
+            code,
+            entity: None,
+            detail: detail.into(),
+        });
+    }
+
+    /// Reports a dangling reference from `from` unless `id` is live.
+    fn live<T>(&mut self, arena: &Arena<T>, id: Id<T>, from: EntityRef) -> bool {
+        let live = arena.get(id).is_some();
+        if !live {
+            self.fault(
+                FaultCode::DanglingReference,
+                from,
+                format!("refers to {id:?}, which is not in the body"),
+            );
+        }
+        live
+    }
+
+    fn mismatch(&mut self, entity: impl Into<EntityRef>, detail: impl Into<String>) {
+        self.fault(FaultCode::BackReferenceMismatch, entity, detail);
+    }
+
+    /// Stage 1: every id is live and every relationship is recorded the same
+    /// way at both ends.
+    fn references(&mut self) {
+        let a = self.body.arenas();
+        let regions: Vec<RegionId> = self.body.regions().collect();
+        for (i, &region) in regions.iter().enumerate() {
+            if a.regions.get(region).is_none() || regions[..i].contains(&region) {
+                self.body_fault(
+                    FaultCode::DanglingReference,
+                    format!("region order lists {region:?} wrongly"),
+                );
+            }
+        }
+        if regions.len() != a.regions.len() {
+            self.body_fault(
+                FaultCode::BackReferenceMismatch,
+                "region order does not list every region",
+            );
+        }
+        for (id, region) in a.regions.iter() {
+            for &shell in &region.shells {
+                if self.live(a.shells, shell, id.into())
+                    && a.shells.get(shell).map(|s| s.region) != Some(id)
+                {
+                    self.mismatch(
+                        shell,
+                        format!("is listed by {id:?} but names another region"),
+                    );
+                }
+            }
+        }
+        for (id, shell) in a.shells.iter() {
+            if self.live(a.regions, shell.region, id.into()) {
+                let listed = a
+                    .regions
+                    .get(shell.region)
+                    .map_or(0, |r| count(&r.shells, &id));
+                if listed != 1 {
+                    self.mismatch(id, format!("is listed {listed} times by its region"));
+                }
+            }
+            for (i, &face_use) in shell.faces.iter().enumerate() {
+                if !self.live(a.faces, face_use.face, id.into()) {
+                    continue;
+                }
+                if a.faces.get(face_use.face).map(|f| f.shell(face_use.side)) != Some(id) {
+                    self.mismatch(
+                        face_use.face,
+                        format!("is used by {id:?} on a side it assigns to another shell"),
+                    );
+                }
+                if shell.faces[..i].contains(&face_use) {
+                    self.mismatch(
+                        id,
+                        format!("uses the same side of {:?} twice", face_use.face),
+                    );
+                }
+            }
+            for &edge in &shell.wire_edges {
+                self.live(a.edges, edge, id.into());
+            }
+            if let Some(vertex) = shell.vertex {
+                self.live(a.vertices, vertex, id.into());
+            }
+        }
+        for (id, face) in a.faces.iter() {
+            for side in [Side::Front, Side::Back] {
+                let shell = face.shell(side);
+                if self.live(a.shells, shell, id.into()) {
+                    let listed = a
+                        .shells
+                        .get(shell)
+                        .map_or(0, |s| count(&s.faces, &FaceUse { face: id, side }));
+                    if listed != 1 {
+                        self.mismatch(id, format!("names {shell:?} on its {side:?} side, which lists that use {listed} times"));
+                    }
+                }
+            }
+            for &loop_id in &face.loops {
+                if self.live(a.loops, loop_id, id.into())
+                    && a.loops.get(loop_id).map(|l| l.face) != Some(id)
+                {
+                    self.mismatch(
+                        loop_id,
+                        format!("is listed by {id:?} but names another face"),
+                    );
+                }
+            }
+            if let Some(surface) = face.surface {
+                self.live(a.surfaces, surface, id.into());
+            }
+        }
+        for (id, loop_) in a.loops.iter() {
+            if self.live(a.faces, loop_.face, id.into()) {
+                let listed = a.faces.get(loop_.face).map_or(0, |f| count(&f.loops, &id));
+                if listed != 1 {
+                    self.mismatch(id, format!("is listed {listed} times by its face"));
+                }
+            }
+            match &loop_.boundary {
+                LoopBoundary::Vertex(vertex) => {
+                    self.live(a.vertices, *vertex, id.into());
+                }
+                LoopBoundary::Fins(fins) => {
+                    if fins.is_empty() {
+                        self.mismatch(id, "has an empty ring of fins");
+                    }
+                    for &fin in fins {
+                        if self.live(a.fins, fin, id.into())
+                            && a.fins.get(fin).map(|f| f.loop_id) != Some(id)
+                        {
+                            self.mismatch(
+                                fin,
+                                format!("is in the ring of {id:?} but names another loop"),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        for (id, fin) in a.fins.iter() {
+            if self.live(a.loops, fin.loop_id, id.into()) {
+                let listed = a.loops.get(fin.loop_id).map_or(0, |l| count(l.fins(), &id));
+                if listed != 1 {
+                    self.mismatch(id, format!("is in its loop's ring {listed} times"));
+                }
+            }
+            if self.live(a.edges, fin.edge, id.into()) {
+                let listed = a.edges.get(fin.edge).map_or(0, |e| count(&e.fins, &id));
+                if listed != 1 {
+                    self.mismatch(id, format!("is in its edge's ring {listed} times"));
+                }
+            }
+            if let Some(curve) = fin.curve {
+                self.live(a.curves, curve, id.into());
+            }
+        }
+        for (id, edge) in a.edges.iter() {
+            for &vertex in edge.ends.iter().flatten() {
+                self.live(a.vertices, vertex, id.into());
+            }
+            for &fin in &edge.fins {
+                if self.live(a.fins, fin, id.into()) && a.fins.get(fin).map(|f| f.edge) != Some(id)
+                {
+                    self.mismatch(
+                        fin,
+                        format!("is in the ring of {id:?} but names another edge"),
+                    );
+                }
+            }
+            if let Some(curve) = edge.curve {
+                self.live(a.curves, curve, id.into());
+            }
+        }
+        for (id, vertex) in a.vertices.iter() {
+            self.live(a.points, vertex.point, id.into());
+        }
+    }
+
+    /// Stage 2: node-ids are unique.
+    fn node_ids(&mut self) {
+        let mut seen: BTreeMap<NodeId, EntityRef> = BTreeMap::new();
+        for (entity, node_id) in self.body.node_ids() {
+            if let Some(first) = seen.insert(node_id, entity) {
+                self.fault(
+                    FaultCode::DuplicateNodeId,
+                    entity,
+                    format!("shares node-id {node_id} with {first:?}"),
+                );
+            }
+        }
+    }
+
+    /// Stage 3: rules that hold for every body kind.
+    fn structure(&mut self) {
+        let body = self.body;
+        if body.region(body.exterior()).solid {
+            self.fault(
+                FaultCode::ExteriorRegionSolid,
+                body.exterior(),
+                "the exterior region must be void",
+            );
+        }
+        for (id, shell) in self.a.shells.iter() {
+            let filled = !shell.faces.is_empty() || !shell.wire_edges.is_empty();
+            if shell.vertex.is_some() && filled {
+                self.fault(
+                    FaultCode::MalformedShell,
+                    id,
+                    "an acorn shell has only its one vertex",
+                );
+            } else if shell.vertex.is_none() && !filled {
+                self.fault(FaultCode::MalformedShell, id, "has no face, edge or vertex");
+            }
+        }
+        for (id, loop_) in self.a.loops.iter() {
+            let fins = loop_.fins();
+            if fins
+                .iter()
+                .any(|&fin| body.edge(body.fin(fin).edge).ends.is_none())
+            {
+                if fins.len() != 1 {
+                    self.fault(
+                        FaultCode::RingEdgeNotAlone,
+                        id,
+                        "a fin on a ring edge must be its loop's only fin",
+                    );
+                }
+                continue;
+            }
+            for (i, &fin) in fins.iter().enumerate() {
+                let next = fins[(i + 1) % fins.len()];
+                if body.fin_vertex(fin) != body.fin_start_vertex(next) {
+                    self.fault(
+                        FaultCode::LoopNotClosed,
+                        id,
+                        format!("{fin:?} does not lead to the start of {next:?}"),
+                    );
+                }
+            }
+            let mut uses = BTreeSet::new();
+            for &fin in fins {
+                let fin = body.fin(fin);
+                if !uses.insert((fin.edge, fin.sense.is_positive())) {
+                    self.fault(
+                        FaultCode::LoopRepeatsEdge,
+                        id,
+                        format!("uses {:?} twice in one direction", fin.edge),
+                    );
+                }
+            }
+        }
+        let mut wire_uses: BTreeMap<EdgeId, usize> = BTreeMap::new();
+        for (_, shell) in self.a.shells.iter() {
+            for &edge in &shell.wire_edges {
+                *wire_uses.entry(edge).or_default() += 1;
+            }
+        }
+        let mut used_vertices: BTreeSet<VertexId> = BTreeSet::new();
+        for (id, edge) in self.a.edges.iter() {
+            used_vertices.extend(edge.ends.iter().flatten());
+            let listed = wire_uses.get(&id).copied().unwrap_or(0);
+            if edge.fins.is_empty() && listed != 1 {
+                self.fault(
+                    FaultCode::WireEdgeMismatch,
+                    id,
+                    format!("has no fins and is in {listed} shells"),
+                );
+            } else if !edge.fins.is_empty() && listed != 0 {
+                self.fault(
+                    FaultCode::WireEdgeMismatch,
+                    id,
+                    "has fins but is listed as a wireframe edge",
+                );
+            }
+        }
+        used_vertices.extend(self.a.loops.iter().filter_map(|(_, l)| l.isolated_vertex()));
+        used_vertices.extend(self.a.shells.iter().filter_map(|(_, s)| s.vertex));
+        for id in self.a.vertices.ids() {
+            if !used_vertices.contains(&id) {
+                self.fault(
+                    FaultCode::UnusedVertex,
+                    id,
+                    "is not used by any edge, isolated loop or acorn shell",
+                );
+            }
+        }
+    }
+
+    /// Stage 4: the restrictions on solid, sheet and wire bodies.
+    fn body_kind(&mut self) {
+        let body = self.body;
+        let kind = body.kind();
+        if kind == BodyKind::General {
+            return;
+        }
+        let solid_regions = self.a.regions.iter().filter(|(_, r)| r.solid).count();
+        let has_wireframe = self
+            .a
+            .shells
+            .iter()
+            .any(|(_, s)| !s.wire_edges.is_empty() || s.vertex.is_some());
+        match kind {
+            BodyKind::Solid => {
+                if solid_regions == 0 {
+                    self.body_fault(FaultCode::WrongRegions, "a solid body needs a solid region");
+                }
+            }
+            BodyKind::Sheet | BodyKind::Wire => {
+                if solid_regions != 0 {
+                    self.body_fault(
+                        FaultCode::WrongRegions,
+                        "a sheet or wire body has only void regions",
+                    );
+                }
+                if kind == BodyKind::Wire && self.a.regions.len() != 1 {
+                    self.body_fault(FaultCode::WrongRegions, "a wire body has a single region");
+                }
+            }
+            BodyKind::General => {}
+        }
+        if kind == BodyKind::Wire {
+            if self.a.faces.len() != 0 {
+                self.body_fault(FaultCode::WrongDimension, "a wire body has no faces");
+            }
+            let mut ends: BTreeMap<VertexId, usize> = BTreeMap::new();
+            for (_, edge) in self.a.edges.iter() {
+                for &vertex in edge.ends.iter().flatten() {
+                    *ends.entry(vertex).or_default() += 1;
+                }
+            }
+            for (vertex, uses) in ends {
+                if uses > 2 {
+                    self.fault(
+                        FaultCode::VertexNotManifold,
+                        vertex,
+                        format!("is the end of {uses} edge ends"),
+                    );
+                }
+            }
+            return;
+        }
+        if self.a.faces.len() == 0 {
+            self.body_fault(
+                FaultCode::WrongDimension,
+                "a solid or sheet body needs a face",
+            );
+        }
+        if has_wireframe {
+            self.body_fault(
+                FaultCode::WrongDimension,
+                "a solid or sheet body has no wireframe edges or acorn vertices",
+            );
+        }
+        for (id, edge) in self.a.edges.iter() {
+            let senses: Vec<Sense> = edge.fins.iter().map(|&fin| body.fin(fin).sense).collect();
+            let opposed = senses.len() == 2 && senses[0] != senses[1];
+            let ok = opposed || (kind == BodyKind::Sheet && senses.len() == 1);
+            if !ok && !senses.is_empty() {
+                let wanted = if kind == BodyKind::Solid {
+                    "two fins of opposite sense"
+                } else {
+                    "one fin, or two of opposite sense"
+                };
+                self.fault(
+                    FaultCode::EdgeNotManifold,
+                    id,
+                    format!("has {} fins and needs {wanted}", senses.len()),
+                );
+            }
+        }
+        for (id, face) in self.a.faces.iter() {
+            let solid = |side: Side| body.region(body.shell(face.shell(side)).region).solid;
+            let ok = match kind {
+                BodyKind::Solid => solid(Side::Back) && !solid(Side::Front),
+                _ => !solid(Side::Back) && !solid(Side::Front),
+            };
+            if !ok {
+                let wanted = if kind == BodyKind::Solid {
+                    "solid behind it and void in front"
+                } else {
+                    "void on both sides"
+                };
+                self.fault(FaultCode::WrongFaceSides, id, format!("needs {wanted}"));
+            }
+        }
+        for id in self.a.shells.ids() {
+            self.shell_shape(id);
+        }
+    }
+
+    /// Connectivity of a shell and, in a solid body, the Euler–Poincaré formula.
+    fn shell_shape(&mut self, shell_id: ShellId) {
+        let body = self.body;
+        let faces: BTreeSet<FaceId> = body.shell(shell_id).faces.iter().map(|u| u.face).collect();
+        if faces.is_empty() {
+            return;
+        }
+        // Group the faces that share an edge or a vertex.
+        let mut groups = Groups::default();
+        let (mut edges, mut vertices, mut loops) = (BTreeSet::new(), BTreeSet::new(), 0_i64);
+        for &face in &faces {
+            groups.add(Element::Face(face));
+            for &loop_id in &body.face(face).loops {
+                loops += 1;
+                let loop_ = body.loop_(loop_id);
+                if let Some(vertex) = loop_.isolated_vertex() {
+                    vertices.insert(vertex);
+                    groups.join(Element::Face(face), Element::Vertex(vertex));
+                }
+                for &fin in loop_.fins() {
+                    let edge = body.fin(fin).edge;
+                    edges.insert(edge);
+                    groups.join(Element::Face(face), Element::Edge(edge));
+                    for &vertex in body.edge(edge).ends.iter().flatten() {
+                        vertices.insert(vertex);
+                        groups.join(Element::Edge(edge), Element::Vertex(vertex));
+                    }
+                }
+            }
+        }
+        let components = groups.count();
+        if components != 1 {
+            self.fault(
+                FaultCode::ShellNotConnected,
+                shell_id,
+                format!("its faces fall into {components} separate groups"),
+            );
+            return;
+        }
+        if body.kind() != BodyKind::Solid {
+            return;
+        }
+        // V − E + F − (L − F) = 2 − 2G for a closed surface of genus G whose
+        // faces are discs with holes. A ring edge has no vertex, so each
+        // counts as a vertex too. A face that is not a disc with holes (a
+        // whole torus, say) only raises the left side, so the test below
+        // cannot reject a valid shell.
+        let rings = edges
+            .iter()
+            .filter(|&&edge| body.edge(edge).ends.is_none())
+            .count() as i64;
+        let (v, e, f) = (
+            vertices.len() as i64,
+            edges.len() as i64,
+            faces.len() as i64,
+        );
+        let characteristic = v + rings - e + 2 * f - loops;
+        if characteristic > 2 || characteristic % 2 != 0 {
+            self.fault(
+                FaultCode::EulerPoincare,
+                shell_id,
+                format!("V + rings − E + 2F − L = {characteristic} (V {v}, rings {rings}, E {e}, F {f}, L {loops}), which no closed surface has"),
+            );
+        }
+    }
+
+    /// Stage 5: geometry is well formed and lies where the topology says.
+    fn geometry(&mut self) {
+        let body = self.body;
+        let size_box = Aabb::size_box(body.res_size());
+        for (id, point) in self.a.points.iter() {
+            if !(point.position.is_finite() && size_box.contains(point.position, body.res_linear()))
+            {
+                self.fault(
+                    FaultCode::OutsideSizeBox,
+                    id,
+                    "is not finite or is outside the size box",
+                );
+            }
+        }
+        for (id, curve) in self.a.curves.iter() {
+            if let Some(Err(e)) = curve.def.as_basic().map(|c| c.validate()) {
+                self.fault(FaultCode::BadGeometry, id, e.to_string());
+            }
+        }
+        for (id, surface) in self.a.surfaces.iter() {
+            if let Some(Err(e)) = surface.def.as_basic().map(|s| s.validate()) {
+                self.fault(FaultCode::BadGeometry, id, e.to_string());
+            }
+        }
+        if self.faults.iter().any(|f| f.code == FaultCode::BadGeometry) {
+            return;
+        }
+        let needs_geometry = body.kind() != BodyKind::General;
+        for (id, face) in self.a.faces.iter() {
+            if face.surface.is_none() && needs_geometry {
+                self.fault(FaultCode::MissingGeometry, id, "has no surface");
+            }
+        }
+        for (id, edge) in self.a.edges.iter() {
+            let fin_curves = edge
+                .fins
+                .iter()
+                .filter(|&&fin| body.fin(fin).curve.is_some())
+                .count();
+            match (edge.tolerance, edge.curve) {
+                (Some(_), Some(_)) => self.fault(
+                    FaultCode::ToleranceMismatch,
+                    id,
+                    "is tolerant but has a curve of its own",
+                ),
+                (Some(_), None) if fin_curves != edge.fins.len() => self.fault(
+                    FaultCode::ToleranceMismatch,
+                    id,
+                    "is tolerant but has a fin with no curve",
+                ),
+                (None, _) if fin_curves != 0 => self.fault(
+                    FaultCode::ToleranceMismatch,
+                    id,
+                    "is accurate but has a fin with a curve",
+                ),
+                (None, None) if needs_geometry => self.fault(
+                    FaultCode::MissingGeometry,
+                    id,
+                    "has neither a curve nor a tolerance",
+                ),
+                _ => {}
+            }
+        }
+        for id in self.a.edges.ids() {
+            self.edge_geometry(id);
+        }
+        for id in self.a.faces.ids() {
+            self.planar_loop_orientation(id);
+        }
+    }
+
+    /// The vertices of an accurate edge lie on its curve, and the curve lies
+    /// on the surfaces of the edge's faces.
+    fn edge_geometry(&mut self, id: EdgeId) {
+        let body = self.body;
+        let Some((curve, _)) = body.edge_curve(id) else {
+            return;
+        };
+        for &vertex in body.edge(id).ends.iter().flatten() {
+            let distance = curve.distance_to(body.position(vertex));
+            let allowed = body.vertex_tolerance(vertex) + body.edge_tolerance(id);
+            if distance.is_nan() || distance > allowed {
+                self.fault(
+                    FaultCode::VertexOffCurve,
+                    vertex,
+                    format!("is {distance:e} from the curve of {id:?}, more than {allowed:e}"),
+                );
+            }
+        }
+        let Some(interval) = body.edge_interval(id) else {
+            return;
+        };
+        if !(interval.start.is_finite() && interval.end.is_finite()) {
+            return;
+        }
+        for face in body.faces_of_edge(id) {
+            let Some(surface) = body
+                .face(face)
+                .surface
+                .and_then(|s| body.surface(s).def.as_basic())
+            else {
+                continue;
+            };
+            let worst = (0..=EDGE_SAMPLES)
+                .map(|i| {
+                    surface.distance_to(curve.point(interval.at(i as f64 / EDGE_SAMPLES as f64)))
+                })
+                .fold(0.0, f64::max);
+            if worst.is_nan() || worst > body.res_linear() {
+                self.fault(
+                    FaultCode::EdgeOffSurface,
+                    id,
+                    format!("is up to {worst:e} from the surface of {face:?}"),
+                );
+            }
+        }
+    }
+
+    /// On a planar face the loops enclose a positive area about the face
+    /// normal: outer loops run anticlockwise seen from the front, holes
+    /// clockwise, and the outer loops are bigger.
+    fn planar_loop_orientation(&mut self, id: FaceId) {
+        let body = self.body;
+        let face = body.face(id);
+        let Some(surface) = face.surface else { return };
+        let Some(Surface::Plane(plane)) = body.surface(surface).def.as_basic() else {
+            return;
+        };
+        let Some(orientation) = body.face_orientation(id) else {
+            return;
+        };
+        let mut area = 0.0;
+        let mut fins = 0;
+        for &loop_id in &face.loops {
+            let mut outline = Vec::new();
+            for &fin_id in body.loop_(loop_id).fins() {
+                let fin = body.fin(fin_id);
+                let (Some((curve, _)), Some(interval)) =
+                    (body.edge_curve(fin.edge), body.edge_interval(fin.edge))
+                else {
+                    return;
+                };
+                fins += 1;
+                // Leave out each fin's last point: it is the next fin's first.
+                outline.extend((0..FIN_SAMPLES).map(|i| {
+                    let along = i as f64 / FIN_SAMPLES as f64;
+                    let s = if fin.sense.is_positive() {
+                        along
+                    } else {
+                        1.0 - along
+                    };
+                    plane.parameters_of(curve.point(interval.at(s)))
+                }));
+            }
+            // The shoelace formula in the plane's (u, v), where u × v is the natural normal.
+            let n = outline.len();
+            area += 0.5
+                * (0..n)
+                    .map(|i| {
+                        outline[i].0 * outline[(i + 1) % n].1
+                            - outline[(i + 1) % n].0 * outline[i].1
+                    })
+                    .sum::<f64>();
+        }
+        let facing = area * orientation.sign();
+        if fins > 0 && (facing.is_nan() || facing <= 0.0) {
+            self.fault(
+                FaultCode::LoopOrientation,
+                id,
+                "its loops do not keep the face on their left",
+            );
+        }
+    }
+}
+
+/// Points sampled along an edge to test that it lies on a surface.
+const EDGE_SAMPLES: usize = 8;
+/// Points sampled along a fin to measure the area a loop encloses.
+const FIN_SAMPLES: usize = 16;
+
+fn count<T: PartialEq>(items: &[T], item: &T) -> usize {
+    items.iter().filter(|&x| x == item).count()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Element {
+    Face(FaceId),
+    Edge(EdgeId),
+    Vertex(VertexId),
+}
+
+/// Disjoint sets of faces, edges and vertices that touch one another.
+#[derive(Default)]
+struct Groups {
+    index: BTreeMap<Element, usize>,
+    parent: Vec<usize>,
+}
+
+impl Groups {
+    fn add(&mut self, element: Element) -> usize {
+        let next = self.parent.len();
+        let slot = *self.index.entry(element).or_insert(next);
+        if slot == next {
+            self.parent.push(next);
+        }
+        slot
+    }
+
+    fn root(&mut self, mut slot: usize) -> usize {
+        while self.parent[slot] != slot {
+            self.parent[slot] = self.parent[self.parent[slot]];
+            slot = self.parent[slot];
+        }
+        slot
+    }
+
+    fn join(&mut self, a: Element, b: Element) {
+        let (a, b) = (self.add(a), self.add(b));
+        let (a, b) = (self.root(a), self.root(b));
+        self.parent[a] = b;
+    }
+
+    fn count(&mut self) -> usize {
+        (0..self.parent.len())
+            .filter(|&slot| self.root(slot) == slot)
+            .count()
+    }
+}
