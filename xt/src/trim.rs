@@ -28,7 +28,7 @@ impl Part {
             if shared != basis
                 || !linked.insert(i)
                 || !refs.insert(owner)
-                || !matches!(self.node(owner)?,Trim{basis:b,..}|SurfaceCurve{surface:b,..} if b==basis)
+                || !matches!(self.node(owner)?,Trim{basis:b,..}|SurfaceCurve{surface:b,..}|Offset{basis:b,..}|Sweep{profile:b,..}|Spin{profile:b,..} if b==basis)
                 || !matches!(self.node(previous)?,GeometricOwner{next:n,..} if n==i)
                 || !matches!(self.node(next)?,GeometricOwner{previous:p,..} if p==i)
             {
@@ -176,6 +176,89 @@ impl Part {
             };
             self.trim_endpoint(from, start, res)?;
             self.trim_endpoint(vertex, end, res)?;
+        }
+        Ok(())
+    }
+}
+
+impl Part {
+    // Public reference pp. 65–67 and 73–76. Limit the dependency graph
+    // to basic profiles and single offsets, without flattening the result.
+    pub(crate) fn check_dependent(&self, i: Index, res: f64) -> Result<()> {
+        let bad = Error::InvalidNode(i, "dependent surface parameters");
+        let unit = |v: Vector| Vec3::from(v).is_unit(openkernel_math::tol::UNIT);
+        match self.node(i)? {
+            Offset {
+                basis,
+                sense,
+                distance,
+                ..
+            } => {
+                let base = match self.node(basis)? {
+                    BSurface { sense, .. } => sense,
+                    n => {
+                        geometry::surface(n)
+                            .ok_or(Error::InvalidNode(i, "offset basis"))?
+                            .2
+                    }
+                };
+                if distance.abs() <= res || sense != base {
+                    return Err(bad);
+                }
+            }
+            Sweep {
+                profile, direction, ..
+            } => {
+                if !unit(direction)
+                    || !matches!(
+                        self.node(profile)?,
+                        Line { .. } | Circle { .. } | Ellipse { .. } | BCurve { .. }
+                    )
+                {
+                    return Err(bad);
+                }
+            }
+            Spin {
+                profile,
+                base,
+                axis,
+                start,
+                end,
+                start_param,
+                end_param,
+                x_axis,
+                ..
+            } => {
+                if !unit(axis)
+                    || !unit(x_axis)
+                    || Vec3::from(axis).dot(x_axis.into()).abs() > openkernel_math::tol::UNIT
+                {
+                    return Err(bad);
+                }
+                let c = match self.node(profile)? {
+                    BCurve { nurbs, .. } => Curve::Nurbs(self.nurbs_curve(nurbs)?),
+                    n => {
+                        geometry::curve(n)
+                            .ok_or(Error::InvalidNode(i, "spin profile"))?
+                            .1
+                    }
+                };
+                for pair in [(start, start_param), (end, end_param)] {
+                    match pair {
+                        (None, None) => {}
+                        (Some(p), Some(t)) => {
+                            let p = Vec3::from(p);
+                            if !((p - Vec3::from(base)).cross(axis.into()).norm() <= res
+                                && c.point(t).distance(p) <= res)
+                            {
+                                return Err(bad);
+                            }
+                        }
+                        _ => return Err(bad),
+                    }
+                }
+            }
+            _ => return Err(bad),
         }
         Ok(())
     }

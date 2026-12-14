@@ -158,6 +158,49 @@ impl Field for Boundaries {
 }
 
 type Tolerance = Option<f64>;
+type OptionalPoint = Option<Vector>;
+impl Field for OptionalPoint {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        if input.0.starts_with('?') {
+            input.take(1)?;
+            Ok(None)
+        } else {
+            Vector::read(input).map(Some)
+        }
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        if let Some(p) = self {
+            p.emit(out)?;
+        } else {
+            out.push('?');
+        }
+        Ok(())
+    }
+}
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub enum Status {
+    Valid,
+    Invalid,
+    Unchecked,
+}
+impl Field for Status {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        match input.take(1)? {
+            "U" => Ok(Self::Unchecked),
+            "V" => Ok(Self::Valid),
+            "I" => Ok(Self::Invalid),
+            _ => Err(Error::Syntax("offset check status")),
+        }
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        out.push(match self {
+            Self::Unchecked => 'U',
+            Self::Valid => 'V',
+            Self::Invalid => 'I',
+        });
+        Ok(())
+    }
+}
 type Entries = [Index; 20];
 type Actions = [u32; 8];
 type Owners = [Logical; 14];
@@ -277,6 +320,9 @@ records! {
         dependent:Index, sense:Sense, center:Vector, radius:f64, axis:Vector, x_axis:Vector },
     54 => Torus { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
         dependent:Index, sense:Sense, center:Vector, axis:Vector, major_radius:f64, minor_radius:f64, x_axis:Vector },
+    60 => Offset{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,check:Status,exact:Logical,basis:Index,distance:f64,scale:Tolerance},
+    67 => Sweep{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,profile:Index,direction:Vector,scale:Tolerance},
+    68 => Spin{id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,profile:Index,base:Vector,axis:Vector,start:OptionalPoint,end:OptionalPoint,start_param:Tolerance,end_param:Tolerance,x_axis:Vector,scale:Tolerance},
     70 => List { id:u32, owner:Index, next:Index, previous:Index, kind:u32,
         length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
         position:u32, transient:Logical },

@@ -114,3 +114,9 @@ or homogeneous UV triples. Each trim is checked against its own face,
 vertices and parameter endpoints. Fin trims in this subset run in fin
 order. Agreement of the two traces over their interiors is unverified.
 Neither the ordinary body reader nor its writer approximates such edges.
+
+At record level the codec also retains offset, swept and spun surfaces
+(60, 67, 68). See pp. 65–67 and 73–76. It checks reference rings, basic
+profiles, unit directions, paired axis degeneracies and offset sense,
+distance and exclusive basis ownership. Offset check status is metadata.
+No geometric evaluation of dependent surfaces is provided by this codec.

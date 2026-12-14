@@ -222,42 +222,77 @@ impl Part {
                 _ => None,
             })?;
             self.chain(&mut linked, surfaces, |n, p| match n {
-                BSurface {
+                Offset {
                     previous,
                     next,
                     owner,
+                    dependent,
                     ..
                 }
-                | Cone {
+                | Sweep {
                     previous,
                     next,
                     owner,
+                    dependent,
                     ..
                 }
-                | Torus {
+                | Spin {
                     previous,
                     next,
                     owner,
+                    dependent,
+                    ..
+                }
+                | BSurface {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
                     ..
                 }
                 | Plane {
                     previous,
                     next,
                     owner,
+                    dependent,
                     ..
                 }
                 | Sphere {
                     previous,
                     next,
                     owner,
+                    dependent,
                     ..
                 }
                 | Cylinder {
                     previous,
                     next,
                     owner,
+                    dependent,
                     ..
-                } if previous == p && (owner == 1) == construction => Some(next),
+                }
+                | Cone {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Torus {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                } if previous == p
+                    && (if construction {
+                        owner == 1
+                    } else {
+                        owner != 1 || dependent != 0
+                    }) =>
+                {
+                    Some(next)
+                }
                 _ => None,
             })?;
         }
@@ -267,6 +302,7 @@ impl Part {
         let mut uses = Seen::new(self.nodes.len());
         let mut at_vertex = Seen::new(self.nodes.len());
         let mut solid = false;
+        let mut offsets = std::collections::HashSet::new();
         let mut references = Seen::new(self.nodes.len());
         for (&i, &node) in &self.nodes {
             if let Face { attributes, .. } | Edge { attributes, .. } = node {
@@ -703,7 +739,28 @@ impl Part {
                     }
                     id
                 }
-                BSurface {
+                Offset {
+                    id,
+                    attributes: 0,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Spin {
+                    id,
+                    attributes: 0,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Sweep {
+                    id,
+                    attributes: 0,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | BSurface {
                     id,
                     attributes: 0,
                     dependent,
@@ -748,6 +805,12 @@ impl Part {
                     if dependent != 0 {
                         self.owners(i, dependent, &mut linked, &mut references)?;
                     }
+                    if matches!(node, Offset { .. } | Spin { .. } | Sweep { .. }) {
+                        self.check_dependent(i, resolution)?;
+                        if let Offset { basis, .. } = node {
+                            require(offsets.insert(basis), i, "shared offset basis")?;
+                        }
+                    }
                     require(owner != 0, i, "unowned surface")?;
                     if owner != 1 {
                         self.chain(&mut uses, owner, |n, p| match n {
@@ -789,8 +852,8 @@ impl Part {
                     i,
                     "missing face use",
                 )?,
-                SurfaceCurve { .. } | Trim { .. } => {
-                    require(references.contains(i), i, "missing trim back-reference")?
+                Offset { .. } | Sweep { .. } | Spin { .. } | SurfaceCurve { .. } | Trim { .. } => {
+                    require(references.contains(i), i, "missing geometry back-reference")?
                 }
                 Edge {
                     tolerance: None, ..
