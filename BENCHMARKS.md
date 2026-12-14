@@ -365,3 +365,25 @@ of both span sets for every query. Profile this path before tuning
 numeric formatting. The 22.54 MB construction case measures array
 handling without boundary-to-surface queries. It cannot predict the
 cost of an equivalently dense trimmed face.
+
+### Cylinder intersection scale and order · 43c1c37
+
+2026-12-14, same local host, release mode, load averages 13.99, 10.75,
+8.63 before building. Run `cargo bench --locked -p openkernel-bench --bench intersect`.
+One warmup followed by seven batches on one thread. Result allocation
+is timed. Checks and release of the batch occur after the timer stops.
+
+| Pair | Batch | Median ms | Range ms | Pairs/s |
+|---|---:|---:|---:|---:|
+| Line and sphere | 131072 | 2.008 | 1.825–2.675 | 65,283,028 |
+| Unit cylinder first, radius 0.310–0.434 second | 32 | 4.560 | 4.181–5.140 | 7,017 |
+| Same, reversed | 32 | 4.965 | 4.808–5.233 | 6,446 |
+| Unit cylinder first, radius 0.001–0.00875 second | 32 | 3.915 | 3.826–4.144 | 8,174 |
+| Same, reversed | 32 | 4.961 | 4.957–5.063 | 6,451 |
+
+Axes are perpendicular and offset by 0.2. The axial window on the first
+support is [−2, 2]. Each cylinder pair must return two closed branches
+on opposite sides. Check the radial residual on both surfaces at all
+chart points and 64 additional parameters to 1e-8. The earlier solver
+missed small branches in one order, so no speed ratio is reported there.
+These rates cover surface intersections alone.
