@@ -20,7 +20,15 @@ fn compare_cells(b: &Body, tol: f64, allowance: f64) {
         (Subtract, Difference),
     ] {
         let expected = regularized(&a, b, truth, tol).unwrap();
-        let result = boolean(&a, b, op, &BooleanOptions { tolerance: tol });
+        let result = boolean(
+            &a,
+            b,
+            op,
+            &BooleanOptions {
+                tolerance: tol,
+                ..Default::default()
+            },
+        );
         if expected.is_empty() {
             assert_eq!(result.unwrap_err(), BooleanError::Empty, "{op:?}");
             continue;
@@ -80,5 +88,15 @@ fn tolerance_controls_small_gaps_and_overlaps() {
         // The cell oracle snaps to the midpoint. Allow a displacement
         // of one tolerance across the common square of area four.
         compare_cells(&b, tol, if scale.abs() < 1. { 4. * tol } else { 1e-9 })
+    }
+}
+
+#[test]
+fn resolved_slivers_keep_both_planar_caps() {
+    for tol in [1e-8, 1e-5] {
+        for scale in [6., 8., 16., 128.] {
+            let b = block(&Frame::at((2. - tol * scale) * Vec3::Z), 2., 2., 2.).unwrap();
+            compare_cells(&b, tol, 1e-10);
+        }
     }
 }
