@@ -232,3 +232,120 @@ fn a_plane_contact_line_is_oriented_by_the_chart() {
         assert!(rewrite_text(&bad).is_err());
     }
 }
+
+// The unit ball centre travels at radius 2, z=3. Both of these
+// supports touch it along the same (2.8, 3.6) circle with a 3:4
+// outward normal in the axial and radial directions.
+fn inclined_contact(spherical: bool, charts: bool) -> String {
+    let mut text = if charts {
+        contacts()
+    } else {
+        include_str!("corpus/rolled-rim.x_t").lines().collect()
+    };
+    let (support, r) = if spherical {
+        (
+            "53 25 14 0 9 26 24 35 +0 0 1.5 3.5 0 0 1 1 0 0",
+            10_f64.sqrt(),
+        )
+    } else {
+        ("52 25 14 0 9 26 24 35 -0 0 0 0 0 1 5.5 .6 .8 1 0 0", 5.5)
+    };
+    text = text
+        .replace(
+            "51 25 14 0 9 26 24 35 +0e0 0e0 0e0 0e0 0e0 1e0 3e0 1e0 0e0 0e0",
+            support,
+        )
+        .replace(
+            "31 21 5 0 18 22 0 0 +0e0 0e0 0e0 0e0 0e0 1e0 1e0 0e0 0e0 3e0",
+            &format!("31 21 5 0 18 22 0 0 +0 0 0 0 0 1 1 0 0 {r}"),
+        );
+    if charts {
+        text.replace(
+            "????3 0 3 0 3 3 -3 0 3 0 -3 3 3 0 3 ",
+            "????2.8 0 3.6 0 2.8 3.6 -2.8 0 3.6 0 -2.8 3.6 2.8 0 3.6 ",
+        )
+        .replace("48 H3 0 3 ", "48 H2.8 0 3.6 ")
+    } else {
+        text.replace(
+            "31 22 7 0 19 23 21 0 +0e0 0e0 3e0 0e0 0e0 1e0 1e0 0e0 0e0 3e0",
+            "31 22 7 0 19 23 21 0 +0 0 3.6 0 0 1 1 0 0 2.8",
+        )
+    }
+}
+
+#[test]
+fn cone_and_sphere_meet_a_plane_through_a_partial_roll() {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    // Integrate the circular meridian r=2+cos(t), z=3+sin(t).
+    let angle = 0.6_f64.asin();
+    let integral = |t: f64| 5. * t.sin() + 2. * t + (2. * t).sin() - t.sin().powi(3) / 3.;
+    let roll = integral(FRAC_PI_2) - integral(angle);
+    let band = 2. * (2. * (FRAC_PI_2 - angle) + 0.4);
+    for spherical in [false, true] {
+        let (v, a) = if spherical {
+            (
+                3.5 * 3.5 * 3.6 - (2.1_f64.powi(3) + 1.5_f64.powi(3)) / 3.,
+                10. + 7. * 3.6,
+            )
+        } else {
+            (
+                1.2 * (5.5 * 5.5 + 5.5 * 2.8 + 2.8 * 2.8),
+                5.5 * 5.5 + 8.3 * 4.5,
+            )
+        };
+        for charts in [false, true] {
+            let file = inclined_contact(spherical, charts);
+            let raw = rewrite_text(&file).unwrap();
+            let b = read_text(&raw)
+                .unwrap_or_else(|e| panic!("sphere {spherical}, charts {charts}: {e:?}"))
+                .remove(0);
+            let normalized = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+            let copy = read_text(&normalized).unwrap().remove(0);
+            openkernel_topo::compare(&b, &copy).unwrap();
+            let m = openkernel_model::mass_properties(&b).unwrap();
+            assert!((m.volume - PI * (v + roll)).abs() < 1e-8, "{m:?}");
+            assert!((m.area - PI * (a + band + 4.)).abs() < 1e-8, "{m:?}");
+        }
+    }
+}
+
+#[test]
+fn coaxial_torus_contact_and_wrong_supports() {
+    let cone = inclined_contact(false, false);
+    let base = "52 25 14 0 9 26 24 35 -0 0 0 0 0 1 5.5 .6 .8 1 0 0";
+    let torus = cone
+        .replace(base, "54 25 14 0 9 26 24 35 +0 0 2.85 0 0 1 1.8 1.25 1 0 0")
+        .replace(
+            "31 21 5 0 18 22 0 0 +0 0 0 0 0 1 1 0 0 5.5",
+            "31 21 5 0 18 22 0 0 +0 0 2.85 0 0 1 1 0 0 3.05",
+        )
+        .replace(
+            "50 24 11 0 8 25 0 0 +0e0 0e0 0e0",
+            "50 24 11 0 8 25 0 0 +0 0 2.85",
+        );
+    let b = read_text(&torus).unwrap().remove(0);
+    let tori = b
+        .surfaces()
+        .filter(|&s| {
+            matches!(
+                b.surface(s).def.as_basic(),
+                Some(openkernel_geom::Surface::Torus(_))
+            )
+        })
+        .count();
+    assert_eq!(tori, 2);
+    let t = 0.6_f64.asin();
+    let a = 3.05 * 3.05
+        + 4.
+        + 2. * (1.25 * (1.8 * t + 1.25 * 0.6) + 2. * (std::f64::consts::FRAC_PI_2 - t) + 0.4);
+    let m = openkernel_model::mass_properties(&b).unwrap();
+    assert!((m.area - std::f64::consts::PI * a).abs() < 1e-8);
+    for bad in [
+        cone.replace("35 -0 0 0", "35 +0 0 0"),
+        cone.replace("35 -0 0 0", "35 -0.01 0 0"),
+        cone.replace("5.5 .6 .8", "5.6 .6 .8"),
+        torus.replace("1.8 1.25", "1.8 1.5"),
+    ] {
+        assert!(read_text(&bad).is_err());
+    }
+}

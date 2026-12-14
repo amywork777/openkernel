@@ -4,6 +4,76 @@ use crate::{attribute::Payload, Error, Index, LimitKind, Node::*, Part, Result, 
 use openkernel_math::{tol, Vec3};
 
 impl Part {
+    /// Express the contact displacement from a circular spine in a
+    /// meridian of the roll. Rotational symmetry makes it independent
+    /// of the position on the spine. Use the signed offset to distinguish
+    /// the intended side of the basis surface.
+    pub(crate) fn circular_contact(
+        &self,
+        spine: Index,
+        support: Index,
+        distance: f64,
+        res: f64,
+    ) -> Result<(f64, f64)> {
+        let unsupported = Error::Unsupported("blend needs coaxial contact rings");
+        let Circle {
+            center,
+            normal,
+            x_axis,
+            radius,
+            ..
+        } = self.node(spine)?
+        else {
+            return Err(unsupported);
+        };
+        let c = Vec3::from(center);
+        let z = Vec3::from(normal);
+        let x = Vec3::from(x_axis);
+        let on_axis = |point| (Vec3::from(point) - c).cross(z).norm() <= res;
+        let parallel = |axis| z.cross(Vec3::from(axis)).norm() <= tol::UNIT;
+        let symmetric = match self.node(support)? {
+            Plane { normal, .. } => parallel(normal),
+            Sphere { center, .. } => on_axis(center),
+            Torus {
+                center,
+                axis,
+                major_radius,
+                minor_radius,
+                ..
+            } => major_radius > minor_radius && on_axis(center) && parallel(axis),
+            Cylinder { origin, axis, .. } | Cone { origin, axis, .. } => {
+                on_axis(origin) && parallel(axis)
+            }
+            _ => false,
+        };
+        if !symmetric {
+            return Err(unsupported);
+        }
+        let (surface, sense) = self.support(support)?;
+        let centre = c + x * radius;
+        let n = match &surface {
+            // The cone inverse is exact on its surface. The ball
+            // centre is off it, so take the normal of the generator
+            // on the positive sheet in this meridian directly.
+            openkernel_geom::Surface::Cone(cone) => {
+                -(x * cone.cos_half_angle + cone.axis * cone.sin_half_angle)
+            }
+            _ => {
+                let (u, v) = surface.parameters_of(centre);
+                surface.normal(u, v).ok_or(unsupported)?
+            }
+        };
+        let delta = n * (-distance * sense.sign());
+        let (r, h) = (delta.dot(x), delta.dot(z));
+        let point = centre + x * r + z * h;
+        let (u, v) = surface.parameters_of(point);
+        let gap = point.distance(surface.point(u, v));
+        if radius + r <= res || !gap.is_finite() || gap > res {
+            return Err(Error::InvalidNode(support, "invalid rolling contact"));
+        }
+        Ok((r, h))
+    }
+
     pub(crate) fn check_blend(&self, i: Index, res: f64, linked: &mut Seen) -> Result<()> {
         let Blend {
             first,
@@ -187,8 +257,8 @@ impl Part {
                 if turn > 0. { sense.flipped() } else { sense },
             ));
         }
-        // A full circle rolling between a perpendicular plane and a
-        // coaxial cylinder has an exact torus as its support.
+        // A full circular spine between two rotationally symmetric
+        // supports sweeps a torus. Require both contact rings.
         let mut loops = loops;
         let Circle {
             center,
@@ -208,50 +278,13 @@ impl Part {
         }
         // Each displacement from the spine is expressed as (radial,
         // axial). Offsetting toward the spine reverses that vector.
-        let contact = |support, d: f64| -> Result<(f64, f64)> {
-            match self.node(support)? {
-                Plane {
-                    normal,
-                    sense,
-                    origin,
-                    ..
-                } => {
-                    let n = Vec3::from(normal);
-                    if n.cross(z).norm() > tol::UNIT {
-                        return Err(unsupported.clone());
-                    }
-                    let h = -d * sense.sign() * n.dot(z);
-                    if ((Vec3::from(origin) - centre).dot(z) - h).abs() > res {
-                        return Err(unsupported.clone());
-                    }
-                    Ok((0., h))
-                }
-                Cylinder {
-                    origin,
-                    axis,
-                    radius,
-                    sense,
-                    ..
-                } => {
-                    let r = -d * sense.sign();
-                    if Vec3::from(axis).cross(z).norm() > tol::UNIT
-                        || (Vec3::from(origin) - centre).cross(z).norm() > res
-                        || (major + r - radius).abs() > res
-                    {
-                        return Err(unsupported.clone());
-                    }
-                    Ok((r, 0.))
-                }
-                _ => Err(unsupported.clone()),
-            }
-        };
-        let p = contact(first, a)?;
-        let q = contact(second, b)?;
-        // The sign of the quarter-turn from the first radius to the
-        // second tells whether increasing v increases the torus angle.
-        // A negative spine interchanges the two ends of v (XT p. 63).
+        let p = self.circular_contact(spine, first, a, res)?;
+        let q = self.circular_contact(spine, second, b, res)?;
+        // The minor arc from the first contact to the second fixes
+        // the direction of increasing torus angle. A negative spine
+        // interchanges the ends of v (XT p. 63).
         let turn = (p.0 * q.1 - p.1 * q.0) * travel.sign();
-        if turn == 0. {
+        if turn.abs() <= minor * minor * tol::ANGULAR {
             return Err(unsupported);
         }
         let mut seen = [false; 2];

@@ -266,8 +266,12 @@ of a boundary surface. Cliff-edge blends remain unsupported.
 Body import recognizes two exact cases on a single face without spine
 limits or dependent UV geometry.
 
-- A circular spine between a plane and a coaxial cylinder becomes a
-  torus when both complete contact circles bound the face.
+- A circular spine becomes a ring torus when both complete contact
+  circles bound the face and the supports have rotational symmetry
+  about the spine axis. Supported bases are perpendicular planes,
+  coaxial cylinders, positive cone sheets, spheres centred on the axis
+  and coaxial ring tori. The signed contact displacements in a meridian
+  determine the orientation of the intervening arc.
 - A straight spine between two planes becomes a cylinder when the
   loop alternates between two contact lines and two minor circular arcs.
 

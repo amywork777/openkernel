@@ -1,7 +1,7 @@
 //! An XT blend boundary (pp. 64–65) identifies one contact by index.
 //! Recover its curve directly, without inventing the construction surface.
 use crate::{attribute::Payload, Error, Index, LimitKind, Node, Node::*, Part, Result, Seen};
-use openkernel_math::{tol, Vec3};
+use openkernel_math::Vec3;
 
 impl Part {
     // The public contact construction is usable even when the normal of
@@ -60,7 +60,7 @@ impl Part {
             return Err(bad);
         };
         let p = Vec3::from(head);
-        let support = self.node(support)?;
+
         match self.node(spine)? {
             Circle {
                 center,
@@ -71,22 +71,9 @@ impl Part {
             } => {
                 let z = Vec3::from(normal);
                 let c = Vec3::from(center);
-                let (centre, radius) = match support {
-                    Plane { normal, sense, .. } if z.cross(normal.into()).norm() <= tol::UNIT => {
-                        (c - Vec3::from(normal) * (sense.sign() * d), radius)
-                    }
-                    Cylinder {
-                        origin,
-                        axis,
-                        sense,
-                        ..
-                    } if z.cross(axis.into()).norm() <= tol::UNIT
-                        && (Vec3::from(origin) - c).cross(z).norm() <= res =>
-                    {
-                        (c, radius - sense.sign() * d)
-                    }
-                    _ => return Err(unsupported),
-                };
+                let (dr, dz) = self.circular_contact(spine, support, d, res)?;
+                let centre = c + z * dz;
+                let radius = radius + dr;
                 if radius <= res
                     || points.len() < 4
                     || p.distance(Vec3::from(*points.last().unwrap())) > res
@@ -139,7 +126,7 @@ impl Part {
                     normal,
                     sense: orientation,
                     ..
-                } = support
+                } = self.node(support)?
                 else {
                     return Err(unsupported);
                 };
