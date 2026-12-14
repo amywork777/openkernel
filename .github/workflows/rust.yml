@@ -1,0 +1,31 @@
+name: Rust
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - name: Check Rust packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifests=(xt/Cargo.toml)
+          if [[ -f Cargo.toml ]]; then
+            manifests=(Cargo.toml)
+            if ! cargo +stable metadata --no-deps --format-version 1 | grep -Fq "$PWD/xt/Cargo.toml"; then
+              manifests+=(xt/Cargo.toml)
+            fi
+          fi
+          for manifest in "${manifests[@]}"; do
+            cargo +stable fmt --manifest-path "$manifest" --all -- --check
+            cargo +stable clippy --manifest-path "$manifest" --workspace --all-targets -- -D warnings
+            cargo +stable test --manifest-path "$manifest" --workspace
+          done
