@@ -57,8 +57,38 @@ impl Record {
     }
 }
 
+// A view shared by all shapes in a file. Keep the public sorted
+// document and avoid repeated tree walks for ordinary small labels.
+// Storage depends on record count, never on the largest label.
+struct Lookup<'a> {
+    document: &'a Document,
+    slots: Vec<Option<&'a Vec<Record>>>,
+}
+
+impl<'a> Lookup<'a> {
+    fn new(document: &'a Document) -> Self {
+        let mut slots = vec![None; document.data.len()];
+        for (&id, record) in &document.data {
+            let Some(slot) = slots.get_mut(id as usize - 1) else {
+                break;
+            };
+            *slot = Some(record);
+        }
+        Self { document, slots }
+    }
+
+    fn parts(&self, id: u32) -> Option<&'a [Record]> {
+        let n = (id as usize).checked_sub(1)?;
+        match self.slots.get(n) {
+            Some(slot) => *slot,
+            None => self.document.data.get(&id),
+        }
+        .map(Vec::as_slice)
+    }
+}
+
 struct Model<'a> {
-    data: &'a Document,
+    data: &'a Lookup<'a>,
     scale: f64,
     body: Body,
     vertices: BTreeMap<u32, VertexId>,
@@ -70,7 +100,7 @@ mod assembly;
 mod bounded;
 pub use assembly::{read_assembly, read_graph};
 impl<'a> Model<'a> {
-    fn new(data: &'a Document, scale: f64, sheet: bool) -> Self {
+    fn new(data: &'a Lookup<'a>, scale: f64, sheet: bool) -> Self {
         Self {
             data,
             scale,
@@ -86,7 +116,7 @@ impl<'a> Model<'a> {
         }
     }
     fn get(&self, i: u32) -> Result<&Record> {
-        let Some(parts) = self.data.data.get(&i) else {
+        let Some(parts) = self.data.parts(i) else {
             return Err(Error::Invalid(i, "dangling reference"));
         };
         if parts.len() != 1 {
@@ -142,7 +172,7 @@ impl<'a> Model<'a> {
         ))
     }
     fn surface(&self, i: u32) -> Result<(Surface, Sense)> {
-        if let Some([r]) = self.data.data.get(&i).map(Vec::as_slice) {
+        if let Some([r]) = self.data.parts(i) {
             if r.name == "OFFSET_SURFACE" {
                 return self.offset(i, r).map(|s| (s, Sense::Positive));
             }
@@ -405,11 +435,7 @@ impl<'a> Model<'a> {
             return Err(invalid(repr));
         };
         let context = r.link(repr, 2)?;
-        let parts = self
-            .data
-            .data
-            .get(&context)
-            .ok_or_else(|| invalid(context))?;
+        let parts = self.data.parts(context).ok_or_else(|| invalid(context))?;
         if !parts
             .iter()
             .any(|p| p.name == "PARAMETRIC_REPRESENTATION_CONTEXT")
@@ -494,7 +520,7 @@ impl<'a> Model<'a> {
     }
     // Resolve exactly one level so cyclic or nested wrappers fail.
     fn edge_geometry(&self, i: u32) -> Result<(Curve, bool)> {
-        let Some([wrapper]) = self.data.data.get(&i).map(Vec::as_slice) else {
+        let Some([wrapper]) = self.data.parts(i) else {
             return self.space_curve(i);
         };
         let name = wrapper.name.as_str();
@@ -510,7 +536,7 @@ impl<'a> Model<'a> {
         }
         let mut supports = Vec::new();
         for &id in &refs {
-            let support = match self.data.data.get(&id).map(Vec::as_slice) {
+            let support = match self.data.parts(id) {
                 Some([p]) if p.name == "PCURVE" => {
                     self.expect(p.link(id, 2)?, "DEFINITIONAL_REPRESENTATION")?;
                     p.link(id, 1)?
@@ -714,13 +740,14 @@ use units::units;
 pub fn read_text(text: &str) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
     let (scale, linear) = units(&d)?;
+    let lookup = Lookup::new(&d);
     let mut bodies = Vec::new();
     for (&id, parts) in &d.data {
         for part in parts {
             match part.name.as_str() {
                 "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" | "SHELL_BASED_SURFACE_MODEL" => bodies
                     .push(
-                        Model::new(&d, scale, part.name == "SHELL_BASED_SURFACE_MODEL")
+                        Model::new(&lookup, scale, part.name == "SHELL_BASED_SURFACE_MODEL")
                             .load(id, linear)?,
                     ),
                 "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" | "FACETED_BREP" => {
@@ -825,9 +852,20 @@ impl Model<'_> {
         base_len: usize,
         knot_len: usize,
     ) -> Result<Option<Spline<'_>>> {
-        let parts = self.data.data.get(&i).ok_or_else(|| invalid(i))?;
-        let base_kind = format!("B_SPLINE_{kind}");
-        let with_knots = format!("{base_kind}_WITH_KNOTS");
+        let parts = self.data.parts(i).ok_or_else(|| invalid(i))?;
+        let (base_kind, with_knots, rational) = match kind {
+            "CURVE" => (
+                "B_SPLINE_CURVE",
+                "B_SPLINE_CURVE_WITH_KNOTS",
+                "RATIONAL_B_SPLINE_CURVE",
+            ),
+            "SURFACE" => (
+                "B_SPLINE_SURFACE",
+                "B_SPLINE_SURFACE_WITH_KNOTS",
+                "RATIONAL_B_SPLINE_SURFACE",
+            ),
+            _ => return Err(invalid(i)),
+        };
         let Some(ks) = parts.iter().find(|r| r.name == with_knots) else {
             return Ok(None);
         };
@@ -848,7 +886,7 @@ impl Model<'_> {
                 .ok_or_else(|| invalid(i))?;
             let weights = parts
                 .iter()
-                .find(|r| r.name == format!("RATIONAL_{base_kind}"))
+                .find(|r| r.name == rational)
                 .map(|r| r.value(i, 0))
                 .transpose()?;
             Spline {

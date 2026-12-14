@@ -63,7 +63,8 @@ pub fn read_assembly(text: &str) -> Result<Assembly> {
 pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
     let d = part21::parse(text)?;
     let (scale, linear) = units(&d)?;
-    let model = Model::new(&d, scale, false);
+    let lookup = Lookup::new(&d);
+    let model = Model::new(&lookup, scale, false);
     let mut reprs = BTreeMap::new();
     let mut links = BTreeMap::new();
     let mut usages = BTreeSet::new();
@@ -193,7 +194,7 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
                 let index = result.parts.len();
                 result
                     .parts
-                    .push(Model::new(&d, scale, sheet).load(item, linear)?);
+                    .push(Model::new(&lookup, scale, sheet).load(item, linear)?);
                 indices.insert(child, Component::Body(index));
                 Component::Body(index)
             };

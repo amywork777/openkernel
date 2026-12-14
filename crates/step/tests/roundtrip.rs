@@ -394,3 +394,22 @@ fn island_in_a_void_is_a_separate_step_solid() {
         assert!((props.volume - 4. * std::f64::consts::PI * scale / 3.).abs() < 1e-8);
     }
 }
+
+#[test]
+fn references_can_straddle_holes_and_the_largest_part21_label() {
+    let reference = include_str!("corpus/metric-sphere.stp");
+    let base = openkernel_step::read_text(reference).unwrap().remove(0);
+    // #4 is the centre. Removing a low label leaves a hole in the
+    // fast lookup, and every use must go through the sparse map.
+    let high = reference
+        .replace("#4,", "#4294967295,")
+        .replace("#4=", "#4294967295=");
+    let copy = openkernel_step::read_text(&high).unwrap().remove(0);
+    openkernel_topo::compare(&base, &copy).unwrap();
+    for invalid in [
+        high.replace("#4294967295,", "#4,"),
+        high.replace("#4294967295,", "#4294967294,"),
+    ] {
+        assert!(openkernel_step::read_text(&invalid).is_err());
+    }
+}

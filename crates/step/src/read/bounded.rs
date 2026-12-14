@@ -4,7 +4,7 @@ use openkernel_geom::TrimmedCurve;
 
 impl Model<'_> {
     pub(super) fn space_curve(&self, id: u32) -> Result<(Curve, bool)> {
-        let Some([r]) = self.data.data.get(&id).map(Vec::as_slice) else {
+        let Some([r]) = self.data.parts(id) else {
             return Ok((self.curve(id)?, true));
         };
         if r.name != "TRIMMED_CURVE" {
