@@ -1,7 +1,7 @@
 //! A part array has a variable-width pointer block at file index 1.
 //! Entity IDs are body-local. Only file indices are remapped.
 use crate::{text, Error, Index, Part, Result};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
 pub(super) fn read_roots(r: &mut text::Reader<'_>, len: usize) -> Result<Vec<Index>> {
@@ -73,27 +73,28 @@ pub(super) fn write(parts: impl Iterator<Item = Result<Part>>) -> Result<String>
     for part in parts {
         let part = part?;
         part.validate()?;
-        let max = part
-            .nodes
-            .keys()
-            .chain(part.arrays.keys())
-            .max()
-            .copied()
-            .unwrap_or(0);
-        let end = base
-            .checked_add(max)
-            .ok_or(Error::Unsupported("too many part records"))?;
-        roots.push(base + 1);
+        let overflow = Error::Unsupported("too many part records");
+        let count =
+            Index::try_from(part.nodes.len() + part.arrays.len()).map_err(|_| overflow.clone())?;
+        let end = base.checked_add(count).ok_or(overflow)?;
+        // Extraction resets the root to 1 but leaves other file indices
+        // intact. Compact sparse inputs before assigning global offsets,
+        // otherwise repeated rewrites grow the indices on every pass.
+        let keys = part.nodes.keys().chain(part.arrays.keys());
+        let sparse = keys.clone().any(|&i| i > count);
+        let local = sparse.then(|| keys.copied().zip(1..=count).collect::<HashMap<_, _>>());
+        let global = |i: Index| base + local.as_ref().map_or(i, |map| map[&i]);
+        roots.push(global(1));
         for (i, mut node) in part.nodes {
             node.resolve_pointers(|p| {
                 if *p != 0 {
-                    *p += base
+                    *p = global(*p)
                 }
             });
-            node.emit(i + base, &mut records)?;
+            node.emit(global(i), &mut records)?;
         }
         for (i, a) in part.arrays {
-            a.emit(i + base, &mut records)?;
+            a.emit(global(i), &mut records)?;
         }
         base = end;
     }

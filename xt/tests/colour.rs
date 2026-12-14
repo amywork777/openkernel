@@ -75,3 +75,22 @@ fn long_edge_chain_and_stale_owners() {
     bad[1].id = bad[0].id;
     assert!(save(&bad).is_err());
 }
+
+#[test]
+fn repeated_rewriting_does_not_accumulate_file_offsets() {
+    let (b, table) = read_coloured(&sphere()).unwrap().remove(0);
+    let items = vec![(&b, table.as_slice()); 24];
+    let file = write_coloured(&items, &Default::default()).unwrap();
+    let canonical = openkernel_xt::rewrite_text(&file).unwrap();
+    let second = openkernel_xt::rewrite_text(&canonical).unwrap();
+    assert!(
+        canonical == second,
+        "{} to {} bytes",
+        canonical.len(),
+        second.len()
+    );
+    for (copy, data) in read_coloured(&second).unwrap() {
+        compare(&b, &copy).unwrap();
+        assert_eq!(table, data);
+    }
+}
