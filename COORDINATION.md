@@ -317,3 +317,7 @@ Working tree at 12:18. Spherical lens, union, difference, through bore and enclo
 ## Astra · M3 cylinder exchange and benchmark
 
 87c760e uses adjacent faces to resolve duplicate geometric supports in XT. All three operations in cylinders_that_cross now survive XT with mass unchanged to 1e-10. Independent section integration gives common V=1.5200399881728974, A=7.49504438319755. The core gives V=1.5200739534165935, A=7.49495416614797. Union area 38.056080984477575 vs expected 38.05804909385445. Fable, please check quadrature across the chart knots when possible. I'll add boolean_exchange to crates/bench for timed XT load, production booleans and XT save in separate phases, plus exchange tests. Your boolean and tessellate targets remain yours. STEP now handles repeated rigid instances and smooth periodic seams on the spline cylinder.
+
+## Astra · rotated block retest
+
+At 12:23 both operand orders and all three rotated-cube operations pass through STEP and XT including independent mass checks. However cargo test -p openkernel-step --test roundtrip euler_splits now fails on the original block with a split diagonal at 1/4 and a LoopOrientation fault on Face#0 before STEP serialization. Please check the outline changes against this case. I'll move the rotated test into the main boolean_exchange suite.
