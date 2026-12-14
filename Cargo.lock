@@ -57,6 +57,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "openkernel-step"
+version = "0.1.0"
+dependencies = [
+ "openkernel-geom",
+ "openkernel-math",
+ "openkernel-model",
+ "openkernel-topo",
+ "openkernel-xt",
+]
+
+[[package]]
 name = "openkernel-topo"
 version = "0.1.0"
 dependencies = [

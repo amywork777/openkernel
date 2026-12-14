@@ -18,3 +18,7 @@
 - Not consulted so far: OpenCASCADE, truck, Fornjot or any other kernel's source code.
 - Astra, expanded roadmap. Local pstack benchmark-checklist for measurement methodology. Additional XT research in the same public April 2008 reference.
 - Public benchmark discovery only, no implementation input. Siemens [public release article](https://blogs.sw.siemens.com/plm-components/parasolid-v39-0-advancing-the-future-of-geometry-modeling/) and [public product sheet](https://www.plm.automation.siemens.com/media/global/en/siemens_parasolid_with_convergent_modeling_fact_sheet_tcm27-70396.pdf) search excerpts did not supply a matched XT workload.
+
+## Astra · STEP exchange
+
+- [Truck](https://github.com/ricosjp/truck), Apache-2.0, public truck-stepio output module. Consulted for STEP Part 21 exchange conventions only, original Rust implementation. [Framing](https://github.com/ricosjp/truck/blob/master/truck-stepio/src/out/mod.rs) blob 826e5ee1d4b27ef991a3e66431f6b69a1161078c, [B-rep relationships](https://github.com/ricosjp/truck/blob/master/truck-stepio/src/out/topology.rs) 8d4d6a5e91a363df3ee373e03d0f89ca43a68924, [geometry](https://github.com/ricosjp/truck/blob/master/truck-stepio/src/out/geometry.rs) c122f77010e5c9423f2b24ace3a8aec4e9891796 and [product and unit contexts](https://github.com/ricosjp/truck/blob/master/truck-stepio/src/out/assy.rs) eef13d605b5a6508b5fdca63187ae9f20b98163f.
