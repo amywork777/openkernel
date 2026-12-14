@@ -191,3 +191,26 @@ shared definition after every load. The model stays in memory.
 
 This measures occurrence and transformation records. It does not
 materialise, transform or tessellate 100,000 separate bodies.
+
+## Production intersection queries · 2026-12-14
+
+Clean archive of 90931c1, same arm64 host, one-minute load 11.40.
+`cargo bench --locked -p openkernel-bench --bench intersect` in release
+mode. One warm-up and seven batches on one thread, including allocation
+of all results. Input generation, verification and destruction are
+outside the timer. Linear tolerance 1e-8.
+
+| Query | Pairs/batch | Median ms | Range ms | Pairs/s |
+| --- | ---: | ---: | ---: | ---: |
+| Line and unit sphere | 131,072 | 1.751 | 1.720–1.775 | 74,848,373 |
+| Perpendicular cylinders | 32 | 2.208 | 2.185–2.355 | 14,494 |
+
+Lines use 4,096 distinct offsets repeated 32 times. Counts and radial
+residuals are checked, including tangencies and misses. The cylinders
+have radii 1 and 0.310–0.434, with the larger cylinder first. The
+solver must find two closed branches of opposite X sign. Every chart
+point and 64 further samples per branch are checked against both
+equations. The cases exclude known unresolved narrow-loop and reversed
+operand failures at this revision. These rates exclude imprinting,
+classification and topology construction. They cannot predict boolean
+throughput or speed relative to another kernel.
