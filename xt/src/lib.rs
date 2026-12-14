@@ -56,6 +56,16 @@ impl Part {
                 return Err(Error::InvalidNode(index, "zero or repeated index"));
             }
         }
+        // Unresolved indices are null only after all forward references
+        // have had a chance to appear (public reference, printed p. 11).
+        let indices: std::collections::BTreeSet<_> = nodes.keys().copied().collect();
+        for node in nodes.values_mut() {
+            node.resolve_pointers(|i| {
+                if *i != 0 && !indices.contains(i) {
+                    *i = 0;
+                }
+            });
+        }
         let part = Self { nodes };
         part.validate()?;
         Ok(part)

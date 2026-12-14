@@ -99,10 +99,27 @@ flag!(Sense, Positive = "+", Negative = "-");
 flag!(Material, Solid = "S", Void = "V");
 flag!(Logical, True = "T", False = "F");
 
+type Tolerance = Option<f64>;
+type Entries = [Index; 20];
+
+// Only pointer fields use the file index space. Entity IDs and counts must
+// survive even when no record has the same numerical index.
+macro_rules! resolve_field {
+    ($field:ident, Index, $resolve:ident) => {
+        $resolve($field)
+    };
+    ($field:ident, Entries, $resolve:ident) => {
+        $field.iter_mut().for_each(&$resolve)
+    };
+    ($field:ident, $ty:ident, $resolve:ident) => {
+        let _ = $field;
+    };
+}
+
 // Define each field order once for both directions. The only variable record
 // in this profile is the empty attribute list's 20-slot pointer block.
 macro_rules! records {
-    ($($tag:literal => $kind:ident { $($name:ident : $ty:ty),+ $(,)? }),+ $(,)?) => {
+    ($($tag:literal => $kind:ident { $($name:ident : $ty:ident),+ $(,)? }),+ $(,)?) => {
         #[derive(Debug, Copy, Clone, PartialEq)]
         pub enum Node {
             $($kind { $($name: $ty),+ }),+
@@ -112,6 +129,13 @@ macro_rules! records {
                 match tag {
                     $($tag => Ok(Self::$kind { $($name: <$ty>::read(input)?),+ })),+,
                     _ => Err(Error::Unsupported("node type")),
+                }
+            }
+            pub(crate) fn resolve_pointers(&mut self, resolve:impl Fn(&mut Index)) {
+                match self {
+                    $(Self::$kind { $($name),+ } => {
+                        $(resolve_field!($name, $ty, resolve);)+
+                    }),+
                 }
             }
             pub(crate) fn emit(&self, index: Index, out: &mut String) -> Result<()> {
@@ -139,18 +163,18 @@ records! {
     },
     13 => Shell { id:u32, attributes:Index, body:Index, next:Index, back:Index,
         wires:Index, vertex:Index, region:Index, front:Index },
-    14 => Face { id:u32, attributes:Index, tolerance:Option<f64>, next:Index,
+    14 => Face { id:u32, attributes:Index, tolerance:Tolerance, next:Index,
         previous:Index, loops:Index, back:Index, surface:Index, sense:Sense,
         next_on_surface:Index, previous_on_surface:Index, next_front:Index,
         previous_front:Index, front:Index },
     15 => Loop { id:u32, attributes:Index, fin:Index, face:Index, next:Index },
-    16 => Edge { id:u32, attributes:Index, tolerance:Option<f64>, fin:Index,
+    16 => Edge { id:u32, attributes:Index, tolerance:Tolerance, fin:Index,
         previous:Index, next:Index, curve:Index, next_on_curve:Index,
         previous_on_curve:Index, body:Index },
     17 => Fin { attributes:Index, parent_loop:Index, next:Index, previous:Index,
         vertex:Index, other:Index, edge:Index, curve:Index, next_at_vertex:Index, sense:Sense },
     18 => Vertex { id:u32, attributes:Index, fin:Index, previous:Index, next:Index,
-        point:Index, tolerance:Option<f64>, body:Index },
+        point:Index, tolerance:Tolerance, body:Index },
     19 => Region { id:u32, attributes:Index, body:Index, next:Index, previous:Index,
         shell:Index, material:Material },
     29 => Point { id:u32, attributes:Index, owner:Index, next:Index, previous:Index, position:Vector },
@@ -167,7 +191,7 @@ records! {
     70 => List { id:u32, owner:Index, next:Index, previous:Index, kind:u32,
         length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
         position:u32, transient:Logical },
-    74 => PointerBlock { used:u32, next:Index, entries:[Index;20] },
+    74 => PointerBlock { used:u32, next:Index, entries:Entries },
 }
 
 impl Field for [Index; 20] {

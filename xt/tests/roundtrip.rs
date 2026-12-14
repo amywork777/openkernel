@@ -167,3 +167,20 @@ fn box_has_three_incoming_fins_at_each_corner() {
     );
     assert_eq!(Part::read(&part.write().unwrap()).unwrap(), part);
 }
+
+#[test]
+fn unresolved_pointer_is_null_but_an_entity_id_is_not_a_pointer() {
+    let file = SPHERE
+        .replace("53 8 6 0 7 0 0 0", "53 8 6 0 7 880 0 0")
+        .replace("19 3 2 0 1 0 2", "19 3 2 0 1 990 2");
+    assert_eq!(Part::read(&file).unwrap(), Part::read(SPHERE).unwrap());
+    let broken = SPHERE.replace("0 6 8 +", "0 6 990 +");
+    assert!(Part::read(&broken).is_err());
+}
+
+#[test]
+fn reject_all_truncated_sphere_prefixes() {
+    for end in 0..SPHERE.trim_end().len() {
+        assert!(Part::read(&SPHERE[..end]).is_err(), "accepted {end} bytes");
+    }
+}
