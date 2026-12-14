@@ -1,0 +1,429 @@
+use crate::{links::Chains, Error, Index, Logical, Material, Node, Part, Result};
+use openkernel_geom::{Curve, Surface};
+use openkernel_topo::{self as topo, Body, BodyKind, EntityRef, Side};
+use std::collections::{BTreeMap, HashMap};
+
+/// The initial writer emits a single text part with schema number 12006.
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct WriteOptions {}
+
+pub fn write_text(bodies: &[&Body], _options: &WriteOptions) -> Result<String> {
+    let [body] = bodies else {
+        return Err(Error::Unsupported("expected one part"));
+    };
+    if body.kind() != BodyKind::Solid {
+        return Err(Error::Unsupported("body kind"));
+    }
+
+    encode(body)?.write()
+}
+
+fn encode(b: &Body) -> Result<Part> {
+    let mut nodes = BTreeMap::new();
+    // Reserve indices 1..=3 for the body and its empty attribute list.
+    let mut map: HashMap<EntityRef, Index> = HashMap::new();
+    let mut register = |id: EntityRef| -> Result<()> {
+        let i = u32::try_from(map.len() + 4).map_err(|_| Error::Unsupported("too many nodes"))?;
+        map.insert(id, i);
+        Ok(())
+    };
+    for (entity, _) in b.node_ids() {
+        register(entity)?;
+    }
+    for fin in b.fins() {
+        register(fin.into())?;
+    }
+    let index = |id: EntityRef| map[&id];
+    let mut body_chains = Chains::default();
+    let mut shells = Chains::default();
+    let mut front = Chains::default();
+    let mut back = Chains::default();
+    let mut loops = Chains::default();
+    let mut around_loop = Chains::default();
+    let mut around_edge = Chains::default();
+    let mut at_vertex = Chains::default();
+    let mut owners = Chains::default();
+    let mut solid_shell = 0;
+    const REGIONS: u32 = 19;
+    const EDGES: u32 = 16;
+    const VERTICES: u32 = 18;
+    const POINTS: u32 = 29;
+    const CURVES: u32 = 30;
+    const SURFACES: u32 = 50;
+    for r in b.regions() {
+        let i = index(r.into());
+        body_chains.push(REGIONS, i);
+        for &s in &b.region(r).shells {
+            let j = index(s.into());
+            if b.region(r).solid && solid_shell == 0 {
+                solid_shell = j;
+            }
+            shells.push(i, j);
+            for usage in &b.shell(s).faces {
+                let face = index(usage.face.into());
+                match usage.side {
+                    Side::Front => {
+                        front.push(j, face);
+                    }
+                    Side::Back => {
+                        back.push(j, face);
+                    }
+                }
+            }
+        }
+    }
+    for f in b.faces() {
+        let i = index(f.into());
+        let s = b
+            .face(f)
+            .surface
+            .ok_or(Error::Unsupported("face without surface"))?;
+        owners.push(index(s.into()), i);
+        for &l in &b.face(f).loops {
+            let j = index(l.into());
+            loops.push(i, j);
+            for &fin in b.loop_(l).fins() {
+                let k = index(fin.into());
+                around_loop.push(j, k);
+                if let Some(v) = b.fin_vertex(fin) {
+                    at_vertex.push(index(v.into()), k);
+                }
+            }
+        }
+    }
+    around_loop.close_rings();
+    for e in b.edges() {
+        let i = index(e.into());
+        body_chains.push(EDGES, i);
+        let c = b
+            .edge(e)
+            .curve
+            .ok_or(Error::Unsupported("edge without curve"))?;
+        owners.push(index(c.into()), i);
+        for &fin in &b.edge(e).fins {
+            around_edge.push(i, index(fin.into()));
+        }
+    }
+    around_edge.close_rings();
+    for v in b.vertices() {
+        let i = index(v.into());
+        body_chains.push(VERTICES, i);
+        owners.push(index(b.vertex(v).point.into()), i);
+    }
+    for p in b.points() {
+        body_chains.push(POINTS, index(p.into()));
+    }
+    for c in b.curves() {
+        body_chains.push(CURVES, index(c.into()));
+    }
+    for s in b.surfaces() {
+        body_chains.push(SURFACES, index(s.into()));
+    }
+
+    nodes.insert(
+        1,
+        Node::Body {
+            highest_id: b.highest_node_id(),
+            attributes: 0,
+            lists: 2,
+            construction_surfaces: 0,
+            construction_curves: 0,
+            construction_points: 0,
+            key: 0,
+            size: b.res_size(),
+            resolution: b.res_linear(),
+            instance: 0,
+            next: 0,
+            previous: 0,
+            state: 1,
+            owner: 0,
+            kind: 1,
+            nominal: 1,
+            shell: solid_shell,
+            surfaces: body_chains.first(SURFACES),
+            curves: body_chains.first(CURVES),
+            points: body_chains.first(POINTS),
+            regions: body_chains.first(REGIONS),
+            edges: body_chains.first(EDGES),
+            vertices: body_chains.first(VERTICES),
+        },
+    );
+    nodes.insert(
+        2,
+        Node::List {
+            id: 0,
+            owner: 1,
+            next: 0,
+            previous: 0,
+            kind: 4,
+            length: 0,
+            capacity: 20,
+            stride: 8,
+            block: 3,
+            finger: 3,
+            position: 1,
+            transient: Logical::True,
+        },
+    );
+    nodes.insert(
+        3,
+        Node::PointerBlock {
+            used: 0,
+            next: 0,
+            entries: [0; 20],
+        },
+    );
+    for r in b.regions() {
+        let i = index(r.into());
+        let (previous, next) = body_chains.pair(i);
+        let region = b.region(r);
+        nodes.insert(
+            i,
+            Node::Region {
+                id: region.node_id.get(),
+                attributes: 0,
+                body: 1,
+                next,
+                previous,
+                shell: shells.first(i),
+                material: if region.solid {
+                    Material::Solid
+                } else {
+                    Material::Void
+                },
+            },
+        );
+    }
+    for s in b.shells() {
+        let i = index(s.into());
+        let shell = b.shell(s);
+        nodes.insert(
+            i,
+            Node::Shell {
+                id: shell.node_id.get(),
+                attributes: 0,
+                body: u32::from(b.region(shell.region).solid),
+                next: shells.pair(i).1,
+                back: back.first(i),
+                wires: 0,
+                vertex: 0,
+                region: index(shell.region.into()),
+                front: front.first(i),
+            },
+        );
+    }
+    for f in b.faces() {
+        let i = index(f.into());
+        let face = b.face(f);
+        let (previous, next) = back.pair(i);
+        let (previous_front, next_front) = front.pair(i);
+        let (previous_on_surface, next_on_surface) = owners.pair(i);
+        nodes.insert(
+            i,
+            Node::Face {
+                id: face.node_id.get(),
+                attributes: 0,
+                tolerance: None,
+                next,
+                previous,
+                loops: loops.first(i),
+                back: index(face.back_shell.into()),
+                surface: index(face.surface.unwrap().into()),
+                sense: face.sense,
+                next_on_surface,
+                previous_on_surface,
+                next_front,
+                previous_front,
+                front: index(face.front_shell.into()),
+            },
+        );
+    }
+    for l in b.loops() {
+        let i = index(l.into());
+        let boundary = b.loop_(l);
+        if around_loop.first(i) == 0 {
+            return Err(Error::Unsupported("isolated loop"));
+        }
+        nodes.insert(
+            i,
+            Node::Loop {
+                id: boundary.node_id.get(),
+                attributes: 0,
+                fin: around_loop.first(i),
+                face: index(boundary.face.into()),
+                next: loops.pair(i).1,
+            },
+        );
+    }
+    for f in b.fins() {
+        let i = index(f.into());
+        let fin = b.fin(f);
+        let (previous, next) = around_loop.pair(i);
+        if fin.curve.is_some() {
+            return Err(Error::Unsupported("fin curve"));
+        }
+        nodes.insert(
+            i,
+            Node::Fin {
+                attributes: 0,
+                parent_loop: index(fin.loop_id.into()),
+                next,
+                previous,
+                vertex: b.fin_vertex(f).map_or(0, |v| index(v.into())),
+                other: around_edge.pair(i).1,
+                edge: index(fin.edge.into()),
+                curve: 0,
+                next_at_vertex: at_vertex.pair(i).1,
+                sense: fin.sense,
+            },
+        );
+    }
+    for e in b.edges() {
+        let i = index(e.into());
+        let edge = b.edge(e);
+        let (previous, next) = body_chains.pair(i);
+        let (previous_on_curve, next_on_curve) = owners.pair(i);
+        let fin = edge
+            .fins
+            .iter()
+            .find(|&&f| b.fin(f).sense == topo::Sense::Positive)
+            .ok_or(Error::InvalidNode(i, "missing positive fin"))?;
+        nodes.insert(
+            i,
+            Node::Edge {
+                id: edge.node_id.get(),
+                attributes: 0,
+                tolerance: edge.tolerance,
+                fin: index((*fin).into()),
+                previous,
+                next,
+                curve: index(edge.curve.unwrap().into()),
+                next_on_curve,
+                previous_on_curve,
+                body: 1,
+            },
+        );
+    }
+    for v in b.vertices() {
+        let i = index(v.into());
+        let vertex = b.vertex(v);
+        let (previous, next) = body_chains.pair(i);
+        nodes.insert(
+            i,
+            Node::Vertex {
+                id: vertex.node_id.get(),
+                attributes: 0,
+                fin: at_vertex.first(i),
+                previous,
+                next,
+                point: index(vertex.point.into()),
+                tolerance: vertex.tolerance,
+                body: 1,
+            },
+        );
+    }
+    for p in b.points() {
+        let i = index(p.into());
+        let point = b.point(p);
+        let (previous, next) = body_chains.pair(i);
+        nodes.insert(
+            i,
+            Node::Point {
+                id: point.node_id.get(),
+                attributes: 0,
+                owner: owners.first(i),
+                next,
+                previous,
+                position: point.position.into(),
+            },
+        );
+    }
+    for c in b.curves() {
+        let i = index(c.into());
+        let curve = b.curve(c);
+        let (previous, next) = body_chains.pair(i);
+        let owner = owners.first(i);
+        let id = curve.node_id.get();
+        let sense = curve.sense;
+        let record = match &curve.def {
+            topo::CurveDef::Basic(Curve::Line(l)) => Node::Line {
+                id,
+                attributes: 0,
+                owner,
+                next,
+                previous,
+                dependent: 0,
+                sense,
+                origin: l.point.into(),
+                direction: l.direction.into(),
+            },
+            topo::CurveDef::Basic(Curve::Circle(c)) => Node::Circle {
+                id,
+                attributes: 0,
+                owner,
+                next,
+                previous,
+                dependent: 0,
+                sense,
+                center: c.centre.into(),
+                normal: c.normal.into(),
+                x_axis: c.x_axis.into(),
+                radius: c.radius,
+            },
+            _ => return Err(Error::Unsupported("curve type")),
+        };
+        nodes.insert(i, record);
+    }
+    for s in b.surfaces() {
+        let i = index(s.into());
+        let surface = b.surface(s);
+        let (previous, next) = body_chains.pair(i);
+        let owner = owners.first(i);
+        let id = surface.node_id.get();
+        let sense = surface.sense;
+        let record = match &surface.def {
+            topo::SurfaceDef::Basic(Surface::Plane(p)) => Node::Plane {
+                id,
+                attributes: 0,
+                owner,
+                next,
+                previous,
+                dependent: 0,
+                sense,
+                origin: p.point.into(),
+                normal: p.normal.into(),
+                x_axis: p.x_axis.into(),
+            },
+            topo::SurfaceDef::Basic(Surface::Cylinder(c)) => Node::Cylinder {
+                id,
+                attributes: 0,
+                owner,
+                next,
+                previous,
+                dependent: 0,
+                sense,
+                origin: c.point.into(),
+                axis: c.axis.into(),
+                radius: c.radius,
+                x_axis: c.x_axis.into(),
+            },
+            topo::SurfaceDef::Basic(Surface::Sphere(s)) => Node::Sphere {
+                id,
+                attributes: 0,
+                owner,
+                next,
+                previous,
+                dependent: 0,
+                sense,
+                center: s.centre.into(),
+                radius: s.radius,
+                axis: s.axis.into(),
+                x_axis: s.x_axis.into(),
+            },
+            _ => return Err(Error::Unsupported("surface type")),
+        };
+        nodes.insert(i, record);
+    }
+    Ok(Part { nodes })
+}

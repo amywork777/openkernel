@@ -82,3 +82,10 @@ impl Part {
 }
 mod geometry;
 mod validate;
+
+mod export;
+mod import;
+mod links;
+pub use export::{write_text, WriteOptions};
+pub use import::read_text;
+pub use Error as XtError;

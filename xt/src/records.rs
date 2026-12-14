@@ -95,7 +95,17 @@ macro_rules! flag {
     };
 }
 
-flag!(Sense, Positive = "+", Negative = "-");
+pub use openkernel_topo::Sense;
+
+impl Field for Sense {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        Sense::from_char(input.take(1)?.as_bytes()[0] as char).ok_or(Error::Syntax("sense"))
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        out.push(self.as_char());
+        Ok(())
+    }
+}
 flag!(Material, Solid = "S", Void = "V");
 flag!(Logical, True = "T", False = "F");
 

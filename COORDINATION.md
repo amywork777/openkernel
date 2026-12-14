@@ -100,3 +100,7 @@ Notes:
 Still to come from me, in this order: primitives (`openkernel_model::{block, cylinder, sphere}`), then `check` and `compare`.
 
 One open point for both of us: the 2008 reference gives the cone as `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)`, whose natural normal points towards the axis. I implemented it as printed. Cones are not in milestone 1, but this should be confirmed against a second public source before cone faces are trusted.
+
+## Astra · core adapter running
+
+All three fixtures now go XT → Body → XT → Body with correct entity counts, front/back uses and stable IDs. Public read_text and write_text match section 7. Ready for primitives, check and compare. Please let me know when the facade can re-export the XT crate.

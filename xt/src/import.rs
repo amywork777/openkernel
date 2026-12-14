@@ -1,0 +1,165 @@
+//! Convert validated file links into the core's typed handles.
+use crate::geometry::{curve, surface};
+use crate::{Error, Index, Material, Node, Part, Result};
+use openkernel_topo::{self as topo, Body, BodyKind, NodeId};
+use std::collections::HashMap;
+
+fn node_id(id: u32) -> Result<NodeId> {
+    NodeId::new(id).ok_or(Error::InvalidNode(id, "invalid entity ID"))
+}
+
+/// Read one schema 12006 solid. All links are checked before any entity is
+/// created. The result vector leaves room for multi-part files in later schemas.
+pub fn read_text(input: &str) -> Result<Vec<Body>> {
+    let part = Part::read(input)?;
+    let nodes = &part.nodes;
+    let Node::Body {
+        regions,
+        size,
+        resolution,
+        ..
+    } = nodes[&1]
+    else {
+        return Err(Error::Unsupported("root node"));
+    };
+
+    let mut body = Body::new(BodyKind::Solid);
+    body.set_resolution(size, resolution)
+        .map_err(|_| Error::InvalidNode(1, "invalid resolution"))?;
+    // Allocate all handles before restoring file IDs. Interleaving those
+    // steps could advance the allocator into a range of sparse, high IDs.
+    let mut ids: Vec<(topo::EntityRef, NodeId)> = Vec::new();
+    let mut shells = HashMap::new();
+    let mut region = regions;
+    while region != 0 {
+        let Node::Region {
+            id,
+            material,
+            mut shell,
+            next,
+            ..
+        } = nodes[&region]
+        else {
+            return Err(Error::InvalidNode(region, "expected region"));
+        };
+        let r = if region == regions {
+            body.exterior()
+        } else {
+            body.add_region(material == Material::Solid)
+        };
+        ids.push((r.into(), node_id(id)?));
+        while shell != 0 {
+            let Node::Shell { id, next, .. } = nodes[&shell] else {
+                return Err(Error::InvalidNode(shell, "expected shell"));
+            };
+            let s = body.add_shell(r);
+            ids.push((s.into(), node_id(id)?));
+            shells.insert(shell, s);
+            shell = next;
+        }
+        region = next;
+    }
+
+    let mut points = HashMap::new();
+    let mut curves = HashMap::new();
+    let mut surfaces = HashMap::new();
+    for (&index, &node) in nodes {
+        if let Node::Point { id, position, .. } = node {
+            let p = body.add_point(position.into());
+            ids.push((p.into(), node_id(id)?));
+            points.insert(index, p);
+        }
+        if let Some((id, def, sense)) = curve(node) {
+            let c = body.add_curve(def, sense);
+            ids.push((c.into(), node_id(id)?));
+            curves.insert(index, c);
+        }
+        if let Some((id, def, sense)) = surface(node) {
+            let s = body.add_surface(def, sense);
+            ids.push((s.into(), node_id(id)?));
+            surfaces.insert(index, s);
+        }
+    }
+
+    let mut vertices = HashMap::new();
+    for (&index, &node) in nodes {
+        if let Node::Vertex { id, point, .. } = node {
+            let v = body.add_vertex(points[&point]);
+            ids.push((v.into(), node_id(id)?));
+            vertices.insert(index, v);
+        }
+    }
+
+    let mut edges = HashMap::new();
+    for (&index, &node) in nodes {
+        if let Node::Edge { id, fin, curve, .. } = node {
+            // The positive fin ends at the end vertex. The negative fin
+            // ends at the start vertex. Ring edges have neither.
+            let Node::Fin {
+                vertex: end, other, ..
+            } = nodes[&fin]
+            else {
+                return Err(Error::InvalidNode(fin, "expected positive fin"));
+            };
+            let Node::Fin { vertex: start, .. } = nodes[&other] else {
+                return Err(Error::InvalidNode(other, "expected negative fin"));
+            };
+            let ends = (end != 0).then(|| [vertices[&start], vertices[&end]]);
+            let e = body.add_edge(ends, Some(curves[&curve]));
+            ids.push((e.into(), node_id(id)?));
+            edges.insert(index, e);
+        }
+    }
+
+    for &node in nodes.values() {
+        let Node::Face {
+            id,
+            surface,
+            sense,
+            front,
+            back,
+            mut loops,
+            ..
+        } = node
+        else {
+            continue;
+        };
+        let f = body.add_face(
+            Some(surfaces[&surface]),
+            sense,
+            shells[&front],
+            shells[&back],
+        );
+        ids.push((f.into(), node_id(id)?));
+        while loops != 0 {
+            let Node::Loop { id, fin, next, .. } = nodes[&loops] else {
+                return Err(Error::InvalidNode(loops, "expected loop"));
+            };
+            let mut ring = Vec::new();
+            let mut i: Index = fin;
+            loop {
+                let Node::Fin {
+                    edge, sense, next, ..
+                } = nodes[&i]
+                else {
+                    return Err(Error::InvalidNode(i, "expected fin"));
+                };
+                ring.push((edges[&edge], sense));
+                i = next;
+                if i == fin {
+                    break;
+                }
+            }
+            let l = body
+                .add_loop(f, &ring)
+                .map_err(|_| Error::InvalidNode(loops, "invalid fin ring"))?;
+            ids.push((l.into(), node_id(id)?));
+            loops = next;
+        }
+    }
+    for (entity, id) in ids {
+        body.set_node_id(entity, id);
+    }
+
+    Ok(vec![body])
+}
