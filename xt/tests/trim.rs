@@ -151,3 +151,30 @@ fn a_parameter_curve_cannot_leave_a_bounded_patch_and_be_clamped_back() {
         .replace("104 2 2 128", "104 3 3 128");
     assert!(rewrite_text(&bowed).is_err());
 }
+
+#[test]
+fn fin_validation_resolves_short_spans_of_the_support_itself() {
+    // A C1 strip, S(u,v)=(v,u,h(u)). One quadratic basis function
+    // peaks at 3/4 inside [1,1.01]. All ordinary UV probes miss it.
+    for rational in [false, true] {
+        let mut model = tolerant_box().replace(
+            "50 12 11 0 6 13 0 107 +0 0 0 0 0 -1 0 1 0",
+            concat!(
+                "124 12 11 0 6 13 0 107 +200 0\n",
+                " 126 200 FF2 1 7 2 1 1 6 2 FFF3 3 201 202 203 204 205\n",
+                " 45 42 201 0 0 0 2 0 0 0 .495 0 2 .495 0 0 .995 0 2 .995 0\n",
+                " 0 1.005 HEIGHT 2 1.005 HEIGHT 0 1.015 0 2 1.015 0\n",
+                " 0 2.01 0 2 2.01 0 0 3 0 2 3 0\n",
+                " 127 6 202 3 1 1 1 1 3 127 2 203 2 2\n",
+                " 128 6 204 0 .99 1 1.01 1.02 3 128 2 205 0 2"
+            ),
+        );
+        if rational {
+            model = model
+                .replace("102 1 2 2 2 1 FFF", "102 1 2 3 2 1 FFT")
+                .replace("45 4 103 0 0 3 0", "45 6 103 0 0 1 9 0 3");
+        }
+        rewrite_text(&model.replace("HEIGHT", "1.32e-5")).unwrap();
+        assert!(rewrite_text(&model.replace("HEIGHT", "1.34e-5")).is_err());
+    }
+}

@@ -32,6 +32,32 @@ pub(crate) fn on_surface(s: &Surface, p: Vec3) -> Result<Vec3> {
     }
 }
 
+fn crossing(
+    at: &impl Fn(f64) -> f64,
+    [mut a, mut b]: [f64; 2],
+    [start, end]: [f64; 2],
+    target: f64,
+) -> f64 {
+    if start == target {
+        return a;
+    }
+    if end == target {
+        return b;
+    }
+    for _ in 0..64 {
+        let mid = a + (b - a) * 0.5;
+        if mid == a || mid == b {
+            break;
+        }
+        if (at(mid) < target) == (end > start) {
+            a = mid;
+        } else {
+            b = mid;
+        }
+    }
+    b
+}
+
 struct Trace {
     uv: NurbsCurve,
     surface: Surface,
@@ -39,15 +65,88 @@ struct Trace {
 }
 
 impl Trace {
-    fn point(&self, t: f64) -> Result<Vec3> {
+    fn uv_at(&self, t: f64) -> Vec3 {
         let r = self.uv.range();
         let t = if let Some(period) = r.period() {
             r.interval.low + (t - r.interval.low).rem_euclid(period)
         } else {
             t
         };
-        let p = self.uv.point(t);
-        on_surface(&self.surface, p)
+        self.uv.point(t)
+    }
+
+    fn point(&self, t: f64) -> Result<Vec3> {
+        on_surface(&self.surface, self.uv_at(t))
+    }
+
+    // A single UV span can cross many narrow polynomial pieces of the
+    // support. Bracket crossings on the UV sample grid and locate each
+    // in parameter space, including for rational (non-affine) traces.
+    // This remains a sampled check for reversals between probes.
+    fn support_cuts(&self, cuts: &mut Vec<f64>, n: usize) -> Result<()> {
+        let Surface::Nurbs(surface) = &self.surface else {
+            return Ok(());
+        };
+        let mut extra = Vec::new();
+        for (knots, range, coord) in [
+            (
+                surface.u_knots(),
+                surface.u_range(),
+                (|p: Vec3| p.x) as fn(Vec3) -> f64,
+            ),
+            (surface.v_knots(), surface.v_range(), |p: Vec3| p.y),
+        ] {
+            let (distinct, _) = knots.distinct();
+            let d = range.interval;
+            let knots = &distinct[distinct.partition_point(|&k| k < d.low)
+                ..distinct.partition_point(|&k| k < d.high)];
+            let at = |t| coord(self.uv_at(t));
+            for span in cuts.windows(2) {
+                let mut a = span[0];
+                let mut start = at(a);
+                for j in 1..=n {
+                    let b = if j == n {
+                        span[1]
+                    } else {
+                        span[0] + (span[1] - span[0]) * (j as f64 / n as f64)
+                    };
+                    let end = at(b);
+                    let (lo, hi) = (start.min(end), start.max(end));
+                    let period = range.period().unwrap_or(0.);
+                    let mut shift = if range.periodic {
+                        ((lo - d.low) / period).floor() * period
+                    } else {
+                        0.
+                    };
+                    if !shift.is_finite() || !start.is_finite() || !end.is_finite() {
+                        return Err(Error::Syntax("non-finite SP-curve parameter"));
+                    }
+                    loop {
+                        let first = knots.partition_point(|&k| k + shift < lo);
+                        for &k in &knots[first..] {
+                            let target = k + shift;
+                            if target > hi || start == end {
+                                break;
+                            }
+                            extra.push(crossing(&at, [a, b], [start, end], target));
+                        }
+                        if !range.periodic || shift + d.high > hi {
+                            break;
+                        }
+                        if shift + period <= shift || extra.len() > 65536 {
+                            return Err(Error::Unsupported("SP-curve winding count"));
+                        }
+                        shift += period;
+                    }
+                    a = b;
+                    start = end;
+                }
+            }
+        }
+        cuts.extend(extra);
+        cuts.sort_by(f64::total_cmp);
+        cuts.dedup();
+        Ok(())
     }
 
     fn sample(&mut self, a: f64, b: f64) -> Result<()> {
@@ -67,6 +166,7 @@ impl Trace {
         cuts.sort_by(f64::total_cmp);
         cuts.dedup();
         let n = 4 * self.uv.degree() + 4;
+        self.support_cuts(&mut cuts, n)?;
         for span in cuts.windows(2) {
             for j in 0..n {
                 let t = span[0] + (span[1] - span[0]) * (j as f64 / n as f64);

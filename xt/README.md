@@ -213,3 +213,10 @@ negative one. A missing sense gets a dummy record. Import checks the
 entire ring, recovers endpoints from the first pair and restores the
 cyclic order of all visible uses. Face and edge geometry are required.
 Tolerant edges with more than one use of a given sense are unsupported.
+
+Fin checks split the sampling grid at the UV curve's knots. On spline
+supports they also locate crossings of surface knot lines bracketed by
+UV samples. A narrow support span can contain a large excursion even
+along a straight UV segment. Undetected turns between samples are still
+possible. The test measures the distance between sampled traces in
+model space and does not certify a continuous error bound.
