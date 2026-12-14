@@ -1,0 +1,13 @@
+[package]
+name = "openkernel"
+description = "A clean-room open source B-rep CAD kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+openkernel-math.workspace = true
+openkernel-geom.workspace = true
+openkernel-topo.workspace = true
+openkernel-model.workspace = true

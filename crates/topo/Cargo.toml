@@ -1,0 +1,11 @@
+[package]
+name = "openkernel-topo"
+description = "B-rep topology, build API and checker for the openkernel B-rep kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+openkernel-math.workspace = true
+openkernel-geom.workspace = true

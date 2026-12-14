@@ -1,0 +1,7 @@
+[package]
+name = "openkernel-math"
+description = "Vectors, frames, intervals and tolerances for the openkernel B-rep kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true

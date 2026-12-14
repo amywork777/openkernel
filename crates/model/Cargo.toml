@@ -1,0 +1,12 @@
+[package]
+name = "openkernel-model"
+description = "Modelling operations for the openkernel B-rep kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+openkernel-math.workspace = true
+openkernel-geom.workspace = true
+openkernel-topo.workspace = true

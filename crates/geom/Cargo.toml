@@ -1,0 +1,10 @@
+[package]
+name = "openkernel-geom"
+description = "Analytic and NURBS curves and surfaces for the openkernel B-rep kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+openkernel-math.workspace = true
