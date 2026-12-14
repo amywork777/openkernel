@@ -295,6 +295,33 @@ pub(crate) fn group_loops(
     };
     // Loops bound the same face when a point just to the left of each is
     // on the same side of every loop.
+    //
+    // On a surface that closes on itself a path may also go round the
+    // other way, and then it crosses each loop once more for every time
+    // the loop winds round the surface across it. Counts that differ by
+    // whole circuits are counts of one side.
+    let circuits: Vec<Vec<i32>> = [0, 1]
+        .into_iter()
+        .filter(|&axis| outline.periods[axis].is_some())
+        .map(|axis| (outline.loops.iter().map(|l| l.winding[1 - axis])).collect())
+        .filter(|round: &Vec<i32>| round.iter().any(|&w| w != 0))
+        .collect();
+    let same_side = |s: &[i32], t: &[i32]| {
+        const TURNS: std::ops::RangeInclusive<i32> = -2..=2;
+        let reaches = |turns: &[i32]| {
+            (0..s.len()).all(|i| {
+                let round: i32 = (circuits.iter().zip(turns)).map(|(c, k)| c[i] * k).sum();
+                t[i] - s[i] == round
+            })
+        };
+        match circuits.len() {
+            0 => s == t,
+            1 => TURNS.into_iter().any(|k| reaches(&[k])),
+            _ => TURNS
+                .into_iter()
+                .any(|k| TURNS.into_iter().any(|m| reaches(&[k, m]))),
+        }
+    };
     let mut groups: Vec<Group> = Vec::new();
     let mut signatures: Vec<Vec<i32>> = Vec::new();
     for (i, left) in lefts.iter().enumerate() {
@@ -302,7 +329,7 @@ pub(crate) fn group_loops(
             Some(left) => outline.crossings_by_loop(reference, *left),
             None => outline.crossings_by_loop(reference, reference),
         };
-        match signatures.iter().position(|s| *s == signature) {
+        match signatures.iter().position(|s| same_side(s, &signature)) {
             Some(g) => groups[g].loops.push(i),
             None => {
                 signatures.push(signature);
@@ -327,7 +354,9 @@ pub(crate) fn group_loops(
             uv[1] -= inwards;
         }
         let signature = outline.crossings_by_loop(reference, uv);
-        let g = signatures.iter().position(|s| *s == signature).unwrap_or(0);
+        let g = (signatures.iter())
+            .position(|s| same_side(s, &signature))
+            .unwrap_or(0);
         groups[g].isolated.push(vertex);
     }
     // A point well inside each face: step in from the middles of the
@@ -359,7 +388,7 @@ pub(crate) fn group_loops(
                     middle[0] + left[0] * step * length,
                     middle[1] + left[1] * step * length,
                 ];
-                if outline.crossings_by_loop(reference, uv) != signatures[g] {
+                if !same_side(&outline.crossings_by_loop(reference, uv), &signatures[g]) {
                     continue;
                 }
                 let (u, v) = outline.surface_uv(uv);

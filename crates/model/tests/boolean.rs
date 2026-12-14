@@ -2,8 +2,8 @@
 
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    block, boolean, cylinder, intersect, mass_properties, sphere, subtract, tessellate, unite,
-    Body, BooleanError, BooleanOp, BooleanOptions, FacetOptions,
+    block, boolean, cylinder, intersect, mass_properties, sphere, subtract, tessellate, torus,
+    unite, Body, BooleanError, BooleanOp, BooleanOptions, FacetOptions,
 };
 use openkernel_topo::check;
 use std::f64::consts::PI;
@@ -167,6 +167,36 @@ fn faces_that_carry_on_from_each_other_become_one() {
     // What is cut away leaves the faces it does not reach as they were.
     let slot = block(&at(0.0, 0.0, 1.5), 2.0, 1.0, 1.0).unwrap();
     assert_eq!(counts(&subtract(&tower, &slot).unwrap()), (10, 24, 16));
+}
+
+#[test]
+fn a_torus_cut_through_by_a_plane() {
+    // A block whose top is half way up the upper half of a torus. Below
+    // it the torus is one face that goes round the tube from one ring of
+    // the section to the other, across the seam of the surface.
+    let ring = torus(&at(0.0, 0.0, 0.0), 3.0, 1.0).unwrap();
+    let under = block(&at(0.0, 0.0, -19.5), 20.0, 20.0, 20.0).unwrap();
+    let whole = 2.0 * PI * PI * 3.0;
+    // The segment of the tube's disc above the plane, turned about the
+    // axis: its centroid is on the tube's centre line.
+    let segment = (0.5_f64).acos() - 0.5 * (0.75_f64).sqrt();
+    let above = 2.0 * PI * 3.0 * segment;
+    let section = PI * ((3.0 + 0.75_f64.sqrt()).powi(2) - (3.0 - 0.75_f64.sqrt()).powi(2));
+    let arc = 2.0 * (0.5_f64).acos();
+    let skin = 2.0 * PI * 3.0 * arc;
+    let lower = intersect(&ring, &under).unwrap();
+    assert_solid(
+        "torus below",
+        &lower,
+        whole - above,
+        4.0 * PI * PI * 3.0 - skin + section,
+    );
+    let census = lower.census();
+    assert_eq!((census.faces, census.edges, census.vertices), (2, 2, 0));
+    let upper = subtract(&ring, &under).unwrap();
+    assert_solid("torus above", &upper, above, skin + section);
+    let census = upper.census();
+    assert_eq!((census.faces, census.edges, census.vertices), (2, 2, 0));
 }
 
 #[test]

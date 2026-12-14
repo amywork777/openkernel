@@ -607,6 +607,15 @@ impl FaceOutline {
                 }
             }
         }
+        // A surface closed both ways has no end to run off to, but a loop
+        // that goes round it bounds nothing by itself: the loops must turn
+        // back as often as they go round.
+        if self.periods.iter().all(Option::is_some) {
+            let net = |axis: usize| self.loops.iter().map(|l| l.winding[axis]).sum::<i32>();
+            if net(0) != 0 || net(1) != 0 {
+                return Err(OutlineFault::Unbounded);
+            }
+        }
         let Some(bounds) = self.bounds() else {
             return Ok(());
         };

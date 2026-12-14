@@ -1,7 +1,7 @@
 //! The checker accepts valid bodies of every kind and names what is wrong
 //! with broken ones.
 
-use openkernel_geom::{Circle, Cylinder, Line, Plane, Sphere};
+use openkernel_geom::{Circle, Cylinder, Line, Plane, Sphere, Torus};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{block, cylinder, sphere};
 use openkernel_topo::{
@@ -430,6 +430,39 @@ fn ringed_sheet(
         body.add_loop(face, &[(edge, sense)]).unwrap();
     }
     body
+}
+
+#[test]
+fn loops_round_a_torus_come_in_pairs() {
+    use Sense::{Negative, Positive};
+    // A face on a ring torus, bounded by the circles along its top and
+    // along its bottom.
+    let sheet = |rings: &[(f64, Sense)]| {
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let torus = Torus::new(Vec3::ZERO, Vec3::Z, 3.0, 1.0, Vec3::X).unwrap();
+        let surface = body.add_surface(torus, Sense::Positive);
+        let face = body.add_face(Some(surface), Positive, shell, shell);
+        for &(height, sense) in rings {
+            let circle = Circle::new(Vec3::Z * height, Vec3::Z, Vec3::X, 3.0).unwrap();
+            let curve = body.add_curve(circle, Sense::Positive);
+            let edge = body.add_edge(None, Some(curve));
+            body.add_loop(face, &[(edge, sense)]).unwrap();
+        }
+        body
+    };
+    // One each way round: the outer half of the torus, or the inner half.
+    assert_eq!(check(&sheet(&[(1.0, Positive), (-1.0, Negative)])), []);
+    assert_eq!(check(&sheet(&[(1.0, Negative), (-1.0, Positive)])), []);
+    // A torus has no end, so one loop round it bounds nothing, and nor
+    // do two that run the same way.
+    let orientation = BTreeSet::from([FaultCode::LoopOrientation]);
+    assert_eq!(codes(&sheet(&[(1.0, Positive)])), orientation);
+    assert_eq!(codes(&sheet(&[(-1.0, Negative)])), orientation);
+    assert_eq!(
+        codes(&sheet(&[(1.0, Positive), (-1.0, Positive)])),
+        orientation
+    );
 }
 
 #[test]
