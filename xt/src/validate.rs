@@ -127,8 +127,8 @@ impl Part {
         let mut linked = Seen::new(self.nodes.len());
         linked.insert(1);
         self.check_attributes(lists, &mut linked)?;
-        self.check_groups(attributes, &mut linked)?;
         let mut attachments = std::collections::HashSet::new();
+        self.check_groups(attributes, &mut linked, &mut attachments)?;
 
         self.chain(&mut linked, regions, |n, p| match n {
             Region {
@@ -307,10 +307,12 @@ impl Part {
         let mut offsets = std::collections::HashSet::new();
         let mut references = Seen::new(self.nodes.len());
         for (&i, &node) in &self.nodes {
-            if let Some((_, head)) = node.member_links() {
-                if head != 0 {
-                    self.check_attachments(i, head, &mut attachments)?;
-                }
+            let head = match node {
+                Shell { attributes, .. } | Group { attributes, .. } => attributes,
+                _ => node.member_links().map_or(0, |(_, head)| head),
+            };
+            if head != 0 {
+                self.check_attachments(i, head, &mut attachments)?;
             }
             let id = match node {
                 CurveNet { .. } | SurfaceNet { .. } | CurveData { .. } | SurfaceData { .. } => {
@@ -349,7 +351,6 @@ impl Part {
                     id
                 }
                 Shell {
-                    attributes: 0,
                     id,
                     region,
                     front,

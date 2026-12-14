@@ -38,12 +38,31 @@ impl Node {
     }
 }
 impl Part {
-    pub(crate) fn check_groups(&self, mut i: Index, linked: &mut Seen) -> Result<()> {
+    pub(crate) fn check_groups(
+        &self,
+        mut i: Index,
+        linked: &mut Seen,
+        attachments: &mut HashSet<Index>,
+    ) -> Result<()> {
         let mut prev = 0;
         while i != 0 {
+            if let Attribute {
+                owner: 1,
+                next,
+                previous,
+                ..
+            } = self.node(i)?
+            {
+                if previous != prev || !attachments.insert(i) {
+                    return Err(Error::InvalidNode(i, "body attributes"));
+                }
+                prev = i;
+                i = next;
+                continue;
+            }
             let Group {
                 owner: 1,
-                attributes: 0,
+                attributes: _,
                 next,
                 previous,
                 kind: kind @ 2..=10,

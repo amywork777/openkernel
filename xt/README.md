@@ -96,8 +96,7 @@ The ordinary reader rejects colour metadata to prevent silent loss.
 
 This subset uses the colour definition on p. 126, the action codes in the
 worked example and the fourteen legal-owner flags on pp. 103–107. One
-attribute per owner is supported. Names, other definitions and groups
-are pending. Only the public reference and original fixtures were used.
+attribute per owner is supported. Other definitions and groups require record-level rewriting. Only the public reference and original fixtures were used.
 
 ## Record-level rewriting
 
@@ -123,5 +122,12 @@ No geometric evaluation of dependent surfaces is provided by this codec.
 
 `rewrite_text` also preserves body-owned groups with homogeneous or
 mixed members. Membership is checked in both directions, including a
-face or edge that also carries colour (pp. 113–115). Groups attached to
-assemblies and attributes on groups are outside this subset.
+face or edge that also carries colour (pp. 113–115). Assembly groups remain unsupported.
+
+User-defined attribute records (9000) and name records (8017) survive
+record rewriting. The codec checks per-definition and per-owner chains,
+including attributes on the body, shells and groups. It retains action
+codes, field labels and arrays of integer, real, text, point, vector,
+direction, axis and Unicode values. See pp. 102–115. Rewriting does not
+run attribute actions. A run of spaces too long to encode in a physical
+record yields an error. Attribute labels are data, never commands.

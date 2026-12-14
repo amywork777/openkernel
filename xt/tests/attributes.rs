@@ -45,3 +45,43 @@ fn attribute_text_cannot_stall_physical_record_wrapping() {
     let input = sample().replace("84 7 15 Top cap", &format!("84 80 15 {}", " ".repeat(80)));
     assert!(rewrite_text(&input).is_err());
 }
+
+#[test]
+fn attributes_on_bodies_shells_and_groups() {
+    let base = sample().replace("14 7 5 11", "14 7 5 0");
+    let body = base
+        .replace("12 1 7 0", "12 1 7 11")
+        .replace("11 7 12 7", "11 7 12 1")
+        .replace("FFFFTFFFFFFFFF", "FFTFFFFFFFFFFF");
+    let shell = base
+        .replace("13 5 3 0", "13 5 3 11")
+        .replace("11 7 12 7", "11 7 12 5")
+        .replace("FFFFTFFFFFFFFF", "FFFTFFFFFFFFFF");
+    let group = base
+        .replace("12 1 7 0", "12 1 8 22")
+        .replace("11 7 12 7", "11 7 12 22")
+        .replace("FFFFTFFFFFFFFF", "FFFFFFFFTFFFFF")
+        .replace("Example/Notes1 0", "Example/Notes90 22 8 11 1 0 0 9 0 1 0");
+    for input in [body, shell, group] {
+        let text = rewrite_text(&input).unwrap();
+        assert_eq!(rewrite_text(&text).unwrap(), text);
+    }
+}
+
+#[test]
+fn labelled_fields_and_unicode_values_retain_their_references() {
+    let labelled = sample()
+        .replace("3 5 0 0 0 FFFFT", "3 5 0 0 30 FFFFT")
+        .replace("1 2 3 4 5 6 7", "1 2 10 4 5 6 7")
+        .replace("84 7 15 Top cap", "98 2 15 233 243 ")
+        .replace(
+            "Example/Notes1 0",
+            concat!(
+                "Example/Notes99 7 30 31 32 33 34 35 36 37\n",
+                " 84 1 31 i84 1 32 r84 1 33 t84 1 34 p84 1 35 v84 1 36 d98 1 37 65 1 0"
+            ),
+        );
+    let text = rewrite_text(&labelled).unwrap();
+    assert_eq!(rewrite_text(&text).unwrap(), text);
+    assert!(rewrite_text(&labelled.replace("35 36 37", "35 36 12")).is_err());
+}
