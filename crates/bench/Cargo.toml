@@ -28,3 +28,7 @@ harness=false
 [[bench]]
 name="reference"
 harness=false
+
+[[bench]]
+name="check_large"
+harness=false

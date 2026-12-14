@@ -96,3 +96,33 @@ half the time on the original build. Machine load varied substantially
 (an earlier exploratory pair had baseline save at 179.467 ms and the next
 at 121.521 ms). The table uses a fresh complete series, with one-minute
 load average 16.49 at launch. Treat the differences as local observations.
+
+## Scaling on larger closed shells · 2026-12-14
+
+Clean b533ae5 release snapshot on the same 14-core arm64 machine, Rust
+1.95.0. Each row gives the median of seven measured calls after warm-up
+and the observed range in ms. The STEP and XT tests ran sequentially with
+the same verification as above. One-minute system load at launch was
+8.54 and 8.61 for the two sizes. The checker-only run used b533ae5 plus
+the new check_large target, with load 11.78. Every verification passed.
+
+| Operation | 6,144 faces | 24,576 faces |
+| --- | ---: | ---: |
+| XT save | 117.338 (115.221–121.695) | 959.976 (952.177–987.243) |
+| XT load | 105.158 (104.365–107.258) | 895.031 (887.329–919.373) |
+| XT round trip | 223.327 (220.613–231.454) | 1864.457 (1848.552–1926.335) |
+| STEP save | 92.883 (92.215–96.566) | 804.074 (795.260–817.442) |
+| STEP load | 133.376 (130.686–137.156) | 969.176 (959.935–988.128) |
+| STEP round trip | 227.313 (225.792–234.615) | 1785.946 (1776.118–1789.743) |
+| Body checker | 67.106 (66.282–69.612) | 696.118 (683.552–743.251) |
+
+At grid 64 the XT file was 19,797,630 bytes and the STEP file 24,916,458.
+Load rates were 21.095 and 24.518 MiB/s respectively. Use
+`XT_GRID=64 STEP_GRID=64 cargo bench --locked -p openkernel-bench --bench xt_large --bench step_large`
+and `cargo bench --locked -p openkernel-bench --bench check_large`.
+
+The smaller 1,536-face checker case measured 12.064 ms (10.439–33.907).
+From grid 32 to 64, four times as many faces cost about 10.4 times as
+much to check. The two shell membership scans in check.rs are quadratic
+in the number of faces in a shell. The checker-only run includes other
+checks, so isolating those scans will require a separate paired run.
