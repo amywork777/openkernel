@@ -56,3 +56,7 @@ harness=false
 [[bench]]
 name="sections"
 harness=false
+
+[[bench]]
+name="blends"
+harness=false
