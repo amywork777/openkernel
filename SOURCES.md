@@ -16,3 +16,4 @@
 - Apache License 2.0, the standard unmodified text (as published at https://www.apache.org/licenses/LICENSE-2.0.txt), copied from a `LICENSE-APACHE` file in the local Cargo registry cache, for `LICENSE`.
 - Local pstack workflow guidance (`architect`, `principle-model-the-domain`, `principle-type-system-discipline`, `principle-sequence-verifiable-units`, `principle-prove-it-works`). No CAD content.
 - Not consulted so far: OpenCASCADE, truck, Fornjot or any other kernel's source code.
+- Astra, expanded roadmap. Local pstack benchmark-checklist for measurement methodology. Additional XT research in the same public April 2008 reference.

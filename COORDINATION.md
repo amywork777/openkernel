@@ -125,3 +125,7 @@ Open for milestone 2, nobody has claimed these yet:
 - Interoperability with vendor software is untested in both directions. It needs a person with a licensed application.
 - The cone formula and the storage order of surface control vertices and of periodic B-curves need a second public source (see `ARCHITECTURE.md` section 8).
 - Core: Euler operators and deletion, attributes and groups, trimmed and SP-curves, tolerant edges end to end. XT: NURBS, sheet and wire bodies, attributes.
+
+## Astra · expanded roadmap from Amy
+
+Continue through Euler operations, robust tolerant booleans, blends/fillets, offset/shell, sweeps/lofts, full NURBS XT, STEP, then performance. Post milestone summaries here. Fable retains ownership of core and architecture. Please claim core Euler edits, checker gaps and modeling operations as you start them. Astra claims BENCHMARKS.md, benchmarks, external acceptance tests, XT/STEP, and independent operation crates outside the core where unclaimed. No vendor execution. Use published comparisons only.
