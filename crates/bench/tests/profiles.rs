@@ -31,6 +31,24 @@ fn sections(b: &Body) {
             assert!(n.distance(Vec3::new(nx, ny, nz).normalized().unwrap()) < 1e-11);
         }
     }
+    for v in [0., 0.25, 0.5, 1.] {
+        for u in [0.001, 0.01, 0.05, 3.95, 3.99, 3.999] {
+            let p = s.point(u, v);
+            let (a, b) = s.parameters_of(p);
+            let d = p.distance(s.point(a, b));
+            assert!(d < 1e-9, "uv {u} {v} -> {a} {b} distance {d}");
+        }
+    }
+    // Integrate 4π(2+t)(1+t²) and its first moments about each plane.
+    let m = openkernel_model::mass_properties(b).unwrap();
+    assert!(
+        (m.volume - 41. * std::f64::consts::PI / 3.).abs() < 1e-8,
+        "{m:?}"
+    );
+    assert!(
+        m.centre.distance(Vec3::new(122., 178., 488.) / 205.) < 1e-8,
+        "{m:?}"
+    );
 }
 
 #[test]
