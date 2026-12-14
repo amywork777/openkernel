@@ -24,3 +24,56 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 type Result<T> = std::result::Result<T, Error>;
+
+mod records;
+pub use records::*;
+use std::collections::BTreeMap;
+
+/// Wire records keyed by file index. Index 1 denotes the body.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Part {
+    pub nodes: BTreeMap<Index, Node>,
+}
+
+impl Part {
+    pub fn read(input: &str) -> Result<Self> {
+        let text = text::unpack(input)?;
+        let mut reader = text::Reader::start(&text)?;
+        let mut nodes = BTreeMap::new();
+        loop {
+            let tag = reader.number::<u32>()?;
+            if tag == 74 && reader.number::<u32>()? != 20 {
+                return Err(Error::Unsupported("pointer list size"));
+            }
+            if tag == 1 {
+                if reader.0 != "0" {
+                    return Err(Error::Syntax("bad terminator or trailing bytes"));
+                }
+                break;
+            }
+            let index = reader.number::<Index>()?;
+            if index == 0 || nodes.insert(index, Node::read(tag, &mut reader)?).is_some() {
+                return Err(Error::InvalidNode(index, "zero or repeated index"));
+            }
+        }
+        let part = Self { nodes };
+        part.validate()?;
+        Ok(part)
+    }
+
+    pub fn write(&self) -> Result<String> {
+        self.validate()?;
+        let mut payload = String::new();
+        for (&index, node) in &self.nodes {
+            node.emit(index, &mut payload)?;
+        }
+        Ok(text::wrap(&payload))
+    }
+
+    fn validate(&self) -> Result<()> {
+        match self.nodes.get(&1) {
+            Some(Node::Body { kind: 1, .. }) => Ok(()),
+            _ => Err(Error::Unsupported("expected a single solid body")),
+        }
+    }
+}

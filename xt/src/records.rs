@@ -1,0 +1,187 @@
+//! Schema 12006 records. Indices refer to the enclosing Part, not entity IDs.
+use crate::{text::Reader, Error, Result};
+use std::fmt::Write;
+
+pub type Index = u32;
+pub type Vector = [f64; 3];
+
+trait Field: Sized {
+    fn read(input: &mut Reader<'_>) -> Result<Self>;
+    fn emit(&self, out: &mut String) -> Result<()>;
+}
+
+impl Field for u32 {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        input.number()
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        write!(out, "{self} ").unwrap();
+        Ok(())
+    }
+}
+
+fn real(value: f64) -> Result<f64> {
+    if value.is_finite() && value != -3.14158e13 {
+        Ok(value)
+    } else {
+        Err(Error::Syntax("non-finite or reserved real"))
+    }
+}
+
+impl Field for f64 {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        real(input.number()?)
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        write!(out, "{:e} ", real(*self)?).unwrap();
+        Ok(())
+    }
+}
+
+impl Field for Vector {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        Ok([f64::read(input)?, f64::read(input)?, f64::read(input)?])
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        for n in self {
+            n.emit(out)?;
+        }
+        Ok(())
+    }
+}
+
+impl Field for Option<f64> {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        if input.0.starts_with('?') {
+            input.take(1)?;
+            Ok(None)
+        } else {
+            f64::read(input).map(Some)
+        }
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        if let Some(n) = self {
+            n.emit(out)?
+        } else {
+            out.push('?');
+        }
+        Ok(())
+    }
+}
+
+macro_rules! flag {
+    ($name:ident, $a:ident = $first:literal, $b:ident = $second:literal) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum $name {
+            $a,
+            $b,
+        }
+        impl Field for $name {
+            fn read(input: &mut Reader<'_>) -> Result<Self> {
+                match input.take(1)? {
+                    $first => Ok(Self::$a),
+                    $second => Ok(Self::$b),
+                    _ => Err(Error::Syntax(stringify!($name))),
+                }
+            }
+            fn emit(&self, out: &mut String) -> Result<()> {
+                out.push_str(match self {
+                    Self::$a => $first,
+                    Self::$b => $second,
+                });
+                Ok(())
+            }
+        }
+    };
+}
+
+flag!(Sense, Positive = "+", Negative = "-");
+flag!(Material, Solid = "S", Void = "V");
+flag!(Logical, True = "T", False = "F");
+
+// Define each field order once for both directions. The only variable record
+// in this profile is the empty attribute list's 20-slot pointer block.
+macro_rules! records {
+    ($($tag:literal => $kind:ident { $($name:ident : $ty:ty),+ $(,)? }),+ $(,)?) => {
+        #[derive(Debug, Clone, PartialEq)]
+        pub enum Node {
+            $($kind { $($name: $ty),+ }),+
+        }
+        impl Node {
+            pub(crate) fn read(tag: u32, input: &mut Reader<'_>) -> Result<Self> {
+                match tag {
+                    $($tag => Ok(Self::$kind { $($name: <$ty>::read(input)?),+ })),+,
+                    _ => Err(Error::Unsupported("node type")),
+                }
+            }
+            pub(crate) fn emit(&self, index: Index, out: &mut String) -> Result<()> {
+                match self {
+                    $(Self::$kind { $($name),+ } => {
+                        write!(out, "{} ", $tag).unwrap();
+                        if $tag == 74 { out.push_str("20 "); }
+                        index.emit(out)?;
+                        $($name.emit(out)?;)+
+                    }),+
+                }
+                Ok(())
+            }
+        }
+    };
+}
+
+records! {
+    12 => Body {
+        highest_id:u32, attributes:Index, lists:Index, construction_surfaces:Index,
+        construction_curves:Index, construction_points:Index, key:Index,
+        size:f64, resolution:f64, instance:Index, next:Index, previous:Index,
+        state:u32, owner:Index, kind:u32, nominal:u32, shell:Index, surfaces:Index,
+        curves:Index, points:Index, regions:Index, edges:Index, vertices:Index,
+    },
+    13 => Shell { id:u32, attributes:Index, body:Index, next:Index, back:Index,
+        wires:Index, vertex:Index, region:Index, front:Index },
+    14 => Face { id:u32, attributes:Index, tolerance:Option<f64>, next:Index,
+        previous:Index, loops:Index, back:Index, surface:Index, sense:Sense,
+        next_on_surface:Index, previous_on_surface:Index, next_front:Index,
+        previous_front:Index, front:Index },
+    15 => Loop { id:u32, attributes:Index, fin:Index, face:Index, next:Index },
+    16 => Edge { id:u32, attributes:Index, tolerance:Option<f64>, fin:Index,
+        previous:Index, next:Index, curve:Index, next_on_curve:Index,
+        previous_on_curve:Index, body:Index },
+    17 => Fin { attributes:Index, parent_loop:Index, next:Index, previous:Index,
+        vertex:Index, other:Index, edge:Index, curve:Index, next_at_vertex:Index, sense:Sense },
+    18 => Vertex { id:u32, attributes:Index, fin:Index, previous:Index, next:Index,
+        point:Index, tolerance:Option<f64>, body:Index },
+    19 => Region { id:u32, attributes:Index, body:Index, next:Index, previous:Index,
+        shell:Index, material:Material },
+    29 => Point { id:u32, attributes:Index, owner:Index, next:Index, previous:Index, position:Vector },
+    30 => Line { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
+        dependent:Index, sense:Sense, origin:Vector, direction:Vector },
+    31 => Circle { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
+        dependent:Index, sense:Sense, center:Vector, normal:Vector, x_axis:Vector, radius:f64 },
+    50 => Plane { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
+        dependent:Index, sense:Sense, origin:Vector, normal:Vector, x_axis:Vector },
+    51 => Cylinder { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
+        dependent:Index, sense:Sense, origin:Vector, axis:Vector, radius:f64, x_axis:Vector },
+    53 => Sphere { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
+        dependent:Index, sense:Sense, center:Vector, radius:f64, axis:Vector, x_axis:Vector },
+    70 => List { id:u32, owner:Index, next:Index, previous:Index, kind:u32,
+        length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
+        position:u32, transient:Logical },
+    74 => PointerBlock { used:u32, next:Index, entries:[Index;20] },
+}
+
+impl Field for [Index; 20] {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        let mut result = [0; 20];
+        for value in &mut result {
+            *value = input.number()?;
+        }
+        Ok(result)
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        for value in self {
+            value.emit(out)?;
+        }
+        Ok(())
+    }
+}
