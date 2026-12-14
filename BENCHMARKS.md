@@ -729,3 +729,27 @@ Direct coordinate writes and single-buffer reference lists cut the
 large-grid save time by 23.6%. The larger model loaded in 411.460 ms
 before and 412.990 ms after. Both builds checked deterministic output,
 the imported entity counts and unit volume at each size.
+
+### STEP record parsing and lookup
+
+Same release setup and grids. Each number below is a median of seven
+samples after warm-up. Each 32-grid pair ran twice in opposite orders,
+and each 64-grid pair once. The first change (9cec7fd) parses IDs as
+digits and allocates one record for a simple instance. The second
+(cf37bae) shares an index across all shapes and avoids dynamic spline
+type names during import. Timings include building the index and
+reading the body through the public API.
+
+| Change | Faces | Load before (ms) | Load after (ms) | Round trip before (ms) | Round trip after (ms) |
+|---|---:|---:|---:|---:|---:|
+| Parse | 6,144 | 98.479, 99.959 | 85.729, 86.776 | 146.872, 146.056 | 132.344, 133.225 |
+| Parse | 24,576 | 411.282 | 359.811 | 607.171 | 557.804 |
+| Lookup | 6,144 | 87.334, 87.197 | 79.190, 78.816 | 134.934, 133.710 | 125.800, 125.034 |
+| Lookup | 24,576 | 361.403 | 331.729 | 558.038 | 524.830 |
+
+An earlier small-grid parse run was noisy. Load medians rose from
+111.819 and 99.246 to 121.234 and 137.136 ms, while even the unchanged
+writer had individual samples exceeding 340 ms. The table shows the
+repeat where all four save medians stayed within 45.692–46.399 ms.
+The public document retains its sorted map. The index adds one pointer
+per entity, with high labels resolved through that map.
