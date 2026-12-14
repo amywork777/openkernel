@@ -192,3 +192,32 @@ fn cavity_keeps_an_inward_normal_across_both_formats() {
         assert_eq!(step.face_normal(face, 0., 0.).unwrap(), expected);
     }
 }
+
+#[test]
+fn open_sheet_through_step_and_xt() {
+    use openkernel_step::read_text;
+    use openkernel_topo::{BodyKind, Sense};
+    let file = include_str!("corpus/disc.stp");
+    let b = read_text(file).unwrap().remove(0);
+    assert_eq!(b.kind(), BodyKind::Sheet);
+    assert_eq!(b.census().edges, 1);
+    assert_eq!(b.census().vertices, 0);
+    assert_eq!(b.fin(b.fins().next().unwrap()).sense, Sense::Positive);
+    let x = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    let copy = openkernel_xt::read_text(&x).unwrap().remove(0);
+    for schema in [Schema::Ap203, Schema::Ap214] {
+        let out = write_text(&copy, schema).unwrap();
+        assert!(out.contains("OPEN_SHELL("));
+        assert!(!out.contains("MANIFOLD_SOLID_BREP("));
+        let restored = read_text(&out).unwrap().remove(0);
+        assert_eq!(restored.kind(), BodyKind::Sheet);
+        assert_eq!(restored.census(), b.census());
+    }
+    for bad in [
+        file.replace("OPEN_SHELL", "CLOSED_SHELL"),
+        file.replace("(#5)", "()"),
+        file.replace("(#5)", "(#5,#5)"),
+    ] {
+        assert!(read_text(&bad).is_err());
+    }
+}

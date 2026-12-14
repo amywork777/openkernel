@@ -123,12 +123,17 @@ impl File {
     }
     fn body(&mut self, b: &Body) -> Result<usize> {
         crate::check(b)?;
-        if b.kind() != BodyKind::Solid
-            || b.regions().filter(|&r| b.region(r).solid).count() != 1
+        let sheet = b.kind() == BodyKind::Sheet;
+        if !matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid)
+            || (sheet
+                && (b.regions().count() != 1 || !b.edges().any(|e| b.edge(e).fins.len() == 1)))
+            || (!sheet && b.regions().filter(|&r| b.region(r).solid).count() != 1)
             || b.regions()
                 .any(|r| !b.region(r).solid && b.region(r).shells.len() != 1)
         {
-            return Err(Error::Unsupported("expected one connected solid".into()));
+            return Err(Error::Unsupported(
+                "expected one connected solid or open sheet".into(),
+            ));
         }
         let mut vertices = HashMap::new();
         for v in b.vertices() {
@@ -210,6 +215,10 @@ impl File {
         let faces = groups
             .remove(&b.exterior())
             .ok_or(Error::Invalid(0, "missing exterior boundary"))?;
+        if sheet {
+            let open = self.add(format!("OPEN_SHELL('',{})", refs(&faces)));
+            return Ok(self.add(format!("SHELL_BASED_SURFACE_MODEL('',(#{open}))")));
+        }
         let shell = self.add(format!("CLOSED_SHELL('',{})", refs(&faces)));
         if groups.is_empty() {
             return Ok(self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})")));
@@ -230,7 +239,7 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
     };
     let mut file = File::default();
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
-    let solid = file.body(body)?;
+    let item = file.body(body)?;
     let app = file.add("APPLICATION_CONTEXT('mechanical design')".into());
     file.add(format!(
         "APPLICATION_PROTOCOL_DEFINITION('international standard','{protocol}',{year},#{app})"
@@ -254,9 +263,12 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
     ));
     let ctx=file.add(format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{accuracy})) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle})) REPRESENTATION_CONTEXT('','3D'))"));
     let placement = file.axes(Vec3::ZERO, Vec3::Z, Vec3::X);
-    let repr = file.add(format!(
-        "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{placement},#{solid}),#{ctx})"
-    ));
+    let kind = if body.kind() == BodyKind::Sheet {
+        "SHAPE_REPRESENTATION"
+    } else {
+        "ADVANCED_BREP_SHAPE_REPRESENTATION"
+    };
+    let repr = file.add(format!("{kind}('',(#{placement},#{item}),#{ctx})"));
     file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
     file.text.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
     Ok(file.text)

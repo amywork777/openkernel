@@ -234,7 +234,16 @@ impl Model<'_> {
     }
     fn load(mut self, i: u32) -> Result<Body> {
         let root = self.get(i)?;
-        let mut shells = vec![(root.link(i, 1)?, false)];
+        let sheet = self.body.kind() == BodyKind::Sheet;
+        let mut shells = if sheet {
+            let ids = root.links(i, 1)?;
+            if ids.len() != 1 {
+                return Err(Error::Unsupported("expected a single open sheet".into()));
+            }
+            vec![(ids[0], false)]
+        } else {
+            vec![(root.link(i, 1)?, false)]
+        };
         if root.name == "BREP_WITH_VOIDS" {
             for id in root.links(i, 2)? {
                 let r = self.expect(id, "ORIENTED_CLOSED_SHELL")?;
@@ -242,16 +251,20 @@ impl Model<'_> {
             }
         }
         let mut seen = BTreeSet::new();
-        let region = self.body.add_region(true);
+        let region = (!sheet).then(|| self.body.add_region(true));
         for (slot, (shell, reverse)) in shells.into_iter().enumerate() {
-            let faces = self.expect(shell, "CLOSED_SHELL")?.links(shell, 1)?;
+            let kind = if sheet { "OPEN_SHELL" } else { "CLOSED_SHELL" };
+            let faces = self.expect(shell, kind)?.links(shell, 1)?;
+            if faces.is_empty() {
+                return Err(invalid(shell));
+            }
             let void = if slot == 0 {
                 self.body.exterior()
             } else {
                 self.body.add_region(false)
             };
             let outside = self.body.add_shell(void);
-            let inside = self.body.add_shell(region);
+            let inside = region.map_or(outside, |r| self.body.add_shell(r));
             for f in faces {
                 let r = self.get(f)?;
                 if !matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE") || !seen.insert(f) {
@@ -304,6 +317,9 @@ impl Model<'_> {
                 }
             }
         }
+        if sheet && !self.body.edges().any(|e| self.body.edge(e).fins.len() == 1) {
+            return Err(invalid(i));
+        }
         crate::check(&self.body)?;
         Ok(self.body)
     }
@@ -341,7 +357,7 @@ fn scale(d: &Document) -> Result<f64> {
     result.ok_or(Error::Unsupported("missing length unit".into()))
 }
 
-/// Read independent manifold solids in one SI length unit context.
+/// Read independent manifold solids and open sheets in one SI length unit context.
 pub fn read_text(text: &str) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
     let scale = scale(&d)?;
@@ -349,26 +365,30 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
     for (&id, parts) in &d.data {
         for part in parts {
             match part.name.as_str() {
-                "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" => bodies.push(
-                    Model {
-                        data: &d,
-                        scale,
-                        body: Body::new(BodyKind::Solid),
-                        vertices: BTreeMap::new(),
-                        edges: BTreeMap::new(),
-                    }
-                    .load(id)?,
-                ),
-                "SHELL_BASED_SURFACE_MODEL"
-                | "MAPPED_ITEM"
-                | "NEXT_ASSEMBLY_USAGE_OCCURRENCE"
-                | "FACETED_BREP" => return Err(Error::Unsupported(part.name.clone())),
+                "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" | "SHELL_BASED_SURFACE_MODEL" => bodies
+                    .push(
+                        Model {
+                            data: &d,
+                            scale,
+                            body: Body::new(if part.name == "SHELL_BASED_SURFACE_MODEL" {
+                                BodyKind::Sheet
+                            } else {
+                                BodyKind::Solid
+                            }),
+                            vertices: BTreeMap::new(),
+                            edges: BTreeMap::new(),
+                        }
+                        .load(id)?,
+                    ),
+                "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" | "FACETED_BREP" => {
+                    return Err(Error::Unsupported(part.name.clone()))
+                }
                 _ => {}
             }
         }
     }
     if bodies.is_empty() {
-        return Err(Error::Unsupported("no manifold solid".into()));
+        return Err(Error::Unsupported("no supported shape".into()));
     }
     Ok(bodies)
 }
