@@ -1,0 +1,499 @@
+use crate::bspline::{self, homogeneous, xyz, Homogeneous};
+use crate::curve::{Circle, CurveDerivs};
+use crate::error::{GeomError, Result};
+use crate::knots::KnotVector;
+use crate::param::ParamRange;
+use openkernel_math::{tol, Interval, Point3, Vec3};
+use std::f64::consts::{FRAC_PI_2, TAU};
+
+/// A non-uniform B-spline curve, rational when it has weights.
+///
+/// The curve is defined on the valid range `[knots[degree], knots[n]]`, where
+/// `n` is the number of control points. Knots outside that range are allowed
+/// (the XT reference calls them imaginary knots).
+#[derive(Clone, Debug, PartialEq)]
+pub struct NurbsCurve {
+    degree: usize,
+    knots: KnotVector,
+    points: Vec<Point3>,
+    weights: Option<Vec<f64>>,
+    periodic: bool,
+}
+
+impl NurbsCurve {
+    /// A curve from its degree, expanded knot vector, control points and,
+    /// for a rational curve, one positive weight per control point.
+    pub fn new(
+        degree: usize,
+        knots: KnotVector,
+        points: Vec<Point3>,
+        weights: Option<Vec<f64>>,
+    ) -> Result<NurbsCurve> {
+        knots.check_for(degree, points.len())?;
+        check_net(&points, weights.as_deref())?;
+        Ok(NurbsCurve {
+            degree,
+            knots,
+            points,
+            weights,
+            periodic: false,
+        })
+    }
+
+    /// A curve from control vertices in the flat form of the XT node
+    /// `BSPLINE_VERTICES`: `vertex_dim` reals per vertex, where dimension 3
+    /// is `x, y, z` and dimension 4 is `w·x, w·y, w·z, w`.
+    pub fn from_homogeneous(
+        degree: usize,
+        knots: KnotVector,
+        vertex_dim: usize,
+        coords: &[f64],
+    ) -> Result<NurbsCurve> {
+        let (points, weights) = split_vertices(vertex_dim, coords)?;
+        NurbsCurve::new(degree, knots, points, weights)
+    }
+
+    /// The control vertices in the flat XT form, with their dimension.
+    pub fn to_homogeneous(&self) -> (usize, Vec<f64>) {
+        join_vertices(&self.points, self.weights.as_deref())
+    }
+
+    /// Marks the curve as having periodic parametrisation.
+    ///
+    /// Fails unless the curve is closed: a periodic curve must be.
+    pub fn with_periodic(mut self, periodic: bool) -> Result<NurbsCurve> {
+        if periodic && !self.is_closed() {
+            return Err(GeomError::OutOfRange("periodic curve is not closed"));
+        }
+        self.periodic = periodic;
+        Ok(self)
+    }
+
+    pub fn degree(&self) -> usize {
+        self.degree
+    }
+
+    pub fn knots(&self) -> &KnotVector {
+        &self.knots
+    }
+
+    pub fn points(&self) -> &[Point3] {
+        &self.points
+    }
+
+    pub fn weights(&self) -> Option<&[f64]> {
+        self.weights.as_deref()
+    }
+
+    pub fn is_rational(&self) -> bool {
+        self.weights.is_some()
+    }
+
+    pub fn is_periodic(&self) -> bool {
+        self.periodic
+    }
+
+    /// True when the start and end of the valid range are the same point.
+    pub fn is_closed(&self) -> bool {
+        let d = self.domain();
+        self.point(d.low).distance(self.point(d.high)) <= tol::LINEAR
+    }
+
+    /// The valid parameter range.
+    pub fn domain(&self) -> Interval {
+        let k = self.knots.as_slice();
+        Interval::new(k[self.degree], k[self.points.len()])
+    }
+
+    pub fn range(&self) -> ParamRange {
+        ParamRange {
+            interval: self.domain(),
+            periodic: self.periodic,
+        }
+    }
+
+    fn control(&self, i: usize) -> Homogeneous {
+        homogeneous(self.points[i], self.weights.as_ref().map_or(1.0, |w| w[i]))
+    }
+
+    /// Homogeneous value and derivatives up to `order` at `t`, clamped to the domain.
+    fn homogeneous_derivs(&self, t: f64, order: usize) -> Vec<Homogeneous> {
+        let t = self.domain().clamp(t);
+        let knots = self.knots.as_slice();
+        let span = bspline::find_span(knots, self.degree, self.points.len(), t);
+        let active: Vec<Homogeneous> = (span - self.degree..=span)
+            .map(|i| self.control(i))
+            .collect();
+        bspline::derivs(knots, self.degree, span, t, &active, order)
+    }
+
+    /// The point at `t`. A `t` outside the domain is clamped to it.
+    pub fn point(&self, t: f64) -> Point3 {
+        let a = self.homogeneous_derivs(t, 0)[0];
+        xyz(a) / a[3]
+    }
+
+    /// The point and first two derivatives at `t`.
+    pub fn derivs(&self, t: f64) -> CurveDerivs {
+        let a = self.homogeneous_derivs(t, 2);
+        // Quotient rule for C = A / w.
+        let (w, w1, w2) = (a[0][3], a[1][3], a[2][3]);
+        let point = xyz(a[0]) / w;
+        let d1 = (xyz(a[1]) - point * w1) / w;
+        let d2 = (xyz(a[2]) - d1 * (2.0 * w1) - point * w2) / w;
+        CurveDerivs { point, d1, d2 }
+    }
+
+    /// The parameter of a point on the curve nearest to `p`.
+    ///
+    /// The search samples every knot span and refines the best sample with
+    /// Newton's method, so it finds the nearest point unless the curve comes
+    /// almost as close somewhere else.
+    pub fn parameter_of(&self, p: Point3) -> f64 {
+        let domain = self.domain();
+        let samples = 4 * self.degree + 1;
+        let knots = self.knots.as_slice();
+        let mut best = (f64::INFINITY, domain.low);
+        for (low, high) in bspline::spans(knots, self.degree, self.points.len()) {
+            for i in 0..=samples {
+                let t = low + (high - low) * i as f64 / samples as f64;
+                let distance = self.point(t).distance(p);
+                if distance < best.0 {
+                    best = (distance, t);
+                }
+            }
+        }
+        let mut t = best.1;
+        for _ in 0..50 {
+            let c = self.derivs(t);
+            let offset = c.point - p;
+            // Stationary point of |C(t) - p|²: C'·(C - p) = 0.
+            let f = c.d1.dot(offset);
+            let df = c.d2.dot(offset) + c.d1.norm_squared();
+            if df.abs() < f64::MIN_POSITIVE {
+                break;
+            }
+            let next = domain.clamp(t - f / df);
+            let step = (next - t).abs();
+            t = next;
+            if step * c.d1.norm() <= 0.01 * tol::LINEAR {
+                break;
+            }
+        }
+        if self.point(t).distance(p) <= best.0 {
+            t
+        } else {
+            best.1
+        }
+    }
+
+    /// The same curve with `t` inserted once into its knot vector.
+    ///
+    /// Fails if `t` is outside the domain or already has full multiplicity.
+    pub fn insert_knot(&self, t: f64) -> Result<NurbsCurve> {
+        let domain = self.domain();
+        if !(t >= domain.low && t <= domain.high) {
+            return Err(GeomError::OutOfRange("inserted knot"));
+        }
+        let (p, n) = (self.degree, self.points.len());
+        let knots = self.knots.as_slice();
+        // The last index whose knot is not above t, kept inside the valid range.
+        let k = (knots.partition_point(|&x| x <= t) - 1).min(n - 1);
+        let old: Vec<Homogeneous> = (0..n).map(|i| self.control(i)).collect();
+        let mut new = Vec::with_capacity(n + 1);
+        for i in 0..=n {
+            new.push(if i + p <= k {
+                old[i]
+            } else if i > k {
+                old[i - 1]
+            } else {
+                let alpha = (t - knots[i]) / (knots[i + p] - knots[i]);
+                std::array::from_fn(|c| old[i - 1][c] + (old[i][c] - old[i - 1][c]) * alpha)
+            });
+        }
+        let mut new_knots = knots.to_vec();
+        new_knots.insert(k + 1, t);
+        let knots = KnotVector::new(new_knots)?;
+        let points = new.iter().map(|h| xyz(*h) / h[3]).collect();
+        let weights = self
+            .weights
+            .as_ref()
+            .map(|_| new.iter().map(|h| h[3]).collect());
+        let mut curve = NurbsCurve::new(p, knots, points, weights)?;
+        curve.periodic = self.periodic;
+        Ok(curve)
+    }
+
+    /// The straight segment from `from` to `to` as a degree 1 curve on `[0, 1]`.
+    pub fn segment(from: Point3, to: Point3) -> Result<NurbsCurve> {
+        NurbsCurve::new(1, KnotVector::bezier(1, 0.0, 1.0)?, vec![from, to], None)
+    }
+
+    /// The arc of `circle` from parameter `start` to `end > start`, at most
+    /// one full turn, as an exact rational quadratic curve.
+    ///
+    /// The curve is defined on `[start, end]`. Its parametrisation agrees
+    /// with the circle's at the ends of each of its segments, not in between.
+    pub fn arc(circle: &Circle, start: f64, end: f64) -> Result<NurbsCurve> {
+        circle.validate()?;
+        let sweep = end - start;
+        if !(sweep > 0.0 && sweep <= TAU * (1.0 + 4.0 * f64::EPSILON)) {
+            return Err(GeomError::OutOfRange("arc sweep"));
+        }
+        // Each segment spans at most a quarter turn.
+        let segments = ((sweep / FRAC_PI_2) - 1.0e-9).ceil().max(1.0) as usize;
+        let step = sweep / segments as f64;
+        let mid_weight = (0.5 * step).cos();
+        let mut points = vec![circle.point(start)];
+        let mut weights = vec![1.0];
+        let mut values = vec![start];
+        let mut multiplicities = vec![3];
+        for s in 0..segments {
+            let (a, b) = (start + step * s as f64, start + step * (s + 1) as f64);
+            // Where the tangents at the segment ends meet.
+            let mid = circle.centre + (circle.point(0.5 * (a + b)) - circle.centre) / mid_weight;
+            points.extend([mid, circle.point(b)]);
+            weights.extend([mid_weight, 1.0]);
+            values.push(if s + 1 == segments { end } else { b });
+            multiplicities.push(if s + 1 == segments { 3 } else { 2 });
+        }
+        let knots = KnotVector::from_distinct(&values, &multiplicities)?;
+        NurbsCurve::new(2, knots, points, Some(weights))
+    }
+
+    /// The whole of `circle` as an exact rational quadratic curve on `[0, 2π]`.
+    pub fn circle(circle: &Circle) -> Result<NurbsCurve> {
+        NurbsCurve::arc(circle, 0.0, TAU)?.with_periodic(true)
+    }
+}
+
+/// Checks control points and weights: finite, one positive weight per point.
+pub(crate) fn check_net(points: &[Point3], weights: Option<&[f64]>) -> Result<()> {
+    if points.iter().any(|p| !p.is_finite()) {
+        return Err(GeomError::NotFinite("control point"));
+    }
+    if let Some(weights) = weights {
+        if weights.len() != points.len() {
+            return Err(GeomError::CountMismatch("weights and control points"));
+        }
+        if weights.iter().any(|w| !w.is_finite()) {
+            return Err(GeomError::NotFinite("weight"));
+        }
+        if weights.iter().any(|&w| w <= 0.0) {
+            return Err(GeomError::OutOfRange("weight"));
+        }
+    }
+    Ok(())
+}
+
+/// Splits flat XT control vertices into points and optional weights.
+pub(crate) fn split_vertices(
+    vertex_dim: usize,
+    coords: &[f64],
+) -> Result<(Vec<Point3>, Option<Vec<f64>>)> {
+    if !(vertex_dim == 3 || vertex_dim == 4) {
+        return Err(GeomError::OutOfRange("vertex_dim"));
+    }
+    if coords.len() % vertex_dim != 0 {
+        return Err(GeomError::CountMismatch(
+            "vertex coordinates and vertex_dim",
+        ));
+    }
+    let vertices = coords.chunks_exact(vertex_dim);
+    if vertex_dim == 3 {
+        return Ok((
+            vertices.map(|c| Vec3::new(c[0], c[1], c[2])).collect(),
+            None,
+        ));
+    }
+    // Written so that a NaN weight is rejected too.
+    if !coords.chunks_exact(4).all(|c| c[3] > 0.0) {
+        return Err(GeomError::OutOfRange("weight"));
+    }
+    let points = vertices
+        .clone()
+        .map(|c| Vec3::new(c[0], c[1], c[2]) / c[3])
+        .collect();
+    Ok((points, Some(vertices.map(|c| c[3]).collect())))
+}
+
+/// Joins points and optional weights into flat XT control vertices.
+pub(crate) fn join_vertices(points: &[Point3], weights: Option<&[f64]>) -> (usize, Vec<f64>) {
+    match weights {
+        None => (3, points.iter().flat_map(|p| p.to_array()).collect()),
+        Some(weights) => (
+            4,
+            points
+                .iter()
+                .zip(weights)
+                .flat_map(|(p, &w)| homogeneous(*p, w))
+                .collect(),
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cubic() -> NurbsCurve {
+        let knots = KnotVector::from_distinct(&[0.0, 1.0, 2.5, 4.0], &[4, 1, 2, 4]).unwrap();
+        let points = vec![
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.0, 2.0, 0.0),
+            Vec3::new(2.0, -1.0, 1.0),
+            Vec3::new(4.0, 0.5, 2.0),
+            Vec3::new(5.0, 3.0, 0.0),
+            Vec3::new(6.0, 0.0, -1.0),
+            Vec3::new(7.0, 1.0, 0.0),
+        ];
+        let weights = vec![1.0, 0.5, 2.0, 1.0, 3.0, 0.7, 1.0];
+        NurbsCurve::new(3, knots, points, Some(weights)).unwrap()
+    }
+
+    #[test]
+    fn bezier_matches_bernstein_form() {
+        let p = [
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.0, 2.0, 0.0),
+            Vec3::new(3.0, 2.0, 1.0),
+            Vec3::new(4.0, 0.0, 0.0),
+        ];
+        let c = NurbsCurve::new(
+            3,
+            KnotVector::bezier(3, 0.0, 1.0).unwrap(),
+            p.to_vec(),
+            None,
+        )
+        .unwrap();
+        for i in 0..=10 {
+            let t = i as f64 / 10.0;
+            let s = 1.0 - t;
+            let expected = p[0] * (s * s * s)
+                + p[1] * (3.0 * s * s * t)
+                + p[2] * (3.0 * s * t * t)
+                + p[3] * (t * t * t);
+            assert!(c.point(t).distance(expected) < 1e-14);
+        }
+        assert_eq!(c.point(0.0), p[0]);
+        assert_eq!(c.point(1.0), p[3]);
+    }
+
+    #[test]
+    fn derivatives_match_finite_differences() {
+        let c = cubic();
+        let h = 1e-5;
+        for &t in &[0.3, 0.999, 1.7, 2.6, 3.9] {
+            let d = c.derivs(t);
+            let d1 = (c.point(t + h) - c.point(t - h)) / (2.0 * h);
+            let d2 = (c.point(t + h) - c.point(t) * 2.0 + c.point(t - h)) / (h * h);
+            assert!(d.d1.distance(d1) < 1e-7, "first derivative at {t}");
+            assert!(d.d2.distance(d2) < 1e-4, "second derivative at {t}");
+            assert_eq!(d.point, c.point(t));
+        }
+    }
+
+    #[test]
+    fn evaluation_clamps_to_the_domain() {
+        let c = cubic();
+        assert_eq!(c.domain(), Interval::new(0.0, 4.0));
+        assert_eq!(c.point(-1.0), c.point(0.0));
+        assert_eq!(c.point(9.0), Vec3::new(7.0, 1.0, 0.0));
+    }
+
+    #[test]
+    fn knot_insertion_keeps_the_shape() {
+        let c = cubic();
+        for &k in &[0.5, 1.0, 2.5 - 1e-3, 3.999] {
+            let finer = c.insert_knot(k).unwrap();
+            assert_eq!(finer.points().len(), c.points().len() + 1);
+            for i in 0..=80 {
+                let t = 4.0 * i as f64 / 80.0;
+                assert!(
+                    finer.point(t).distance(c.point(t)) < 1e-13,
+                    "knot {k} t {t}"
+                );
+            }
+        }
+        assert!(c.insert_knot(5.0).is_err());
+        // 2.5 already has multiplicity 2; one more reaches the degree, a fourth is too many.
+        let thrice = c.insert_knot(2.5).unwrap();
+        assert!(thrice.insert_knot(2.5).is_err());
+    }
+
+    #[test]
+    fn nurbs_circle_lies_on_the_circle() {
+        let circle = Circle::new(Vec3::new(1.0, 2.0, 3.0), Vec3::Z, Vec3::X, 2.5).unwrap();
+        let c = NurbsCurve::circle(&circle).unwrap();
+        assert!(c.is_periodic() && c.is_closed() && c.is_rational());
+        assert_eq!(c.points().len(), 9);
+        for i in 0..=200 {
+            let t = TAU * i as f64 / 200.0;
+            let p = c.point(t);
+            assert!(((p - circle.centre).norm() - 2.5).abs() < 1e-14);
+            assert!((p - circle.centre).dot(circle.normal).abs() < 1e-14);
+        }
+        for quarter in 0..=4 {
+            let t = FRAC_PI_2 * quarter as f64;
+            assert!(c.point(t).distance(circle.point(t)) < 1e-14);
+        }
+    }
+
+    #[test]
+    fn arc_ends_where_asked() {
+        let circle = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 1.0).unwrap();
+        let arc = NurbsCurve::arc(&circle, 0.3, 2.9).unwrap();
+        assert_eq!(arc.domain(), Interval::new(0.3, 2.9));
+        assert!(arc.point(0.3).distance(circle.point(0.3)) < 1e-15);
+        assert!(arc.point(2.9).distance(circle.point(2.9)) < 1e-15);
+        assert!(!arc.is_closed());
+        assert!(arc.clone().with_periodic(true).is_err());
+        assert!(NurbsCurve::arc(&circle, 1.0, 1.0).is_err());
+        assert!(NurbsCurve::arc(&circle, 0.0, 7.0).is_err());
+    }
+
+    #[test]
+    fn inversion_recovers_the_parameter() {
+        let c = cubic();
+        for i in 0..=40 {
+            let t = 4.0 * i as f64 / 40.0;
+            let found = c.parameter_of(c.point(t));
+            assert!(
+                c.point(found).distance(c.point(t)) < 1e-10,
+                "t {t} found {found}"
+            );
+        }
+        // A point off the curve projects to a foot whose offset is normal to the curve.
+        let p = Vec3::new(3.0, 3.0, 3.0);
+        let d = c.derivs(c.parameter_of(p));
+        assert!(d.d1.dot(d.point - p).abs() < 1e-7);
+    }
+
+    #[test]
+    fn homogeneous_form_round_trips() {
+        let c = cubic();
+        let (dim, coords) = c.to_homogeneous();
+        assert_eq!((dim, coords.len()), (4, 28));
+        // The second vertex has weight 0.5, so its stored coordinates are halved.
+        assert_eq!(&coords[4..8], &[0.5, 1.0, 0.0, 0.5]);
+        let back = NurbsCurve::from_homogeneous(3, c.knots().clone(), dim, &coords).unwrap();
+        for i in 0..=20 {
+            let t = 4.0 * i as f64 / 20.0;
+            assert!(back.point(t).distance(c.point(t)) < 1e-14);
+        }
+        assert!(NurbsCurve::from_homogeneous(3, c.knots().clone(), 2, &coords).is_err());
+        assert!(NurbsCurve::from_homogeneous(3, c.knots().clone(), 4, &coords[1..]).is_err());
+    }
+
+    #[test]
+    fn rejects_inconsistent_definitions() {
+        let knots = KnotVector::bezier(2, 0.0, 1.0).unwrap();
+        let points = vec![Vec3::ZERO, Vec3::X, Vec3::Y];
+        assert!(NurbsCurve::new(2, knots.clone(), points[..2].to_vec(), None).is_err());
+        assert!(NurbsCurve::new(2, knots.clone(), points.clone(), Some(vec![1.0, 1.0])).is_err());
+        assert!(
+            NurbsCurve::new(2, knots.clone(), points.clone(), Some(vec![1.0, 0.0, 1.0])).is_err()
+        );
+        assert!(NurbsCurve::new(2, knots, points, Some(vec![1.0, 2.0, 1.0])).is_ok());
+    }
+}

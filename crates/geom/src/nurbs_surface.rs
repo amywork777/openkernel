@@ -1,0 +1,473 @@
+use crate::bspline::{self, homogeneous, xyz, Homogeneous};
+use crate::error::{GeomError, Result};
+use crate::knots::KnotVector;
+use crate::nurbs_curve::{check_net, join_vertices, split_vertices, NurbsCurve};
+use crate::param::ParamRange;
+use crate::surface::SurfaceDerivs;
+use openkernel_math::{tol, Interval, Point3, Vec3};
+use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, SQRT_2};
+
+/// A tensor-product non-uniform B-spline surface, rational when it has weights.
+///
+/// Control points are stored with `v` varying fastest: the point with
+/// indices `(i, j)` in `u` and `v` is at `i * n_v + j`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NurbsSurface {
+    u_degree: usize,
+    v_degree: usize,
+    u_knots: KnotVector,
+    v_knots: KnotVector,
+    n_u: usize,
+    n_v: usize,
+    points: Vec<Point3>,
+    weights: Option<Vec<f64>>,
+    u_periodic: bool,
+    v_periodic: bool,
+}
+
+/// One parametric direction of a surface definition: degree, knots and the
+/// number of control points in that direction.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NurbsDirection {
+    pub degree: usize,
+    pub knots: KnotVector,
+    pub count: usize,
+}
+
+impl NurbsSurface {
+    /// A surface from its two directions, its control points (`v` varying
+    /// fastest) and, for a rational surface, one positive weight per point.
+    pub fn new(
+        u: NurbsDirection,
+        v: NurbsDirection,
+        points: Vec<Point3>,
+        weights: Option<Vec<f64>>,
+    ) -> Result<NurbsSurface> {
+        u.knots.check_for(u.degree, u.count)?;
+        v.knots.check_for(v.degree, v.count)?;
+        if points.len() != u.count * v.count {
+            return Err(GeomError::CountMismatch(
+                "control points and the u and v counts",
+            ));
+        }
+        check_net(&points, weights.as_deref())?;
+        Ok(NurbsSurface {
+            u_degree: u.degree,
+            v_degree: v.degree,
+            u_knots: u.knots,
+            v_knots: v.knots,
+            n_u: u.count,
+            n_v: v.count,
+            points,
+            weights,
+            u_periodic: false,
+            v_periodic: false,
+        })
+    }
+
+    /// A surface from flat control vertices, `vertex_dim` reals per vertex
+    /// with `v` varying fastest. Dimension 3 is `x, y, z` and dimension 4 is
+    /// `w·x, w·y, w·z, w`.
+    pub fn from_homogeneous(
+        u: NurbsDirection,
+        v: NurbsDirection,
+        vertex_dim: usize,
+        coords: &[f64],
+    ) -> Result<NurbsSurface> {
+        let (points, weights) = split_vertices(vertex_dim, coords)?;
+        NurbsSurface::new(u, v, points, weights)
+    }
+
+    /// The control vertices in flat form, with their dimension.
+    pub fn to_homogeneous(&self) -> (usize, Vec<f64>) {
+        join_vertices(&self.points, self.weights.as_deref())
+    }
+
+    /// Marks the surface as periodic in `u`, in `v`, or both.
+    ///
+    /// Fails for a direction in which the surface is not closed.
+    pub fn with_periodic(mut self, u_periodic: bool, v_periodic: bool) -> Result<NurbsSurface> {
+        let (closed_u, closed_v) = self.is_closed();
+        if (u_periodic && !closed_u) || (v_periodic && !closed_v) {
+            return Err(GeomError::OutOfRange("periodic surface is not closed"));
+        }
+        self.u_periodic = u_periodic;
+        self.v_periodic = v_periodic;
+        Ok(self)
+    }
+
+    pub fn u_degree(&self) -> usize {
+        self.u_degree
+    }
+
+    pub fn v_degree(&self) -> usize {
+        self.v_degree
+    }
+
+    pub fn u_knots(&self) -> &KnotVector {
+        &self.u_knots
+    }
+
+    pub fn v_knots(&self) -> &KnotVector {
+        &self.v_knots
+    }
+
+    /// The number of control points in `u` and in `v`.
+    pub fn counts(&self) -> (usize, usize) {
+        (self.n_u, self.n_v)
+    }
+
+    /// The control points, `v` varying fastest.
+    pub fn points(&self) -> &[Point3] {
+        &self.points
+    }
+
+    pub fn weights(&self) -> Option<&[f64]> {
+        self.weights.as_deref()
+    }
+
+    pub fn is_rational(&self) -> bool {
+        self.weights.is_some()
+    }
+
+    pub fn is_periodic(&self) -> (bool, bool) {
+        (self.u_periodic, self.v_periodic)
+    }
+
+    /// Whether the surface is closed in `u` and in `v`: whether the two
+    /// opposite boundary curves coincide. Sampled, so approximate.
+    pub fn is_closed(&self) -> (bool, bool) {
+        let (u, v) = (self.u_domain(), self.v_domain());
+        let samples = |count: usize, degree: usize| 2 * count * degree;
+        let closed_u = (0..=samples(self.n_v, self.v_degree)).all(|i| {
+            let t = v.at(i as f64 / samples(self.n_v, self.v_degree) as f64);
+            self.point(u.low, t).distance(self.point(u.high, t)) <= tol::LINEAR
+        });
+        let closed_v = (0..=samples(self.n_u, self.u_degree)).all(|i| {
+            let t = u.at(i as f64 / samples(self.n_u, self.u_degree) as f64);
+            self.point(t, v.low).distance(self.point(t, v.high)) <= tol::LINEAR
+        });
+        (closed_u, closed_v)
+    }
+
+    pub fn u_domain(&self) -> Interval {
+        let k = self.u_knots.as_slice();
+        Interval::new(k[self.u_degree], k[self.n_u])
+    }
+
+    pub fn v_domain(&self) -> Interval {
+        let k = self.v_knots.as_slice();
+        Interval::new(k[self.v_degree], k[self.n_v])
+    }
+
+    pub fn u_range(&self) -> ParamRange {
+        ParamRange {
+            interval: self.u_domain(),
+            periodic: self.u_periodic,
+        }
+    }
+
+    pub fn v_range(&self) -> ParamRange {
+        ParamRange {
+            interval: self.v_domain(),
+            periodic: self.v_periodic,
+        }
+    }
+
+    fn control(&self, i: usize, j: usize) -> Homogeneous {
+        let index = i * self.n_v + j;
+        homogeneous(
+            self.points[index],
+            self.weights.as_ref().map_or(1.0, |w| w[index]),
+        )
+    }
+
+    /// Homogeneous `(S, dS/du, dS/dv)` at `(u, v)`, clamped to the domain.
+    fn homogeneous_derivs(&self, u: f64, v: f64) -> [Homogeneous; 3] {
+        let (u, v) = (self.u_domain().clamp(u), self.v_domain().clamp(v));
+        let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
+        let su = bspline::find_span(uk, self.u_degree, self.n_u, u);
+        let sv = bspline::find_span(vk, self.v_degree, self.n_v, v);
+        // Evaluate each active row in u, then treat the results as the
+        // control points of a curve in v.
+        let mut value_row = Vec::with_capacity(self.v_degree + 1);
+        let mut du_row = Vec::with_capacity(self.v_degree + 1);
+        for j in sv - self.v_degree..=sv {
+            let active: Vec<Homogeneous> = (su - self.u_degree..=su)
+                .map(|i| self.control(i, j))
+                .collect();
+            let d = bspline::derivs(uk, self.u_degree, su, u, &active, 1);
+            value_row.push(d[0]);
+            du_row.push(d[1]);
+        }
+        let along_v = bspline::derivs(vk, self.v_degree, sv, v, &value_row, 1);
+        let du = bspline::derivs(vk, self.v_degree, sv, v, &du_row, 0)[0];
+        [along_v[0], du, along_v[1]]
+    }
+
+    /// The point at `(u, v)`. Parameters outside the domain are clamped to it.
+    pub fn point(&self, u: f64, v: f64) -> Point3 {
+        let a = self.homogeneous_derivs(u, v)[0];
+        xyz(a) / a[3]
+    }
+
+    /// The point and first partial derivatives at `(u, v)`.
+    pub fn derivs(&self, u: f64, v: f64) -> SurfaceDerivs {
+        let [a, au, av] = self.homogeneous_derivs(u, v);
+        let w = a[3];
+        let point = xyz(a) / w;
+        SurfaceDerivs {
+            point,
+            du: (xyz(au) - point * au[3]) / w,
+            dv: (xyz(av) - point * av[3]) / w,
+        }
+    }
+
+    /// The natural unit normal, or `None` where the parametrisation is
+    /// degenerate, for example at a pole.
+    pub fn normal(&self, u: f64, v: f64) -> Option<Vec3> {
+        let d = self.derivs(u, v);
+        let n = d.du.cross(d.dv);
+        (n.norm() > tol::ANGULAR * d.du.norm().max(d.dv.norm()).max(1.0))
+            .then(|| n.normalized())
+            .flatten()
+    }
+
+    /// The parameters of a point on the surface nearest to `p`.
+    ///
+    /// The search samples every knot span and refines the best sample by
+    /// Gauss–Newton iteration, so it finds the nearest point unless the
+    /// surface comes almost as close somewhere else.
+    pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
+        let (ud, vd) = (self.u_domain(), self.v_domain());
+        let samples = |low: f64, high: f64, degree: usize| {
+            let n = 2 * degree + 1;
+            (0..=n).map(move |i| low + (high - low) * i as f64 / n as f64)
+        };
+        let us: Vec<f64> = bspline::spans(self.u_knots.as_slice(), self.u_degree, self.n_u)
+            .flat_map(|(a, b)| samples(a, b, self.u_degree))
+            .collect();
+        let vs: Vec<f64> = bspline::spans(self.v_knots.as_slice(), self.v_degree, self.n_v)
+            .flat_map(|(a, b)| samples(a, b, self.v_degree))
+            .collect();
+        let mut best = (f64::INFINITY, ud.low, vd.low);
+        for &u in &us {
+            for &v in &vs {
+                let distance = self.point(u, v).distance(p);
+                if distance < best.0 {
+                    best = (distance, u, v);
+                }
+            }
+        }
+        let (mut u, mut v) = (best.1, best.2);
+        for _ in 0..50 {
+            let d = self.derivs(u, v);
+            let offset = d.point - p;
+            // Normal equations of the linearised least-squares problem.
+            let (a, b, c) = (d.du.norm_squared(), d.du.dot(d.dv), d.dv.norm_squared());
+            let (f, g) = (d.du.dot(offset), d.dv.dot(offset));
+            let det = a * c - b * b;
+            let (step_u, step_v) = if det.abs() > f64::EPSILON * a * c {
+                ((b * g - c * f) / det, (b * f - a * g) / det)
+            } else {
+                // A degenerate direction, as at a pole: move along whichever
+                // derivative has length.
+                (
+                    if a > 0.0 { -f / a } else { 0.0 },
+                    if c > 0.0 { -g / c } else { 0.0 },
+                )
+            };
+            let (next_u, next_v) = (ud.clamp(u + step_u), vd.clamp(v + step_v));
+            let moved = (next_u - u).abs() * a.sqrt() + (next_v - v).abs() * c.sqrt();
+            u = next_u;
+            v = next_v;
+            if moved <= 0.01 * tol::LINEAR {
+                break;
+            }
+        }
+        if self.point(u, v).distance(p) <= best.0 {
+            (u, v)
+        } else {
+            (best.1, best.2)
+        }
+    }
+
+    /// The surface swept by turning `profile` once about the axis through
+    /// `origin` along `axis`, as an exact rational surface.
+    ///
+    /// `u` is the angle of rotation on `[0, 2π]`, measured so that the
+    /// profile itself is the curve `u = 0`, and `v` is the profile parameter.
+    /// The surface is periodic in `u`.
+    pub fn revolve(profile: &NurbsCurve, origin: Point3, axis: Vec3) -> Result<NurbsSurface> {
+        let axis = axis
+            .normalized()
+            .ok_or(GeomError::NotUnit("axis of revolution"))?;
+        let n_v = profile.points().len();
+        let quarter_turns = 4;
+        let n_u = 2 * quarter_turns + 1;
+        let mut points = vec![Vec3::ZERO; n_u * n_v];
+        let mut weights = vec![0.0; n_u * n_v];
+        for (j, &q) in profile.points().iter().enumerate() {
+            let profile_weight = profile.weights().map_or(1.0, |w| w[j]);
+            let on_axis = origin + axis * (q - origin).dot(axis);
+            // Radial and tangential offsets of this control point's circle.
+            let radial = q - on_axis;
+            let tangential = axis.cross(radial);
+            for i in 0..n_u {
+                // Even columns lie on the circle. Odd columns are the corners
+                // of its circumscribed square, with weight cos 45°.
+                let angle = FRAC_PI_2 * 0.5 * i as f64;
+                let (reach, weight) = if i % 2 == 0 {
+                    (1.0, 1.0)
+                } else {
+                    (SQRT_2, FRAC_1_SQRT_2)
+                };
+                points[i * n_v + j] =
+                    on_axis + (radial * angle.cos() + tangential * angle.sin()) * reach;
+                weights[i * n_v + j] = weight * profile_weight;
+            }
+        }
+        let turn: Vec<f64> = (0..=quarter_turns).map(|k| FRAC_PI_2 * k as f64).collect();
+        let mut multiplicities = vec![2; quarter_turns + 1];
+        multiplicities[0] = 3;
+        multiplicities[quarter_turns] = 3;
+        let u = NurbsDirection {
+            degree: 2,
+            knots: KnotVector::from_distinct(&turn, &multiplicities)?,
+            count: n_u,
+        };
+        let v = NurbsDirection {
+            degree: profile.degree(),
+            knots: profile.knots().clone(),
+            count: n_v,
+        };
+        NurbsSurface::new(u, v, points, Some(weights))?.with_periodic(true, profile.is_periodic())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::curve::Circle;
+    use std::f64::consts::TAU;
+
+    /// A bicubic-by-quadratic rational patch with nothing special about it.
+    fn patch() -> NurbsSurface {
+        let u = NurbsDirection {
+            degree: 3,
+            knots: KnotVector::from_distinct(&[0.0, 1.0, 3.0], &[4, 1, 4]).unwrap(),
+            count: 5,
+        };
+        let v = NurbsDirection {
+            degree: 2,
+            knots: KnotVector::from_distinct(&[-1.0, 0.0, 2.0], &[3, 1, 3]).unwrap(),
+            count: 4,
+        };
+        let mut points = Vec::new();
+        let mut weights = Vec::new();
+        for i in 0..5 {
+            for j in 0..4 {
+                let (x, y) = (i as f64, j as f64);
+                points.push(Vec3::new(
+                    x,
+                    y,
+                    (0.7 * x).sin() * (0.9 * y).cos() + 0.1 * x * y,
+                ));
+                weights.push(1.0 + 0.3 * ((i + 2 * j) % 3) as f64);
+            }
+        }
+        NurbsSurface::new(u, v, points, Some(weights)).unwrap()
+    }
+
+    #[test]
+    fn bilinear_patch_interpolates_its_corners() {
+        let dir = || NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0.0, 1.0).unwrap(),
+            count: 2,
+        };
+        let corners = vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::new(1.0, 1.0, 1.0)];
+        let s = NurbsSurface::new(dir(), dir(), corners, None).unwrap();
+        assert_eq!(s.point(0.0, 0.0), Vec3::ZERO);
+        assert_eq!(s.point(0.0, 1.0), Vec3::Y);
+        assert_eq!(s.point(1.0, 0.0), Vec3::X);
+        assert_eq!(s.point(1.0, 1.0), Vec3::new(1.0, 1.0, 1.0));
+        assert!(s.point(0.5, 0.5).distance(Vec3::new(0.5, 0.5, 0.25)) < 1e-15);
+    }
+
+    #[test]
+    fn partial_derivatives_match_finite_differences() {
+        let s = patch();
+        let h = 1e-6;
+        for &(u, v) in &[(0.2, -0.5), (0.99, 0.01), (1.5, 1.0), (2.9, 1.9)] {
+            let d = s.derivs(u, v);
+            let du = (s.point(u + h, v) - s.point(u - h, v)) / (2.0 * h);
+            let dv = (s.point(u, v + h) - s.point(u, v - h)) / (2.0 * h);
+            assert!(d.du.distance(du) < 1e-7, "du at {u},{v}");
+            assert!(d.dv.distance(dv) < 1e-7, "dv at {u},{v}");
+        }
+    }
+
+    #[test]
+    fn inversion_recovers_points_on_the_patch() {
+        let s = patch();
+        for i in 0..=6 {
+            for j in 0..=6 {
+                let (u, v) = (3.0 * i as f64 / 6.0, -1.0 + 3.0 * j as f64 / 6.0);
+                let target = s.point(u, v);
+                let (fu, fv) = s.parameters_of(target);
+                assert!(s.point(fu, fv).distance(target) < 1e-9, "at {u},{v}");
+            }
+        }
+    }
+
+    #[test]
+    fn revolved_half_circle_is_a_sphere() {
+        // A half circle in the XZ plane from the south pole to the north pole.
+        let meridian = Circle::new(Vec3::new(1.0, 1.0, 1.0), -Vec3::Y, Vec3::X, 2.0).unwrap();
+        let profile = NurbsCurve::arc(&meridian, -FRAC_PI_2, FRAC_PI_2).unwrap();
+        assert!(
+            profile
+                .point(-FRAC_PI_2)
+                .distance(Vec3::new(1.0, 1.0, -1.0))
+                < 1e-15
+        );
+        let s = NurbsSurface::revolve(&profile, Vec3::new(1.0, 1.0, 1.0), Vec3::Z).unwrap();
+        assert_eq!(s.is_periodic(), (true, false));
+        assert_eq!(s.counts(), (9, 5));
+        for i in 0..=24 {
+            for j in 0..=12 {
+                let (u, v) = (
+                    TAU * i as f64 / 24.0,
+                    -FRAC_PI_2 + std::f64::consts::PI * j as f64 / 12.0,
+                );
+                let p = s.point(u, v);
+                assert!((p.distance(Vec3::new(1.0, 1.0, 1.0)) - 2.0).abs() < 1e-14);
+                if let Some(n) = s.normal(u, v) {
+                    // Outward, like the analytic sphere's natural normal.
+                    assert!(n.distance((p - Vec3::new(1.0, 1.0, 1.0)) / 2.0) < 1e-9);
+                }
+            }
+        }
+        // Degenerate at the poles, where the parametrisation collapses.
+        assert_eq!(s.normal(1.0, FRAC_PI_2), None);
+    }
+
+    #[test]
+    fn rejects_a_net_of_the_wrong_size() {
+        let dir = || NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0.0, 1.0).unwrap(),
+            count: 2,
+        };
+        assert!(NurbsSurface::new(dir(), dir(), vec![Vec3::ZERO; 3], None).is_err());
+        let flat = NurbsSurface::new(
+            dir(),
+            dir(),
+            vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::new(1.0, 1.0, 0.0)],
+            None,
+        )
+        .unwrap();
+        assert!(flat.with_periodic(true, false).is_err());
+    }
+}

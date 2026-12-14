@@ -1,2 +1,211 @@
-//! Under construction, see ARCHITECTURE.md.
+//! Curves and surfaces for openkernel.
+//!
+//! Every curve and surface is parametrised as the public XT format reference
+//! describes, so a parameter value means the same thing in a file and in the
+//! kernel. The natural tangent of a curve is the direction of increasing
+//! parameter, and the natural normal of a surface is the direction of
+//! `dR/du × dR/dv`.
 #![forbid(unsafe_code)]
+
+mod bspline;
+mod curve;
+mod error;
+mod knots;
+mod nurbs_curve;
+mod nurbs_surface;
+mod param;
+mod surface;
+
+pub use curve::{Circle, CurveDerivs, Ellipse, Line};
+pub use error::GeomError;
+pub use knots::KnotVector;
+pub use nurbs_curve::NurbsCurve;
+pub use nurbs_surface::{NurbsDirection, NurbsSurface};
+pub use param::ParamRange;
+pub use surface::{Cone, Cylinder, Plane, Sphere, SurfaceDerivs, Torus};
+
+use openkernel_math::{Point3, Vec3};
+
+/// A curve in 3-space.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Curve {
+    Line(Line),
+    Circle(Circle),
+    Ellipse(Ellipse),
+    Nurbs(NurbsCurve),
+}
+
+impl Curve {
+    /// Checks that the definition is well formed.
+    pub fn validate(&self) -> Result<(), GeomError> {
+        match self {
+            Curve::Line(c) => c.validate(),
+            Curve::Circle(c) => c.validate(),
+            Curve::Ellipse(c) => c.validate(),
+            // A NURBS curve is checked when it is built and cannot be changed.
+            Curve::Nurbs(_) => Ok(()),
+        }
+    }
+
+    pub fn point(&self, t: f64) -> Point3 {
+        self.derivs(t).point
+    }
+
+    /// The point and first two derivatives at `t`.
+    pub fn derivs(&self, t: f64) -> CurveDerivs {
+        match self {
+            Curve::Line(c) => c.derivs(t),
+            Curve::Circle(c) => c.derivs(t),
+            Curve::Ellipse(c) => c.derivs(t),
+            Curve::Nurbs(c) => c.derivs(t),
+        }
+    }
+
+    /// The natural unit tangent at `t`, or `None` where the first derivative vanishes.
+    pub fn tangent(&self, t: f64) -> Option<Vec3> {
+        self.derivs(t).d1.normalized()
+    }
+
+    pub fn range(&self) -> ParamRange {
+        match self {
+            Curve::Line(_) => ParamRange::UNBOUNDED,
+            Curve::Circle(_) | Curve::Ellipse(_) => curve::CLOSED_CONIC,
+            Curve::Nurbs(c) => c.range(),
+        }
+    }
+
+    /// The parameter of the point of the curve nearest to `p`.
+    ///
+    /// Exact for lines and circles. For an ellipse it is exact when `p` is on
+    /// the curve, and for a NURBS curve it is a local search from a sampled
+    /// start. Periodic curves report a parameter in the base range.
+    pub fn parameter_of(&self, p: Point3) -> f64 {
+        match self {
+            Curve::Line(c) => c.parameter_of(p),
+            Curve::Circle(c) => c.parameter_of(p),
+            Curve::Ellipse(c) => c.parameter_of(p),
+            Curve::Nurbs(c) => c.parameter_of(p),
+        }
+    }
+
+    /// The distance from `p` to the curve point at [`Curve::parameter_of`].
+    pub fn distance_to(&self, p: Point3) -> f64 {
+        self.point(self.parameter_of(p)).distance(p)
+    }
+}
+
+/// A surface in 3-space.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Surface {
+    Plane(Plane),
+    Cylinder(Cylinder),
+    Cone(Cone),
+    Sphere(Sphere),
+    Torus(Torus),
+    Nurbs(NurbsSurface),
+}
+
+impl Surface {
+    /// Checks that the definition is well formed.
+    pub fn validate(&self) -> Result<(), GeomError> {
+        match self {
+            Surface::Plane(s) => s.validate(),
+            Surface::Cylinder(s) => s.validate(),
+            Surface::Cone(s) => s.validate(),
+            Surface::Sphere(s) => s.validate(),
+            Surface::Torus(s) => s.validate(),
+            // A NURBS surface is checked when it is built and cannot be changed.
+            Surface::Nurbs(_) => Ok(()),
+        }
+    }
+
+    pub fn point(&self, u: f64, v: f64) -> Point3 {
+        self.derivs(u, v).point
+    }
+
+    /// The point and first partial derivatives at `(u, v)`.
+    pub fn derivs(&self, u: f64, v: f64) -> SurfaceDerivs {
+        match self {
+            Surface::Plane(s) => s.derivs(u, v),
+            Surface::Cylinder(s) => s.derivs(u, v),
+            Surface::Cone(s) => s.derivs(u, v),
+            Surface::Sphere(s) => s.derivs(u, v),
+            Surface::Torus(s) => s.derivs(u, v),
+            Surface::Nurbs(s) => s.derivs(u, v),
+        }
+    }
+
+    /// The natural unit normal at `(u, v)`: the direction of `dR/du × dR/dv`.
+    ///
+    /// `None` where the surface has no normal (the apex of a cone, the points
+    /// where an apple or lemon torus meets its axis) or where a NURBS
+    /// parametrisation is degenerate.
+    pub fn normal(&self, u: f64, v: f64) -> Option<Vec3> {
+        match self {
+            Surface::Plane(s) => Some(s.normal),
+            Surface::Cylinder(s) => Some(s.normal(u)),
+            Surface::Cone(s) => s.normal(u, v),
+            Surface::Sphere(s) => Some(s.normal(u, v)),
+            Surface::Torus(s) => s.normal(u, v),
+            Surface::Nurbs(s) => s.normal(u, v),
+        }
+    }
+
+    pub fn u_range(&self) -> ParamRange {
+        match self {
+            Surface::Plane(_) => ParamRange::UNBOUNDED,
+            Surface::Cylinder(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => {
+                ParamRange::TURN
+            }
+            Surface::Nurbs(s) => s.u_range(),
+        }
+    }
+
+    pub fn v_range(&self) -> ParamRange {
+        match self {
+            Surface::Plane(_) | Surface::Cylinder(_) => ParamRange::UNBOUNDED,
+            Surface::Cone(s) => ParamRange::bounded(s.apex_parameter(), f64::INFINITY),
+            Surface::Sphere(_) => surface::LATITUDE,
+            Surface::Torus(s) => s.v_range(),
+            Surface::Nurbs(s) => s.v_range(),
+        }
+    }
+
+    /// The parameters of the point of the surface nearest to `p`.
+    ///
+    /// Exact for planes, cylinders, spheres and tori. For a cone it is exact
+    /// when `p` is on the surface, and for a NURBS surface it is a local
+    /// search from a sampled start. Periodic directions report a parameter in
+    /// the base range.
+    pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
+        match self {
+            Surface::Plane(s) => s.parameters_of(p),
+            Surface::Cylinder(s) => s.parameters_of(p),
+            Surface::Cone(s) => s.parameters_of(p),
+            Surface::Sphere(s) => s.parameters_of(p),
+            Surface::Torus(s) => s.parameters_of(p),
+            Surface::Nurbs(s) => s.parameters_of(p),
+        }
+    }
+
+    /// The distance from `p` to the surface point at [`Surface::parameters_of`].
+    pub fn distance_to(&self, p: Point3) -> f64 {
+        let (u, v) = self.parameters_of(p);
+        self.point(u, v).distance(p)
+    }
+}
+
+macro_rules! from_variant {
+    ($enum:ident: $($variant:ident($ty:ty)),+) => {
+        $(impl From<$ty> for $enum {
+            fn from(g: $ty) -> $enum {
+                $enum::$variant(g)
+            }
+        })+
+    };
+}
+
+from_variant!(Curve: Line(Line), Circle(Circle), Ellipse(Ellipse), Nurbs(NurbsCurve));
+from_variant!(Surface: Plane(Plane), Cylinder(Cylinder), Cone(Cone), Sphere(Sphere), Torus(Torus), Nurbs(NurbsSurface));
