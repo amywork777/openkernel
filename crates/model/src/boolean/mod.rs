@@ -21,7 +21,10 @@ mod trace;
 use arrange::{arrange, Arrangement, Use};
 use openkernel_geom::IntersectError;
 use openkernel_math::{tol, Point3};
-use openkernel_topo::{check, Body, BodyKind, EdgeId, Sense, VertexId};
+use openkernel_topo::{
+    check, Action, AttributeDefId, AttributeId, Body, BodyKind, EdgeId, EntityRef, Event, FaceId,
+    Owner, Sense, VertexId,
+};
 use prepare::{Containment, Prepared, Where};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -138,6 +141,16 @@ struct NewFace {
     isolated: Vec<usize>,
 }
 
+/// The entities [`build`] made, by what they were made from.
+struct Built {
+    /// The face made for each new face, in order.
+    faces: Vec<FaceId>,
+    /// The edge made for each piece used.
+    edges: BTreeMap<usize, EdgeId>,
+    /// The vertex made for each vertex of the arrangement used.
+    vertices: BTreeMap<usize, VertexId>,
+}
+
 /// Which regions the two sides of each connected set of faces look into.
 struct Plan {
     /// Whether each region is solid. The first is the exterior.
@@ -206,7 +219,7 @@ pub fn boolean(
         regions: vec![false, true],
         sides: vec![(0, 1); count],
     };
-    let mut body = build(&arrangement, bodies, &faces, &set_of, &simple)?;
+    let (mut body, mut built) = build(&arrangement, bodies, &faces, &set_of, &simple)?;
     if count > 1 {
         let plan = nest(
             &arrangement,
@@ -217,8 +230,9 @@ pub fn boolean(
             &body,
             tolerance,
         )?;
-        body = build(&arrangement, bodies, &faces, &set_of, &plan)?;
+        (body, built) = build(&arrangement, bodies, &faces, &set_of, &plan)?;
     }
+    annotate(&mut body, &arrangement, bodies, &faces, &built);
     if options.check {
         let faults = check(&body).len();
         if faults > 0 {
@@ -523,7 +537,7 @@ fn build(
     faces: &[NewFace],
     set_of: &[usize],
     plan: &Plan,
-) -> Result<Body, BooleanError> {
+) -> Result<(Body, Built), BooleanError> {
     let mut body = Body::new(BodyKind::Solid);
     let source = bodies[0].body;
     body.set_resolution(source.res_size(), source.res_linear())
@@ -544,6 +558,7 @@ fn build(
         .collect();
     let mut vertices: BTreeMap<usize, VertexId> = BTreeMap::new();
     let mut edges: BTreeMap<usize, EdgeId> = BTreeMap::new();
+    let mut made = Vec::with_capacity(faces.len());
     let mut vertex = |body: &mut Body, v: usize| -> VertexId {
         *vertices.entry(v).or_insert_with(|| {
             let point = body.add_point(arrangement.vertices[v]);
@@ -567,6 +582,7 @@ fn build(
         };
         let (front, back) = shells[set_of[i]];
         let id = body.add_face(Some(surface), sense, front, back);
+        made.push(id);
         for ring in &face.loops {
             let mut uses = Vec::with_capacity(ring.len());
             for used in ring {
@@ -637,7 +653,121 @@ fn build(
             let _ = body.join_edges(vertices[&v]);
         }
     }
-    Ok(body)
+    let built = Built {
+        faces: made,
+        edges,
+        vertices,
+    };
+    Ok((body, built))
+}
+
+/// Copies attributes and groups onto the result.
+///
+/// The result stands for the first body after the operation, so that body's
+/// own attributes and its groups come across as they are. Faces, edges and
+/// vertices bring their attributes with them: those of the second body
+/// count as transferred, and an entity that ends up as several counts as
+/// split, with each definition's action deciding what its attributes do.
+/// Where an edge or vertex of both bodies became one, the first body's
+/// attributes are the ones kept.
+fn annotate(
+    body: &mut Body,
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    faces: &[NewFace],
+    built: &Built,
+) {
+    let sources = [bodies[0].body, bodies[1].body];
+    if sources
+        .iter()
+        .all(|s| s.attributes().next().is_none() && s.groups().next().is_none())
+    {
+        return;
+    }
+    // What each entity of the two bodies became.
+    let mut images: [BTreeMap<EntityRef, Vec<EntityRef>>; 2] = [BTreeMap::new(), BTreeMap::new()];
+    for (face, &id) in faces.iter().zip(&built.faces) {
+        let from = bodies[face.body].faces[face.face].id;
+        images[face.body]
+            .entry(from.into())
+            .or_default()
+            .push(id.into());
+    }
+    for (&piece, &edge) in &built.edges {
+        // Joining the pieces of one curve removed some edges again.
+        if !body.contains(edge) {
+            continue;
+        }
+        let from = &arrangement.pieces[piece].sources;
+        let chosen = from.iter().find(|s| s.0 == 0).or(from.first());
+        if let Some(&(k, source)) = chosen {
+            let list = images[k].entry(source.into()).or_default();
+            if !list.contains(&edge.into()) {
+                list.push(edge.into());
+            }
+        }
+    }
+    let first: BTreeSet<usize> = arrangement.vertex_of[0].values().copied().collect();
+    for (k, images) in images.iter_mut().enumerate() {
+        for (&source, v) in &arrangement.vertex_of[k] {
+            let Some(&vertex) = built.vertices.get(v) else {
+                continue;
+            };
+            let shared = k == 1 && first.contains(v);
+            if body.contains(vertex) && !shared {
+                images.entry(source.into()).or_default().push(vertex.into());
+            }
+        }
+    }
+
+    let mut defs: [BTreeMap<AttributeDefId, Option<AttributeDefId>>; 2] =
+        [BTreeMap::new(), BTreeMap::new()];
+    let mut copy = |body: &mut Body, k: usize, id: AttributeId, owners: &[Owner]| {
+        let source = sources[k];
+        let attribute = source.attribute(id);
+        let def = source.attribute_def(attribute.def);
+        if k == 1 && def.action(Event::Transfer) == Action::Delete {
+            return;
+        }
+        let owners = match (owners.len() > 1, def.action(Event::Split)) {
+            (true, Action::Delete) => return,
+            (true, Action::Propagate) | (false, _) => owners,
+            (true, _) => &owners[..1],
+        };
+        // A definition that clashes with one of the same name is left out.
+        let Some(def) = *defs[k]
+            .entry(attribute.def)
+            .or_insert_with(|| body.add_attribute_def(def.clone()).ok())
+        else {
+            return;
+        };
+        for &owner in owners {
+            let _ = body.add_attribute(def, owner, attribute.fields.clone());
+        }
+    };
+    for &id in sources[0].attributes_of(Owner::Body) {
+        copy(body, 0, id, &[Owner::Body]);
+    }
+    for (k, images) in images.iter().enumerate() {
+        for (&from, to) in images {
+            let owners: Vec<Owner> = to.iter().map(|&e| Owner::Entity(e)).collect();
+            for &id in sources[k].attributes_of(from) {
+                copy(body, k, id, &owners);
+            }
+        }
+    }
+    for group in sources[0].groups() {
+        let held = sources[0].group(group);
+        let new = body.add_group(held.kind);
+        for member in &held.members {
+            for &image in images[0].get(member).into_iter().flatten() {
+                let _ = body.add_to_group(new, image);
+            }
+        }
+        for &id in sources[0].attributes_of(group) {
+            copy(body, 0, id, &[Owner::Group(new)]);
+        }
+    }
 }
 
 /// Works out which lump or hollow each connected set of faces bounds, and

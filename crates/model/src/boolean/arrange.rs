@@ -24,6 +24,8 @@ pub(crate) struct Piece {
     pub ends: Option<[usize; 2]>,
     /// Whether the piece lies where the two bodies' boundaries meet.
     pub cut: bool,
+    /// The edges the piece is part of, each with the index of its body.
+    pub sources: Vec<(usize, EdgeId)>,
 }
 
 /// A piece taken in one direction.
@@ -59,6 +61,8 @@ pub(crate) struct Arrangement {
     /// For each body and face, the faces of the other body on the same
     /// surface, and whether the surfaces' natural normals agree.
     pub coincident: [Vec<Vec<(usize, bool)>>; 2],
+    /// For each body, the vertex each of its vertices became.
+    pub vertex_of: [BTreeMap<VertexId, usize>; 2],
 }
 
 impl Piece {
@@ -340,7 +344,8 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                 &arrangement.vertices,
             );
             let mut ids = Vec::with_capacity(pieces.len());
-            for piece in pieces {
+            for mut piece in pieces {
+                piece.sources.push((k, edge));
                 // An edge of one body lying along an edge of the other is
                 // one piece.
                 let twin = by_ends.get(&key(piece.ends)).and_then(|held| {
@@ -352,6 +357,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                     Some(id) => {
                         let held = &mut arrangement.pieces[id];
                         held.cut = true;
+                        held.sources.push((k, edge));
                         // The other body's edge may run the other way.
                         let forward = match (held.ends, piece.ends) {
                             (Some([a, b]), Some([c, _])) if a != b => a == c,
@@ -392,6 +398,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             span: segment.span,
             ends,
             cut: true,
+            sources: Vec::new(),
         };
         if let Some([a, b]) = ends {
             // Too short to be anything but one vertex.
@@ -461,6 +468,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             }
         }
     }
+    arrangement.vertex_of = vertex_of;
     Ok(arrangement)
 }
 
@@ -535,6 +543,7 @@ fn split_edge(
                     span: (start, end),
                     ends: None,
                     cut: false,
+                    sources: Vec::new(),
                 }]
             }
         },
@@ -546,6 +555,7 @@ fn split_edge(
             span: (pair[0].0, pair[1].0),
             ends: Some([pair[0].1, pair[1].1]),
             cut: false,
+            sources: Vec::new(),
         })
         .collect()
 }

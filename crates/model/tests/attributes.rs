@@ -3,7 +3,7 @@
 //! merged and deleted.
 
 use openkernel_math::{Frame, Point3, Transform, Vec3};
-use openkernel_model::block;
+use openkernel_model::{block, cylinder, intersect, subtract, unite};
 use openkernel_topo::{
     check, compare, Action, AttributeDef, AttributeDefId, AttributeError, Body, EntityRef, Event,
     FaceId, FaultCode, FieldKind, FieldValue, FinId, GroupKind, NodeId, Owner, OwnerKind,
@@ -556,4 +556,193 @@ fn deleting_an_owner_takes_its_attributes_and_memberships() {
     body.notify_changed(face);
     assert_eq!(tags(&body, face, fragile), []);
     assert_eq!(tags(&body, face, sturdy), [2]);
+}
+
+/// The definitions the boolean tests paint with: a colour that propagates,
+/// a mark that dies when its owner is split or transferred, and a note that
+/// stays on one part.
+fn paint_defs(body: &mut Body) -> [AttributeDefId; 3] {
+    let owners = [
+        OwnerKind::Face,
+        OwnerKind::Edge,
+        OwnerKind::Vertex,
+        OwnerKind::Body,
+    ];
+    let colour = AttributeDef::new("test/colour", 1, &owners, vec![FieldKind::Int]);
+    let mark = AttributeDef::new("test/mark", 2, &owners, vec![FieldKind::Int]);
+    let mut note = AttributeDef::new("test/note", 1, &owners, vec![FieldKind::Int]);
+    note.actions[Event::Split as usize] = Action::DoNothing;
+    [colour, mark, note].map(|def| body.add_attribute_def(def).unwrap())
+}
+
+/// The integer value of each attribute with a definition, by the class of its owner.
+fn painted(body: &Body, name: &str) -> Vec<(OwnerKind, i32)> {
+    let Some(def) = body.find_attribute_def(name) else {
+        return Vec::new();
+    };
+    let mut out: Vec<(OwnerKind, i32)> = (body.attributes_with(def).into_iter())
+        .map(|a| body.attribute(a))
+        .map(|a| match &a.fields[0] {
+            FieldValue::Ints(v) => (a.owner.kind(), v[0]),
+            other => panic!("unexpected field {other:?}"),
+        })
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+#[test]
+fn booleans_carry_attributes_and_groups_onto_the_result() {
+    // A plate with every face, edge and vertex painted with its own number,
+    // and a bar through its middle painted with numbers from 100 up.
+    let paint = |body: &mut Body, base: i32| {
+        let defs = paint_defs(body);
+        let owners: Vec<EntityRef> = (body.faces().map(EntityRef::from))
+            .chain(body.edges().map(EntityRef::from))
+            .chain(body.vertices().map(EntityRef::from))
+            .collect();
+        for (i, owner) in owners.into_iter().enumerate() {
+            for def in defs {
+                body.add_attribute(def, owner, tag(base + i as i32))
+                    .unwrap();
+            }
+        }
+        for def in defs {
+            body.add_attribute(def, Owner::Body, tag(base - 1)).unwrap();
+        }
+    };
+    let mut plate = block(&Frame::at(Vec3::ZERO), 4.0, 4.0, 1.0).unwrap();
+    paint(&mut plate, 1);
+    let top = (plate.faces())
+        .find(|&f| {
+            let loop_id = plate.face(f).loops[0];
+            plate.loop_(loop_id).fins().iter().all(|&fin| {
+                let [a, b] = plate.edge_ends(plate.fin(fin).edge).unwrap();
+                [a, b]
+                    .iter()
+                    .all(|&v| plate.point(plate.vertex(v).point).position.z > 0.9)
+            })
+        })
+        .unwrap();
+    let faces = plate.add_group(GroupKind::Face);
+    for face in plate.faces().collect::<Vec<_>>() {
+        plate.add_to_group(faces, face).unwrap();
+    }
+    let mixed = plate.add_group(GroupKind::Mixed);
+    plate.add_to_group(mixed, top).unwrap();
+    let rim = plate.edges().next().unwrap();
+    plate.add_to_group(mixed, rim).unwrap();
+    let named = AttributeDef::new("test/group", 1, &[OwnerKind::Group], vec![FieldKind::Text]);
+    let named = plate.add_attribute_def(named).unwrap();
+    plate
+        .add_attribute(named, mixed, vec![FieldValue::Text("top and rim".into())])
+        .unwrap();
+    let top_colour = tags(
+        &plate,
+        top,
+        plate.find_attribute_def("test/colour").unwrap(),
+    )[0];
+
+    let mut bar = block(&Frame::at(Vec3::new(0.0, 0.0, -1.0)), 1.0, 1.0, 3.0).unwrap();
+    paint(&mut bar, 100);
+
+    // Drilling the square hole splits no face of the plate: the top and the
+    // bottom each gain a hole. Four faces of the bar come across, cut down.
+    let drilled = subtract(&plate, &bar).unwrap();
+    assert!(check(&drilled).is_empty());
+    assert_eq!(drilled.census().faces, 10);
+    let count = |body: &Body, name: &str, kind: OwnerKind, from: std::ops::Range<i32>| {
+        (painted(body, name).iter())
+            .filter(|(k, v)| *k == kind && from.contains(v))
+            .count()
+    };
+    // Every plate entity keeps all three; the bar's faces keep the colour and
+    // the note, and lose the mark, which is deleted on transfer.
+    for name in ["test/colour", "test/mark", "test/note"] {
+        assert_eq!(count(&drilled, name, OwnerKind::Face, 1..100), 6, "{name}");
+        assert_eq!(count(&drilled, name, OwnerKind::Edge, 1..100), 12, "{name}");
+        assert_eq!(
+            count(&drilled, name, OwnerKind::Vertex, 1..100),
+            8,
+            "{name}"
+        );
+        assert_eq!(count(&drilled, name, OwnerKind::Body, 0..1), 1, "{name}");
+        assert_eq!(count(&drilled, name, OwnerKind::Body, 99..100), 0, "{name}");
+    }
+    assert_eq!(count(&drilled, "test/colour", OwnerKind::Face, 100..200), 4);
+    assert_eq!(count(&drilled, "test/note", OwnerKind::Face, 100..200), 4);
+    assert_eq!(count(&drilled, "test/mark", OwnerKind::Face, 100..200), 0);
+    // The bar's long edges survive, cut short; its ends and corners do not.
+    assert_eq!(count(&drilled, "test/colour", OwnerKind::Edge, 100..200), 4);
+    assert_eq!(
+        count(&drilled, "test/colour", OwnerKind::Vertex, 100..200),
+        0
+    );
+
+    // The groups come across with the plate's members only.
+    let groups: Vec<_> = drilled.groups().collect();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(drilled.group(groups[0]).kind, GroupKind::Face);
+    assert_eq!(drilled.group(groups[0]).members.len(), 6);
+    let members = &drilled.group(groups[1]).members;
+    assert_eq!(members.len(), 2);
+    let colour = drilled.find_attribute_def("test/colour").unwrap();
+    let EntityRef::Face(new_top) = members[0] else {
+        panic!("the first member is the top face");
+    };
+    assert_eq!(tags(&drilled, new_top, colour), [top_colour]);
+    assert_eq!(drilled.face(new_top).loops.len(), 2);
+    assert!(matches!(members[1], EntityRef::Edge(_)));
+    assert_eq!(drilled.attributes_of(groups[1]).len(), 1);
+    assert_eq!(drilled.groups_of(new_top), &[groups[0], groups[1]]);
+
+    // The bar minus the plate is two lumps: each side face of the bar is
+    // split in two, so colours go to both halves, marks go (the bar is now
+    // the first body, so this is the split) and notes stay on one half.
+    let ends = subtract(&bar, &plate).unwrap();
+    assert!(check(&ends).is_empty());
+    assert_eq!(ends.census().faces, 12);
+    assert_eq!(count(&ends, "test/colour", OwnerKind::Face, 100..200), 10);
+    assert_eq!(count(&ends, "test/note", OwnerKind::Face, 100..200), 6);
+    assert_eq!(count(&ends, "test/mark", OwnerKind::Face, 100..200), 2);
+    // The plate's top and bottom each give one cap, whole.
+    assert_eq!(count(&ends, "test/colour", OwnerKind::Face, 1..100), 2);
+    assert_eq!(count(&ends, "test/mark", OwnerKind::Face, 1..100), 0);
+    assert_eq!(count(&ends, "test/colour", OwnerKind::Body, 99..100), 1);
+
+    // Uniting and intersecting keep every face's colour.
+    for result in [
+        unite(&plate, &bar).unwrap(),
+        intersect(&plate, &bar).unwrap(),
+    ] {
+        assert!(check(&result).is_empty());
+        let colour = result.find_attribute_def("test/colour").unwrap();
+        for face in result.faces() {
+            assert_eq!(tags(&result, face, colour).len(), 1);
+        }
+    }
+}
+
+#[test]
+fn a_definition_that_clashes_is_left_behind_and_plain_bodies_gain_nothing() {
+    let mut plate = block(&Frame::at(Vec3::ZERO), 4.0, 4.0, 1.0).unwrap();
+    let drill = cylinder(&Frame::at(Vec3::new(0.0, 0.0, -1.0)), 0.5, 3.0).unwrap();
+    let plain = subtract(&plate, &drill).unwrap();
+    assert_eq!(plain.attribute_defs().count(), 0);
+    assert_eq!(plain.attributes().count(), 0);
+
+    let mut drill = drill;
+    let here = tag_def(&mut plate, "test/tag", 1);
+    let there = AttributeDef::new("test/tag", 6, &[OwnerKind::Face], vec![FieldKind::Int]);
+    let there = drill.add_attribute_def(there).unwrap();
+    for face in plate.faces().collect::<Vec<_>>() {
+        plate.add_attribute(here, face, tag(1)).unwrap();
+    }
+    for face in drill.faces().collect::<Vec<_>>() {
+        drill.add_attribute(there, face, tag(2)).unwrap();
+    }
+    let drilled = subtract(&plate, &drill).unwrap();
+    assert!(check(&drilled).is_empty());
+    assert_eq!(drilled.census().faces, 7);
+    assert_eq!(painted(&drilled, "test/tag"), [(OwnerKind::Face, 1); 6]);
 }
