@@ -300,7 +300,7 @@ macro_rules! def_from {
     };
 }
 
-def_from!(CurveDef, Curve: Line, Circle, Ellipse, NurbsCurve);
+def_from!(CurveDef, Curve: Line, Circle, Ellipse, NurbsCurve, IntersectionCurve);
 def_from!(SurfaceDef, Surface: Plane, Cylinder, Cone, Sphere, Torus, NurbsSurface);
 
 /// A curve owned by a body, with the sense the XT format stores on the curve.

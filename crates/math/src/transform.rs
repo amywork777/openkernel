@@ -72,6 +72,42 @@ impl Transform {
         Some(Transform::about(point, rows, 1.0, true))
     }
 
+    /// The transformation `p ↦ scale · Q p + translation` from the rows of
+    /// `Q`, as an exchange file holds them.
+    ///
+    /// Returns `None` unless the rows are orthonormal to within `1e-9`,
+    /// and `scale` is positive and finite. The rows are made exactly
+    /// orthonormal, keeping the first row's direction.
+    pub fn from_parts(rows: [Vec3; 3], scale: f64, translation: Vec3) -> Option<Transform> {
+        const SLACK: f64 = 1e-9;
+        let finite = |v: Vec3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
+        if !(rows.iter().all(|&r| finite(r)) && finite(translation)) {
+            return None;
+        }
+        if !(scale > 0.0 && scale.is_finite()) {
+            return None;
+        }
+        for i in 0..3 {
+            for j in i..3 {
+                let expected = if i == j { 1.0 } else { 0.0 };
+                if (rows[i].dot(rows[j]) - expected).abs() > SLACK {
+                    return None;
+                }
+            }
+        }
+        let reflects = rows[0].cross(rows[1]).dot(rows[2]) < 0.0;
+        // Gram–Schmidt, then the third row from the first two.
+        let a = rows[0].normalized()?;
+        let b = (rows[1] - a * a.dot(rows[1])).normalized()?;
+        let c = if reflects { b.cross(a) } else { a.cross(b) };
+        Some(Transform {
+            rows: [a, b, c],
+            scale,
+            translation,
+            reflects,
+        })
+    }
+
     /// The linear map `scale · Q` applied about a fixed point.
     fn about(fixed: Point3, rows: [Vec3; 3], scale: f64, reflects: bool) -> Transform {
         let mut t = Transform {
@@ -273,5 +309,25 @@ mod tests {
             (z, x) = t.axes(z, x);
         }
         assert!(z.is_unit(1e-15) && x.is_unit(1e-15) && z.dot(x).abs() < 1e-15);
+    }
+
+    #[test]
+    fn parts_round_trip_and_bad_parts_are_refused() {
+        let spin = Transform::rotation(Vec3::new(1.0, 2.0, 3.0), Vec3::new(1.0, -2.0, 0.5), 0.7)
+            .unwrap()
+            .then(&Transform::reflection(Vec3::X, Vec3::new(0.0, 1.0, 1.0)).unwrap())
+            .then(&Transform::scaling(Vec3::Y, 2.5).unwrap());
+        let again =
+            Transform::from_parts(spin.rotation_rows(), spin.scale(), spin.offset()).unwrap();
+        assert!(again.is_reflection());
+        let p = Vec3::new(0.3, -1.2, 4.0);
+        assert!(again.point(p).distance(spin.point(p)) < 1e-14);
+        let rows = Transform::IDENTITY.rotation_rows();
+        assert!(Transform::from_parts(rows, 0.0, Vec3::ZERO).is_none());
+        assert!(Transform::from_parts(rows, f64::NAN, Vec3::ZERO).is_none());
+        let sheared = [Vec3::X, Vec3::new(0.1, 1.0, 0.0), Vec3::Z];
+        assert!(Transform::from_parts(sheared, 1.0, Vec3::ZERO).is_none());
+        let stretched = [Vec3::X * 2.0, Vec3::Y, Vec3::Z];
+        assert!(Transform::from_parts(stretched, 1.0, Vec3::ZERO).is_none());
     }
 }

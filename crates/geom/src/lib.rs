@@ -10,6 +10,8 @@
 mod bspline;
 mod curve;
 mod error;
+mod implicit;
+mod intersection_curve;
 mod knots;
 mod nurbs_curve;
 mod nurbs_surface;
@@ -18,6 +20,7 @@ mod surface;
 
 pub use curve::{Circle, CurveDerivs, Ellipse, Line};
 pub use error::GeomError;
+pub use intersection_curve::{ChartPoint, IntersectionCurve};
 pub use knots::KnotVector;
 pub use nurbs_curve::NurbsCurve;
 pub use nurbs_surface::{NurbsDirection, NurbsSurface};
@@ -34,6 +37,8 @@ pub enum Curve {
     Circle(Circle),
     Ellipse(Ellipse),
     Nurbs(NurbsCurve),
+    /// A branch of the intersection of two surfaces.
+    Intersection(IntersectionCurve),
 }
 
 impl Curve {
@@ -43,8 +48,8 @@ impl Curve {
             Curve::Line(c) => c.validate(),
             Curve::Circle(c) => c.validate(),
             Curve::Ellipse(c) => c.validate(),
-            // A NURBS curve is checked when it is built and cannot be changed.
-            Curve::Nurbs(_) => Ok(()),
+            // These are checked when they are built and cannot be changed.
+            Curve::Nurbs(_) | Curve::Intersection(_) => Ok(()),
         }
     }
 
@@ -59,6 +64,7 @@ impl Curve {
             Curve::Circle(c) => c.derivs(t),
             Curve::Ellipse(c) => c.derivs(t),
             Curve::Nurbs(c) => c.derivs(t),
+            Curve::Intersection(c) => c.derivs(t),
         }
     }
 
@@ -72,6 +78,7 @@ impl Curve {
             Curve::Line(_) => ParamRange::UNBOUNDED,
             Curve::Circle(_) | Curve::Ellipse(_) => curve::CLOSED_CONIC,
             Curve::Nurbs(c) => c.range(),
+            Curve::Intersection(c) => c.range(),
         }
     }
 
@@ -86,6 +93,7 @@ impl Curve {
             Curve::Circle(c) => c.parameter_of(p),
             Curve::Ellipse(c) => c.parameter_of(p),
             Curve::Nurbs(c) => c.parameter_of(p),
+            Curve::Intersection(c) => c.parameter_of(p),
         }
     }
 
@@ -93,13 +101,25 @@ impl Curve {
     ///
     /// The image runs the same way as the original: the image of the point
     /// at `t` is at `t` on a circle, ellipse or NURBS curve, and at
-    /// `t · scale` on a line.
+    /// `t · scale` on a line. An intersection curve is the exception under
+    /// a reflection: see [`Curve::transformed_reversed`].
     pub fn transformed(&self, t: &Transform) -> Curve {
+        self.transformed_reversed(t).0
+    }
+
+    /// The image of the curve under a similarity transformation, and
+    /// whether the image runs the opposite way from the images of the
+    /// curve's points, which an intersection curve may under a reflection.
+    pub fn transformed_reversed(&self, t: &Transform) -> (Curve, bool) {
         match self {
-            Curve::Line(c) => Curve::Line(c.transformed(t)),
-            Curve::Circle(c) => Curve::Circle(c.transformed(t)),
-            Curve::Ellipse(c) => Curve::Ellipse(c.transformed(t)),
-            Curve::Nurbs(c) => Curve::Nurbs(c.transformed(t)),
+            Curve::Line(c) => (Curve::Line(c.transformed(t)), false),
+            Curve::Circle(c) => (Curve::Circle(c.transformed(t)), false),
+            Curve::Ellipse(c) => (Curve::Ellipse(c.transformed(t)), false),
+            Curve::Nurbs(c) => (Curve::Nurbs(c.transformed(t)), false),
+            Curve::Intersection(c) => {
+                let (image, reversed) = c.transformed(t);
+                (Curve::Intersection(image), reversed)
+            }
         }
     }
 
@@ -246,5 +266,5 @@ macro_rules! from_variant {
     };
 }
 
-from_variant!(Curve: Line(Line), Circle(Circle), Ellipse(Ellipse), Nurbs(NurbsCurve));
+from_variant!(Curve: Line(Line), Circle(Circle), Ellipse(Ellipse), Nurbs(NurbsCurve), Intersection(IntersectionCurve));
 from_variant!(Surface: Plane(Plane), Cylinder(Cylinder), Cone(Cone), Sphere(Sphere), Torus(Torus), Nurbs(NurbsSurface));

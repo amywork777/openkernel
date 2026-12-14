@@ -591,11 +591,16 @@ impl Body {
             point.position = t.point(point.position);
         }
         for (_, curve) in self.curves.iter_mut() {
+            // Under a reflection every edge is reversed: its curve changes
+            // sense, unless the image of the curve already runs backwards.
             match &mut curve.def {
-                CurveDef::Basic(basic) => *basic = basic.transformed(t),
-            }
-            if t.is_reflection() {
-                curve.sense = curve.sense.flipped();
+                CurveDef::Basic(basic) => {
+                    let (image, reversed) = basic.transformed_reversed(t);
+                    *basic = image;
+                    if t.is_reflection() != reversed {
+                        curve.sense = curve.sense.flipped();
+                    }
+                }
             }
         }
         for (_, surface) in self.surfaces.iter_mut() {

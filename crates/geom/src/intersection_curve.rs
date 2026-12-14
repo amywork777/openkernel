@@ -1,0 +1,466 @@
+//! A branch of the intersection of two surfaces, held exactly.
+//!
+//! Following the public XT format reference, the curve is the two surfaces
+//! and a chart: an ordered array of points on both. The chart picks out the
+//! branch and fixes the parametrisation. Any other point is found by
+//! solving for the point of both surfaces at a given distance along the
+//! tangent at the chart point before it, so the curve is as exact as the
+//! surfaces, however coarse the chart.
+
+use crate::curve::CurveDerivs;
+use crate::error::{GeomError, Result};
+use crate::implicit::solve3;
+use crate::param::ParamRange;
+use crate::Surface;
+use openkernel_math::{Interval, Point3, Transform, Vec3};
+use std::sync::Arc;
+
+/// A point of the chart of an [`IntersectionCurve`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChartPoint {
+    pub point: Point3,
+    /// The unit tangent: the cross product of the natural normals of the
+    /// first and second surface.
+    pub tangent: Vec3,
+    /// The curve parameter here.
+    pub t: f64,
+    /// The scale factor of the parametrisation here: parameter per unit
+    /// of length along the chord to the next chart point.
+    pub scale: f64,
+}
+
+/// One branch of the intersection of two surfaces.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IntersectionCurve {
+    surfaces: [Arc<Surface>; 2],
+    chart: Vec<ChartPoint>,
+    closed: bool,
+    base_scale: f64,
+}
+
+impl IntersectionCurve {
+    /// A curve on both surfaces through the given points in order.
+    ///
+    /// The points must lie on both surfaces, away from places where the
+    /// surfaces are tangent to each other, and close enough together that
+    /// the curve turns by well under a right angle from one to the next. A
+    /// closed curve repeats its first point at the end. The curve runs in
+    /// the direction of the cross product of the surfaces' natural normals,
+    /// so the points are taken in reverse if they were given the other way.
+    pub fn new(
+        first: Surface,
+        second: Surface,
+        points: Vec<Point3>,
+        closed: bool,
+    ) -> Result<IntersectionCurve> {
+        IntersectionCurve::with_base(first, second, points, closed, 0.0, 1.0)
+    }
+
+    /// As [`IntersectionCurve::new`], with the parameter of the first chart
+    /// point and the scale of the parametrisation there: parameter per unit
+    /// of chord length.
+    pub fn with_base(
+        first: Surface,
+        second: Surface,
+        mut points: Vec<Point3>,
+        closed: bool,
+        base_parameter: f64,
+        base_scale: f64,
+    ) -> Result<IntersectionCurve> {
+        if points.len() < 2 || (closed && points.len() < 4) {
+            return Err(GeomError::CountMismatch("intersection curve chart"));
+        }
+        if !(base_parameter.is_finite() && base_scale.is_finite() && base_scale > 0.0) {
+            return Err(GeomError::OutOfRange("intersection curve base scale"));
+        }
+        let tangent_at = |p: Point3| -> Result<Vec3> {
+            let (a, b) = (first.normal_near(p), second.normal_near(p));
+            a.zip(b)
+                .and_then(|(a, b)| a.cross(b).normalized())
+                .ok_or(GeomError::OutOfRange(
+                    "intersection curve chart point, where the surfaces are tangent",
+                ))
+        };
+        // Run with the tangent, not against it.
+        let along: f64 = points
+            .windows(2)
+            .map(|pair| tangent_at(pair[0]).map(|t| t.dot(pair[1] - pair[0])))
+            .sum::<Result<f64>>()?;
+        if along < 0.0 {
+            points.reverse();
+        }
+        // Parameters as the reference gives them: with chords of length
+        // C and angles a and b between the tangent at a chart point and
+        // the chords after and before it,
+        //   t[i+1] = t[i] + C[i] f[i],   f[i] = f[i-1] cos b[i] / cos a[i],
+        // from the base parameter and base scale.
+        const SHARP: GeomError =
+            GeomError::OutOfRange("intersection curve chart, which turns too sharply");
+        let tangents = points
+            .iter()
+            .map(|&p| tangent_at(p))
+            .collect::<Result<Vec<Vec3>>>()?;
+        let mut chart: Vec<ChartPoint> = Vec::with_capacity(points.len());
+        let (mut t, mut scale) = (base_parameter, base_scale);
+        for i in 0..points.len() {
+            if i > 0 {
+                let before = points[i] - points[i - 1];
+                let length = before.norm();
+                let cos_b = tangents[i].dot(before) / length;
+                if cos_b.is_nan() || cos_b <= 0.0 || tangents[i - 1].dot(before) <= 0.0 {
+                    return Err(SHARP);
+                }
+                t += length * scale;
+                if i + 1 < points.len() {
+                    let after = points[i + 1] - points[i];
+                    let cos_a = tangents[i].dot(after) / after.norm();
+                    if cos_a.is_nan() || cos_a <= 0.0 {
+                        return Err(SHARP);
+                    }
+                    scale *= cos_b / cos_a;
+                }
+            }
+            chart.push(ChartPoint {
+                point: points[i],
+                tangent: tangents[i],
+                t,
+                scale,
+            });
+        }
+        Ok(IntersectionCurve {
+            surfaces: [Arc::new(first), Arc::new(second)],
+            chart,
+            closed,
+            base_scale,
+        })
+    }
+
+    /// The scale of the parametrisation at the first chart point.
+    pub fn base_scale(&self) -> f64 {
+        self.base_scale
+    }
+
+    /// The two surfaces the curve lies on.
+    pub fn surfaces(&self) -> [&Surface; 2] {
+        [&self.surfaces[0], &self.surfaces[1]]
+    }
+
+    /// The chart: points along the curve with increasing parameter.
+    pub fn chart(&self) -> &[ChartPoint] {
+        &self.chart
+    }
+
+    /// Whether the curve closes on itself.
+    pub fn is_closed(&self) -> bool {
+        self.closed
+    }
+
+    /// The parameters of the first and last chart points.
+    pub fn domain(&self) -> Interval {
+        Interval::new(self.chart[0].t, self.chart[self.chart.len() - 1].t)
+    }
+
+    pub fn range(&self) -> ParamRange {
+        ParamRange {
+            interval: self.domain(),
+            periodic: self.closed,
+        }
+    }
+
+    /// The chart point at or before `t`, with `t` brought into the domain
+    /// of a closed curve.
+    fn locate(&self, t: f64) -> (usize, f64) {
+        let domain = self.domain();
+        let t = if self.closed {
+            domain.low + (t - domain.low).rem_euclid(domain.length())
+        } else {
+            t
+        };
+        let after = self.chart.partition_point(|c| c.t <= t);
+        (after.clamp(1, self.chart.len() - 1) - 1, t)
+    }
+
+    /// The unit tangent at a point of the curve.
+    fn tangent_at(&self, p: Point3, like: Vec3) -> Vec3 {
+        let normals = (
+            self.surfaces[0].normal_near(p),
+            self.surfaces[1].normal_near(p),
+        );
+        match normals
+            .0
+            .zip(normals.1)
+            .and_then(|(a, b)| a.cross(b).normalized())
+        {
+            Some(tangent) => tangent,
+            None => like,
+        }
+    }
+
+    pub fn point(&self, t: f64) -> Point3 {
+        let (i, t) = self.locate(t);
+        let (from, to) = (&self.chart[i], &self.chart[i + 1]);
+        // Between chart points the parameter is the projection onto the
+        // tangent at the chart point before, scaled to reach the next.
+        let fraction = (t - from.t) / (to.t - from.t);
+        let along = fraction * (to.point - from.point).dot(from.tangent);
+        // Start on the chord, then pull onto both surfaces while keeping
+        // the distance along the chart tangent.
+        let mut p = from.point + (to.point - from.point) * fraction;
+        for _ in 0..24 {
+            let rows = [
+                self.surfaces[0].normal_near(p).unwrap_or(from.tangent),
+                self.surfaces[1].normal_near(p).unwrap_or(from.tangent),
+                from.tangent,
+            ];
+            let residual = [
+                -self.surfaces[0].signed_distance(p),
+                -self.surfaces[1].signed_distance(p),
+                along - (p - from.point).dot(from.tangent),
+            ];
+            let Some(step) = solve3(rows, residual) else {
+                break;
+            };
+            p += step;
+            if step.norm() <= 1e-15 * (1.0 + p.norm()) {
+                break;
+            }
+        }
+        p
+    }
+
+    pub fn derivs(&self, t: f64) -> CurveDerivs {
+        let (i, _) = self.locate(t);
+        let (from, to) = (&self.chart[i], &self.chart[i + 1]);
+        // Parameter per unit of distance along the chart tangent.
+        let rate = (to.t - from.t) / (to.point - from.point).dot(from.tangent);
+        let velocity = |p: Point3| {
+            let tangent = self.tangent_at(p, from.tangent);
+            // The point stays on the curve while its projection on the
+            // chart tangent moves at 1 / rate.
+            tangent / (tangent.dot(from.tangent) * rate)
+        };
+        let point = self.point(t);
+        let d1 = velocity(point);
+        // The second derivative by differences.
+        let h = 1e-5 * (to.t - from.t);
+        let domain = self.domain();
+        let inside = |s: f64| self.closed || (domain.low..=domain.high).contains(&s);
+        let d2 = match (inside(t - h), inside(t + h)) {
+            (true, true) => (velocity(self.point(t + h)) - velocity(self.point(t - h))) / (2.0 * h),
+            (false, true) => (velocity(self.point(t + h)) - d1) / h,
+            (true, false) => (d1 - velocity(self.point(t - h))) / h,
+            (false, false) => Vec3::ZERO,
+        };
+        CurveDerivs { point, d1, d2 }
+    }
+
+    /// The parameter of the point of the curve nearest to `p`, for a point
+    /// on or near the curve.
+    pub fn parameter_of(&self, p: Point3) -> f64 {
+        let nearest = (0..self.chart.len())
+            .min_by(|&a, &b| {
+                self.chart[a]
+                    .point
+                    .distance(p)
+                    .total_cmp(&self.chart[b].point.distance(p))
+            })
+            .expect("a chart has points");
+        // The intervals either side of the nearest chart point.
+        let last = self.chart.len() - 2;
+        let candidates = if self.closed && nearest == 0 {
+            [0, last]
+        } else {
+            [nearest.saturating_sub(1), nearest.min(last)]
+        };
+        let mut best = (f64::INFINITY, self.chart[nearest].t);
+        for i in candidates {
+            let (from, to) = (&self.chart[i], &self.chart[i + 1]);
+            let rate = (to.t - from.t) / (to.point - from.point).dot(from.tangent);
+            let mut t = (from.t + rate * (p - from.point).dot(from.tangent)).clamp(from.t, to.t);
+            // Close in on the foot of the perpendicular from `p`.
+            for _ in 0..8 {
+                let d = self.derivs(t);
+                let step = (p - d.point).dot(d.d1) / d.d1.norm_squared();
+                let next = (t + step).clamp(from.t, to.t);
+                if (next - t).abs() <= 1e-15 * (1.0 + t.abs()) {
+                    break;
+                }
+                t = next;
+            }
+            let gap = self.point(t).distance(p);
+            if gap < best.0 {
+                best = (gap, t);
+            }
+        }
+        best.1
+    }
+
+    /// The image of the curve, and whether it runs the other way from the
+    /// images of its points: the cross product of two normals reverses
+    /// under a reflection unless one of the surfaces reverses its normal
+    /// too.
+    pub fn transformed(&self, transform: &Transform) -> (IntersectionCurve, bool) {
+        let points: Vec<Point3> = self
+            .chart
+            .iter()
+            .map(|c| transform.point(c.point))
+            .collect();
+        let second = points[1];
+        let image = IntersectionCurve::with_base(
+            self.surfaces[0].transformed(transform),
+            self.surfaces[1].transformed(transform),
+            points,
+            self.closed,
+            self.chart[0].t * transform.scale(),
+            self.base_scale,
+        )
+        .expect("the image of a valid chart is a valid chart");
+        let reversed = image.chart[1].point != second;
+        (image, reversed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Cylinder, Plane, Sphere};
+    use std::f64::consts::TAU;
+
+    /// The curve where a cylinder of radius 1/2 along x leaves the +x side
+    /// of a cylinder of radius 1 along z.
+    fn saddle() -> (IntersectionCurve, Surface, Surface) {
+        let upright: Surface = Cylinder::new(Vec3::ZERO, Vec3::Z, 1.0, Vec3::X)
+            .unwrap()
+            .into();
+        let across: Surface = Cylinder::new(Vec3::ZERO, Vec3::X, 0.5, Vec3::Y)
+            .unwrap()
+            .into();
+        let n = 24;
+        let points: Vec<Point3> = (0..=n)
+            .map(|i| {
+                let angle = TAU * (i % n) as f64 / n as f64;
+                let (y, z) = (0.5 * angle.cos(), 0.5 * angle.sin());
+                Vec3::new((1.0 - y * y).sqrt(), y, z)
+            })
+            .collect();
+        let curve = IntersectionCurve::new(upright.clone(), across.clone(), points, true).unwrap();
+        (curve, upright, across)
+    }
+
+    #[test]
+    fn every_point_lies_on_both_surfaces() {
+        let (curve, upright, across) = saddle();
+        let domain = curve.domain();
+        for i in 0..=1000 {
+            let t = domain.at(i as f64 / 1000.0);
+            let p = curve.point(t);
+            assert!(
+                upright.signed_distance(p).abs() < 1e-14 && across.signed_distance(p).abs() < 1e-14
+            );
+            assert!(p.x > 0.0, "the curve stays on its own branch");
+            assert!(
+                (curve.parameter_of(p) - t).abs() < 1e-9 || i == 1000,
+                "t {t} against {}",
+                curve.parameter_of(p)
+            );
+        }
+        // The chart points are where the chart says.
+        for chart in curve.chart() {
+            assert!(curve.point(chart.t).distance(chart.point) < 1e-14);
+        }
+        assert!(curve.range().periodic);
+        assert!(
+            curve
+                .point(domain.low - 0.25)
+                .distance(curve.point(domain.high - 0.25))
+                < 1e-13
+        );
+    }
+
+    #[test]
+    fn the_tangent_is_the_cross_product_of_the_normals_and_is_continuous() {
+        let (curve, upright, across) = saddle();
+        for chart in &curve.chart()[1..curve.chart().len() - 1] {
+            let (before, after) = (curve.derivs(chart.t - 1e-9), curve.derivs(chart.t + 1e-9));
+            // The direction is continuous at chart points; the speed
+            // steps by the square of the angle between chords.
+            let (b, a) = (
+                before.d1.normalized().unwrap(),
+                after.d1.normalized().unwrap(),
+            );
+            assert!(b.distance(a) < 1e-6);
+            assert!((before.d1.norm() / after.d1.norm() - 1.0).abs() < 0.1);
+            let expected = upright
+                .normal_near(chart.point)
+                .unwrap()
+                .cross(across.normal_near(chart.point).unwrap());
+            assert!(
+                after
+                    .d1
+                    .normalized()
+                    .unwrap()
+                    .distance(expected.normalized().unwrap())
+                    < 1e-8
+            );
+        }
+        // The derivative agrees with differences.
+        let t = curve.domain().at(0.3137);
+        let h = 1e-6;
+        let d = curve.derivs(t);
+        let numeric = (curve.point(t + h) - curve.point(t - h)) / (2.0 * h);
+        assert!(d.d1.distance(numeric) < 1e-8);
+        let numeric = (curve.derivs(t + h).d1 - curve.derivs(t - h).d1) / (2.0 * h);
+        assert!(d.d2.distance(numeric) < 1e-4);
+    }
+
+    #[test]
+    fn a_plane_and_a_sphere_meet_in_an_exact_circle() {
+        let plane: Surface = Plane::new(Vec3::Z * 0.3, Vec3::Z, Vec3::X).unwrap().into();
+        let sphere: Surface = Sphere::new(Vec3::ZERO, 1.0, Vec3::Z, Vec3::X)
+            .unwrap()
+            .into();
+        let radius = (1.0_f64 - 0.09).sqrt();
+        // Given clockwise: plane normal × sphere normal runs anticlockwise about z.
+        let points: Vec<Point3> = (0..=12)
+            .map(|i| {
+                let angle = -TAU * (i % 12) as f64 / 12.0;
+                Vec3::new(radius * angle.cos(), radius * angle.sin(), 0.3)
+            })
+            .collect();
+        let curve = IntersectionCurve::new(plane, sphere, points.clone(), true).unwrap();
+        assert!(
+            curve.chart()[1].point.distance(points[11]) < 1e-15,
+            "the chart was reversed to run with the tangent"
+        );
+        for i in 0..200 {
+            let p = curve.point(curve.domain().at(i as f64 / 200.0));
+            assert!((p.z - 0.3).abs() < 1e-15 && (p.x.hypot(p.y) - radius).abs() < 1e-15);
+        }
+        // Under a reflection the image runs against the images of the points.
+        let mirror = Transform::reflection(Vec3::ZERO, Vec3::X).unwrap();
+        let (image, reversed) = curve.transformed(&mirror);
+        assert!(reversed);
+        assert!(image.point(image.domain().at(0.4)).z - 0.3 < 1e-15);
+        let (_, reversed) = curve.transformed(&Transform::translation(Vec3::X));
+        assert!(!reversed);
+    }
+
+    #[test]
+    fn bad_charts_are_refused() {
+        let plane: Surface = Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap().into();
+        let sphere: Surface = Sphere::new(Vec3::ZERO, 1.0, Vec3::Z, Vec3::X)
+            .unwrap()
+            .into();
+        let one = vec![Vec3::X];
+        assert!(IntersectionCurve::new(plane.clone(), sphere.clone(), one, false).is_err());
+        // Tangent surfaces have no intersection direction.
+        let touching: Surface = Plane::new(Vec3::Z, Vec3::Z, Vec3::X).unwrap().into();
+        assert!(
+            IntersectionCurve::new(touching, sphere.clone(), vec![Vec3::Z, Vec3::Z], false)
+                .is_err()
+        );
+        // Half a turn between chart points is too coarse.
+        let coarse = vec![Vec3::X, -Vec3::X, Vec3::X, -Vec3::X];
+        assert!(IntersectionCurve::new(plane, sphere, coarse, true).is_err());
+    }
+}
