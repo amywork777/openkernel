@@ -82,7 +82,12 @@ impl Part {
                 dependent,
                 ..
             } => (id, dependent),
-            SurfaceCurve { attributes: 0, .. } => return Ok(true),
+            SurfaceCurve {
+                attributes: 0,
+                owner: 1,
+                dependent,
+                ..
+            } => return Ok(dependent != 0),
             _ => return Ok(false),
         };
         if link == 0 {

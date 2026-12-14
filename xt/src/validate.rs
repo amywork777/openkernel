@@ -686,7 +686,11 @@ impl Part {
                             && (vertex != 0
                                 || matches!(
                                     self.node(curve)?,
-                                    Circle { .. } | Ellipse { .. } | BCurve { .. } | Trim { .. }
+                                    Circle { .. }
+                                        | Ellipse { .. }
+                                        | BCurve { .. }
+                                        | Trim { .. }
+                                        | SurfaceCurve { .. }
                                 )
                                 || matches!(self.node(curve)?,Intersection{start,..} if matches!(self.node(start)?,Limit{kind:crate::LimitKind::Help})
                                 )),
@@ -741,23 +745,12 @@ impl Part {
                 } => id,
                 SurfaceCurve {
                     id,
-                    owner: 1,
+                    owner,
                     dependent,
-                    uv,
                     original: 0,
                     ..
-                } => {
-                    require(
-                        dependent != 0
-                            && linked.insert(uv)
-                            && matches!(self.node(uv)?, BCurve { owner: 0, .. }),
-                        i,
-                        "unowned SP basis or shared UV curve",
-                    )?;
-                    self.owners(i, dependent, &mut linked, &mut references)?;
-                    id
                 }
-                Intersection {
+                | Intersection {
                     id,
                     owner,
                     dependent,
@@ -796,7 +789,19 @@ impl Part {
                     if dependent != 0 {
                         self.owners(i, dependent, &mut linked, &mut references)?;
                     }
-                    if matches!(node, Trim { .. }) {
+                    let mut open_sp = false;
+                    if let SurfaceCurve { surface, uv, .. } = node {
+                        require(
+                            linked.insert(uv) && matches!(self.node(uv)?, BCurve { owner: 0, .. }),
+                            i,
+                            "shared or owned UV curve",
+                        )?;
+                        if owner != 1 || dependent == 0 {
+                            // The UV net may be open even on a ring.
+                            // Closure belongs to the embedded space curve.
+                            open_sp = !self.check_sp_basis(surface, uv)?;
+                        }
+                    } else if matches!(node, Trim { .. }) {
                         self.check_trim(i, resolution)?;
                     } else if matches!(node, Intersection { .. }) {
                         self.check_intersection(i, resolution, &mut linked)?;
@@ -810,8 +815,18 @@ impl Part {
                                 curve,
                                 previous_on_curve,
                                 next_on_curve,
+                                fin,
                                 ..
-                            } if curve == i && previous_on_curve == p => Some(next_on_curve),
+                            } if curve == i
+                                && previous_on_curve == p
+                                && (!open_sp
+                                    || matches!(
+                                        self.nodes.get(&fin),
+                                        Some(Fin { vertex: 1.., .. })
+                                    )) =>
+                            {
+                                Some(next_on_curve)
+                            }
                             _ => None,
                         })?;
                     }

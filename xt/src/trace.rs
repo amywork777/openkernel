@@ -282,6 +282,16 @@ impl Part {
         SpCurve::new(self.support(surface)?.0, self.curve_net(nurbs, true)?)
             .map_err(|_| Error::InvalidNode(uv, "invalid SP-curve"))
     }
+    pub(crate) fn check_sp_basis(&self, surface: Index, uv: Index) -> Result<bool> {
+        let sp = self.sp_curve(surface, uv)?;
+        let range = sp.range();
+        let mut trace = Trace {
+            sp,
+            samples: Vec::new(),
+        };
+        trace.sample(range.interval.low, range.interval.high)?;
+        Ok(range.periodic)
+    }
     fn fin_trace(&self, i: Index) -> Result<Option<Trace>> {
         let Fin {
             curve, parent_loop, ..

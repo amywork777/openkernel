@@ -45,3 +45,63 @@ fn rational_loft_retains_elliptical_sections_through_both_formats() {
     let step = openkernel_step::read_text(&file).unwrap().remove(0);
     sections(&step);
 }
+
+// An open UV spline goes once round the periodic support. This is an
+// accurate edge with a single 3D curve, not a pair of tolerant fin curves.
+fn parameter_rim() -> Body {
+    use openkernel_geom::{Curve, KnotVector, NurbsCurve, SpCurve};
+    use openkernel_topo::Sense;
+    let mut body = elliptical_loft();
+    let wall = body
+        .surfaces()
+        .find_map(|id| {
+            let s = body.surface(id).def.as_basic()?;
+            matches!(s, Surface::Nurbs(_)).then(|| s.clone())
+        })
+        .unwrap();
+    let edge = body
+        .edges()
+        .find(|&e| body.edge_curve(e).unwrap().0.point(0.).z == 4.)
+        .unwrap();
+    let uv = NurbsCurve::new(
+        2,
+        KnotVector::from_distinct(&[0., 1.], &[3, 3]).unwrap(),
+        vec![Vec3::Y, Vec3::new(2., 1., 0.), Vec3::new(4., 1., 0.)],
+        Some(vec![1., 0.75, 1.]),
+    )
+    .unwrap();
+    let curve = body.add_curve(Curve::Sp(SpCurve::new(wall, uv).unwrap()), Sense::Positive);
+    body.set_edge_curve(edge, Some(curve));
+    body
+}
+
+#[test]
+fn xt_keeps_a_rational_parameter_curve_attached_to_an_accurate_ring() {
+    let b = parameter_rim();
+    let text = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    let raw = openkernel_xt::rewrite_text(&text).unwrap();
+    let copy = openkernel_xt::read_text(&raw).unwrap().remove(0);
+    compare(&b, &copy).unwrap();
+    check_rim(&copy);
+}
+
+fn check_rim(body: &Body) {
+    let sp = body
+        .edges()
+        .find_map(|e| {
+            let (openkernel_geom::Curve::Sp(sp), _) = body.edge_curve(e)? else {
+                return None;
+            };
+            assert!(body.edge(e).tolerance.is_none());
+            assert!(body.edge_ends(e).is_none());
+            Some(sp)
+        })
+        .unwrap();
+    assert_eq!(sp.uv_curve().weights().unwrap(), [1., 0.75, 1.]);
+    for k in 0..=64 {
+        let p = sp.point(k as f64 / 64.);
+        assert!((p.z - 4.).abs() < 1e-12);
+        let q = (p.x - 1.).powi(2) / 9. + (p.y - 2.).powi(2) / 4.;
+        assert!((q - 1.).abs() < 1e-12);
+    }
+}

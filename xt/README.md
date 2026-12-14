@@ -295,3 +295,13 @@ pp. 116–118 carry these words, including some records without entity IDs.
 `read_text` rejects nonzero widths to avoid silent metadata loss.
 `write_text` creates fresh indices and writes zero-width fields.
 Assemblies with application fields are unsupported.
+
+## Surface curves on accurate edges
+
+An accurate edge can reference an SP-curve directly. The body codec
+retains its rational or polynomial 2D net, surface reference and sense.
+A vertex-free edge needs a smooth closed curve in space. Its UV endpoints
+can differ by a surface period. Direct curves and standalone construction
+curves are sampled over their full domains. A trim used on a tolerant
+fin is checked over just the interval used by that fin. Support and
+curve records follow the ownership rules on printed pp. 52–53 and 91.
