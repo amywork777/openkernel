@@ -86,10 +86,17 @@ pub fn run(n: usize) {
             .all(|(a, b)| a.distance(*b) < 1e-12));
     };
     check(read_text(&text).unwrap());
+    let mut cold = Samples::default();
     let mut checker = Samples::default();
     let mut save = Samples::default();
     let mut load = Samples::default();
     for _ in 0..7 {
+        // Construction stays outside the timer. Do not clone the source
+        // body, as it can share populated projection caches.
+        let fresh = panel(n, attached);
+        let faults = cold.time(|| openkernel_topo::check(black_box(&fresh)));
+        assert!(faults.is_empty());
+        drop(fresh);
         let faults = checker.time(|| openkernel_topo::check(black_box(&b)));
         assert!(faults.is_empty());
         let file = save.time(|| write_text(&[black_box(&b)], &options).unwrap());
@@ -102,7 +109,8 @@ pub fn run(n: usize) {
         text.len()
     );
     let mib = text.len() as f64 / 1048576.;
-    checker.report("check", 1., "bodies");
+    cold.report("first check", 1., "bodies");
+    checker.report("repeat check", 1., "bodies");
     save.report("save", mib, "MiB");
     load.report("load", mib, "MiB");
 }

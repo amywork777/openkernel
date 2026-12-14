@@ -453,3 +453,24 @@ The one-minute load average changed from 13.34 to 11.55 on 7de2006
 and from 9.93 to 15.07 on b38ccb1. The wide ranges, especially on the
 older revision, limit the precision of the comparison. Treat these as
 local observations. No external performance baseline is implied.
+
+### Cost of the first surface check, 2026-12-14
+
+Snapshot 7794bc8 plus the first-check timer. Run the previous `xt_large`
+command with `XT_SPANS` set to 8, 16, 32 and 64 respectively. The new
+column checks a separately constructed body once per repetition.
+Construction is untimed. The other check and save use a warmed body.
+Seven samples per column, in milliseconds. One-minute load average
+18.57 at compile start and 14.62 at completion.
+
+| Spans | Bytes | First check | Repeat check | XT save | XT load |
+|---|---:|---:|---:|---:|---:|
+| 8 | 10,363 | 1.888 (1.405–3.190) | 0.119 (0.092–0.282) | 0.266 (0.216–0.681) | 1.578 (1.493–2.934) |
+| 16 | 28,237 | 5.544 (5.400–5.678) | 0.145 (0.123–0.149) | 0.382 (0.354–0.434) | 5.702 (5.665–5.890) |
+| 32 | 96,826 | 21.899 (21.725–22.097) | 0.216 (0.211–0.291) | 0.749 (0.729–0.787) | 22.546 (22.083–23.145) |
+| 64 | 365,613 | 88.724 (88.133–90.587) | 0.503 (0.478–0.540) | 2.215 (2.157–2.408) | 89.881 (89.438–90.742) |
+
+At 32 and 64 spans the medians for first check and full load are
+within 3% of each other. Doubling the spans in both directions roughly
+quadruples each time. Reducing the initial projection cost is the
+most promising next experiment for this family of models.
