@@ -131,3 +131,5 @@ volumes independently. Uses the existing OpenKernel analytic surfaces.
 - Public OCCT V7_8_0 [conversion-based plane angle unit](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWConversionBasedUnitAndPlaneAngleUnit.cxx) and [plane angle measure](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWPlaneAngleMeasureWithUnit.cxx), LGPL with OCCT exception. Consulted for entity field order. The StepToGeom module linked above supplies the angle scaling concept for cone half-angles and conic parameters. No code copied.
 
 - Astra, XT header keywords. Public April 2008 XT reference, printed pp. 13–17, for the three parts, printable bytes, keyword syntax, escape sequences and physical line wrapping. Examples are original.
+
+- Astra, conical STEP sections and XT weight refinement. Derived the conic axes by substitution into the cone equation and the mass tests by subtracting a cone over the elliptical cap. The bounded homogeneous subdivision uses the previously logged NURBS Book knot insertion concepts and public XT record 125. All test nets and equations are original.
