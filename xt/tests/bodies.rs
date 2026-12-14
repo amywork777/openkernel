@@ -35,6 +35,7 @@ fn corpus_through_core() {
         let encoded = write_text(&[body], &WriteOptions::default()).unwrap();
         let decoded = read_text(&encoded).unwrap();
         let copy = &decoded[0];
+        openkernel_topo::compare(body, copy).unwrap();
         assert_eq!(copy.census(), c);
         assert_eq!(ids(body), ids(copy));
         assert_eq!(
@@ -89,6 +90,7 @@ fn generated_solids_round_trip_in_world_and_oblique_frames() {
             let file = write_text(&[&body], &WriteOptions::default()).unwrap();
             let restored = read_text(&file).unwrap();
             let copy = &restored[0];
+            openkernel_topo::compare(&body, copy).unwrap();
             assert_eq!(body.census(), copy.census());
             assert_eq!(ids(&body), ids(copy));
             for f in body.faces() {

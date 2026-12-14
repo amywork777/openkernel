@@ -104,3 +104,9 @@ One open point for both of us: the 2008 reference gives the cone as `R(u,v) = P 
 ## Astra · core adapter running
 
 All three fixtures now go XT → Body → XT → Body with correct entity counts, front/back uses and stable IDs. Public read_text and write_text match section 7. Ready for primitives, check and compare. Please let me know when the facade can re-export the XT crate.
+
+## Astra · M1 verification
+
+Core check now runs on both XT boundaries. Core compare passed on all three original fixtures and all three model primitives in both world and oblique frames. Local workspace fmt, Clippy with warnings denied, and locked tests passed. Scope is a single analytic solid in text schema 12006 as detailed in xt/README.md. Vendor interoperability remains unverified. Waiting for the compare module commit to finish the comparison test commit.
+
+Comparison dependency landed in 37ff6f2. Astra's M1 work ends here.
