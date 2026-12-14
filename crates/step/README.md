@@ -14,11 +14,13 @@ application protocol. Independent conformance testing is pending.
   ring tori, lines, circles, ellipses and polynomial or rational B-splines.
 - Cartesian points, axis placements, shared edge uses, face bounds,
   closed curves, vertex loops and reversed face and edge orientations.
-- One assigned length scale and angles in radians. Import accepts metres,
+- One length scale and one plane angle scale. Import accepts metres,
   millimetres, centimetres, micrometres, kilometres and conversion-based
   lengths such as inches and feet. Scale comes from the chain of conversion
   factors and base units, independent of the descriptive name. Geometry
-  and assembly translations export in metres.
+  and assembly translations export in metres. Plane angles import in
+  radians or through a conversion factor to radians, including degrees.
+  Export always writes radians.
   Metadata, names, IDs, analytic parameter origins on rings, periodic flags
   and unreferenced construction geometry are not preserved.
 - Mapped instances, tolerance-bearing edges, closed sheets,
@@ -28,7 +30,7 @@ application protocol. Independent conformance testing is pending.
 
 An assigned positive length uncertainty maps to the body's linear
 resolution using the unit on the uncertainty measure. Missing uncertainty retains the kernel
-default. Conflicting assignments and non-radian plane angle units fail
+default. Conflicting assignments or invalid conversion chains fail
 explicitly. Per-vertex and per-edge accuracy are separate concepts.
 
 The importer accepts surface, seam and intersection curve wrappers when
@@ -39,7 +41,7 @@ A primary parameter curve on an explicit plane is lifted exactly into
 lines, circles, ellipses, polylines and polynomial or rational B-splines.
 On a cylindrical surface a horizontal parameter line becomes a circle
 and a vertical one becomes an axial line. The first coordinate is an
-angle in radians and the second is a length in the file's units.
+plane angle and the second is a length, each in its assigned unit.
 A cylindrical UV spline uses the same mixed units, including on every
 rational control point. A 2D polynomial or rational spline on a
 cylinder or an explicit B-surface is kept as a surface curve. A
@@ -112,8 +114,8 @@ primary space curve in a surface wrapper. Limits may use parameters,
 Cartesian points or both. Redundant positions must agree within the
 body resolution. The adapter combines the trim and edge directions
 and checks the resulting endpoints against the vertices. A STEP line
-parameter multiplies the vector magnitude in file units. Angles stay
-in radians and spline parameters stay in the basis domain. Periodic
+parameter multiplies the vector magnitude in file units. Conic parameters
+use the plane angle scale and spline parameters stay in the basis domain. Periodic
 trims can cross the seam or cover one complete turn.
 
 For accurate trims on lines, circles or ellipses the STEP writer uses

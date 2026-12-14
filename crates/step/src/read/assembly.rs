@@ -62,9 +62,9 @@ pub fn read_assembly(text: &str) -> Result<Assembly> {
 /// Preserve definition sharing and local placements in a nested product graph.
 pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
     let d = part21::parse(text)?;
-    let (scale, linear) = units(&d)?;
+    let (scale, radians, linear) = units(&d)?;
     let lookup = Lookup::new(&d);
-    let model = Model::new(&lookup, scale, false);
+    let model = Model::new(&lookup, scale, radians, false);
     let mut reprs = BTreeMap::new();
     let mut links = BTreeMap::new();
     let mut usages = BTreeSet::new();
@@ -194,7 +194,7 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
                 let index = result.parts.len();
                 result
                     .parts
-                    .push(Model::new(&lookup, scale, sheet).load(item, linear)?);
+                    .push(Model::new(&lookup, scale, radians, sheet).load(item, linear)?);
                 indices.insert(child, Component::Body(index));
                 Component::Body(index)
             };

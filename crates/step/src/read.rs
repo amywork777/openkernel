@@ -90,6 +90,7 @@ impl<'a> Lookup<'a> {
 struct Model<'a> {
     data: &'a Lookup<'a>,
     scale: f64,
+    radians: f64,
     body: Body,
     vertices: BTreeMap<u32, VertexId>,
     curves: BTreeMap<(u32, bool), openkernel_topo::CurveId>,
@@ -100,10 +101,11 @@ mod assembly;
 mod bounded;
 pub use assembly::{read_assembly, read_graph};
 impl<'a> Model<'a> {
-    fn new(data: &'a Lookup<'a>, scale: f64, sheet: bool) -> Self {
+    fn new(data: &'a Lookup<'a>, scale: f64, radians: f64, sheet: bool) -> Self {
         Self {
             data,
             scale,
+            radians,
             body: Body::new(if sheet {
                 BodyKind::Sheet
             } else {
@@ -310,7 +312,8 @@ impl<'a> Model<'a> {
                 radius: len(2)?,
             }),
             "CONICAL_SURFACE" => Surface::Cone(
-                Cone::new(p, -z, len(2)?, r.number(i, 3)?, x).map_err(|_| invalid(i))?,
+                Cone::new(p, -z, len(2)?, r.number(i, 3)? * self.radians, x)
+                    .map_err(|_| invalid(i))?,
             ),
             "TOROIDAL_SURFACE" => Surface::Torus(Torus {
                 centre: p,
@@ -475,10 +478,10 @@ impl<'a> Model<'a> {
                 let (u, v) = self.pair(*p, "CARTESIAN_POINT")?;
                 // A B-surface has independent knot coordinates. A
                 // cylinder uses radians and an axial length.
-                let v = if matches!(surface, Surface::Cylinder(_)) {
-                    v * self.scale
+                let (u, v) = if matches!(surface, Surface::Cylinder(_)) {
+                    (u * self.radians, v * self.scale)
                 } else {
-                    v
+                    (u, v)
                 };
                 Ok(Vec3::new(u, v, 0.))
             })
@@ -490,7 +493,7 @@ impl<'a> Model<'a> {
             .map_err(|_| invalid(i))
     }
     fn cylinder_line(&self, i: u32, c: Cylinder) -> Result<Curve> {
-        // The horizontal coordinate is an angle in radians. Only
+        // The horizontal coordinate is a plane angle. Only
         // the vertical coordinate takes the file's length scale.
         let line = self.expect(i, "LINE")?;
         let (u, v) = self.pair(line.link(i, 1)?, "CARTESIAN_POINT")?;
@@ -501,7 +504,7 @@ impl<'a> Model<'a> {
             return Err(invalid(vector));
         }
         let centre = c.point + c.axis * (v * self.scale);
-        let radial = c.normal(u);
+        let radial = c.normal(u * self.radians);
         if dv == 0. {
             Ok(Curve::Circle(Circle {
                 centre,
@@ -739,7 +742,7 @@ use units::units;
 /// Read independent manifold solids and open sheets in one length unit context.
 pub fn read_text(text: &str) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
-    let (scale, linear) = units(&d)?;
+    let (scale, radians, linear) = units(&d)?;
     let lookup = Lookup::new(&d);
     let mut bodies = Vec::new();
     for (&id, parts) in &d.data {
@@ -747,8 +750,13 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
             match part.name.as_str() {
                 "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" | "SHELL_BASED_SURFACE_MODEL" => bodies
                     .push(
-                        Model::new(&lookup, scale, part.name == "SHELL_BASED_SURFACE_MODEL")
-                            .load(id, linear)?,
+                        Model::new(
+                            &lookup,
+                            scale,
+                            radians,
+                            part.name == "SHELL_BASED_SURFACE_MODEL",
+                        )
+                        .load(id, linear)?,
                     ),
                 "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" | "FACETED_BREP" => {
                     return Err(Error::Unsupported(part.name.clone()))

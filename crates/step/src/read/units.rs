@@ -1,4 +1,4 @@
-//! Resolve the common file length scale and any separate length
+//! Resolve the common length and angle scales and any separate length
 //! uncertainty. Conversion labels never select the scale.
 use super::{invalid, Document, Error, Record, Result, Value};
 use openkernel_math::tol;
@@ -11,13 +11,25 @@ fn single(d: &Document, id: u32) -> Result<&Record> {
     }
 }
 
-fn length(r: &Record, id: u32) -> Result<(f64, u32)> {
+#[derive(Clone, Copy, PartialEq)]
+enum Dimension {
+    Length,
+    Angle,
+}
+
+fn measure(r: &Record, id: u32, kind: Dimension) -> Result<(f64, u32)> {
     let n = match r.value(id, 0)? {
         Value::Real(n) => *n,
         Value::Typed(m)
             if matches!(
-                m.name.as_str(),
-                "LENGTH_MEASURE" | "POSITIVE_LENGTH_MEASURE"
+                (kind, m.name.as_str()),
+                (
+                    Dimension::Length,
+                    "LENGTH_MEASURE" | "POSITIVE_LENGTH_MEASURE"
+                ) | (
+                    Dimension::Angle,
+                    "PLANE_ANGLE_MEASURE" | "POSITIVE_PLANE_ANGLE_MEASURE"
+                )
             ) && m.args.len() == 1 =>
         {
             m.number(id, 0)?
@@ -47,7 +59,13 @@ fn metres(r: &Record, id: u32) -> Result<f64> {
     })
 }
 
-fn conversion(d: &Document, id: u32, parts: &[Record], r: &Record) -> Result<(f64, u32)> {
+fn conversion(
+    kind: Dimension,
+    d: &Document,
+    id: u32,
+    parts: &[Record],
+    r: &Record,
+) -> Result<(f64, u32)> {
     let named = parts
         .iter()
         .find(|p| p.name == "NAMED_UNIT")
@@ -56,7 +74,7 @@ fn conversion(d: &Document, id: u32, parts: &[Record], r: &Record) -> Result<(f6
     let exponents = single(d, dims)?;
     if exponents.name != "DIMENSIONAL_EXPONENTS"
         || exponents.args.len() != 7
-        || exponents.number(dims, 0)? != 1.
+        || exponents.number(dims, 0)? != if kind == Dimension::Length { 1. } else { 0. }
         || exponents.args[1..].iter().any(|x| x != &Value::Real(0.))
     {
         return Err(invalid(dims));
@@ -68,40 +86,28 @@ fn conversion(d: &Document, id: u32, parts: &[Record], r: &Record) -> Result<(f6
     let factor = single(d, m)?;
     if factor.args.len() != 2
         || !matches!(
-            factor.name.as_str(),
-            "LENGTH_MEASURE_WITH_UNIT" | "MEASURE_WITH_UNIT"
+            (kind, factor.name.as_str()),
+            (_, "MEASURE_WITH_UNIT")
+                | (Dimension::Length, "LENGTH_MEASURE_WITH_UNIT")
+                | (Dimension::Angle, "PLANE_ANGLE_MEASURE_WITH_UNIT")
         )
     {
         return Err(invalid(m));
     }
-    length(factor, m)
+    measure(factor, m, kind)
 }
 
-pub(super) fn units(d: &Document) -> Result<(f64, f64)> {
+fn resolve(
+    d: &Document,
+    kind: Dimension,
+    ids: &[u32],
+    contexts: &[(u32, Vec<u32>)],
+) -> Result<(f64, BTreeMap<u32, f64>)> {
     let mut factors = BTreeMap::new();
     let mut pending = BTreeMap::new();
     let mut bases = BTreeSet::new();
-    let mut assignments = BTreeSet::new();
-    let mut contexts = Vec::new();
-    for (&id, parts) in &d.data {
-        for r in parts {
-            match r.name.as_str() {
-                "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT" => assignments.extend(r.links(id, 0)?),
-                "GLOBAL_UNIT_ASSIGNED_CONTEXT" => contexts.push((id, r.links(id, 0)?)),
-                _ => (),
-            }
-        }
-        if parts.iter().any(|r| r.name == "PLANE_ANGLE_UNIT")
-            && !parts.iter().any(|r| {
-                r.name == "SI_UNIT"
-                    && matches!(r.args.as_slice(),[Value::Omitted, Value::Enum(v)] if v=="RADIAN")
-            })
-        {
-            return Err(Error::Unsupported("expected angles in radians".into()));
-        }
-        if !parts.iter().any(|r| r.name == "LENGTH_UNIT") {
-            continue;
-        }
+    for &id in ids {
+        let parts = &d.data[&id];
         let mut defs = parts
             .iter()
             .filter(|r| matches!(r.name.as_str(), "SI_UNIT" | "CONVERSION_BASED_UNIT"));
@@ -110,9 +116,16 @@ pub(super) fn units(d: &Document) -> Result<(f64, f64)> {
             return Err(invalid(id));
         }
         if def.name == "SI_UNIT" {
-            factors.insert(id, metres(def, id)?);
+            let si = match kind {
+                Dimension::Length => metres(def, id)?,
+                Dimension::Angle if matches!(def.args.as_slice(),[Value::Omitted,Value::Enum(s)] if s=="RADIAN") => {
+                    1.
+                }
+                _ => return Err(invalid(id)),
+            };
+            factors.insert(id, si);
         } else {
-            let (n, base) = conversion(d, id, parts, def)?;
+            let (n, base) = conversion(kind, d, id, parts, def)?;
             bases.insert(base);
             pending.insert(id, (n, base));
         }
@@ -142,27 +155,55 @@ pub(super) fn units(d: &Document) -> Result<(f64, f64)> {
         selected.extend(factors.keys().filter(|i| !bases.contains(i)).copied());
     } else {
         for (id, refs) in contexts {
-            let mut lengths = refs.into_iter().filter(|i| factors.contains_key(i));
-            selected.push(lengths.next().ok_or_else(|| invalid(id))?);
-            if lengths.next().is_some() {
-                return Err(invalid(id));
+            let mut matches = refs.iter().copied().filter(|i| factors.contains_key(i));
+            selected.push(matches.next().ok_or_else(|| invalid(*id))?);
+            if matches.next().is_some() {
+                return Err(invalid(*id));
             }
         }
     }
     let first = selected
         .first()
-        .ok_or(Error::Unsupported("missing length unit".into()))?;
+        .ok_or(Error::Unsupported("missing unit".into()))?;
     let scale = factors[first];
     if selected.iter().any(|i| factors[i] != scale) {
         return Err(Error::Unsupported("multiple unit contexts".into()));
     }
+    Ok((scale, factors))
+}
+
+pub(super) fn units(d: &Document) -> Result<(f64, f64, f64)> {
+    let mut assignments = BTreeSet::new();
+    let mut contexts = Vec::new();
+    let mut lengths = Vec::new();
+    let mut angles = Vec::new();
+    for (&id, parts) in &d.data {
+        for r in parts {
+            match r.name.as_str() {
+                "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT" => assignments.extend(r.links(id, 0)?),
+                "GLOBAL_UNIT_ASSIGNED_CONTEXT" => contexts.push((id, r.links(id, 0)?)),
+                "PLANE_ANGLE_UNIT" => angles.push(id),
+                "LENGTH_UNIT" => lengths.push(id),
+                _ => (),
+            }
+        }
+    }
+    let (scale, factors) = resolve(d, Dimension::Length, &lengths, &contexts)?;
+    let radians = if angles.is_empty() {
+        1.
+    } else {
+        if angles.iter().any(|id| factors.contains_key(id)) {
+            return Err(Error::Unsupported("incompatible unit types".into()));
+        }
+        resolve(d, Dimension::Angle, &angles, &contexts)?.0
+    };
     let mut linear = None;
     for id in assignments {
         let r = single(d, id)?;
         if r.name != "UNCERTAINTY_MEASURE_WITH_UNIT" {
             return Err(invalid(id));
         }
-        let (n, unit) = length(r, id)?;
+        let (n, unit) = measure(r, id, Dimension::Length)?;
         let value = n * factors.get(&unit).ok_or_else(|| invalid(id))?;
         if !value.is_finite() || value <= 0. || linear.is_some_and(|other| other != value) {
             return Err(Error::Invalid(
@@ -172,5 +213,5 @@ pub(super) fn units(d: &Document) -> Result<(f64, f64)> {
         }
         linear = Some(value);
     }
-    Ok((scale, linear.unwrap_or(tol::LINEAR)))
+    Ok((scale, radians, linear.unwrap_or(tol::LINEAR)))
 }

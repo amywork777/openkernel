@@ -111,3 +111,93 @@ fn converted_assembly_scales_translations_and_shapes_once() {
     let v = mass_properties(&copy.parts[0]).unwrap().volume;
     assert!((v - 6. * inch.powi(3)).abs() < 1e-14);
 }
+
+fn degrees(text: &str) -> String {
+    let source = "(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));";
+    assert!(text.contains(source));
+    text.replace(
+        source,
+        concat!(
+        "(CONVERSION_BASED_UNIT('degree',#9100) NAMED_UNIT(#9101) PLANE_ANGLE_UNIT());\n",
+        "#9100=PLANE_ANGLE_MEASURE_WITH_UNIT(PLANE_ANGLE_MEASURE(0.017453292519943295),#9102);\n",
+        "#9101=DIMENSIONAL_EXPONENTS(0.,0.,0.,0.,0.,0.,0.);\n",
+        "#9102=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));"
+    ),
+    )
+}
+
+#[test]
+fn plane_angle_context_converts_semi_angles_but_not_radii() {
+    let b = openkernel_model::cone(&Frame::world(), 5., 1., 4.).unwrap();
+    let input = write_text(&b, Schema::Ap214).unwrap();
+    let cone = input
+        .lines()
+        .find(|s| s.contains("=CONICAL_SURFACE("))
+        .unwrap();
+    let (head, _) = cone.rsplit_once(',').unwrap();
+    let file = degrees(&input).replace(cone, &format!("{head},45.);"));
+    let expected = mass_properties(&b).unwrap();
+    let shape = read_text(&file).unwrap().remove(0);
+    let props = mass_properties(&shape).unwrap();
+    assert!((props.volume - expected.volume).abs() < 1e-9);
+    assert!((props.area - expected.area).abs() < 1e-9);
+    let inches = read_text(&inches(&file)).unwrap().remove(0);
+    assert!(
+        (mass_properties(&inches).unwrap().volume - expected.volume * 0.0254_f64.powi(3)).abs()
+            < 1e-12
+    );
+    for (from, to) in [
+        ("PLANE_ANGLE_MEASURE(", "LENGTH_MEASURE("),
+        ("0.,0.,0.,0.,0.,0.,0.", "1.,0.,0.,0.,0.,0.,0."),
+        ("0.017453292519943295", "-0.017453292519943295"),
+        (
+            "GLOBAL_UNIT_ASSIGNED_CONTEXT((",
+            "GLOBAL_UNIT_ASSIGNED_CONTEXT((#9102,",
+        ),
+        ("#9102);", "#9100);"),
+    ] {
+        let malformed = file.replace(from, to);
+        assert_ne!(malformed, file);
+        assert!(read_text(&malformed).is_err(), "{from} => {to}");
+    }
+}
+
+#[test]
+fn degree_chart_with_mm_height_and_trimmed_arc() {
+    let quarter = include_str!("corpus/quarter-cylinder.stp");
+    let chart = degrees(quarter).replace("1.5707963267948966", "90.");
+    let input = chart.replace(
+        "#31=SURFACE_CURVE('',#41,(#51),.PCURVE_S1.);",
+        "#31=TRIMMED_CURVE('',#41,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(90.)),.T.,.PARAMETER.);",
+    );
+    let original = read_text(quarter).unwrap().remove(0);
+    for text in [chart, input] {
+        let part = read_text(&text).unwrap().remove(0);
+        for (a, b) in original.edges().zip(part.edges()) {
+            for n in 0..=16 {
+                let sample = |body: &openkernel_topo::Body, e| {
+                    let t = body.edge_interval(e).unwrap().at(n as f64 / 16.);
+                    body.edge_curve(e).unwrap().0.point(t)
+                };
+                assert!(sample(&original, a).distance(sample(&part, b)) < 1e-12);
+            }
+        }
+    }
+}
+
+#[test]
+fn angle_scaling_on_rational_chart_controls_leaves_knots_alone() {
+    let metric=include_str!("corpus/quarter-cylinder.stp")
+        .replace("#15,#16,#31","#15,#16,#51")
+        .replace("#61=LINE('',#71,#81);",concat!(
+            "#61=(BOUNDED_CURVE() B_SPLINE_CURVE(2,(#71,#75,#72),.UNSPECIFIED.,.F.,.F.) ",
+            "B_SPLINE_CURVE_WITH_KNOTS((3,3),(0.,1.),.UNSPECIFIED.) CURVE() GEOMETRIC_REPRESENTATION_ITEM() ",
+            "RATIONAL_B_SPLINE_CURVE((1.,.75,1.)) REPRESENTATION_ITEM(''));\n",
+            "#75=CARTESIAN_POINT('',(.7853981633974483,4.));"));
+    let converted = degrees(&metric)
+        .replace("1.5707963267948966", "90.")
+        .replace(".7853981633974483", "45.");
+    let a = read_text(&metric).unwrap().remove(0);
+    let b = read_text(&converted).unwrap().remove(0);
+    openkernel_topo::compare(&a, &b).unwrap();
+}

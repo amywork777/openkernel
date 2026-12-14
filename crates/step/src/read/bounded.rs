@@ -26,6 +26,8 @@ impl Model<'_> {
         let factor = if matches!(basis, Curve::Line(_)) {
             let v = self.get(basis_id)?.link(basis_id, 2)?;
             self.expect(v, "VECTOR")?.number(v, 2)? * self.scale
+        } else if matches!(basis, Curve::Circle(_) | Curve::Ellipse(_)) {
+            self.radians
         } else {
             1.
         };
