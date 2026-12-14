@@ -744,6 +744,116 @@ impl Body {
             .unwrap_or_else(|| panic!("{id:?} is not in this body"))
     }
 
+    // ---- Crate-internal deletion ---------------------------------------
+    //
+    // Each of these removes one entity and the references its owners hold
+    // to it. The caller removes dependants first: fins before their loop or
+    // edge, loops before their face.
+
+    pub(crate) fn delete_fin(&mut self, id: FinId) {
+        let fin = self
+            .fins
+            .remove(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"));
+        if let Some(Loop {
+            boundary: LoopBoundary::Fins(ring),
+            ..
+        }) = self.loops.get_mut(fin.loop_id)
+        {
+            ring.retain(|&f| f != id);
+        }
+        if let Some(edge) = self.edges.get_mut(fin.edge) {
+            edge.fins.retain(|&f| f != id);
+        }
+        if let Some(curve) = fin.curve {
+            self.drop_curve_if_unused(curve);
+        }
+    }
+
+    pub(crate) fn delete_loop(&mut self, id: LoopId) {
+        let loop_ = self
+            .loops
+            .remove(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"));
+        debug_assert!(loop_.fins().is_empty(), "delete a loop's fins first");
+        if let Some(face) = self.faces.get_mut(loop_.face) {
+            face.loops.retain(|&l| l != id);
+        }
+    }
+
+    pub(crate) fn delete_edge(&mut self, id: EdgeId) {
+        let edge = self
+            .edges
+            .remove(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"));
+        debug_assert!(edge.fins.is_empty(), "delete an edge's fins first");
+        for (_, shell) in self.shells.iter_mut() {
+            shell.wire_edges.retain(|&e| e != id);
+        }
+        if let Some(curve) = edge.curve {
+            self.drop_curve_if_unused(curve);
+        }
+    }
+
+    pub(crate) fn delete_vertex(&mut self, id: VertexId) {
+        let vertex = self
+            .vertices
+            .remove(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"));
+        if !self.vertices.iter().any(|(_, v)| v.point == vertex.point) {
+            self.points.remove(vertex.point);
+        }
+    }
+
+    pub(crate) fn delete_face(&mut self, id: FaceId) {
+        let face = self
+            .faces
+            .remove(id)
+            .unwrap_or_else(|| panic!("{id:?} is not in this body"));
+        debug_assert!(face.loops.is_empty(), "delete or move a face's loops first");
+        for shell in [face.front_shell, face.back_shell] {
+            if let Some(shell) = self.shells.get_mut(shell) {
+                shell.faces.retain(|u| u.face != id);
+            }
+        }
+        if let Some(surface) = face.surface {
+            if !self.faces.iter().any(|(_, f)| f.surface == Some(surface)) {
+                self.surfaces.remove(surface);
+            }
+        }
+    }
+
+    fn drop_curve_if_unused(&mut self, curve: CurveId) {
+        let used = self.edges.iter().any(|(_, e)| e.curve == Some(curve))
+            || self.fins.iter().any(|(_, f)| f.curve == Some(curve));
+        if !used {
+            self.curves.remove(curve);
+        }
+    }
+
+    /// Creates a fin without touching any ring. The caller places it in its
+    /// loop's ring and its edge's ring.
+    pub(crate) fn new_fin(&mut self, loop_id: LoopId, edge: EdgeId, sense: Sense) -> FinId {
+        self.fins.insert(Fin {
+            loop_id,
+            edge,
+            sense,
+            curve: None,
+        })
+    }
+
+    /// Creates a loop with the given boundary and lists it on its face.
+    pub(crate) fn new_loop(&mut self, face: FaceId, boundary: LoopBoundary) -> LoopId {
+        let node_id = self.fresh_node_id();
+        let id = self.loops.insert(Loop {
+            node_id,
+            face,
+            boundary,
+        });
+        self.face_mut(face).loops.push(id);
+        id
+    }
+
     /// Non-panicking lookups for the checker, which must survive dangling ids.
     pub(crate) fn arenas(&self) -> Arenas<'_> {
         Arenas {

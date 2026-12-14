@@ -11,6 +11,7 @@ mod body;
 mod check;
 mod compare;
 mod entity;
+mod euler;
 mod id;
 
 pub use body::{Body, BuildError, Census, EdgeInterval};
@@ -21,4 +22,5 @@ pub use entity::{
     FinId, Loop, LoopBoundary, LoopId, PointEntity, PointId, Region, RegionId, Sense, Shell,
     ShellId, Side, SurfaceDef, SurfaceEntity, SurfaceId, Vertex, VertexId,
 };
+pub use euler::EulerError;
 pub use id::{Id, NodeId};

@@ -120,11 +120,22 @@ impl<T> Arena<T> {
         self.slots.get_mut(id.index())?.as_mut()
     }
 
+    pub(crate) fn remove(&mut self, id: Id<T>) -> Option<T> {
+        self.slots.get_mut(id.index())?.take()
+    }
+
     pub(crate) fn iter(&self) -> impl Iterator<Item = (Id<T>, &T)> + '_ {
         self.slots
             .iter()
             .enumerate()
             .filter_map(|(i, slot)| Some((Id::new(i), slot.as_ref()?)))
+    }
+
+    pub(crate) fn iter_mut(&mut self) -> impl Iterator<Item = (Id<T>, &mut T)> + '_ {
+        self.slots
+            .iter_mut()
+            .enumerate()
+            .filter_map(|(i, slot)| Some((Id::new(i), slot.as_mut()?)))
     }
 
     pub(crate) fn ids(&self) -> impl Iterator<Item = Id<T>> + '_ {
