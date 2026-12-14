@@ -60,3 +60,7 @@ harness=false
 [[bench]]
 name="blends"
 harness=false
+
+[[bench]]
+name="plate"
+harness=false
