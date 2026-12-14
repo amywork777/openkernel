@@ -12,6 +12,10 @@ pub enum ModelError {
     OutsideSizeBox,
     /// The geometry of the result is not well formed.
     Geometry(GeomError),
+    /// A profile to sweep is not a closed flat outline.
+    BadProfile(&'static str),
+    /// The shape asked for is not one the operation can make yet.
+    Unsupported(&'static str),
 }
 
 impl fmt::Display for ModelError {
@@ -20,6 +24,8 @@ impl fmt::Display for ModelError {
             ModelError::BadDimension(what) => write!(f, "{what} must be positive and finite"),
             ModelError::OutsideSizeBox => write!(f, "the body would reach outside the size box"),
             ModelError::Geometry(e) => write!(f, "bad geometry: {e}"),
+            ModelError::BadProfile(why) => write!(f, "bad profile: {why}"),
+            ModelError::Unsupported(what) => write!(f, "not handled yet: {what}"),
         }
     }
 }
@@ -40,14 +46,14 @@ fn check_dimension(value: f64, what: &'static str) -> Result<(), ModelError> {
 
 /// The start of every primitive: an empty solid body with a void shell on
 /// the exterior region and a solid region with one shell.
-struct Solid {
-    body: Body,
+pub(crate) struct Solid {
+    pub body: Body,
     void_shell: ShellId,
     solid_shell: ShellId,
 }
 
 impl Solid {
-    fn new() -> Solid {
+    pub fn new() -> Solid {
         let mut body = Body::new(BodyKind::Solid);
         let void_shell = body.add_shell(body.exterior());
         let solid_region = body.add_region(true);
@@ -60,18 +66,32 @@ impl Solid {
     }
 
     /// Adds a face on a surface whose natural normal points out of the material.
-    fn outward_face(&mut self, surface: impl Into<openkernel_topo::SurfaceDef>) -> FaceId {
+    pub fn outward_face(&mut self, surface: impl Into<openkernel_topo::SurfaceDef>) -> FaceId {
+        self.face(surface, Sense::Positive)
+    }
+
+    /// Adds a face on a surface: with its natural normal pointing out of
+    /// the material for a positive sense, into it for a negative one.
+    pub fn face(
+        &mut self,
+        surface: impl Into<openkernel_topo::SurfaceDef>,
+        sense: Sense,
+    ) -> FaceId {
         let surface = self.body.add_surface(surface, Sense::Positive);
-        self.body.add_face(
-            Some(surface),
-            Sense::Positive,
-            self.void_shell,
-            self.solid_shell,
-        )
+        self.body
+            .add_face(Some(surface), sense, self.void_shell, self.solid_shell)
+    }
+
+    /// Adds a loop of edge uses to a face.
+    pub fn add_loop(&mut self, face: FaceId, uses: &[(EdgeId, Sense)]) -> Result<(), ModelError> {
+        self.body
+            .add_loop(face, uses)
+            .map(|_| ())
+            .map_err(|_| ModelError::BadProfile("the sides do not make a loop"))
     }
 
     /// Fails unless every one of `extremes` is inside the body's size box.
-    fn finish(self, extremes: &[Point3]) -> Result<Body, ModelError> {
+    pub fn finish(self, extremes: &[Point3]) -> Result<Body, ModelError> {
         let size_box = Aabb::size_box(self.body.res_size());
         if extremes
             .iter()

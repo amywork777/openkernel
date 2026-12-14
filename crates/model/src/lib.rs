@@ -11,11 +11,13 @@ mod cdt;
 mod facet;
 mod mass;
 mod primitives;
+mod sweep;
 
 pub use boolean::{boolean, intersect, subtract, unite, BooleanError, BooleanOp, BooleanOptions};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
 pub use mass::{mass_properties, MassError, MassProperties};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
+pub use sweep::{extrude, revolve, Profile, ProfileSide};
 
 #[doc(no_inline)]
 pub use openkernel_math::Frame;
