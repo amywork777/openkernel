@@ -8,8 +8,9 @@ See [sources](../../SOURCES.md) for the public format references.
 This is a geometry interchange subset. Schema labels describe the target
 application protocol. Independent conformance testing is pending.
 
-- One connected solid with optional enclosed cavities or a single open
-  sheet per root. Planes, cones, spheres, cylinders,
+- Each material region exports as its own solid with optional enclosed
+  cavities. Material islands inside voids become separate solids on
+  import. A single open sheet per root is also supported. Planes, cones, spheres, cylinders,
   ring tori, lines, circles, ellipses and polynomial or rational B-splines.
 - Cartesian points, axis placements, shared edge uses, face bounds,
   closed curves, vertex loops and reversed face and edge orientations.
@@ -53,7 +54,7 @@ The writer exports the resulting geometry and omits the sweep history.
 ## Flat assemblies
 
 Use `read_assembly` and `write_assembly` for one parent product with
-one body per child product. Each `Instance` uses a zero-based part
+one connected solid or one open sheet per child product. Each `Instance` uses a zero-based part
 index and a rigid transform. Translations are in metres. The importer
 orders instances by occurrence record number and definitions by first
 use. It maps source placement coordinates into the parent frame. The

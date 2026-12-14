@@ -365,3 +365,32 @@ fn intersecting_planes_share_their_step_surface_ids() {
     }
     assert!(openkernel_topo::check(&copy).is_empty());
 }
+
+#[test]
+fn island_in_a_void_is_a_separate_step_solid() {
+    use openkernel_geom::{Sphere, Surface};
+    use openkernel_math::Vec3;
+    use openkernel_topo::Sense;
+    let mut b = sphere(&Frame::world(), 3.).unwrap();
+    let solid = b.regions().find(|&r| b.region(r).solid).unwrap();
+    let hole = b.add_region(false);
+    let island = b.add_region(true);
+    for (back, radius, sense) in [(solid, 2., Sense::Negative), (island, 1., Sense::Positive)] {
+        let front = b.add_shell(hole);
+        let back = b.add_shell(back);
+        let s = b.add_surface(
+            Surface::Sphere(Sphere::new(Vec3::ZERO, radius, Vec3::Z, Vec3::X).unwrap()),
+            Sense::Positive,
+        );
+        b.add_face(Some(s), sense, front, back);
+    }
+    let text = write_text(&b, Schema::Ap214).unwrap();
+    assert_eq!(text.matches("=BREP_WITH_VOIDS(").count(), 1);
+    assert_eq!(text.matches("=MANIFOLD_SOLID_BREP(").count(), 1);
+    let parts = openkernel_step::read_text(&text).unwrap();
+    assert_eq!(parts.len(), 2);
+    for (part, scale) in parts.iter().zip([19., 1.]) {
+        let props = openkernel_model::mass_properties(part).unwrap();
+        assert!((props.volume - 4. * std::f64::consts::PI * scale / 3.).abs() < 1e-8);
+    }
+}

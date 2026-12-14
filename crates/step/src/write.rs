@@ -2,7 +2,7 @@
 use crate::{Error, Result};
 use openkernel_geom::{Circle, Curve, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
-use openkernel_topo::{Body, BodyKind, Side};
+use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
 use std::collections::HashMap;
 use std::fmt::Write;
 
@@ -161,20 +161,24 @@ impl File {
         let i = self.point(p);
         self.add(format!("VERTEX_POINT('',#{i})"))
     }
-    fn body(&mut self, b: &Body) -> Result<usize> {
+    fn body(&mut self, b: &Body) -> Result<Vec<usize>> {
         crate::check(b)?;
         let sheet = b.kind() == BodyKind::Sheet;
         if !matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid)
             || (sheet
-                && (b.regions().count() != 1 || !b.edges().any(|e| b.edge(e).fins.len() == 1)))
-            || (!sheet && b.regions().filter(|&r| b.region(r).solid).count() != 1)
-            || b.regions()
-                .any(|r| !b.region(r).solid && b.region(r).shells.len() != 1)
+                && (b.regions().count() != 1
+                    || b.shells().count() != 1
+                    || !b.edges().any(|e| b.edge(e).fins.len() == 1)))
         {
             return Err(Error::Unsupported(
-                "expected one connected solid or open sheet".into(),
+                "expected solid or one open sheet".into(),
             ));
         }
+        let outer = if sheet {
+            HashMap::new()
+        } else {
+            outer_shells(b)?
+        };
         let mut vertices = HashMap::new();
         for v in b.vertices() {
             if b.vertex(v).tolerance.is_some() {
@@ -252,9 +256,10 @@ impl File {
         let mut groups = std::collections::BTreeMap::new();
         for f in b.faces() {
             let face = b.face(f);
-            let region = b.shell(face.front_shell).region;
-            let inner = region != b.exterior();
-            let faces = groups.entry(region).or_insert_with(Vec::new);
+            let back = face.shell(Side::Back);
+            let region = b.shell(back).region;
+            let inner = !sheet && outer.get(&region) != Some(&back);
+            let faces = groups.entry(back).or_insert_with(Vec::new);
             let sid = face
                 .surface
                 .ok_or(Error::Unsupported("missing surface".into()))?;
@@ -306,24 +311,85 @@ impl File {
                 flag(forward ^ inner)
             )));
         }
-        let faces = groups
-            .remove(&b.exterior())
-            .ok_or(Error::Invalid(0, "missing exterior boundary"))?;
         if sheet {
+            let faces = groups
+                .into_values()
+                .next()
+                .ok_or(Error::Invalid(0, "empty sheet"))?;
             let open = self.add(format!("OPEN_SHELL('',{})", refs(&faces)));
-            return Ok(self.add(format!("SHELL_BASED_SURFACE_MODEL('',(#{open}))")));
+            return Ok(vec![
+                self.add(format!("SHELL_BASED_SURFACE_MODEL('',(#{open}))"))
+            ]);
         }
-        let shell = self.add(format!("CLOSED_SHELL('',{})", refs(&faces)));
-        if groups.is_empty() {
-            return Ok(self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})")));
+        let mut items = Vec::new();
+        for region in b.regions().filter(|&r| b.region(r).solid) {
+            let outside = outer
+                .get(&region)
+                .ok_or(Error::Invalid(0, "missing exterior boundary"))?;
+            let mut closed = |shell| -> Result<_> {
+                let faces = groups
+                    .remove(&shell)
+                    .ok_or(Error::Invalid(0, "missing shell boundary"))?;
+                Ok(self.add(format!("CLOSED_SHELL('',{})", refs(&faces))))
+            };
+            let shell = closed(*outside)?;
+            let holes = b
+                .region(region)
+                .shells
+                .iter()
+                .copied()
+                .filter(|s| s != outside)
+                .map(closed)
+                .collect::<Result<Vec<_>>>()?;
+            let item = if holes.is_empty() {
+                self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})"))
+            } else {
+                let voids = holes
+                    .into_iter()
+                    .map(|h| self.add(format!("ORIENTED_CLOSED_SHELL('',*,#{h},.F.)")))
+                    .collect::<Vec<_>>();
+                self.add(format!("BREP_WITH_VOIDS('',#{shell},{})", refs(&voids)))
+            };
+            items.push(item);
         }
-        let mut voids = vec![];
-        for inner in groups.values() {
-            let closed = self.add(format!("CLOSED_SHELL('',{})", refs(inner)));
-            voids.push(self.add(format!("ORIENTED_CLOSED_SHELL('',*,#{closed},.F.)")));
+        if items.is_empty() || !groups.is_empty() {
+            return Err(Error::Invalid(0, "inconsistent region boundaries"));
         }
-        Ok(self.add(format!("BREP_WITH_VOIDS('',#{shell},{})", refs(&voids))))
+        Ok(items)
     }
+}
+
+// Walking from the exterior first enters each material region across
+// its outer shell. Other shells of that same region bound its cavities.
+fn outer_shells(b: &Body) -> Result<HashMap<RegionId, ShellId>> {
+    use std::collections::HashSet;
+    let mut outer = HashMap::new();
+    let mut reached = HashSet::from([b.exterior()]);
+    let mut stack = vec![b.exterior()];
+    while let Some(region) = stack.pop() {
+        for &shell in &b.region(region).shells {
+            let mut across = b
+                .shell(shell)
+                .faces
+                .iter()
+                .map(|u| b.face(u.face).shell(u.side.opposite()));
+            let other = across.next().ok_or(Error::Invalid(0, "empty shell"))?;
+            if across.any(|s| s != other) {
+                return Err(Error::Unsupported("non-manifold shell".into()));
+            }
+            let next = b.shell(other).region;
+            if reached.insert(next) {
+                stack.push(next);
+                if b.region(next).solid {
+                    outer.insert(next, other);
+                }
+            }
+        }
+    }
+    if reached.len() != b.regions().count() || b.shells().count() != 2 * (reached.len() - 1) {
+        return Err(Error::Invalid(0, "invalid shell nesting"));
+    }
+    Ok(outer)
 }
 
 pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
@@ -377,7 +443,13 @@ fn write_product(
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
     let mut items = Vec::with_capacity(bodies.len() + 1);
     for part in bodies {
-        items.push(file.body(part)?);
+        let roots = file.body(part)?;
+        if instances.is_some() && roots.len() != 1 {
+            return Err(Error::Unsupported(
+                "assembly child with multiple solids".into(),
+            ));
+        }
+        items.extend(roots);
     }
     let app = file.add("APPLICATION_CONTEXT('mechanical design')".into());
     file.add(format!(
