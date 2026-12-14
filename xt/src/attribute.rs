@@ -96,12 +96,12 @@ use crate::{
 use openkernel_math::{tol, Vec3};
 use std::collections::HashSet;
 impl Part {
-    fn payload(&self, i: Index) -> Result<&Payload> {
+    pub(crate) fn payload(&self, i: Index) -> Result<&Payload> {
         self.tails
             .get(&i)
             .ok_or(Error::InvalidNode(i, "missing variable data"))
     }
-    fn links(&self, i: Index) -> Result<&[Index]> {
+    pub(crate) fn links(&self, i: Index) -> Result<&[Index]> {
         match self.payload(i)? {
             Payload::Links(v) => Ok(v),
             _ => Err(Error::InvalidNode(i, "expected field links")),

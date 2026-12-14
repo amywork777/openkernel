@@ -14,15 +14,9 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
     Part::read_all(input)?.iter().map(plain).collect()
 }
 pub(crate) fn plain(p: &Part) -> Result<Body> {
-    if matches!(p.nodes[&1],Node::Body{lists,..} if matches!(p.nodes.get(&lists),Some(Node::List{length:1..,..})))
-    {
-        return Err(Error::Unsupported(
-            "attribute metadata requires read_coloured or rewrite_text",
-        ));
-    }
-    decode(p)
+    decode(p, true)
 }
-pub(crate) fn decode(part: &Part) -> Result<Body> {
+pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
     let nodes = &part.nodes;
     let Node::Body {
         kind,
@@ -35,8 +29,8 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         return Err(Error::Unsupported("root node"));
     };
 
-    if matches!(nodes[&1],Node::Body{attributes,..} if attributes!=0) {
-        return Err(Error::Unsupported("groups require rewrite_text"));
+    if !annotations && matches!(nodes[&1],Node::Body{attributes,..} if attributes!=0) {
+        return Err(Error::Unsupported("groups require read_text"));
     }
     let mut body = Body::new(match kind {
         1 => BodyKind::Solid,
@@ -49,7 +43,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         .map_err(|_| Error::InvalidNode(1, "invalid resolution"))?;
     // Allocate all handles before restoring file IDs. Interleaving those
     // steps could advance the allocator into a range of sparse, high IDs.
-    let mut ids: Vec<(topo::EntityRef, NodeId)> = Vec::new();
+    let mut ids: Vec<(Index, topo::EntityRef, NodeId)> = Vec::new();
     let mut shells = HashMap::new();
     let mut region = regions;
     while region != 0 {
@@ -68,13 +62,13 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         } else {
             body.add_region(material == Material::Solid)
         };
-        ids.push((r.into(), node_id(id)?));
+        ids.push((region, r.into(), node_id(id)?));
         while shell != 0 {
             let Node::Shell { id, next, .. } = nodes[&shell] else {
                 return Err(Error::InvalidNode(shell, "expected shell"));
             };
             let s = body.add_shell(r);
-            ids.push((s.into(), node_id(id)?));
+            ids.push((shell, s.into(), node_id(id)?));
             shells.insert(shell, s);
             shell = next;
         }
@@ -124,7 +118,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         }
         if let Node::Point { id, position, .. } = node {
             let p = body.add_point(position.into());
-            ids.push((p.into(), node_id(id)?));
+            ids.push((index, p.into(), node_id(id)?));
             points.insert(index, p);
         }
         if let Some((id, def, sense)) = match node {
@@ -141,7 +135,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             _ => curve(node),
         } {
             let c = body.add_curve(def, sense);
-            ids.push((c.into(), node_id(id)?));
+            ids.push((index, c.into(), node_id(id)?));
             curves.insert(index, c);
         }
         if let Some((id, def, sense)) = match node {
@@ -159,7 +153,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             _ => surface(node),
         } {
             let s = body.add_surface(def, sense);
-            ids.push((s.into(), node_id(id)?));
+            ids.push((index, s.into(), node_id(id)?));
             surfaces.insert(index, s);
         }
     }
@@ -176,7 +170,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             let v = body.add_vertex(points[&point]);
             body.set_vertex_tolerance(v, tolerance)
                 .map_err(|_| Error::InvalidNode(index, "invalid vertex tolerance"))?;
-            ids.push((v.into(), node_id(id)?));
+            ids.push((index, v.into(), node_id(id)?));
             vertices.insert(index, v);
         }
     }
@@ -217,7 +211,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             } else {
                 body.add_edge(ends, Some(curves[&curve]))
             };
-            ids.push((e.into(), node_id(id)?));
+            ids.push((index, e.into(), node_id(id)?));
             edges.insert(index, e);
         }
     }
@@ -240,7 +234,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         }
     }
     let mut fin_map = HashMap::new();
-    for &node in nodes.values() {
+    for (&index, &node) in nodes {
         let Node::Face {
             id,
             surface,
@@ -259,7 +253,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             shells[&front],
             shells[&back],
         );
-        ids.push((f.into(), node_id(id)?));
+        ids.push((index, f.into(), node_id(id)?));
         while loops != 0 {
             let Node::Loop { id, fin, next, .. } = nodes[&loops] else {
                 return Err(Error::InvalidNode(loops, "expected loop"));
@@ -269,7 +263,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             } = nodes[&fin]
             {
                 let l = body.add_vertex_loop(f, vertices[&vertex]);
-                ids.push((l.into(), node_id(id)?));
+                ids.push((loops, l.into(), node_id(id)?));
                 loops = next;
                 continue;
             }
@@ -301,7 +295,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
                     cursor = next;
                 }
             }
-            ids.push((l.into(), node_id(id)?));
+            ids.push((loops, l.into(), node_id(id)?));
             loops = next;
         }
     }
@@ -335,7 +329,13 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
                 .map_err(|_| Error::InvalidNode(index, "inconsistent fin order"))?;
         }
     }
-    for (entity, id) in ids {
+    if annotations
+        && matches!(nodes[&1],Node::Body{attributes,lists,..}
+        if attributes!=0 || matches!(nodes.get(&lists),Some(Node::List{length:1..,..})))
+    {
+        part.restore_annotations(&mut body, &ids)?;
+    }
+    for (_, entity, id) in ids {
         body.set_node_id(entity, id);
     }
 

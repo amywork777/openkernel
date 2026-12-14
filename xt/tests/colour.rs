@@ -22,7 +22,15 @@ fn face_colour_and_independent_parts() {
             rgb: [0.5, 0.125, 1.]
         }]
     );
-    assert!(read_text(&file).is_err());
+    let annotated = read_text(&file).unwrap().remove(0);
+    let out = openkernel_xt::write_text(&[&annotated], &Default::default()).unwrap();
+    let restored = read_text(&out).unwrap().remove(0);
+    openkernel_topo::compare(&annotated, &restored).unwrap();
+    assert_eq!(
+        annotated.attributes().count(),
+        restored.attributes().count()
+    );
+    assert_eq!(annotated.groups().count(), restored.groups().count());
     let parts = [(&body, colours.as_slice()), (&body, &[])];
     let text = write_coloured(&parts, &Default::default()).unwrap();
     let decoded = read_coloured(&text).unwrap();

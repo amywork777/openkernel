@@ -18,6 +18,7 @@ pub use assembly::{
     read_assembly, read_graph, write_assembly, write_graph, Assembly, AssemblyDefinition,
     AssemblyGraph, Component, Instance,
 };
+mod annotations;
 mod attribute;
 mod colour;
 pub use colour::{read_coloured, write_coloured, Colour};

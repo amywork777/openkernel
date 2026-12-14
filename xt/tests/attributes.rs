@@ -21,7 +21,12 @@ fn custom_definition_survives_record_rewrite() {
     let canonical = rewrite_text(&sample()).unwrap();
     assert_eq!(rewrite_text(&canonical).unwrap(), canonical);
     assert!(canonical.replace('\n', "").contains("Top cap"));
-    assert!(read_text(&sample()).is_err());
+    let body = read_text(&sample()).unwrap().remove(0);
+    let out = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    let restored = read_text(&out).unwrap().remove(0);
+    openkernel_topo::compare(&body, &restored).unwrap();
+    assert_eq!(body.attributes().count(), restored.attributes().count());
+    assert_eq!(body.groups().count(), restored.groups().count());
     assert!(read_coloured(&sample()).is_err());
 }
 #[test]
@@ -65,6 +70,9 @@ fn attributes_on_bodies_shells_and_groups() {
     for input in [body, shell, group] {
         let text = rewrite_text(&input).unwrap();
         assert_eq!(rewrite_text(&text).unwrap(), text);
+        let b = read_text(&text).unwrap().remove(0);
+        let file = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+        assert_eq!(read_text(&file).unwrap()[0].attributes().count(), 1);
     }
 }
 
@@ -84,4 +92,95 @@ fn labelled_fields_and_unicode_values_retain_their_references() {
     let text = rewrite_text(&labelled).unwrap();
     assert_eq!(rewrite_text(&text).unwrap(), text);
     assert!(rewrite_text(&labelled.replace("35 36 37", "35 36 12")).is_err());
+}
+
+#[test]
+fn annotations_follow_an_euler_split_and_a_transform() {
+    use openkernel_math::{Transform, Vec3};
+    use openkernel_topo::{
+        compare, AttributeDef, FieldKind, FieldValue as F, GroupKind, OwnerKind,
+    };
+    let mut body = read_text(include_str!("corpus/block.x_t"))
+        .unwrap()
+        .remove(0);
+    let edge = body.edges().next().unwrap();
+    let group = body.add_group(GroupKind::Mixed);
+    body.add_to_group(group, edge).unwrap();
+    let mut spec = AttributeDef::new(
+        "Fixture/axis",
+        4,
+        &[OwnerKind::Edge],
+        vec![
+            FieldKind::Axis,
+            FieldKind::Pointer,
+            FieldKind::Unicode,
+            FieldKind::Real,
+        ],
+    );
+    spec.field_names = Some(
+        ["axis", "handle", "名称", "values"]
+            .map(str::to_owned)
+            .to_vec(),
+    );
+    let def = body.add_attribute_def(spec).unwrap();
+    body.add_attribute(
+        def,
+        edge,
+        vec![
+            F::Axes(vec![(Vec3::X, Vec3::Z)]),
+            F::Pointer,
+            F::unicode("外側 🧊"),
+            F::Reals(vec![]),
+        ],
+    )
+    .unwrap();
+    let roundtrip = |b: &openkernel_topo::Body| {
+        let file = openkernel_xt::write_text(&[b], &Default::default()).unwrap();
+        let copy = read_text(&file).unwrap().remove(0);
+        compare(b, &copy).unwrap();
+        copy
+    };
+    let mut b = roundtrip(&body);
+    let e = b.edges().find(|&e| !b.attributes_of(e).is_empty()).unwrap();
+    let [a, z] = b.edge_ends(e).unwrap().map(|v| b.position(v));
+    b.split_edge(e, a.lerp(z, 0.5));
+    b.transform(&Transform::translation(Vec3::Y));
+    let restored = roundtrip(&b);
+    assert_eq!(restored.attributes().count(), 2);
+    assert_eq!(
+        restored
+            .group(restored.groups().next().unwrap())
+            .members
+            .len(),
+        2
+    );
+    for id in restored.attributes() {
+        let F::Axes(v) = &restored.attribute(id).fields[0] else {
+            panic!()
+        };
+        assert_eq!(v, &vec![(Vec3::X + Vec3::Y, Vec3::Z)]);
+    }
+}
+
+#[test]
+fn many_attribute_types_share_one_body_chain() {
+    use openkernel_topo::{compare, AttributeDef, FieldKind, FieldValue, Owner, OwnerKind};
+    let mut body = read_text(include_str!("corpus/sphere.x_t"))
+        .unwrap()
+        .remove(0);
+    for i in 0..45 {
+        let def = AttributeDef::new(
+            format!("Fixture/n{i}"),
+            1,
+            &[OwnerKind::Body],
+            vec![FieldKind::Int],
+        );
+        let def = body.add_attribute_def(def).unwrap();
+        body.add_attribute(def, Owner::Body, vec![FieldValue::Ints(vec![i])])
+            .unwrap();
+    }
+    let file = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    let copy = read_text(&file).unwrap().remove(0);
+    compare(&body, &copy).unwrap();
+    assert_eq!(copy.attributes_of(Owner::Body).len(), 45);
 }

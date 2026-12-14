@@ -22,7 +22,7 @@ pub fn read_coloured(input: &str) -> Result<Vec<(Body, Vec<Colour>)>> {
     Part::read_all(input)?
         .iter()
         .map(|part| {
-            let body = crate::import::decode(part)?;
+            let body = crate::import::decode(part, false)?;
             let mut colours = Vec::new();
             for (&index, &node) in &part.nodes {
                 if let Attribute {
@@ -55,6 +55,9 @@ pub fn read_coloured(input: &str) -> Result<Vec<(Body, Vec<Colour>)>> {
 /// and stale references to deleted faces or edges are rejected.
 pub fn write_coloured(bodies: &[(&Body, &[Colour])], _options: &WriteOptions) -> Result<String> {
     let mut parts = bodies.iter().map(|(body, colours)| {
+        if body.attributes().next().is_some() || body.groups().next().is_some() {
+            return Err(Error::Unsupported("use write_text for annotated bodies"));
+        }
         let reserved = colours.iter().map(|c| c.id).max().unwrap_or(0);
         let mut part = crate::export::with_reserved_ids(body, reserved)?;
         if !colours.is_empty() {

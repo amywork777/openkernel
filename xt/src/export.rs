@@ -729,9 +729,11 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
         nodes.insert(i, record);
     }
     nodes.extend(nets.nodes);
-    Ok(Part {
+    let mut part = Part {
         tails: deps.tails,
         nodes,
         arrays: nets.arrays,
-    })
+    };
+    part.write_annotations(b, &map)?;
+    Ok(part)
 }

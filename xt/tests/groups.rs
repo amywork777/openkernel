@@ -21,7 +21,12 @@ fn two_independent_group_chains_survive_rewriting() {
     let input = grouped();
     let file = rewrite_text(&input).unwrap();
     assert_eq!(rewrite_text(&file).unwrap(), file);
-    assert!(read_text(&input).is_err());
+    let body = read_text(&input).unwrap().remove(0);
+    let out = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    let restored = read_text(&out).unwrap().remove(0);
+    openkernel_topo::compare(&body, &restored).unwrap();
+    assert_eq!(body.attributes().count(), restored.attributes().count());
+    assert_eq!(body.groups().count(), restored.groups().count());
     assert!(read_coloured(&input).is_err());
 }
 #[test]
