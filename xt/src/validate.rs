@@ -82,7 +82,7 @@ impl Part {
     pub(crate) fn validate(&self) -> Result<()> {
         let Body {
             highest_id,
-            attributes: 0,
+            attributes,
             lists,
             construction_surfaces,
             construction_curves,
@@ -127,6 +127,8 @@ impl Part {
         let mut linked = Seen::new(self.nodes.len());
         linked.insert(1);
         self.check_colours(lists, &mut linked)?;
+        self.check_groups(attributes, &mut linked)?;
+        let mut attachments = std::collections::HashSet::new();
 
         self.chain(&mut linked, regions, |n, p| match n {
             Region {
@@ -305,13 +307,9 @@ impl Part {
         let mut offsets = std::collections::HashSet::new();
         let mut references = Seen::new(self.nodes.len());
         for (&i, &node) in &self.nodes {
-            if let Face { attributes, .. } | Edge { attributes, .. } = node {
-                if attributes != 0 {
-                    require(
-                        matches!(self.node(attributes)?,Attribute{owner,..} if owner==i),
-                        i,
-                        "attribute owner mismatch",
-                    )?;
+            if let Some((_, head)) = node.member_links() {
+                if head != 0 {
+                    self.check_attachments(i, head, &mut attachments)?;
                 }
             }
             let id = match node {
@@ -324,11 +322,11 @@ impl Part {
                 | Name { .. }
                 | Definition { .. }
                 | Rgb { .. } => continue,
-                Attribute { id, .. } => id,
+                Group { id, .. } | Attribute { id, .. } => id,
+                Member { .. } => continue,
                 GeometricOwner { .. } => continue,
                 Region {
                     id,
-                    attributes: 0,
                     shell,
                     material,
                     ..
@@ -342,8 +340,8 @@ impl Part {
                     id
                 }
                 Shell {
-                    id,
                     attributes: 0,
+                    id,
                     region,
                     front,
                     back,
@@ -440,12 +438,7 @@ impl Part {
                     })?;
                     id
                 }
-                Loop {
-                    id,
-                    attributes: 0,
-                    fin,
-                    ..
-                } => {
+                Loop { id, fin, .. } => {
                     if matches!(self.node(fin)?,Fin{edge:0,parent_loop,..} if parent_loop==i) {
                         require(linked.insert(fin), i, "repeated isolated vertex")?;
                     } else {
@@ -614,7 +607,6 @@ impl Part {
                 }
                 Vertex {
                     id,
-                    attributes: 0,
                     fin,
                     point,
                     tolerance,
@@ -641,12 +633,7 @@ impl Part {
                     })?;
                     id
                 }
-                Point {
-                    id,
-                    attributes: 0,
-                    owner,
-                    ..
-                } => {
+                Point { id, owner, .. } => {
                     require(
                         owner == 1 || matches!(self.node(owner)?,Vertex{point,..} if point==i),
                         i,
@@ -657,7 +644,6 @@ impl Part {
                 BCurve {
                     id,
                     owner: 0,
-                    attributes: 0,
                     next: 0,
                     previous: 0,
                     dependent: 0,
@@ -665,7 +651,6 @@ impl Part {
                 } => id,
                 SurfaceCurve {
                     id,
-                    attributes: 0,
                     owner: 1,
                     dependent,
                     uv,
@@ -684,35 +669,30 @@ impl Part {
                 }
                 Trim {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
                 }
                 | BCurve {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
                 }
                 | Circle {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
                 }
                 | Ellipse {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
                 }
                 | Line {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
@@ -741,63 +721,54 @@ impl Part {
                 }
                 Offset {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
                 }
                 | Spin {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
                 }
                 | Sweep {
                     id,
-                    attributes: 0,
                     owner,
                     dependent,
                     ..
                 }
                 | BSurface {
                     id,
-                    attributes: 0,
                     dependent,
                     owner,
                     ..
                 }
                 | Cone {
                     id,
-                    attributes: 0,
                     dependent,
                     owner,
                     ..
                 }
                 | Torus {
                     id,
-                    attributes: 0,
                     dependent,
                     owner,
                     ..
                 }
                 | Sphere {
                     id,
-                    attributes: 0,
                     dependent,
                     owner,
                     ..
                 }
                 | Cylinder {
                     id,
-                    attributes: 0,
                     dependent,
                     owner,
                     ..
                 }
                 | Plane {
                     id,
-                    attributes: 0,
                     dependent,
                     owner,
                     ..
@@ -847,6 +818,9 @@ impl Part {
         for (&i, node) in &self.nodes {
             require(linked.contains(i), i, "unreachable node")?;
             match node {
+                Member { .. } | Attribute { .. } => {
+                    require(attachments.contains(&i), i, "missing entity attachment")?
+                }
                 Face { .. } => require(
                     fronts.contains(i) && uses.contains(i),
                     i,

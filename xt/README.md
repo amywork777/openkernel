@@ -120,3 +120,8 @@ At record level the codec also retains offset, swept and spun surfaces
 profiles, unit directions, paired axis degeneracies and offset sense,
 distance and exclusive basis ownership. Offset check status is metadata.
 No geometric evaluation of dependent surfaces is provided by this codec.
+
+`rewrite_text` also preserves body-owned groups with homogeneous or
+mixed members. Membership is checked in both directions, including a
+face or edge that also carries colour (pp. 113–115). Groups attached to
+assemblies and attributes on groups are outside this subset.

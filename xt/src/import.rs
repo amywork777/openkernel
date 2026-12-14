@@ -35,6 +35,9 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         return Err(Error::Unsupported("root node"));
     };
 
+    if matches!(nodes[&1],Node::Body{attributes,..} if attributes!=0) {
+        return Err(Error::Unsupported("groups require rewrite_text"));
+    }
     let mut body = Body::new(match kind {
         1 => BodyKind::Solid,
         2 => BodyKind::Wire,

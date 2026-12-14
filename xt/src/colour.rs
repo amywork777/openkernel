@@ -175,12 +175,11 @@ impl Part {
         let mut i = entries[0];
         let mut previous = 0;
         let mut expected = 0;
+        let mut owners = std::collections::HashSet::new();
         while i != 0 {
             let Attribute {
                 definition,
                 owner,
-                next: 0,
-                previous: 0,
                 next_type,
                 previous_type,
                 value,
@@ -190,8 +189,9 @@ impl Part {
                 return Err(Error::InvalidNode(i, "colour chain"));
             };
             if previous_type != previous
+                || !owners.insert(owner)
                 || !linked.insert(i)
-                || !matches!(self.node(owner)?,Face{attributes,..}|Edge{attributes,..} if attributes==i)
+                || !matches!(self.node(owner)?, Face { .. } | Edge { .. })
             {
                 return Err(Error::InvalidNode(i, "colour owner or type links"));
             }

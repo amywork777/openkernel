@@ -17,6 +17,7 @@ mod colour;
 pub use colour::{read_coloured, write_coloured, Colour};
 mod export;
 mod geometry;
+mod group;
 mod import;
 mod links;
 mod multipart;

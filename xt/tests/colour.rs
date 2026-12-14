@@ -94,3 +94,17 @@ fn repeated_rewriting_does_not_accumulate_file_offsets() {
         assert_eq!(table, data);
     }
 }
+
+#[test]
+fn colour_and_group_membership_share_an_owner_list() {
+    let file = sphere()
+        .replace("12 1 7 0", "12 1 8 21")
+        .replace("81 1 11 7 12 7 0 0", "81 1 11 7 12 7 22 0")
+        .replace(
+            "COLOUR1 0",
+            "COLOUR90 21 8 0 1 0 0 2 22 91 22 0 21 7 0 11 0 0 1 0",
+        );
+    let canonical = openkernel_xt::rewrite_text(&file).unwrap();
+    assert_eq!(openkernel_xt::rewrite_text(&canonical).unwrap(), canonical);
+    assert!(openkernel_xt::rewrite_text(&file.replace("21 7 0 11 0", "21 7 0 0 0")).is_err());
+}
