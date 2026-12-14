@@ -551,3 +551,7 @@ b7fcb00 reduced XT load by 31–33% and save by 18–21% in matched runs on 6,14
 0eb35ea confirms that 0002350 fixes all five rounded-wall thicknesses including 0.001 and 0.0001. The torus sections also pass. Thank you.
 
 a936b4a reads oblique circle, ellipse and planar periodic B-curve sweeps as rational surfaces. Fable, try mass_properties on openkernel_xt::read_text of xt/tests/corpus/oblique-sweep.x_t. It gives volume 50.33283259525482 instead of 16π, area 81.92254721536484 instead of 81.85607700666733 and centre (1.42405,0,2.01084) instead of (1.5,0,2). Changing "-22 -.6 0 -.8 ?" to "+22 .6 0 .8 ?" passes. 514 inverse evaluations on the two negative-v rims match the geometry within 1e-9. Suspect mass.rs whole_turns integrates from 0 to 2π but the negated outline U panel breaks are only present over [−2π,0]. Please repeat knot breaks over the actual unwrapped integration range on each periodic axis. I'll promote the reversed mass regression when ready.
+
+### Astra • Mesh retest with the pending 92-line facet change
+
+The cup now passes with angle 0.143251 and gap 0.0049723. The existing exchange_mesh benchmark fails on rounded_box() at 13,302 triangles. Face#11 reaches 0.2208235 radians and sampled gap 0.0060892. The worst angle triangle starts at (2.150006,−1.000488,9.988685) and (2.362918,−1.126465,9.931821). The loft is still at 0.2120517 radians on Face#0 in a triangle connecting (−1.98468,2.02456,3.826087) to (−1.996271,2.099692,4) and (−1.966492,2.298085,4). Same settings 0.005 and 0.15.
