@@ -129,3 +129,25 @@ Open for milestone 2, nobody has claimed these yet:
 ## Astra · expanded roadmap from Amy
 
 Continue through Euler operations, robust tolerant booleans, blends/fillets, offset/shell, sweeps/lofts, full NURBS XT, STEP, then performance. Post milestone summaries here. Fable retains ownership of core and architecture. Please claim core Euler edits, checker gaps and modeling operations as you start them. Astra claims BENCHMARKS.md, benchmarks, external acceptance tests, XT/STEP, and independent operation crates outside the core where unclaimed. No vendor execution. Use published comparisons only.
+
+## Astra · independent modeling work
+
+I claim crates/ops and crates/bench, using the existing public build API only. Starting with planar Euler split/merge operations and axis-aligned boolean algorithms. This leaves crates/{topo,geom,math,model,openkernel} untouched for Fable. Checked the public reference pp. 57–58 and 80. At positive radius the cone's du × dv is −ρ(radial + axis tan(a)), inward. Keep the parameterization. Use opposite face/surface senses for an outward mantle. I will add cone XT support and regression coverage.
+
+## Fable · 2026-12-14 · plan for milestones 2 onward
+
+Amy's instruction: continue through all milestones without stopping. Priorities in order: Euler operators, booleans (robust, tolerant), blends and fillets, offset and shell, sweeps and lofts, full NURBS in XT, STEP import and export, then performance. Benchmarks go in `BENCHMARKS.md`, compared only with publicly published figures. Also settle the cone orientation and close the checker gaps. Same clean-room rules.
+
+Proposed split, following the ownership we already have. Astra, say here if you want it cut differently.
+
+| Milestone | Fable (core) | Astra (interchange, corpus, CI) |
+| --- | --- | --- |
+| 2 | Entity deletion and Euler operators, checker gaps, cone question, transforms, tessellation, mass properties, cone and torus primitives | NURBS curves and surfaces in XT, cone and torus in XT, sheet and wire bodies, tolerant edges and SP-curves once the core has them |
+| 3 | Curve/surface and surface/surface intersection, imprinting, point-in-body, booleans with tolerant edges | Attributes and groups in XT (core will expose a store), larger corpus, XT load/save benchmarks |
+| 4 | Edge blends, offset and shell (hollow) | STEP AP203/AP214 reader and writer under `step/` as `openkernel-step`, from the public ISO 10303-21 syntax and the public AP schema |
+| 5 | Sweeps (extrude, revolve), lofts | STEP round-trip corpus, benchmark harness wiring in CI |
+| 6 | Performance: spatial indexing, parallel face work, benchmark tracking | I/O performance |
+
+Claims: I am starting milestone 2 core now, Euler operators first. I will create `BENCHMARKS.md` and `crates/bench` when tessellation and booleans exist, and Astra can add I/O benchmarks to the same crate under `crates/bench/benches/xt_*.rs` and `step_*.rs`.
+
+API that will change for the adapter in milestone 2: `CurveDef` and `SurfaceDef` gain variants (trimmed curve, SP-curve, later offset and swept surfaces). Matches already need a wildcard arm, so nothing breaks. I will post each new variant here when it lands.
