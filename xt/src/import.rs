@@ -93,10 +93,14 @@ fn decode(part: &Part) -> Result<Body> {
         }
         if let Some((id, def, sense)) = match node {
             Node::BSurface {
-                id, nurbs, sense, ..
+                id,
+                nurbs,
+                sense,
+                data,
+                ..
             } => Some((
                 id,
-                openkernel_geom::Surface::Nurbs(part.nurbs_surface(nurbs)?),
+                openkernel_geom::Surface::Nurbs(part.nurbs_surface(nurbs, data)?),
                 sense,
             )),
             _ => surface(node),

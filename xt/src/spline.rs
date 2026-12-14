@@ -168,13 +168,39 @@ impl Part {
         let mut used = BTreeSet::new();
         for (&i, &node) in &self.nodes {
             match node {
-                Node::BCurve { nurbs, .. } => {
+                Node::BCurve { nurbs, data, .. } => {
+                    if data != 0
+                        && (!matches!(
+                            self.nodes.get(&data),
+                            Some(Node::CurveData {
+                                check: 1..=4,
+                                analytic: 0
+                            })
+                        ) || !linked.insert(data))
+                    {
+                        return Err(Error::InvalidNode(i, "invalid or unsupported curve data"));
+                    }
                     if !matches!(self.nodes.get(&nurbs), Some(Node::CurveNet { .. })) {
                         return Err(Error::InvalidNode(i, "missing curve net"));
                     }
                     linked.insert(nurbs);
                 }
-                Node::BSurface { nurbs, .. } => {
+                Node::BSurface { nurbs, data, .. } => {
+                    if data != 0
+                        && (!matches!(
+                            self.nodes.get(&data),
+                            Some(Node::SurfaceData {
+                                check: 1..=4,
+                                analytic: 0,
+                                swept: 0,
+                                spun: 0,
+                                blend: 0,
+                                ..
+                            })
+                        ) || !linked.insert(data))
+                    {
+                        return Err(Error::InvalidNode(i, "invalid or unsupported surface data"));
+                    }
                     if !matches!(self.nodes.get(&nurbs), Some(Node::SurfaceNet { .. })) {
                         return Err(Error::InvalidNode(i, "missing surface net"));
                     }
@@ -272,7 +298,7 @@ impl Part {
         }
         Ok(c)
     }
-    pub fn nurbs_surface(&self, i: Index) -> Result<NurbsSurface> {
+    pub fn nurbs_surface(&self, i: Index, data: Index) -> Result<NurbsSurface> {
         let Some(&Node::SurfaceNet {
             pu,
             pv,
@@ -306,6 +332,27 @@ impl Part {
             .map_err(|_| Error::InvalidNode(i, "invalid B-surface"))?;
         if s.is_closed() != (cu.into(), cv.into()) {
             return Err(Error::InvalidNode(i, "surface closure mismatch"));
+        }
+        if let Some(Node::SurfaceData {
+            bounds, boundaries, ..
+        }) = self.nodes.get(&data)
+        {
+            let (u, v) = (s.u_domain(), s.v_domain());
+            let axis = |flags: &[u8], periodic: Logical, closed: Logical| {
+                if periodic.into() {
+                    flags == b"PP"
+                } else if closed.into() {
+                    flags == b"CC"
+                } else {
+                    flags.iter().all(|c| b"BD".contains(c))
+                }
+            };
+            if bounds.0 != [u.low, u.high, v.low, v.high]
+                || !axis(&boundaries.0[..2], pu, cu)
+                || !axis(&boundaries.0[2..], pv, cv)
+            {
+                return Err(Error::InvalidNode(data, "B-surface domain mismatch"));
+            }
         }
         Ok(s)
     }

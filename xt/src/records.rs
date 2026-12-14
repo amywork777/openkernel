@@ -109,6 +109,54 @@ impl Field for Sense {
 flag!(Material, Solid = "S", Void = "V");
 flag!(Logical, True = "T", False = "F");
 
+// Surface classification is optional. Only the original, unextended
+// parameter ranges are representable by the current core (pp. 70–72).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bounds(pub [f64; 4]);
+impl Field for Bounds {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        let ranges = [
+            f64::read(input)?,
+            f64::read(input)?,
+            f64::read(input)?,
+            f64::read(input)?,
+        ];
+        if input.take(4)? != "????" {
+            return Err(Error::Unsupported("extended B-surface"));
+        }
+        Ok(Self(ranges))
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        for value in self.0 {
+            value.emit(out)?;
+        }
+        out.push_str("????");
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Boundaries(pub [u8; 4]);
+impl Field for Boundaries {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        let status = input.take(4)?.as_bytes();
+        if !status.iter().all(|c| b"BPDC".contains(c)) {
+            return Err(Error::Syntax("surface boundary flag"));
+        }
+        if input.take(8)? != "????????" {
+            return Err(Error::Unsupported("extended or derived surface form"));
+        }
+        Ok(Self([status[0], status[1], status[2], status[3]]))
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        for c in self.0 {
+            out.push(char::from(c));
+        }
+        out.push_str("????????");
+        Ok(())
+    }
+}
+
 type Tolerance = Option<f64>;
 type Entries = [Index; 20];
 
@@ -208,8 +256,10 @@ records! {
         length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
         position:u32, transient:Logical },
     124 => BSurface {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
+    125 => SurfaceData { bounds:Bounds, check:u32, boundaries:Boundaries, analytic:Index, swept:Index, spun:Index, blend:Index },
     126 => SurfaceNet {pu:Logical,pv:Logical,du:u32,dv:u32,nu:u32,nv:u32,ku:u32,kv:u32,lu:u32,lv:u32,rational:Logical,cu:Logical,cv:Logical,form:u32,dim:u32,coords:Index,mu:Index,mv:Index,u:Index,v:Index},
     134 => BCurve {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
+    135 => CurveData { check:u32, analytic:Index },
     136 => CurveNet {degree:u32,count:u32,dim:u32,len:u32,kind:u32,periodic:Logical,closed:Logical,rational:Logical,form:u32,coords:Index,mult:Index,knots:Index},
     74 => PointerBlock { used:u32, next:Index, entries:Entries },
 }

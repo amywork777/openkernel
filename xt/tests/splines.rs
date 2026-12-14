@@ -75,3 +75,32 @@ fn periodic_rational_mantle_and_rim() {
     let file = write_text(&[b], &Default::default()).unwrap();
     compare(b, &read_text(&file).unwrap()[0]).unwrap();
 }
+
+fn derived() -> String {
+    patch().replace("+110 0", "+110 115 135 115 2 0").replace(
+        "+100 0",
+        "+100 106 125 106 0 3 0 2 ????1 BBBB????????0 0 0 0",
+    )
+}
+
+#[test]
+fn optional_classification_records_do_not_change_geometry() {
+    let with = read_text(&derived()).unwrap();
+    compare(&with[0], &read_text(&patch()).unwrap()[0]).unwrap();
+    let file = write_text(&[&with[0]], &Default::default()).unwrap();
+    compare(&with[0], &read_text(&file).unwrap()[0]).unwrap();
+}
+
+#[test]
+fn reject_inconsistent_classification_or_implicit_extension() {
+    for (from, to) in [
+        ("0 3 0 2 ????1", "0 4 0 2 ????1"),
+        ("????1 BBBB", "0 4 0 2 1 BBBB"),
+        ("BBBB", "PPBB"),
+        ("135 115 2", "135 115 5"),
+        ("135 115 2 0", "135 115 2 12"),
+        ("+110 115", "+110 106"),
+    ] {
+        assert!(read_text(&derived().replace(from, to)).is_err(), "{from}");
+    }
+}

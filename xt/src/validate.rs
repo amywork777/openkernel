@@ -265,7 +265,9 @@ impl Part {
         let mut solid = false;
         for (&i, &node) in &self.nodes {
             let id = match node {
-                CurveNet { .. } | SurfaceNet { .. } => continue,
+                CurveNet { .. } | SurfaceNet { .. } | CurveData { .. } | SurfaceData { .. } => {
+                    continue
+                }
                 Body { .. } | List { .. } | PointerBlock { .. } => continue,
                 Region {
                     id,
@@ -528,7 +530,6 @@ impl Part {
                     id,
                     attributes: 0,
                     dependent: 0,
-                    data: 0,
                     owner,
                     ..
                 }
@@ -571,7 +572,6 @@ impl Part {
                     id,
                     attributes: 0,
                     dependent: 0,
-                    data: 0,
                     owner,
                     ..
                 }

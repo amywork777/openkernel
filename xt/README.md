@@ -48,7 +48,7 @@ The following are outside this profile and may return an error.
   assemblies, chained root lists and general bodies.
 - Attributes and groups, indexed transmit and
   dependent geometry, including trimmed and surface-parameter curves.
-- Explicit tolerances and auxiliary spline data.
+- Explicit tolerances, implicit surface extensions and helix descriptions.
 
 Run `cargo test -p openkernel-xt` from the workspace. The original
 [corpus](tests/corpus/README.md) checks the wire model independently of
@@ -76,5 +76,10 @@ Construction curves, surfaces and points are kept on their own body chains.
 The implementation uses V-fastest control nets and expanded periodic
 representations with repeated poles as described on p. 37. Independent
 interoperability for control-net ordering and compact periodic layouts
-remains unverified. Auxiliary derived-data nodes and 2D parameter curves
-are outside this profile. The writer marks classification hints unknown.
+remains unverified. The reader accepts optional self-intersection
+classifications and unextended B-surface domains (records 135 and 125,
+pp. 43 and 70–72). It checks the domain and closure flags against the net.
+The null extended intervals use four unset scalar fields. Classification
+results are advisory and are discarded on write. The writer marks form and
+knot classifications unknown. 2D parameter curves remain out of scope for
+this profile.
