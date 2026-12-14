@@ -18,10 +18,6 @@ pub fn write_text(bodies: &[&Body], _options: &WriteOptions) -> Result<String> {
     crate::multipart::write(bodies.iter().copied().map(checked_part))
 }
 pub(crate) fn checked_part(body: &Body) -> Result<Part> {
-    if body.kind() == BodyKind::General {
-        return Err(Error::Unsupported("body kind"));
-    }
-
     crate::check_body(body)?;
     encode(body)
 }
@@ -68,7 +64,10 @@ fn encode(b: &Body) -> Result<Part> {
         body_chains.push(REGIONS, i);
         for &s in &b.region(r).shells {
             let j = index(s.into());
-            if (b.kind() != BodyKind::Solid || b.region(r).solid) && solid_shell == 0 {
+            if b.kind() != BodyKind::General
+                && (b.kind() != BodyKind::Solid || b.region(r).solid)
+                && solid_shell == 0
+            {
                 solid_shell = j;
             }
             shells.push(i, j);
@@ -144,6 +143,12 @@ fn encode(b: &Body) -> Result<Part> {
             .curve
             .ok_or(Error::Unsupported("edge without curve"))?;
         owners.push(index(c.into()), i);
+        if b.edge(e).fins.len() > 2
+            || (b.edge(e).fins.len() == 2
+                && b.fin(b.edge(e).fins[0]).sense == b.fin(b.edge(e).fins[1]).sense)
+        {
+            return Err(Error::Unsupported("nonmanifold edge ring"));
+        }
         // XT always carries a positive and a negative fin, even on wires.
         for sense in [topo::Sense::Positive, topo::Sense::Negative] {
             let k = if let Some(&f) = b.edge(e).fins.iter().find(|&&f| b.fin(f).sense == sense) {
@@ -237,7 +242,7 @@ fn encode(b: &Body) -> Result<Part> {
                 BodyKind::Solid => 1,
                 BodyKind::Wire => 2,
                 BodyKind::Sheet => 3,
-                BodyKind::General => return Err(Error::Unsupported("general body")),
+                BodyKind::General => 6,
             },
             nominal: 1,
             shell: solid_shell,
@@ -303,7 +308,10 @@ fn encode(b: &Body) -> Result<Part> {
             Node::Shell {
                 id: shell.node_id.get(),
                 attributes: 0,
-                body: u32::from(b.kind() != BodyKind::Solid || b.region(shell.region).solid),
+                body: u32::from(
+                    b.kind() != BodyKind::General
+                        && (b.kind() != BodyKind::Solid || b.region(shell.region).solid),
+                ),
                 next: shells.pair(i).1,
                 back: back.first(i),
                 wires: wires.first(i),

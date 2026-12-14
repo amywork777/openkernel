@@ -95,7 +95,7 @@ impl Part {
             previous: 0,
             state: 1,
             owner: 0,
-            kind: kind @ 1..=3,
+            kind: kind @ (1..=3 | 6),
             nominal: 1,
             shell: _,
             surfaces,
@@ -384,6 +384,13 @@ impl Part {
                                     && vertex == 0
                                     && wires == 0
                             }
+                            6 => {
+                                if vertex != 0 {
+                                    wires == 0 && front == 0 && back == 0
+                                } else {
+                                    front != 0 || back != 0 || wires != 0
+                                }
+                            }
                             2 => {
                                 !material
                                     && back == 0
@@ -446,7 +453,7 @@ impl Part {
                         let outside =
                             matches!(self.node(front)?,Shell{region,..} if region==regions);
                         require(
-                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if kind==3 || (s==sense)==outside)
+                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if kind==3 || kind==6 || (s==sense)==outside)
                                 || matches!(self.node(surface)?,BSurface{nurbs,..} if matches!(self.node(nurbs)?,SurfaceNet{cu:crate::Logical::True,..}|SurfaceNet{cv:crate::Logical::True,..})),
                             i,
                             "invalid untrimmed face orientation",
@@ -641,7 +648,7 @@ impl Part {
                         "invalid vertex tolerance",
                     )?;
                     require(
-                        (fin != 0 || kind == 2)
+                        (fin != 0 || matches!(kind, 2 | 6))
                             && matches!(self.node(point)?,Point{owner,..} if owner==i),
                         i,
                         "invalid vertex",
@@ -845,7 +852,11 @@ impl Part {
                 require(surface.validate().is_ok(), i, "invalid surface")?;
             }
         }
-        require(solid == (kind == 1), 1, "material region mismatch")?;
+        require(
+            kind == 6 || solid == (kind == 1),
+            1,
+            "material region mismatch",
+        )?;
         for (&i, node) in &self.nodes {
             require(linked.contains(i), i, "unreachable node")?;
             match node {

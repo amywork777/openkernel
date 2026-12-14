@@ -70,3 +70,22 @@ fn explicit_vertex_precision_does_not_relax_edge_rules() {
     b.add_wire_edge(shell, edge);
     assert!(write_text(&[&b], &Default::default()).is_err());
 }
+
+#[test]
+fn mixed_dimension_general_body() {
+    let mut b = openkernel_model::sphere(&openkernel_math::Frame::world(), 1.).unwrap();
+    b.set_kind(BodyKind::General);
+    let s = b.add_shell(b.exterior());
+    let ends = [Vec3::X * 2., Vec3::X * 3.].map(|v| {
+        let p = b.add_point(v);
+        b.add_vertex(p)
+    });
+    let c = b.add_curve(Line::new(Vec3::ZERO, Vec3::X).unwrap(), Sense::Positive);
+    let e = b.add_edge(Some(ends), Some(c));
+    b.add_wire_edge(s, e);
+    let acorn = b.add_shell(b.exterior());
+    let p = b.add_point(Vec3::Y * 4.);
+    let v = b.add_vertex(p);
+    b.set_acorn_vertex(acorn, Some(v));
+    trip(&b);
+}

@@ -42,6 +42,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
         1 => BodyKind::Solid,
         2 => BodyKind::Wire,
         3 => BodyKind::Sheet,
+        6 => BodyKind::General,
         _ => return Err(Error::Unsupported("body kind")),
     });
     body.set_resolution(size, resolution)
