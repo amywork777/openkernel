@@ -543,6 +543,32 @@ fn closed_form(a: &Surface, b: &Surface, tolerance: f64) -> Option<SurfaceMeetin
                 return curves(vec![ruling(-half)?, ruling(half)?]);
             }
         }
+        (Surface::Cylinder(p), Surface::Cylinder(q))
+            if (p.radius - q.radius).abs() <= tolerance =>
+        {
+            // Equal cylinders whose axes cross: every point as far from
+            // one axis as from the other lies in one of the two planes
+            // through the crossing that halve the angles between the
+            // axes, and each plane cuts the cylinders in one ellipse.
+            let cosine = p.axis.dot(q.axis);
+            let between = q.point - p.point;
+            let along =
+                (between.dot(p.axis) - between.dot(q.axis) * cosine) / (1.0 - cosine * cosine);
+            let crossing = p.point + p.axis * along;
+            let off = crossing - q.point;
+            if (off - q.axis * off.dot(q.axis)).norm() <= tolerance {
+                let mut ellipses = Vec::with_capacity(2);
+                for normal in [p.axis - q.axis, p.axis + q.axis] {
+                    let normal = normal.normalized()?;
+                    let tilt = normal.dot(p.axis);
+                    let slope = (p.axis - normal * tilt).normalized()?;
+                    let ellipse =
+                        Ellipse::new(crossing, normal, slope, p.radius / tilt.abs(), p.radius);
+                    ellipses.push(ellipse.ok()?.into());
+                }
+                return curves(ellipses);
+            }
+        }
         _ => {}
     }
     // A shared axis of revolution.
@@ -1284,15 +1310,14 @@ mod tests {
             let (u, _) = across.parameters_of(curve.chart()[0].point);
             assert!((u - 0.2).abs() < 1e-12 || (u - 1.2).abs() < 1e-12);
         }
-        // Equal cylinders cross themselves where the saddles meet.
+        // Equal cylinders meet in two ellipses that cross each other.
         let twin: Surface = Cylinder::new(Vec3::ZERO, Vec3::X, 1.0, Vec3::Y)
             .unwrap()
             .into();
         let window = [Interval::new(0.0, TAU), Interval::new(-2.0, 2.0)];
-        assert_eq!(
-            intersect_surfaces(&upright, &twin, window, TOL),
-            Err(IntersectError::Singular)
-        );
+        let found = curves(&upright, &twin, window);
+        assert!(matches!(found[..], [Curve::Ellipse(_), Curve::Ellipse(_)]));
+        assert_on_both(&found, &upright, &twin);
     }
 
     #[test]
