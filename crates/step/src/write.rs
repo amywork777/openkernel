@@ -255,13 +255,28 @@ impl File {
 }
 
 pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
+    write_parts(&[body], schema)
+}
+
+/// Write independent components of one product in a common metre context.
+/// Identical body-local node IDs across components are allowed.
+pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
+    let body = bodies
+        .first()
+        .ok_or(Error::Unsupported("empty product".into()))?;
+    if bodies.iter().any(|b| b.res_linear() != body.res_linear()) {
+        return Err(Error::Unsupported("multiple linear resolutions".into()));
+    }
     let (name, protocol, year) = match schema {
         Schema::Ap203 => ("CONFIG_CONTROL_DESIGN", "config_control_design", 1994),
         Schema::Ap214 => ("AUTOMOTIVE_DESIGN", "automotive_design", 2000),
     };
     let mut file = File::default();
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
-    let item = file.body(body)?;
+    let mut items = Vec::with_capacity(bodies.len() + 1);
+    for part in bodies {
+        items.push(file.body(part)?);
+    }
     let app = file.add("APPLICATION_CONTEXT('mechanical design')".into());
     file.add(format!(
         "APPLICATION_PROTOCOL_DEFINITION('international standard','{protocol}',{year},#{app})"
@@ -285,12 +300,13 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
     ));
     let ctx=file.add(format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{accuracy})) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle})) REPRESENTATION_CONTEXT('','3D'))"));
     let placement = file.axes(Vec3::ZERO, Vec3::Z, Vec3::X);
-    let kind = if body.kind() == BodyKind::Sheet {
+    let kind = if bodies.iter().any(|b| b.kind() == BodyKind::Sheet) {
         "SHAPE_REPRESENTATION"
     } else {
         "ADVANCED_BREP_SHAPE_REPRESENTATION"
     };
-    let repr = file.add(format!("{kind}('',(#{placement},#{item}),#{ctx})"));
+    items.insert(0, placement);
+    let repr = file.add(format!("{kind}('',{},#{ctx})", refs(&items)));
     file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
     file.text.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
     Ok(file.text)

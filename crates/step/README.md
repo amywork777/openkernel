@@ -30,3 +30,7 @@ The importer accepts surface, seam and intersection curve wrappers when
 the 3D space curve is primary. It checks the supporting surface references.
 Secondary parameter-space data and these wrappers are omitted on export.
 A parameter curve as the primary representation is unsupported.
+
+`write_parts(&[&a, &b], schema)` writes independent bodies in one product
+with a common length uncertainty. The result is suitable for disconnected
+components. Assembly structure and instance transforms remain unsupported.
