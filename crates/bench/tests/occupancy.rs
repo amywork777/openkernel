@@ -8,7 +8,7 @@ use openkernel_corpus::{
     turned::{crossed_cylinders, tube},
 };
 use openkernel_math::{Frame, Vec3};
-use openkernel_model::{block, tessellate, FacetOptions};
+use openkernel_model::{block, boolean, sphere, subtract, tessellate, BooleanOp, FacetOptions};
 use openkernel_topo::Body;
 
 fn winding(points: &[Vec3], triangles: &[[usize; 3]], p: Vec3) -> f64 {
@@ -59,15 +59,18 @@ fn closed_void_through_bore_and_exterior() {
     let cavity = regularized(&blank, &void, Difference, 0.)
         .unwrap()
         .remove(0);
-    probes(
-        &cavity,
-        &[
-            (centre, false),
-            (Vec3::Z, true),
-            (centre + 2. * Vec3::X, true),
-            (centre + 4. * Vec3::X, false),
-        ],
-    );
+    let drilled = subtract(&blank, &void).unwrap();
+    for body in [&cavity, &drilled] {
+        probes(
+            body,
+            &[
+                (centre, false),
+                (Vec3::Z, true),
+                (centre + 2. * Vec3::X, true),
+                (centre + 4. * Vec3::X, false),
+            ],
+        );
+    }
     probes(
         &tube().body,
         &[
@@ -81,20 +84,34 @@ fn closed_void_through_bore_and_exterior() {
 
 #[test]
 fn sphere_operations_distinguish_both_caps() {
+    let [a, b] = [-Vec3::Z, Vec3::Z].map(|p| sphere(&Frame::at(p), 2.).unwrap());
     for (op, low, common, high) in [
         (Union, true, true, true),
         (Intersection, false, true, false),
         (Difference, true, false, false),
     ] {
-        probes(
-            &overlap(op).body,
-            &[
-                (-2. * Vec3::Z, low),
-                (Vec3::ZERO, common),
-                (2. * Vec3::Z, high),
-                (2.1 * Vec3::X, false),
-            ],
-        );
+        let actual = boolean(
+            &a,
+            &b,
+            match op {
+                Union => BooleanOp::Unite,
+                Intersection => BooleanOp::Intersect,
+                Difference => BooleanOp::Subtract,
+            },
+            &Default::default(),
+        )
+        .unwrap();
+        for body in [&overlap(op).body, &actual] {
+            probes(
+                body,
+                &[
+                    (-2. * Vec3::Z, low),
+                    (Vec3::ZERO, common),
+                    (2. * Vec3::Z, high),
+                    (2.1 * Vec3::X, false),
+                ],
+            );
+        }
     }
 }
 
@@ -135,4 +152,8 @@ fn rotated_cubes_clip_to_an_octagonal_prism() {
         }
     }
     probes(body, &points);
+    let a = block(&Frame::world(), 2., 2., 2.).unwrap();
+    let f = Frame::new(Vec3::Z, Vec3::Z, (Vec3::X + Vec3::Y).normalized().unwrap()).unwrap();
+    let b = block(&f, 2., 2., 2.).unwrap();
+    probes(&openkernel_model::intersect(&a, &b).unwrap(), &points);
 }
