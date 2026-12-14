@@ -278,6 +278,19 @@ fn reals<const N: usize>(vectors: [Vec3; N], scalars: &[f64]) -> Vec<f64> {
 
 fn curve_numbers(sense: Sense, def: &CurveDef) -> Numbers {
     let (kind, exact, reals) = match def.as_basic() {
+        Some(curve) => curve_parts(curve),
+        None => ("unknown curve", vec![], vec![]),
+    };
+    Numbers {
+        exact: (Some(sense), kind, exact),
+        reals,
+    }
+}
+
+/// The kind of a curve, its discrete facts and its real numbers, with
+/// those of the geometry it is built on after its own.
+fn curve_parts(curve: &Curve) -> (&'static str, Vec<i64>, Vec<f64>) {
+    match Some(curve) {
         Some(Curve::Line(c)) => ("line", vec![], reals([c.point, c.direction], &[])),
         Some(Curve::Circle(c)) => (
             "circle",
@@ -306,7 +319,27 @@ fn curve_numbers(sense: Sense, def: &CurveDef) -> Numbers {
                 [c.knots().as_slice(), &vertices].concat(),
             )
         }
+        Some(Curve::Trimmed(c)) => {
+            let (_, mut exact, mut reals) = curve_parts(c.basis());
+            exact.push(c.basis().range().periodic as i64);
+            reals.extend([c.interval().low, c.interval().high]);
+            ("trimmed curve", exact, reals)
+        }
+        Some(Curve::Sp(c)) => {
+            let (_, mut exact, mut reals) = curve_parts(&Curve::Nurbs(c.uv_curve().clone()));
+            let (_, more, numbers) = surface_parts(c.surface());
+            exact.extend(more);
+            reals.extend(numbers);
+            ("sp-curve", exact, reals)
+        }
         _ => ("unknown curve", vec![], vec![]),
+    }
+}
+
+fn surface_numbers(sense: Sense, def: &SurfaceDef) -> Numbers {
+    let (kind, exact, reals) = match def.as_basic() {
+        Some(surface) => surface_parts(surface),
+        None => ("unknown surface", vec![], vec![]),
     };
     Numbers {
         exact: (Some(sense), kind, exact),
@@ -314,8 +347,9 @@ fn curve_numbers(sense: Sense, def: &CurveDef) -> Numbers {
     }
 }
 
-fn surface_numbers(sense: Sense, def: &SurfaceDef) -> Numbers {
-    let (kind, exact, reals) = match def.as_basic() {
+/// The kind of a surface, its discrete facts and its real numbers.
+fn surface_parts(surface: &Surface) -> (&'static str, Vec<i64>, Vec<f64>) {
+    match Some(surface) {
         Some(Surface::Plane(s)) => ("plane", vec![], reals([s.point, s.normal, s.x_axis], &[])),
         Some(Surface::Cylinder(s)) => (
             "cylinder",
@@ -362,10 +396,6 @@ fn surface_numbers(sense: Sense, def: &SurfaceDef) -> Numbers {
             )
         }
         _ => ("unknown surface", vec![], vec![]),
-    };
-    Numbers {
-        exact: (Some(sense), kind, exact),
-        reals,
     }
 }
 

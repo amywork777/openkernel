@@ -731,26 +731,90 @@ impl Body {
         Some(surface.normal(u, v)? * orientation.sign())
     }
 
-    /// The basic curve of an edge with the sense of its curve entity.
-    /// `None` for an edge with no curve or with a dependent curve.
+    /// The curve an edge runs along, and the sense in which it runs: the
+    /// edge goes the way of the curve's parameter when the sense is
+    /// positive.
+    ///
+    /// An accurate edge has a curve of its own. A tolerant edge has none,
+    /// so this gives the curve of its first fin, which stands for the edge
+    /// wherever one curve in space is needed, with the sense turned round
+    /// if that fin runs against the edge. `None` for an edge with neither.
     pub fn edge_curve(&self, edge: EdgeId) -> Option<(&Curve, Sense)> {
-        let entity = self.curve(self.edge(edge).curve?);
+        let held = self.edge(edge);
+        if let Some(curve) = held.curve {
+            let entity = self.curve(curve);
+            return Some((entity.def.as_basic()?, entity.sense));
+        }
+        let fin = (held.fins.iter().copied()).find(|&fin| self.fin(fin).curve.is_some())?;
+        let (curve, sense) = self.fin_curve(fin)?;
+        Some((curve, sense * self.fin(fin).sense))
+    }
+
+    /// The curve of a fin of a tolerant edge, and the sense in which the
+    /// fin runs along it. `None` for a fin of an accurate edge.
+    ///
+    /// A fin's curve lies in the surface of the fin's face and runs the way
+    /// the fin does, which is against the edge for a fin of negative sense.
+    pub fn fin_curve(&self, fin: FinId) -> Option<(&Curve, Sense)> {
+        let entity = self.curve(self.fin(fin).curve?);
         Some((entity.def.as_basic()?, entity.sense))
     }
 
-    /// The part of its curve that an edge covers.
+    /// The part of its curve that a fin of a tolerant edge covers, from
+    /// the fin's start to its end. See [`Body::edge_interval`].
+    pub fn fin_interval(&self, fin: FinId) -> Option<EdgeInterval> {
+        let (curve, sense) = self.fin_curve(fin)?;
+        let ends = self.edge(self.fin(fin).edge).ends.map(|[start, end]| {
+            if self.fin(fin).sense.is_positive() {
+                [start, end]
+            } else {
+                [end, start]
+            }
+        });
+        self.interval_on(curve, sense, ends)
+    }
+
+    /// The part of its curve that an edge covers, on the curve
+    /// [`Body::edge_curve`] gives.
     ///
-    /// The ends are found by projecting the edge's vertices onto the curve.
-    /// On a periodic curve the end is moved by whole periods so that the
-    /// edge runs the right way, and a closed edge (start and end at one
-    /// vertex) or a ring edge covers one full period. `None` for an edge
-    /// with no basic curve, and for a ring edge on a curve that is not
-    /// periodic.
+    /// A trimmed curve says what it covers itself: the edge runs from one
+    /// end of its interval to the other, low to high for positive sense.
+    /// On any other curve the ends are found by projecting the edge's
+    /// vertices onto the curve. On a periodic curve the end is moved by
+    /// whole periods so that the edge runs the right way, and a closed edge
+    /// (start and end at one vertex) or a ring edge covers one full period.
+    /// `None` for an edge with no curve, and for a ring edge on a curve
+    /// that is not periodic.
     pub fn edge_interval(&self, edge: EdgeId) -> Option<EdgeInterval> {
         let (curve, sense) = self.edge_curve(edge)?;
+        self.interval_on(curve, sense, self.edge(edge).ends)
+    }
+
+    /// The interval of `curve` that runs between two vertices in the given
+    /// sense, or all the way round for `None`.
+    fn interval_on(
+        &self,
+        curve: &Curve,
+        sense: Sense,
+        ends: Option<[VertexId; 2]>,
+    ) -> Option<EdgeInterval> {
+        if let Curve::Trimmed(trimmed) = curve {
+            let interval = trimmed.interval();
+            return Some(if sense.is_positive() {
+                EdgeInterval {
+                    start: interval.low,
+                    end: interval.high,
+                }
+            } else {
+                EdgeInterval {
+                    start: interval.high,
+                    end: interval.low,
+                }
+            });
+        }
         let range = curve.range();
         let direction = sense.sign();
-        let Some([start_vertex, end_vertex]) = self.edge(edge).ends else {
+        let Some([start_vertex, end_vertex]) = ends else {
             return ring_interval(range, sense);
         };
         let start = curve.parameter_of(self.position(start_vertex));

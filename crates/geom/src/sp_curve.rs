@@ -1,0 +1,261 @@
+//! A curve drawn in the parameter space of a surface.
+
+use crate::{bspline, CurveDerivs, GeomError, KnotVector, NurbsCurve, ParamRange, Surface};
+use openkernel_math::{tol, Point3, Transform, Vec3};
+use std::sync::Arc;
+
+type Result<T> = std::result::Result<T, GeomError>;
+
+/// The curve in space made by a 2D B-curve in the parameter space of a
+/// surface: the SP-curve of the XT format.
+///
+/// The 2D curve is held as a NURBS curve whose control points are
+/// `(u, v, 0)`. The point at `t` is the surface's point at the parameters
+/// the 2D curve gives there, so the curve lies exactly in the surface.
+/// Fins of tolerant edges carry these, one in the surface of each face.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpCurve {
+    surface: Arc<Surface>,
+    uv: NurbsCurve,
+    /// Whether the curve in space ends where it starts and runs on smoothly.
+    closed: bool,
+}
+
+impl SpCurve {
+    /// The curve in `surface` along the 2D curve `uv`, whose control
+    /// points must all have a third coordinate of zero.
+    pub fn new(surface: Surface, uv: NurbsCurve) -> Result<SpCurve> {
+        if uv.points().iter().any(|p| p.z != 0.0) {
+            return Err(GeomError::OutOfRange("third coordinate of a 2D curve"));
+        }
+        let mut curve = SpCurve {
+            surface: Arc::new(surface),
+            uv,
+            closed: false,
+        };
+        let domain = curve.uv.domain();
+        let (start, end) = (curve.derivs(domain.low), curve.derivs(domain.high));
+        let apart = start.point.distance(end.point);
+        let runs_on = match (start.d1.normalized(), end.d1.normalized()) {
+            (Some(a), Some(b)) => a.dot(b) > 1.0 - 1e-9,
+            _ => false,
+        };
+        curve.closed =
+            curve.uv.is_periodic() || (apart <= 1e-10 * (1.0 + start.point.norm()) && runs_on);
+        Ok(curve)
+    }
+
+    pub fn surface(&self) -> &Surface {
+        &self.surface
+    }
+
+    /// The 2D curve, with control points `(u, v, 0)`.
+    pub fn uv_curve(&self) -> &NurbsCurve {
+        &self.uv
+    }
+
+    /// The surface parameters at `t`.
+    pub fn uv(&self, t: f64) -> (f64, f64) {
+        let p = self.uv.point(t);
+        (p.x, p.y)
+    }
+
+    fn velocity(&self, t: f64) -> (Point3, Vec3) {
+        let c = self.uv.derivs(t);
+        let s = self.surface.derivs(c.point.x, c.point.y);
+        (s.point, s.du * c.d1.x + s.dv * c.d1.y)
+    }
+
+    pub fn derivs(&self, t: f64) -> CurveDerivs {
+        let (point, d1) = self.velocity(t);
+        // The second derivative by differences of the first.
+        let domain = self.uv.domain();
+        let h = 1e-5 * domain.length();
+        let inside = |s: f64| self.closed || (domain.low..=domain.high).contains(&s);
+        let at = |s: f64| self.velocity(self.wrapped(s)).1;
+        let d2 = match (inside(t - h), inside(t + h)) {
+            (true, true) => (at(t + h) - at(t - h)) / (2.0 * h),
+            (false, true) => (at(t + h) - d1) / h,
+            (true, false) => (d1 - at(t - h)) / h,
+            (false, false) => Vec3::ZERO,
+        };
+        CurveDerivs { point, d1, d2 }
+    }
+
+    /// A parameter of a closed curve brought into the domain.
+    fn wrapped(&self, t: f64) -> f64 {
+        let domain = self.uv.domain();
+        if self.closed && !(domain.low..=domain.high).contains(&t) {
+            domain.low + (t - domain.low).rem_euclid(domain.length())
+        } else {
+            t
+        }
+    }
+
+    /// The domain of the 2D curve, periodic when the curve in space is closed.
+    pub fn range(&self) -> ParamRange {
+        ParamRange {
+            interval: self.uv.domain(),
+            periodic: self.closed,
+        }
+    }
+
+    /// The parameter of the point of the curve nearest to `p`: a search
+    /// from the best of several samples in every knot span.
+    pub fn parameter_of(&self, p: Point3) -> f64 {
+        let domain = self.uv.domain();
+        let samples = 4 * self.uv.degree() + 1;
+        let knots = self.uv.knots().as_slice();
+        let mut best = (f64::INFINITY, domain.low);
+        for (low, high) in bspline::spans(knots, self.uv.degree(), self.uv.points().len()) {
+            for i in 0..=samples {
+                let t = low + (high - low) * i as f64 / samples as f64;
+                let distance = self.velocity(t).0.distance(p);
+                if distance < best.0 {
+                    best = (distance, t);
+                }
+            }
+        }
+        let mut t = best.1;
+        for _ in 0..50 {
+            let c = self.derivs(t);
+            let offset = c.point - p;
+            let f = c.d1.dot(offset);
+            let df = c.d2.dot(offset) + c.d1.norm_squared();
+            if df.abs() < f64::MIN_POSITIVE {
+                break;
+            }
+            let next = domain.clamp(t - f / df);
+            let step = (next - t).abs();
+            t = next;
+            if step * c.d1.norm() <= 0.01 * tol::LINEAR {
+                break;
+            }
+        }
+        if self.velocity(t).0.distance(p) <= best.0 {
+            t
+        } else {
+            best.1
+        }
+    }
+
+    /// The image under a similarity transformation, with the image of
+    /// each point at the same parameter. The 2D curve follows the way the
+    /// surface's parameters change: see [`Surface::parameter_factors`].
+    pub fn transformed(&self, t: &Transform) -> SpCurve {
+        let [fu, fv] = self.surface.parameter_factors(t);
+        let points = (self.uv.points().iter())
+            .map(|p| Vec3::new(p.x * fu, p.y * fv, 0.0))
+            .collect();
+        let knots = KnotVector::new(self.uv.knots().as_slice().to_vec());
+        let uv = knots
+            .and_then(|knots| {
+                NurbsCurve::new(
+                    self.uv.degree(),
+                    knots,
+                    points,
+                    self.uv.weights().map(<[f64]>::to_vec),
+                )
+            })
+            .and_then(|uv| uv.with_periodic(self.uv.is_periodic()))
+            .expect("scaling a valid 2D curve keeps it valid");
+        SpCurve {
+            surface: Arc::new(self.surface.transformed(t)),
+            uv,
+            closed: self.closed,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Cone, Curve, Cylinder, Plane, Sphere, Torus};
+    use std::f64::consts::TAU;
+
+    fn uv_line(from: (f64, f64), to: (f64, f64)) -> NurbsCurve {
+        NurbsCurve::segment(Vec3::new(from.0, from.1, 0.0), Vec3::new(to.0, to.1, 0.0)).unwrap()
+    }
+
+    #[test]
+    fn a_line_in_the_parameters_of_a_cylinder_is_a_helix() {
+        let cylinder: Surface = Cylinder::new(Vec3::ZERO, Vec3::Z, 2.0, Vec3::X)
+            .unwrap()
+            .into();
+        let helix = SpCurve::new(cylinder.clone(), uv_line((0.0, 0.0), (3.0, 1.5))).unwrap();
+        assert!(!helix.range().periodic);
+        let domain = helix.range().interval;
+        for i in 0..=20 {
+            let t = domain.at(i as f64 / 20.0);
+            let c = helix.derivs(t);
+            let (u, v) = helix.uv(t);
+            assert!(c.point.distance(cylinder.point(u, v)) < 1e-14);
+            assert!(cylinder.signed_distance(c.point).abs() < 1e-14);
+            // Derivatives agree with differences of the points.
+            let h = 1e-6 * domain.length();
+            let (a, b) = (domain.clamp(t - h), domain.clamp(t + h));
+            let slope = (helix.derivs(b).point - helix.derivs(a).point) / (b - a);
+            assert!(c.d1.distance(slope) < 1e-5 * c.d1.norm(), "{t}");
+            let bend = (helix.derivs(b).d1 - helix.derivs(a).d1) / (b - a);
+            assert!(c.d2.distance(bend) < 1e-3 * (1.0 + c.d2.norm()), "{t}");
+            assert!((helix.parameter_of(c.point) - t).abs() < 1e-9);
+        }
+        // A point off the curve goes to the nearest point of it.
+        let t = domain.at(0.3);
+        let c = helix.derivs(t);
+        let normal = cylinder.normal_near(c.point).unwrap();
+        assert!((helix.parameter_of(c.point + normal * 0.2) - t).abs() < 1e-7);
+        // The 2D curve must be flat.
+        let lifted = NurbsCurve::segment(Vec3::ZERO, Vec3::new(1.0, 0.0, 0.5)).unwrap();
+        assert!(SpCurve::new(cylinder, lifted).is_err());
+    }
+
+    #[test]
+    fn once_round_a_cylinder_is_a_closed_curve() {
+        let cylinder: Surface = Cylinder::new(Vec3::ZERO, Vec3::Z, 2.0, Vec3::X)
+            .unwrap()
+            .into();
+        let ring = SpCurve::new(cylinder.clone(), uv_line((0.0, 0.7), (TAU, 0.7))).unwrap();
+        assert!(ring.range().periodic);
+        // The second derivative at the seam looks across it.
+        let end = ring.derivs(ring.range().interval.high);
+        assert!((end.d2.norm() - 2.0 * TAU * TAU).abs() < 1e-3);
+        // Half way round is open.
+        let half = SpCurve::new(cylinder, uv_line((0.0, 0.7), (TAU / 2.0, 0.7))).unwrap();
+        assert!(!half.range().periodic);
+    }
+
+    #[test]
+    fn images_keep_each_point_at_its_parameter() {
+        let (z, x, o) = (Vec3::Z, Vec3::X, Vec3::new(0.5, -1.0, 2.0));
+        let surfaces: Vec<Surface> = vec![
+            Plane::new(o, z, x).unwrap().into(),
+            Cylinder::new(o, z, 1.5, x).unwrap().into(),
+            Cone::new(o, z, 2.0, 0.4, x).unwrap().into(),
+            Sphere::new(o, 1.25, z, x).unwrap().into(),
+            Torus::new(o, z, 3.0, 0.75, x).unwrap().into(),
+        ];
+        let moves = [
+            Transform::translation(Vec3::new(1.0, 2.0, 3.0)),
+            Transform::scaling(Vec3::new(1.0, 0.0, 0.0), 3.0).unwrap(),
+            Transform::rotation(o, Vec3::new(1.0, 1.0, 0.0).normalized().unwrap(), 0.7).unwrap(),
+            Transform::reflection(Vec3::new(0.5, 0.0, 0.0), Vec3::new(0.6, 0.0, 0.8)).unwrap(),
+        ];
+        let all = moves[1].then(&moves[2]).then(&moves[3]).then(&moves[0]);
+        for surface in &surfaces {
+            let curve = SpCurve::new(surface.clone(), uv_line((0.2, -0.3), (1.4, 0.6))).unwrap();
+            for t in moves.iter().chain([&all]) {
+                let image = curve.transformed(t);
+                let again = Curve::Sp(curve.clone()).transformed(t);
+                assert_eq!(again, Curve::Sp(image.clone()));
+                let domain = curve.range().interval;
+                for i in 0..=10 {
+                    let s = domain.at(i as f64 / 10.0);
+                    let expected = t.point(curve.derivs(s).point);
+                    let found = image.derivs(s).point;
+                    assert!(found.distance(expected) < 1e-12, "{surface:?} {t:?}");
+                }
+            }
+        }
+    }
+}

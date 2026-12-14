@@ -1,0 +1,230 @@
+//! Tolerant edges: fins that carry their own curves in the surfaces of
+//! their faces, and trimmed curves that say which part of a curve is meant.
+
+use openkernel_geom::{Curve, KnotVector, Line, NurbsCurve, Plane, SpCurve, TrimmedCurve};
+use openkernel_math::{Frame, Point3, Transform, Vec3};
+use openkernel_model::{block, mass_properties, tessellate, FacetOptions};
+use openkernel_topo::{check, compare, Body, EdgeId, FaultCode, FinId, Sense};
+use std::collections::BTreeSet;
+
+fn codes(body: &Body) -> BTreeSet<FaultCode> {
+    check(body).into_iter().map(|fault| fault.code).collect()
+}
+
+fn cube() -> Body {
+    block(&Frame::world(), 2.0, 2.0, 2.0).unwrap()
+}
+
+/// Gives a fin a trimmed SP-curve from its start vertex to its end vertex
+/// in the surface of its face: straight in the surface's parameters, or
+/// bowed sideways there by `bow` in the middle.
+fn give_fin_curve(body: &mut Body, fin: FinId, bow: f64) {
+    let held = body.fin(fin).clone();
+    let [start, end] = body.edge_ends(held.edge).unwrap();
+    let (from, to) = if held.sense.is_positive() {
+        (start, end)
+    } else {
+        (end, start)
+    };
+    let face = body.loop_(held.loop_id).face;
+    let surface = body.surface(body.face(face).surface.unwrap());
+    let surface = surface.def.as_basic().unwrap().clone();
+    let at = |p: Point3| {
+        let (u, v) = surface.parameters_of(p);
+        Vec3::new(u, v, 0.0)
+    };
+    let (a, b) = (at(body.position(from)), at(body.position(to)));
+    let across = Vec3::new(-(b - a).y, (b - a).x, 0.0).normalized().unwrap();
+    let uv = NurbsCurve::new(
+        2,
+        KnotVector::bezier(2, 0.0, 1.0).unwrap(),
+        vec![a, a.lerp(b, 0.5) + across * 2.0 * bow, b],
+        None,
+    )
+    .unwrap();
+    let sp = SpCurve::new(surface, uv).unwrap();
+    let trimmed = TrimmedCurve::new(Curve::Sp(sp), 0.0, 1.0).unwrap();
+    let curve = body.add_curve(trimmed, Sense::Positive);
+    body.set_fin_curve(fin, Some(curve));
+}
+
+/// Makes an edge tolerant: its own curve goes and each fin gets one.
+fn make_tolerant(body: &mut Body, edge: EdgeId, tolerance: f64, bows: [f64; 2]) {
+    body.set_edge_curve(edge, None);
+    body.set_edge_tolerance(edge, Some(tolerance)).unwrap();
+    for (fin, bow) in body.edge(edge).fins.clone().into_iter().zip(bows) {
+        give_fin_curve(body, fin, bow);
+    }
+}
+
+#[test]
+fn a_block_with_a_tolerant_edge_is_still_a_block() {
+    let mut body = cube();
+    let edge = body.edges().next().unwrap();
+    make_tolerant(&mut body, edge, 1e-5, [0.0, 0.0]);
+    assert_eq!(check(&body), []);
+    // The edge's curve is its first fin's, turned to run with the edge.
+    let (curve, sense) = body.edge_curve(edge).unwrap();
+    let interval = body.edge_interval(edge).unwrap();
+    let [start, end] = body.edge_ends(edge).unwrap();
+    assert!(curve.point(interval.start).distance(body.position(start)) < 1e-12);
+    assert!(curve.point(interval.end).distance(body.position(end)) < 1e-12);
+    assert_eq!(sense.is_positive(), interval.end > interval.start);
+    for &fin in &body.edge(edge).fins {
+        let (curve, _) = body.fin_curve(fin).unwrap();
+        let interval = body.fin_interval(fin).unwrap();
+        let from = if body.fin(fin).sense.is_positive() {
+            start
+        } else {
+            end
+        };
+        assert!(curve.point(interval.start).distance(body.position(from)) < 1e-12);
+    }
+
+    let mass = mass_properties(&body).unwrap();
+    assert!((mass.volume - 8.0).abs() < 1e-9);
+    assert!((mass.area - 24.0).abs() < 1e-9);
+    let mesh = tessellate(&body, &FacetOptions::default()).unwrap();
+    assert!(mesh.is_closed());
+    assert_eq!(compare(&body, &body.clone()), Ok(()));
+
+    // Moved, grown and mirrored, it is still valid and eight times the size.
+    let turn = Transform::rotation(Point3::ZERO, Vec3::new(0.6, 0.0, 0.8), 0.9).unwrap();
+    let grow = Transform::scaling(Vec3::new(1.0, 2.0, 3.0), 2.0).unwrap();
+    let mirror = Transform::reflection(Vec3::new(0.3, 0.0, 0.0), Vec3::X).unwrap();
+    for t in [turn, grow, mirror, turn.then(&grow).then(&mirror)] {
+        let mut image = body.clone();
+        image.transform(&t);
+        assert_eq!(check(&image), [], "{t:?}");
+        let volume = mass_properties(&image).unwrap().volume;
+        let expected = 8.0 * t.scale().powi(3);
+        assert!((volume - expected).abs() < 1e-9 * expected, "{t:?}");
+        assert!(compare(&body, &image).is_err() || t.scale() == 1.0);
+    }
+}
+
+#[test]
+fn fin_curves_may_differ_by_the_tolerance_and_no_more() {
+    // One fin's curve bows 2e-6 into its face, so the two fins' curves are
+    // that far apart in the middle.
+    let build = |tolerance: f64| {
+        let mut body = cube();
+        let edge = body.edges().next().unwrap();
+        make_tolerant(&mut body, edge, tolerance, [0.0, 2e-6]);
+        body
+    };
+    let loose = build(1e-5);
+    assert_eq!(check(&loose), []);
+    let mass = mass_properties(&loose).unwrap();
+    assert!((mass.volume - 8.0).abs() < 1e-4);
+    assert!(tessellate(&loose, &FacetOptions::default())
+        .unwrap()
+        .is_closed());
+
+    let tight = build(1e-7);
+    assert_eq!(codes(&tight), [FaultCode::ToleranceMismatch].into());
+}
+
+#[test]
+fn fin_curves_must_lie_in_their_faces_and_end_at_the_vertices() {
+    // A curve in a plane a little off the face's plane.
+    let mut body = cube();
+    let edge = body.edges().next().unwrap();
+    make_tolerant(&mut body, edge, 1e-2, [0.0, 0.0]);
+    let fin = body.edge(edge).fins[1];
+    let face = body.loop_(body.fin(fin).loop_id).face;
+    let Some(openkernel_geom::Surface::Plane(plane)) = body
+        .surface(body.face(face).surface.unwrap())
+        .def
+        .as_basic()
+        .cloned()
+    else {
+        panic!("a block has planar faces");
+    };
+    let lifted = Plane::new(
+        plane.point + plane.normal * 1e-3,
+        plane.normal,
+        plane.x_axis,
+    )
+    .unwrap();
+    let Some(Curve::Trimmed(trimmed)) = body.fin_curve(fin).map(|(c, _)| c.clone()) else {
+        panic!("the fin has a trimmed curve");
+    };
+    let Curve::Sp(sp) = trimmed.basis() else {
+        panic!("on an SP-curve");
+    };
+    let off = SpCurve::new(lifted.into(), sp.uv_curve().clone()).unwrap();
+    let off = TrimmedCurve::new(Curve::Sp(off), 0.0, 1.0).unwrap();
+    let curve = body.add_curve(off, Sense::Positive);
+    body.set_fin_curve(fin, Some(curve));
+    // Its ends are as far from the vertices, which is a fault of its own
+    // until the vertices allow for it.
+    let both = [FaultCode::VertexOffCurve, FaultCode::EdgeOffSurface];
+    assert_eq!(codes(&body), both.into());
+    for vertex in body.edge_ends(edge).unwrap() {
+        body.set_vertex_tolerance(vertex, Some(2e-3)).unwrap();
+    }
+    assert_eq!(codes(&body), [FaultCode::EdgeOffSurface].into());
+
+    // A curve that stops short of the vertex.
+    let mut body = cube();
+    let edge = body.edges().next().unwrap();
+    make_tolerant(&mut body, edge, 1e-5, [0.0, 0.0]);
+    let fin = body.edge(edge).fins[1];
+    let Some(Curve::Trimmed(trimmed)) = body.fin_curve(fin).map(|(c, _)| c.clone()) else {
+        panic!("the fin has a trimmed curve");
+    };
+    let short = TrimmedCurve::new(trimmed.basis().clone(), 0.0, 0.9).unwrap();
+    let curve = body.add_curve(short, Sense::Positive);
+    body.set_fin_curve(fin, Some(curve));
+    assert_eq!(codes(&body), [FaultCode::VertexOffCurve].into());
+
+    // A tolerant edge needs a curve on every fin.
+    let mut body = cube();
+    let edge = body.edges().next().unwrap();
+    make_tolerant(&mut body, edge, 1e-5, [0.0, 0.0]);
+    let fin = body.edge(edge).fins[0];
+    body.set_fin_curve(fin, None);
+    assert_eq!(codes(&body), [FaultCode::ToleranceMismatch].into());
+}
+
+#[test]
+fn a_trimmed_curve_says_what_an_accurate_edge_covers() {
+    // The vertices are tolerant and a little off the line, so the trimmed
+    // curve, not their projections, fixes the interval.
+    for sense in [Sense::Positive, Sense::Negative] {
+        let mut body = cube();
+        let edge = body.edges().next().unwrap();
+        let [start, end] = body.edge_ends(edge).unwrap();
+        let (from, to) = (body.position(start), body.position(end));
+        let line = Line::through(from, to).unwrap();
+        // The curve runs the way of the edge in the sense given.
+        let (basis, low, high) = if sense.is_positive() {
+            (line, 0.0, 2.0)
+        } else {
+            (Line::through(to, from).unwrap(), 0.0, 2.0)
+        };
+        let trimmed = TrimmedCurve::new(basis.into(), low, high).unwrap();
+        let curve = body.add_curve(trimmed, sense);
+        body.set_edge_curve(edge, Some(curve));
+        for vertex in [start, end] {
+            body.set_vertex_tolerance(vertex, Some(1e-5)).unwrap();
+        }
+        assert_eq!(check(&body), [], "{sense:?}");
+        let interval = body.edge_interval(edge).unwrap();
+        let expected = if sense.is_positive() {
+            (0.0, 2.0)
+        } else {
+            (2.0, 0.0)
+        };
+        assert_eq!((interval.start, interval.end), expected);
+        let (curve, _) = body.edge_curve(edge).unwrap();
+        assert!(curve.point(interval.start).distance(from) < 1e-12);
+        assert!(curve.point(interval.end).distance(to) < 1e-12);
+        let mass = mass_properties(&body).unwrap();
+        assert!((mass.volume - 8.0).abs() < 1e-9);
+        assert!(tessellate(&body, &FacetOptions::default())
+            .unwrap()
+            .is_closed());
+    }
+}

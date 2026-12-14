@@ -55,8 +55,9 @@ pub enum FaultCode {
     EulerPoincare,
     /// A face has no surface, or an edge has neither a curve nor a tolerance.
     MissingGeometry,
-    /// A tolerant edge has a curve of its own or a fin without one, or an
-    /// accurate edge has a fin with a curve.
+    /// A tolerant edge has a curve of its own or a fin without one, an
+    /// accurate edge has a fin with a curve, or the curves on the fins of
+    /// a tolerant edge are further apart than its tolerance.
     ToleranceMismatch,
     /// A curve or surface definition is not well formed.
     BadGeometry,
@@ -684,8 +685,11 @@ impl Checker<'_> {
         }
     }
 
-    /// The vertices of an accurate edge lie on its curve, and the curve lies
-    /// on the surfaces of the edge's faces.
+    /// The vertices of an edge lie on its curve, and the curve lies on the
+    /// surfaces of the edge's faces. For a tolerant edge the curve is that
+    /// of its first fin and the edge's tolerance is allowed for, and every
+    /// fin's curve is checked against its own face, the other fins and the
+    /// vertices.
     fn edge_geometry(&mut self, id: EdgeId) {
         let body = self.body;
         let Some((curve, _)) = body.edge_curve(id) else {
@@ -721,11 +725,81 @@ impl Checker<'_> {
                 .iter()
                 .map(|&t| surface.distance_to(curve.point(t)))
                 .fold(0.0, f64::max);
-            if worst.is_nan() || worst > body.res_linear() {
+            if worst.is_nan() || worst > body.res_linear().max(body.edge_tolerance(id)) {
                 self.fault(
                     FaultCode::EdgeOffSurface,
                     id,
                     format!("is up to {worst:e} from the surface of {face:?}"),
+                );
+            }
+        }
+        if body.edge(id).tolerance.is_some() {
+            self.fin_geometry(id, curve);
+        }
+    }
+
+    /// The curve of each fin of a tolerant edge lies in the surface of the
+    /// fin's face, stays within the edge's tolerance of the curve that
+    /// stands for the edge, and ends within tolerance of the vertices.
+    fn fin_geometry(&mut self, id: EdgeId, reference: &Curve) {
+        let body = self.body;
+        let tolerance = body.edge_tolerance(id);
+        for &fin in &body.edge(id).fins {
+            let (Some((curve, _)), Some(interval)) = (body.fin_curve(fin), body.fin_interval(fin))
+            else {
+                continue;
+            };
+            if !(interval.start.is_finite() && interval.end.is_finite()) {
+                continue;
+            }
+            let held = body.fin(fin);
+            let ends = body.edge(id).ends.map(|[start, end]| {
+                if held.sense.is_positive() {
+                    [(start, interval.start), (end, interval.end)]
+                } else {
+                    [(end, interval.start), (start, interval.end)]
+                }
+            });
+            for (vertex, t) in ends.into_iter().flatten() {
+                let distance = curve.point(t).distance(body.position(vertex));
+                let allowed = body.vertex_tolerance(vertex) + body.res_linear();
+                if distance.is_nan() || distance > allowed {
+                    self.fault(
+                        FaultCode::VertexOffCurve,
+                        vertex,
+                        format!(
+                            "is {distance:e} from the end of the curve of {fin:?}, more than {allowed:e}"
+                        ),
+                    );
+                }
+            }
+            let samples = edge_samples(curve, interval.start, interval.end);
+            let face = body.loop_(held.loop_id).face;
+            let surface = (body.face(face).surface).and_then(|s| body.surface(s).def.as_basic());
+            if let Some(surface) = surface {
+                let worst = (samples.iter())
+                    .map(|&t| surface.distance_to(curve.point(t)))
+                    .fold(0.0, f64::max);
+                if worst.is_nan() || worst > body.res_linear() {
+                    self.fault(
+                        FaultCode::EdgeOffSurface,
+                        id,
+                        format!(
+                            "has a curve on {fin:?} up to {worst:e} from the surface of {face:?}"
+                        ),
+                    );
+                }
+            }
+            let apart = (samples.iter())
+                .map(|&t| reference.distance_to(curve.point(t)))
+                .fold(0.0, f64::max);
+            if apart.is_nan() || apart > tolerance + body.res_linear() {
+                self.fault(
+                    FaultCode::ToleranceMismatch,
+                    id,
+                    format!(
+                        "has curves on its fins up to {apart:e} apart, more than its tolerance {tolerance:e}"
+                    ),
                 );
             }
         }
@@ -877,7 +951,18 @@ fn edge_samples(curve: &Curve, start: f64, end: f64) -> Vec<f64> {
     let mut samples: Vec<f64> = (0..=EDGE_SAMPLES)
         .map(|i| low + (high - low) * i as f64 / EDGE_SAMPLES as f64)
         .collect();
-    if let Curve::Nurbs(nurbs) = curve {
+    // The B-curve whose knots divide the curve's parameter, if there is one.
+    let spline = match curve {
+        Curve::Nurbs(nurbs) => Some(nurbs),
+        Curve::Sp(sp) => Some(sp.uv_curve()),
+        Curve::Trimmed(trimmed) => match trimmed.basis() {
+            Curve::Nurbs(nurbs) => Some(nurbs),
+            Curve::Sp(sp) => Some(sp.uv_curve()),
+            _ => None,
+        },
+        _ => None,
+    };
+    if let Some(nurbs) = spline {
         let (knots, _) = nurbs.knots().distinct();
         // An edge on a periodic curve may run on past the seam.
         let turns: &[f64] = match curve.range().period() {

@@ -17,7 +17,9 @@ mod knots;
 mod nurbs_curve;
 mod nurbs_surface;
 mod param;
+mod sp_curve;
 mod surface;
+mod trimmed_curve;
 
 pub use curve::{Circle, CurveDerivs, Ellipse, Line};
 pub use error::GeomError;
@@ -29,7 +31,9 @@ pub use knots::KnotVector;
 pub use nurbs_curve::NurbsCurve;
 pub use nurbs_surface::{NurbsDirection, NurbsSurface};
 pub use param::ParamRange;
+pub use sp_curve::SpCurve;
 pub use surface::{Cone, Cylinder, Plane, Sphere, SurfaceDerivs, Torus};
+pub use trimmed_curve::TrimmedCurve;
 
 use openkernel_math::{Point3, Transform, Vec3};
 
@@ -43,6 +47,10 @@ pub enum Curve {
     Nurbs(NurbsCurve),
     /// A branch of the intersection of two surfaces.
     Intersection(IntersectionCurve),
+    /// A bounded part of another curve.
+    Trimmed(TrimmedCurve),
+    /// A 2D curve in the parameter space of a surface.
+    Sp(SpCurve),
 }
 
 impl Curve {
@@ -53,7 +61,7 @@ impl Curve {
             Curve::Circle(c) => c.validate(),
             Curve::Ellipse(c) => c.validate(),
             // These are checked when they are built and cannot be changed.
-            Curve::Nurbs(_) | Curve::Intersection(_) => Ok(()),
+            Curve::Nurbs(_) | Curve::Intersection(_) | Curve::Trimmed(_) | Curve::Sp(_) => Ok(()),
         }
     }
 
@@ -69,6 +77,8 @@ impl Curve {
             Curve::Ellipse(c) => c.derivs(t),
             Curve::Nurbs(c) => c.derivs(t),
             Curve::Intersection(c) => c.derivs(t),
+            Curve::Trimmed(c) => c.derivs(t),
+            Curve::Sp(c) => c.derivs(t),
         }
     }
 
@@ -83,6 +93,8 @@ impl Curve {
             Curve::Circle(_) | Curve::Ellipse(_) => curve::CLOSED_CONIC,
             Curve::Nurbs(c) => c.range(),
             Curve::Intersection(c) => c.range(),
+            Curve::Trimmed(c) => c.range(),
+            Curve::Sp(c) => c.range(),
         }
     }
 
@@ -98,14 +110,16 @@ impl Curve {
             Curve::Ellipse(c) => c.parameter_of(p),
             Curve::Nurbs(c) => c.parameter_of(p),
             Curve::Intersection(c) => c.parameter_of(p),
+            Curve::Trimmed(c) => c.parameter_of(p),
+            Curve::Sp(c) => c.parameter_of(p),
         }
     }
 
     /// The image of the curve under a similarity transformation.
     ///
     /// The image runs the same way as the original: the image of the point
-    /// at `t` is at `t` on a circle, ellipse or NURBS curve, and at
-    /// `t · scale` on a line. An intersection curve is the exception under
+    /// at `t` is at `t` on a circle, ellipse, NURBS curve or SP-curve, and
+    /// at `t · scale` on a line. A trimmed curve follows its basis curve. An intersection curve is the exception under
     /// a reflection: see [`Curve::transformed_reversed`].
     pub fn transformed(&self, t: &Transform) -> Curve {
         self.transformed_reversed(t).0
@@ -124,6 +138,11 @@ impl Curve {
                 let (image, reversed) = c.transformed(t);
                 (Curve::Intersection(image), reversed)
             }
+            Curve::Trimmed(c) => {
+                let (image, reversed) = c.transformed(t);
+                (Curve::Trimmed(image), reversed)
+            }
+            Curve::Sp(c) => (Curve::Sp(c.transformed(t)), false),
         }
     }
 
@@ -243,6 +262,25 @@ impl Surface {
         }
     }
 
+    /// How the parameters of a point change under a similarity
+    /// transformation: the image of the point at `(u, v)` is at
+    /// `(fu · u, fv · v)` on [`Surface::transformed`], where this returns
+    /// `[fu, fv]`.
+    ///
+    /// Parameters that are lengths grow with the scale and angles do not.
+    /// Under a reflection one parameter of an analytic surface runs the
+    /// other way: `v` on a plane and `u` on the others. A NURBS surface
+    /// keeps its parameters.
+    pub fn parameter_factors(&self, t: &Transform) -> [f64; 2] {
+        let (scale, hand) = (t.scale(), t.handedness());
+        match self {
+            Surface::Plane(_) => [scale, hand * scale],
+            Surface::Cylinder(_) | Surface::Cone(_) => [hand, scale],
+            Surface::Sphere(_) | Surface::Torus(_) => [hand, 1.0],
+            Surface::Nurbs(_) => [1.0, 1.0],
+        }
+    }
+
     /// Whether the image of this surface under a reflection has its natural
     /// normal opposite to the image of the natural normal.
     ///
@@ -270,5 +308,5 @@ macro_rules! from_variant {
     };
 }
 
-from_variant!(Curve: Line(Line), Circle(Circle), Ellipse(Ellipse), Nurbs(NurbsCurve), Intersection(IntersectionCurve));
+from_variant!(Curve: Line(Line), Circle(Circle), Ellipse(Ellipse), Nurbs(NurbsCurve), Intersection(IntersectionCurve), Trimmed(TrimmedCurve), Sp(SpCurve));
 from_variant!(Surface: Plane(Plane), Cylinder(Cylinder), Cone(Cone), Sphere(Sphere), Torus(Torus), Nurbs(NurbsSurface));
