@@ -228,7 +228,11 @@ move. Inserting the boundary knot and discarding the exterior pole
 leaves the valid surface unchanged. Reversing knot insertion in
 homogeneous coordinates then continues the end span to the requested
 limit with unchanged UV coordinates. This requires a nonempty end
-span, finite poles, positive weights and unchanged closure. Extension
+span, finite poles, positive weights and unchanged closure. If extrapolation
+produces nonpositive weights, the reader tries knot insertion on affected
+spans before division. This exact subdivision is bounded to 24 attempts
+and four times the original pole count. A positive denominator alone
+does not guarantee conversion within these limits. Extension
 along a periodic direction remains unsupported. Record-level rewriting
 preserves implicit extensions even when body conversion fails.
 

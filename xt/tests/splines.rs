@@ -295,3 +295,43 @@ fn implicit_rational_patch_continues_through_all_four_sides() {
         compare(&b, &read_text(&explicit).unwrap()[0]).unwrap();
     }
 }
+
+// With t=u/3 the weighted patch is (v,3t,0) times
+// w=3+21(1-t)^2. Extending from t=1 to 2 produces cubic Bernstein
+// weights [24,-4,-4,24] although w is positive everywhere.
+#[test]
+fn positive_denominator_with_mixed_bernstein_coefficients() {
+    let data = derived()
+        .replace(
+            "0 3 0 2 ????1 BBBB????????",
+            "0 3 0 2 0 6 0 2 1 BBBBBBBB????",
+        )
+        .replace(
+            "FF1 1 3 2 1 1 3 2 FFF3 3 101",
+            "FF3 1 4 2 1 1 2 2 TFF3 4 101",
+        )
+        .replace("127 3 102 2 1 2", "127 2 102 4 4")
+        .replace("128 3 104 0 1 3", "128 2 104 0 3")
+        .replace(
+            "45 18 101 0 0 0 2 0 0 0 1 0 2 1 0 0 3 0 2 3 0",
+            "45 32 101 0 0 0 24 48 0 0 24 0 24 0 10 20 24 0 10 0 6 0 3 6 6 0 3 0 9 0 3 6 9 0 3",
+        );
+    let encoded = openkernel_xt::rewrite_text(&data).unwrap();
+    let body = read_text(&encoded).unwrap().remove(0);
+    let patch = body
+        .surfaces()
+        .find_map(|id| match body.surface(id).def.as_basic()? {
+            Surface::Nurbs(s) => Some(s),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(patch.u_domain().high, 6.);
+    for i in 0..=60 {
+        let u = i as f64 / 10.;
+        for v in [0., 0.5, 1., 2.] {
+            assert!(patch.point(u, v).distance(Vec3::new(v, u, 0.)) < 1e-10);
+        }
+    }
+    let explicit = write_text(&[&body], &Default::default()).unwrap();
+    compare(&body, &read_text(&explicit).unwrap()[0]).unwrap();
+}

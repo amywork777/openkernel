@@ -89,6 +89,15 @@ pub(super) fn materialize(s: &NurbsSurface, bounds: [f64; 4]) -> Result<NurbsSur
         dir.knots =
             KnotVector::new(k).map_err(|_| Error::Unsupported("implicit extension knots"))?;
     }
+    refine_weights(
+        &mut u,
+        &mut v,
+        &mut net,
+        [
+            a != s.u_domain().low || b != s.u_domain().high,
+            c != s.v_domain().low || d != s.v_domain().high,
+        ],
+    )?;
     let result = NurbsSurface::from_homogeneous(u, v, 4, &net)
         .and_then(|n| n.with_periodic(pu, pv))
         .map_err(|_| Error::Unsupported("implicit extension has invalid poles or weights"))?;
@@ -98,10 +107,110 @@ pub(super) fn materialize(s: &NurbsSurface, bounds: [f64; 4]) -> Result<NurbsSur
     Ok(result)
 }
 
+// Extrapolation can give a negative Bernstein coefficient even when
+// the denominator stays positive. In that case subdivide a span of
+// the offending basis function in homogeneous coordinates. Only
+// strictly positive coefficients certify a usable final net.
+fn refine_weights(
+    u: &mut NurbsDirection,
+    v: &mut NurbsDirection,
+    net: &mut Vec<f64>,
+    changed: [bool; 2],
+) -> Result<()> {
+    let limit = net.len().saturating_mul(4);
+    let unsupported = || Error::Unsupported("cannot certify positive extension weights");
+    for attempt in 0..24 {
+        let Some(index) = net.chunks_exact(4).position(|p| p[3] <= 0.) else {
+            return Ok(());
+        };
+        let (i, j) = (index / v.count, index % v.count);
+        let span = |d: &NurbsDirection, pole: usize, active: bool| {
+            if !active || d.degree < 2 || pole == 0 || pole + 1 == d.count {
+                return None;
+            }
+            let k = d.knots.as_slice();
+            (pole.max(d.degree)..(pole + d.degree + 1).min(d.count))
+                .filter(|&a| k[a] < k[a + 1])
+                .max_by(|&a, &b| (k[a + 1] - k[a]).total_cmp(&(k[b + 1] - k[b])))
+        };
+        let su = span(u, i, changed[0]);
+        let sv = span(v, j, changed[1]);
+        let (dir, s, step, lines) = match (su, sv) {
+            (Some(a), b) if b.is_none() || attempt % 2 == 0 => (&mut *u, a, v.count, v.count),
+            (_, Some(b)) => (&mut *v, b, 1, u.count),
+            _ => return Err(unsupported()),
+        };
+        let k = dir.knots.as_slice();
+        let t = k[s] * 0.5 + k[s + 1] * 0.5;
+        let size = net.len().saturating_add(lines * 4);
+        if size > limit || !(k[s] < t && t < k[s + 1]) {
+            return Err(unsupported());
+        }
+        let mut next = vec![0.; size];
+        let stride = 4 * step;
+        for (idx, pole) in next.chunks_exact_mut(4).enumerate() {
+            let pos = idx / step;
+            let a = pos % (dir.count + 1);
+            let base = 4 * idx - stride * (pos / (dir.count + 1));
+            if a <= s - dir.degree {
+                pole.copy_from_slice(&net[base..base + 4]);
+            } else if a > s {
+                pole.copy_from_slice(&net[base - stride..base - stride + 4]);
+            } else {
+                let alpha = (t - k[a]) / (k[a + dir.degree] - k[a]);
+                for axis in 0..4 {
+                    pole[axis] =
+                        alpha * net[base + axis] + (1. - alpha) * net[base - stride + axis];
+                }
+            }
+        }
+        let mut knots = k.to_vec();
+        knots.insert(s + 1, t);
+        dir.knots = KnotVector::new(knots).map_err(|_| unsupported())?;
+        dir.count += 1;
+        *net = next;
+    }
+    Err(unsupported())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use openkernel_math::Vec3;
+    #[test]
+    fn subdivide_either_direction_or_both_and_refuse_a_true_zero() {
+        let dir = || NurbsDirection {
+            degree: 2,
+            count: 3,
+            knots: KnotVector::bezier(2, 0., 1.).unwrap(),
+        };
+        let mut points = Vec::new();
+        let mut weights = Vec::new();
+        for i in 0..3 {
+            for j in 0..3 {
+                points.push(Vec3::new(i as f64, j as f64, (i * j) as f64));
+                weights.push([4., 1., 1.][i] * [4., 1., 1.][j]);
+            }
+        }
+        let patch = NurbsSurface::new(dir(), dir(), points.clone(), Some(weights)).unwrap();
+        for (a, b) in [(2., 1.), (1., 2.), (2., 2.)] {
+            let extended = materialize(&patch, [0., a, 0., b]).unwrap();
+            let coord = |t: f64| 2. * t / (1. + 3. * (1. - t).powi(2));
+            for i in 0..=20 {
+                for j in 0..=20 {
+                    let u = i as f64 * a / 20.;
+                    let v = j as f64 * b / 20.;
+                    let (x, y) = (coord(u), coord(v));
+                    assert!(extended.point(u, v).distance(Vec3::new(x, y, x * y)) < 1e-11);
+                }
+            }
+        }
+        // w(t)=(3-2t)^2 vanishes at 1.5 despite positive end values.
+        let singular =
+            NurbsSurface::new(dir(), dir(), points, Some([9., 3., 1.].repeat(3))).unwrap();
+        assert!(materialize(&singular, [0., 1., 0., 2.]).is_err());
+    }
+
     #[test]
     fn nonuniform_tensor_net_survives_overlapping_end_changes() {
         check_continuation(
