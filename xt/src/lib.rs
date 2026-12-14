@@ -40,7 +40,9 @@ mod tests;
 mod text;
 mod trace;
 mod trim;
+mod user;
 mod validate;
+pub use user::{read_with_user_fields, UserFields};
 
 pub use export::{write_text, WriteOptions};
 pub use import::read_text;
@@ -102,9 +104,20 @@ impl Part {
         part.split(roots)
     }
     fn parse(input: &str) -> Result<(Self, Option<Vec<Index>>)> {
+        Self::parse_fields(input, None)
+    }
+    fn parse_fields(
+        input: &str,
+        mut fields: Option<&mut UserFields>,
+    ) -> Result<(Self, Option<Vec<Index>>)> {
         let mut roots = None;
         let text = text::unpack(input)?;
-        let mut reader = text::Reader::start(&text)?;
+        let (mut reader, width) = text::Reader::start(&text)?;
+        if width != 0 && fields.is_none() {
+            return Err(Error::Unsupported(
+                "user words require read_with_user_fields or rewrite_text",
+            ));
+        }
         let mut nodes = BTreeMap::new();
         let mut arrays = BTreeMap::new();
         let mut tails = BTreeMap::new();
@@ -151,6 +164,14 @@ impl Part {
             }
             if let Some(len) = block_len.filter(|_| tag != 74) {
                 tails.insert(index, attribute::Payload::read(tag, len, &mut reader)?);
+            }
+            if width != 0 && user::visible(tag) {
+                let words = (0..width)
+                    .map(|_| reader.number::<i32>())
+                    .collect::<Result<_>>()?;
+                if let Some(map) = fields.as_deref_mut() {
+                    map.insert(index, words);
+                }
             }
         }
         // Unresolved indices are null only after all forward references
@@ -240,7 +261,12 @@ fn check_body(body: &openkernel_topo::Body) -> Result<()> {
 /// core bodies. This preserves supported dependent geometry, colour and
 /// spline metadata. It does not perform the kernel's solid validity checks.
 pub fn rewrite_text(input: &str) -> Result<String> {
-    let parts = Part::read_all(input)?;
+    let mut fields = UserFields::new();
+    let (part, roots) = Part::parse_fields(input, Some(&mut fields))?;
+    if !fields.is_empty() {
+        return user::rewrite(part, roots, fields);
+    }
+    let parts = part.split(roots)?;
     if let [part] = parts.as_slice() {
         return part.write();
     }

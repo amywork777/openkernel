@@ -29,7 +29,7 @@ the printed pagination of the [April 2008 reference](../SOURCES.md).
 ## Text profile
 
 The record codec reads and writes solid, sheet and wire bodies, individually or as a part array with schema 12006,
-zero user fields and optional attribute lists. It handles points,
+optional user fields and attribute lists. It handles points,
 lines, circles, planes, cylinders, spheres, accurate edges and vertices,
 ordinary closed fin loops and vertex-free circular edges. Both senses of an
 oriented face are preserved independently. The combined normal agrees with
@@ -44,7 +44,7 @@ selects the record layout.
 
 The following are outside this profile and may return an error.
 
-- Other schemas, embedded schema deltas, binary, user fields, partitions,
+- Other schemas, embedded schema deltas, binary, partitions,
   indexed transmit and chained root lists.
 - General dependent surfaces, approximation metadata on SP-curves and
   attributes on private UV curves in ordinary body imports.
@@ -261,3 +261,14 @@ uses the core's rational surface of revolution. These conversions retain
 surface orientation and can change UV coordinates. Imports with geometry
 depending on those coordinates are rejected. Record rewrites preserve
 the generating curves, optional reference direction and limits.
+
+## Application fields
+
+`read_with_user_fields` returns bodies plus opaque signed 32-bit words
+keyed by the original global file indices. The payload header determines
+the width (0 to 16). Only records marked visible in the table on printed
+pp. 116–118 carry these words, including some records without entity IDs.
+`rewrite_text` preserves the words on single bodies and part arrays.
+`read_text` rejects nonzero widths to avoid silent metadata loss.
+`write_text` creates fresh indices and writes zero-width fields.
+Assemblies with application fields are unsupported.

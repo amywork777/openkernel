@@ -47,3 +47,5 @@
 - Not consulted for any of this: OpenCASCADE, truck, Fornjot or any other kernel's source code, and no Parasolid material other than the public XT format reference.
 
 - Astra, public April 2008 XT reference already logged above, printed pp. 62–67, 80–81 and 117. Used the rolling-ball spine, signed offset convention, construction boundaries, owner rings and record numbers. The STEP planar parameter-curve lift uses the Truck input and output geometry sources logged above for the record layout. The affine lift and test data are original.
+
+- Astra, same public April 2008 XT reference, printed pp. 4, 11–12 and 116–118. Application word count, location after visible records and visibility by type. Printed pp. 36–38 for positive rational weights and the control hull used in planar fin checks.

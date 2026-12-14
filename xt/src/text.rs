@@ -21,7 +21,7 @@ pub(crate) fn unpack(input: &str) -> Result<String> {
 pub(crate) struct Reader<'a>(pub &'a str);
 
 impl<'a> Reader<'a> {
-    pub fn start(text: &'a str) -> Result<Self> {
+    pub fn start(text: &'a str) -> Result<(Self, usize)> {
         let (_, payload) = text
             .split_once("**END_OF_HEADER")
             .ok_or(Error::Syntax("missing header trailer"))?;
@@ -39,10 +39,11 @@ impl<'a> Reader<'a> {
         {
             return Err(Error::Unsupported("schema"));
         }
-        if reader.number::<u32>()? != 0 {
-            return Err(Error::Unsupported("user fields"));
+        let width = reader.number::<usize>()?;
+        if width > 16 {
+            return Err(Error::Syntax("user field width"));
         }
-        Ok(reader)
+        Ok((reader, width))
     }
 
     // unpack guarantees ASCII, so byte offsets are always character boundaries.
@@ -68,6 +69,10 @@ impl<'a> Reader<'a> {
 }
 
 pub(crate) fn wrap(payload: &str) -> Result<String> {
+    wrap_fields(payload, 0)
+}
+
+pub(crate) fn wrap_fields(payload: &str, width: usize) -> Result<String> {
     let mut output = String::from(concat!(
         "**ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz************\n",
         "**PARASOLID !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~0123456789************\n",
@@ -76,8 +81,11 @@ pub(crate) fn wrap(payload: &str) -> Result<String> {
         "**PART3;\n",
         "**END_OF_HEADER***************************************************\n",
     ));
+    if width > 0 {
+        output = output.replace("USFLD_SIZE=0", &format!("USFLD_SIZE={width}"));
+    }
     let stream = format!(
-        "T{} {VERSION}{} {SCHEMA}0 {payload}1 0",
+        "T{} {VERSION}{} {SCHEMA}{width} {payload}1 0",
         VERSION.len(),
         SCHEMA.len()
     );
@@ -99,7 +107,8 @@ mod tests {
     #[test]
     fn read_counted_prefix_from_fixture() {
         let text = unpack(include_str!("../tests/corpus/sphere.x_t")).unwrap();
-        let mut r = Reader::start(&text).unwrap();
+        let (mut r, width) = Reader::start(&text).unwrap();
+        assert_eq!(width, 0);
         assert_eq!(r.number::<u32>(), Ok(12));
         assert_eq!(r.number::<u32>(), Ok(1));
     }
@@ -111,7 +120,8 @@ mod tests {
             let file = wrap(&payload).unwrap();
             assert!(file.lines().all(|s| s.len() <= 80 && !s.ends_with(' ')));
             let text = unpack(&file.replace('\n', "  \r\n")).unwrap();
-            assert_eq!(Reader::start(&text).unwrap().0, format!("{payload}1 0"));
+            let (reader, _) = Reader::start(&text).unwrap();
+            assert_eq!(reader.0, format!("{payload}1 0"));
         }
     }
 }
