@@ -36,3 +36,7 @@ harness=false
 [[bench]]
 name="exchange_mesh"
 harness=false
+
+[[bench]]
+name="intersect"
+harness=false
