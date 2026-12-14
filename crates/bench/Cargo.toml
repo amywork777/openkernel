@@ -52,3 +52,7 @@ harness=false
 [[bench]]
 name="tessellate"
 harness=false
+
+[[bench]]
+name="sections"
+harness=false
