@@ -31,3 +31,5 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
         Err(Error::Topology(faults))
     }
 }
+mod read;
+pub use read::read_text;

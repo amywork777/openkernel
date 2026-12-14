@@ -1,0 +1,355 @@
+//! Resolve supported manifold entities into typed, checked OpenKernel bodies.
+use crate::{
+    part21::{self, Document, Record, Value},
+    Error, Result,
+};
+use openkernel_geom::{
+    Circle, Cone, Curve, Cylinder, Ellipse, Line, Plane, Sphere, Surface, Torus,
+};
+use openkernel_math::{tol, Vec3};
+use openkernel_topo::{Body, BodyKind, EdgeId, Sense, VertexId};
+use std::collections::{BTreeMap, BTreeSet};
+
+fn sense(positive: bool) -> Sense {
+    if positive {
+        Sense::Positive
+    } else {
+        Sense::Negative
+    }
+}
+fn invalid(id: u32) -> Error {
+    Error::Invalid(id, "unexpected arguments or reference type")
+}
+impl Record {
+    fn value(&self, id: u32, n: usize) -> Result<&Value> {
+        self.args.get(n).ok_or_else(|| invalid(id))
+    }
+    fn link(&self, id: u32, n: usize) -> Result<u32> {
+        match self.value(id, n)? {
+            Value::Ref(i) => Ok(*i),
+            _ => Err(invalid(id)),
+        }
+    }
+    fn links(&self, id: u32, n: usize) -> Result<Vec<u32>> {
+        let Value::List(items) = self.value(id, n)? else {
+            return Err(invalid(id));
+        };
+        items
+            .iter()
+            .map(|v| match v {
+                Value::Ref(i) => Ok(*i),
+                _ => Err(invalid(id)),
+            })
+            .collect()
+    }
+    fn flag(&self, id: u32, n: usize) -> Result<bool> {
+        match self.value(id, n)? {
+            Value::Enum(v) if v == "T" => Ok(true),
+            Value::Enum(v) if v == "F" => Ok(false),
+            _ => Err(invalid(id)),
+        }
+    }
+    fn number(&self, id: u32, n: usize) -> Result<f64> {
+        match self.value(id, n)? {
+            Value::Real(v) => Ok(*v),
+            _ => Err(invalid(id)),
+        }
+    }
+}
+
+struct Model<'a> {
+    data: &'a Document,
+    scale: f64,
+    body: Body,
+    vertices: BTreeMap<u32, VertexId>,
+    edges: BTreeMap<u32, EdgeId>,
+}
+impl Model<'_> {
+    fn get(&self, i: u32) -> Result<&Record> {
+        let Some(parts) = self.data.data.get(&i) else {
+            return Err(Error::Invalid(i, "dangling reference"));
+        };
+        if parts.len() != 1 {
+            return Err(Error::Unsupported(format!("complex entity #{i}")));
+        }
+        Ok(&parts[0])
+    }
+    fn expect(&self, i: u32, name: &str) -> Result<&Record> {
+        let r = self.get(i)?;
+        if r.name != name {
+            return Err(invalid(i));
+        }
+        Ok(r)
+    }
+    fn xyz(&self, i: u32, name: &str) -> Result<Vec3> {
+        let Value::List(coords) = self.expect(i, name)?.value(i, 1)? else {
+            return Err(invalid(i));
+        };
+        let [Value::Real(x), Value::Real(y), Value::Real(z)] = coords.as_slice() else {
+            return Err(invalid(i));
+        };
+        Ok(Vec3::new(*x, *y, *z))
+    }
+    fn point(&self, i: u32) -> Result<Vec3> {
+        Ok(self.xyz(i, "CARTESIAN_POINT")? * self.scale)
+    }
+    fn dir(&self, i: u32) -> Result<Vec3> {
+        self.xyz(i, "DIRECTION")?
+            .normalized()
+            .ok_or_else(|| invalid(i))
+    }
+    fn axes(&self, i: u32) -> Result<(Vec3, Vec3, Vec3)> {
+        let r = self.expect(i, "AXIS2_PLACEMENT_3D")?;
+        let p = self.point(r.link(i, 1)?)?;
+        let z = if r.value(i, 2)? == &Value::Omitted {
+            Vec3::Z
+        } else {
+            self.dir(r.link(i, 2)?)?
+        };
+        let x = if r.value(i, 3)? == &Value::Omitted {
+            if z.x.abs() > 1. - tol::UNIT {
+                Vec3::Y
+            } else {
+                Vec3::X
+            }
+        } else {
+            self.dir(r.link(i, 3)?)?
+        };
+        Ok((
+            p,
+            z,
+            (x - z * z.dot(x)).normalized().ok_or_else(|| invalid(i))?,
+        ))
+    }
+    fn surface(&self, i: u32) -> Result<Surface> {
+        let r = self.get(i)?;
+        let (p, z, x) = self.axes(r.link(i, 1)?)?;
+        let len = |n| r.number(i, n).map(|v| v * self.scale);
+        Ok(match r.name.as_str() {
+            "PLANE" => Surface::Plane(Plane {
+                point: p,
+                normal: z,
+                x_axis: x,
+            }),
+            "SPHERICAL_SURFACE" => Surface::Sphere(Sphere {
+                centre: p,
+                axis: z,
+                x_axis: x,
+                radius: len(2)?,
+            }),
+            "CYLINDRICAL_SURFACE" => Surface::Cylinder(Cylinder {
+                point: p,
+                axis: z,
+                x_axis: x,
+                radius: len(2)?,
+            }),
+            "CONICAL_SURFACE" => Surface::Cone(
+                Cone::new(p, -z, len(2)?, r.number(i, 3)?, x).map_err(|_| invalid(i))?,
+            ),
+            "TOROIDAL_SURFACE" => Surface::Torus(Torus {
+                centre: p,
+                axis: z,
+                x_axis: x,
+                major_radius: len(2)?,
+                minor_radius: len(3)?,
+            }),
+            _ => return Err(Error::Unsupported(r.name.clone())),
+        })
+    }
+    fn curve(&self, i: u32) -> Result<Curve> {
+        let r = self.get(i)?;
+        match r.name.as_str() {
+            "LINE" => {
+                let v = r.link(i, 2)?;
+                let vector = self.expect(v, "VECTOR")?;
+                if vector.number(v, 2)? <= 0. {
+                    return Err(invalid(v));
+                }
+                Ok(Curve::Line(Line {
+                    point: self.point(r.link(i, 1)?)?,
+                    direction: self.dir(vector.link(v, 1)?)?,
+                }))
+            }
+            "CIRCLE" | "ELLIPSE" => {
+                let (centre, normal, x_axis) = self.axes(r.link(i, 1)?)?;
+                let radius = r.number(i, 2)? * self.scale;
+                if r.name == "CIRCLE" {
+                    Ok(Curve::Circle(Circle {
+                        centre,
+                        normal,
+                        x_axis,
+                        radius,
+                    }))
+                } else {
+                    Ok(Curve::Ellipse(Ellipse {
+                        centre,
+                        normal,
+                        x_axis,
+                        major_radius: radius,
+                        minor_radius: r.number(i, 3)? * self.scale,
+                    }))
+                }
+            }
+            _ => Err(Error::Unsupported(r.name.clone())),
+        }
+    }
+    fn vertex_point(&self, i: u32) -> Result<Vec3> {
+        self.point(self.expect(i, "VERTEX_POINT")?.link(i, 1)?)
+    }
+    fn vertex(&mut self, i: u32) -> Result<VertexId> {
+        if let Some(&v) = self.vertices.get(&i) {
+            return Ok(v);
+        }
+        let p = self.body.add_point(self.vertex_point(i)?);
+        let v = self.body.add_vertex(p);
+        self.vertices.insert(i, v);
+        Ok(v)
+    }
+    fn edge(&mut self, i: u32) -> Result<EdgeId> {
+        if let Some(&e) = self.edges.get(&i) {
+            return Ok(e);
+        }
+        let r = self.expect(i, "EDGE_CURVE")?;
+        let (a, b) = (r.link(i, 1)?, r.link(i, 2)?);
+        let forward = r.flag(i, 4)?;
+        let c = self.curve(r.link(i, 3)?)?;
+        let ends = if a == b && c.range().period().is_some() {
+            if c.distance_to(self.vertex_point(a)?) > self.body.res_linear() {
+                return Err(invalid(i));
+            }
+            None
+        } else {
+            Some([self.vertex(a)?, self.vertex(b)?])
+        };
+        let curve = self.body.add_curve(c, sense(forward));
+        let e = self.body.add_edge(ends, Some(curve));
+        self.edges.insert(i, e);
+        Ok(e)
+    }
+    fn load(mut self, i: u32) -> Result<Body> {
+        let shell = self.expect(i, "MANIFOLD_SOLID_BREP")?.link(i, 1)?;
+        let faces = self.expect(shell, "CLOSED_SHELL")?.links(shell, 1)?;
+        let outside = self.body.add_shell(self.body.exterior());
+        let region = self.body.add_region(true);
+        let inside = self.body.add_shell(region);
+        let mut seen = BTreeSet::new();
+        for f in faces {
+            let r = self.get(f)?;
+            if !matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE") || !seen.insert(f) {
+                return Err(invalid(f));
+            }
+            let bounds = r.links(f, 1)?;
+            let surface = r.link(f, 2)?;
+            let def = self.surface(surface)?;
+            let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
+            let forward = r.flag(f, 3)? ^ matches!(def, Surface::Cone(_));
+            let s = self.body.add_surface(def, Sense::Positive);
+            let face = self.body.add_face(Some(s), sense(forward), outside, inside);
+            let whole = closed && bounds.len() == 1;
+            if !closed && bounds.is_empty() {
+                return Err(invalid(f));
+            }
+            for bound in bounds {
+                let r = self.get(bound)?;
+                if !matches!(r.name.as_str(), "FACE_BOUND" | "FACE_OUTER_BOUND") {
+                    return Err(invalid(bound));
+                }
+                let l = r.link(bound, 1)?;
+                let direction = r.flag(bound, 2)?;
+                let boundary = self.get(l)?;
+                if boundary.name == "VERTEX_LOOP" {
+                    let v = boundary.link(l, 1)?;
+                    let p = self.expect(v, "VERTEX_POINT")?.link(v, 1)?;
+                    if whole
+                        && self.get(p)?.name == "POINT_ON_SURFACE"
+                        && self.get(p)?.link(p, 1)? == surface
+                    {
+                        continue;
+                    }
+                    let vertex = self.vertex(v)?;
+                    self.body.add_vertex_loop(face, vertex);
+                    continue;
+                }
+                let mut refs = self.expect(l, "EDGE_LOOP")?.links(l, 1)?;
+                if !direction {
+                    refs.reverse()
+                }
+                let mut uses = Vec::new();
+                for u in refs {
+                    let use_ = self.expect(u, "ORIENTED_EDGE")?;
+                    let sign = use_.flag(u, 4)? == direction;
+                    let e = self.edge(use_.link(u, 3)?)?;
+                    uses.push((e, sense(sign)));
+                }
+                self.body.add_loop(face, &uses).map_err(|_| invalid(l))?;
+            }
+        }
+        crate::check(&self.body)?;
+        Ok(self.body)
+    }
+}
+
+fn scale(d: &Document) -> Result<f64> {
+    let mut result = None;
+    for (&id, parts) in &d.data {
+        if !parts.iter().any(|r| r.name == "LENGTH_UNIT") {
+            continue;
+        }
+        let r = parts
+            .iter()
+            .find(|r| r.name == "SI_UNIT")
+            .ok_or(Error::Unsupported("conversion-based units".into()))?;
+        if !matches!(r.value(id,1)?,Value::Enum(v) if v=="METRE") {
+            return Err(invalid(id));
+        }
+        let factor = match r.value(id, 0)? {
+            Value::Omitted => 1.,
+            Value::Enum(s) => match s.as_str() {
+                "MILLI" => 0.001,
+                "CENTI" => 0.01,
+                "MICRO" => 1e-6,
+                "KILO" => 1e3,
+                _ => return Err(invalid(id)),
+            },
+            _ => return Err(invalid(id)),
+        };
+        if result.is_some_and(|old| old != factor) {
+            return Err(Error::Unsupported("multiple unit contexts".into()));
+        }
+        result = Some(factor);
+    }
+    result.ok_or(Error::Unsupported("missing length unit".into()))
+}
+
+/// Read independent manifold solids in one SI length unit context.
+pub fn read_text(text: &str) -> Result<Vec<Body>> {
+    let d = part21::parse(text)?;
+    let scale = scale(&d)?;
+    let mut bodies = Vec::new();
+    for (&id, parts) in &d.data {
+        for part in parts {
+            match part.name.as_str() {
+                "MANIFOLD_SOLID_BREP" => bodies.push(
+                    Model {
+                        data: &d,
+                        scale,
+                        body: Body::new(BodyKind::Solid),
+                        vertices: BTreeMap::new(),
+                        edges: BTreeMap::new(),
+                    }
+                    .load(id)?,
+                ),
+                "BREP_WITH_VOIDS"
+                | "SHELL_BASED_SURFACE_MODEL"
+                | "MAPPED_ITEM"
+                | "NEXT_ASSEMBLY_USAGE_OCCURRENCE"
+                | "FACETED_BREP" => return Err(Error::Unsupported(part.name.clone())),
+                _ => {}
+            }
+        }
+    }
+    if bodies.is_empty() {
+        return Err(Error::Unsupported("no manifold solid".into()));
+    }
+    Ok(bodies)
+}
