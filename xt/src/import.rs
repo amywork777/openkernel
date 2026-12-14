@@ -206,6 +206,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             }
         }
     }
+    let mut fin_map = HashMap::new();
     for &node in nodes.values() {
         let Node::Face {
             id,
@@ -257,8 +258,48 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             let l = body
                 .add_loop(f, &ring)
                 .map_err(|_| Error::InvalidNode(loops, "invalid fin ring"))?;
+            if kind == 6 {
+                let mut cursor = fin;
+                for &handle in body.loop_(l).fins() {
+                    fin_map.insert(cursor, handle);
+                    let Node::Fin { next, .. } = part.node(cursor)? else {
+                        return Err(Error::InvalidNode(cursor, "missing loop fin"));
+                    };
+                    cursor = next;
+                }
+            }
             ids.push((l.into(), node_id(id)?));
             loops = next;
+        }
+    }
+    if kind == 6 {
+        for (&index, &edge) in &edges {
+            let Node::Edge { fin, .. } = part.node(index)? else {
+                unreachable!()
+            };
+            let mut cursor = fin;
+            let mut order = vec![];
+            loop {
+                let Node::Fin {
+                    other, parent_loop, ..
+                } = part.node(cursor)?
+                else {
+                    return Err(Error::InvalidNode(cursor, "missing radial fin"));
+                };
+                if parent_loop != 0 {
+                    order.push(
+                        *fin_map
+                            .get(&cursor)
+                            .ok_or(Error::InvalidNode(cursor, "missing visible fin"))?,
+                    )
+                }
+                cursor = other;
+                if cursor == fin {
+                    break;
+                }
+            }
+            body.set_edge_fin_order(edge, &order)
+                .map_err(|_| Error::InvalidNode(index, "inconsistent fin order"))?;
         }
     }
     for (entity, id) in ids {

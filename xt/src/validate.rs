@@ -42,7 +42,7 @@ impl Part {
         Ok(())
     }
 
-    fn ring(&self, seen: &mut Seen, parent: Index, start: Index) -> Result<()> {
+    fn ring(&self, seen: &mut Seen, parent: Index, start: Index, general: bool) -> Result<()> {
         let mut i = start;
         loop {
             require(seen.insert(i), i, "overlapping fin rings")?;
@@ -56,7 +56,11 @@ impl Part {
                 return Err(Error::InvalidNode(i, "expected loop fin"));
             };
             let Fin {
-                previous, other, ..
+                previous,
+                other,
+                edge,
+                sense,
+                ..
             } = self.node(next)?
             else {
                 return Err(Error::InvalidNode(next, "expected next fin"));
@@ -67,7 +71,11 @@ impl Part {
                 "broken loop links",
             )?;
             require(
-                matches!(self.node(other)?,Fin{vertex:v,..} if v==vertex),
+                if general {
+                    self.endpoints(edge)?[usize::from(!sense.is_positive())] == vertex
+                } else {
+                    matches!(self.node(other)?,Fin{vertex:v,..} if v==vertex)
+                },
                 i,
                 "disconnected loop",
             )?;
@@ -126,6 +134,7 @@ impl Part {
         )?;
         let mut linked = Seen::new(self.nodes.len());
         linked.insert(1);
+        let radial = (kind == 6).then(|| self.radial_fins()).transpose()?;
         self.check_attributes(lists, &mut linked)?;
         let mut attachments = std::collections::HashSet::new();
         self.check_groups(attributes, &mut linked, &mut attachments)?;
@@ -469,7 +478,7 @@ impl Part {
                     if matches!(self.node(fin)?,Fin{edge:0,parent_loop,..} if parent_loop==i) {
                         require(linked.insert(fin), i, "repeated isolated vertex")?;
                     } else {
-                        self.ring(&mut linked, i, fin)?;
+                        self.ring(&mut linked, i, fin, kind == 6)?;
                     }
                     id
                 }
@@ -532,17 +541,21 @@ impl Part {
                             "invalid dummy fin",
                         )?;
                     }
-                    require(
-                        matches!(self.node(other)?,Fin{other:f,edge:e,sense:s,vertex:v,..}
+                    if let Some(seen) = &radial {
+                        require(seen.contains(i), i, "missing radial use")?;
+                    } else {
+                        require(
+                            matches!(self.node(other)?,Fin{other:f,edge:e,sense:s,vertex:v,..}
                         if f==i && e==edge && s!=sense && (v==0)==(vertex==0)),
-                        i,
-                        "unpaired fin",
-                    )?;
-                    require(
-                        matches!(self.node(edge)?,Edge{fin,..} if fin==i || fin==other),
-                        i,
-                        "incorrect edge ring",
-                    )?;
+                            i,
+                            "unpaired fin",
+                        )?;
+                        require(
+                            matches!(self.node(edge)?,Edge{fin,..} if fin==i || fin==other),
+                            i,
+                            "incorrect edge ring",
+                        )?;
+                    }
                     require(
                         vertex != 0 || next_at_vertex == 0,
                         i,

@@ -89,3 +89,55 @@ fn mixed_dimension_general_body() {
     b.set_acorn_vertex(acorn, Some(v));
     trip(&b);
 }
+
+#[test]
+fn radial_order_survives_a_three_page_edge() {
+    use Sense::{Negative as N, Positive as P};
+    for signs in [[P, P, N], [P, P, P], [N, N, N]] {
+        let mut b = Body::new(BodyKind::General);
+        let s = b.add_shell(b.exterior());
+        let ends = [Vec3::ZERO, Vec3::Z].map(|v| {
+            let point = b.add_point(v);
+            b.add_vertex(point)
+        });
+        let line = b.add_curve(Line::new(Vec3::ZERO, Vec3::Z).unwrap(), P);
+        let spine = b.add_edge(Some(ends), Some(line));
+        for (sign, radial) in signs.into_iter().zip([Vec3::X, -Vec3::X, Vec3::Y]) {
+            let [start, end] = if sign == P { ends } else { [ends[1], ends[0]] };
+            let normal = Vec3::Z.cross(radial) * sign.sign();
+            let plane = b.add_surface(Plane::new(Vec3::ZERO, normal, radial).unwrap(), P);
+            let f = b.add_face(Some(plane), P, s, s);
+            let p = b.add_point(radial);
+            let tip = b.add_vertex(p);
+            let [u, v] = [[end, tip], [tip, start]].map(|vs| {
+                let [a, z] = vs.map(|id| b.position(id));
+                let c = b.add_curve(Line::through(a, z).unwrap(), P);
+                b.add_edge(Some(vs), Some(c))
+            });
+            b.add_loop(f, &[(spine, sign), (u, P), (v, P)]).unwrap();
+        }
+        let mut order = b.edge(spine).fins.clone();
+        order.swap(1, 2);
+        b.set_edge_fin_order(spine, &order).unwrap();
+        trip(&b);
+    }
+}
+
+#[test]
+fn general_edges_reject_broken_radial_order() {
+    let file =
+        include_str!("corpus/block.x_t").replace("1e-8 0 0 0 1 0 1 1 5", "1e-8 0 0 0 1 0 6 1 0");
+    let b = read_text(&file).unwrap().remove(0);
+    assert_eq!(b.kind(), BodyKind::General);
+    for (a, b) in [
+        ("51 90 24 0", "51 70 24 0"),
+        ("48 70 24 0", "48 90 24 0"),
+        ("48 70 24 0", "48 71 24 0"),
+        ("51 90 24 0", "51 90 25 0"),
+        ("93 48 70 24 0 0 -", "93 48 70 24 0 0 +"),
+    ] {
+        let bad = file.replace(a, b);
+        assert_ne!(file, bad);
+        assert!(read_text(&bad).is_err(), "{a}");
+    }
+}

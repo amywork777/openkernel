@@ -143,15 +143,22 @@ fn encode(b: &Body) -> Result<Part> {
             .curve
             .ok_or(Error::Unsupported("edge without curve"))?;
         owners.push(index(c.into()), i);
-        if b.edge(e).fins.len() > 2
-            || (b.edge(e).fins.len() == 2
-                && b.fin(b.edge(e).fins[0]).sense == b.fin(b.edge(e).fins[1]).sense)
-        {
-            return Err(Error::Unsupported("nonmanifold edge ring"));
-        }
-        // XT always carries a positive and a negative fin, even on wires.
+        // Rotate the cyclic order to a positive-to-negative transition.
+        // If all uses agree, insert one dummy of the missing sense.
+        let fins = &b.edge(e).fins;
+        let offset = (0..fins.len())
+            .find(|&j| {
+                b.fin(fins[j]).sense.is_positive()
+                    && !b.fin(fins[(j + 1) % fins.len()]).sense.is_positive()
+            })
+            .unwrap_or(0);
+        let mut radial = fins[offset..]
+            .iter()
+            .chain(&fins[..offset])
+            .copied()
+            .peekable();
         for sense in [topo::Sense::Positive, topo::Sense::Negative] {
-            let k = if let Some(&f) = b.edge(e).fins.iter().find(|&&f| b.fin(f).sense == sense) {
+            let k = if let Some(f) = radial.next_if(|&f| b.fin(f).sense == sense) {
                 index(f.into())
             } else {
                 let dummy = nets.index()?;
@@ -177,7 +184,11 @@ fn encode(b: &Body) -> Result<Part> {
             };
             around_edge.push(i, k);
         }
+        for f in radial {
+            around_edge.push(i, index(f.into()))
+        }
     }
+    around_edge.close_rings();
     for (&k, node) in &mut nodes {
         if let Node::Fin {
             parent_loop,
@@ -187,13 +198,12 @@ fn encode(b: &Body) -> Result<Part> {
         } = node
         {
             if *parent_loop == 0 {
-                *other = around_edge.pair(k).0.max(around_edge.pair(k).1);
+                *other = around_edge.pair(k).1;
             } else {
                 *next_at_vertex = at_vertex.pair(k).1;
             }
         }
     }
-    around_edge.close_rings();
     for v in b.vertices() {
         let i = index(v.into());
         body_chains.push(VERTICES, i);

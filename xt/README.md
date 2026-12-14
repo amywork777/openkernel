@@ -177,3 +177,13 @@ be imported into a body. Exporting that body preserves the full net
 but drops the pre-extension bounds. When a rational net spans only the
 original domain, standalone extension records can be rewritten. Body
 conversion refuses implicit extrapolation.
+
+## General bodies
+
+Type 6 permits mixed dimensions, disconnected components and
+non-manifold topology (pp. 26, 88, 92 and 96–97). The writer rotates
+each edge's radial order to begin with a positive use followed by a
+negative one. A missing sense gets a dummy record. Import checks the
+entire ring, recovers endpoints from the first pair and restores the
+cyclic order of all visible uses. Face and edge geometry are required.
+Tolerant edges with more than one use of a given sense are unsupported.
