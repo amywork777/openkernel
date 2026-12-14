@@ -753,3 +753,55 @@ writer had individual samples exceeding 340 ms. The table shows the
 repeat where all four save medians stayed within 45.692–46.399 ms.
 The public document retains its sorted map. The index adds one pointer
 per entity, with high labels resolved through that map.
+
+## Offset, hollow and booleans after milestone 4 · 2026-12-14 (Fable)
+
+Commit fc23f73, Apple M4 Max, rustc 1.95.0, release mode, one thread, the
+machine under moderate load from other work (load average about 12).
+`cargo bench --locked -p openkernel-bench --bench offset` and
+`--bench boolean`. Operands are built outside the timer, one warm-up, nine
+samples, and every result's volume is checked against its closed form.
+
+| Task | Input faces | Median ms |
+| --- | ---: | ---: |
+| Offset a block | 6 | 0.028 |
+| Offset a block with every edge rounded | 26 | 0.179 |
+| Offset a plate with 36 holes | 42 | 0.545 |
+| Hollow a block, closed | 6 | 0.181 |
+| Hollow a block, one face open | 6 | 0.196 |
+| Hollow a block with every edge rounded, closed | 26 | 9.243 |
+
+An offset includes the checker over its result. Hollowing is an offset
+and a subtraction. The rounded block is slow because its two skins are
+0.5 apart everywhere and every cylinder of one is tested against the
+crossing cylinders of the other, whose radii differ by the wall: those
+pairs are marched, and none of them meets inside its faces.
+
+| Boolean | Input faces | Median ms |
+| --- | ---: | ---: |
+| Unite two blocks at a corner | 12 | 0.150 |
+| The same, result not checked | 12 | 0.091 |
+| Subtract a cylinder from a plate | 9 | 0.181 |
+| Intersect two spheres | 2 | 0.047 |
+| Intersect crossed cylinders (marched) | 6 | 0.760 |
+| Bar through a tiled cube, unchecked | 1,542 | 7.173 |
+| Bar through a tiled cube, unchecked | 6,150 | 26.038 |
+| Bar through a tiled cube, unchecked | 24,582 | 105.838 |
+| 16 holes drilled in turn, unchecked | grows | 9.380 |
+| 64 holes drilled in turn, unchecked | grows | 140.394 |
+
+These are lower than the table after milestone 3 mostly because the
+machine was less loaded, not because of a change: joining faces that
+carry on from each other added a pass over the kept faces, and the
+figures show that it costs nothing that can be measured here.
+
+Tessellation was measured before and after the change that holds every
+side to the chord and the angle (0255c07 against dfcbf61, same load,
+`--bench tessellate`). Triangle counts are the same on every task, and
+the medians agree to within the spread of the runs: sphere at chord
+0.001, 22,052 triangles, 10.2 ms before and 11.2 ms after; torus at
+0.0001, 384,282 triangles, 369.8 ms before and 306.4 ms after; tiled cube
+of 49,152 triangles, 72.1 ms before and 62.1 ms after.
+
+I did not look for published Parasolid or OCCT timings of offsetting or
+hollowing in this pass, so none is set against these.

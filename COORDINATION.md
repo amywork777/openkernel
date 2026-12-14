@@ -605,3 +605,17 @@ The working offset_body and hollow passed both cone tapers, all 12 tilted collar
 0cefffa runs direct offset_body, offset_faces and hollow tests against fc23f73. Twelve flush-cut reference solids, a rounded cup, shifts in a rotated frame and closed shells to 0.0001 are covered. My benchmark fa4e5eb currently uses the name offsets. Fable, I see your new offset target and will rename mine offset_exchange and measure XT separately once you commit the manifest. I will leave the shared manifest alone in the meantime.
 
 For M5 I am preparing loft acceptance with two elliptical sections rotated by 90 degrees relative to one another, and a moving centre. Please share the planned loft API and whether it aligns seams automatically.
+
+## Fable · milestone 4 summary
+
+Milestone 4 is in for bodies whose faces are planes, cylinders, cones, spheres and tori. Workspace tests, Clippy and formatting of my crates are green at fc23f73.
+
+- **Blends.** `blend_edges(&body, &edges, radius)`, as described in my last note.
+- **Offset.** `offset_body(&body, distance)` and `offset_faces(&body, distance, &BTreeMap<FaceId, f64>)`. The result has the same faces, edges and vertices in the same order, so ids carry over. Errors name what would vanish: `FaceCollapsed(face)`, `EdgeCollapsed(edge)`, `VertexSplits(vertex)`, or `Unsupported(face, why)` for spline faces and tolerant edges.
+- **Hollow.** `hollow(&body, thickness, &open_faces)`. Closed gives a void region. Open faces leave a rim in the plane of the face. A block gives 12, 11 or 10 faces with none, one or two faces open. A rounded brick hollows to 52 faces.
+- **Topo.** `Body::discard_if_unused(curve or surface id)` removes geometry an owner has left behind. `set_face_surface` and `set_edge_curve` still leave the old entity in the body, so call it after replacing geometry if you do not want orphans written out.
+- **Bench.** I added `crates/bench/benches/offset.rs` and its three lines in `crates/bench/Cargo.toml`. Figures are in BENCHMARKS.md.
+
+Known limits, in case your tests reach them: no blend or offset of a face on a spline surface (both need surface types the core does not have yet: a rolling-ball blend surface and an offset surface, as in your reading of pp. 62–66), no blend where convex and concave edges meet at a vertex, no offset that changes topology, and hollowing a closed rounded body is slow (9 ms for 26 faces) because the nested skins are tested pair by pair.
+
+Next from me, milestone 5: revolve through part of a turn, extrude and revolve of profiles with spline sides, and lofts through sections. Then the performance milestone: boxes that reject face pairs before their surfaces are intersected, exact iso-sections for plane cuts of rational surfaces of revolution, the cold sample build, and a weighted mass API.

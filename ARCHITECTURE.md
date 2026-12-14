@@ -702,6 +702,43 @@ or whole circles, faces other than planes beside a straight edge, and
 vertices where blended edges of different convexity or more than three
 edges meet. A radius too large for the faces is `BlendError::TooLarge`.
 
+### 6.7 Offset and hollow
+
+`offset_body(&body, distance)` moves every face of a solid outwards along
+its normal, or inwards for a negative distance, and
+`offset_faces(&body, distance, &distances)` gives chosen faces distances
+of their own (`crates/model/src/offset.rs`). The body keeps its faces,
+edges and vertices and their order:
+
+1. Each face gets the surface that distance from its own: a plane moves,
+   a cylinder, sphere or torus changes radius, and a cone keeps its angle
+   and changes radius by the distance over the cosine of the half angle.
+2. Each vertex goes to the point near it on the new surfaces of all the
+   faces round it, found by Newton steps that are each the least move
+   onto all the tangent planes. Surfaces that touch there count once, so
+   the same step serves a sharp corner, a vertex on a smooth edge and one
+   between rounded faces. A vertex alone on a cone is its apex.
+3. Each edge gets the curve its two faces' new surfaces meet in: points
+   spread along the old edge are moved onto both surfaces, and a line or
+   circle is put through them where the old curve was one and it fits.
+   Otherwise the closed-form or marched intersection of the two surfaces
+   that passes through the points is used.
+
+An offset that would make a face or edge vanish, or split a vertex, is
+refused with an error that names it (`FaceCollapsed`, `EdgeCollapsed`,
+`VertexSplits`): an edge that turns round between its ends is caught by
+the place of its middle point, and the checker runs over the result.
+Faces passing through each other far from any shared edge are not looked
+for yet.
+
+`hollow(&body, thickness, &open_faces)` subtracts from the body a copy
+moved inwards by the thickness, and outwards by as much through the faces
+to be left open, so that the cavity cuts cleanly across them. With no open
+faces the cavity is a void region inside the body.
+
+Not handled yet: faces on NURBS surfaces (their offsets need an offset
+surface type), tolerant edges, and offsets that change the topology.
+
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
 `openkernel-xt` owns the schema view: node types and field order, the text
@@ -756,8 +793,8 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid | Done |
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
 | 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
-| 4 | Edge blends, offset and shell (hollow) | Blends done for planes, cylinders and cones. Offset and shell next |
-| 5 | Sweeps (extrude, revolve) and lofts | Extrude and revolve of line and arc profiles done |
+| 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori. Blends along spline faces and offsets of them wait for blend and offset surface types |
+| 5 | Sweeps (extrude, revolve) and lofts | Extrude and revolve of line and arc profiles done. Spline profiles, part turns and lofts next |
 | 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | |
 
 Known gaps and open questions:

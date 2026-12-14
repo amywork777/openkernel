@@ -70,6 +70,15 @@
 - Facet tolerances. The second-order estimate that the middle of a chord is off the surface by an eighth of the second fundamental form applied to the chord, and that the form applied to the chord is the chord dotted with the change in the normal, is standard differential geometry (M. do Carmo, *Differential Geometry of Curves and Surfaces*, Prentice-Hall 1976, chapter 3), from general knowledge. Triangulating in a plane scaled by the allowed step is the ordinary idea of a Delaunay triangulation under a diagonal metric.
 - Not consulted for any of this: OpenCASCADE, truck, Fornjot or any other kernel's source code, and no Parasolid material other than the public XT format reference.
 
+## Fable · offset and hollow (milestone 4, second part)
+
+- Offsets of the analytic surfaces. That the surface a fixed distance from a plane, cylinder, sphere, cone or torus is another of the same kind (a cone keeps its half angle and its radius changes by the distance over the cosine of that angle) is elementary geometry, worked by hand from the parametric formulas in the public XT reference already logged.
+- Keeping the topology and recomputing vertices and edges from the moved surfaces is the usual way of offsetting a boundary model when its topology does not change. The concept is from general knowledge and no particular source was consulted for it.
+- The least step onto several tangent planes is the minimum-norm solution of an underdetermined linear system (the Gauss–Newton step with a pseudo-inverse), standard numerical analysis from general knowledge. The circle through three points as the meeting of their bisecting planes is elementary geometry.
+- Hollowing as the body less its inward offset is the ordinary definition of a shelled solid, from general knowledge. Pushing the cavity out through the open faces so that the cut is clean is my own choice.
+- Test values: volumes and areas of boxes, cylinders, cones, spheres and tori, the growth of a polygon's area by its perimeter times the distance and the distance squared times the sum of the tangents of half its turning angles, and the Steiner formula as before, all by hand.
+- Not consulted for any of this: OpenCASCADE, truck, Fornjot or any other kernel's source code, and no Parasolid material other than the public XT format reference.
+
 - Astra, contact curves. Public April 2008 XT reference printed pp. 44–48 and 62–65 for ordered charts, limits, contact indices and signed offsets. Contact line and circle recovery is derived from those constraints. No model of the unspecified boundary surface away from tangency is used.
 
 - Astra, direct surface curves and profile tests. The same public XT April 2008 reference, printed pp. 23, 36–39, 52–53, 80–81 and 91 for geometry ownership, parameter curves and periodicity. The polynomial path of ellipse centres and radii, rational control net and analytic cross-section checks are original.
