@@ -236,12 +236,16 @@ impl<'a> Model<'a> {
 
     // In a plane the lift from UV coordinates is affine, so even
     // rational controls can be mapped exactly with unchanged weights.
-    fn planar_vector(&self, i: u32, name: &str, plane: &Plane) -> Result<Vec3> {
+    fn pair(&self, i: u32, name: &str) -> Result<(f64, f64)> {
         let coords = list(i, self.expect(i, name)?.value(i, 1)?)?;
         let [Value::Real(u), Value::Real(v)] = coords else {
             return Err(invalid(i));
         };
-        Ok(plane.x_axis * *u + plane.y_axis() * *v)
+        Ok((*u, *v))
+    }
+    fn planar_vector(&self, i: u32, name: &str, plane: &Plane) -> Result<Vec3> {
+        let (u, v) = self.pair(i, name)?;
+        Ok(plane.x_axis * u + plane.y_axis() * v)
     }
     fn point_in(&self, i: u32, plane: Option<&Plane>) -> Result<Vec3> {
         match plane {
@@ -329,17 +333,9 @@ impl<'a> Model<'a> {
             _ => Err(Error::Unsupported(r.name.clone())),
         }
     }
-    fn planar_master(&self, id: u32) -> Result<Curve> {
+    fn parameter_master(&self, id: u32) -> Result<Curve> {
         let p = self.expect(id, "PCURVE")?;
         let basis = p.link(id, 1)?;
-        if self.get(basis)?.name != "PLANE" {
-            return Err(Error::Unsupported(
-                "parameter curve on a non-planar support".into(),
-            ));
-        }
-        let (Surface::Plane(plane), _) = self.surface(basis)? else {
-            return Err(invalid(basis));
-        };
         let repr = p.link(id, 2)?;
         let r = self.expect(repr, "DEFINITIONAL_REPRESENTATION")?;
         let [curve] = r.links(repr, 1)?[..] else {
@@ -360,7 +356,40 @@ impl<'a> Model<'a> {
         {
             return Err(invalid(context));
         }
-        self.curve_in(curve, Some(&plane))
+        match (self.get(basis)?.name.as_str(), self.surface(basis)?.0) {
+            ("PLANE", Surface::Plane(plane)) => self.curve_in(curve, Some(&plane)),
+            ("CYLINDRICAL_SURFACE", Surface::Cylinder(c)) => self.cylinder_line(curve, c),
+            _ => Err(Error::Unsupported("parameter curve support".into())),
+        }
+    }
+    fn cylinder_line(&self, i: u32, c: Cylinder) -> Result<Curve> {
+        // The horizontal coordinate is an angle in radians. Only
+        // the vertical coordinate takes the file's length scale.
+        let line = self.expect(i, "LINE")?;
+        let (u, v) = self.pair(line.link(i, 1)?, "CARTESIAN_POINT")?;
+        let vector = line.link(i, 2)?;
+        let r = self.expect(vector, "VECTOR")?;
+        let (du, dv) = self.pair(r.link(vector, 1)?, "DIRECTION")?;
+        if r.number(vector, 2)? <= 0. || (du == 0. && dv == 0.) {
+            return Err(invalid(vector));
+        }
+        let centre = c.point + c.axis * (v * self.scale);
+        let radial = c.normal(u);
+        if dv == 0. {
+            Ok(Curve::Circle(Circle {
+                centre,
+                normal: c.axis * du.signum(),
+                x_axis: radial,
+                radius: c.radius,
+            }))
+        } else if du == 0. {
+            Ok(Curve::Line(Line {
+                point: centre + radial * c.radius,
+                direction: c.axis * dv.signum(),
+            }))
+        } else {
+            Err(Error::Unsupported("helical parameter line".into()))
+        }
     }
     // Resolve exactly one level so cyclic or nested wrappers fail.
     fn edge_geometry(&self, i: u32) -> Result<Curve> {
@@ -394,8 +423,8 @@ impl<'a> Model<'a> {
         let space = self.curve(wrapper.link(i, 1)?)?;
         match wrapper.value(i, 3)? {
             Value::Enum(v) if v == "CURVE_3D" => Ok(space),
-            Value::Enum(v) if v == "PCURVE_S1" => self.planar_master(refs[0]),
-            Value::Enum(v) if v == "PCURVE_S2" && refs.len() == 2 => self.planar_master(refs[1]),
+            Value::Enum(v) if v == "PCURVE_S1" => self.parameter_master(refs[0]),
+            Value::Enum(v) if v == "PCURVE_S2" && refs.len() == 2 => self.parameter_master(refs[1]),
             _ => Err(invalid(i)),
         }
     }

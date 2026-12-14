@@ -33,9 +33,12 @@ Secondary parameter-space data and these wrappers are omitted on export.
 A primary parameter curve on an explicit plane is lifted exactly into
 3D using the plane frame and length scale. Supported 2D geometry includes
 lines, circles, ellipses, polylines and polynomial or rational B-splines.
+On a cylindrical surface a horizontal parameter line becomes a circle
+and a vertical one becomes an axial line. The first coordinate is an
+angle in radians and the second is a length in the file's units.
 The selected definition must have one item and a 2D parametric context.
 The space curve must also be readable. Agreement with that secondary
-representation is not checked. Non-planar parameter masters are unsupported.
+representation is not checked. Other parameter masters are unsupported.
 
 `write_parts(&[&a, &b], schema)` writes independent bodies in one product
 with a common length uncertainty. The result is suitable for disconnected

@@ -78,3 +78,37 @@ fn rational_planar_circle_survives_step_and_xt() {
         assert!((p.norm() - 0.002).abs() < 1e-12);
     }
 }
+
+const QUARTER: &str = include_str!("corpus/quarter-cylinder.stp");
+
+#[test]
+fn cylinder_angles_are_radians_and_heights_are_lengths() {
+    let expected = read_text(&QUARTER.replace("PCURVE_S1", "CURVE_3D"))
+        .unwrap()
+        .remove(0);
+    let source = read_text(QUARTER).unwrap().remove(0);
+    let file = write_text(&source, Schema::Ap214).unwrap();
+    let copy = read_text(&file).unwrap().remove(0);
+    for b in [&source, &copy] {
+        assert_eq!(b.edges().count(), 4);
+        for (e, r) in b.edges().zip(expected.edges()) {
+            let (c, _) = b.edge_curve(e).unwrap();
+            let (control, _) = expected.edge_curve(r).unwrap();
+            let range = b.edge_interval(e).unwrap();
+            let reference = expected.edge_interval(r).unwrap();
+            for k in 0..=16 {
+                let f = k as f64 / 16.;
+                let p = c.point(range.at(f));
+                assert!(p.distance(control.point(reference.at(f))) < 1e-11);
+                assert!(((p.y - 0.020).hypot(p.z - 0.030) - 0.002).abs() < 1e-11);
+            }
+        }
+    }
+    for bad in [
+        QUARTER.replace("#91=DIRECTION('',(1.,0.))", "#91=DIRECTION('',(1.,0.001))"),
+        QUARTER.replace("#92=DIRECTION('',(0.,1.))", "#92=DIRECTION('',(0.,0.))"),
+        QUARTER.replace("#82=VECTOR('',#92,4.)", "#82=VECTOR('',#92,0.)"),
+    ] {
+        assert!(read_text(&bad).is_err());
+    }
+}
