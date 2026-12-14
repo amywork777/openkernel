@@ -149,7 +149,14 @@ checks both the assembly sequence and each part's occurrence chain.
 Transform and instance IDs belong to the assembly. Body IDs remain local
 to each definition. The reader multiplies XT translation by scale when
 constructing a core transform and checks the flags against its components.
-Nested, affine, perspective and attributed assemblies are unsupported.
+
+Use `read_graph` and `write_graph` to retain nested assemblies. The root
+is `assemblies[0]`. Instances reference either a subassembly or a body
+by zero-based index and store a local placement. Loading discovers
+definitions breadth first. Both paths check for cycles and disconnected
+definitions without expanding occurrences. Flat readers reject nested
+input. Affine shear, perspective, construction geometry within an
+assembly and attributed assemblies are unsupported.
 
 ## Intersections
 

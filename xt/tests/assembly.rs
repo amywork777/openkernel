@@ -98,3 +98,87 @@ fn interleaved_rotated_occurrences_use_part_local_ids() {
         openkernel_topo::compare(part, restored).unwrap();
     }
 }
+
+#[test]
+fn shared_subassembly_reuses_an_occurrence_chain_across_levels() {
+    use openkernel_xt::{read_graph, write_graph, Component};
+    // Top product references a subassembly twice plus the sphere. The
+    // subassembly references that same sphere, under a different local ID.
+    let source = pair()
+        .replace("1 20 0 1 12 0 0 12", "1 30 0 1 12 0 12 0")
+        .replace("1 20 13 1 0 11 11 0", "1 30 13 1 14 11 0 11")
+        .replace("1e3 1e-8 12", "1e3 1e-8 31")
+        .replace(
+            "12 20 6",
+            concat!(
+                "11 14 4 0 1 20 0 1 0 12 0 31\n",
+                " 10 30 2 0 0 0 0 0 0 0 1000 1e-8 11 0 0 1 0 1 31\n",
+                " 11 31 2 0 1 20 0 30 0 0 14 0\n",
+                " 12 20 6"
+            ),
+        );
+    assert!(read_assembly(&source).is_err());
+    let mut graph = read_graph(&source).unwrap();
+    assert_eq!(graph.parts.len(), 1);
+    assert_eq!(graph.assemblies.len(), 2);
+    assert_eq!(
+        graph.assemblies[0]
+            .instances
+            .iter()
+            .map(|i| i.part)
+            .collect::<Vec<_>>(),
+        [
+            Component::Assembly(1),
+            Component::Assembly(1),
+            Component::Body(0)
+        ]
+    );
+    assert_eq!(graph.assemblies[1].instances[0].part, Component::Body(0));
+    let file = write_graph(&graph).unwrap();
+    let restored = read_graph(&file).unwrap();
+    assert_eq!(restored.assemblies, graph.assemblies);
+    openkernel_topo::compare(&restored.parts[0], &graph.parts[0]).unwrap();
+    assert_eq!(write_graph(&restored).unwrap(), file);
+    assert!(read_graph(&source.replace("1 20 0 30", "1 1 0 30")).is_err());
+    assert!(read_graph(&source.replace("0 12 0 31", "0 12 0 0")).is_err());
+    graph.assemblies[1].instances[0].part = Component::Assembly(1);
+    assert!(write_graph(&graph).is_err());
+    graph.assemblies[1].instances[0].part = Component::Assembly(0);
+    assert!(write_graph(&graph).is_err());
+}
+
+#[test]
+fn deep_dag_does_not_expand_into_individual_leaf_paths() {
+    use openkernel_xt::{
+        read_graph, write_graph, AssemblyDefinition, AssemblyGraph, Component, Instance,
+    };
+    let levels = 2048;
+    let graph = AssemblyGraph {
+        parts: read_text(include_str!("corpus/sphere.x_t")).unwrap(),
+        assemblies: (0..levels)
+            .map(|i| {
+                let part = if i + 1 == levels {
+                    Component::Body(0)
+                } else {
+                    Component::Assembly(i + 1)
+                };
+                AssemblyDefinition {
+                    highest_id: 2,
+                    size: 1000.,
+                    resolution: 1e-8,
+                    instances: (1..=2)
+                        .map(|id| Instance {
+                            id,
+                            part,
+                            transform: None,
+                        })
+                        .collect(),
+                }
+            })
+            .collect(),
+    };
+    let file = write_graph(&graph).unwrap();
+    let restored = read_graph(&file).unwrap();
+    assert_eq!(restored.assemblies, graph.assemblies);
+    assert_eq!(restored.parts.len(), 1);
+}
