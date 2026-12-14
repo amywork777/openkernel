@@ -58,10 +58,21 @@ fn main() {
             }
         },
     );
+    cylinders("crossed cylinders", false, false);
+    cylinders("crossed cylinders, reversed", true, false);
+    cylinders("narrow cylinders", false, true);
+    cylinders("narrow cylinders, reversed", true, true);
+}
+
+fn cylinders(label: &str, reverse: bool, narrow: bool) {
     let outer = Surface::Cylinder(Cylinder::new(Vec3::ZERO, Vec3::Z, 1., Vec3::X).unwrap());
     let cylinders = (0..32)
         .map(|i| {
-            let r = 0.31 + (i as f64) * 0.004;
+            let r = if narrow {
+                0.001 + (i as f64) * 0.00025
+            } else {
+                0.31 + (i as f64) * 0.004
+            };
             let tube = Surface::Cylinder(
                 Cylinder::new(Vec3::new(0., 0.2, 0.123), Vec3::X, r, Vec3::Y).unwrap(),
             );
@@ -69,12 +80,17 @@ fn main() {
         })
         .collect::<Vec<_>>();
     run(
-        "crossed cylinders",
+        label,
         &cylinders,
         |(inner, _)| {
+            let (first, second) = if reverse {
+                (inner, &outer)
+            } else {
+                (&outer, inner)
+            };
             intersect_surfaces(
-                black_box(&outer),
-                inner,
+                black_box(first),
+                black_box(second),
                 [Interval::new(0., TAU), Interval::new(-2., 2.)],
                 1e-8,
             )
