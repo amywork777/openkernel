@@ -122,3 +122,29 @@ pub fn crossed_cylinders() -> Expected {
         area: 16.,
     }
 }
+
+/// A radius-two boss rises from a radius-five flange. The unit root
+/// fillet is concave, with its outward normal pointing into the torus.
+pub fn filleted_boss() -> Expected {
+    let mut x = Sample::new();
+    let bottom = x.rim(5., 0.);
+    let shoulder = x.rim(5., 2.);
+    let on_flange = x.rim(3., 2.);
+    let on_boss = x.rim(2., 3.);
+    let top = x.rim(2., 6.);
+    x.face(cap(0.), N, &[(bottom, N)]);
+    x.face(wall(5.), P, &[(bottom, P), (shoulder, N)]);
+    x.face(cap(2.), P, &[(shoulder, P), (on_flange, N)]);
+    let root = Torus::new(Vec3::Z * 3., Vec3::Z, 3., 1., Vec3::X).unwrap();
+    x.face(root, N, &[(on_flange, P), (on_boss, N)]);
+    x.face(wall(2.), P, &[(on_boss, P), (top, N)]);
+    x.face(cap(6.), P, &[(top, P)]);
+    // On 2 <= z <= 3 write r = 3 - sqrt(1 - (z-3)^2).
+    // That strip contributes pi * (29/3 - 3*pi/2) to the volume.
+    // Its area is 2*pi times the integral of (3 - cos(t)) from 0 to pi/2.
+    Expected {
+        body: x.body,
+        volume: PI * (215. / 3. - 1.5 * PI),
+        area: PI * (75. + 3. * PI),
+    }
+}
