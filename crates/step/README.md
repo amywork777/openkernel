@@ -77,6 +77,11 @@ B-surface. Spinning a line parallel to its axis yields a cylinder.
 A circular meridian clear of the axis produces a ring torus. Both
 respect the direction of the profile. Extruding a line produces a plane. Extruding a circle along
 either normal produces a cylinder with the corresponding surface sense.
+For an oblique circle, ellipse or periodic planar spline, two parallel
+complete rims define a finite rational or polynomial wall. The axial
+parameter measures travel in metres along the extrusion direction.
+The STEP vector magnitude and original sweep parameterization are
+discarded. Parameter curves on these converted walls are unsupported.
 The writer exports the resulting geometry and omits the sweep history.
 
 

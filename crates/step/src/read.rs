@@ -99,6 +99,7 @@ struct Model<'a> {
 }
 mod assembly;
 mod bounded;
+mod extrusion;
 pub use assembly::{read_assembly, read_graph};
 impl<'a> Model<'a> {
     fn new(data: &'a Lookup<'a>, scale: f64, radians: f64, sheet: bool) -> Self {
@@ -173,7 +174,7 @@ impl<'a> Model<'a> {
             (x - z * z.dot(x)).normalized().ok_or_else(|| invalid(i))?,
         ))
     }
-    fn surface(&self, i: u32) -> Result<(Surface, Sense)> {
+    fn surface(&self, i: u32, bounds: &[u32]) -> Result<(Surface, Sense)> {
         if let Some([r]) = self.data.parts(i) {
             if r.name == "OFFSET_SURFACE" {
                 return self.offset(i, r).map(|s| (s, Sense::Positive));
@@ -206,7 +207,9 @@ impl<'a> Model<'a> {
                             .map_err(|_| invalid(i))?;
                         Ok((Surface::Cylinder(s), sense(c.normal.dot(dir) > 0.)))
                     }
-                    _ => Err(Error::Unsupported("extrusion profile or direction".into())),
+                    profile => self
+                        .bounded_extrusion(i, profile, dir, bounds)
+                        .map(|s| (s, Sense::Positive)),
                 };
             }
         }
@@ -456,7 +459,7 @@ impl<'a> Model<'a> {
                 .ok_or_else(|| Error::Unsupported("expected UV spline".into()))?;
             return self.parameter_spline(curve, surface, fields);
         }
-        match (self.get(basis)?.name.as_str(), self.surface(basis)?.0) {
+        match (self.get(basis)?.name.as_str(), self.surface(basis, &[])?.0) {
             ("PLANE", Surface::Plane(plane)) => self.curve_in(curve, Some(&plane)),
             ("CYLINDRICAL_SURFACE", Surface::Cylinder(c)) => {
                 if let Some(fields) = self.spline(curve, "CURVE", 5, 3)? {
@@ -547,7 +550,9 @@ impl<'a> Model<'a> {
                 _ if name == "SEAM_CURVE" => return Err(invalid(i)),
                 _ => id,
             };
-            self.surface(support)?;
+            if !self.surfaces.contains_key(&support) {
+                self.surface(support, &[])?;
+            }
             supports.push(support);
         }
         if name == "SEAM_CURVE" && supports[0] != supports[1] {
@@ -674,7 +679,7 @@ impl<'a> Model<'a> {
                 let s = if let Some(&id) = self.surfaces.get(&surface) {
                     id
                 } else {
-                    let (def, orientation) = self.surface(surface)?;
+                    let (def, orientation) = self.surface(surface, &bounds)?;
                     let id = self.body.add_surface(def, orientation);
                     self.surfaces.insert(surface, id);
                     id
