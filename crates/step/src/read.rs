@@ -199,6 +199,42 @@ impl Model<'_> {
             _ => Err(Error::Unsupported(r.name.clone())),
         }
     }
+    // Only use the space curve when the file names it as the master.
+    // Resolve exactly one level so cyclic or nested wrappers fail.
+    fn edge_geometry(&self, i: u32) -> Result<Curve> {
+        let Some([wrapper]) = self.data.data.get(&i).map(Vec::as_slice) else {
+            return self.curve(i);
+        };
+        let name = wrapper.name.as_str();
+        if !matches!(name, "SURFACE_CURVE" | "SEAM_CURVE" | "INTERSECTION_CURVE") {
+            return self.curve(i);
+        }
+        if !matches!(wrapper.value(i,3)?,Value::Enum(v) if v=="CURVE_3D") {
+            return Err(Error::Unsupported("parameter curve as master".into()));
+        }
+        let refs = wrapper.links(i, 2)?;
+        if refs.is_empty() || refs.len() > 2 || (name != "SURFACE_CURVE" && refs.len() != 2) {
+            return Err(invalid(i));
+        }
+        let mut supports = Vec::new();
+        for id in refs {
+            let support = match self.data.data.get(&id).map(Vec::as_slice) {
+                Some([p]) if p.name == "PCURVE" => {
+                    self.expect(p.link(id, 2)?, "DEFINITIONAL_REPRESENTATION")?;
+                    p.link(id, 1)?
+                }
+                _ if name == "SEAM_CURVE" => return Err(invalid(i)),
+                _ => id,
+            };
+            self.surface(support)?;
+            supports.push(support);
+        }
+        if name == "SEAM_CURVE" && supports[0] != supports[1] {
+            return Err(invalid(i));
+        }
+        self.curve(wrapper.link(i, 1)?)
+    }
+
     fn vertex_point(&self, i: u32) -> Result<Vec3> {
         self.point(self.expect(i, "VERTEX_POINT")?.link(i, 1)?)
     }
@@ -218,7 +254,7 @@ impl Model<'_> {
         let r = self.expect(i, "EDGE_CURVE")?;
         let (a, b) = (r.link(i, 1)?, r.link(i, 2)?);
         let forward = r.flag(i, 4)?;
-        let c = self.curve(r.link(i, 3)?)?;
+        let c = self.edge_geometry(r.link(i, 3)?)?;
         let ends = if a == b && c.range().period().is_some() {
             if c.distance_to(self.vertex_point(a)?) > self.body.res_linear() {
                 return Err(invalid(i));

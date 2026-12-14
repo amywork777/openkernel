@@ -264,3 +264,23 @@ fn cone_axis_and_resolution_on_both_sides_of_apex() {
         }
     }
 }
+
+#[test]
+fn explicit_space_curve_master_and_missing_associations() {
+    use openkernel_step::read_text;
+    let disc = include_str!("corpus/disc.stp")
+        .replace("#12,#12,#13", "#12,#12,#30")
+        .replace("#100=", "#30=SURFACE_CURVE('',#13,(#8),.CURVE_3D.);\n#100=");
+    let body = read_text(&disc).unwrap().remove(0);
+    assert_eq!(body.census().edges, 1);
+    for bad in [
+        disc.replace("#13,(#8)", "#30,(#8)"),
+        disc.replace("(#8)", "(#800)"),
+        disc.replace("(#8)", "(#12)"),
+        disc.replace("CURVE_3D", "PCURVE_S1"),
+        disc.replace("SURFACE_CURVE", "SEAM_CURVE"),
+        disc.replace("SURFACE_CURVE", "INTERSECTION_CURVE"),
+    ] {
+        assert!(read_text(&bad).is_err());
+    }
+}

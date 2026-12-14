@@ -25,3 +25,8 @@ An assigned positive length uncertainty maps to the body's linear
 resolution after SI conversion. Missing uncertainty retains the kernel
 default. Conflicting assignments and non-radian plane angle units fail
 explicitly. Per-vertex and per-edge accuracy are separate concepts.
+
+The importer accepts surface, seam and intersection curve wrappers when
+the 3D space curve is primary. It checks the supporting surface references.
+Secondary parameter-space data and these wrappers are omitted on export.
+A parameter curve as the primary representation is unsupported.

@@ -58,3 +58,29 @@ fn cap_integrals_obey_inclusion_exclusion() {
     assert!((union.area + common.area - 32. * PI).abs() < 1e-12);
     assert!((cut.area - 16. * PI).abs() < 1e-12);
 }
+
+#[test]
+fn explicit_intersection_curve_on_two_spheres() {
+    let lens = overlap(Intersection);
+    let text = write_text(&lens.body, Schema::Ap214).unwrap();
+    let doc = openkernel_step::part21::parse(&text).unwrap();
+    let ids = |name: &str| {
+        doc.data
+            .iter()
+            .filter_map(|(&id, parts)| (parts[0].name == name).then_some(id))
+            .collect::<Vec<_>>()
+    };
+    let rim = ids("CIRCLE")[0];
+    let surfaces = ids("SPHERICAL_SURFACE");
+    let curve = format!(
+        "#9999=INTERSECTION_CURVE('',#{rim},(#{},#{}),.CURVE_3D.);",
+        surfaces[0], surfaces[1]
+    );
+    let file = text
+        .replace(&format!(",#{rim},.T.)"), ",#9999,.T.)")
+        .replace("ENDSEC;\nEND-ISO", &format!("{curve}\nENDSEC;\nEND-ISO"));
+    assert!(file.contains(",#9999,.T.)"));
+    let copy = read_text(&file).unwrap().remove(0);
+    assert_eq!(copy.census(), lens.body.census());
+    assert!(read_text(&file.replace(".CURVE_3D.", ".PCURVE_S1.")).is_err());
+}
