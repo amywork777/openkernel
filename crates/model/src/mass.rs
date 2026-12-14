@@ -374,8 +374,25 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
             ))?,
             _ => return Err(unsupported("loops round the surface that do not pair up")),
         };
+        // Where the surface closes in `v` as well, two loops round it
+        // bound two bands, one each way round. The face is on the left of
+        // its loops, so it is the band that climbs in `v` from the loop
+        // that runs with `u` to the loop that runs against it.
+        let climbing = match (net, outline.periods[1]) {
+            (0, Some(period)) => (winders.iter())
+                .find(|&&(w, _)| w == 1)
+                .map(|&(_, v)| (v, period)),
+            _ => None,
+        };
         for (w, v) in winders {
-            add(&mut total, &whole_turns(from, v)?, -w as f64);
+            let (from, to) = match climbing {
+                Some((start, period)) => {
+                    let turns = ((start - v) / period).ceil();
+                    (start, v + turns * period)
+                }
+                None => (from, v),
+            };
+            add(&mut total, &whole_turns(from, to)?, -w as f64);
         }
     }
     Ok(total)

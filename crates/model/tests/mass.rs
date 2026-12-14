@@ -1,7 +1,11 @@
 //! Mass properties of the primitives match their closed forms.
 
-use openkernel_math::{Frame, Transform, Vec3};
-use openkernel_model::{block, cone, cylinder, mass_properties, sphere, torus, MassProperties};
+use openkernel_geom::{Circle, Cylinder, Plane, Torus};
+use openkernel_math::{Frame, Point3, Transform, Vec3};
+use openkernel_model::{
+    block, cone, cylinder, mass_properties, sphere, tessellate, torus, FacetOptions, MassProperties,
+};
+use openkernel_topo::{check, Body, BodyKind, EdgeId, Sense, ShellId, SurfaceDef};
 use std::f64::consts::PI;
 
 fn tilted() -> Frame {
@@ -203,4 +207,103 @@ fn a_sheet_has_area_and_no_volume() {
     assert_eq!(m.volume, 0.0);
     assert!(close(m.area, 24.0));
     assert!(m.centre.distance(Vec3::new(0.0, 0.0, 1.0)) < 1e-12);
+}
+
+/// A solid of revolution about z put together face by face: every edge
+/// is a ring, and every face lies between the rings it is given.
+struct Turned {
+    body: Body,
+    outside: ShellId,
+    inside: ShellId,
+}
+
+impl Turned {
+    fn new() -> Turned {
+        let mut body = Body::new(BodyKind::Solid);
+        let outside = body.add_shell(body.exterior());
+        let material = body.add_region(true);
+        let inside = body.add_shell(material);
+        Turned {
+            body,
+            outside,
+            inside,
+        }
+    }
+
+    fn ring(&mut self, radius: f64, z: f64) -> EdgeId {
+        let circle = Circle::new(Vec3::Z * z, Vec3::Z, Vec3::X, radius).unwrap();
+        let curve = self.body.add_curve(circle, Sense::Positive);
+        self.body.add_edge(None, Some(curve))
+    }
+
+    fn face(&mut self, surface: impl Into<SurfaceDef>, sense: Sense, rings: &[(EdgeId, Sense)]) {
+        let surface = self.body.add_surface(surface, Sense::Positive);
+        let face = (self.body).add_face(Some(surface), sense, self.outside, self.inside);
+        for &ring in rings {
+            self.body.add_loop(face, &[ring]).unwrap();
+        }
+    }
+}
+
+#[test]
+fn bands_of_a_torus_are_measured_whichever_way_round_they_lie() {
+    use Sense::{Negative as N, Positive as P};
+    let cap = |z: f64| Plane::new(Vec3::Z * z, Vec3::Z, Vec3::X).unwrap();
+    let wall = |r: f64| Cylinder::new(Vec3::ZERO, Vec3::Z, r, Vec3::X).unwrap();
+    let roll = |z: f64, major: f64, minor: f64| {
+        Torus::new(Vec3::Z * z, Vec3::Z, major, minor, Vec3::X).unwrap()
+    };
+
+    // A puck of radius 3 and height 4 with both rims rounded to radius 1.
+    // The upper round is the band of its torus from v = 0 up to π/2. The
+    // lower is the band from −π/2 up to 0, which starts at 3π/2 in the
+    // surface's own range and passes the seam in v.
+    let mut puck = Turned::new();
+    let foot = puck.ring(2.0, 0.0);
+    let low = puck.ring(3.0, 1.0);
+    let high = puck.ring(3.0, 3.0);
+    let top = puck.ring(2.0, 4.0);
+    puck.face(cap(0.0), N, &[(foot, N)]);
+    puck.face(roll(1.0, 2.0, 1.0), P, &[(foot, P), (low, N)]);
+    puck.face(wall(3.0), P, &[(low, P), (high, N)]);
+    puck.face(roll(3.0, 2.0, 1.0), P, &[(high, P), (top, N)]);
+    puck.face(cap(4.0), P, &[(top, P)]);
+    assert_eq!(check(&puck.body), []);
+    let mass = mass_properties(&puck.body).unwrap();
+    assert!(
+        close(mass.volume, PI * (82.0 / 3.0 + 2.0 * PI)),
+        "{}",
+        mass.volume
+    );
+    assert!(close(mass.area, PI * (24.0 + 4.0 * PI)), "{}", mass.area);
+    assert!(mass.centre.distance(Point3::new(0.0, 0.0, 2.0)) < 1e-9);
+
+    // A cup with a wall one thick: the outer heel and the inner root are
+    // bands of two tori about one circle, the inner one facing its axis.
+    let mut cup = Turned::new();
+    let base = cup.ring(2.5, 0.0);
+    let heel = cup.ring(4.0, 1.5);
+    let outer = cup.ring(4.0, 5.0);
+    let inner = cup.ring(3.0, 5.0);
+    let root = cup.ring(3.0, 1.5);
+    let floor = cup.ring(2.5, 1.0);
+    cup.face(cap(0.0), N, &[(base, N)]);
+    cup.face(roll(1.5, 2.5, 1.5), P, &[(base, P), (heel, N)]);
+    cup.face(wall(4.0), P, &[(heel, P), (outer, N)]);
+    cup.face(cap(5.0), P, &[(outer, P), (inner, N)]);
+    cup.face(wall(3.0), N, &[(inner, P), (root, N)]);
+    cup.face(roll(1.5, 2.5, 0.5), N, &[(root, P), (floor, N)]);
+    cup.face(cap(1.0), P, &[(floor, P)]);
+    assert_eq!(check(&cup.body), []);
+    let mass = mass_properties(&cup.body).unwrap();
+    // Each heel is a stack of discs of radius 2.5 + √(r² − t²).
+    let heel_volume = |r: f64| PI * (6.25 * r + 1.25 * PI * r * r + 2.0 * r.powi(3) / 3.0);
+    let volume = 24.5 * PI + heel_volume(1.5) - heel_volume(0.5);
+    assert!(close(mass.volume, volume), "{} {volume}", mass.volume);
+    assert!(close(mass.area, PI * (73.5 + 5.0 * PI)), "{}", mass.area);
+    for body in [&puck.body, &cup.body] {
+        assert!(tessellate(body, &FacetOptions::default())
+            .unwrap()
+            .is_closed());
+    }
 }
