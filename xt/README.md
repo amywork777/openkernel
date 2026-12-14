@@ -252,11 +252,16 @@ prove a continuous fit. The codec does not infer the undocumented shape
 of a boundary surface. Cliff-edge blends and intersection charts on
 implicit blend boundaries remain unsupported.
 
-Body import recognizes a circular spine between a plane and a coaxial
-cylinder when both complete contact circles bound one face. With no
-limits or dependent geometry, that patch becomes an exact torus. The
-support order and spine sense determine the surface orientation. Body
-export writes the torus and retains the spine as construction geometry.
+Body import recognizes two exact cases on a single face without limits
+or dependent geometry.
+
+- A circular spine between a plane and a coaxial cylinder becomes a
+  torus when both complete contact circles bound the face.
+- A straight spine between two planes becomes a cylinder when the
+  loop alternates between two contact lines and two minor circular arcs.
+
+Support order and spine sense determine surface orientation. Body
+export writes the analytic patch and keeps the spine as construction geometry.
 Use record rewriting to keep the rolling-ball definition or its explicit
 boundary records.
 

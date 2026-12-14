@@ -192,7 +192,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             curves.insert(index, (c, id));
         }
         if let Some((id, def, sense)) = match node {
-            Node::Blend { .. } => Some(part.rolling_torus(index, resolution)?),
+            Node::Blend { .. } => Some(part.rolling_surface(index, resolution)?),
             Node::Sweep { .. } | Node::Spin { .. } => Some(part.swept(index)?),
             Node::Offset { id, sense, .. } => Some((id, part.parallel(index)?, sense)),
             Node::BSurface {

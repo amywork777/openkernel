@@ -117,3 +117,28 @@ fn a_convex_roll_cannot_be_mistaken_for_the_other_three_quarters() {
     assert_ne!(rim, swapped);
     assert!(read_text(&swapped).is_err());
 }
+
+#[test]
+fn all_twelve_straight_blends_share_the_six_planes() {
+    use std::f64::consts::PI;
+    let block = include_str!("corpus/rolled-block.x_t")
+        .lines()
+        .collect::<String>();
+    for file in [
+        block.clone(),
+        block.replace("-R210 216 326", "+R216 210 326"),
+        block
+            .replace("-R210 216 326", "+R210 216 326")
+            .replace("203 340 +", "203 340 -"),
+    ] {
+        let raw = rewrite_text(&file).unwrap();
+        assert_eq!(raw, rewrite_text(&raw).unwrap());
+        let b = read_text(&raw).unwrap().remove(0);
+        let m = openkernel_model::mass_properties(&b).unwrap();
+        assert!((m.volume - (400. + 58. * PI / 3.)).abs() < 1e-8);
+        assert!((m.area - (208. + 40. * PI)).abs() < 1e-8);
+    }
+    let flipped = block.replace("-R210 216 326", "+R210 216 326");
+    assert_ne!(flipped, block);
+    assert!(read_text(&flipped).is_err());
+}

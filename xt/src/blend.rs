@@ -112,15 +112,12 @@ impl Part {
 }
 
 impl Part {
-    /// A full circle rolling between a perpendicular plane and a coaxial
-    /// cylinder has an exact torus as its support. Require both complete
-    /// contact rings so no inferred angular limit can change the face.
-    pub(crate) fn rolling_torus(
+    pub(crate) fn rolling_surface(
         &self,
         i: Index,
         res: f64,
     ) -> Result<(u32, openkernel_geom::Surface, crate::Sense)> {
-        let unsupported = Error::Unsupported("blend outside full circular plane-cylinder case");
+        let unsupported = Error::Unsupported("unsupported rolling-ball patch");
         let Blend {
             id,
             owner,
@@ -138,6 +135,61 @@ impl Part {
         else {
             return Err(unsupported);
         };
+        let minor = a.abs();
+        if minor != b.abs() || owner == 1 {
+            return Err(unsupported);
+        }
+        let Face {
+            loops,
+            sense: face,
+            next_on_surface: 0,
+            ..
+        } = self.node(owner)?
+        else {
+            return Err(unsupported);
+        };
+        if let Line {
+            origin,
+            direction,
+            sense: travel,
+            ..
+        } = self.node(spine)?
+        {
+            let contact = |support, d: f64| {
+                let Plane { normal, sense, .. } = self.node(support)? else {
+                    return Err(unsupported.clone());
+                };
+                Ok(Vec3::from(normal) * (-d.signum() * sense.sign()))
+            };
+            let p = contact(first, a)?;
+            let q = contact(second, b)?;
+            let z = Vec3::from(direction);
+            let turn = p.cross(q).dot(z) * travel.sign();
+            if turn.abs() <= tol::ANGULAR {
+                return Err(unsupported);
+            }
+            // XT u follows the axis, v runs between the contacts. The
+            // cylinder's natural parameters are in the opposite order.
+            let roll = StraightRoll {
+                centre: origin.into(),
+                axis: z,
+                radius: minor,
+                contacts: [p, q],
+                first_forward: (face * sense * travel).is_positive(),
+            };
+            roll.check(self, loops, res)?;
+            let x = (p + q).normalized().ok_or(unsupported)?;
+            let cylinder = openkernel_geom::Cylinder::new(roll.centre, z, minor, x)
+                .map_err(|_| Error::InvalidNode(i, "invalid cylindrical blend"))?;
+            return Ok((
+                id,
+                cylinder.into(),
+                if turn > 0. { sense.flipped() } else { sense },
+            ));
+        }
+        // A full circle rolling between a perpendicular plane and a
+        // coaxial cylinder has an exact torus as its support.
+        let mut loops = loops;
         let Circle {
             center,
             normal,
@@ -151,8 +203,7 @@ impl Part {
         };
         let centre = Vec3::from(center);
         let z = Vec3::from(normal);
-        let minor = a.abs();
-        if minor != b.abs() || major <= minor || owner == 1 {
+        if major <= minor {
             return Err(unsupported);
         }
         // Each displacement from the spine is expressed as (radial,
@@ -203,15 +254,6 @@ impl Part {
         if turn == 0. {
             return Err(unsupported);
         }
-        let Face {
-            mut loops,
-            sense: face,
-            next_on_surface: 0,
-            ..
-        } = self.node(owner)?
-        else {
-            return Err(unsupported);
-        };
         let mut seen = [false; 2];
         while loops != 0 {
             let Loop { fin, next, .. } = self.node(loops)? else {
@@ -271,5 +313,103 @@ impl Part {
             torus.into(),
             if turn < 0. { sense.flipped() } else { sense },
         ))
+    }
+}
+
+struct StraightRoll {
+    centre: Vec3,
+    axis: Vec3,
+    radius: f64,
+    contacts: [Vec3; 2],
+    first_forward: bool,
+}
+
+impl StraightRoll {
+    // Require a closed strip with two directed contact lines and two
+    // minor circular arcs. A full cylinder also contains the complementary
+    // patch, so checking only distances to the support is insufficient.
+    fn check(&self, part: &Part, loops: Index, res: f64) -> Result<()> {
+        let unsupported = Error::Unsupported("straight blend needs two lines and two end arcs");
+        let Loop { fin, next: 0, .. } = part.node(loops)? else {
+            return Err(unsupported);
+        };
+        let position = |v| {
+            let Vertex { point, .. } = part.node(v)? else {
+                return Err(unsupported.clone());
+            };
+            let Point { position, .. } = part.node(point)? else {
+                return Err(unsupported.clone());
+            };
+            Ok(Vec3::from(position))
+        };
+        let z = self.axis;
+        let mut current = fin;
+        let mut seen = [false; 2];
+        let mut lines = 0u8;
+        for step in 0..4 {
+            let Fin {
+                edge, next, sense, ..
+            } = part.node(current)?
+            else {
+                return Err(unsupported);
+            };
+            let Edge {
+                curve,
+                tolerance: None,
+                ..
+            } = part.node(edge)?
+            else {
+                return Err(unsupported);
+            };
+            let mut ends = part.endpoints(edge)?;
+            if !sense.is_positive() {
+                ends.swap(0, 1);
+            }
+            let [a, b] = [position(ends[0])?, position(ends[1])?];
+            match part.node(curve)? {
+                Line {
+                    direction,
+                    sense: travel,
+                    ..
+                } => {
+                    let d = Vec3::from(direction) * (sense * travel).sign();
+                    let side = usize::from((d.dot(z) > 0.) != self.first_forward);
+                    let base = self.centre + self.contacts[side] * self.radius;
+                    if seen[side]
+                        || d.cross(z).norm() > tol::UNIT
+                        || (b - a).dot(d) <= res
+                        || [a, b].iter().any(|&p| (p - base).cross(z).norm() > res)
+                    {
+                        return Err(Error::InvalidNode(edge, "blend contact line or direction"));
+                    }
+                    seen[side] = true;
+                    lines |= 1 << step;
+                }
+                Circle {
+                    center,
+                    normal,
+                    radius,
+                    sense: travel,
+                    ..
+                } => {
+                    let c = Vec3::from(center);
+                    let n = Vec3::from(normal) * (sense * travel).sign();
+                    if n.cross(z).norm() > tol::UNIT
+                        || (c - self.centre).cross(z).norm() > res
+                        || (radius - self.radius).abs() > res
+                        || (a - c).cross(b - c).dot(n) <= 0.
+                        || [a, b].iter().any(|&p| (p - c).dot(n).abs() > res)
+                    {
+                        return Err(Error::InvalidNode(edge, "blend end arc or direction"));
+                    }
+                }
+                _ => return Err(unsupported),
+            }
+            current = next;
+        }
+        if current != fin || !matches!(lines, 0b0101 | 0b1010) {
+            return Err(unsupported);
+        }
+        Ok(())
     }
 }

@@ -34,3 +34,8 @@ curves have different parameter speeds but follow the same line in space.
 Each analytic torus was replaced by a rolling-ball surface (56), its
 circular spine and three geometric-owner rings (141). The first is a
 concave transition and the second rounds a convex rim.
+
+`rolled-block.x_t` was built from our `rounded::rounded_box` export.
+The twelve quarter cylinders were replaced with straight rolling-ball
+definitions, one per edge. Each plane is referenced by four rolls.
+The eight spherical corner patches are unchanged.
