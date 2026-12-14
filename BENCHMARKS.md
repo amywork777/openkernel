@@ -708,3 +708,24 @@ establish a continuous distance bound. XT I/O and checks are untimed.
 | Rolled block | 3,436 | 1.622 (1.337–1.851) | 0.1495199 | 0.0028824 |
 | Rounded cup | 7,230 | 3.151 (2.997–3.288) | 0.1432510 | 0.0049723 |
 | Rational loft | 4,140 | 4.108 (3.929–4.287) | 0.1499578 | 0.0028696 |
+
+## STEP coordinate and reference output
+
+Compared c1bbfc5 with 4ab83db on the same aarch64-apple-darwin host,
+rustc 1.95.0, release. Use `STEP_GRID=32 cargo bench --locked -p openkernel-bench --bench step_large`
+and repeat with 64. Each run uses one warm-up and seven samples per
+operation. The smaller grid ran before/after then after/before and the
+larger ran after/before. One-minute load was 12.71 at the start and
+10.04 at the end. Values are run medians in ms.
+
+| Faces | Bytes | Task | Before | After |
+|---|---:|---|---:|---:|
+| 6,144 | 5,993,894 | Save | 61.035, 60.198 | 46.482, 46.308 |
+| 6,144 | 5,993,894 | Round trip | 160.062, 159.012 | 149.474, 146.393 |
+| 24,576 | 24,916,460 | Save | 250.016 | 191.130 |
+| 24,576 | 24,916,460 | Round trip | 664.949 | 610.774 |
+
+Direct coordinate writes and single-buffer reference lists cut the
+large-grid save time by 23.6%. The larger model loaded in 411.460 ms
+before and 412.990 ms after. Both builds checked deterministic output,
+the imported entity counts and unit volume at each size.
