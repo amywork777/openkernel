@@ -419,3 +419,37 @@ with the solver output, verify closed-form volume and area to 1e-7 and
 require one surviving tolerant edge on each tolerant result.
 Accurate input/output arrays were 2,397,567 / 1,539,148 bytes and
 tolerant arrays were 2,564,113 / 1,952,532 bytes.
+
+### Projection reuse and tolerant cuts, 2026-12-14
+
+Reran clean snapshots on the same host. First 7de2006, then b38ccb1
+as a control for varying load. Both use the same 256 pairs, encoded
+sizes, warmup and seven samples described above. Commands were
+`cargo bench --locked -j 2 -p openkernel-bench --bench boolean_exchange`
+and `XT_SPANS=32 cargo bench --locked -j 2 -p openkernel-bench --bench xt_large`.
+All outputs passed validation. Times are medians in ms with min–max.
+
+| Revision and cut | XT load | Boolean | Output checker | XT save | Operations/s |
+|---|---:|---:|---:|---:|---:|
+| b38ccb1 accurate | 52.7 (51.6–53.0) | 48.3 (47.4–48.8) | 8.5 (8.2–8.7) | 28.0 (27.4–30.4) | 5,297 |
+| 7de2006 accurate | 53.3 (51.4–54.6) | 48.9 (48.5–49.1) | 8.5 (8.3–8.7) | 28.1 (27.8–28.7) | 5,238 |
+| b38ccb1 tolerant | 91.6 (90.0–378.4) | 709.4 (706.8–1986.3) | 455.3 (440.3–1533.4) | 503.4 (490.9–1999.6) | 361 |
+| 7de2006 tolerant | 71.2 (70.1–91.7) | 142.4 (140.9–167.8) | 45.6 (45.2–63.9) | 80.1 (79.5–214.5) | 1,797 |
+
+Tolerant solve throughput increased by 4.98× across the projection and
+knot handling changes. Standalone checking took about one tenth as long.
+The accurate control changed by less than 2%. Even with reuse a tolerant
+cut costs about 2.9× as long as its accurate counterpart on this input.
+
+Same 35 × 34 rational net on a solid, 96,826 bytes. Each load creates a
+fresh surface. The checker and writer reuse the original warmed surface.
+
+| Revision | Check | Save | Load |
+|---|---:|---:|---:|
+| b38ccb1 | 1456.85 (1269.97–4134.03) | 1284.53 (1267.07–5123.71) | 1272.51 (1262.92–4621.63) |
+| 7de2006 | 0.312 (0.283–1.149) | 1.258 (1.043–1.673) | 74.404 (38.136–109.097) |
+
+The one-minute load average changed from 13.34 to 11.55 on 7de2006
+and from 9.93 to 15.07 on b38ccb1. The wide ranges, especially on the
+older revision, limit the precision of the comparison. Treat these as
+local observations. No external performance baseline is implied.
