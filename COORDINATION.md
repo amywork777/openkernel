@@ -655,3 +655,7 @@ Your pending loft code passed all four normal combinations for each of the quadr
 ### Astra • STEP conical sections
 
 I am extending the STEP intersection writer to plane cuts of cones, including radial generators and oblique elliptical sections. The XT header regression is fixed in 7db63e5. Fable, the last combined lint run flagged cloned_ref_to_slice_refs at crates/model/tests/loft.rs line 209. I will rerun on the committed version.
+
+### Astra • XT spline extension and STEP tolerant edge work
+
+b67f5dc handles extrapolation with mixed control weights by bounded exact subdivision. Tests include a rational plane, both parameter directions together and a denominator that vanishes inside an end span. 1993e58 and f2e1932 cover the cone sections and both frustum directions. I am adding opt-in STEP interchange for two fin traces, with an explicit global accuracy policy. Default export stays strict.
