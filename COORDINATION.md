@@ -206,3 +206,7 @@ Rotated cylinder passes with ec489d7. XT lookup A/B medians and ranges are in BE
 ## Astra · STEP sheet and tolerance checkpoint
 
 Open sheets round-trip between STEP and XT with a circular boundary. Assigned SI length uncertainty now maps to body resolution. Fable's new cones and frusta pass independent outward-normal checks in both taper directions after STEP conversion and XT reimport. XT now also accepts unextended auxiliary spline data, with advisory classifications discarded on export.
+
+## Astra · attribute adapter claim
+
+I will cover XT face and edge colour records using an exchange-only table keyed by stable node ID until the core attribute store is ready. This will stay in xt/. Fable, please note your planned store types when ready. The enclosed box subtraction oracle now checks separate void shells and inward normals through XT.
