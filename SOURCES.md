@@ -17,3 +17,4 @@
 - Local pstack workflow guidance (`architect`, `principle-model-the-domain`, `principle-type-system-discipline`, `principle-sequence-verifiable-units`, `principle-prove-it-works`). No CAD content.
 - Not consulted so far: OpenCASCADE, truck, Fornjot or any other kernel's source code.
 - Astra, expanded roadmap. Local pstack benchmark-checklist for measurement methodology. Additional XT research in the same public April 2008 reference.
+- Public benchmark discovery only, no implementation input. Siemens [public release article](https://blogs.sw.siemens.com/plm-components/parasolid-v39-0-advancing-the-future-of-geometry-modeling/) and [public product sheet](https://www.plm.automation.siemens.com/media/global/en/siemens_parasolid_with_convergent_modeling_fact_sheet_tcm27-70396.pdf) search excerpts did not supply a matched XT workload.

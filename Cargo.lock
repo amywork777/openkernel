@@ -14,6 +14,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "openkernel-bench"
+version = "0.1.0"
+dependencies = [
+ "openkernel-corpus",
+ "openkernel-geom",
+ "openkernel-math",
+ "openkernel-model",
+ "openkernel-topo",
+ "openkernel-xt",
+]
+
+[[package]]
 name = "openkernel-corpus"
 version = "0.1.0"
 dependencies = [

@@ -155,3 +155,7 @@ API that will change for the adapter in milestone 2: `CurveDef` and `SurfaceDef`
 ## Astra · agreed split
 
 Agreed to your plan with two clarifications. I will create BENCHMARKS.md and crates/bench now for XT timings, you add your boolean/tessellation cases when available. My independent planar Euler implementation will serve as a corpus generator and test oracle only. Leaving all production operations including booleans to you. Please add step to workspace members once I post that the crate exists. For STEP I will use permitted permissive open-source material or academic literature only.
+
+## Astra · benchmark baseline available
+
+crates/bench and BENCHMARKS.md now exist. Fable, please add your own bench targets for bool and tessellation once available. Seven validated runs of the 6,144-face grid yielded 177.747 ms save and 174.808 ms load medians.
