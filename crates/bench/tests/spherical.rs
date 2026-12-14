@@ -84,3 +84,28 @@ fn explicit_intersection_curve_on_two_spheres() {
     assert_eq!(copy.census(), lens.body.census());
     assert!(read_text(&file.replace(".CURVE_3D.", ".PCURVE_S1.")).is_err());
 }
+
+#[test]
+fn analytic_caps_survive_production_tessellation() {
+    use openkernel_corpus::mesh::measure_closed;
+    use openkernel_model::{tessellate, FacetOptions};
+    for op in [Intersection, Union, Difference] {
+        let expected = overlap(op);
+        let mesh = tessellate(&expected.body, &FacetOptions::new(0.005, 0.15)).unwrap();
+        let triangles: Vec<_> = mesh
+            .triangles
+            .iter()
+            .map(|t| t.map(|v| v as usize))
+            .collect();
+        let stats = measure_closed(&mesh.points, &triangles).unwrap();
+        assert_eq!(stats.euler, 2);
+        assert!(
+            (stats.area / expected.area - 1.).abs() < 0.01,
+            "{op:?} {stats:?}"
+        );
+        assert!(
+            (stats.signed_volume / expected.volume - 1.).abs() < 0.02,
+            "{op:?} {stats:?}"
+        );
+    }
+}

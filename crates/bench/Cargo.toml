@@ -32,3 +32,7 @@ harness=false
 [[bench]]
 name="check_large"
 harness=false
+
+[[bench]]
+name="exchange_mesh"
+harness=false
