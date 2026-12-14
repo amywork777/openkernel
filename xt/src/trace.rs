@@ -1,7 +1,7 @@
 //! Sampled agreement of tolerant fin curves (public XT reference pp. 23–24).
 //! Parameter speeds on the two sides need not agree.
 use crate::{Error, Index, Node::*, Part, Result};
-use openkernel_geom::{NurbsCurve, Surface};
+use openkernel_geom::{SpCurve, Surface};
 use openkernel_math::Vec3;
 
 /// Evaluate an SP-curve on its actual parameter domain. The core spline
@@ -59,24 +59,23 @@ fn crossing(
 }
 
 struct Trace {
-    uv: NurbsCurve,
-    surface: Surface,
+    sp: SpCurve,
     samples: Vec<(f64, Vec3)>,
 }
 
 impl Trace {
     fn uv_at(&self, t: f64) -> Vec3 {
-        let r = self.uv.range();
+        let r = self.sp.range();
         let t = if let Some(period) = r.period() {
             r.interval.low + (t - r.interval.low).rem_euclid(period)
         } else {
             t
         };
-        self.uv.point(t)
+        self.sp.uv_curve().point(t)
     }
 
     fn point(&self, t: f64) -> Result<Vec3> {
-        on_surface(&self.surface, self.uv_at(t))
+        on_surface(self.sp.surface(), self.uv_at(t))
     }
 
     // A single UV span can cross many narrow polynomial pieces of the
@@ -84,7 +83,7 @@ impl Trace {
     // in parameter space, including for rational (non-affine) traces.
     // This remains a sampled check for reversals between probes.
     fn support_cuts(&self, cuts: &mut Vec<f64>, n: usize) -> Result<()> {
-        let Surface::Nurbs(surface) = &self.surface else {
+        let Surface::Nurbs(surface) = self.sp.surface() else {
             return Ok(());
         };
         let mut extra = Vec::new();
@@ -155,8 +154,8 @@ impl Trace {
             return Err(Error::Syntax("fin parameter span"));
         }
         let mut cuts = vec![lo, hi];
-        let period = self.uv.range().period().unwrap_or(0.);
-        for &k in self.uv.knots().as_slice() {
+        let period = self.sp.range().period().unwrap_or(0.);
+        for &k in self.sp.uv_curve().knots().as_slice() {
             for t in [k - period, k, k + period] {
                 if lo < t && t < hi {
                     cuts.push(t)
@@ -165,7 +164,7 @@ impl Trace {
         }
         cuts.sort_by(f64::total_cmp);
         cuts.dedup();
-        let n = 4 * self.uv.degree() + 4;
+        let n = 4 * self.sp.uv_curve().degree() + 4;
         self.support_cuts(&mut cuts, n)?;
         for span in cuts.windows(2) {
             for j in 0..n {
@@ -183,7 +182,7 @@ impl Trace {
     fn near(&self, p: Vec3, tol: f64) -> bool {
         // On a plane every degree-one knot span is the complete
         // segment between its ends, even with nonuniform weights.
-        if self.uv.degree() == 1 && matches!(self.surface, Surface::Plane(_)) {
+        if self.sp.uv_curve().degree() == 1 && matches!(self.sp.surface(), Surface::Plane(_)) {
             return self.samples.windows(2).any(|pair| {
                 let a = pair[0].1;
                 let delta = pair[1].1 - a;
@@ -235,6 +234,15 @@ impl Trace {
 }
 
 impl Part {
+    // The period belongs to the path on the surface. A non-closed
+    // UV segment can still travel all the way around a cylinder.
+    pub(crate) fn sp_curve(&self, surface: Index, uv: Index) -> Result<SpCurve> {
+        let BCurve { nurbs, .. } = self.node(uv)? else {
+            return Err(Error::InvalidNode(uv, "expected UV curve"));
+        };
+        SpCurve::new(self.support(surface)?.0, self.curve_net(nurbs, true)?)
+            .map_err(|_| Error::InvalidNode(uv, "invalid SP-curve"))
+    }
     fn fin_trace(&self, i: Index) -> Result<Option<Trace>> {
         let Fin {
             curve, parent_loop, ..
@@ -251,12 +259,8 @@ impl Part {
         let SurfaceCurve { surface, uv, .. } = self.node(basis)? else {
             return Err(Error::InvalidNode(basis, "expected SP-curve"));
         };
-        let BCurve { nurbs, .. } = self.node(uv)? else {
-            return Err(Error::InvalidNode(uv, "expected UV curve"));
-        };
         let mut trace = Trace {
-            uv: self.curve_net(nurbs, true)?,
-            surface: self.support(surface)?.0,
+            sp: self.sp_curve(surface, uv)?,
             samples: Vec::new(),
         };
         trace.sample(t0, t1)?;

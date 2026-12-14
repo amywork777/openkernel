@@ -1,7 +1,7 @@
 //! Trimmed curve and geometric owner relations, printed pp. 48–50,
 //! 80–81, 91 and 99. These checks run before core handle allocation.
 use crate::{geometry, Error, Index, Node::*, Part, Result, Seen, Sense, Vector};
-use openkernel_geom::{Curve, Surface};
+use openkernel_geom::Curve;
 use openkernel_math::Vec3;
 
 impl Part {
@@ -55,26 +55,10 @@ impl Part {
         else {
             return Err(Error::InvalidNode(i, "trim sense"));
         };
-        let mut support = None;
         let (curve, sense) = match self.node(basis)? {
             SurfaceCurve {
                 uv, surface, sense, ..
-            } => {
-                let BCurve { nurbs, .. } = self.node(uv)? else {
-                    return Err(Error::InvalidNode(uv, "UV curve"));
-                };
-                support = Some(match self.node(surface)? {
-                    BSurface { nurbs, data, .. } => {
-                        Surface::Nurbs(self.nurbs_surface(nurbs, data)?)
-                    }
-                    node => {
-                        geometry::surface(node)
-                            .ok_or(Error::InvalidNode(surface, "SP support"))?
-                            .1
-                    }
-                });
-                (Curve::Nurbs(self.curve_net(nurbs, true)?), sense)
-            }
+            } => (Curve::Sp(self.sp_curve(surface, uv)?), sense),
             Intersection { sense, .. } => (Curve::Intersection(self.intersection(basis)?), sense),
             BCurve { nurbs, sense, .. } => (Curve::Nurbs(self.nurbs_curve(nurbs)?), sense),
             node => {
@@ -85,16 +69,16 @@ impl Part {
         let range = curve.range();
         let point = |t: f64| {
             // XT permits the second parameter to cross a periodic
-            // seam. The spline evaluator clamps outside its base range.
-            let value = match range.period() {
+            // seam. Wrap the SP-curve before looking up its UV point.
+            let t = match range.period() {
                 Some(period) if t < range.interval.low || t > range.interval.high => {
-                    curve.point(range.interval.low + (t - range.interval.low).rem_euclid(period))
+                    range.interval.low + (t - range.interval.low).rem_euclid(period)
                 }
-                _ => curve.point(t),
+                _ => t,
             };
-            match &support {
-                Some(s) => crate::trace::on_surface(s, value),
-                None => Ok(value),
+            match &curve {
+                Curve::Sp(sp) => crate::trace::on_surface(sp.surface(), sp.uv_curve().point(t)),
+                _ => Ok(curve.point(t)),
             }
         };
         let inside = |t| range.interval.low <= t && t <= range.interval.high;

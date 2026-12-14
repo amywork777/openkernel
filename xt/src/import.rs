@@ -1,7 +1,7 @@
 //! Convert validated file links into the core's typed handles.
 use crate::geometry::{curve, surface};
 use crate::{Error, Index, Material, Node, Part, Result};
-use openkernel_geom::{Curve, SpCurve, TrimmedCurve};
+use openkernel_geom::{Curve, TrimmedCurve};
 use openkernel_topo::{self as topo, Body, BodyKind, NodeId};
 use std::collections::HashMap;
 
@@ -28,7 +28,6 @@ impl Part {
                 ..
             } => {
                 let Node::BCurve {
-                    nurbs,
                     attributes: 0,
                     sense: topo::Sense::Positive,
                     ..
@@ -41,9 +40,7 @@ impl Part {
                         "SP approximation metadata requires rewrite_text",
                     ));
                 }
-                let sp = SpCurve::new(self.support(surface)?.0, self.curve_net(nurbs, true)?)
-                    .map_err(|_| Error::InvalidNode(index, "invalid SP-curve"))?;
-                Some((id, Curve::Sp(sp), sense))
+                Some((id, Curve::Sp(self.sp_curve(surface, uv)?), sense))
             }
             node => curve(node),
         })
