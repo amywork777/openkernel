@@ -1,5 +1,6 @@
 //! Public XT reference pp. 35–43 and 67–70. Separate variable arrays
 //! from fixed nodes so traversing the topology never copies a control net.
+mod extend;
 use super::{text::Reader, Error, Field, Index, Logical, Node, Part, Result};
 use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface};
 use std::collections::{BTreeMap, BTreeSet};
@@ -496,13 +497,15 @@ impl Part {
                         && e[2] <= original[2]
                         && original[3] <= e[3] =>
                 {
-                    // Explicit extensions are already in the control
-                    // net. Implicit ones require extrapolation, which
-                    // is deliberately unavailable to core consumers.
-                    if e != net && !(net == original && bool::from(rational) && record_only) {
-                        return Err(Error::Unsupported(
-                            "implicit or mismatched B-surface extension",
-                        ));
+                    if e != net {
+                        if net != original || !bool::from(rational) {
+                            return Err(Error::Unsupported("mismatched B-surface extension"));
+                        }
+                        if !record_only {
+                            let enlarged = extend::materialize(&s, e)?;
+                            check_normals(&enlarged, i, false)?;
+                            return Ok(enlarged);
+                        }
                     }
                 }
                 _ => return Err(Error::InvalidNode(data, "B-surface domain mismatch")),

@@ -198,3 +198,62 @@ fn explicit_and_implicit_surface_extensions() {
         assert!(rewrite_text(&bad).is_err())
     }
 }
+
+#[test]
+fn implicit_rational_patch_continues_through_all_four_sides() {
+    let file = derived()
+        .replace(
+            "0 3 0 2 ????1 BBBB????????",
+            "0 3 0 2 -0.25 3.25 -0.5 3 1 BBBBBBBB????",
+        )
+        .replace("3 2 FFF3 3 101", "3 2 TFF3 4 101")
+        .replace(
+            "45 18 101 0 0 0 2 0 0 0 1 0 2 1 0 0 3 0 2 3 0",
+            "45 24 101 0 0 0 1 2 0 0 1 0 2 0 2 4 2 0 2 0 3 0 1 2 3 0 1",
+        );
+    let bezier = file
+        .replace("FF1 1 3 2 1 1 3 2", "FF2 1 3 2 1 1 2 2")
+        .replace("127 3 102 2 1 2", "127 2 102 3 3")
+        .replace("128 3 104 0 1 3", "128 2 104 0 3")
+        .replace("0 2 0 2 4 2 0 2", "0 1.5 0 1.25 2.5 1.5 0 1.25");
+    for (input, quad) in [(file, false), (bezier, true)] {
+        let rewritten = openkernel_xt::rewrite_text(&input).unwrap();
+        let b = read_text(&rewritten).unwrap().remove(0);
+        let n = b
+            .surfaces()
+            .find_map(|id| match b.surface(id).def.as_basic()? {
+                Surface::Nurbs(s) => Some(s),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            (
+                n.u_domain().low,
+                n.u_domain().high,
+                n.v_domain().low,
+                n.v_domain().high
+            ),
+            (-0.25, 3.25, -0.5, 3.)
+        );
+        for u in [-0.25, 0., 0.8, 1., 1.25, 3., 3.25] {
+            let y = if quad {
+                let t = u / 3.;
+                u / (1. + 0.5 * t * (1. - t))
+            } else if u <= 1. {
+                2. * u / (1. + u)
+            } else {
+                let t = (u - 1.) * 0.5;
+                (2. + t) / (2. - t)
+            };
+            for v in [-0.5, 0., 0.5, 2., 3.] {
+                let p = n.point(u, v);
+                assert!(
+                    p.distance(Vec3::new(v, y, 0.)) < 1e-11,
+                    "{p:?} expected {v} {y}"
+                );
+            }
+        }
+        let explicit = write_text(&[&b], &Default::default()).unwrap();
+        compare(&b, &read_text(&explicit).unwrap()[0]).unwrap();
+    }
+}

@@ -48,7 +48,7 @@ The following are outside this profile and may return an error.
   indexed transmit and chained root lists.
 - General dependent surfaces and attributes on private UV curves in ordinary body imports.
   Use the record-level API below.
-- Helix descriptions, implicit extensions and non-collective assemblies.
+- Helix descriptions, some implicit extensions and non-collective assemblies.
   Collective assemblies use separate entry points.
 
 Run `cargo test -p openkernel-xt` from the workspace. The original
@@ -216,8 +216,12 @@ Original and extended B-surface ranges and flags are retained by
 `rewrite_text`. A control net spanning the entire extended domain can
 be imported into a body. Exporting that body preserves the full net
 but drops the pre-extension bounds. When a rational net spans only the
-original domain, standalone extension records can be rewritten. Body
-conversion refuses implicit extrapolation.
+original domain, the reader continues each clamped end by reversing
+knot insertion in homogeneous coordinates. The resulting net covers
+the requested range with unchanged UV coordinates. This requires
+finite poles, positive weights and unchanged closure. Periodic or
+unclamped ends cannot be extended this way. Record-level rewriting
+preserves implicit extensions even when body conversion fails.
 
 ## General bodies
 
