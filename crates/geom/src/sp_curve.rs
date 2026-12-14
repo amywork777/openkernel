@@ -1,6 +1,6 @@
 //! A curve drawn in the parameter space of a surface.
 
-use crate::{bspline, CurveDerivs, GeomError, KnotVector, NurbsCurve, ParamRange, Surface};
+use crate::{bspline, Curve, CurveDerivs, GeomError, KnotVector, NurbsCurve, ParamRange, Surface};
 use openkernel_math::{tol, Point3, Transform, Vec3};
 use std::sync::Arc;
 
@@ -43,6 +43,76 @@ impl SpCurve {
         curve.closed =
             curve.uv.is_periodic() || (apart <= 1e-10 * (1.0 + start.point.norm()) && runs_on);
         Ok(curve)
+    }
+
+    /// The SP-curve in `surface` that follows `curve` from parameter
+    /// `start` to parameter `end`, which may be the lower of the two: the
+    /// result runs from zero to one in the direction given.
+    ///
+    /// Points of the curve are dropped onto the surface and a cubic is put
+    /// through their parameters, with more points until the result is
+    /// within `tolerance` of the curve as dropped onto the surface. The
+    /// curve should lie in the surface or close to it. A surface parameter
+    /// that is periodic is followed across its seam, so the 2D curve may
+    /// leave the base range. Fails when the curve cannot be followed, for
+    /// instance through a pole, where the surface parameters jump.
+    pub fn project(
+        surface: &Surface,
+        curve: &Curve,
+        start: f64,
+        end: f64,
+        tolerance: f64,
+    ) -> Result<SpCurve> {
+        if !(start.is_finite() && end.is_finite() && start != end && tolerance > 0.0) {
+            return Err(GeomError::OutOfRange("interval of a curve to project"));
+        }
+        let periods = [surface.u_range().period(), surface.v_range().period()];
+        let drop = |t: f64, near: Option<Vec3>| {
+            let (u, v) = surface.parameters_of(curve.point(t));
+            let mut uv = [u, v];
+            if let Some(near) = near {
+                for (k, x) in uv.iter_mut().enumerate() {
+                    if let Some(period) = periods[k] {
+                        let before = [near.x, near.y][k];
+                        *x -= period * ((*x - before) / period).round();
+                    }
+                }
+            }
+            Vec3::new(uv[0], uv[1], 0.0)
+        };
+        let mut count = 8;
+        loop {
+            let mut points: Vec<Vec3> = Vec::with_capacity(count + 1);
+            for i in 0..=count {
+                let t = start + (end - start) * i as f64 / count as f64;
+                points.push(drop(t, points.last().copied()));
+            }
+            // A curve that stands still in the parameters is too short to fit.
+            let fitted = NurbsCurve::interpolate(&points, 3)
+                .or_else(|_| NurbsCurve::interpolate(&[points[0], points[count]], 1))
+                .and_then(|uv| SpCurve::new(surface.clone(), uv))?;
+            // Between the points the fit should still follow the curve.
+            // The fit's parameter grows with distance in the surface's
+            // parameters, as the interpolation set it.
+            let total: f64 = points.windows(2).map(|p| p[0].distance(p[1])).sum();
+            let mut run = 0.0;
+            let mut worst: f64 = 0.0;
+            for pair in points.windows(2) {
+                let step = pair[0].distance(pair[1]);
+                let between = fitted.derivs((run + 0.5 * step) / total).point;
+                worst = worst.max(curve.distance_to(between));
+                run += step;
+            }
+            if worst <= tolerance {
+                return Ok(fitted);
+            }
+            if count >= 1024 {
+                return Err(GeomError::OutOfRange(
+                    "curve to project, which will not fit",
+                ));
+            }
+            count *= 2;
+        }
     }
 
     pub fn surface(&self) -> &Surface {
@@ -209,6 +279,54 @@ mod tests {
         // The 2D curve must be flat.
         let lifted = NurbsCurve::segment(Vec3::ZERO, Vec3::new(1.0, 0.0, 0.5)).unwrap();
         assert!(SpCurve::new(cylinder, lifted).is_err());
+    }
+
+    #[test]
+    fn a_curve_in_a_surface_projects_onto_itself() {
+        use crate::{intersect_surfaces, Circle, Line, SurfaceMeeting};
+        use openkernel_math::Interval;
+        let cylinder: Surface = Cylinder::new(Vec3::ZERO, Vec3::Z, 2.0, Vec3::X)
+            .unwrap()
+            .into();
+        // A ruling, a circle across the seam, and the saddle where a
+        // thinner cylinder goes through.
+        let ruling: Curve = Line::new(Vec3::new(0.0, 2.0, 0.0), Vec3::Z).unwrap().into();
+        let circle: Curve = Circle::new(Vec3::new(0.0, 0.0, 1.0), Vec3::Z, Vec3::X, 2.0)
+            .unwrap()
+            .into();
+        let thin: Surface = Cylinder::new(Vec3::ZERO, Vec3::X, 1.0, Vec3::Y)
+            .unwrap()
+            .into();
+        let window = [Interval::new(0.0, TAU), Interval::new(-3.0, 3.0)];
+        let SurfaceMeeting::Curves(saddles) =
+            intersect_surfaces(&cylinder, &thin, window, 1e-8).unwrap()
+        else {
+            panic!("the cylinders cross");
+        };
+        let saddle = saddles[0].clone();
+        let whole = saddle.range().interval;
+        let cases = [
+            (&ruling, -1.0, 2.0),
+            (&ruling, 2.0, -1.0),
+            (&circle, 5.0, 8.0),
+            (&circle, 1.0, -1.0),
+            (&saddle, whole.low, whole.at(0.7)),
+        ];
+        for (curve, start, end) in cases {
+            let sp = SpCurve::project(&cylinder, curve, start, end, 1e-9).unwrap();
+            assert_eq!(sp.range().interval, Interval::new(0.0, 1.0));
+            assert!(sp.derivs(0.0).point.distance(curve.point(start)) < 1e-9);
+            assert!(sp.derivs(1.0).point.distance(curve.point(end)) < 1e-9);
+            for i in 0..=64 {
+                let p = sp.derivs(i as f64 / 64.0).point;
+                assert!(curve.distance_to(p) < 1e-8, "{curve:?}");
+                assert!(cylinder.signed_distance(p).abs() < 1e-13);
+            }
+            // It runs the way asked.
+            let way = curve.derivs(start).d1 * (end - start).signum();
+            assert!(sp.derivs(0.0).d1.dot(way) > 0.0);
+        }
+        assert!(SpCurve::project(&cylinder, &ruling, 1.0, 1.0, 1e-9).is_err());
     }
 
     #[test]

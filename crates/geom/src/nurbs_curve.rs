@@ -199,6 +199,80 @@ impl NurbsCurve {
         }
     }
 
+    /// The curve of the given degree through `points` in order, not
+    /// rational, with the points at parameters that grow with the distance
+    /// between them, from zero to one.
+    ///
+    /// This is global interpolation with chord-length parameters and
+    /// averaged knots (Piegl and Tiller, *The NURBS Book*, section 9.2.1).
+    /// The degree is lowered to fit when there are too few points. Fails
+    /// for fewer than two points or two successive points in one place.
+    pub fn interpolate(points: &[Point3], degree: usize) -> Result<NurbsCurve> {
+        let n = points.len();
+        if n < 2 || degree == 0 {
+            return Err(GeomError::CountMismatch("points to interpolate"));
+        }
+        let degree = degree.min(n - 1);
+        let chords: Vec<f64> = points.windows(2).map(|p| p[0].distance(p[1])).collect();
+        let total: f64 = chords.iter().sum();
+        if chords.iter().any(|&c| !(c > 0.0)) || !total.is_finite() {
+            return Err(GeomError::OutOfRange(
+                "distance between points to interpolate",
+            ));
+        }
+        let mut at = Vec::with_capacity(n);
+        let mut run = 0.0;
+        at.push(0.0);
+        for chord in &chords[..n - 2] {
+            run += chord;
+            at.push(run / total);
+        }
+        at.push(1.0);
+        // Each inner knot is the average of `degree` successive parameters.
+        let mut knots = vec![0.0; degree + 1];
+        for j in 1..n - degree {
+            knots.push(at[j..j + degree].iter().sum::<f64>() / degree as f64);
+        }
+        knots.extend(std::iter::repeat(1.0).take(degree + 1));
+        // One equation for each point: the curve at its parameter is the
+        // point. Row `k` has entries only near the diagonal, so the system
+        // is solved by elimination within the band, which needs no pivoting
+        // for these matrices.
+        let mut rows = vec![vec![0.0; n]; n];
+        for (k, &t) in at.iter().enumerate() {
+            let span = bspline::find_span(&knots, degree, n, t);
+            let values = bspline::basis(&knots, degree, span, t);
+            rows[k][span - degree..=span].copy_from_slice(&values);
+        }
+        let mut solved = points.to_vec();
+        for k in 0..n {
+            let pivot = rows[k][k];
+            if pivot.abs() < 1e-14 {
+                return Err(GeomError::OutOfRange("points to interpolate"));
+            }
+            for i in k + 1..(k + degree + 1).min(n) {
+                let factor = rows[i][k] / pivot;
+                if factor == 0.0 {
+                    continue;
+                }
+                for j in k..(k + degree + 1).min(n) {
+                    let above = rows[k][j];
+                    rows[i][j] -= factor * above;
+                }
+                let above = solved[k];
+                solved[i] -= above * factor;
+            }
+        }
+        for k in (0..n).rev() {
+            let mut value = solved[k];
+            for j in k + 1..(k + degree + 1).min(n) {
+                value -= solved[j] * rows[k][j];
+            }
+            solved[k] = value / rows[k][k];
+        }
+        NurbsCurve::new(degree, KnotVector::new(knots)?, solved, None)
+    }
+
     /// The same curve with `t` inserted once into its knot vector.
     ///
     /// Fails if `t` is outside the domain or already has full multiplicity.
@@ -347,6 +421,40 @@ pub(crate) fn join_vertices(points: &[Point3], weights: Option<&[f64]>) -> (usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interpolation_passes_through_its_points_in_order() {
+        let points: Vec<Point3> = (0..25)
+            .map(|i| {
+                let a = 0.3 * i as f64;
+                Vec3::new(2.0 * a.cos(), 2.0 * a.sin(), 0.1 * a * a)
+            })
+            .collect();
+        for degree in [1, 2, 3, 5] {
+            let curve = NurbsCurve::interpolate(&points, degree).unwrap();
+            assert_eq!(curve.degree(), degree);
+            assert_eq!(curve.domain(), Interval::new(0.0, 1.0));
+            let mut last = -1.0;
+            for &p in &points {
+                let t = curve.parameter_of(p);
+                assert!(curve.point(t).distance(p) < 1e-10, "degree {degree}");
+                assert!(t > last);
+                last = t;
+            }
+        }
+        // A cubic through points of a smooth curve stays close between them.
+        let cubic = NurbsCurve::interpolate(&points, 3).unwrap();
+        for i in 0..200 {
+            let p = cubic.point(i as f64 / 199.0);
+            let radial = p.x.hypot(p.y);
+            assert!((radial - 2.0).abs() < 2e-3, "{radial}");
+        }
+        // Few points lower the degree, and bad input is refused.
+        let two = NurbsCurve::interpolate(&points[..2], 3).unwrap();
+        assert_eq!(two.degree(), 1);
+        assert!(NurbsCurve::interpolate(&points[..1], 3).is_err());
+        assert!(NurbsCurve::interpolate(&[points[0], points[0], points[1]], 3).is_err());
+    }
 
     fn cubic() -> NurbsCurve {
         let knots = KnotVector::from_distinct(&[0.0, 1.0, 2.5, 4.0], &[4, 1, 2, 4]).unwrap();

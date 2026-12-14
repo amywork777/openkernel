@@ -115,3 +115,23 @@ pub(crate) fn settle(t: f64, low: f64, high: f64, periodic: bool) -> f64 {
         t.clamp(low, high)
     }
 }
+
+/// The `degree + 1` basis functions that are not zero at `t`, those of
+/// control points `span - degree ..= span`, by the Cox–de Boor recurrence.
+pub(crate) fn basis(knots: &[f64], degree: usize, span: usize, t: f64) -> Vec<f64> {
+    let mut values = vec![0.0; degree + 1];
+    values[0] = 1.0;
+    let (mut left, mut right) = (vec![0.0; degree + 1], vec![0.0; degree + 1]);
+    for j in 1..=degree {
+        left[j] = t - knots[span + 1 - j];
+        right[j] = knots[span + j] - t;
+        let mut saved = 0.0;
+        for r in 0..j {
+            let share = values[r] / (right[r + 1] + left[j - r]);
+            values[r] = saved + right[r + 1] * share;
+            saved = left[j - r] * share;
+        }
+        values[j] = saved;
+    }
+    values
+}
