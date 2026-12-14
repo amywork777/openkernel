@@ -83,8 +83,8 @@ pp. 43 and 70–72). It checks the domain and closure flags against the net.
 The null extended intervals use four unset scalar fields. Classification
 results are advisory and are discarded on write. The writer classifies each knot vector
 independently using its distinct spacings and multiplicities. Geometric
-form remains unknown. 2D parameter curves remain out of scope for
-this profile.
+form remains unknown. Two-dimensional NURBS parameter curves are
+kept as part of SP-curves.
 
 ## Attributes and groups
 
@@ -249,16 +249,24 @@ on planar, spherical and cylindrical supports. It checks the direction
 of a straight spine against a plane and tests analytic limit positions.
 Other supported shapes receive structural checks only. Sampling cannot
 prove a continuous fit. The codec does not infer the undocumented shape
-of a boundary surface. Cliff-edge blends and intersection charts on
-implicit blend boundaries remain unsupported.
+of a boundary surface. Cliff-edge blends remain unsupported.
 
-Body import recognizes two exact cases on a single face without limits
-or dependent geometry.
+Body import recognizes two exact cases on a single face without spine
+limits or dependent UV geometry.
 
 - A circular spine between a plane and a coaxial cylinder becomes a
   torus when both complete contact circles bound the face.
 - A straight spine between two planes becomes a cylinder when the
   loop alternates between two contact lines and two minor circular arcs.
+
+A contact may also be an intersection between a support and the
+corresponding construction boundary (59). The reader recovers the
+line or full circle directly from the spine and signed offset. Chart
+points must follow the contact in order. Closed charts must traverse
+exactly one turn. The chart sets the natural direction before the
+curve sense is applied. Only an unattributed boundary with one
+independent intersection is consumed this way. Its construction ID
+and the original chart parameters are lost on analytic conversion.
 
 Support order and spine sense determine surface orientation. Body
 export writes the analytic patch and keeps the spine as construction geometry.

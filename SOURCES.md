@@ -59,3 +59,5 @@
 - Nearest-point searches. Bounding boxes over groups of samples, with a group skipped when its box is further than the nearest sample found: the ordinary branch-and-bound idea behind bounding-volume hierarchies, from general knowledge. Merging close points by sorting them into cells as wide as the merge distance is the ordinary uniform-grid method, likewise.
 - Skipping a dip in the distance from a curve to a surface when the curve cannot reach the surface from there rests on the distance to a set changing by no more than the distance moved (it is 1-Lipschitz), a standard fact.
 - Not consulted for any of this: OpenCASCADE, truck, Fornjot or any other kernel's source code, and no Parasolid material other than the public XT format reference.
+
+- Astra, contact curves. Public April 2008 XT reference printed pp. 44–48 and 62–65 for ordered charts, limits, contact indices and signed offsets. Contact line and circle recovery is derived from those constraints. No model of the unspecified boundary surface away from tangency is used.

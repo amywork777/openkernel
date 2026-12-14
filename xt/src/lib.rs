@@ -22,6 +22,7 @@ pub use assembly::{
 mod annotations;
 mod attribute;
 mod colour;
+mod contact;
 pub use colour::{read_coloured, write_coloured, Colour};
 mod export;
 mod geometry;

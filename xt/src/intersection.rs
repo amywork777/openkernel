@@ -62,6 +62,10 @@ impl Part {
         {
             return Err(Error::InvalidNode(chart, "invalid chart data"));
         }
+        let resolved = self.contact_or_curve(i)?;
+        if !matches!(resolved, Intersection { .. }) {
+            return self.check_contact_limits(i, resolved, linked, res);
+        }
         let (a, sa) = self.support(first)?;
         let (b, sb) = self.support(second)?;
         let on_both =

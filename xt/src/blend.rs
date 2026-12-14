@@ -129,14 +129,14 @@ impl Part {
             sense,
             start: 0,
             end: 0,
-            dependent: 0,
+            dependent,
             ..
         } = self.node(i)?
         else {
             return Err(unsupported);
         };
         let minor = a.abs();
-        if minor != b.abs() || owner == 1 {
+        if minor != b.abs() || owner == 1 || !self.only_boundaries(dependent)? {
             return Err(unsupported);
         }
         let Face {
@@ -283,7 +283,7 @@ impl Part {
                 radius,
                 sense: direction,
                 ..
-            } = self.node(curve)?
+            } = self.contact_or_curve(curve)?
             else {
                 return Err(unsupported);
             };
@@ -366,7 +366,7 @@ impl StraightRoll {
                 ends.swap(0, 1);
             }
             let [a, b] = [position(ends[0])?, position(ends[1])?];
-            match part.node(curve)? {
+            match part.contact_or_curve(curve)? {
                 Line {
                     direction,
                     sense: travel,

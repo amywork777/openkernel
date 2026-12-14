@@ -142,3 +142,93 @@ fn all_twelve_straight_blends_share_the_six_planes() {
     assert_ne!(flipped, block);
     assert!(read_text(&flipped).is_err());
 }
+
+// Replace both explicit contacts on our convex roll by intersections
+// with construction boundaries. Opposite chart order on the second
+// ring is cancelled by the curve's negative sense.
+fn contacts() -> String {
+    include_str!("corpus/rolled-rim.x_t")
+        .lines()
+        .collect::<String>()
+        .replace("12 1 25 0 2 0", "12 1 27 0 2 38")
+        .replace("10 27 25 0 +R", "10 27 25 40 +R")
+        .replace(
+            "141 35 26 35 35 25 141 36 26 36 36 27",
+            "141 35 26 42 42 25 141 36 26 43 43 27",
+        )
+        .replace(
+            "31 22 7 0 19 23 21 0 +0e0 0e0 3e0 0e0 0e0 1e0 1e0 0e0 0e0 3e0",
+            "38 22 7 0 19 23 21 0 +25 38 46 48 48",
+        )
+        .replace(
+            "31 23 9 0 20 34 22 0 +0e0 0e0 4e0 0e0 0e0 1e0 1e0 0e0 0e0 2e0",
+            "38 23 9 0 20 34 22 0 -39 27 47 49 49",
+        )
+        .replace(
+            "17 28 0 12",
+            concat!(
+                "59 38 26 0 1 39 0 44 +1 26 59 39 27 0 1 0 38 45 +0 26 ",
+                "141 40 38 41 41 26 141 41 39 40 40 26 ",
+                "141 42 22 35 35 25 141 43 23 36 36 27 ",
+                "141 44 22 44 44 38 141 45 23 45 45 39 ",
+                "40 5 46 0 1 5 ????3 0 3 0 3 3 -3 0 3 0 -3 3 3 0 3 ",
+                "40 5 47 0 1 5 ????2 0 4 0 -2 4 -2 0 4 0 2 4 2 0 4 ",
+                "41 1 48 H3 0 3 41 1 49 H2 0 4 17 28 0 12"
+            ),
+        )
+}
+
+#[test]
+fn implicit_contact_charts_recover_oppositely_parameterized_rings() {
+    let raw = rewrite_text(&contacts()).unwrap();
+    assert_eq!(raw, rewrite_text(&raw).unwrap());
+    let b = read_text(&raw).unwrap().remove(0);
+    let m = openkernel_model::mass_properties(&b).unwrap();
+    let expected = read_text(include_str!("corpus/rolled-rim.x_t"))
+        .unwrap()
+        .remove(0);
+    let control = openkernel_model::mass_properties(&expected).unwrap();
+    assert!((m.volume - control.volume).abs() < 1e-9 && (m.area - control.area).abs() < 1e-9);
+    let output = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    openkernel_topo::compare(&b, &read_text(&output).unwrap()[0]).unwrap();
+    for (old, new) in [
+        ("44 +1 26", "44 +0 26"),
+        ("0 -2 4 -2 0 4", "0 -2 4 -1 0 4"),
+        ("-3 0 3 0 -3 3", "-3 0 3 0 3 3"),
+        ("H3 0 3", "H2 0 3"),
+    ] {
+        let bad = contacts().replace(old, new);
+        assert_ne!(bad, contacts());
+        assert!(rewrite_text(&bad).is_err());
+    }
+}
+
+#[test]
+fn a_plane_contact_line_is_oriented_by_the_chart() {
+    let file = include_str!("corpus/rolled-block.x_t")
+        .lines()
+        .collect::<String>()
+        .replace("12 1 238 0 2 0", "12 1 239 0 2 380")
+        .replace("10 207 205 0 -R", "10 207 205 381 -R")
+        .replace("141 338 206 345 365", "141 338 206 382 365")
+        .replace("141 345 208 363 338", "141 345 208 363 382")
+        .replace(
+            "30 167 81 0 71 168 166 0 +2e0 -4e0 1e0 -1e0 0e0 0e0",
+            concat!(
+                "38 167 81 0 71 168 166 0 +380 210 384 385 386 ",
+                "59 380 239 0 1 0 0 383 +1 206 141 381 380 381 381 206 ",
+                "141 382 167 345 338 210 141 383 167 383 383 380 ",
+                "40 3 384 0 1 3 ????2 -4 1 0 -4 1 -2 -4 1 ",
+                "41 1 385 L2 -4 1 41 1 386 L-2 -4 1"
+            ),
+        );
+    let raw = rewrite_text(&file).unwrap();
+    let b = read_text(&raw).unwrap().remove(0);
+    let m = openkernel_model::mass_properties(&b).unwrap();
+    assert!((m.area - (208. + 40. * std::f64::consts::PI)).abs() < 1e-8);
+    for v in ["0 -4 1.01", "0 -4.1 1", "2.5 -4 1"] {
+        let bad = file.replace("????2 -4 1 0 -4 1", &format!("????2 -4 1 {v}"));
+        assert_ne!(bad, file);
+        assert!(rewrite_text(&bad).is_err());
+    }
+}

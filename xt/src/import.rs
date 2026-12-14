@@ -11,7 +11,7 @@ fn node_id(id: u32) -> Result<NodeId> {
 
 impl Part {
     fn basis(&self, index: Index) -> Result<Option<(u32, Curve, topo::Sense)>> {
-        Ok(match self.node(index)? {
+        Ok(match self.contact_or_curve(index)? {
             Node::Intersection { id, sense, .. } => {
                 Some((id, self.intersection(index)?.into(), sense))
             }
@@ -168,7 +168,18 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
     let mut curves = HashMap::new();
     let mut surfaces = HashMap::new();
     for (&index, &node) in nodes {
-        if matches!(node, Node::BlendBoundary { .. }) {
+        if let Node::BlendBoundary {
+            attributes,
+            dependent,
+            ..
+        } = node
+        {
+            if attributes == 0
+                && matches!(part.node(dependent), Ok(Node::GeometricOwner { owner,next,.. })
+                if next==dependent && matches!(part.node(owner),Ok(Node::Intersection {dependent:0,..})))
+            {
+                continue;
+            }
             return Err(Error::Unsupported(
                 "dependent surface requires rewrite_text",
             ));
