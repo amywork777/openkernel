@@ -402,6 +402,21 @@ impl Part {
                     previous,
                 } => {
                     if vertex != 0 {
+                        // Even an accurate edge requires an explicit trim at
+                        // a tolerant vertex (XT reference, printed p. 99).
+                        if edge != 0
+                            && matches!(
+                                self.node(vertex)?,
+                                Vertex {
+                                    tolerance: Some(_),
+                                    ..
+                                }
+                            )
+                        {
+                            return Err(Error::Unsupported(
+                                "tolerant endpoint requires a trimmed curve",
+                            ));
+                        }
                         require(
                             matches!(self.node(vertex)?, Vertex { .. }),
                             i,
@@ -485,9 +500,11 @@ impl Part {
                     tolerance,
                     ..
                 } => {
-                    if tolerance.is_some() {
-                        return Err(Error::Unsupported("tolerant vertex"));
-                    }
+                    require(
+                        !tolerance.is_some_and(|t| t <= 0.),
+                        i,
+                        "invalid vertex tolerance",
+                    )?;
                     require(
                         (fin != 0 || kind == 2)
                             && matches!(self.node(point)?,Point{owner,..} if owner==i),

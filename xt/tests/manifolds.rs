@@ -46,3 +46,27 @@ fn circular_sheet_boundary_and_isolated_vertex() {
         trip(&b);
     }
 }
+
+#[test]
+fn explicit_vertex_precision_does_not_relax_edge_rules() {
+    let mut b = Body::new(BodyKind::Wire);
+    let shell = b.add_shell(b.exterior());
+    let p = b.add_point(Vec3::X);
+    let start = b.add_vertex(p);
+    b.set_acorn_vertex(shell, Some(start));
+    b.set_vertex_tolerance(start, Some(0.00025)).unwrap();
+    let text = write_text(&[&b], &Default::default()).unwrap();
+    let copy = read_text(&text).unwrap().remove(0);
+    assert_eq!(
+        copy.vertex(copy.vertices().next().unwrap()).tolerance,
+        Some(0.00025)
+    );
+    assert!(read_text(&text.replace("2.5e-4", "-2.5e-4")).is_err());
+    b.set_acorn_vertex(shell, None);
+    let p = b.add_point(Vec3::Y);
+    let end = b.add_vertex(p);
+    let line = b.add_curve(Line::through(Vec3::X, Vec3::Y).unwrap(), Sense::Positive);
+    let edge = b.add_edge(Some([start, end]), Some(line));
+    b.add_wire_edge(shell, edge);
+    assert!(write_text(&[&b], &Default::default()).is_err());
+}

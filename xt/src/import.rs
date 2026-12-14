@@ -122,8 +122,16 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
 
     let mut vertices = HashMap::new();
     for (&index, &node) in nodes {
-        if let Node::Vertex { id, point, .. } = node {
+        if let Node::Vertex {
+            id,
+            point,
+            tolerance,
+            ..
+        } = node
+        {
             let v = body.add_vertex(points[&point]);
+            body.set_vertex_tolerance(v, tolerance)
+                .map_err(|_| Error::InvalidNode(index, "invalid vertex tolerance"))?;
             ids.push((v.into(), node_id(id)?));
             vertices.insert(index, v);
         }

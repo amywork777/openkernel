@@ -48,7 +48,9 @@ The following are outside this profile and may return an error.
   assemblies, chained root lists and general bodies.
 - Attributes and groups, indexed transmit and
   dependent geometry, including trimmed and surface-parameter curves.
-- Explicit tolerances, implicit surface extensions and helix descriptions.
+- Tolerant edges, explicit tolerances at edge endpoints, implicit surface
+  extensions and helix descriptions. Isolated vertices retain their explicit
+  tolerances.
 
 Run `cargo test -p openkernel-xt` from the workspace. The original
 [corpus](tests/corpus/README.md) checks the wire model independently of
