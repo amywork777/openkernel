@@ -81,6 +81,9 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
     let mut curves = HashMap::new();
     let mut surfaces = HashMap::new();
     for (&index, &node) in nodes {
+        if matches!(node, Node::Trim { .. }) {
+            return Err(Error::Unsupported("trimmed geometry requires rewrite_text"));
+        }
         if let Node::Point { id, position, .. } = node {
             let p = body.add_point(position.into());
             ids.push((p.into(), node_id(id)?));

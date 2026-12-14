@@ -26,6 +26,7 @@ mod spline;
 #[cfg(test)]
 mod tests;
 mod text;
+mod trim;
 mod validate;
 
 pub use export::{write_text, WriteOptions};
@@ -171,4 +172,15 @@ fn check_body(body: &openkernel_topo::Body) -> Result<()> {
     } else {
         Err(Error::InvalidBody(faults))
     }
+}
+
+/// Check schema 12006 record links and re-emit them without converting to
+/// core bodies. This preserves supported dependent geometry, colour and
+/// spline metadata. It does not perform the kernel's solid validity checks.
+pub fn rewrite_text(input: &str) -> Result<String> {
+    let parts = Part::read_all(input)?;
+    if let [part] = parts.as_slice() {
+        return part.write();
+    }
+    multipart::write(parts.into_iter().map(Ok))
 }

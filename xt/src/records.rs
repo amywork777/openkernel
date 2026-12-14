@@ -287,6 +287,8 @@ records! {
     124 => BSurface {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
     125 => SurfaceData { bounds:Bounds, check:u32, boundaries:Boundaries, analytic:Index, swept:Index, spun:Index, blend:Index },
     126 => SurfaceNet {pu:Logical,pv:Logical,du:u32,dv:u32,nu:u32,nv:u32,ku:u32,kv:u32,lu:u32,lv:u32,rational:Logical,cu:Logical,cv:Logical,form:u32,dim:u32,coords:Index,mu:Index,mv:Index,u:Index,v:Index},
+    133 => Trim {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,basis:Index,start:Vector,end:Vector,t0:f64,t1:f64},
+    141 => GeometricOwner {owner:Index,next:Index,previous:Index,shared:Index},
     134 => BCurve {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
     135 => CurveData { check:u32, analytic:Index },
     136 => CurveNet {degree:u32,count:u32,dim:u32,len:u32,kind:u32,periodic:Logical,closed:Logical,rational:Logical,form:u32,coords:Index,mult:Index,knots:Index},

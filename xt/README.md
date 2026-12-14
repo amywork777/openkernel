@@ -98,3 +98,12 @@ This subset uses the colour definition on p. 126, the action codes in the
 worked example and the fourteen legal-owner flags on pp. 103–107. One
 attribute per owner is supported. Names, other definitions and groups
 are pending. Only the public reference and original fixtures were used.
+
+## Record-level rewriting
+
+`rewrite_text` decodes and re-encodes file records without constructing
+a kernel body. It retains auxiliary spline fields, colour metadata and
+trimmed analytic or NURBS curves, including geometric-owner rings.
+It checks trim sense, domain, sampled endpoints and vertex tolerances.
+This validates file relationships only. The body reader still rejects
+trimmed curves until they are representable by the kernel.

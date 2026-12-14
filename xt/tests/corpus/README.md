@@ -19,3 +19,8 @@ the higher vertex index. Three fins end at each vertex.
 surface sign and positive face sign turn the inward natural cone normal
 outwards. `torus.x_t` has major and minor radii 5 and 2.5. Both are
 original analytic cases derived from the public reference.
+
+`trimmed-wire.x_t` has a two-unit segment of a line. The first vertex
+misses the line by 1e-6, within its explicit 1e-5 tolerance. The wire's
+two dummy fins store its vertices. Its basis line has a one-element
+geometric-owner ring. This is an original record-layer fixture.

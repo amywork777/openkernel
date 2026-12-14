@@ -169,30 +169,49 @@ impl Part {
                 _ => None,
             })?;
             self.chain(&mut linked, curves, |n, p| match n {
-                BCurve {
+                Trim {
                     previous,
                     next,
                     owner,
+                    dependent,
                     ..
                 }
-                | Ellipse {
+                | BCurve {
                     previous,
                     next,
                     owner,
-                    ..
-                }
-                | Line {
-                    previous,
-                    next,
-                    owner,
+                    dependent,
                     ..
                 }
                 | Circle {
                     previous,
                     next,
                     owner,
+                    dependent,
                     ..
-                } if previous == p && (owner == 1) == construction => Some(next),
+                }
+                | Ellipse {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Line {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                } if previous == p
+                    && (if construction {
+                        owner == 1
+                    } else {
+                        owner != 1 || dependent != 0
+                    }) =>
+                {
+                    Some(next)
+                }
                 _ => None,
             })?;
             self.chain(&mut linked, surfaces, |n, p| match n {
@@ -241,6 +260,7 @@ impl Part {
         let mut uses = Seen::new(self.nodes.len());
         let mut at_vertex = Seen::new(self.nodes.len());
         let mut solid = false;
+        let mut references = Seen::new(self.nodes.len());
         for (&i, &node) in &self.nodes {
             if let Face { attributes, .. } | Edge { attributes, .. } = node {
                 if attributes != 0 {
@@ -262,6 +282,7 @@ impl Part {
                 | Definition { .. }
                 | Rgb { .. } => continue,
                 Attribute { id, .. } => id,
+                GeometricOwner { .. } => continue,
                 Region {
                     id,
                     attributes: 0,
@@ -402,26 +423,18 @@ impl Part {
                     previous,
                 } => {
                     if vertex != 0 {
-                        // Even an accurate edge requires an explicit trim at
-                        // a tolerant vertex (XT reference, printed p. 99).
-                        if edge != 0
-                            && matches!(
-                                self.node(vertex)?,
-                                Vertex {
-                                    tolerance: Some(_),
-                                    ..
-                                }
-                            )
+                        let Vertex { tolerance, .. } = self.node(vertex)? else {
+                            return Err(Error::InvalidNode(i, "invalid fin vertex"));
+                        };
+                        // An accurate edge needs a trim at any tolerant endpoint (p. 99).
+                        if tolerance.is_some()
+                            && edge != 0
+                            && !matches!(self.node(edge)?,Edge{curve,..} if matches!(self.node(curve)?,Trim{..}))
                         {
                             return Err(Error::Unsupported(
                                 "tolerant endpoint requires a trimmed curve",
                             ));
                         }
-                        require(
-                            matches!(self.node(vertex)?, Vertex { .. }),
-                            i,
-                            "invalid fin vertex",
-                        )?;
                     }
                     if edge == 0 {
                         require(
@@ -474,18 +487,35 @@ impl Part {
                     let Fin {
                         edge,
                         vertex,
+                        other,
                         sense: Sense::Positive,
                         ..
                     } = self.node(fin)?
                     else {
                         return Err(Error::InvalidNode(i, "missing positive fin"));
                     };
+                    if let Trim { start, end, .. } = self.node(curve)? {
+                        if vertex == 0 {
+                            require(
+                                openkernel_math::Vec3::from(start).distance(end.into())
+                                    <= resolution,
+                                i,
+                                "open trim on ring",
+                            )?;
+                        } else {
+                            let Fin { vertex: from, .. } = self.node(other)? else {
+                                return Err(Error::InvalidNode(other, "negative fin"));
+                            };
+                            self.trim_endpoint(from, start, resolution)?;
+                            self.trim_endpoint(vertex, end, resolution)?;
+                        }
+                    }
                     require(
                         edge == i
                             && (vertex != 0
                                 || matches!(
                                     self.node(curve)?,
-                                    Circle { .. } | Ellipse { .. } | BCurve { .. }
+                                    Circle { .. } | Ellipse { .. } | BCurve { .. } | Trim { .. }
                                 )),
                         i,
                         "invalid edge endpoints",
@@ -534,34 +564,47 @@ impl Part {
                     )?;
                     id
                 }
-                BCurve {
+                Trim {
                     id,
                     attributes: 0,
-                    dependent: 0,
                     owner,
+                    dependent,
                     ..
                 }
-                | Ellipse {
+                | BCurve {
                     id,
                     attributes: 0,
-                    dependent: 0,
                     owner,
-                    ..
-                }
-                | Line {
-                    id,
-                    attributes: 0,
-                    dependent: 0,
-                    owner,
+                    dependent,
                     ..
                 }
                 | Circle {
                     id,
                     attributes: 0,
-                    dependent: 0,
                     owner,
+                    dependent,
+                    ..
+                }
+                | Ellipse {
+                    id,
+                    attributes: 0,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Line {
+                    id,
+                    attributes: 0,
+                    owner,
+                    dependent,
                     ..
                 } => {
+                    if dependent != 0 {
+                        self.owners(i, dependent, &mut linked, &mut references)?;
+                    }
+                    if matches!(node, Trim { .. }) {
+                        self.check_trim(i, resolution)?;
+                    }
                     require(owner != 0, i, "unowned curve")?;
                     if owner != 1 {
                         self.chain(&mut uses, owner, |n, p| match n {
@@ -659,6 +702,7 @@ impl Part {
                     i,
                     "missing face use",
                 )?,
+                Trim { .. } => require(references.contains(i), i, "missing trim back-reference")?,
                 Edge { .. } => require(uses.contains(i), i, "missing curve use")?,
                 Fin {
                     vertex,
