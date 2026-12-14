@@ -121,3 +121,11 @@ Public April 2008 XT reference, printed pp. 57–65 and 80, for cone,
 sphere, torus, rolling-ball parameter direction and signed offsets.
 Derived the coaxial contact projection, meridian examples, areas and
 volumes independently. Uses the existing OpenKernel analytic surfaces.
+
+### Astra · M5 exchange and STEP angular units
+
+- XT ruled and twisted test nets use the already logged public XT
+  reference, NURBS Book concepts and OpenKernel rational geometry.
+  Station polynomials, volume and moment integrals and radial cuts are
+  original. STEP extrusion uses the Truck references logged above.
+- Public OCCT V7_8_0 [conversion-based plane angle unit](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWConversionBasedUnitAndPlaneAngleUnit.cxx) and [plane angle measure](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWPlaneAngleMeasureWithUnit.cxx), LGPL with OCCT exception. Consulted for entity field order. The StepToGeom module linked above supplies the angle scaling concept for cone half-angles and conic parameters. No code copied.
