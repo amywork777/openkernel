@@ -317,7 +317,8 @@ fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
         let (du, dv) = (b[0] - a[0], b[1] - a[1]);
         let length = du.hypot(dv);
         if length > best.map_or(0.0, |(_, longest)| longest) {
-            const NUDGE: f64 = 1e-6;
+            // Far less than any feature of a face, far more than rounding.
+            const NUDGE: f64 = 1e-10;
             // Not the middle, and not the fraction `validate` goes across
             // the face's box at: a point that is unlikely to line up with
             // a vertex of this loop or another.

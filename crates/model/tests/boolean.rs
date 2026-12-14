@@ -2,8 +2,8 @@
 
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    block, cylinder, intersect, mass_properties, sphere, subtract, tessellate, unite, Body,
-    BooleanError, FacetOptions,
+    block, boolean, cylinder, intersect, mass_properties, sphere, subtract, tessellate, unite,
+    Body, BooleanError, BooleanOp, BooleanOptions, FacetOptions,
 };
 use openkernel_topo::check;
 use std::f64::consts::PI;
@@ -239,6 +239,46 @@ fn cylinders_that_cross() {
     let both = intersect(&fat, &thin).unwrap();
     let census = both.census();
     assert_eq!((census.faces, census.edges, census.vertices), (3, 2, 0));
+}
+
+#[test]
+fn thin_overlaps_are_right_or_refused() {
+    // Two blocks that overlap by a sliver a few tolerances thick. A
+    // sliver too thin to tell from a shared face is refused; one thick
+    // enough gives the exact result. Nothing invalid is returned.
+    let a = block(&at(0.0, 0.0, 0.0), 2.0, 2.0, 2.0).unwrap();
+    for tolerance in [1e-8, 1e-5] {
+        let options = BooleanOptions {
+            tolerance,
+            ..BooleanOptions::default()
+        };
+        let mut solved = 0;
+        for k in [0.25, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 16.0, 32.0, 128.0] {
+            let depth = k * tolerance;
+            let b = block(&at(0.0, 0.0, 2.0 - depth), 2.0, 2.0, 2.0).unwrap();
+            for op in [BooleanOp::Unite, BooleanOp::Intersect, BooleanOp::Subtract] {
+                let Ok(body) = boolean(&a, &b, op, &options) else {
+                    continue;
+                };
+                assert!(check(&body).is_empty(), "{op:?} at {k} tolerances");
+                let volume = mass_properties(&body).unwrap().volume;
+                // Within a tolerance the blocks just touch.
+                let shared = if k < 1.0 { 0.0 } else { 4.0 * depth };
+                let expected = match op {
+                    BooleanOp::Unite => 16.0 - shared,
+                    BooleanOp::Intersect => shared,
+                    BooleanOp::Subtract => 8.0 - shared,
+                };
+                assert!(
+                    (volume - expected).abs() < 1e-12 + 4.0 * tolerance,
+                    "{op:?} at {k} tolerances: {volume} against {expected}"
+                );
+                solved += 1;
+            }
+        }
+        // Touching blocks and all but the thinnest slivers are solved.
+        assert!(solved >= 3 * 5 + 2, "only {solved} solved at {tolerance}");
+    }
 }
 
 #[test]

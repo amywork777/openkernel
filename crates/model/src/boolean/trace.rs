@@ -353,7 +353,8 @@ pub(crate) fn group_loops(
             const ALONG: f64 = 0.419_821_271_948_366;
             let middle = [a[0] + ALONG * (b[0] - a[0]), a[1] + ALONG * (b[1] - a[1])];
             let left = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
-            for step in [1.0, 0.5, 0.25, 0.1, 0.03, 0.01, 0.003] {
+            // Halving all the way down finds the middle of a sliver.
+            for step in (0..40).map(|halvings| 0.5_f64.powi(halvings)) {
                 let uv = [
                     middle[0] + left[0] * step * length,
                     middle[1] + left[1] * step * length,
@@ -364,7 +365,9 @@ pub(crate) fn group_loops(
                 let (u, v) = outline.surface_uv(uv);
                 let point = surface.point(u, v);
                 let room = clearance(arrangement, &rings, point);
-                if room > best.map_or(10.0 * tolerance, |(_, held)| held) {
+                // A point nearer the boundary than this cannot be told
+                // from one on it.
+                if room > best.map_or(2.5 * tolerance, |(_, held)| held) {
                     best = Some((point, room));
                     // Roomy enough: a good part of a segment from
                     // everything.

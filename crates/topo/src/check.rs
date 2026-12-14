@@ -4,6 +4,7 @@ use crate::body::{Arenas, Body};
 use crate::entity::*;
 use crate::id::{Arena, Id, NodeId};
 use crate::outline::OutlineFault;
+use openkernel_geom::Curve;
 use openkernel_math::Aabb;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -698,6 +699,7 @@ impl Checker<'_> {
         if !(interval.start.is_finite() && interval.end.is_finite()) {
             return;
         }
+        let samples = edge_samples(curve, interval.start, interval.end);
         for face in body.faces_of_edge(id) {
             let Some(surface) = body
                 .face(face)
@@ -706,10 +708,9 @@ impl Checker<'_> {
             else {
                 continue;
             };
-            let worst = (0..=EDGE_SAMPLES)
-                .map(|i| {
-                    surface.distance_to(curve.point(interval.at(i as f64 / EDGE_SAMPLES as f64)))
-                })
+            let worst = samples
+                .iter()
+                .map(|&t| surface.distance_to(curve.point(t)))
                 .fold(0.0, f64::max);
             if worst.is_nan() || worst > body.res_linear() {
                 self.fault(
@@ -856,4 +857,41 @@ impl<T: Ord> Groups<T> {
             .filter(|&slot| self.root(slot) == slot)
             .count()
     }
+}
+
+/// Parameters along an edge at which to test that it lies on its faces:
+/// evenly spread, and for a B-curve also at every knot the edge reaches
+/// and at points inside every knot span, however short the span, since
+/// each span is a curve of its own.
+fn edge_samples(curve: &Curve, start: f64, end: f64) -> Vec<f64> {
+    let (low, high) = (start.min(end), start.max(end));
+    let mut samples: Vec<f64> = (0..=EDGE_SAMPLES)
+        .map(|i| low + (high - low) * i as f64 / EDGE_SAMPLES as f64)
+        .collect();
+    if let Curve::Nurbs(nurbs) = curve {
+        let (knots, _) = nurbs.knots().distinct();
+        // An edge on a periodic curve may run on past the seam.
+        let turns: &[f64] = match curve.range().period() {
+            Some(_) => &[-1.0, 0.0, 1.0],
+            None => &[0.0],
+        };
+        let period = curve.range().period().unwrap_or(0.0);
+        let mut breaks: Vec<f64> = turns
+            .iter()
+            .flat_map(|turn| knots.iter().map(move |k| k + turn * period))
+            .filter(|&k| k > low && k < high)
+            .collect();
+        breaks.extend([low, high]);
+        breaks.sort_by(f64::total_cmp);
+        breaks.dedup();
+        let inside = nurbs.degree() + 1;
+        for pair in breaks.windows(2) {
+            samples.push(pair[0]);
+            samples.extend(
+                (0..inside)
+                    .map(|i| pair[0] + (pair[1] - pair[0]) * (i as f64 + 0.5) / inside as f64),
+            );
+        }
+    }
+    samples
 }

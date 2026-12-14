@@ -169,7 +169,9 @@ fn parameters_on(curve: &Curve, points: &[Point3], tolerance: f64) -> Vec<f64> {
 }
 
 pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangement, BooleanError> {
-    let merge = 2.0 * tolerance;
+    // One distance decides everything: points this close are one point,
+    // and surfaces this close all over are one surface.
+    let merge = tolerance;
     let mut arrangement = Arrangement::default();
     for (k, body) in bodies.iter().enumerate() {
         let faces = body.faces.len();

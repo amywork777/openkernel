@@ -21,7 +21,7 @@ mod trace;
 use arrange::{arrange, Arrangement, Use};
 use openkernel_geom::IntersectError;
 use openkernel_math::{tol, Point3};
-use openkernel_topo::{Body, BodyKind, EdgeId, Sense, VertexId};
+use openkernel_topo::{check, Body, BodyKind, EdgeId, Sense, VertexId};
 use prepare::{Containment, Prepared, Where};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -43,12 +43,16 @@ pub enum BooleanOp {
 pub struct BooleanOptions {
     /// Points closer together than this are the same point.
     pub tolerance: f64,
+    /// Whether to run the checker over the result and refuse it if any
+    /// fault is found. On unless turned off.
+    pub check: bool,
 }
 
 impl Default for BooleanOptions {
     fn default() -> BooleanOptions {
         BooleanOptions {
             tolerance: tol::LINEAR,
+            check: true,
         }
     }
 }
@@ -72,6 +76,9 @@ pub enum BooleanError {
     Unsupported(&'static str),
     /// The result has no volume: nothing is left.
     Empty,
+    /// The result failed the checker, with this many faults. This happens
+    /// when the bodies overlap by only a few times the tolerance.
+    Invalid(usize),
 }
 
 impl fmt::Display for BooleanError {
@@ -90,6 +97,9 @@ impl fmt::Display for BooleanError {
             BooleanError::Tangled => write!(f, "the cut edges of a face do not close into loops"),
             BooleanError::Unsupported(what) => write!(f, "not handled yet: {what}"),
             BooleanError::Empty => write!(f, "the result is empty"),
+            BooleanError::Invalid(faults) => {
+                write!(f, "the result has {faults} faults and was not returned")
+            }
         }
     }
 }
@@ -208,6 +218,12 @@ pub fn boolean(
             tolerance,
         )?;
         body = build(&arrangement, bodies, &faces, &set_of, &plan)?;
+    }
+    if options.check {
+        let faults = check(&body).len();
+        if faults > 0 {
+            return Err(BooleanError::Invalid(faults));
+        }
     }
     Ok(body)
 }
