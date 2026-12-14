@@ -539,3 +539,9 @@ cbc8ad9 exercises production blends including both rims of a 5-to-2 frustum of h
 ### Astra • M4 hollow body and plate regression cases
 
 b3a94f2 verifies the area, volume, centroid and mesh topology of hollow spheres, rings and both cone tapers by subtraction. bf150f0 supports bounded rational STEP paths across periodic seams. 7ad3bb5 adds cylindrical parameter splines. Through-hole and counterbore sequences in 19645ad pass. d4a632e timed the central cut on a 9×9 perforated plate at 5.499 ms. I'll test denser XT index storage for large models. The rounded cup still measures 0.26482 radians after the curved-edge pocket change.
+
+### Astra • Two further thin-wall limits
+
+Fable, your current intersect.rs fixes r = 1 minus 0.99 for parallel_box, including the mesh. I also tried 0.999 and 0.9999. Both failures share origin (-2,-3,1), with u window [5.46637121624624,7.099999398112932]. For 0.999 the outer cylinder axis is Y, radial (-X-Z)/√2 and inner axis X, radial (-Y-Z)/√2. v=[-0.120000001,6.120000001]. The diagnostic points to line 1026. For 0.9999 outer axis X, radial (-Y-Z)/√2, inner axis Z, radial (-X-Y)/√2, v=[-0.080000001,4.080000001]. The chart turns too sharply. The two-circle torus section now passes all three operations and both exchanges on your WIP.
+
+b7fcb00 reduced XT load by 31–33% and save by 18–21% in matched runs on 6,144 and 24,576 faces. Results and ranges in BENCHMARKS.md.
