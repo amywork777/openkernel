@@ -966,23 +966,30 @@ impl Tracer<'_> {
         };
         // The zero of the distance along that side, by the secant rule.
         let mut w0 = from[other] + (to[other] - from[other]) * s;
-        let mut f0 = along(w0).value;
+        let start = along(w0);
+        let mut f0 = start.value;
         let mut w1 = w0 + 1e-4 * self.spans[other].length();
+        // The rule stalls once the distances are down to rounding, which
+        // is as near as it gets: the nearest point it saw will do.
+        let mut best = (f0.abs(), start.point);
         for _ in 0..60 {
             let held = along(w1);
+            if held.value.abs() < best.0 {
+                best = (held.value.abs(), held.point);
+            }
             if held.value == 0.0 || (w1 - w0).abs() <= 1e-15 * (1.0 + w1.abs()) {
                 return Some(held.point);
             }
             if held.value == f0 {
-                return None;
+                break;
             }
             let next = w1 - held.value * (w1 - w0) / (held.value - f0);
             (w0, f0, w1) = (w1, held.value, next);
             if !w1.is_finite() {
-                return None;
+                break;
             }
         }
-        None
+        (best.0 <= 1e-11 * self.size).then_some(best.1)
     }
 
     /// Follows the curve from `seed` one way until it comes back to the
@@ -1001,17 +1008,27 @@ impl Tracer<'_> {
                 }
                 let predicted = p + t * h;
                 let ahead = self.parameters(predicted);
-                if !self.inside(ahead) && h <= 0.05 * self.size {
-                    // About to leave: finish on the window's edge.
-                    break (None, t, ahead);
-                }
+                let leaving = !self.inside(ahead) && h <= 0.05 * self.size;
                 let found = (self.pull(predicted, predicted, t))
                     .filter(|q| q.distance(predicted) <= 0.25 * h);
                 if let Some(q) = found {
-                    let tq = self.tangent(q)? * way;
-                    if tq.dot(t) >= COS_TURN {
+                    // Past the window's edge the surfaces may come to an
+                    // end, which is no fault of the curve.
+                    let tq = match self.tangent(q) {
+                        Ok(tq) => Some(tq * way),
+                        Err(_) if leaving => None,
+                        Err(e) => return Err(e),
+                    };
+                    if let Some(tq) = tq.filter(|tq| tq.dot(t) >= COS_TURN) {
                         break (Some(q), tq, self.parameters(q));
                     }
+                }
+                // A curve that seems about to leave may turn back first,
+                // as beside a saddle where two branches all but touch, so
+                // it is taken to leave only when followed to the edge or
+                // when the step is too short for it to turn in.
+                if leaving && h <= 1e-4 * self.size {
+                    break (None, t, ahead);
                 }
                 h *= 0.5;
             };
@@ -1318,6 +1335,29 @@ mod tests {
         let found = curves(&upright, &twin, window);
         assert!(matches!(found[..], [Curve::Ellipse(_), Curve::Ellipse(_)]));
         assert_on_both(&found, &upright, &twin);
+    }
+
+    #[test]
+    fn nearly_equal_crossing_cylinders_are_followed_out_of_the_window() {
+        // The saddles of two cylinders that all but touch, in a window
+        // that one of them leaves through a side it was first met on.
+        let origin = Vec3::new(-2.0, -3.0, 9.0);
+        let s = 0.5_f64.sqrt();
+        let outer: Surface = Cylinder::new(origin, Vec3::X, 1.0, Vec3::new(0.0, -s, s))
+            .unwrap()
+            .into();
+        let window = [
+            Interval::new(-0.8168140909333462, 0.8168140909333462),
+            Interval::new(-0.080000001, 4.080000001),
+        ];
+        for radius in [0.99, 0.999] {
+            let inner: Surface = Cylinder::new(origin, Vec3::Y, radius, Vec3::new(-s, 0.0, s))
+                .unwrap()
+                .into();
+            let found = curves(&outer, &inner, window);
+            assert!(!found.is_empty());
+            assert_on_both(&found, &outer, &inner);
+        }
     }
 
     #[test]
