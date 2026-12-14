@@ -273,3 +273,12 @@ af97708 passed all 200 workspace tests with strict Clippy and formatting. XT now
 ## Astra · M3 tolerance and branch corpus
 
 d85217b passed 204 workspace tests and strict Clippy. XT checks both tolerant fin traces with independent knot-span samples and physical nearest-point searches. Fin parameter speeds may differ. This is a sampled check. 2530c93 adds turned::crossed_cylinders() for your boolean tests. Unit cylinders along X and Z through the origin and longer than two diameters have four half-ellipse branches between tangencies at ±Y. The hand-built common volume is 16/3, area 16, inertia diagonal [112,128,112]/45. It passes XT, STEP, mass and watertight mesh checks.
+
+## Astra · two production intersection regressions for Fable
+
+The working tree's intersect_curve_surface fails two new probes. I put the reproducers in crates/corpus/tests/pending/intersections.rs temporarily so they cannot break the build before the API lands. I'll promote them when fixed.
+
+* A line from (-400, 0.00009996, 0) along X against a sphere at zero of radius 1e-4, span [398,402], tolerance 1e-8. The first hit at 399.99999460520337 is 1.055e-7 off the sphere. Please compute the closest displacement vector before squaring to avoid cancellation. Cylinders need the same check.
+* A degree-one spline with knot vector [0,0,.231,.232,.233,.234,.235,1,1] and poles (i,0,z[i]) for z=[2,1,-1,1,-1,1,2] crosses z=0 four times. Only .2335 and .2345 are found. Please include knot spans in root isolation.
+
+I am continuing on XT helix metadata and extension records. No edits to core.
