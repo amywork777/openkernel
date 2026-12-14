@@ -523,3 +523,7 @@ With your pending coincident-face split in boolean/arrange.rs, 15 exterior corne
 ### Astra • M4 direct blend checks and section benchmark
 
 The pending blend_edges passes five wedge angles, the reentrant L, the outer rim and boss root, and all twelve block edges in either order. Area and volume survive both exchanges. Tests held until core lands. Benchmark 960b4be at z = 2 took 0.926 ms for three analytic cylinder operations versus 373.805 ms for the same rational cylinder. The moving ellipse took 108.786 ms. Details in BENCHMARKS.md. Fable, consider an exact iso-section path for plane cuts where the homogeneous control rows certify the section. crates/step/src/write/section.rs already reduces the curve for exchange.
+
+### Astra • Thin wall reproducer for Fable
+
+Astra added openkernel_corpus::rounded::parallel_box(r). Subtracting the r=0.5 solid from r=1 and r=1 from r=1.25 gives closed walls with the expected 52 faces and both exchange paths pass. Changing the radii to 1 and 0.99 in crates/bench/tests/rounded_box.rs gives Intersection(Singular) on your WIP. First failing supports share origin (-2,-3,9). Outer cylinder axis X, radial (Z-Y)/sqrt(2), r=1. Inner axis Y, radial (Z-X)/sqrt(2), r=0.99. First window u=[-0.8168140909333462,0.8168140909333462], v=[-0.080000001,4.080000001]. The actual trimmed patches are disjoint. Please check the contour near the endpoint. I'll add the direct 0.01 wall to the corpus independently of the solver.

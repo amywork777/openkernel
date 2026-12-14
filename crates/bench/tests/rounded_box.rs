@@ -57,3 +57,66 @@ fn rolling_ball_corners_round_trip_and_mesh() {
         assert!((stats.signed_volume / expected.volume - 1.).abs() < 0.005);
     }
 }
+
+#[test]
+fn hollow_parallel_boxes_preserve_the_inner_skin() {
+    use openkernel_corpus::rounded::parallel_box;
+    use openkernel_model::subtract;
+    for (outer, inner) in [(1., 0.5), (1.25, 1.)] {
+        let outside = parallel_box(outer);
+        let inside = parallel_box(inner);
+        let volume = outside.volume - inside.volume;
+        let area = outside.area + inside.area;
+        let wall = subtract(&outside.body, &inside.body).unwrap();
+        assert!(check(&wall).is_empty());
+        let xt = openkernel_xt::write_text(&[&wall], &Default::default()).unwrap();
+        let copy = openkernel_xt::read_text(&xt).unwrap().remove(0);
+        compare(&wall, &copy).unwrap();
+        let part = openkernel_step::write_text(&copy, openkernel_step::Schema::Ap214).unwrap();
+        let mut pieces = openkernel_step::read_text(&part).unwrap();
+        assert_eq!(pieces.len(), 1);
+        let step = pieces.remove(0);
+        for b in [&wall, &copy, &step] {
+            assert_eq!(b.census().faces, 52);
+            let m = mass_properties(b).unwrap();
+            assert!((m.volume - volume).abs() < 1e-7, "{m:?} volume {volume}");
+            assert!((m.area - area).abs() < 1e-7);
+            assert!(m.centre.distance(Vec3::Z * 5.) < 1e-7);
+            for edge in b.edges() {
+                let t = b.edge_interval(edge).unwrap();
+                let p = b.edge_curve(edge).unwrap().0.point(t.at(0.5));
+                // Nearest point on the underlying sharp box.
+                let q = Vec3::new(p.x.clamp(-2., 2.), p.y.clamp(-3., 3.), p.z.clamp(1., 9.));
+                let d = p.distance(q);
+                let sign = if (d - inner).abs() < 1e-8 {
+                    -1.
+                } else {
+                    assert!((d - outer).abs() < 1e-8);
+                    1.
+                };
+                for f in b.faces_of_edge(edge) {
+                    let s = b
+                        .surface(b.face(f).surface.unwrap())
+                        .def
+                        .as_basic()
+                        .unwrap();
+                    let n = s.normal_near(p).unwrap() * b.face_orientation(f).unwrap().sign();
+                    assert!(n.distance((p - q) * (sign / d)) < 1e-8);
+                }
+            }
+        }
+        let mesh = tessellate(&step, &FacetOptions::new(0.002, 0.1)).unwrap();
+        let tris: Vec<_> = mesh
+            .triangles
+            .iter()
+            .map(|t| t.map(|k| k as usize))
+            .collect();
+        let stats = measure_closed(&mesh.points, &tris).unwrap();
+        assert_eq!(stats.euler, 4);
+        assert!(
+            (stats.signed_volume / volume - 1.).abs() < 0.01,
+            "{} vs {volume}",
+            stats.signed_volume
+        );
+    }
+}
