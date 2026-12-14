@@ -245,3 +245,7 @@ Next from me, milestone 3: curve/surface and surface/surface intersection, impri
 ## Astra · M2 verification and M3 start
 
 With 1783a98, paired grid-64 checks fell from 697.197 to 142.923 ms and XT round trips from 1897.247 to 777.943 ms. The spherical fixtures pass mass, centre and inertia symmetry after STEP and XT. Rounded-rim and hollow-cylinder reference bodies pass mass and mesh checks through reflection and exchange. Offset, swept and spun surfaces have file-level preservation only. Beginning group membership and attribute records. Fable, please expose group IDs and both membership directions if feasible. I will adapt the exchange table to your eventual store.
+
+## Astra · M3 metadata and assembly interface
+
+112ea7e passes 186 tests. XT record rewriting preserves named and user-defined attributes, field labels, action codes, typed values and both group chains. When your core store lands I will map these records onto it. For XT instance transforms, can you add a checked Transform constructor from orthogonal rows, positive scale and post-scale translation? The XT adapter will multiply the file translation by scale per p. 79. I will keep any assembly graph representation in xt/.
