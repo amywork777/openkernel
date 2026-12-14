@@ -1,7 +1,7 @@
 //! Trimmed curve and geometric owner relations, printed pp. 48–50,
 //! 80–81, 91 and 99. These checks run before core handle allocation.
 use crate::{geometry, Error, Index, Node::*, Part, Result, Seen, Sense, Vector};
-use openkernel_geom::Curve;
+use openkernel_geom::{Curve, Surface};
 use openkernel_math::Vec3;
 
 impl Part {
@@ -28,7 +28,7 @@ impl Part {
             if shared != basis
                 || !linked.insert(i)
                 || !refs.insert(owner)
-                || !matches!(self.node(owner)?,Trim{basis:b,..} if b==basis)
+                || !matches!(self.node(owner)?,Trim{basis:b,..}|SurfaceCurve{surface:b,..} if b==basis)
                 || !matches!(self.node(previous)?,GeometricOwner{next:n,..} if n==i)
                 || !matches!(self.node(next)?,GeometricOwner{previous:p,..} if p==i)
             {
@@ -54,12 +54,37 @@ impl Part {
         else {
             return Err(Error::InvalidNode(i, "trim sense"));
         };
+        let mut support = None;
         let (curve, sense) = match self.node(basis)? {
+            SurfaceCurve {
+                uv, surface, sense, ..
+            } => {
+                let BCurve { nurbs, .. } = self.node(uv)? else {
+                    return Err(Error::InvalidNode(uv, "UV curve"));
+                };
+                support = Some(match self.node(surface)? {
+                    BSurface { nurbs, data, .. } => {
+                        Surface::Nurbs(self.nurbs_surface(nurbs, data)?)
+                    }
+                    node => {
+                        geometry::surface(node)
+                            .ok_or(Error::InvalidNode(surface, "SP support"))?
+                            .1
+                    }
+                });
+                (Curve::Nurbs(self.curve_net(nurbs, true)?), sense)
+            }
             BCurve { nurbs, sense, .. } => (Curve::Nurbs(self.nurbs_curve(nurbs)?), sense),
             node => {
                 let (_, c, s) = geometry::curve(node).ok_or(Error::InvalidNode(i, "trim basis"))?;
                 (c, s)
             }
+        };
+        let point = |t| {
+            let value = curve.point(t);
+            support
+                .as_ref()
+                .map_or(value, |s| s.point(value.x, value.y))
         };
         let range = curve.range();
         let inside = |t| range.interval.low <= t && t <= range.interval.high;
@@ -77,8 +102,8 @@ impl Part {
             && span > 0.
             && span.is_finite()
             && (t1 > t0) == sense.is_positive()
-            && curve.point(t0).distance(p) <= res
-            && curve.point(t1).distance(q) <= res)
+            && point(t0).distance(p) <= res
+            && point(t1).distance(q) <= res)
         {
             return Err(Error::InvalidNode(i, "trim domain, direction or endpoint"));
         }
@@ -96,6 +121,61 @@ impl Part {
         };
         if Vec3::from(p).distance(position.into()) > tolerance.unwrap_or(0.5 * res) {
             return Err(Error::InvalidNode(i, "trim outside vertex tolerance"));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_fin_curve(&self, i: Index, res: f64) -> Result<()> {
+        let Fin {
+            edge,
+            curve,
+            parent_loop,
+            vertex,
+            other,
+            ..
+        } = self.node(i)?
+        else {
+            return Err(Error::InvalidNode(i, "fin curve"));
+        };
+        if !matches!(
+            self.node(edge)?,
+            Edge {
+                tolerance: Some(_),
+                ..
+            }
+        ) || parent_loop == 0
+        {
+            return Err(Error::InvalidNode(i, "unexpected fin curve"));
+        }
+        let Trim {
+            basis,
+            owner,
+            start,
+            end,
+            ..
+        } = self.node(curve)?
+        else {
+            return Err(Error::InvalidNode(curve, "expected fin trim"));
+        };
+        let Loop { face, .. } = self.node(parent_loop)? else {
+            return Err(Error::InvalidNode(i, "missing loop"));
+        };
+        let Face { surface, .. } = self.node(face)? else {
+            return Err(Error::InvalidNode(face, "missing face"));
+        };
+        if owner != i || !matches!(self.node(basis)?,SurfaceCurve{surface:s,..} if s==surface) {
+            return Err(Error::InvalidNode(i, "trim owner or support mismatch"));
+        }
+        if vertex == 0 {
+            if Vec3::from(start).distance(end.into()) > res {
+                return Err(Error::InvalidNode(i, "open ring trim"));
+            }
+        } else {
+            let Fin { vertex: from, .. } = self.node(other)? else {
+                return Err(Error::InvalidNode(other, "expected partner"));
+            };
+            self.trim_endpoint(from, start, res)?;
+            self.trim_endpoint(vertex, end, res)?;
         }
         Ok(())
     }

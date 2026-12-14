@@ -228,11 +228,11 @@ impl Part {
         }
         Ok(())
     }
-    fn poles(&self, i: Index, dim: u32, rational: Logical, n: u64) -> Result<&[f64]> {
+    fn poles(&self, i: Index, dim: u32, rational: Logical, n: u64, spatial: u32) -> Result<&[f64]> {
         let Some(Array::Poles(v)) = self.arrays.get(&i) else {
             return Err(Error::InvalidNode(i, "expected poles"));
         };
-        if dim != if rational.into() { 4 } else { 3 }
+        if dim != spatial + u32::from(bool::from(rational))
             || n.checked_mul(dim as u64) != Some(v.len() as u64)
         {
             return Err(Error::InvalidNode(i, "invalid control net dimensions"));
@@ -271,6 +271,9 @@ impl Part {
         })
     }
     pub fn nurbs_curve(&self, i: Index) -> Result<NurbsCurve> {
+        self.curve_net(i, false)
+    }
+    pub(crate) fn curve_net(&self, i: Index, uv: bool) -> Result<NurbsCurve> {
         let Some(&Node::CurveNet {
             degree,
             count,
@@ -288,7 +291,19 @@ impl Part {
         else {
             return Err(Error::InvalidNode(i, "invalid NURBS curve"));
         };
-        let values = self.poles(coords, dim, rational, count.into())?;
+        let values = self.poles(coords, dim, rational, count.into(), if uv { 2 } else { 3 })?;
+        // Lift (u,v[,w]) to (u,v,0[,w]) for the core spline evaluator.
+        // Keep the original 2D array intact for serialization.
+        let mut lifted = Vec::new();
+        let (dim, values) = if uv {
+            for p in values.chunks_exact(dim as usize) {
+                lifted.extend_from_slice(&[p[0], p[1], 0.]);
+                lifted.extend_from_slice(&p[2..]);
+            }
+            (dim + 1, lifted.as_slice())
+        } else {
+            (dim, values)
+        };
         let d = self.direction(knots, mult, len, degree, count)?;
         let c = NurbsCurve::from_homogeneous(d.degree, d.knots, dim as usize, values)
             .and_then(|c| c.with_periodic(periodic.into()))
@@ -324,7 +339,7 @@ impl Part {
         else {
             return Err(Error::InvalidNode(i, "invalid NURBS surface"));
         };
-        let values = self.poles(coords, dim, rational, nu as u64 * nv as u64)?;
+        let values = self.poles(coords, dim, rational, nu as u64 * nv as u64, 3)?;
         let u = self.direction(u, mu, lu, du, nu)?;
         let v = self.direction(v, mv, lv, dv, nv)?;
         let s = NurbsSurface::from_homogeneous(u, v, dim as usize, values)

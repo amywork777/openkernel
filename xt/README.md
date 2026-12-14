@@ -107,3 +107,10 @@ trimmed analytic or NURBS curves, including geometric-owner rings.
 It checks trim sense, domain, sampled endpoints and vertex tolerances.
 This validates file relationships only. The body reader still rejects
 trimmed curves until they are representable by the kernel.
+
+Tolerant edge records can also be rewritten when each non-dummy fin
+owns a trimmed surface-parameter curve. Its planar B-curve uses UV pairs
+or homogeneous UV triples. Each trim is checked against its own face,
+vertices and parameter endpoints. Fin trims in this subset run in fin
+order. Agreement of the two traces over their interiors is unverified.
+Neither the ordinary body reader nor its writer approximates such edges.

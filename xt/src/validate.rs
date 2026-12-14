@@ -169,7 +169,14 @@ impl Part {
                 _ => None,
             })?;
             self.chain(&mut linked, curves, |n, p| match n {
-                Trim {
+                SurfaceCurve {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Trim {
                     previous,
                     next,
                     owner,
@@ -416,12 +423,15 @@ impl Part {
                     edge,
                     vertex,
                     sense,
-                    curve: 0,
+                    curve,
                     next_at_vertex,
                     parent_loop,
                     next,
                     previous,
                 } => {
+                    if curve != 0 {
+                        self.check_fin_curve(i, resolution)?;
+                    }
                     if vertex != 0 {
                         let Vertex { tolerance, .. } = self.node(vertex)? else {
                             return Err(Error::InvalidNode(i, "invalid fin vertex"));
@@ -429,6 +439,13 @@ impl Part {
                         // An accurate edge needs a trim at any tolerant endpoint (p. 99).
                         if tolerance.is_some()
                             && edge != 0
+                            && !matches!(
+                                self.node(edge)?,
+                                Edge {
+                                    tolerance: Some(_),
+                                    ..
+                                }
+                            )
                             && !matches!(self.node(edge)?,Edge{curve,..} if matches!(self.node(curve)?,Trim{..}))
                         {
                             return Err(Error::Unsupported(
@@ -476,6 +493,43 @@ impl Part {
                         "vertex-free fin has vertex chain",
                     )?;
                     continue;
+                }
+                Edge {
+                    id,
+                    tolerance: Some(t),
+                    fin,
+                    curve: 0,
+                    next_on_curve: 0,
+                    previous_on_curve: 0,
+                    ..
+                } => {
+                    let Fin {
+                        edge,
+                        other,
+                        sense: Sense::Positive,
+                        ..
+                    } = self.node(fin)?
+                    else {
+                        return Err(Error::InvalidNode(i, "positive fin"));
+                    };
+                    require(t > 0. && edge == i && kind != 2, i, "invalid tolerant edge")?;
+                    let mut real = false;
+                    for u in [fin, other] {
+                        let Fin {
+                            parent_loop, curve, ..
+                        } = self.node(u)?
+                        else {
+                            return Err(Error::InvalidNode(u, "missing tolerant fin"));
+                        };
+                        require(
+                            (parent_loop == 0) == (curve == 0),
+                            u,
+                            "missing or unexpected surface curve",
+                        )?;
+                        real |= parent_loop != 0;
+                    }
+                    require(real, i, "tolerant edge without surface curves")?;
+                    id
                 }
                 Edge {
                     id,
@@ -564,6 +618,34 @@ impl Part {
                     )?;
                     id
                 }
+                BCurve {
+                    id,
+                    owner: 0,
+                    attributes: 0,
+                    next: 0,
+                    previous: 0,
+                    dependent: 0,
+                    ..
+                } => id,
+                SurfaceCurve {
+                    id,
+                    attributes: 0,
+                    owner: 1,
+                    dependent,
+                    uv,
+                    original: 0,
+                    ..
+                } => {
+                    require(
+                        dependent != 0
+                            && linked.insert(uv)
+                            && matches!(self.node(uv)?, BCurve { owner: 0, .. }),
+                        i,
+                        "unowned SP basis or shared UV curve",
+                    )?;
+                    self.owners(i, dependent, &mut linked, &mut references)?;
+                    id
+                }
                 Trim {
                     id,
                     attributes: 0,
@@ -606,7 +688,9 @@ impl Part {
                         self.check_trim(i, resolution)?;
                     }
                     require(owner != 0, i, "unowned curve")?;
-                    if owner != 1 {
+                    if owner != 1 && matches!(self.node(owner)?,Fin{curve,..} if curve==i) {
+                        require(matches!(node, Trim { .. }), i, "fin requires trim")?;
+                    } else if owner != 1 {
                         self.chain(&mut uses, owner, |n, p| match n {
                             Edge {
                                 curve,
@@ -622,45 +706,48 @@ impl Part {
                 BSurface {
                     id,
                     attributes: 0,
-                    dependent: 0,
+                    dependent,
                     owner,
                     ..
                 }
                 | Cone {
                     id,
                     attributes: 0,
-                    dependent: 0,
+                    dependent,
                     owner,
                     ..
                 }
                 | Torus {
                     id,
                     attributes: 0,
-                    dependent: 0,
+                    dependent,
                     owner,
                     ..
                 }
                 | Sphere {
                     id,
                     attributes: 0,
-                    dependent: 0,
+                    dependent,
                     owner,
                     ..
                 }
                 | Cylinder {
                     id,
                     attributes: 0,
-                    dependent: 0,
+                    dependent,
                     owner,
                     ..
                 }
                 | Plane {
                     id,
                     attributes: 0,
-                    dependent: 0,
+                    dependent,
                     owner,
                     ..
                 } => {
+                    if dependent != 0 {
+                        self.owners(i, dependent, &mut linked, &mut references)?;
+                    }
                     require(owner != 0, i, "unowned surface")?;
                     if owner != 1 {
                         self.chain(&mut uses, owner, |n, p| match n {
@@ -702,8 +789,12 @@ impl Part {
                     i,
                     "missing face use",
                 )?,
-                Trim { .. } => require(references.contains(i), i, "missing trim back-reference")?,
-                Edge { .. } => require(uses.contains(i), i, "missing curve use")?,
+                SurfaceCurve { .. } | Trim { .. } => {
+                    require(references.contains(i), i, "missing trim back-reference")?
+                }
+                Edge {
+                    tolerance: None, ..
+                } => require(uses.contains(i), i, "missing curve use")?,
                 Fin {
                     vertex,
                     parent_loop,
