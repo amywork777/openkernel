@@ -103,3 +103,26 @@ fn oblique_extrusion_of_a_line_is_a_plane() {
     assert!(n.distance(Vec3::Z) < 1e-12);
     assert!(read_text(&file.replace("#93,2.", "#94,2.")).is_err());
 }
+
+#[test]
+fn closed_spline_wall_and_rims_can_return_to_xt() {
+    use openkernel_geom::{Curve, NurbsCurve, Surface};
+    let text = cylinder_with("SURFACE_OF_REVOLUTION('',#906,#904)");
+    let mut b = read_text(&text).unwrap().remove(0);
+    for edge in b.edges().collect::<Vec<_>>() {
+        let (Curve::Circle(c), sense) = b.edge_curve(edge).unwrap() else {
+            panic!("expected circle")
+        };
+        let curve = b.add_curve(NurbsCurve::circle(c).unwrap(), sense);
+        b.set_edge_curve(edge, Some(curve));
+    }
+    let step = write_text(&b, Schema::Ap214).unwrap();
+    let copy = read_text(&step).unwrap().remove(0);
+    assert_eq!(copy.census().vertices, 0);
+    for e in copy.edges() {
+        assert!(copy.edge_curve(e).unwrap().0.range().period().is_some());
+    }
+    assert!(copy.surfaces().any(|s|matches!(copy.surface(s).def.as_basic(),Some(Surface::Nurbs(n)) if n.is_periodic()==(true,false))));
+    let xt = openkernel_xt::write_text(&[&copy], &Default::default()).unwrap();
+    openkernel_topo::compare(&copy, &openkernel_xt::read_text(&xt).unwrap()[0]).unwrap();
+}

@@ -64,3 +64,10 @@ between 3D axis placements. Reflections, scaling, nested assemblies and
 multiple unit systems are outside its scope. Product names, original
 record numbers and other attributes are not preserved. Conformance
 with external assembly readers has not been established.
+
+STEP closure flags do not encode the full periodicity metadata.
+The reader infers periodicity on geometrically closed splines with
+true or unknown closure. It requires matching curve tangent directions
+or sampled seam normals across each transverse surface knot span.
+This heuristic permits smooth periodic rims to remain vertex-free,
+but does not prove continuity across the entire seam.

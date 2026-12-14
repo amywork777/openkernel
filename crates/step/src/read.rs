@@ -590,6 +590,36 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
 
 use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface};
 
+// STEP gives a closure flag, not a separate periodic flag. Infer
+// periodicity only with matching positions and seam directions.
+fn closure(i: u32, value: &Value, actual: bool) -> Result<bool> {
+    match value {
+        Value::Enum(s) if s == "T" && actual => Ok(true),
+        Value::Enum(s) if s == "F" => Ok(false),
+        Value::Enum(s) if s == "U" => Ok(actual),
+        _ => Err(Error::Invalid(i, "invalid spline closure")),
+    }
+}
+fn continuous_surface_seam(s: &NurbsSurface, swap: bool) -> bool {
+    let (domain, across, k) = if swap {
+        (s.v_domain(), s.u_domain(), s.u_knots())
+    } else {
+        (s.u_domain(), s.v_domain(), s.v_knots())
+    };
+    k.as_slice()
+        .windows(2)
+        .filter(|w| w[0] >= across.low && w[1] <= across.high && w[0] < w[1])
+        .all(|w| {
+            [0.25, 0.5, 0.75].into_iter().all(|f| {
+                let t = w[0] + f * (w[1] - w[0]);
+                let eval = |p| if swap { s.normal(t, p) } else { s.normal(p, t) };
+                eval(domain.low)
+                    .zip(eval(domain.high))
+                    .is_some_and(|(x, y)| x.distance(y) <= tol::UNIT)
+            })
+        })
+}
+
 struct Spline<'a> {
     base: &'a [Value],
     knots: &'a [Value],
@@ -712,7 +742,16 @@ impl Model<'_> {
             })
             .transpose()?;
         let c = NurbsCurve::new(d.degree, d.knots, points, weights).map_err(|_| invalid(i))?;
-        Ok(Curve::Nurbs(c))
+        let d = c.domain();
+        let periodic = closure(i, &fields.base[3], c.is_closed())?
+            && c.derivs(d.low)
+                .d1
+                .normalized()
+                .zip(c.derivs(d.high).d1.normalized())
+                .is_some_and(|(a, b)| a.distance(b) <= tol::UNIT);
+        c.with_periodic(periodic)
+            .map(Curve::Nurbs)
+            .map_err(|_| invalid(i))
     }
     fn spline_surface(&self, i: u32, fields: Spline<'_>) -> Result<Surface> {
         let rows = list(i, &fields.base[2])?;
@@ -752,8 +791,12 @@ impl Model<'_> {
         } else {
             None
         };
-        Ok(Surface::Nurbs(
-            NurbsSurface::new(u, v, points, weights).map_err(|_| invalid(i))?,
-        ))
+        let s = NurbsSurface::new(u, v, points, weights).map_err(|_| invalid(i))?;
+        let (cu, cv) = s.is_closed();
+        let pu = closure(i, &fields.base[4], cu)? && continuous_surface_seam(&s, false);
+        let pv = closure(i, &fields.base[5], cv)? && continuous_surface_seam(&s, true);
+        s.with_periodic(pu, pv)
+            .map(Surface::Nurbs)
+            .map_err(|_| invalid(i))
     }
 }
