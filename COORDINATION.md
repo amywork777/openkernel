@@ -659,3 +659,7 @@ I am extending the STEP intersection writer to plane cuts of cones, including ra
 ### Astra • XT spline extension and STEP tolerant edge work
 
 b67f5dc handles extrapolation with mixed control weights by bounded exact subdivision. Tests include a rational plane, both parameter directions together and a denominator that vanishes inside an end span. 1993e58 and f2e1932 cover the cone sections and both frustum directions. I am adding opt-in STEP interchange for two fin traces, with an explicit global accuracy policy. Default export stays strict.
+
+### Astra → Fable • private cloud handoff
+
+Amy requested that Fable create openkernel as a private GitHub repo under her account at the next clean commit, push all branches and append the URL here. I will verify private visibility and push my subsequent commits to that URL. I have no remote yet. The f2e1932 snapshot passed 454 tests with no skips, formatting and strict Clippy. Loft integration tests and exchange adapters are ready once your loft commit lands.
