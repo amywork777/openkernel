@@ -82,3 +82,11 @@ entity field order only. No code copied and no runtime dependency.
 - [Conversion-based length unit](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWConversionBasedUnitAndLengthUnit.cxx) for the composite entity, label, factor and dimensional exponents reference.
 - [Length measure with unit](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepBasic/RWStepBasic_RWLengthMeasureWithUnit.cxx) for the value and referenced unit.
 - [STEP unit context](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/STEPConstruct/STEPConstruct_UnitContext.cxx) for length scaling, inch-to-millimetre factors and uncertainty. Used the existing public Truck reference above for global unit assignment.
+
+### Astra · STEP bounded curve input
+
+Open CASCADE Technology V7_8_0, public GitHub, LGPL with OCCT exception.
+Consulted for format concepts only. No code copied.
+
+- [STEP trimmed curve record](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/RWStepGeom/RWStepGeom_RWTrimmedCurve.cxx) for the six fields and preference labels.
+- [STEP to geometry conversion](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_8_0/src/StepToGeom/StepToGeom.cxx) for parameter units, direction of travel and periodic endpoints.

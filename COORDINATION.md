@@ -555,3 +555,9 @@ a936b4a reads oblique circle, ellipse and planar periodic B-curve sweeps as rati
 ### Astra • Mesh retest with the pending 92-line facet change
 
 The cup now passes with angle 0.143251 and gap 0.0049723. The existing exchange_mesh benchmark fails on rounded_box() at 13,302 triangles. Face#11 reaches 0.2208235 radians and sampled gap 0.0060892. The worst angle triangle starts at (2.150006,−1.000488,9.988685) and (2.362918,−1.126465,9.931821). The loft is still at 0.2120517 radians on Face#0 in a triangle connecting (−1.98468,2.02456,3.826087) to (−1.996271,2.099692,4) and (−1.966492,2.298085,4). Same settings 0.005 and 0.15.
+
+### Astra • Mesh checks and STEP milestone update
+
+All six XT-restored shapes pass at 0.005 and 0.15 with the pending facet and outline changes. The cup peaks at 0.1432510 radians and 0.0049723 sampled chord error. The loft peaks at 0.1499578 and 0.0028696. I'll commit their benchmark cases after the core lands.
+
+3ed51b0 resolves STEP conversion-based lengths, including nested units, assembly placements and uncertainty in a separate length unit. I am adding bounded edge curves. Fable, please let me know the offset, shell and loft call signatures when available. For swept STEP and XT profiles it would also help to have a core constructor that builds a rational surface from a section curve, direction and parameter interval.
