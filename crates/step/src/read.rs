@@ -384,22 +384,27 @@ impl<'a> Model<'a> {
         {
             return Err(invalid(context));
         }
-        // Only explicit spline surfaces keep the source UV frame.
-        // A converted sweep can have different parameters.
+        // Match explicit supports. A converted sweep can have different parameters.
         if let Some(net) = self.spline(basis, "SURFACE", 7, 5)? {
             let surface = self.spline_surface(basis, net)?;
-            return self.parameter_spline(curve, surface);
+            let fields = self
+                .spline(curve, "CURVE", 5, 3)?
+                .ok_or_else(|| Error::Unsupported("expected UV spline".into()))?;
+            return self.parameter_spline(curve, surface, fields);
         }
         match (self.get(basis)?.name.as_str(), self.surface(basis)?.0) {
             ("PLANE", Surface::Plane(plane)) => self.curve_in(curve, Some(&plane)),
-            ("CYLINDRICAL_SURFACE", Surface::Cylinder(c)) => self.cylinder_line(curve, c),
+            ("CYLINDRICAL_SURFACE", Surface::Cylinder(c)) => {
+                if let Some(fields) = self.spline(curve, "CURVE", 5, 3)? {
+                    self.parameter_spline(curve, Surface::Cylinder(c), fields)
+                } else {
+                    self.cylinder_line(curve, c)
+                }
+            }
             _ => Err(Error::Unsupported("parameter curve support".into())),
         }
     }
-    fn parameter_spline(&self, i: u32, surface: Surface) -> Result<Curve> {
-        let fields = self
-            .spline(i, "CURVE", 5, 3)?
-            .ok_or_else(|| Error::Unsupported("expected UV spline".into()))?;
+    fn parameter_spline(&self, i: u32, surface: Surface, fields: Spline<'_>) -> Result<Curve> {
         let points = list(i, &fields.base[1])?
             .iter()
             .map(|item| {
@@ -407,7 +412,13 @@ impl<'a> Model<'a> {
                     return Err(invalid(i));
                 };
                 let (u, v) = self.pair(*p, "CARTESIAN_POINT")?;
-                // Parameters of a B-surface are independent of length units.
+                // A B-surface has independent knot coordinates. A
+                // cylinder uses radians and an axial length.
+                let v = if matches!(surface, Surface::Cylinder(_)) {
+                    v * self.scale
+                } else {
+                    v
+                };
                 Ok(Vec3::new(u, v, 0.))
             })
             .collect::<Result<Vec<_>>>()?;

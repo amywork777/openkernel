@@ -297,7 +297,10 @@ impl File {
                     Ok(value)
                 };
                 let value = if let Curve::Sp(sp) = c {
-                    if !matches!(sp.surface(), Surface::Nurbs(_)) {
+                    if !matches!(
+                        sp.surface(),
+                        Surface::Nurbs(_) | Surface::Cylinder(_) | Surface::Plane(_)
+                    ) {
                         return Err(Error::Unsupported("parameter spline support".into()));
                     }
                     crate::check_uv(sp.surface(), sp.uv_curve())?;

@@ -112,3 +112,67 @@ fn cylinder_angles_are_radians_and_heights_are_lengths() {
         assert!(read_text(&bad).is_err());
     }
 }
+
+#[test]
+fn rational_cylindrical_parameter_spline_keeps_angles_and_scales_axial_poles() {
+    let input=QUARTER.replace("#15,#16,#31","#15,#16,#51")
+        .replace("#61=LINE('',#71,#81);",concat!(
+        "#61=(BOUNDED_CURVE() B_SPLINE_CURVE(2,(#71,#75,#72),.UNSPECIFIED.,.F.,.F.) ",
+        "B_SPLINE_CURVE_WITH_KNOTS((3,3),(0.,1.),.UNSPECIFIED.) CURVE() GEOMETRIC_REPRESENTATION_ITEM() ",
+        "RATIONAL_B_SPLINE_CURVE((1.,.75,1.)) REPRESENTATION_ITEM(''));\n",
+        "#75=CARTESIAN_POINT('',(.7853981633974483,4.));"));
+    let b = read_text(&input).unwrap().remove(0);
+    let xt = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    let restored = openkernel_xt::read_text(&xt).unwrap().remove(0);
+    openkernel_topo::compare(&b, &restored).unwrap();
+    let text = write_text(&restored, Schema::Ap214).unwrap();
+    let copy = read_text(&text).unwrap().remove(0);
+    for part in [&b, &restored, &copy] {
+        let c = part
+            .edges()
+            .find_map(|e| match part.edge_curve(e)?.0 {
+                Curve::Sp(sp) => Some(sp),
+                _ => None,
+            })
+            .unwrap();
+        for i in 0..=32 {
+            let t = i as f64 / 32.;
+            let w = 1.5 * t * (1. - t);
+            let d = (1. - t).powi(2) + w + t * t;
+            let u = std::f64::consts::FRAC_PI_2 * (w * 0.5 + t * t) / d;
+            let v = 5. - w / d;
+            let want = Vec3::new(10. + v, 20. + 2. * u.cos(), 30. + 2. * u.sin()) * 0.001;
+            assert!(c.point(t).distance(want) < 1e-12);
+        }
+    }
+}
+
+#[test]
+fn inclined_plane_parameter_spline_is_lifted_in_the_same_frame() {
+    use openkernel_geom::{NurbsCurve, SpCurve, Surface};
+    use openkernel_math::Frame;
+    let frame = Frame::new(Vec3::X, (Vec3::Z + Vec3::Y).normalized().unwrap(), Vec3::X).unwrap();
+    let mut b = openkernel_model::block(&frame, 2., 3., 4.).unwrap();
+    let e = b.edges().next().unwrap();
+    let face = b.faces_of_edge(e)[0];
+    let s = b
+        .surface(b.face(face).surface.unwrap())
+        .def
+        .as_basic()
+        .unwrap()
+        .clone();
+    let Surface::Plane(_) = &s else { panic!() };
+    let [a, z] = b.edge_ends(e).unwrap().map(|v| b.position(v));
+    let project = |p| {
+        let (u, v) = s.parameters_of(p);
+        Vec3::new(u, v, 0.)
+    };
+    let uv = NurbsCurve::segment(project(a), project(z)).unwrap();
+    let curve = SpCurve::new(s, uv).unwrap();
+    let id = b.add_curve(Curve::Sp(curve), openkernel_topo::Sense::Positive);
+    b.set_edge_curve(e, Some(id));
+    let file = write_text(&b, Schema::Ap214).unwrap();
+    assert!(file.contains("PCURVE("));
+    let part = read_text(&file).unwrap().remove(0);
+    assert!((openkernel_model::mass_properties(&part).unwrap().volume - 24.).abs() < 1e-10);
+}

@@ -36,8 +36,9 @@ lines, circles, ellipses, polylines and polynomial or rational B-splines.
 On a cylindrical surface a horizontal parameter line becomes a circle
 and a vertical one becomes an axial line. The first coordinate is an
 angle in radians and the second is a length in the file's units.
-A 2D polynomial or rational spline on an explicit B-surface is kept as a
-surface curve. Its coordinates are in the original knot domains. Control
+A cylindrical UV spline uses the same mixed units, including on every
+rational control point. A 2D polynomial or rational spline on a
+cylinder or an explicit B-surface is kept as a surface curve. Its coordinates are in the original knot domains. Control
 points in nonperiodic directions must lie in range. The writer can use
 this curve directly for an accurate edge incident on the matching face,
 reusing the face's surface record. The selected definition must have one
