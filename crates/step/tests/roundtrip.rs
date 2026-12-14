@@ -221,3 +221,46 @@ fn open_sheet_through_step_and_xt() {
         assert!(read_text(&bad).is_err());
     }
 }
+
+#[test]
+fn cone_axis_and_resolution_on_both_sides_of_apex() {
+    use openkernel_geom::Surface;
+    use openkernel_math::Vec3;
+    use openkernel_model::cone;
+    use openkernel_step::read_text;
+    let frame = Frame::from_z(Vec3::new(1., 3., -1.), Vec3::new(2., 3., 5.)).unwrap();
+    for (base, top) in [(3., 0.), (0., 3.), (2., 3.), (3., 1.)] {
+        let mut b = cone(&frame, base, top, 4.).unwrap();
+        b.set_resolution(b.res_size(), 7e-7).unwrap();
+        let text = write_text(&b, Schema::Ap214).unwrap();
+        let copy = read_text(&text).unwrap().remove(0);
+        assert_eq!(copy.census(), b.census());
+        let face = copy
+            .faces()
+            .find(|&f| {
+                matches!(
+                    copy.surface(copy.face(f).surface.unwrap()).def.as_basic(),
+                    Some(Surface::Cone(_))
+                )
+            })
+            .unwrap();
+        let normal = copy.face_normal(face, 0., 0.).unwrap();
+        let expected = (frame.x() * 4. + frame.z() * (base - top))
+            .normalized()
+            .unwrap();
+        assert!(normal.distance(expected) < 1e-10);
+        assert_eq!(copy.res_linear(), b.res_linear());
+        let xt = openkernel_xt::write_text(&[&copy], &Default::default()).unwrap();
+        openkernel_topo::compare(&copy, &openkernel_xt::read_text(&xt).unwrap()[0]).unwrap();
+        let milli = text.replace("SI_UNIT($,.METRE.)", "SI_UNIT(.MILLI.,.METRE.)");
+        assert!((read_text(&milli).unwrap()[0].res_linear() - 7e-10).abs() < 1e-20);
+        for bad in [
+            text.replace(".RADIAN.", ".DEGREE."),
+            text.replace("LENGTH_MEASURE(7.0E-7)", "LENGTH_MEASURE(-1.)"),
+            text.replace("LENGTH_MEASURE(", "PLANE_ANGLE_MEASURE("),
+        ] {
+            assert_ne!(text, bad);
+            assert!(read_text(&bad).is_err());
+        }
+    }
+}

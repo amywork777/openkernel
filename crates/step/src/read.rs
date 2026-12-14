@@ -232,7 +232,10 @@ impl Model<'_> {
         self.edges.insert(i, e);
         Ok(e)
     }
-    fn load(mut self, i: u32) -> Result<Body> {
+    fn load(mut self, i: u32, linear: f64) -> Result<Body> {
+        self.body
+            .set_resolution(self.body.res_size(), linear)
+            .map_err(|_| invalid(i))?;
         let root = self.get(i)?;
         let sheet = self.body.kind() == BodyKind::Sheet;
         let mut shells = if sheet {
@@ -325,9 +328,26 @@ impl Model<'_> {
     }
 }
 
-fn scale(d: &Document) -> Result<f64> {
+// The current importer supports one file-wide length context. Reject
+// conflicting assignments before creating topology.
+fn units(d: &Document) -> Result<(f64, f64)> {
     let mut result = None;
+    let mut lengths = BTreeSet::new();
+    let mut assignments = BTreeSet::new();
     for (&id, parts) in &d.data {
+        for record in parts {
+            if record.name == "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT" {
+                assignments.extend(record.links(id, 0)?);
+            }
+        }
+        if parts.iter().any(|r| r.name == "PLANE_ANGLE_UNIT")
+            && !parts.iter().any(|r| {
+                r.name == "SI_UNIT"
+                    && matches!(r.args.as_slice(), [Value::Omitted, Value::Enum(v)] if v=="RADIAN")
+            })
+        {
+            return Err(Error::Unsupported("expected angles in radians".into()));
+        }
         if !parts.iter().any(|r| r.name == "LENGTH_UNIT") {
             continue;
         }
@@ -352,15 +372,45 @@ fn scale(d: &Document) -> Result<f64> {
         if result.is_some_and(|old| old != factor) {
             return Err(Error::Unsupported("multiple unit contexts".into()));
         }
+        lengths.insert(id);
         result = Some(factor);
     }
-    result.ok_or(Error::Unsupported("missing length unit".into()))
+    let scale = result.ok_or(Error::Unsupported("missing length unit".into()))?;
+    let mut linear = None;
+    for id in assignments {
+        let Some([r]) = d.data.get(&id).map(Vec::as_slice) else {
+            return Err(invalid(id));
+        };
+        if r.name != "UNCERTAINTY_MEASURE_WITH_UNIT" || !lengths.contains(&r.link(id, 1)?) {
+            return Err(invalid(id));
+        }
+        let value = match r.value(id, 0)? {
+            Value::Real(n) => *n,
+            Value::Typed(m)
+                if matches!(
+                    m.name.as_str(),
+                    "LENGTH_MEASURE" | "POSITIVE_LENGTH_MEASURE"
+                ) && m.args.len() == 1 =>
+            {
+                m.number(id, 0)?
+            }
+            _ => return Err(invalid(id)),
+        } * scale;
+        if !value.is_finite() || value <= 0. || linear.is_some_and(|other| other != value) {
+            return Err(Error::Invalid(
+                id,
+                "invalid or conflicting length uncertainty",
+            ));
+        }
+        linear = Some(value);
+    }
+    Ok((scale, linear.unwrap_or(tol::LINEAR)))
 }
 
 /// Read independent manifold solids and open sheets in one SI length unit context.
 pub fn read_text(text: &str) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
-    let scale = scale(&d)?;
+    let (scale, linear) = units(&d)?;
     let mut bodies = Vec::new();
     for (&id, parts) in &d.data {
         for part in parts {
@@ -378,7 +428,7 @@ pub fn read_text(text: &str) -> Result<Vec<Body>> {
                             vertices: BTreeMap::new(),
                             edges: BTreeMap::new(),
                         }
-                        .load(id)?,
+                        .load(id, linear)?,
                     ),
                 "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" | "FACETED_BREP" => {
                     return Err(Error::Unsupported(part.name.clone()))

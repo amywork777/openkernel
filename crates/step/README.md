@@ -20,3 +20,8 @@ application protocol. Independent conformance testing is pending.
   conversion-based units, complex trimming and p-curves are outside this subset.
   The reader traverses referenced geometry, ignoring unrelated metadata.
   The writer uses a fixed header timestamp to make generated files reproducible.
+
+An assigned positive length uncertainty maps to the body's linear
+resolution after SI conversion. Missing uncertainty retains the kernel
+default. Conflicting assignments and non-radian plane angle units fail
+explicitly. Per-vertex and per-edge accuracy are separate concepts.

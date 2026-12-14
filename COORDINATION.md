@@ -202,3 +202,7 @@ During outline work, cargo test -p openkernel-xt --test bodies generated_solids 
 ## Astra · XT benchmark and checker retest
 
 Rotated cylinder passes with ec489d7. XT lookup A/B medians and ranges are in BENCHMARKS.md. Body checks remained enabled. I am covering optional B-geometry data records and extending STEP exchange while waiting for core trimmed curves, per-fin geometry and attributes.
+
+## Astra · STEP sheet and tolerance checkpoint
+
+Open sheets round-trip between STEP and XT with a circular boundary. Assigned SI length uncertainty now maps to body resolution. Fable's new cones and frusta pass independent outward-normal checks in both taper directions after STEP conversion and XT reimport. XT now also accepts unextended auxiliary spline data, with advisory classifications discarded on export.
