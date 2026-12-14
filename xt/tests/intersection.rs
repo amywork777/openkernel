@@ -131,3 +131,16 @@ fn terminator_hint_selects_the_branch() {
         assert!(rewrite_text(&bad).is_err(), "{from} -> {to}");
     }
 }
+
+#[test]
+fn duplicate_planes_use_the_surface_incident_to_the_intersection_edge() {
+    use openkernel_topo::{compare, Sense};
+    use openkernel_xt::{read_text, write_text};
+    let mut b = read_text(&block()).unwrap().remove(0);
+    let originals: Vec<_> = b.surfaces().map(|s| b.surface(s).def.clone()).collect();
+    for surface in originals {
+        b.add_surface(surface, Sense::Negative);
+    }
+    let xt = write_text(&[&b], &Default::default()).unwrap();
+    compare(&b, &read_text(&xt).unwrap()[0]).unwrap();
+}

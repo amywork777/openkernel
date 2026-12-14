@@ -49,6 +49,7 @@ fn encode(b: &Body) -> Result<Part> {
     let mut at_vertex = Chains::default();
     let mut deps = crate::intersection::Dependencies::default();
     let mut owners = Chains::default();
+    let mut incident = HashMap::<_, Vec<_>>::new();
     let mut wires = Chains::default();
     let mut wire_owner = HashMap::new();
     let mut acorns = HashMap::new();
@@ -126,6 +127,12 @@ fn encode(b: &Body) -> Result<Part> {
             for &fin in b.loop_(l).fins() {
                 let k = index(fin.into());
                 around_loop.push(j, k);
+                let usage = b.fin(fin);
+                if let Some(c) = usage.curve.or(b.edge(usage.edge).curve) {
+                    if matches!(b.curve(c).def.as_basic(), Some(Curve::Intersection(_))) {
+                        incident.entry(c).or_default().push(s);
+                    }
+                }
                 if let Some(v) = b.fin_vertex(fin) {
                     at_vertex.push(index(v.into()), k);
                 }
@@ -456,9 +463,9 @@ fn encode(b: &Body) -> Result<Part> {
             },
         );
     }
-    for c in b.curves() {
-        let i = index(c.into());
-        let curve = b.curve(c);
+    for curve_id in b.curves() {
+        let i = index(curve_id.into());
+        let curve = b.curve(curve_id);
         let (previous, next) = body_chains.pair(i);
         let owner = owners.first(i).max(1);
         let id = curve.node_id.get();
@@ -515,15 +522,32 @@ fn encode(b: &Body) -> Result<Part> {
             },
             topo::CurveDef::Basic(Curve::Intersection(c)) => {
                 let find = |support: &Surface| {
-                    let mut matches = b
-                        .surfaces()
+                    // A boolean may split one surface into separate patches.
+                    // Curve::Intersection stores values, so recover the owner
+                    // from incident faces before searching construction geometry.
+                    let mut local = incident
+                        .get(&curve_id)
+                        .into_iter()
+                        .flatten()
+                        .copied()
                         .filter(|&s| b.surface(s).def.as_basic() == Some(support));
-                    let s = matches
-                        .next()
-                        .ok_or(Error::Unsupported("missing intersection support"))?;
-                    if matches.next().is_some() {
-                        return Err(Error::Unsupported("ambiguous intersection support"));
-                    }
+                    let s = if let Some(s) = local.next() {
+                        if local.any(|other| other != s) {
+                            return Err(Error::Unsupported("ambiguous intersection support"));
+                        }
+                        s
+                    } else {
+                        let mut matches = b
+                            .surfaces()
+                            .filter(|&s| b.surface(s).def.as_basic() == Some(support));
+                        let s = matches
+                            .next()
+                            .ok_or(Error::Unsupported("missing intersection support"))?;
+                        if matches.next().is_some() {
+                            return Err(Error::Unsupported("ambiguous intersection support"));
+                        }
+                        s
+                    };
                     Ok((index(s.into()), b.surface(s).sense))
                 };
                 let [a, basis] = c.surfaces();
