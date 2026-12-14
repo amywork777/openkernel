@@ -260,3 +260,58 @@ samples followed one warm-up.
 
 The ranges overlap. These sequential samples show no clear regression
 in the flat API. They do not measure deep graph traversal.
+
+## Core booleans and tessellation · 2026-12-14 (Fable)
+
+Working tree at dc5926a plus the two benchmark targets, the same arm64
+host as above, other work running alongside. Release mode, one thread.
+`cargo bench --locked -p openkernel-bench --bench boolean` and
+`--bench tessellate`. Operands are built outside the timer, and every
+result's volume is checked against its closed form outside the timer.
+Nine samples per boolean task, seven per tessellation task. These are
+first measurements of unoptimised code: no spatial index beyond a sweep
+of face boxes along x, and nothing runs in parallel.
+
+| Boolean | Input faces | Median ms | Range ms |
+| --- | ---: | ---: | ---: |
+| Unite two blocks at a corner | 12 | 0.531 | 0.357–2.065 |
+| The same, result not checked | 12 | 0.229 | 0.195–0.346 |
+| Subtract a cylinder from a plate | 9 | 1.084 | 0.318–2.428 |
+| Intersect two spheres | 2 | 0.098 | 0.081–0.147 |
+| Intersect crossed cylinders (contoured) | 6 | 1.359 | 1.152–2.382 |
+| Bar through a tiled cube, unchecked | 1,542 | 5.640 | 5.567–6.121 |
+| Bar through a tiled cube, unchecked | 6,150 | 21.717 | 21.298–22.020 |
+| Bar through a tiled cube, unchecked | 24,582 | 100.769 | 98.786–106.838 |
+| 16 holes drilled in turn, unchecked | grows | 12.158 | 12.051–12.348 |
+| 64 holes drilled in turn, unchecked | grows | 169.158 | 165.165–171.878 |
+
+"Checked" runs include the full body checker on the result, which is on
+by default. The tiled cube is the corpus fixture with N = 16, 32 and 64,
+cut by a square bar a quarter as wide placed off the grid lines. Time
+grows in step with the face count: about 4 µs per input face. Drilling
+holes in turn costs more per hole as the plate gathers faces: 0.76 ms a
+hole for 16, 2.6 ms a hole for 64, because every face of the body is
+prepared afresh for each operation.
+
+| Tessellation | Chord | Triangles | Median ms | Triangles/s |
+| --- | ---: | ---: | ---: | ---: |
+| Unit sphere | 1e-2 | 2,208 | 2.669 | 827,000 |
+| Unit sphere | 1e-3 | 22,052 | 8.230 | 2,679,000 |
+| Unit sphere | 1e-4 | 222,312 | 120.841 | 1,840,000 |
+| Torus 2, 0.5 | 1e-2 | 3,944 | 2.367 | 1,667,000 |
+| Torus 2, 0.5 | 1e-3 | 38,796 | 22.297 | 1,740,000 |
+| Torus 2, 0.5 | 1e-4 | 384,282 | 302.811 | 1,269,000 |
+| Tiled cube, 1,536 faces | 1e-3 | 3,072 | 3.794 | 810,000 |
+| Tiled cube, 24,576 faces | 1e-3 | 49,152 | 56.734 | 866,000 |
+| Plate with 36 holes | 1e-2 | 2,892 | 1.402 | 2,063,000 |
+| Plate with 36 holes | 1e-3 | 5,772 | 3.304 | 1,747,000 |
+
+The angle limit is 20 degrees throughout. Every mesh is checked to be
+closed. The plate is a boolean result: a 6 by 6 by 1 block with 36
+cylinders subtracted.
+
+No figure here is compared with another kernel. I have found no
+publicly published Parasolid timing for operations like these, and
+published OpenCASCADE figures are for different models on different
+machines, so a side-by-side table would not be a fair one. The numbers
+are a baseline for our own later work.

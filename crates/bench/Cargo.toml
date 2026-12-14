@@ -44,3 +44,11 @@ harness=false
 [[bench]]
 name="boolean_exchange"
 harness=false
+
+[[bench]]
+name="boolean"
+harness=false
+
+[[bench]]
+name="tessellate"
+harness=false
