@@ -25,3 +25,33 @@ the printed pagination of the [April 2008 reference](../SOURCES.md).
   vertex link and its block has count, next and entries. Later indexed-transmit
   fields described in the node catalogue are absent in that example. This
   interpretation needs independent interoperability testing.
+
+## M1 support
+
+The record codec reads and writes a single unadorned solid with schema 12006,
+zero user fields and an optional empty attribute list. It handles points,
+lines, circles, planes, cylinders, spheres, accurate edges and vertices,
+ordinary closed fin loops and vertex-free circular edges. Both senses of an
+oriented face are preserved independently. The combined normal agrees with
+the natural surface normal when the face and surface signs match (p. 80).
+
+The reader resolves forward and sparse references before checking chains.
+As specified on p. 11, absent indices become null. A null required reference
+is an error. Results preserve entity IDs, geometry, resolution and orientation.
+Rewriting can change the physical header, wrapping, numeric spelling and node
+order. The human-readable header is metadata. The counted internal schema
+selects the record layout.
+
+The following are outside this profile and may return an error.
+
+- Other schemas, embedded schema deltas, binary, user fields, partitions,
+  assemblies, multiple parts, sheets, wire and general bodies.
+- Attributes and groups, construction geometry, indexed transmit and
+  dependent geometry, including trimmed and surface-parameter curves.
+- Explicit tolerances, isolated loops, dummy fins, NURBS interchange and
+  analytic types beyond the ones listed above.
+
+Run `cargo test -p openkernel-xt` from the workspace. The original
+[corpus](tests/corpus/README.md) checks the wire model independently of
+the writer. No test uses a vendor runtime. A successful self-round-trip
+does not establish acceptance by another CAD application.

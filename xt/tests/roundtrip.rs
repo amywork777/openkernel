@@ -184,3 +184,47 @@ fn reject_all_truncated_sphere_prefixes() {
         assert!(Part::read(&SPHERE[..end]).is_err(), "accepted {end} bytes");
     }
 }
+
+#[test]
+fn writer_uses_changed_geometry_and_rejects_invalid_edits() {
+    let mut part = Part::read(SPHERE).unwrap();
+    let radius = 1.2345678901234567;
+    if let Node::Sphere {
+        radius: r, center, ..
+    } = part.nodes.get_mut(&8).unwrap()
+    {
+        *r = radius;
+        *center = [-4., 0., 1e-6];
+    }
+    let result = Part::read(&part.write().unwrap()).unwrap();
+    assert!(
+        matches!(result.nodes[&8], Node::Sphere{radius:r,center:[-4.,0.,1e-6],..} if r==radius)
+    );
+    if let Node::Sphere { axis, .. } = part.nodes.get_mut(&8).unwrap() {
+        *axis = [1., 0., 0.];
+    }
+    assert!(matches!(part.write(), Err(Error::InvalidNode(8, _))));
+}
+
+#[test]
+fn keep_both_signs_when_surface_and_face_are_reversed() {
+    let reversed = SPHERE
+        .replace("0 +1 -2", "0 -1 -2")
+        .replace("8 +0 0", "8 -0 0");
+    let part = Part::read(&reversed).unwrap();
+    let result = Part::read(&part.write().unwrap()).unwrap();
+    assert!(matches!(
+        result.nodes[&8],
+        Node::Sphere {
+            sense: Sense::Negative,
+            ..
+        }
+    ));
+    assert!(matches!(
+        result.nodes[&7],
+        Node::Face {
+            sense: Sense::Negative,
+            ..
+        }
+    ));
+}
