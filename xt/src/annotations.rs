@@ -281,6 +281,7 @@ impl Writer<'_> {
                     | Circle { attributes, .. }
                     | Ellipse { attributes, .. }
                     | Intersection { attributes, .. }
+                    | Trim { attributes, .. }
                     | BCurve { attributes, .. }
                     | Plane { attributes, .. }
                     | Cylinder { attributes, .. }

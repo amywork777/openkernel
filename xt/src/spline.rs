@@ -129,9 +129,20 @@ impl Builder {
             kind,
         ))
     }
-    pub fn curve(&mut self, c: &NurbsCurve) -> Result<Index> {
+    pub fn curve(&mut self, c: &NurbsCurve, uv: bool) -> Result<Index> {
         let id = self.index()?;
-        let (dim, values) = c.to_homogeneous();
+        let (mut dim, mut values) = c.to_homogeneous();
+        if uv {
+            // SpCurve validates that z is zero. Strip it in homogeneous
+            // coordinates so rational weights retain their exact values.
+            let mut pos = 0;
+            values.retain(|_| {
+                let keep = pos % dim != 2;
+                pos += 1;
+                keep
+            });
+            dim -= 1;
+        }
         let coords = self.array(Array::Poles(values))?;
         let (knots, mult, len, kind) = self.knots(c.knots(), c.degree())?;
         self.nodes.insert(

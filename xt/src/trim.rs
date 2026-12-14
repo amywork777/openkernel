@@ -135,7 +135,8 @@ impl Part {
         Ok(())
     }
 
-    pub(crate) fn check_fin_curve(&self, i: Index, res: f64) -> Result<()> {
+    /// True if the basis must run backwards to follow this fin.
+    pub(crate) fn check_fin_curve(&self, i: Index, res: f64) -> Result<bool> {
         let Fin {
             edge,
             curve,
@@ -184,10 +185,18 @@ impl Part {
             // The next fin around a general edge can have the same
             // sense. Only the first pair determines both endpoints.
             let from = self.endpoints(edge)?[usize::from(!sense.is_positive())];
-            self.trim_endpoint(from, start, res)?;
-            self.trim_endpoint(vertex, end, res)?;
+            // XT constrains the endpoints but does not require an
+            // ordering relative to the fin. Prefer the written order
+            // for a closed curve or if both assignments are possible.
+            if self.trim_endpoint(from, start, res).is_err()
+                || self.trim_endpoint(vertex, end, res).is_err()
+            {
+                self.trim_endpoint(from, end, res)?;
+                self.trim_endpoint(vertex, start, res)?;
+                return Ok(true);
+            }
         }
-        Ok(())
+        Ok(false)
     }
 }
 

@@ -1,4 +1,12 @@
-use openkernel_xt::{read_text, rewrite_text, XtError};
+use openkernel_xt::{read_text, rewrite_text};
+
+fn roundtrip(file: &str) -> openkernel_topo::Body {
+    let body = read_text(file).unwrap().remove(0);
+    let saved = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    let restored = read_text(&saved).unwrap().remove(0);
+    openkernel_topo::compare(&body, &restored).unwrap();
+    restored
+}
 const WIRE: &str = include_str!("corpus/trimmed-wire.x_t");
 #[test]
 fn tolerant_start_with_trimmed_line() {
@@ -11,7 +19,12 @@ fn tolerant_start_with_trimmed_line() {
     // cannot be reconstructed by projecting the vertex onto the line.
     let shifted = WIRE.replace("+12 0 0 0 2 0 0 0 2", "+12 1e-6 0 0 2 0 0 1e-6 2");
     rewrite_text(&shifted).unwrap();
-    assert!(matches!(read_text(&shifted), Err(XtError::Unsupported(_))));
+    let body = roundtrip(&shifted);
+    let e = body.edges().next().unwrap();
+    let (openkernel_geom::Curve::Trimmed(c), _) = body.edge_curve(e).unwrap() else {
+        panic!()
+    };
+    assert_eq!(c.interval().low, 1e-6);
 }
 #[test]
 fn reject_bad_trim_parameters_owners_and_precision() {
@@ -60,7 +73,26 @@ fn each_tolerant_fin_has_its_own_trimmed_surface_curve() {
     let text = tolerant_box();
     let file = rewrite_text(&text).unwrap();
     assert_eq!(rewrite_text(&file).unwrap(), file);
-    assert!(matches!(read_text(&file), Err(XtError::Unsupported(_))));
+    let body = roundtrip(&file);
+    let edge = body
+        .edges()
+        .find(|&e| body.edge(e).tolerance.is_some())
+        .unwrap();
+    assert_eq!(body.edge(edge).tolerance, Some(1e-5));
+    assert!(body.edge(edge).curve.is_none());
+    let mut rational = Vec::new();
+    for &f in &body.edge(edge).fins {
+        let c = body.curve(body.fin(f).curve.unwrap());
+        let Some(openkernel_geom::Curve::Trimmed(t)) = c.def.as_basic() else {
+            panic!()
+        };
+        let openkernel_geom::Curve::Sp(sp) = t.basis() else {
+            panic!()
+        };
+        rational.push(sp.uv_curve().is_rational());
+    }
+    rational.sort();
+    assert_eq!(rational, [false, true]);
     for (from, to) in [
         ("70 24 110 0 -", "70 24 0 0 -"),
         ("+17 112", "+12 112"),
@@ -116,6 +148,10 @@ fn periodic_trim_crosses_the_spline_seam() {
         );
     let out = rewrite_text(&file).unwrap();
     assert_eq!(rewrite_text(&out).unwrap(), out);
+    let body = roundtrip(&file);
+    let e = body.edges().next().unwrap();
+    let interval = body.edge_interval(e).unwrap();
+    assert_eq!((interval.start, interval.end), (3., 5.));
     // Clamping the second endpoint to t=4 would incorrectly accept this.
     let clamped = file
         .replace("0 9 2 0 0", "0 9 1 1 0")
@@ -214,6 +250,7 @@ fn three_sided_edge() -> String {
 fn every_pair_of_radial_fins_must_agree() {
     let sheet = three_sided_edge();
     let valid = rewrite_text(&sheet).unwrap();
+    roundtrip(&valid);
     assert_eq!(rewrite_text(&valid).unwrap(), valid);
     assert!(rewrite_text(&sheet.replace("24 214 0 +", "24 0 0 +")).is_err());
     let displaced = sheet
@@ -233,4 +270,61 @@ fn every_pair_of_radial_fins_must_agree() {
     rewrite_text(&third).unwrap();
     rewrite_text(&second(&sheet)).unwrap();
     assert!(rewrite_text(&second(&third)).is_err());
+}
+
+#[test]
+fn negative_trim_reverses_travel_on_a_positive_wrapper() {
+    let reversed = WIRE
+        .replace("+12 0 0 0 2 0 0 0 2", "+12 0 0 0 2 0 0 2 0")
+        .replace("13 +0 0 0 1 0 0", "13 -2 0 0 -1 0 0");
+    let body = roundtrip(&reversed);
+    let e = body.edges().next().unwrap();
+    let interval = body.edge_interval(e).unwrap();
+    assert_eq!((interval.start, interval.end), (2., 0.));
+    assert_eq!(
+        body.edge_curve(e).unwrap().1,
+        openkernel_topo::Sense::Negative
+    );
+}
+
+#[test]
+fn groups_on_explicit_fin_curves_remain_attached() {
+    let file = tolerant_box()
+        .replace("12 1 67 0", "12 1 68 120")
+        .replace("133 36 35 0", "133 36 35 121")
+        .replace(
+            "70 94 0 1",
+            "90 120 68 0 1 0 0 7 121 91 121 0 120 36 0 0 0 0 70 94 0 1",
+        );
+    let body = roundtrip(&file);
+    assert_eq!(body.groups().count(), 1);
+}
+
+#[test]
+fn negative_sp_basis_preserves_reversed_parameter_travel() {
+    let file = tolerant_box()
+        .replace("0 3 0 0 0 0 0 1\n", "0 3 0 0 0 0 1 0\n")
+        .replace("116 +17", "116 -17")
+        .replace("45 6 114 0 0 1 6 0 2", "45 6 114 6 0 2 0 0 1");
+    let body = roundtrip(&file);
+    let f = body
+        .fins()
+        .find(|&f| body.fin(f).curve.is_some() && !body.fin(f).sense.is_positive())
+        .unwrap();
+    let t = body.fin_interval(f).unwrap();
+    assert_eq!((t.start, t.end), (1., 0.));
+}
+
+#[test]
+fn a_trace_given_in_edge_order_is_reoriented_to_the_fin() {
+    let file = tolerant_box()
+        .replace("111 0 3 0 0 0 0 0 1", "111 0 0 0 0 3 0 0 1")
+        .replace("45 6 114 0 0 1 6 0 2", "45 6 114 6 0 2 0 0 1");
+    let body = roundtrip(&file);
+    let f = body
+        .fins()
+        .find(|&f| body.fin(f).curve.is_some() && !body.fin(f).sense.is_positive())
+        .unwrap();
+    let t = body.fin_interval(f).unwrap();
+    assert_eq!((t.start, t.end), (1., 0.));
 }

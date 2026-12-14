@@ -133,7 +133,17 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 around_loop.push(j, k);
                 let usage = b.fin(fin);
                 if let Some(c) = usage.curve.or(b.edge(usage.edge).curve) {
-                    if matches!(b.curve(c).def.as_basic(), Some(Curve::Intersection(_))) {
+                    if usage.curve.is_some() {
+                        let owner = index(c.into());
+                        if owners.first(owner) != 0 {
+                            return Err(Error::Unsupported("trim shared by fins"));
+                        }
+                        owners.push(owner, k);
+                    }
+                    if matches!(
+                        b.curve(c).def.as_basic(),
+                        Some(Curve::Intersection(_) | Curve::Trimmed(_) | Curve::Sp(_))
+                    ) {
                         incident.entry(c).or_default().push(s);
                     }
                 }
@@ -150,26 +160,27 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
         if !wire_owner.contains_key(&i) {
             body_chains.push(EDGES, i);
         }
-        let c = b
-            .edge(e)
-            .curve
-            .ok_or(Error::Unsupported("edge without curve"))?;
-        let basis = index(c.into());
-        // A tolerant vertex can lie off its accurate incident curves.
-        // Store each actual interval on its own trim, keeping the original
-        // curve as a (possibly shared) basis. See XT pp. 80–81 and 99.
-        if b.edge_ends(e)
-            .is_some_and(|ends| ends.iter().any(|&v| b.vertex(v).tolerance.is_some()))
-        {
-            let trim = nets.index()?;
-            highest_id = highest_id
-                .checked_add(1)
-                .ok_or(Error::Unsupported("trim ID overflow"))?;
-            trims.insert(e, (trim, highest_id));
-            body_chains.push(CURVES, trim);
-            deps.add(&mut nets, trim, basis)?;
-        } else {
-            owners.push(basis, i);
+        if let Some(c) = b.edge(e).curve {
+            let basis = index(c.into());
+            // A tolerant vertex can lie off its accurate incident curves.
+            // Store each actual interval on its own trim, keeping the original
+            // curve as a (possibly shared) basis. See XT pp. 80–81 and 99.
+            if !matches!(b.curve(c).def.as_basic(), Some(Curve::Trimmed(_)))
+                && b.edge_ends(e)
+                    .is_some_and(|ends| ends.iter().any(|&v| b.vertex(v).tolerance.is_some()))
+            {
+                let trim = nets.index()?;
+                highest_id = highest_id
+                    .checked_add(1)
+                    .ok_or(Error::Unsupported("trim ID overflow"))?;
+                trims.insert(e, (trim, highest_id));
+                body_chains.push(CURVES, trim);
+                deps.add(&mut nets, trim, basis)?;
+            } else {
+                owners.push(basis, i);
+            }
+        } else if b.edge(e).tolerance.is_none() {
+            return Err(Error::Unsupported("edge without curve"));
         }
         // Rotate the cyclic order to a positive-to-negative transition.
         // If all uses agree, insert one dummy of the missing sense.
@@ -236,6 +247,29 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
         let i = index(v.into());
         body_chains.push(VERTICES, i);
         owners.push(index(b.vertex(v).point.into()), i);
+    }
+    // Explicit trims own their basis by value in the kernel. Allocate
+    // the additional file records and back-links before emitting curves.
+    let mut explicit = HashMap::new();
+    let mut records = Vec::new();
+    for c in b.curves() {
+        let i = index(c.into());
+        let entity = b.curve(c);
+        let def = entity
+            .def
+            .as_basic()
+            .ok_or(Error::Unsupported("curve type"))?;
+        records.push((c, i, entity.node_id.get(), entity.sense, def));
+        if let Curve::Trimmed(trim) = def {
+            let basis = nets.index()?;
+            highest_id = highest_id
+                .checked_add(1)
+                .ok_or(Error::Unsupported("basis ID overflow"))?;
+            records.push((c, basis, highest_id, entity.sense, trim.basis()));
+            body_chains.push(CURVES, basis);
+            deps.add(&mut nets, i, basis)?;
+            explicit.insert(c, basis);
+        }
     }
     // Unattached geometry belongs to the part and has its own chains.
     const CONSTRUCTION: u32 = 1000;
@@ -406,9 +440,6 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
         let i = index(f.into());
         let fin = b.fin(f);
         let (previous, next) = around_loop.pair(i);
-        if fin.curve.is_some() {
-            return Err(Error::Unsupported("fin curve"));
-        }
         nodes.insert(
             i,
             Node::Fin {
@@ -419,7 +450,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 vertex: b.fin_vertex(f).map_or(0, |v| index(v.into())),
                 other: around_edge.pair(i).1,
                 edge: index(fin.edge.into()),
-                curve: 0,
+                curve: fin.curve.map_or(0, |c| index(c.into())),
                 next_at_vertex: at_vertex.pair(i).1,
                 sense: fin.sense,
             },
@@ -434,7 +465,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
             body_chains.pair(i)
         };
         let (previous_on_curve, next_on_curve) = owners.pair(i);
-        let basis = index(edge.curve.unwrap().into());
+        let basis = edge.curve.map_or(0, |c| index(c.into()));
         let curve = if let Some(&(trim, id)) = trims.get(&e) {
             let (previous, next) = body_chains.pair(trim);
             let interval = b
@@ -522,15 +553,40 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
             },
         );
     }
-    for curve_id in b.curves() {
-        let i = index(curve_id.into());
-        let curve = b.curve(curve_id);
+    for (curve_id, i, id, sense, def) in records {
         let (previous, next) = body_chains.pair(i);
         let owner = owners.first(i).max(1);
-        let id = curve.node_id.get();
-        let sense = curve.sense;
-        let record = match &curve.def {
-            topo::CurveDef::Basic(Curve::Line(l)) => Node::Line {
+        let find = |support: &Surface| {
+            // A boolean may split one surface into separate patches.
+            // The kernel stores supports by value, so recover the owner
+            // from incident faces before searching construction geometry.
+            let mut local = incident
+                .get(&curve_id)
+                .into_iter()
+                .flatten()
+                .copied()
+                .filter(|&s| b.surface(s).def.as_basic() == Some(support));
+            let s = if let Some(s) = local.next() {
+                if local.any(|other| other != s) {
+                    return Err(Error::Unsupported("ambiguous curve support"));
+                }
+                s
+            } else {
+                let mut matches = b
+                    .surfaces()
+                    .filter(|&s| b.surface(s).def.as_basic() == Some(support));
+                let s = matches
+                    .next()
+                    .ok_or(Error::Unsupported("missing curve support"))?;
+                if matches.next().is_some() {
+                    return Err(Error::Unsupported("ambiguous curve support"));
+                }
+                s
+            };
+            Ok((index(s.into()), b.surface(s).sense))
+        };
+        let record = match def {
+            Curve::Line(l) => Node::Line {
                 id,
                 attributes: 0,
                 owner,
@@ -541,7 +597,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 origin: l.point.into(),
                 direction: l.direction.into(),
             },
-            topo::CurveDef::Basic(Curve::Circle(c)) => Node::Circle {
+            Curve::Circle(c) => Node::Circle {
                 id,
                 attributes: 0,
                 owner,
@@ -554,7 +610,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 x_axis: c.x_axis.into(),
                 radius: c.radius,
             },
-            topo::CurveDef::Basic(Curve::Ellipse(g)) => Node::Ellipse {
+            Curve::Ellipse(g) => Node::Ellipse {
                 id,
                 attributes: 0,
                 owner,
@@ -568,7 +624,7 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 major_radius: g.major_radius,
                 minor_radius: g.minor_radius,
             },
-            topo::CurveDef::Basic(Curve::Nurbs(c)) => Node::BCurve {
+            Curve::Nurbs(c) => Node::BCurve {
                 id,
                 attributes: 0,
                 owner,
@@ -576,39 +632,10 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 previous,
                 dependent: deps.first(i),
                 sense,
-                nurbs: nets.curve(c)?,
+                nurbs: nets.curve(c, false)?,
                 data: 0,
             },
-            topo::CurveDef::Basic(Curve::Intersection(c)) => {
-                let find = |support: &Surface| {
-                    // A boolean may split one surface into separate patches.
-                    // Curve::Intersection stores values, so recover the owner
-                    // from incident faces before searching construction geometry.
-                    let mut local = incident
-                        .get(&curve_id)
-                        .into_iter()
-                        .flatten()
-                        .copied()
-                        .filter(|&s| b.surface(s).def.as_basic() == Some(support));
-                    let s = if let Some(s) = local.next() {
-                        if local.any(|other| other != s) {
-                            return Err(Error::Unsupported("ambiguous intersection support"));
-                        }
-                        s
-                    } else {
-                        let mut matches = b
-                            .surfaces()
-                            .filter(|&s| b.surface(s).def.as_basic() == Some(support));
-                        let s = matches
-                            .next()
-                            .ok_or(Error::Unsupported("missing intersection support"))?;
-                        if matches.next().is_some() {
-                            return Err(Error::Unsupported("ambiguous intersection support"));
-                        }
-                        s
-                    };
-                    Ok((index(s.into()), b.surface(s).sense))
-                };
+            Curve::Intersection(c) => {
                 let [a, basis] = c.surfaces();
                 let (mut first, sa) = find(a)?;
                 let (mut second, sb) = find(basis)?;
@@ -631,6 +658,73 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                     chart,
                     start,
                     end,
+                }
+            }
+            Curve::Trimmed(c) => {
+                let d = c.interval();
+                let (t0, t1) = if sense.is_positive() {
+                    (d.low, d.high)
+                } else {
+                    (d.high, d.low)
+                };
+                // A reflected interval can start outside the base
+                // period. Shift both ends together (XT p. 49).
+                let r = c.basis().range();
+                let (t0, t1) = match r.period() {
+                    Some(period) if t0 < r.interval.low || t0 > r.interval.high => {
+                        let start = r.interval.low + (t0 - r.interval.low).rem_euclid(period);
+                        (start, start + (t1 - t0))
+                    }
+                    _ => (t0, t1),
+                };
+                Node::Trim {
+                    id,
+                    attributes: 0,
+                    owner,
+                    next,
+                    previous,
+                    dependent: deps.first(i),
+                    sense: topo::Sense::Positive,
+                    basis: explicit[&curve_id],
+                    start: def.point(t0).into(),
+                    end: def.point(t1).into(),
+                    t0,
+                    t1,
+                }
+            }
+            Curve::Sp(c) => {
+                let (surface, _) = find(c.surface())?;
+                deps.add(&mut nets, i, surface)?;
+                let uv = nets.index()?;
+                highest_id = highest_id
+                    .checked_add(1)
+                    .ok_or(Error::Unsupported("UV curve ID overflow"))?;
+                nodes.insert(
+                    uv,
+                    Node::BCurve {
+                        id: highest_id,
+                        attributes: 0,
+                        owner: 0,
+                        next: 0,
+                        previous: 0,
+                        dependent: 0,
+                        sense: topo::Sense::Positive,
+                        nurbs: nets.curve(c.uv_curve(), true)?,
+                        data: 0,
+                    },
+                );
+                Node::SurfaceCurve {
+                    id,
+                    attributes: 0,
+                    owner,
+                    next,
+                    previous,
+                    dependent: deps.first(i),
+                    sense,
+                    surface,
+                    uv,
+                    original: 0,
+                    tolerance: None,
                 }
             }
             _ => return Err(Error::Unsupported("curve type")),
@@ -727,6 +821,12 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
             _ => return Err(Error::Unsupported("surface type")),
         };
         nodes.insert(i, record);
+    }
+    if let Some(Node::Body {
+        highest_id: high, ..
+    }) = nodes.get_mut(&1)
+    {
+        *high = highest_id;
     }
     nodes.extend(nets.nodes);
     let mut part = Part {

@@ -1,11 +1,107 @@
 //! Convert validated file links into the core's typed handles.
 use crate::geometry::{curve, surface};
 use crate::{Error, Index, Material, Node, Part, Result};
+use openkernel_geom::{Curve, SpCurve, TrimmedCurve};
 use openkernel_topo::{self as topo, Body, BodyKind, NodeId};
 use std::collections::HashMap;
 
 fn node_id(id: u32) -> Result<NodeId> {
     NodeId::new(id).ok_or(Error::InvalidNode(id, "invalid entity ID"))
+}
+
+impl Part {
+    fn basis(&self, index: Index) -> Result<Option<(u32, Curve, topo::Sense)>> {
+        Ok(match self.node(index)? {
+            Node::Intersection { id, sense, .. } => {
+                Some((id, self.intersection(index)?.into(), sense))
+            }
+            Node::BCurve { owner: 0, .. } => None,
+            Node::BCurve {
+                id, nurbs, sense, ..
+            } => Some((id, Curve::Nurbs(self.nurbs_curve(nurbs)?), sense)),
+            Node::SurfaceCurve {
+                id,
+                surface,
+                uv,
+                sense,
+                tolerance,
+                ..
+            } => {
+                let Node::BCurve {
+                    nurbs,
+                    attributes: 0,
+                    sense: topo::Sense::Positive,
+                    ..
+                } = self.node(uv)?
+                else {
+                    return Err(Error::Unsupported("attributed or reversed UV geometry"));
+                };
+                if tolerance.is_some() {
+                    return Err(Error::Unsupported(
+                        "SP approximation metadata requires rewrite_text",
+                    ));
+                }
+                let sp = SpCurve::new(self.support(surface)?.0, self.curve_net(nurbs, true)?)
+                    .map_err(|_| Error::InvalidNode(index, "invalid SP-curve"))?;
+                Some((id, Curve::Sp(sp), sense))
+            }
+            node => curve(node),
+        })
+    }
+
+    // A trim holds a value in the core. Its otherwise unused private
+    // basis and UV net do not get additional construction handles.
+    fn inline_basis(&self, node: Node) -> Result<bool> {
+        use Node::*;
+        let (id, link) = match node {
+            Line {
+                id,
+                attributes: 0,
+                owner: 1,
+                dependent,
+                ..
+            }
+            | Circle {
+                id,
+                attributes: 0,
+                owner: 1,
+                dependent,
+                ..
+            }
+            | Ellipse {
+                id,
+                attributes: 0,
+                owner: 1,
+                dependent,
+                ..
+            }
+            | Intersection {
+                id,
+                attributes: 0,
+                owner: 1,
+                dependent,
+                ..
+            }
+            | BCurve {
+                id,
+                attributes: 0,
+                owner: 1,
+                dependent,
+                ..
+            } => (id, dependent),
+            SurfaceCurve { attributes: 0, .. } => return Ok(true),
+            _ => return Ok(false),
+        };
+        if link == 0 {
+            return Ok(false);
+        }
+        let GeometricOwner { owner, next, .. } = self.node(link)? else {
+            return Err(Error::InvalidNode(link, "missing dependent"));
+        };
+        // The encoder allocates private basis IDs after the stored trim.
+        // An older basis with a generated trim is handled on the edge.
+        Ok(link == next && matches!(self.node(owner)?,Trim{id:t,..} if t<id))
+    }
 }
 
 /// Read schema 12006 bodies. All links are checked before any entity is
@@ -87,29 +183,8 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
                 "dependent surface requires rewrite_text",
             ));
         }
-        if matches!(
-            node,
-            Node::Edge {
-                tolerance: Some(_),
-                ..
-            } | Node::SurfaceCurve { .. }
-                | Node::BCurve { owner: 0, .. }
-        ) {
-            return Err(Error::Unsupported("trimmed geometry requires rewrite_text"));
-        }
-        if let Node::Trim {
-            attributes,
-            dependent,
-            owner,
-            ..
-        } = node
-        {
-            if attributes != 0
-                || dependent != 0
-                || !matches!(part.node(owner)?,Node::Edge{curve,..} if curve==index)
-            {
-                return Err(Error::Unsupported("dependent trim requires rewrite_text"));
-            }
+        if part.inline_basis(node)? {
+            continue;
         }
         if matches!(node, Node::HelixCurve { .. } | Node::HelixSurface { .. }) {
             return Err(Error::Unsupported(
@@ -121,22 +196,10 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             ids.push((index, p.into(), node_id(id)?));
             points.insert(index, p);
         }
-        if let Some((id, def, sense)) = match node {
-            Node::Intersection { id, sense, .. } => {
-                Some((id, part.intersection(index)?.into(), sense))
-            }
-            Node::BCurve {
-                id, nurbs, sense, ..
-            } => Some((
-                id,
-                openkernel_geom::Curve::Nurbs(part.nurbs_curve(nurbs)?),
-                sense,
-            )),
-            _ => curve(node),
-        } {
+        if let Some((id, def, sense)) = part.basis(index)? {
             let c = body.add_curve(def, sense);
             ids.push((index, c.into(), node_id(id)?));
-            curves.insert(index, c);
+            curves.insert(index, (c, id));
         }
         if let Some((id, def, sense)) = match node {
             Node::BSurface {
@@ -175,47 +238,97 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
         }
     }
 
+    let mut pending = HashMap::<Index, Vec<topo::EdgeId>>::new();
+    let mut implicit = std::collections::HashSet::new();
     let mut edges = HashMap::new();
     for (&index, &node) in nodes {
-        if let Node::Edge { id, fin, curve, .. } = node {
-            // The positive fin ends at the end vertex. The negative fin
-            // ends at the start vertex. Ring edges have neither.
-            let Node::Fin {
-                vertex: end, other, ..
-            } = nodes[&fin]
-            else {
-                return Err(Error::InvalidNode(fin, "expected positive fin"));
-            };
-            let Node::Fin { vertex: start, .. } = nodes[&other] else {
-                return Err(Error::InvalidNode(other, "expected negative fin"));
-            };
+        if let Node::Edge {
+            id,
+            curve,
+            tolerance,
+            next_on_curve,
+            previous_on_curve,
+            ..
+        } = node
+        {
+            let [start, end] = part.endpoints(index)?;
             let ends = (end != 0).then(|| [vertices[&start], vertices[&end]]);
-            let e = if let Node::Trim { basis, t0, t1, .. } = part.node(curve)? {
-                let basis = curves
-                    .get(&basis)
-                    .copied()
-                    .ok_or(Error::Unsupported("trim basis"))?;
-                let e = body.add_edge(ends, Some(basis));
-                // The core uses the projections of the vertices. Only elide
-                // a trim if that representation recovers its actual parameters.
-                if !ends.is_some_and(|vs| vs.iter().any(|&v| body.vertex(v).tolerance.is_some()))
-                    || !body
-                        .edge_interval(e)
-                        .is_some_and(|t| t.start == t0 && t.end == t1)
+            let e = body.add_edge(ends, curves.get(&curve).map(|&(c, _)| c));
+            if let Some(t) = tolerance {
+                body.set_edge_tolerance(e, Some(t))
+                    .map_err(|_| Error::InvalidNode(index, "edge tolerance"))?;
+            } else if let Node::Trim {
+                id: wrapper,
+                basis,
+                t0,
+                t1,
+                attributes,
+                ..
+            } = part.node(curve)?
+            {
+                // A generated trim on a tolerant vertex is implicit only
+                // if projection exactly reproduces the stored interval.
+                if attributes == 0
+                    && next_on_curve == 0
+                    && previous_on_curve == 0
+                    && ends.is_some_and(|v| v.iter().any(|&v| body.vertex(v).tolerance.is_some()))
                 {
-                    return Err(Error::Unsupported(
-                        "explicit trim interval requires rewrite_text",
-                    ));
+                    if let Some(&(c, basis_id)) = curves.get(&basis) {
+                        body.set_edge_curve(e, Some(c));
+                        if wrapper > basis_id
+                            && body
+                                .edge_interval(e)
+                                .is_some_and(|t| t.start == t0 && t.end == t1)
+                        {
+                            implicit.insert(curve);
+                        }
+                    }
                 }
-                e
-            } else {
-                body.add_edge(ends, Some(curves[&curve]))
-            };
+                if !implicit.contains(&curve) {
+                    pending.entry(curve).or_default().push(e);
+                }
+            } else if body.edge(e).curve.is_none() {
+                return Err(Error::InvalidNode(index, "edge curve"));
+            }
             ids.push((index, e.into(), node_id(id)?));
             edges.insert(index, e);
         }
     }
 
+    for (&index, &node) in nodes {
+        let Node::Trim {
+            id,
+            basis,
+            t0,
+            t1,
+            owner,
+            ..
+        } = node
+        else {
+            continue;
+        };
+        if implicit.contains(&index) {
+            continue;
+        }
+        let (_, def, mut sense) = part
+            .basis(basis)?
+            .ok_or(Error::InvalidNode(basis, "trim basis"))?;
+        if matches!(part.node(owner)?, Node::Fin { .. })
+            && part.check_fin_curve(owner, resolution)?
+        {
+            sense = sense.flipped();
+        }
+        let trim = TrimmedCurve::new(def, t0.min(t1), t0.max(t1))
+            .map_err(|_| Error::InvalidNode(index, "invalid trim"))?;
+        let c = body.add_curve(Curve::Trimmed(trim), sense);
+        ids.push((index, c.into(), node_id(id)?));
+        curves.insert(index, (c, id));
+        if let Some(handles) = pending.remove(&index) {
+            for e in handles {
+                body.set_edge_curve(e, Some(c));
+            }
+        }
+    }
     for (&i, &node) in nodes {
         if let Node::Shell {
             mut wires, vertex, ..
@@ -285,15 +398,22 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             let l = body
                 .add_loop(f, &ring)
                 .map_err(|_| Error::InvalidNode(loops, "invalid fin ring"))?;
-            if kind == 6 {
-                let mut cursor = fin;
-                for &handle in body.loop_(l).fins() {
+            let mut cursor = fin;
+            for pos in 0..ring.len() {
+                let handle = body.loop_(l).fins()[pos];
+                if kind == 6 {
                     fin_map.insert(cursor, handle);
-                    let Node::Fin { next, .. } = part.node(cursor)? else {
-                        return Err(Error::InvalidNode(cursor, "missing loop fin"));
-                    };
-                    cursor = next;
                 }
+                let Node::Fin { next, curve, .. } = part.node(cursor)? else {
+                    return Err(Error::InvalidNode(cursor, "missing loop fin"));
+                };
+                if curve != 0 {
+                    let &(c, _) = curves
+                        .get(&curve)
+                        .ok_or(Error::InvalidNode(cursor, "missing fin trim"))?;
+                    body.set_fin_curve(handle, Some(c));
+                }
+                cursor = next;
             }
             ids.push((loops, l.into(), node_id(id)?));
             loops = next;

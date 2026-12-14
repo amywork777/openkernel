@@ -46,8 +46,9 @@ The following are outside this profile and may return an error.
 
 - Other schemas, embedded schema deltas, binary, user fields, partitions,
   indexed transmit and chained root lists.
-- General trims, tolerant edges with separate fin geometry and dependent
-  surfaces in ordinary body imports. See the record-level API below.
+- Dependent surfaces, approximation metadata on SP-curves and
+  attributes on private UV curves in ordinary body imports.
+  Use the record-level API below.
 - Helix descriptions, implicit extensions and non-collective assemblies.
   Collective assemblies use separate entry points.
 
@@ -118,23 +119,29 @@ use body-local node IDs and must be maintained by the caller after edits.
 a kernel body. It retains auxiliary spline fields, colour metadata and
 trimmed analytic, regular intersection or NURBS curves, including geometric-owner rings.
 It checks trim sense, domain, sampled endpoints and vertex tolerances.
-For an accurate edge incident to a tolerant vertex the writer adds
-a separate trim using the edge interval and its points on the curve.
-Each basis can still be shared by several edges. The body reader
-recovers the original basis and vertex tolerances when projection of
-the endpoints reproduces the trim parameters exactly. The wrapper
-itself and its ID are then implicit. Use record rewriting to retain
-wrapper IDs, explicit intervals or dependent trim records.
 
-Tolerant edge records can also be rewritten when each non-dummy fin
-owns a trimmed surface-parameter curve. Its planar B-curve uses UV pairs
-or homogeneous UV triples. Each trim is checked against its own face,
-vertices and parameter endpoints. Fin trims in this subset run in fin
-order. Both traces are sampled on every trimmed knot span and checked against
-the other in 3D. The check permits different parameter speeds. A local
-search may miss a nearby branch, and sampling cannot certify the maximum
-gap between samples.
-Neither the ordinary body reader nor its writer approximates such edges.
+### Explicit trims and tolerant fins
+
+The body codec maps explicit intervals to `Curve::Trimmed`. The basis
+carries the direction, the trim's own sense is positive and the first
+parameter is in the base domain. A trim can cross a periodic seam.
+
+An accurate edge incident to a tolerant vertex needs a trim even if
+its core curve is untrimmed. The writer adds a wrapper with a higher ID
+than the basis. The reader treats a newer, unannotated, unshared wrapper
+at such a vertex as implicit only when projecting the vertices recovers
+the exact interval. Conversely a private unannotated basis with a higher
+ID than its sole trim folds into that trim. These are OpenKernel
+conventions. The format does not distinguish generated wrappers.
+Use `rewrite_text` to retain original helper IDs and basis sharing.
+
+A tolerant edge carries no space curve. Every non-dummy fin owns
+a trimmed `Curve::Sp` on the adjacent surface. The writer emits a private
+2D control net of UV pairs or weighted UV triples. The reader selects
+the traversal matching the fin's vertices, keeping the written direction
+when both fit. Curve and group IDs on the trim survive, while the helper
+SP and UV records may be renumbered. Curve values in the core include
+their supports. A fin's face disambiguates equal surfaces on export.
 
 At record level the codec also retains offset, swept and spun surfaces
 (60, 67, 68). See pp. 65–67 and 73–76. It checks reference rings, basic
