@@ -136,3 +136,34 @@ fn reject_inconsistent_graphs() {
         );
     }
 }
+
+const BLOCK: &str = include_str!("corpus/block.x_t");
+
+#[test]
+fn box_has_three_incoming_fins_at_each_corner() {
+    let part = Part::read(BLOCK).unwrap();
+    for i in 48..56 {
+        assert!(matches!(
+            part.nodes[&i],
+            Node::Vertex {
+                tolerance: None,
+                ..
+            }
+        ));
+        assert_eq!(
+            part.nodes
+                .values()
+                .filter(|n| matches!(n,Node::Fin{vertex,..} if *vertex==i))
+                .count(),
+            3
+        );
+    }
+    assert_eq!(
+        part.nodes
+            .values()
+            .filter(|n| matches!(n, Node::Line { .. }))
+            .count(),
+        12
+    );
+    assert_eq!(Part::read(&part.write().unwrap()).unwrap(), part);
+}

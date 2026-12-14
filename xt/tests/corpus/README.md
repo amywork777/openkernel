@@ -9,3 +9,8 @@ system has verified this fixture. See [sources](../../../SOURCES.md).
 `cylinder.x_t` is a hand-authored radius 2, height 5 solid along +Z. Both
 cap planes have natural normal +Z, so the bottom face reverses that normal.
 The wall has two separate one-fin loops. Both edges are vertex-free circles.
+
+`block.x_t` is an original constructed box spanning (0,0,0) to (2,3,4).
+Its six outward quadrilaterals were enumerated from the corner coordinates
+independently of the Rust codec. Each straight line goes from the lower to
+the higher vertex index. Three fins end at each vertex.
