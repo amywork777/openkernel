@@ -62,12 +62,13 @@ fn rolling_ball_corners_round_trip_and_mesh() {
 fn hollow_parallel_boxes_preserve_the_inner_skin() {
     use openkernel_corpus::rounded::parallel_box;
     use openkernel_model::subtract;
-    for (outer, inner) in [(1., 0.5), (1.25, 1.)] {
+    for (outer, inner) in [(1., 0.5), (1.25, 1.), (1., 0.99), (1., 0.999), (1., 0.9999)] {
         let outside = parallel_box(outer);
         let inside = parallel_box(inner);
         let volume = outside.volume - inside.volume;
         let area = outside.area + inside.area;
-        let wall = subtract(&outside.body, &inside.body).unwrap();
+        let wall = subtract(&outside.body, &inside.body)
+            .unwrap_or_else(|e| panic!("r={outer} {inner}: {e:?}"));
         verify_wall(wall, outer, inner, volume, area);
     }
 }

@@ -69,3 +69,11 @@ fn rim() {
     let lower = PI * (27. + 5. * t - t.powi(3) / 3. + 2. * (t * (1. - t * t).sqrt() + t.asin()));
     section(x.body, 3. + t, x.volume, lower);
 }
+#[test]
+fn both_torus_circles() {
+    let ring = openkernel_model::torus(&Frame::world(), 3., 1.).unwrap();
+    // At z the annular cross-section has area 12π sqrt(1-z²).
+    let z: f64 = 0.5;
+    let lower = 6. * PI * (PI / 2. + z.asin() + z * (1. - z * z).sqrt());
+    section(ring, z, 6. * PI * PI, lower);
+}
