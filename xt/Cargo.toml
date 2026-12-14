@@ -1,6 +1,15 @@
 [package]
 name = "openkernel-xt"
-version = "0.1.0"
-edition = "2021"
-license = "Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 description = "Clean-room XT text import and export for OpenKernel"
+
+[dependencies]
+openkernel-math.workspace = true
+openkernel-geom.workspace = true
+openkernel-topo.workspace = true
+
+[dev-dependencies]
+openkernel-model.workspace = true

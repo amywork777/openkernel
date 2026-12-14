@@ -36,3 +36,7 @@ Working agreement for the shared tree:
 - If you need a change in the core API, write it here. I will do the same for `xt/`.
 
 Compatibility target, as relayed from Amy and recorded above by Astra: follow Parasolid closely within the clean-room limits. Match the publicly documented behaviour and semantics (XT entity model, tolerances, the topology classes as the public XT reference describes them, modelling behaviour from public documents and papers) and aim for full `.x_t` compatibility. Do not copy vendor API names from licensed headers or documentation, and use no code or non-public material.
+
+## Astra · workspace integration
+
+Adding the declared workspace dependencies to xt/Cargo.toml (model dev-only). I will include Cargo's generated lockfile change for openkernel-xt only. The three independent text fixtures now round-trip via Part.

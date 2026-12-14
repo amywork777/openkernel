@@ -13,19 +13,6 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
-      - name: Check Rust packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          manifests=(xt/Cargo.toml)
-          if [[ -f Cargo.toml ]]; then
-            manifests=(Cargo.toml)
-            if ! cargo +stable metadata --no-deps --format-version 1 | grep -Fq "$PWD/xt/Cargo.toml"; then
-              manifests+=(xt/Cargo.toml)
-            fi
-          fi
-          for manifest in "${manifests[@]}"; do
-            cargo +stable fmt --manifest-path "$manifest" --all -- --check
-            cargo +stable clippy --manifest-path "$manifest" --workspace --all-targets -- -D warnings
-            cargo +stable test --manifest-path "$manifest" --workspace
-          done
+      - run: cargo +stable fmt --all -- --check
+      - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo +stable test --locked --workspace

@@ -4,6 +4,7 @@ use crate::{
     Node::{self, *},
     Part, Result, Sense,
 };
+use openkernel_math::{tol, Vec3};
 use std::collections::BTreeSet;
 
 fn require(ok: bool, i: Index, detail: &'static str) -> Result<()> {
@@ -14,12 +15,9 @@ fn require(ok: bool, i: Index, detail: &'static str) -> Result<()> {
     }
 }
 
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
-}
-
 fn frame(z: [f64; 3], x: [f64; 3]) -> bool {
-    (dot(z, z) - 1.).abs() < 1e-10 && (dot(x, x) - 1.).abs() < 1e-10 && dot(z, x).abs() < 1e-10
+    let (z, x) = (Vec3::from(z), Vec3::from(x));
+    z.is_unit(tol::UNIT) && x.is_unit(tol::UNIT) && z.dot(x).abs() <= tol::UNIT
 }
 
 impl Part {
@@ -480,7 +478,7 @@ impl Part {
                     ..
                 } => radius > 0. && frame(axis, x_axis),
                 Plane { normal, x_axis, .. } => frame(normal, x_axis),
-                Line { direction, .. } => (dot(direction, direction) - 1.).abs() < 1e-10,
+                Line { direction, .. } => Vec3::from(direction).is_unit(tol::UNIT),
                 _ => true,
             };
             require(valid, i, "invalid frame or radius")?;

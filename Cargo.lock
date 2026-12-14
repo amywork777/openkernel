@@ -43,3 +43,9 @@ dependencies = [
 [[package]]
 name = "openkernel-xt"
 version = "0.1.0"
+dependencies = [
+ "openkernel-geom",
+ "openkernel-math",
+ "openkernel-model",
+ "openkernel-topo",
+]
