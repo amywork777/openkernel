@@ -55,3 +55,12 @@ Run `cargo test -p openkernel-xt` from the workspace. The original
 [corpus](tests/corpus/README.md) checks the wire model independently of
 the writer. No test uses a vendor runtime. A successful self-round-trip
 does not establish acceptance by another CAD application.
+
+## Additional analytic records
+
+The codec also supports ellipses (32), cones (52) and tori (54).
+For positive local radius ρ, the cone formula on pp. 57–58 gives
+du × dv = −ρ (radial + axis tan(a)). This follows from Y = axis × X.
+The natural normal therefore points inward. Use opposite surface and face
+senses to orient a frustum outward. The test checks the actual normals
+against the slope of a known frustum rather than the derivative code.

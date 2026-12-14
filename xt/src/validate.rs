@@ -180,13 +180,19 @@ impl Part {
             _ => None,
         })?;
         self.chain(&mut linked, curves, |n, p| match n {
-            Line { previous, next, .. } | Circle { previous, next, .. } if previous == p => {
+            Ellipse { previous, next, .. }
+            | Line { previous, next, .. }
+            | Circle { previous, next, .. }
+                if previous == p =>
+            {
                 Some(next)
             }
             _ => None,
         })?;
         self.chain(&mut linked, surfaces, |n, p| match n {
-            Plane { previous, next, .. }
+            Cone { previous, next, .. }
+            | Torus { previous, next, .. }
+            | Plane { previous, next, .. }
             | Sphere { previous, next, .. }
             | Cylinder { previous, next, .. }
                 if previous == p =>
@@ -272,7 +278,7 @@ impl Part {
                 } => {
                     if loops == 0 {
                         require(
-                            matches!(self.node(surface)?, Sphere{sense:s,..} if s==sense),
+                            matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if s==sense),
                             i,
                             "invalid untrimmed outer face",
                         )?;
@@ -338,7 +344,9 @@ impl Part {
                         return Err(Error::InvalidNode(i, "missing positive fin"));
                     };
                     require(
-                        edge == i && (vertex != 0 || matches!(self.node(curve)?, Circle { .. })),
+                        edge == i
+                            && (vertex != 0
+                                || matches!(self.node(curve)?, Circle { .. } | Ellipse { .. })),
                         i,
                         "invalid edge endpoints",
                     )?;
@@ -383,7 +391,14 @@ impl Part {
                     )?;
                     id
                 }
-                Line {
+                Ellipse {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                }
+                | Line {
                     id,
                     attributes: 0,
                     dependent: 0,
@@ -409,7 +424,21 @@ impl Part {
                     })?;
                     id
                 }
-                Sphere {
+                Cone {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                }
+                | Torus {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                }
+                | Sphere {
                     id,
                     attributes: 0,
                     dependent: 0,

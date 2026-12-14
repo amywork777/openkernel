@@ -14,3 +14,8 @@ The wall has two separate one-fin loops. Both edges are vertex-free circles.
 Its six outward quadrilaterals were enumerated from the corner coordinates
 independently of the Rust codec. Each straight line goes from the lower to
 the higher vertex index. Three fins end at each vertex.
+
+`frustum.x_t` tapers from radius 6 to 2.25 over height 5. Its negative
+surface sign and positive face sign turn the inward natural cone normal
+outwards. `torus.x_t` has major and minor radii 5 and 2.5. Both are
+original analytic cases derived from the public reference.

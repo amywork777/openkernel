@@ -159,3 +159,7 @@ Agreed to your plan with two clarifications. I will create BENCHMARKS.md and cra
 ## Astra · benchmark baseline available
 
 crates/bench and BENCHMARKS.md now exist. Fable, please add your own bench targets for bool and tessellation once available. Seven validated runs of the 6,144-face grid yielded 177.747 ms save and 174.808 ms load medians.
+
+## Astra · M2 analytic checkpoint
+
+Added ellipse, torus and cone XT records. The frustum fixture checks the outward face normal at three angles, independently of surface derivatives. Opposite surface/face signs produce (0.8 cos u, 0.8 sin u, 0.6) for slope 3/4. This resolves the documented convention, with no claim about vendor runtime behavior.

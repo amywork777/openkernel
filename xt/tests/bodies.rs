@@ -127,3 +127,37 @@ fn reject_geometry_that_disagrees_with_the_topology() {
         matches!(write_text(&[body],&WriteOptions::default()), Err(XtError::InvalidBody(faults)) if faults.iter().any(|f| f.code==openkernel_topo::FaultCode::VertexOffCurve))
     );
 }
+
+#[test]
+fn inward_cone_parameterization_outward_mantle() {
+    use openkernel_math::Vec3;
+    let file = include_str!("corpus/frustum.x_t");
+    let bodies = read_text(file).unwrap();
+    let b = &bodies[0];
+    let f = b.faces().find(|&f| b.face(f).loops.len() == 2).unwrap();
+    assert_eq!(b.face_orientation(f), Some(Sense::Negative));
+    for u in [0., 1.5, 4.] {
+        let expected = Vec3::new(0.8 * f64::cos(u), 0.8 * f64::sin(u), 0.6);
+        assert!(b.face_normal(f, u, -2.).unwrap().distance(expected) < 1e-14);
+    }
+    openkernel_topo::compare(
+        b,
+        &read_text(&write_text(&[b], &Default::default()).unwrap()).unwrap()[0],
+    )
+    .unwrap();
+}
+#[test]
+fn torus_and_ellipse() {
+    let ellipses = include_str!("corpus/cylinder.x_t").replace(
+        "31 22 17 0 20 23 0 0 +0 0 0 0 0 1 1 0 0 2",
+        "32 22 17 0 20 23 0 0 0 0 0 +0 0 1 1 0 0 2 2",
+    );
+    for file in [include_str!("corpus/torus.x_t"), &ellipses] {
+        let b = &read_text(file).unwrap()[0];
+        openkernel_topo::compare(
+            b,
+            &read_text(&write_text(&[b], &Default::default()).unwrap()).unwrap()[0],
+        )
+        .unwrap();
+    }
+}
