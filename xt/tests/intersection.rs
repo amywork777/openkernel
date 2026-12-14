@@ -32,3 +32,34 @@ fn open_chart_and_arbitrary_limits() {
         assert!(rewrite_text(&bad).is_err(), "{a}");
     }
 }
+
+#[test]
+fn sensed_normals_preserve_the_edge_direction() {
+    use openkernel_topo::compare;
+    use openkernel_xt::{read_text, write_text};
+    let reversed = block()
+        .replace("0 103 +", "0 103 -")
+        .replace("5 12 +", "5 12 -")
+        .replace("+12 17 100", "+17 12 100");
+    for file in [block(), reversed.clone()] {
+        let body = read_text(&file).unwrap().remove(0);
+        let out = write_text(&[&body], &Default::default()).unwrap();
+        compare(&body, &read_text(&out).unwrap()[0]).unwrap();
+    }
+    assert!(read_text(&reversed.replace("+17 12 100", "+12 17 100")).is_err());
+    let shifted = block().replace("100 0 1 2", "100 2 5 2");
+    rewrite_text(&shifted).unwrap();
+    let b = read_text(&shifted).unwrap().remove(0);
+    let saved = write_text(&[&b], &Default::default()).unwrap();
+    let copy = read_text(&saved).unwrap().remove(0);
+    let c = copy
+        .curves()
+        .find_map(|id| match copy.curve(id).def.as_basic()? {
+            openkernel_geom::Curve::Intersection(c) => Some(c),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(c.base_scale(), 5.);
+    assert_eq!(c.chart()[0].t, 2.);
+    assert_eq!(c.chart()[1].t, 17.);
+}

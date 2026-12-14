@@ -51,6 +51,7 @@ fn encode(b: &Body) -> Result<Part> {
     let mut around_loop = Chains::default();
     let mut around_edge = Chains::default();
     let mut at_vertex = Chains::default();
+    let mut deps = crate::intersection::Dependencies::default();
     let mut owners = Chains::default();
     let mut wires = Chains::default();
     let mut wire_owner = HashMap::new();
@@ -494,10 +495,48 @@ fn encode(b: &Body) -> Result<Part> {
                 nurbs: nets.curve(c)?,
                 data: 0,
             },
+            topo::CurveDef::Basic(Curve::Intersection(c)) => {
+                let find = |support: &Surface| {
+                    let mut matches = b
+                        .surfaces()
+                        .filter(|&s| b.surface(s).def.as_basic() == Some(support));
+                    let s = matches
+                        .next()
+                        .ok_or(Error::Unsupported("missing intersection support"))?;
+                    if matches.next().is_some() {
+                        return Err(Error::Unsupported("ambiguous intersection support"));
+                    }
+                    Ok((index(s.into()), b.surface(s).sense))
+                };
+                let [a, basis] = c.surfaces();
+                let (mut first, sa) = find(a)?;
+                let (mut second, sb) = find(basis)?;
+                if sa != sb {
+                    std::mem::swap(&mut first, &mut second)
+                }
+                deps.add(&mut nets, i, first)?;
+                deps.add(&mut nets, i, second)?;
+                let [chart, start, end] = deps.chart(&mut nets, c)?;
+                Node::Intersection {
+                    id,
+                    attributes: 0,
+                    owner,
+                    next,
+                    previous,
+                    dependent: 0,
+                    sense,
+                    first,
+                    second,
+                    chart,
+                    start,
+                    end,
+                }
+            }
             _ => return Err(Error::Unsupported("curve type")),
         };
         nodes.insert(i, record);
     }
+    deps.finish(&mut nodes);
     for s in b.surfaces() {
         let i = index(s.into());
         let surface = b.surface(s);
@@ -512,7 +551,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 origin: p.point.into(),
                 normal: p.normal.into(),
@@ -524,7 +563,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 origin: c.point.into(),
                 axis: c.axis.into(),
@@ -537,7 +576,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 center: s.centre.into(),
                 radius: s.radius,
@@ -550,7 +589,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 origin: g.point.into(),
                 axis: g.axis.into(),
@@ -565,7 +604,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 center: g.centre.into(),
                 axis: g.axis.into(),
@@ -579,7 +618,7 @@ fn encode(b: &Body) -> Result<Part> {
                 owner,
                 next,
                 previous,
-                dependent: 0,
+                dependent: deps.first(i),
                 sense,
                 nurbs: nets.surface(s)?,
                 data: 0,
@@ -590,7 +629,7 @@ fn encode(b: &Body) -> Result<Part> {
     }
     nodes.extend(nets.nodes);
     Ok(Part {
-        tails: BTreeMap::new(),
+        tails: deps.tails,
         nodes,
         arrays: nets.arrays,
     })

@@ -142,3 +142,14 @@ Transform and instance IDs belong to the assembly. Body IDs remain local
 to each definition. The reader multiplies XT translation by scale when
 constructing a core transform and checks the flags against its components.
 Nested, affine, perspective and attributed assemblies are unsupported.
+
+## Intersections
+
+Charts (38/40/41, pp. 44–48) retain ordered positions, both support links,
+end limits and error estimates in record rewrites. The body codec accepts
+regular open or closed branches with explicit base parameter and scale. It resolves
+each support to a unique matching surface definition during export.
+One negative surface sense swaps operand order between XT and the core,
+preserving the natural tangent direction. Export leaves error estimates
+unset. Singular limits require rewriting.
+Independent checks of the interior parameterisation remain outstanding.

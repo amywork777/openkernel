@@ -86,10 +86,7 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
     for (&index, &node) in nodes {
         if matches!(
             node,
-            Node::Intersection { .. }
-                | Node::Offset { .. }
-                | Node::Sweep { .. }
-                | Node::Spin { .. }
+            Node::Offset { .. } | Node::Sweep { .. } | Node::Spin { .. }
         ) {
             return Err(Error::Unsupported(
                 "dependent surface requires rewrite_text",
@@ -112,6 +109,9 @@ pub(crate) fn decode(part: &Part) -> Result<Body> {
             points.insert(index, p);
         }
         if let Some((id, def, sense)) = match node {
+            Node::Intersection { id, sense, .. } => {
+                Some((id, part.intersection(index)?.into(), sense))
+            }
             Node::BCurve {
                 id, nurbs, sense, ..
             } => Some((

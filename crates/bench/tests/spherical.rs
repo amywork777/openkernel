@@ -125,3 +125,31 @@ fn retained_caps_have_analytic_mass_after_exchange() {
         assert!((m.inertia[0][0] - m.inertia[1][1]).abs() < 1e-8);
     }
 }
+
+#[test]
+fn closed_intersection_chart_keeps_its_branch_and_parameters() {
+    use openkernel_geom::IntersectionCurve;
+    let mut lens = overlap(Intersection).body;
+    let mut spheres = lens
+        .surfaces()
+        .map(|s| lens.surface(s).def.as_basic().unwrap().clone())
+        .collect::<Vec<_>>();
+    let points = (0..=16)
+        .map(|i| {
+            let (y, x) = (PI * ((i % 16) as f64) / 8.).sin_cos();
+            Vec3::new(x, y, 0.) * 3f64.sqrt()
+        })
+        .collect();
+    let chart = IntersectionCurve::new(spheres.remove(0), spheres.remove(0), points, true).unwrap();
+    let curve = lens.add_curve(chart, Sense::Positive);
+    let rim = lens.edges().next().unwrap();
+    lens.set_edge_curve(rim, Some(curve));
+    let text = openkernel_xt::write_text(&[&lens, &lens], &Default::default()).unwrap();
+    let decoded = openkernel_xt::read_text(&text).unwrap();
+    assert_eq!(decoded.len(), 2);
+    for body in decoded {
+        compare(&lens, &body).unwrap();
+        let id = body.edge(body.edges().next().unwrap()).curve.unwrap();
+        assert_eq!(body.curve(id).def, lens.curve(curve).def);
+    }
+}

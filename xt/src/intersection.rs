@@ -100,3 +100,136 @@ impl Part {
         Ok(())
     }
 }
+
+use openkernel_geom::IntersectionCurve;
+impl Part {
+    pub(crate) fn intersection(&self, i: Index) -> Result<IntersectionCurve> {
+        let Intersection {
+            first,
+            second,
+            chart,
+            start,
+            end,
+            ..
+        } = self.node(i)?
+        else {
+            unreachable!()
+        };
+        let Chart { base, scale, .. } = self.node(chart)? else {
+            return Err(Error::InvalidNode(chart, "expected chart"));
+        };
+        if [start, end].iter().any(|k| {
+            matches!(
+                self.nodes[k],
+                Limit {
+                    kind: LimitKind::Terminator
+                }
+            )
+        }) {
+            return Err(Error::Unsupported("singular limits require rewrite_text"));
+        }
+        let (mut a, sa) = self.support(first)?;
+        let (mut b, sb) = self.support(second)?;
+        // XT uses sensed normals, the core uses natural normals. Swapping
+        // operands negates their cross product without reparameterising.
+        if sa != sb {
+            std::mem::swap(&mut a, &mut b)
+        }
+        let closed = matches!(
+            self.node(start)?,
+            Limit {
+                kind: LimitKind::Help
+            }
+        );
+        let positions = self.positions(chart)?;
+        let curve = IntersectionCurve::with_base(
+            a,
+            b,
+            positions.iter().copied().map(Vec3::from).collect(),
+            closed,
+            base,
+            scale,
+        )
+        .map_err(|_| Error::InvalidNode(chart, "invalid intersection branch"))?;
+        if curve
+            .chart()
+            .iter()
+            .zip(positions)
+            .any(|(p, &v)| p.point != v.into() || !p.t.is_finite() || !p.scale.is_finite())
+        {
+            return Err(Error::InvalidNode(
+                chart,
+                "invalid chart order or parameter range",
+            ));
+        }
+        Ok(curve)
+    }
+}
+
+use crate::{links::Chains, spline::Builder, Node};
+use std::collections::BTreeMap;
+#[derive(Default)]
+pub(crate) struct Dependencies {
+    rings: Chains,
+    links: Vec<(Index, Index, Index)>,
+    pub tails: BTreeMap<Index, Payload>,
+}
+impl Dependencies {
+    pub fn add(&mut self, nets: &mut Builder, owner: Index, shared: Index) -> Result<()> {
+        let link = nets.index()?;
+        self.rings.push(shared, link);
+        self.links.push((link, owner, shared));
+        Ok(())
+    }
+    pub fn finish(&mut self, nodes: &mut BTreeMap<Index, Node>) {
+        self.rings.close_rings();
+        for (i, owner, shared) in self.links.drain(..) {
+            let (previous, next) = self.rings.pair(i);
+            nodes.insert(
+                i,
+                GeometricOwner {
+                    owner,
+                    shared,
+                    previous,
+                    next,
+                },
+            );
+        }
+    }
+    pub fn first(&self, i: Index) -> Index {
+        self.rings.first(i)
+    }
+    pub fn chart(&mut self, nets: &mut Builder, curve: &IntersectionCurve) -> Result<[Index; 3]> {
+        let chart = nets.index()?;
+        let start = nets.index()?;
+        let end = nets.index()?;
+        let pts = curve.chart();
+        let count = u32::try_from(pts.len()).map_err(|_| Error::Unsupported("chart too long"))?;
+        self.tails.insert(
+            chart,
+            Payload::Triples(pts.iter().map(|p| p.point.into()).collect()),
+        );
+        nets.nodes.insert(
+            chart,
+            Chart {
+                base: pts[0].t,
+                scale: curve.base_scale(),
+                count,
+                chord: None,
+                angle: None,
+                error_u: None,
+                error_v: None,
+            },
+        );
+        let kind = if curve.is_closed() {
+            LimitKind::Help
+        } else {
+            LimitKind::Arbitrary
+        };
+        for (i, p) in [(start, pts[0]), (end, pts[pts.len() - 1])] {
+            nets.nodes.insert(i, Limit { kind });
+            self.tails.insert(i, Payload::Triples(vec![p.point.into()]));
+        }
+        Ok([chart, start, end])
+    }
+}
