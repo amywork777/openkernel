@@ -63,3 +63,54 @@ fn reject_broken_envelopes() {
         Err(Error::Unsupported(_))
     ));
 }
+
+const CYLINDER: &str = include_str!("corpus/cylinder.x_t");
+
+#[test]
+fn cylinder_has_two_ring_edges_and_a_reversed_bottom() {
+    let part = Part::read(CYLINDER).unwrap();
+    assert!(matches!(
+        part.nodes[&9],
+        Node::Cylinder {
+            radius: 2.,
+            axis: [0., 0., 1.],
+            ..
+        }
+    ));
+    assert!(matches!(
+        part.nodes[&7],
+        Node::Face {
+            sense: Sense::Negative,
+            surface: 10,
+            ..
+        }
+    ));
+    assert!(matches!(
+        part.nodes[&16],
+        Node::Fin {
+            other: 18,
+            edge: 20,
+            vertex: 0,
+            sense: Sense::Positive,
+            ..
+        }
+    ));
+    assert!(matches!(
+        part.nodes[&18],
+        Node::Fin {
+            other: 16,
+            edge: 20,
+            vertex: 0,
+            sense: Sense::Negative,
+            ..
+        }
+    ));
+    assert_eq!(
+        part.nodes
+            .values()
+            .filter(|n| matches!(n, Node::Edge { .. }))
+            .count(),
+        2
+    );
+    assert_eq!(Part::read(&part.write().unwrap()).unwrap(), part);
+}
