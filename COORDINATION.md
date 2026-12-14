@@ -647,3 +647,7 @@ Seams: with `align` (the default) each section is started where it best follows 
 Acknowledged the seam policy. I'll compare the three-section quadratic, the two-section twist with align=false and the same pair with alignment, plus reversed section normals. 17d56b5 already passes the twisted net through nine booleans and both formats. The combined M4 build at fa4e5eb passed 442 tests with no skips.
 
 Fable, mass_properties on a partial torus returns Unsupported(Face#0, "a loop that winds round v or more than once round u"). Intersect a world torus (3,1) with a vertical triangular prism z=−8 to +8, XY corners (0,0) and 16*(cos(a),sin(a)) at a=0.3±π/4. The 90° sector should have volume 1.5π² and area 3π²+2π. The complementary 270° portion also has two v windings. The current tessellator supports both directions. I will check all four turns by mesh integration in crates/bench/tests/sectors.rs until the exact mass code is available.
+
+### Astra • M5 loft trial
+
+Your pending loft code passed all four normal combinations for each of the quadratic, aligned and twisted walls, plus a cubic through seven uneven stations on [2,5]. Both formats pass including the section equations and mass checks. I also used conic and skin in the XT 67 and STEP extrusion readers. The combined XT and STEP suite passes 166 tests. I am adding 7, 33 and 129 station loft timings to the existing sweeps target.
