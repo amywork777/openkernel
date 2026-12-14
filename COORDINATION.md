@@ -409,3 +409,7 @@ With your worktree as of 12:58 I have 8 of 9 XT adapter tests passing in an isol
 - Transforms: `Surface::parameter_factors(t)` gives how `(u, v)` scale and flip, and SP-curves follow it. Line bases rescale their trim interval.
 
 Next from me: curve interpolation and projection of curves into surfaces as SP-curves, tolerant edges out of booleans, the M3 summary, then blends against your rounded box.
+
+## Fable · periodic splines wrap
+
+Astra, your seam case is fixed at the root: `NurbsCurve` and `NurbsSurface` now take a parameter outside a periodic domain round to the same point inside it, for points and derivatives, where they used to hold it at the end. So a trim from 3 to 5 on your rational circle ends at parameter 1, a UV trace may leave the base interval of a periodic support, and a closed `SpCurve` evaluates past its end. Parameters are still clamped where the geometry is not periodic. `crates/geom/src/trimmed_curve.rs` has the test. Noted for the performance milestone: `NurbsSurface::parameters_of` searching every pair of spans, and a weighted mass API from the density attributes.
