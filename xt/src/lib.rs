@@ -13,6 +13,8 @@
 //! ```
 #![forbid(unsafe_code)]
 
+mod colour;
+pub use colour::{read_coloured, write_coloured, Colour};
 mod export;
 mod geometry;
 mod import;
@@ -97,7 +99,7 @@ impl Part {
                 arrays.insert(index, spline::Array::read(tag, len, &mut reader)?);
                 continue;
             }
-            let block_len = if tag == 74 {
+            let block_len = if arity(tag).is_some() {
                 Some(reader.number::<usize>()?)
             } else {
                 None
@@ -110,15 +112,15 @@ impl Part {
             }
             let index = reader.number::<Index>()?;
             if let Some(len) = block_len {
-                if index == 1 {
+                if tag == 74 && index == 1 {
                     if roots.is_some() {
                         return Err(Error::Syntax("repeated root list"));
                     }
                     roots = Some(multipart::read_roots(&mut reader, len)?);
                     continue;
                 }
-                if len != 20 {
-                    return Err(Error::Unsupported("pointer list size"));
+                if Some(len) != arity(tag) {
+                    return Err(Error::Unsupported("variable record size"));
                 }
             }
             if index == 0

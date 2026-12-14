@@ -16,7 +16,7 @@ fn require(ok: bool, i: Index, detail: &'static str) -> Result<()> {
 }
 
 impl Part {
-    fn node(&self, index: Index) -> Result<Node> {
+    pub(crate) fn node(&self, index: Index) -> Result<Node> {
         self.nodes
             .get(&index)
             .copied()
@@ -126,29 +126,7 @@ impl Part {
         )?;
         let mut linked = Seen::new(self.nodes.len());
         linked.insert(1);
-        if lists != 0 {
-            let List {
-                id: 0,
-                owner: 1,
-                next: 0,
-                previous: 0,
-                kind: 4,
-                length: 0,
-                capacity: 20,
-                block,
-                ..
-            } = self.node(lists)?
-            else {
-                return Err(Error::Unsupported("attributes"));
-            };
-            require(
-                matches!(self.node(block)?,PointerBlock{used:0,next:0,entries} if entries==[0;20]),
-                block,
-                "invalid empty list",
-            )?;
-            linked.insert(lists);
-            linked.insert(block);
-        }
+        self.check_colours(lists, &mut linked)?;
 
         self.chain(&mut linked, regions, |n, p| match n {
             Region {
@@ -264,11 +242,26 @@ impl Part {
         let mut at_vertex = Seen::new(self.nodes.len());
         let mut solid = false;
         for (&i, &node) in &self.nodes {
+            if let Face { attributes, .. } | Edge { attributes, .. } = node {
+                if attributes != 0 {
+                    require(
+                        matches!(self.node(attributes)?,Attribute{owner,..} if owner==i),
+                        i,
+                        "attribute owner mismatch",
+                    )?;
+                }
+            }
             let id = match node {
                 CurveNet { .. } | SurfaceNet { .. } | CurveData { .. } | SurfaceData { .. } => {
                     continue
                 }
-                Body { .. } | List { .. } | PointerBlock { .. } => continue,
+                Body { .. }
+                | List { .. }
+                | PointerBlock { .. }
+                | Name { .. }
+                | Definition { .. }
+                | Rgb { .. } => continue,
+                Attribute { id, .. } => id,
                 Region {
                     id,
                     attributes: 0,
@@ -360,7 +353,6 @@ impl Part {
                 }
                 Face {
                     id,
-                    attributes: 0,
                     tolerance: None,
                     loops,
                     surface,
@@ -459,7 +451,6 @@ impl Part {
                 }
                 Edge {
                     id,
-                    attributes: 0,
                     tolerance: None,
                     fin,
                     curve,

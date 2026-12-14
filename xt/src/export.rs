@@ -17,7 +17,7 @@ pub fn write_text(bodies: &[&Body], _options: &WriteOptions) -> Result<String> {
     }
     crate::multipart::write(bodies.iter().copied().map(checked_part))
 }
-fn checked_part(body: &Body) -> Result<Part> {
+pub(crate) fn checked_part(body: &Body) -> Result<Part> {
     if body.kind() == BodyKind::General {
         return Err(Error::Unsupported("body kind"));
     }

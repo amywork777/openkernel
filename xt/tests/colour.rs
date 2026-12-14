@@ -1,0 +1,77 @@
+use openkernel_topo::compare;
+use openkernel_xt::{read_coloured, read_text, write_coloured, Colour};
+
+fn sphere() -> String {
+    include_str!("corpus/sphere.x_t")
+    .replace("12 1 6 0","12 1 7 0")
+    .replace("14 7 5 0","14 7 5 11")
+    .replace("4 0 20 8", "4 1 20 8")
+    .replace("T74 20 10 0 0\n 0 ", "T74 20 10 1 0\n 11 ")
+    .replace(" 0 0 0 0 1 0\n", " 0 0 0 0 81 1 11 7 12 7 0 0 0 0 13\n 80 1 12 0 14 8001 0 0 0 0 3 5 0 0 0 FFFFTFTFFFFFFF2\n 83 3 13 0.5 0.125 1 79 15 14 SDL/TYSA_COLOUR1 0\n")
+}
+
+#[test]
+fn face_colour_and_independent_parts() {
+    let file = sphere();
+    let (body, colours) = read_coloured(&file).unwrap().remove(0);
+    assert_eq!(
+        colours,
+        [Colour {
+            id: 7,
+            owner: 5,
+            rgb: [0.5, 0.125, 1.]
+        }]
+    );
+    assert!(read_text(&file).is_err());
+    let parts = [(&body, colours.as_slice()), (&body, &[])];
+    let text = write_coloured(&parts, &Default::default()).unwrap();
+    let decoded = read_coloured(&text).unwrap();
+    assert_eq!(decoded.len(), 2);
+    for (i, (part, c)) in decoded.iter().enumerate() {
+        compare(&body, part).unwrap();
+        assert_eq!(c, parts[i].1);
+    }
+}
+
+#[test]
+fn check_owners_definition_and_values() {
+    for (a, b) in [
+        ("11 7 12 7", "11 7 12 8"),
+        ("11 7 12 7", "11 6 12 7"),
+        ("0.5 0.125", "1.1 0.125"),
+        ("8001", "8017"),
+        ("11 7 12 7 0 0 0", "11 7 12 7 0 0 11"),
+        ("14 7 5 11", "14 7 5 0"),
+    ] {
+        assert!(read_coloured(&sphere().replace(a, b)).is_err(), "{a}");
+    }
+}
+
+#[test]
+fn long_edge_chain_and_stale_owners() {
+    let b = read_text(include_str!("corpus/block.x_t"))
+        .unwrap()
+        .remove(0);
+    let colours: Vec<_> = b
+        .edges()
+        .enumerate()
+        .map(|(k, e)| Colour {
+            id: 500 + k as u32,
+            owner: b.edge(e).node_id.get(),
+            rgb: [0., k as f64 / 12., 1.],
+        })
+        .collect();
+    let save = |c: &[Colour]| write_coloured(&[(&b, c)], &Default::default());
+    let file = save(&colours).unwrap();
+    let (copy, table) = read_coloured(&file).unwrap().remove(0);
+    compare(&b, &copy).unwrap();
+    assert_eq!(table, colours);
+    let mut bad = colours.clone();
+    bad[1].owner = bad[0].owner;
+    assert!(save(&bad).is_err());
+    bad[1].owner = 9999;
+    assert!(save(&bad).is_err());
+    bad[1] = colours[1];
+    bad[1].id = bad[0].id;
+    assert!(save(&bad).is_err());
+}

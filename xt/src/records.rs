@@ -159,6 +159,32 @@ impl Field for Boundaries {
 
 type Tolerance = Option<f64>;
 type Entries = [Index; 20];
+type Actions = [u32; 8];
+type Owners = [Logical; 14];
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ColourName;
+impl Field for ColourName {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        if input.take(15)? != "SDL/TYSA_COLOUR" {
+            return Err(Error::Unsupported("attribute name"));
+        }
+        Ok(Self)
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        out.push_str("SDL/TYSA_COLOUR");
+        Ok(())
+    }
+}
+/// Supported variable-length records have fixed sizes in this profile.
+pub fn arity(tag: u32) -> Option<usize> {
+    match tag {
+        74 => Some(20),
+        79 => Some(15),
+        80 | 81 => Some(1),
+        83 => Some(3),
+        _ => None,
+    }
+}
 
 // Only pointer fields use the file index space. Entity IDs and counts must
 // survive even when no record has the same numerical index.
@@ -174,8 +200,7 @@ macro_rules! resolve_field {
     };
 }
 
-// Define each field order once for both directions. The only variable record
-// in this profile is the empty attribute list's 20-slot pointer block.
+// Define each field order once for both directions.
 macro_rules! records {
     ($($tag:literal => $kind:ident { $($name:ident : $ty:ident),+ $(,)? }),+ $(,)?) => {
         #[derive(Debug, Copy, Clone, PartialEq)]
@@ -200,7 +225,7 @@ macro_rules! records {
                 match self {
                     $(Self::$kind { $($name),+ } => {
                         write!(out, "{} ", $tag).unwrap();
-                        if $tag == 74 { out.push_str("20 "); }
+                        if let Some(n)=arity($tag) {write!(out,"{n} ").unwrap();}
                         index.emit(out)?;
                         $($name.emit(out)?;)+
                     }),+
@@ -255,6 +280,10 @@ records! {
     70 => List { id:u32, owner:Index, next:Index, previous:Index, kind:u32,
         length:u32, capacity:u32, stride:u32, block:Index, finger:Index,
         position:u32, transient:Logical },
+    79 => Name {name:ColourName},
+    80 => Definition {next:Index,name:Index,token:u32,actions:Actions,fields:Index,owners:Owners,kind:u32},
+    81 => Attribute {id:u32,definition:Index,owner:Index,next:Index,previous:Index,next_type:Index,previous_type:Index,value:Index},
+    83 => Rgb {rgb:Vector},
     124 => BSurface {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,nurbs:Index,data:Index},
     125 => SurfaceData { bounds:Bounds, check:u32, boundaries:Boundaries, analytic:Index, swept:Index, spun:Index, blend:Index },
     126 => SurfaceNet {pu:Logical,pv:Logical,du:u32,dv:u32,nu:u32,nv:u32,ku:u32,kv:u32,lu:u32,lv:u32,rational:Logical,cu:Logical,cv:Logical,form:u32,dim:u32,coords:Index,mu:Index,mv:Index,u:Index,v:Index},
@@ -264,18 +293,25 @@ records! {
     74 => PointerBlock { used:u32, next:Index, entries:Entries },
 }
 
-impl Field for [Index; 20] {
-    fn read(input: &mut Reader<'_>) -> Result<Self> {
-        let mut result = [0; 20];
-        for value in &mut result {
-            *value = input.number()?;
+macro_rules! array_field {
+    ($name:ident,$default:expr,$len:literal) => {
+        impl Field for $name {
+            fn read(input: &mut Reader<'_>) -> Result<Self> {
+                let mut result: Self = [$default; $len];
+                for value in &mut result {
+                    *value = Field::read(input)?;
+                }
+                Ok(result)
+            }
+            fn emit(&self, out: &mut String) -> Result<()> {
+                for value in self {
+                    value.emit(out)?;
+                }
+                Ok(())
+            }
         }
-        Ok(result)
-    }
-    fn emit(&self, out: &mut String) -> Result<()> {
-        for value in self {
-            value.emit(out)?;
-        }
-        Ok(())
-    }
+    };
 }
+array_field!(Actions, 0, 8);
+array_field!(Owners, Logical::False, 14);
+array_field!(Entries, 0, 20);

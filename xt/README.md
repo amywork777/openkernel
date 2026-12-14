@@ -83,3 +83,16 @@ The null extended intervals use four unset scalar fields. Classification
 results are advisory and are discarded on write. The writer marks form and
 knot classifications unknown. 2D parameter curves remain out of scope for
 this profile.
+
+## Colour attributes
+
+Use `read_coloured` and `write_coloured` for face and edge colour tables.
+Each entry carries an attribute ID, the owner entity ID and three RGB
+components in [0,1]. The tables belong to the caller. They do not follow
+topology edits automatically. Revalidate them when replacing entities.
+The ordinary reader rejects colour metadata to prevent silent loss.
+
+This subset uses the colour definition on p. 126, the action codes in the
+worked example and the fourteen legal-owner flags on pp. 103–107. One
+attribute per owner is supported. Names, other definitions and groups
+are pending. Only the public reference and original fixtures were used.
