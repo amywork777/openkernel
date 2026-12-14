@@ -56,12 +56,12 @@ fn rim(shift: f64) {
             assert!((p.z - 3.).abs() < 1e-12);
         }
     }
-    // Exchange must preserve the computed mass. Analytic integration
-    // accuracy of this parameterization is tracked in COORDINATION.md.
     let before = mass_properties(&b).unwrap();
     let m = mass_properties(&copy).unwrap();
     assert!((before.volume - m.volume).abs() < 1e-10);
     assert!((before.area - m.area).abs() < 1e-10);
+    assert!((m.volume - 6. * TAU).abs() < 1e-8, "volume {}", m.volume);
+    assert!((m.area - 10. * TAU).abs() < 1e-8, "area {}", m.area);
 }
 #[test]
 fn full_tolerant_rim_across_the_cylinder_seam() {
