@@ -18,7 +18,7 @@ application protocol. Independent conformance testing is pending.
   Metadata, names, IDs, analytic parameter origins on rings, periodic flags
   and unreferenced construction geometry are not preserved.
 - Mapped instances, tolerance-bearing edges, closed sheets,
-  conversion-based units, complex trimming and p-curves are outside this subset.
+  conversion-based units, complex trimming and general p-curves are outside this subset.
   The reader traverses referenced geometry, ignoring unrelated metadata.
   The writer uses a fixed header timestamp to make generated files reproducible.
 
@@ -30,7 +30,12 @@ explicitly. Per-vertex and per-edge accuracy are separate concepts.
 The importer accepts surface, seam and intersection curve wrappers when
 the 3D space curve is primary. It checks the supporting surface references.
 Secondary parameter-space data and these wrappers are omitted on export.
-A parameter curve as the primary representation is unsupported.
+A primary parameter curve on an explicit plane is lifted exactly into
+3D using the plane frame and length scale. Supported 2D geometry includes
+lines, circles, ellipses, polylines and polynomial or rational B-splines.
+The selected definition must have one item and a 2D parametric context.
+The space curve must also be readable. Agreement with that secondary
+representation is not checked. Non-planar parameter masters are unsupported.
 
 `write_parts(&[&a, &b], schema)` writes independent bodies in one product
 with a common length uncertainty. The result is suitable for disconnected

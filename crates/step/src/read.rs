@@ -231,8 +231,36 @@ impl<'a> Model<'a> {
         })
     }
     fn curve(&self, i: u32) -> Result<Curve> {
+        self.curve_in(i, None)
+    }
+
+    // In a plane the lift from UV coordinates is affine, so even
+    // rational controls can be mapped exactly with unchanged weights.
+    fn planar_vector(&self, i: u32, name: &str, plane: &Plane) -> Result<Vec3> {
+        let coords = list(i, self.expect(i, name)?.value(i, 1)?)?;
+        let [Value::Real(u), Value::Real(v)] = coords else {
+            return Err(invalid(i));
+        };
+        Ok(plane.x_axis * *u + plane.y_axis() * *v)
+    }
+    fn point_in(&self, i: u32, plane: Option<&Plane>) -> Result<Vec3> {
+        match plane {
+            None => self.point(i),
+            Some(p) => Ok(p.point + self.planar_vector(i, "CARTESIAN_POINT", p)? * self.scale),
+        }
+    }
+    fn dir_in(&self, i: u32, plane: Option<&Plane>) -> Result<Vec3> {
+        match plane {
+            None => self.dir(i),
+            Some(p) => self
+                .planar_vector(i, "DIRECTION", p)?
+                .normalized()
+                .ok_or_else(|| invalid(i)),
+        }
+    }
+    fn curve_in(&self, i: u32, plane: Option<&Plane>) -> Result<Curve> {
         if let Some(fields) = self.spline(i, "CURVE", 5, 3)? {
-            return self.spline_curve(i, fields);
+            return self.spline_curve(i, fields, plane);
         }
         let r = self.get(i)?;
         match r.name.as_str() {
@@ -240,7 +268,7 @@ impl<'a> Model<'a> {
                 let points = r
                     .links(i, 1)?
                     .into_iter()
-                    .map(|p| self.point(p))
+                    .map(|p| self.point_in(p, plane))
                     .collect::<Result<Vec<_>>>()?;
                 if points.len() < 2 || points.windows(2).any(|w| w[0] == w[1]) {
                     return Err(invalid(i));
@@ -262,12 +290,24 @@ impl<'a> Model<'a> {
                     return Err(invalid(v));
                 }
                 Ok(Curve::Line(Line {
-                    point: self.point(r.link(i, 1)?)?,
-                    direction: self.dir(vector.link(v, 1)?)?,
+                    point: self.point_in(r.link(i, 1)?, plane)?,
+                    direction: self.dir_in(vector.link(v, 1)?, plane)?,
                 }))
             }
             "CIRCLE" | "ELLIPSE" => {
-                let (centre, normal, x_axis) = self.axes(r.link(i, 1)?)?;
+                let axes = r.link(i, 1)?;
+                let (centre, normal, x_axis) = if let Some(p) = plane {
+                    let frame = self.expect(axes, "AXIS2_PLACEMENT_2D")?;
+                    let origin = self.point_in(frame.link(axes, 1)?, plane)?;
+                    let x = match frame.value(axes, 2)? {
+                        Value::Omitted => p.x_axis,
+                        Value::Ref(axis) => self.dir_in(*axis, plane)?,
+                        _ => return Err(invalid(axes)),
+                    };
+                    (origin, p.normal, x)
+                } else {
+                    self.axes(axes)?
+                };
                 let radius = r.number(i, 2)? * self.scale;
                 if r.name == "CIRCLE" {
                     Ok(Curve::Circle(Circle {
@@ -289,7 +329,39 @@ impl<'a> Model<'a> {
             _ => Err(Error::Unsupported(r.name.clone())),
         }
     }
-    // Only use the space curve when the file names it as the master.
+    fn planar_master(&self, id: u32) -> Result<Curve> {
+        let p = self.expect(id, "PCURVE")?;
+        let basis = p.link(id, 1)?;
+        if self.get(basis)?.name != "PLANE" {
+            return Err(Error::Unsupported(
+                "parameter curve on a non-planar support".into(),
+            ));
+        }
+        let (Surface::Plane(plane), _) = self.surface(basis)? else {
+            return Err(invalid(basis));
+        };
+        let repr = p.link(id, 2)?;
+        let r = self.expect(repr, "DEFINITIONAL_REPRESENTATION")?;
+        let [curve] = r.links(repr, 1)?[..] else {
+            return Err(invalid(repr));
+        };
+        let context = r.link(repr, 2)?;
+        let parts = self
+            .data
+            .data
+            .get(&context)
+            .ok_or_else(|| invalid(context))?;
+        if !parts
+            .iter()
+            .any(|p| p.name == "PARAMETRIC_REPRESENTATION_CONTEXT")
+            || !parts.iter().any(|p| {
+                p.name == "GEOMETRIC_REPRESENTATION_CONTEXT" && p.args == [Value::Real(2.)]
+            })
+        {
+            return Err(invalid(context));
+        }
+        self.curve_in(curve, Some(&plane))
+    }
     // Resolve exactly one level so cyclic or nested wrappers fail.
     fn edge_geometry(&self, i: u32) -> Result<Curve> {
         let Some([wrapper]) = self.data.data.get(&i).map(Vec::as_slice) else {
@@ -299,15 +371,12 @@ impl<'a> Model<'a> {
         if !matches!(name, "SURFACE_CURVE" | "SEAM_CURVE" | "INTERSECTION_CURVE") {
             return self.curve(i);
         }
-        if !matches!(wrapper.value(i,3)?,Value::Enum(v) if v=="CURVE_3D") {
-            return Err(Error::Unsupported("parameter curve as master".into()));
-        }
         let refs = wrapper.links(i, 2)?;
         if refs.is_empty() || refs.len() > 2 || (name != "SURFACE_CURVE" && refs.len() != 2) {
             return Err(invalid(i));
         }
         let mut supports = Vec::new();
-        for id in refs {
+        for &id in &refs {
             let support = match self.data.data.get(&id).map(Vec::as_slice) {
                 Some([p]) if p.name == "PCURVE" => {
                     self.expect(p.link(id, 2)?, "DEFINITIONAL_REPRESENTATION")?;
@@ -322,7 +391,13 @@ impl<'a> Model<'a> {
         if name == "SEAM_CURVE" && supports[0] != supports[1] {
             return Err(invalid(i));
         }
-        self.curve(wrapper.link(i, 1)?)
+        let space = self.curve(wrapper.link(i, 1)?)?;
+        match wrapper.value(i, 3)? {
+            Value::Enum(v) if v == "CURVE_3D" => Ok(space),
+            Value::Enum(v) if v == "PCURVE_S1" => self.planar_master(refs[0]),
+            Value::Enum(v) if v == "PCURVE_S2" && refs.len() == 2 => self.planar_master(refs[1]),
+            _ => Err(invalid(i)),
+        }
     }
 
     fn vertex_point(&self, i: u32) -> Result<Vec3> {
@@ -714,17 +789,17 @@ impl Model<'_> {
         }
         Ok(Some(result))
     }
-    fn control_row(&self, i: u32, row: &Value) -> Result<Vec<Vec3>> {
+    fn control_row(&self, i: u32, row: &Value, plane: Option<&Plane>) -> Result<Vec<Vec3>> {
         list(i, row)?
             .iter()
             .map(|v| match v {
-                Value::Ref(p) => self.point(*p),
+                Value::Ref(p) => self.point_in(*p, plane),
                 _ => Err(invalid(i)),
             })
             .collect()
     }
-    fn spline_curve(&self, i: u32, fields: Spline<'_>) -> Result<Curve> {
-        let points = self.control_row(i, &fields.base[1])?;
+    fn spline_curve(&self, i: u32, fields: Spline<'_>, plane: Option<&Plane>) -> Result<Curve> {
+        let points = self.control_row(i, &fields.base[1], plane)?;
         let d = direction(
             i,
             points.len(),
@@ -766,7 +841,7 @@ impl Model<'_> {
         let v = direction(i, nv, &fields.base[1], &fields.knots[1], &fields.knots[3])?;
         let mut points = vec![];
         for row in rows {
-            let pts = self.control_row(i, row)?;
+            let pts = self.control_row(i, row, None)?;
             if pts.len() != nv {
                 return Err(invalid(i));
             }
