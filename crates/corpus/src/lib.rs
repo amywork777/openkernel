@@ -57,5 +57,6 @@ pub fn tiled_cube(n: usize) -> Result<openkernel_topo::Body> {
 
 pub mod boxes;
 pub mod mesh;
+pub mod rounded;
 pub mod spherical;
 pub mod turned;
