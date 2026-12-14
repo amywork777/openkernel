@@ -54,7 +54,9 @@ For regular charts in the core, the writer can emit an intersection
 wrapper and reuse the adjacent faces' surfaces. Both supports must
 identify an analytic master curve. Supported cases are two planes
 (line), two spheres or plane and sphere (circle), and a plane cutting a
-cylinder (line, circle or ellipse according to inclination). Import uses the explicit line or circle,
+cylinder (line, circle or ellipse according to inclination). A plane
+normal to a ring torus axis gives two circles. The chart selects a
+regular branch and its direction. Import uses the explicit space curve,
 so the XT chart parameterisation does not survive this conversion.
 Other intersections fail instead of being approximated from samples.
 

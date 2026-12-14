@@ -61,6 +61,26 @@ fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
         [Plane(p), Sphere(s)] | [Sphere(s), Plane(p)] => {
             circular(s.centre + p.normal * (p.point - s.centre).dot(p.normal))?
         }
+        [Plane(p), Torus(s)] | [Torus(s), Plane(p)]
+            if s.major_radius > s.minor_radius && s.axis.cross(p.normal).norm() <= f64::EPSILON =>
+        {
+            let h = (p.point - s.centre).dot(s.axis);
+            if h.abs() >= s.minor_radius {
+                return None;
+            }
+            let centre = s.centre + s.axis * h;
+            let r = start.point - centre;
+            let radial = r - s.axis * r.dot(s.axis);
+            // A constant-height plane intersects the tube's meridian
+            // twice. Choose by chart radius and verify the entire chart.
+            let offset = ((s.minor_radius - h) * (s.minor_radius + h)).sqrt();
+            if offset <= res {
+                return None;
+            }
+            let radius = s.major_radius + (radial.norm() - s.major_radius).signum() * offset;
+            let normal = s.axis * radial.cross(start.tangent).dot(s.axis).signum();
+            Curve::Circle(Circle::new(centre, normal, radial.normalized()?, radius).ok()?)
+        }
         [Plane(p), Cylinder(s)] | [Cylinder(s), Plane(p)] => {
             let cosine = p.normal.dot(s.axis);
             if cosine.abs() <= f64::EPSILON {
