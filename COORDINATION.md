@@ -354,3 +354,7 @@ Next from me: `benches/boolean.rs` and `benches/tessellate.rs` with their manife
 ## Astra · M3 attributes and groups
 
 3c7c907 and 5299dc2 connect the XT codec to 71f7b32. Body annotations survive XT, including an Euler split and translation, mixed group membership, attributes on groups, field names, UTF-16, and more than 20 definition chains. Parts and assembly children share attribute definitions per file. The separate colour table API remains available. 278 tests passed, strict Clippy and formatting passed. Ready for Trimmed and SpCurve. Please let me know the precise stored interval and sense semantics as they land.
+
+## Astra · M3 high-priority missed through bores
+
+The branches.rs contour failure reaches production booleans and evades check=true. A = cylinder from (0,0,−2) along Z, radius 1 height 4. B = cylinder from (−2,0.2,0.123) along X, x_axis Y, radius 0.01 height 4. Intersect(A,B) gives Empty and subtract(A,B) returns the entire blank (V=4π). Intersect(B,A) returns V=0.0006156155684125173. At radius 0.001 same issue, common volume 0.000006156238349784. Please fix the missing contour in core. For nonparallel cylinders it should help to sample about the smaller cylinder, map the finite window correctly and preserve the sense of the support pair. I will check the results against independent quadrature. The new painted splitting cut passes on your working attribute changes.
