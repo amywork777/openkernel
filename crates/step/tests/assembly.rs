@@ -114,3 +114,74 @@ fn source_frame_is_inverted_before_the_parent_placement() {
     let mapped = b.instances[0].transform.point(Vec3::new(2., 1., 0.));
     assert!(mapped.distance(11. * Vec3::X) < 1e-12);
 }
+
+#[test]
+fn repeated_subassemblies_retain_local_frames_without_flattening() {
+    use openkernel_step::{
+        read_graph, write_graph, AssemblyGraph,
+        Component::{Assembly as Sub, Body},
+    };
+    let turn = Transform::rotation(Vec3::ZERO, Vec3::Z, std::f64::consts::FRAC_PI_2).unwrap();
+    let local = Transform::translation(3. * Vec3::X);
+    let inst = |part, transform| Instance { part, transform };
+    let mut graph = AssemblyGraph {
+        parts: fixture().parts,
+        assemblies: vec![
+            vec![
+                inst(Sub(1), turn),
+                inst(Sub(1), Transform::IDENTITY),
+                inst(Body(0), local),
+            ],
+            vec![inst(Body(0), local), inst(Body(1), turn)],
+        ],
+    };
+    for schema in [Schema::Ap203, Schema::Ap214] {
+        let file = write_graph(&graph, schema).unwrap();
+        assert_eq!(file.matches("=NEXT_ASSEMBLY_USAGE_OCCURRENCE(").count(), 5);
+        assert_eq!(file.matches("=MANIFOLD_SOLID_BREP(").count(), 2);
+        assert!(read_assembly(&file).is_err());
+        let result = read_graph(&file).unwrap();
+        assert_eq!(result.parts.len(), 2);
+        assert_eq!(result.assemblies, graph.assemblies);
+        let child = result.assemblies[1][0].transform;
+        let parent = result.assemblies[0][0].transform;
+        assert!(child.then(&parent).point(Vec3::X).distance(Vec3::Y * 4.) < 1e-12);
+    }
+    graph.assemblies[1].push(inst(Sub(1), Transform::IDENTITY));
+    assert!(write_graph(&graph, Schema::Ap214).is_err());
+    graph.assemblies[1].pop();
+    graph
+        .assemblies
+        .push(vec![inst(Sub(2), Transform::IDENTITY)]);
+    assert!(write_graph(&graph, Schema::Ap214).is_err());
+}
+
+#[test]
+fn invalid_child_links_and_unplaced_products_are_rejected() {
+    use openkernel_step::read_graph;
+    let text = write_assembly(&fixture(), Schema::Ap214).unwrap();
+    let usage = text
+        .lines()
+        .find(|line| line.contains("=NEXT_ASSEMBLY_USAGE_OCCURRENCE("))
+        .unwrap();
+    let fields: Vec<_> = usage.split(',').collect();
+    let pair = format!("{},{}", fields[3], fields[4]);
+    for child in [fields[3], "#9999999"] {
+        let wrong = usage.replace(&pair, &format!("{},{child}", fields[3]));
+        let bad = text.replace(usage, &wrong);
+        assert_ne!(bad, text);
+        assert!(read_graph(&bad).is_err());
+    }
+    let orphan = text.replace(
+        "ENDSEC;\nEND-ISO",
+        concat!(
+            "#999990=PRODUCT_DEFINITION('spare','',#1,#2);\n",
+            "#999991=PRODUCT_DEFINITION_SHAPE('','',#999990);\n",
+            "#999992=SHAPE_REPRESENTATION('',(),#2);\n",
+            "#999993=SHAPE_DEFINITION_REPRESENTATION(#999991,#999992);\n",
+            "ENDSEC;\nEND-ISO"
+        ),
+    );
+    assert_ne!(orphan, text);
+    assert!(read_graph(&orphan).is_err());
+}

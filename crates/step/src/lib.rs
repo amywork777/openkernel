@@ -22,16 +22,16 @@ impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
 
 mod write;
-pub use write::{write_assembly, write_parts, write_text, Schema};
+pub use write::{write_assembly, write_graph, write_parts, write_text, Schema};
 /// Flat product structure. Definitions are shared by occurrences.
 pub struct Assembly {
     pub parts: Vec<openkernel_topo::Body>,
     pub instances: Vec<Instance>,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Instance {
-    /// Zero-based index in Assembly::parts.
-    pub part: usize,
+pub struct Instance<P = usize> {
+    /// A body index in a flat assembly or a typed reference in a graph.
+    pub part: P,
     pub transform: openkernel_math::Transform,
 }
 fn check(body: &openkernel_topo::Body) -> Result<()> {
@@ -43,4 +43,57 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
     }
 }
 mod read;
-pub use read::{read_assembly, read_text};
+pub use read::{read_assembly, read_graph, read_text};
+
+/// Local occurrences by assembly. Index zero is the root.
+pub struct AssemblyGraph {
+    pub parts: Vec<openkernel_topo::Body>,
+    pub assemblies: Vec<Vec<Instance<Component>>>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Component {
+    Body(usize),
+    Assembly(usize),
+}
+
+fn validate_graph(assemblies: &[Vec<Instance<Component>>], parts: usize) -> Result<()> {
+    let invalid = || Error::Unsupported("invalid assembly graph".into());
+    let mut incoming = vec![0usize; assemblies.len()];
+    let mut used = vec![false; parts];
+    for occurrences in assemblies {
+        if occurrences.is_empty() {
+            return Err(invalid());
+        }
+        for instance in occurrences {
+            let t = instance.transform;
+            if t.scale() != 1. || t.is_reflection() || !t.offset().is_finite() {
+                return Err(Error::Unsupported("expected rigid placement".into()));
+            }
+            match instance.part {
+                Component::Body(i) => *used.get_mut(i).ok_or_else(invalid)? = true,
+                Component::Assembly(i) => *incoming.get_mut(i).ok_or_else(invalid)? += 1,
+            }
+        }
+    }
+    if incoming.first() != Some(&0) || used.contains(&false) {
+        return Err(invalid());
+    }
+    // A child enters the queue only after all parents have been visited.
+    let mut stack = vec![0];
+    let mut seen = 0;
+    while let Some(i) = stack.pop() {
+        seen += 1;
+        for instance in &assemblies[i] {
+            if let Component::Assembly(j) = instance.part {
+                incoming[j] -= 1;
+                if incoming[j] == 0 {
+                    stack.push(j);
+                }
+            }
+        }
+    }
+    if seen != assemblies.len() {
+        return Err(invalid());
+    }
+    Ok(())
+}

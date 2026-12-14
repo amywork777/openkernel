@@ -1,6 +1,6 @@
 //! Resolve each occurrence through its product definition and shape context.
 use super::*;
-use crate::{Assembly, Instance};
+use crate::{Assembly, AssemblyGraph, Component, Instance};
 use openkernel_math::Transform;
 
 impl Model<'_> {
@@ -32,6 +32,35 @@ impl Model<'_> {
 /// Read a flat assembly with a rigid transform on each occurrence. Child
 /// part definitions are ordered by first use, instances by occurrence ID.
 pub fn read_assembly(text: &str) -> Result<Assembly> {
+    let mut graph = read_graph(text)?;
+    if graph.assemblies.len() != 1 {
+        return Err(Error::Unsupported(
+            "nested assembly requires read_graph".into(),
+        ));
+    }
+    let instances = graph
+        .assemblies
+        .pop()
+        .unwrap()
+        .into_iter()
+        .map(|i| {
+            let Component::Body(part) = i.part else {
+                unreachable!()
+            };
+            Instance {
+                part,
+                transform: i.transform,
+            }
+        })
+        .collect();
+    Ok(Assembly {
+        parts: graph.parts,
+        instances,
+    })
+}
+
+/// Preserve definition sharing and local placements in a nested product graph.
+pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
     let d = part21::parse(text)?;
     let (scale, linear) = units(&d)?;
     let model = Model::new(&d, scale, false);
@@ -71,10 +100,7 @@ pub fn read_assembly(text: &str) -> Result<Assembly> {
             "missing assembly occurrence or placement".into(),
         ));
     }
-    let mut result = Assembly {
-        parts: vec![],
-        instances: vec![],
-    };
+
     // Index each representation once. A root can reference thousands of
     // placement records and occurs again in every relationship.
     let mut items = BTreeMap::new();
@@ -85,17 +111,16 @@ pub fn read_assembly(text: &str) -> Result<Assembly> {
             return Err(invalid(id));
         }
     }
-    let mut root = None;
-    let mut indices = BTreeMap::new();
+    let mut outgoing = BTreeMap::<u32, Vec<_>>::new();
+    let mut roots: BTreeSet<_> = reprs.keys().copied().collect();
     for id in usages {
         let usage = model.get(id)?;
         let parent = usage.link(id, 3)?;
         let child = usage.link(id, 4)?;
-        if parent == child || root.replace(parent).is_some_and(|other| other != parent) {
-            return Err(Error::Unsupported(
-                "nested or multiple assembly roots".into(),
-            ));
+        if parent == child {
+            return Err(invalid(id));
         }
+        roots.remove(&child);
         let parent_repr = *reprs.get(&parent).ok_or_else(|| invalid(parent))?;
         let child_repr = *reprs.get(&child).ok_or_else(|| invalid(child))?;
         let relation = *links.get(&id).ok_or_else(|| invalid(id))?;
@@ -124,30 +149,60 @@ pub fn read_assembly(text: &str) -> Result<Assembly> {
             return Err(invalid(tid));
         }
         let transform = model.placement(from)?.inverse().then(&model.placement(to)?);
-        let part = if let Some(&index) = indices.get(&child) {
-            index
-        } else {
-            let mut body = None;
-            for &item in child_items {
-                if model.get(item)?.name == "AXIS2_PLACEMENT_3D" {
-                    continue;
-                }
-                if !shapes.remove(&item) || body.replace(item).is_some() {
-                    return Err(invalid(item));
-                }
-            }
-            let item = body.ok_or_else(|| invalid(child))?;
-            let sheet = model.get(item)?.name == "SHELL_BASED_SURFACE_MODEL";
-            let index = result.parts.len();
-            result
-                .parts
-                .push(Model::new(&d, scale, sheet).load(item, linear)?);
-            indices.insert(child, index);
-            index
-        };
-        result.instances.push(Instance { part, transform });
+        outgoing.entry(parent).or_default().push((child, transform));
     }
-    if !shapes.is_empty() || reprs.len() != result.parts.len() + 1 {
+    if roots.len() != 1 {
+        return Err(Error::Unsupported(
+            "multiple or missing assembly roots".into(),
+        ));
+    }
+    let root = *roots.first().unwrap();
+    let mut result = AssemblyGraph {
+        parts: vec![],
+        assemblies: vec![],
+    };
+    let mut queue = vec![root];
+    let mut indices = BTreeMap::from([(root, Component::Assembly(0))]);
+    while result.assemblies.len() < queue.len() {
+        let parent = queue[result.assemblies.len()];
+        for &item in &items[&reprs[&parent]] {
+            model.expect(item, "AXIS2_PLACEMENT_3D")?;
+        }
+        let mut list = vec![];
+        for &(child, transform) in outgoing.get(&parent).ok_or_else(|| invalid(parent))? {
+            let part = if let Some(&i) = indices.get(&child) {
+                i
+            } else if outgoing.contains_key(&child) {
+                let i = Component::Assembly(queue.len());
+                queue.push(child);
+                indices.insert(child, i);
+                i
+            } else {
+                let child_items = &items[&reprs[&child]];
+                let mut body = None;
+                for &item in child_items {
+                    if model.get(item)?.name == "AXIS2_PLACEMENT_3D" {
+                        continue;
+                    }
+                    if !shapes.remove(&item) || body.replace(item).is_some() {
+                        return Err(invalid(item));
+                    }
+                }
+                let item = body.ok_or_else(|| invalid(child))?;
+                let sheet = model.get(item)?.name == "SHELL_BASED_SURFACE_MODEL";
+                let index = result.parts.len();
+                result
+                    .parts
+                    .push(Model::new(&d, scale, sheet).load(item, linear)?);
+                indices.insert(child, Component::Body(index));
+                Component::Body(index)
+            };
+            list.push(Instance { part, transform });
+        }
+        result.assemblies.push(list);
+    }
+    crate::validate_graph(&result.assemblies, result.parts.len())?;
+    if !shapes.is_empty() || reprs.len() != indices.len() {
         return Err(Error::Unsupported("unplaced product or geometry".into()));
     }
     Ok(result)

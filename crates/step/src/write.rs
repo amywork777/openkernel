@@ -1,5 +1,5 @@
 //! Deterministic Part 21 output in metres and radians.
-use crate::{Error, Result};
+use crate::{Component, Error, Instance, Result};
 use openkernel_geom::{Circle, Curve, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
@@ -404,31 +404,34 @@ pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
 
 /// A root product with one body per child and one rigid placement per occurrence.
 pub fn write_assembly(a: &crate::Assembly, schema: Schema) -> Result<String> {
-    let mut used = vec![false; a.parts.len()];
-    for inst in &a.instances {
-        let t = inst.transform;
-        if t.scale() != 1. || t.is_reflection() || !t.offset().is_finite() {
-            return Err(Error::Unsupported("expected rigid placement".into()));
-        }
-        *used
-            .get_mut(inst.part)
-            .ok_or_else(|| Error::Unsupported("invalid component index".into()))? = true;
-    }
-    if used.contains(&false) {
-        return Err(Error::Unsupported("unused assembly part".into()));
-    }
+    let list = a
+        .instances
+        .iter()
+        .map(|i| Instance {
+            part: Component::Body(i.part),
+            transform: i.transform,
+        })
+        .collect();
+    write_product(&a.parts.iter().collect::<Vec<_>>(), Some(&[list]), schema)
+}
+
+/// Write one product and one local coordinate system per definition.
+pub fn write_graph(a: &crate::AssemblyGraph, schema: Schema) -> Result<String> {
     write_product(
         &a.parts.iter().collect::<Vec<_>>(),
-        Some(&a.instances),
+        Some(&a.assemblies),
         schema,
     )
 }
 
 fn write_product(
     bodies: &[&Body],
-    instances: Option<&[crate::Instance]>,
+    instances: Option<&[Vec<Instance<Component>>]>,
     schema: Schema,
 ) -> Result<String> {
+    if let Some(graph) = instances {
+        crate::validate_graph(graph, bodies.len())?;
+    }
     let body = bodies
         .first()
         .ok_or(Error::Unsupported("empty product".into()))?;
@@ -484,40 +487,51 @@ fn write_product(
         file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
         (def, repr)
     };
-    if let Some(occurrences) = instances {
-        let mut locations = vec![placement];
-        for inst in occurrences {
-            let t = inst.transform;
-            locations.push(file.axes(t.offset(), t.direction(Vec3::Z), t.direction(Vec3::X)));
+    if let Some(graph) = instances {
+        let mut parents = Vec::new();
+        for (i, occurrences) in graph.iter().enumerate() {
+            let mut locations = vec![placement];
+            for inst in occurrences {
+                let t = inst.transform;
+                locations.push(file.axes(t.offset(), t.direction(Vec3::Z), t.direction(Vec3::X)));
+            }
+            let product = product(&mut file, i + 1, &locations, false);
+            parents.push((product, locations));
         }
-        let (parent, root) = product(&mut file, 1, &locations, false);
         let children = items
             .iter()
             .enumerate()
             .map(|(i, &body)| {
                 product(
                     &mut file,
-                    i + 2,
+                    i + graph.len() + 1,
                     &[placement, body],
                     bodies[i].kind() == BodyKind::Solid,
                 )
             })
             .collect::<Vec<_>>();
-        for (i, inst) in occurrences.iter().enumerate() {
-            let (child, repr) = children[inst.part];
-            let usage = file.add(format!(
-                "NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}','','',#{parent},#{child},$)",
-                i + 1
-            ));
-            let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{usage})"));
-            let transform = file.add(format!(
-                "ITEM_DEFINED_TRANSFORMATION('','',#{placement},#{})",
-                locations[i + 1]
-            ));
-            let relation=file.add(format!("(REPRESENTATION_RELATIONSHIP('','',#{root},#{repr}) REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transform}) SHAPE_REPRESENTATION_RELATIONSHIP())"));
-            file.add(format!(
-                "CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relation},#{shape})"
-            ));
+        let mut number = 0;
+        for (occurrences, &((parent, root), ref locations)) in graph.iter().zip(&parents) {
+            for (i, inst) in occurrences.iter().enumerate() {
+                number += 1;
+                let (child, repr) = match inst.part {
+                    Component::Body(j) => children[j],
+                    Component::Assembly(j) => parents[j].0,
+                };
+                let usage = file.add(format!(
+                    "NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}','','',#{parent},#{child},$)",
+                    number
+                ));
+                let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{usage})"));
+                let transform = file.add(format!(
+                    "ITEM_DEFINED_TRANSFORMATION('','',#{placement},#{})",
+                    locations[i + 1]
+                ));
+                let relation=file.add(format!("(REPRESENTATION_RELATIONSHIP('','',#{root},#{repr}) REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transform}) SHAPE_REPRESENTATION_RELATIONSHIP())"));
+                file.add(format!(
+                    "CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relation},#{shape})"
+                ));
+            }
         }
     } else {
         items.insert(0, placement);

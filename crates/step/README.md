@@ -17,7 +17,7 @@ application protocol. Independent conformance testing is pending.
 - Positive SI length scaling, a single length context and angles in radians.
   Metadata, names, IDs, analytic parameter origins on rings, periodic flags
   and unreferenced construction geometry are not preserved.
-- Nested assemblies, mapped instances, tolerance-bearing edges, closed sheets,
+- Mapped instances, tolerance-bearing edges, closed sheets,
   conversion-based units, complex trimming and p-curves are outside this subset.
   The reader traverses referenced geometry, ignoring unrelated metadata.
   The writer uses a fixed header timestamp to make generated files reproducible.
@@ -51,7 +51,7 @@ either normal produces a cylinder with the corresponding surface sense.
 The writer exports the resulting geometry and omits the sweep history.
 
 
-## Flat assemblies
+## Product assemblies
 
 Use `read_assembly` and `write_assembly` for one parent product with
 one connected solid or one open sheet per child product. Each `Instance` uses a zero-based part
@@ -61,10 +61,18 @@ use. It maps source placement coordinates into the parent frame. The
 ordinary body reader rejects assemblies to prevent silent flattening.
 
 This subset uses product relationships and item-defined transformations
-between 3D axis placements. Reflections, scaling, nested assemblies and
+between 3D axis placements. Reflections, scaling and
 multiple unit systems are outside its scope. Product names, original
 record numbers and other attributes are not preserved. Conformance
 with external assembly readers has not been established.
+
+Use `read_graph` and `write_graph` for nested products. Index zero in
+`assemblies` is the root. Children reference either a shared body or
+a shared subassembly. Transforms are local to the immediate parent.
+The importer discovers definitions breadth first and rejects cycles,
+unplaced products and ambiguous roots. The flat API rejects nested input.
+
+## Periodic seam inference
 
 STEP closure flags do not encode the full periodicity metadata.
 The reader infers periodicity on geometrically closed splines with

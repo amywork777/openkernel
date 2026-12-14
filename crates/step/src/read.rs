@@ -67,7 +67,7 @@ struct Model<'a> {
     edges: BTreeMap<u32, EdgeId>,
 }
 mod assembly;
-pub use assembly::read_assembly;
+pub use assembly::{read_assembly, read_graph};
 impl<'a> Model<'a> {
     fn new(data: &'a Document, scale: f64, sheet: bool) -> Self {
         Self {
