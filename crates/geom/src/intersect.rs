@@ -81,7 +81,30 @@ pub fn intersect_curve_surface(
         }
     }
     let f = |t: f64| surface.signed_distance(curve.point(t));
-    roots(&f, span, 64, tolerance)
+    let Curve::Nurbs(nurbs) = curve else {
+        return roots(&f, span, 64, tolerance);
+    };
+    // A B-curve is searched one knot span at a time, however short.
+    let mut breaks = vec![span.low];
+    let (knots, _) = nurbs.knots().distinct();
+    breaks.extend(knots.into_iter().filter(|&k| k > span.low && k < span.high));
+    breaks.push(span.high);
+    let samples = 4 * (nurbs.degree() + 1);
+    let mut parameters = Vec::new();
+    let mut lies_on = true;
+    for pair in breaks.windows(2) {
+        let piece = roots(&f, Interval::new(pair[0], pair[1]), samples, tolerance);
+        lies_on &= piece.lies_on;
+        parameters.extend(piece.parameters);
+    }
+    if lies_on {
+        parameters.clear();
+    }
+    parameters.dedup_by(|b, a| (*b - *a).abs() <= 1e-12 * (1.0 + a.abs()));
+    CurveMeeting {
+        parameters,
+        lies_on,
+    }
 }
 
 /// Lines against planes, spheres and cylinders, in closed form.
@@ -93,28 +116,27 @@ fn line_surface(
 ) -> Option<CurveMeeting> {
     let (p, d) = (line.point, line.direction);
     let inside = |t: f64| t >= span.low && t <= span.high;
-    // Roots of a t² + 2 b t + c = 0, where a point at parameter t is at
-    // squared distance a t² + 2 b t + c + r² from the centre or axis.
-    let quadratic = |a: f64, b: f64, c: f64, r: f64| -> CurveMeeting {
+    // Where the line `offset + t d` is at distance r from the origin. The
+    // nearest point is found first, so that a start far along the line
+    // costs no accuracy.
+    let round = |offset: Vec3, d: Vec3, r: f64| -> CurveMeeting {
         let mut parameters = Vec::new();
+        let a = d.norm_squared();
         if a <= PARALLEL * PARALLEL {
             // Along the axis of a cylinder: on it everywhere or nowhere.
-            let lies_on = ((c + r * r).max(0.0).sqrt() - r).abs() <= tolerance;
             return CurveMeeting {
                 parameters,
-                lies_on,
+                lies_on: (offset.norm() - r).abs() <= tolerance,
             };
         }
-        let middle = -b / a;
-        // The squared distance at the nearest point, less r².
-        let least = c - b * b / a;
-        let nearest = (least + r * r).max(0.0).sqrt();
+        let middle = -offset.dot(d) / a;
+        let nearest = (offset + d * middle).norm();
         if (nearest - r).abs() <= tolerance {
             if inside(middle) {
                 parameters.push(middle);
             }
-        } else if least < 0.0 {
-            let half = (-least / a).sqrt();
+        } else if nearest < r {
+            let half = ((r - nearest) * (r + nearest) / a).sqrt();
             parameters.extend(
                 [middle - half, middle + half]
                     .into_iter()
@@ -149,25 +171,13 @@ fn line_surface(
                 lies_on: false,
             })
         }
-        Surface::Sphere(sphere) => {
-            let offset = p - sphere.centre;
-            let r = sphere.radius;
-            Some(quadratic(
-                d.norm_squared(),
-                offset.dot(d),
-                offset.norm_squared() - r * r,
-                r,
-            ))
-        }
+        Surface::Sphere(sphere) => Some(round(p - sphere.centre, d, sphere.radius)),
         Surface::Cylinder(cylinder) => {
             let across = |v: Vec3| v - cylinder.axis * v.dot(cylinder.axis);
-            let (offset, d) = (across(p - cylinder.point), across(d));
-            let r = cylinder.radius;
-            Some(quadratic(
-                d.norm_squared(),
-                offset.dot(d),
-                offset.norm_squared() - r * r,
-                r,
+            Some(round(
+                across(p - cylinder.point),
+                across(d),
+                cylinder.radius,
             ))
         }
         _ => None,
