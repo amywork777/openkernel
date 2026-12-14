@@ -179,6 +179,45 @@ impl Trace {
         Ok(())
     }
 
+    // A positive-weight spline lies in the convex hull of its poles.
+    // On a plane, lifting the poles is affine. The entire target trace
+    // is therefore within r of the line through its trimmed ends. Its
+    // continuous projection covers at least the segment between them.
+    // This gives a sufficient bound even for unequal parameter speeds.
+    fn covers(&self, source: &Trace, tol: f64) -> bool {
+        let Surface::Plane(plane) = self.sp.surface() else {
+            return false;
+        };
+        if self.sp.range().periodic {
+            return false;
+        }
+        let a = self.samples[0].1;
+        let b = self.samples.last().unwrap().1;
+        let ab = b - a;
+        let len = ab.norm();
+        let Some(axis) = ab.normalized() else {
+            return false;
+        };
+        let mut radius = 0_f64;
+        for p in self.sp.uv_curve().points() {
+            let q = plane.derivs(p.x, p.y).point;
+            let d = (q - a).cross(axis).norm();
+            if !d.is_finite() {
+                return false;
+            }
+            // Leave room for roundoff in lifting and projection.
+            let scale = 1. + q.norm() + a.norm() + len + plane.point.norm() + p.norm();
+            radius = radius.max(d + 64. * f64::EPSILON * scale);
+            if radius >= tol {
+                return false;
+            }
+        }
+        source.samples.iter().all(|&(_, p)| {
+            let along = (p - a).dot(axis).clamp(0., len);
+            p.distance(a + axis * along) + radius < tol
+        })
+    }
+
     fn near(&self, p: Vec3, tol: f64) -> bool {
         // On a plane every degree-one knot span is the complete
         // segment between its ends, even with nonuniform weights.
@@ -296,7 +335,9 @@ impl Part {
             if let Some(trace) = self.fin_trace(fin)? {
                 for previous in &traces {
                     for (source, target) in [(&trace, previous), (previous, &trace)] {
-                        if source.samples.iter().any(|&(_, p)| !target.near(p, tol)) {
+                        if !target.covers(source, tol)
+                            && source.samples.iter().any(|&(_, p)| !target.near(p, tol))
+                        {
                             return Err(Error::InvalidNode(
                                 edge,
                                 "fin traces exceed edge tolerance at a sample",
