@@ -160,7 +160,9 @@ zero. B-curves and SP-curves are searched one knot span at a time.
 surfaces meet, or says that they are the same surface and whether their
 normals agree. Plane with plane, sphere, cylinder and cone, sphere with
 sphere, and coaxial or parallel pairs of quadrics give lines, circles and
-ellipses in closed form. Every other pair is marched:
+ellipses in closed form. So do two cylinders of one radius whose axes
+cross: they meet in two ellipses, in the planes through the crossing that
+halve the angles between the axes. Every other pair is marched:
 
 1. the signed distance from `a` to `b` is sampled on a 32 by 32 grid over
    the window, and sign changes along grid lines give points on the curves;
@@ -171,7 +173,9 @@ ellipses in closed form. Every other pair is marched:
 3. each curve is followed from a point on it by stepping along
    `normal_a × normal_b` and pulling the step back onto both surfaces, with
    the step shortened where the curve turns, until it closes or leaves the
-   window, where it is landed exactly on the window's edge;
+   window, where it is landed exactly on the window's edge. A step that
+   lands outside the window is pulled and shortened like any other, since
+   beside a saddle the curve may turn back before the edge;
 4. a start that lies on a curve already followed is dropped.
 
 The result is an `IntersectionCurve`: chart points with tangents, and
@@ -344,8 +348,9 @@ Loop orientation is tested on every surface type through the face's outline
 (§5.9). Every loop must have the face where the other loops have it, and the
 region on the left of the loops must not run off an open end of the surface.
 That catches reversed loops, a hole outside its face, an island inside one,
-loops round a cylinder that do not pair up, and a single loop round a
-cylinder, while accepting either direction for a single loop on a sphere,
+loops round a cylinder that do not pair up, a single loop round a
+cylinder, and loops round a torus that do not turn back as often as they
+go round, while accepting either direction for a single loop on a sphere,
 which bounds one cap or the other.
 
 Not yet checked: self-intersection of geometry and face/face clashes, which
@@ -381,6 +386,7 @@ the curve or surface of the original.
 | `make_edge_kill_loop(from, to)` | An edge between two loops of one face, which become one loop | `kill_edge_make_loop(edge)` |
 | `make_edge_kill_isolated_loop(from, loop)` | The same to an isolated vertex loop | `kill_edge_make_loop(edge)` |
 | `move_loop(loop, face)` | Moves a loop to another face of the same shells | itself |
+| `reverse_edge(edge)` | Turns an edge round: its ends change places and its fins' senses flip, so every loop runs as before | itself |
 
 Entity deletion is internal to the crate and reached through these
 operators, so a caller cannot leave a dangling reference.
@@ -518,9 +524,13 @@ face, with the face normal at each corner and the face of each triangle.
 
 1. Each edge becomes one polyline (`Body::edge_polyline`). The faces on
    either side use the same points, so the mesh of a solid is watertight.
+   An edge is sampled more finely than its own curve asks where the
+   normals of the curved faces beside it turn by more than the angle
+   tolerance from one point to the next.
 2. Each face is triangulated in outline coordinates (§5.9), scaled so that a
-   unit in each parameter is about a unit of length. Its loops become
-   closed rings of constraint edges:
+   unit in each parameter is the step the surface allows there (step 4),
+   which makes triangles long where the surface is straight. A flat face
+   is scaled to lengths. Its loops become closed rings of constraint edges:
    - an outer loop and its holes are used as they are, each hole moved to
      the period in which it lies inside the outer loop;
    - two loops that wind round the surface in opposite directions are joined
@@ -540,8 +550,16 @@ face, with the face normal at each corner and the face of each triangle.
    since it only affects triangle shape.
 4. Points are added inside the face on a grid whose spacing comes from
    sampled second derivatives and normal turn, so that a flat facet stays
-   within the chord and angle tolerances. Triangles with two corners at a
-   pole are dropped.
+   within the chord and angle tolerances, the angle shared between the two
+   parameters across a cell. Triangles with two corners at a pole are
+   dropped.
+5. Each side of a triangle that is not part of an edge is then held to
+   the tolerances directly: if the normals at its ends differ by more than
+   the angle, or its middle is further from the surface than the chord
+   (to second order, an eighth of the side along the change in the
+   normal), it gets a point at its middle. A triangle with all three
+   corners on one curved edge gets a point inside it, because the face
+   across the edge would make the same triangle facing the other way.
 
 Not handled yet, reported as `FacetError::Unsupported`: loops that wind
 round both parameters of a torus, holes that leave no gap all the way round
@@ -584,11 +602,16 @@ stages:
    close is cut there and ends at the edge's own point. The ends, with the
    bodies' own vertices, are merged into vertices. Every edge is split at
    the vertices on it. A stretch that lies along an existing piece of edge
-   is that piece.
+   is that piece. Two faces on one surface have no curve between them, so
+   each is cut along the pieces of the other's edges that lie inside it.
 3. **Split** (`trace.rs`). On each face, the pieces round and across it
    are walked into loops that keep the face on their left, turning as
    sharply as possible at every vertex, and the loops are sorted into
-   parts of the face, each with a point strictly inside it.
+   parts of the face, each with a point strictly inside it. Loops bound
+   one part when a point just to the left of each is on the same side of
+   every loop, counted by crossings. On a torus a path may also go round
+   the other way, so counts that differ by whole circuits are one side,
+   which pairs the two rings of a section through the tube.
 4. **Classify.** Each part of a face is inside, outside or on the boundary
    of the other body. Parts on a face of the other body are found first,
    with whether the normals agree. Parts joined by an edge that the other
@@ -598,10 +621,13 @@ stages:
 5. **Choose.** Unite keeps the outside parts of both, intersect the
    inside parts, subtract the outside of the first and the inside of the
    second reversed. Shared parts are kept once, by the table in the
-   module's documentation.
+   module's documentation. Kept faces of the two bodies that lie on one
+   surface, face the same way and share an edge become one face.
 6. **Build.** The chosen parts become faces, loops, edges and vertices of
    a new body. Vertices that now only join two pieces of one curve are
-   removed. Then each edge is given geometry: an accurate edge its curve,
+   removed, and so is one between straight edges of the two bodies that
+   carry on from each other. A vertex of a body between pieces of that
+   body's own edges stays. Then each edge is given geometry: an accurate edge its curve,
    trimmed again to what it now covers if the curve was a trimmed one. An
    edge that comes from a tolerant edge stays tolerant, with a trimmed
    SP-curve projected into the surface of each fin's face. Vertices take
@@ -615,10 +641,66 @@ stages:
 Errors are typed (`BooleanError`). The operation refuses what it cannot
 do and never returns a body that fails the checker.
 
-Not handled yet: surfaces that touch along a curve or at a point, cuts
-through the pole of a sphere or the apex of a cone, coplanar faces of the
-two bodies are not merged into one face, and a tolerant edge that is not
-cut still has its fin curves projected afresh.
+Not handled yet: surfaces that cross and touch along the same curve, cuts
+through the pole of a sphere or the apex of a cone, circular edges of the
+two bodies that carry on from each other are not joined into one edge, and
+a tolerant edge that is not cut still has its fin curves projected afresh.
+Surfaces that only touch (a plane tangent to a cylinder, a ball resting on
+a face) give no curve, and the faces on either side are sorted by the
+faces that share a surface.
+
+### 6.5 Sweeps
+
+`Profile` is a closed flat outline of straight sides and circular arcs
+(`crates/model/src/sweep.rs`), given by a start, the normal of its plane
+and its sides in order, anticlockwise about the normal. It must not cross
+itself.
+
+- `extrude(&profile, along)` pushes it along a vector that leaves its
+  plane: a plane for each straight side, a cylinder for each arc, and the
+  profile and its copy as ends. An arc pushed aslant to its plane would
+  be an elliptic cylinder and is refused.
+- `revolve(&profile, origin, axis)` turns it all the way about an axis in
+  its plane that it does not cross: a side square to the axis makes a
+  plane, one along it a cylinder, a slanted one a cone, an arc centred on
+  the axis a sphere and any other arc a torus. Sides lying on the axis
+  make nothing, and their ends become apexes or poles. Faces meet in ring
+  edges.
+
+Both return solids that pass the checker, with faces outward whichever
+way the push or the axis points.
+
+### 6.6 Edge blends
+
+`blend_edges(&body, &edges, radius)` rounds convex edges and fills concave
+ones as a ball of that radius would if rolled along each edge in contact
+with the faces on both sides (`crates/model/src/blend.rs`).
+
+Each edge gets a tool, a small solid of its own: the material between the
+edge and the ball. Its section is the corner between the two faces out to
+the points where the ball touches them, closed by the ball's arc. Along a
+straight edge between planes the section is extruded, and the ball's
+surface is a cylinder. Round a whole circular edge between planes,
+cylinders and cones on one axis it is revolved, and the surface is a
+torus. Where three blended straight edges of one convexity meet, the ball
+comes to rest touching three faces, and a corner tool comes first: the
+corner out to the three planes through the ball's centre square to the
+edges, less the ball. The edge tools then stop at those planes.
+
+A convex tool is subtracted from the body and a concave one united with
+it, by the ordinary booleans. The tool's faces lie on the body's faces
+and touch the blend surface along the contact curves, which is where the
+boolean's handling of shared and touching surfaces is leant on, and its
+merging of faces that carry on from each other leaves no trace of the
+tool's ends. At an end where the other faces lean away from the edge the
+tool runs on past the vertex far enough to clear them, so the blend runs
+out through them. Two blends that meet at a vertex whose third edge stays
+sharp mitre along a quarter ellipse.
+
+Refused for now, as `BlendError::Unsupported`: edges that are not straight
+or whole circles, faces other than planes beside a straight edge, and
+vertices where blended edges of different convexity or more than three
+edges meet. A radius too large for the faces is `BlendError::TooLarge`.
 
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
@@ -674,8 +756,8 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid | Done |
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
 | 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
-| 4 | Edge blends, offset and shell (hollow) | Next |
-| 5 | Sweeps (extrude, revolve) and lofts | |
+| 4 | Edge blends, offset and shell (hollow) | Blends done for planes, cylinders and cones. Offset and shell next |
+| 5 | Sweeps (extrude, revolve) and lofts | Extrude and revolve of line and arc profiles done |
 | 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | |
 
 Known gaps and open questions:
