@@ -1,5 +1,6 @@
 //! Deterministic Part 21 output in metres and radians.
 mod section;
+mod trim;
 use crate::{Component, Error, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
@@ -258,7 +259,12 @@ impl File {
             // STEP's two vertices and same_sense delimit a unique arc
             // on these analytic bases (one full turn for a ring). This
             // inference is ambiguous on self-intersecting splines.
+            let clipped;
             let c = match c {
+                Curve::Trimmed(t) if matches!(t.basis(), Curve::Nurbs(_) | Curve::Sp(_)) => {
+                    clipped = trim::extract(t)?;
+                    &clipped
+                }
                 Curve::Trimmed(trim)
                     if matches!(
                         trim.basis(),

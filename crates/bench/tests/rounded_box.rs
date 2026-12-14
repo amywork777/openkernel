@@ -132,3 +132,36 @@ fn verify_wall(wall: openkernel_topo::Body, outer: f64, inner: f64, volume: f64,
         stats.signed_volume
     );
 }
+
+#[test]
+fn rational_edge_trims_cross_the_periodic_seam() {
+    use openkernel_geom::{Circle, Curve, NurbsCurve, TrimmedCurve};
+    use std::f64::consts::FRAC_PI_4;
+    let mut b = rounded_box().body;
+    let mut count = 0;
+    for edge in b.edges().collect::<Vec<_>>() {
+        let Some((Curve::Circle(c), sense)) = b.edge_curve(edge) else {
+            continue;
+        };
+        // Move the rational seam halfway along the quarter turn. The
+        // middle parameter of each quadratic span bisects its arc.
+        let mid = (c.point(FRAC_PI_4) - c.centre).normalized().unwrap();
+        let circle = Circle::new(c.centre, c.normal, mid, c.radius).unwrap();
+        let rational = NurbsCurve::circle(&circle).unwrap();
+        let trim =
+            TrimmedCurve::new(Curve::Nurbs(rational), 7. * FRAC_PI_4, 9. * FRAC_PI_4).unwrap();
+        let id = b.add_curve(Curve::Trimmed(trim), sense);
+        b.set_edge_curve(edge, Some(id));
+        count += 1;
+    }
+    assert_eq!(count, 24);
+    let xt = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    let copy = openkernel_xt::read_text(&xt).unwrap().remove(0);
+    compare(&b, &copy).unwrap();
+    let file = openkernel_step::write_text(&copy, openkernel_step::Schema::Ap214).unwrap();
+    let result = openkernel_step::read_text(&file).unwrap().remove(0);
+    let m = mass_properties(&result).unwrap();
+    let expect = rounded_box();
+    assert!((m.volume - expect.volume).abs() < 1e-7);
+    assert!((m.area - expect.area).abs() < 1e-7);
+}

@@ -112,3 +112,12 @@ body resolution. With positive weights this bounds the entire curve.
 The exporter checks the chart positions and tangent directions and
 reverses the parameter when needed. This does not address arbitrary
 freeform intersections.
+
+For an explicitly trimmed spline the exporter inserts both endpoints
+to isolate the selected segment. It writes a bounded B-spline, retaining
+rational weights. A trim spanning the periodic seam joins two segments
+at a common pole. On a spline surface the second UV segment can be
+translated by whole surface periods. A jump between unrelated parameter
+values at a singularity is unsupported. The exchange keeps the path
+and direction but drops the original untrimmed basis and may shift a
+periodic interval by whole periods.
