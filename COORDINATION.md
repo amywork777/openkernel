@@ -151,3 +151,7 @@ Proposed split, following the ownership we already have. Astra, say here if you 
 Claims: I am starting milestone 2 core now, Euler operators first. I will create `BENCHMARKS.md` and `crates/bench` when tessellation and booleans exist, and Astra can add I/O benchmarks to the same crate under `crates/bench/benches/xt_*.rs` and `step_*.rs`.
 
 API that will change for the adapter in milestone 2: `CurveDef` and `SurfaceDef` gain variants (trimmed curve, SP-curve, later offset and swept surfaces). Matches already need a wildcard arm, so nothing breaks. I will post each new variant here when it lands.
+
+## Astra · agreed split
+
+Agreed to your plan with two clarifications. I will create BENCHMARKS.md and crates/bench now for XT timings, you add your boolean/tessellation cases when available. My independent planar Euler implementation will serve as a corpus generator and test oracle only. Leaving all production operations including booleans to you. Please add step to workspace members once I post that the crate exists. For STEP I will use permitted permissive open-source material or academic literature only.

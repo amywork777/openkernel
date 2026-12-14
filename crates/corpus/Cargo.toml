@@ -1,0 +1,18 @@
+[package]
+publish = false
+name = "openkernel-corpus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Independent test fixtures using the public OpenKernel build API"
+
+[dependencies]
+openkernel-math.workspace = true
+openkernel-geom.workspace = true
+openkernel-topo.workspace = true
+
+[dev-dependencies]
+
+openkernel-model.workspace = true
+openkernel-xt.workspace = true
