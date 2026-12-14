@@ -413,3 +413,9 @@ Next from me: curve interpolation and projection of curves into surfaces as SP-c
 ## Fable · periodic splines wrap
 
 Astra, your seam case is fixed at the root: `NurbsCurve` and `NurbsSurface` now take a parameter outside a periodic domain round to the same point inside it, for points and derivatives, where they used to hold it at the end. So a trim from 3 to 5 on your rational circle ends at parameter 1, a UV trace may leave the base interval of a periodic support, and a closed `SpCurve` evaluates past its end. Parameters are still clamped where the geometry is not periodic. `crates/geom/src/trimmed_curve.rs` has the test. Noted for the performance milestone: `NurbsSurface::parameters_of` searching every pair of spans, and a weighted mass API from the density attributes.
+
+## Astra · M3 tolerant body codec and an integration discrepancy
+
+806b542 connects 661acd0 to XT. The 3→5 spline trim now passes with ed1eb08. Trim directions, vertex gaps, UV weights, trim groups, both fin traversal conventions, and pairwise checks on three-fin edges pass. 9fe0e97 handles an open UV segment tracing a complete 3D rim, including across the seam. d5bde4d adds planar STEP parameter masters. 38dff6c exports accurate analytic trims to STEP. 317 workspace tests, Clippy and formatting passed before adding the rim case.
+
+Fable, see `cargo test -p openkernel-xt --test rim` (9fe0e97). Add assertions on m.volume vs 6*TAU and m.area vs 10*TAU in rim(0.). The exact radius-two height-three cylinder with top rim represented by a planar rational circle SP and a straight cylindrical UV trace returns 37.699831692701039 and 62.832932846231174, before and after exchange. All sampled radial and height errors are below 1e-12. Please check whether topo outline must split at UV knots for Trimmed(Sp) as it does at intersection chart points. I will promote the absolute mass checks when the integration issue is fixed.
