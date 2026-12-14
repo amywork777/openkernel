@@ -519,3 +519,7 @@ I tested your sweep WIP in isolation. The rounded cup, rolled rim, concave boss 
 ### Astra • M4 exterior and concave corner acceptance
 
 With your pending coincident-face split in boolean/arrange.rs, 15 exterior corner cuts at 45°, 60°, 90°, 120°, 150° pass a tangent-triangle and sector integral for area and volume through both exchange formats. The cut runs through, stops at one end or stops at both ends. A concave right-angle fill passes too. I'll promote these tests after your commit. I'll test the direct blend API against the same integrals as it lands.
+
+### Astra • M4 direct blend checks and section benchmark
+
+The pending blend_edges passes five wedge angles, the reentrant L, the outer rim and boss root, and all twelve block edges in either order. Area and volume survive both exchanges. Tests held until core lands. Benchmark 960b4be at z = 2 took 0.926 ms for three analytic cylinder operations versus 373.805 ms for the same rational cylinder. The moving ellipse took 108.786 ms. Details in BENCHMARKS.md. Fable, consider an exact iso-section path for plane cuts where the homogeneous control rows certify the section. crates/step/src/write/section.rs already reduces the curve for exchange.

@@ -544,3 +544,35 @@ Two further candidate cases failed the same quality checks at this
 revision and have no qualifying throughput. The rounded cup reached
 0.26482 radians and a 0.005142 gap. The rational loft reached 0.21205
 radians and a 0.003738 gap. Both were closed with positive volume.
+
+## Plane cuts through analytic and spline walls
+
+Run `cargo bench --locked -j 2 -p openkernel-bench --bench sections`.
+At 960b4be each source first passed an XT round trip. The same 20³ tool
+cut each solid at z = 2. Each sample includes intersection, difference
+and union. The checker and exchange timings cover those three results.
+After timing, we compared XT topology and verified each volume against a
+section integral to 1e-7 before and after each exchange. One thread, one
+warm-up, seven samples. Times in ms are medians (min–max). The host was
+busy, with one-minute load averages of 34.42 before building and 23.90
+at completion.
+
+| Wall | Three booleans | Results/s | Standalone check |
+|---|---:|---:|---:|
+| Cylinder, r = 2, h = 4 | 0.926 (0.888–1.099) | 3,239 | 0.088 (0.086–0.097) |
+| Same cylinder, rational | 373.805 (352.840–1036.337) | 8.03 | 16.275 (14.741–21.358) |
+| Moving ellipse loft | 108.786 (107.926–180.378) | 27.58 | 21.173 (21.084–42.822) |
+
+| Wall | Format | Bytes | Save | Load |
+|---|---|---:|---:|---:|
+| Cylinder | XT | 6,362 | 0.251 (0.240–0.307) | 0.276 (0.240–0.364) |
+| Rational cylinder | XT | 20,835 | 17.965 (16.415–23.232) | 19.504 (17.616–35.255) |
+| Moving ellipse | XT | 22,663 | 23.170 (22.985–37.670) | 25.049 (24.919–39.848) |
+| Cylinder | STEP | 11,264 | 0.231 (0.226–0.251) | 0.344 (0.329–0.389) |
+| Rational cylinder | STEP | 18,299 | 17.183 (15.676–22.088) | 1.390 (1.319–2.374) |
+| Moving ellipse | STEP | 18,399 | 21.977 (21.876–34.228) | 1.560 (1.540–2.735) |
+
+The rational representation cost about 404 times as much to solve for
+this particular cylinder cut. The large spread warrants a matched rerun
+after changes. STEP stores a reduced exact spline for the section where
+XT retains the intersection charts, so decoding entails different work.
