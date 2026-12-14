@@ -174,3 +174,36 @@ pub fn regularized(a: &Body, b: &Body, op: Operation, epsilon: f64) -> Result<Ve
     }
     Ok(out)
 }
+
+/// Reference intersection of two cubes of side 2. Centres at Z and
+/// 2Z, with the second turned 45 degrees around Z. The common section
+/// satisfies |x|≤1, |y|≤1, |x|+|y|≤sqrt(2). No coincident faces.
+pub fn octagonal_overlap() -> crate::spherical::Expected {
+    let h = std::f64::consts::SQRT_2 - 1.;
+    let ring = [
+        (1., -h),
+        (1., h),
+        (h, 1.),
+        (-h, 1.),
+        (-1., h),
+        (-1., -h),
+        (-h, -1.),
+        (h, -1.),
+    ];
+    let mut mesh = Shell::default();
+    for z in [1., 2.] {
+        mesh.points.extend(ring.map(|(x, y)| Vec3::new(x, y, z)));
+    }
+    mesh.faces.push((0..8).rev().collect());
+    mesh.faces.push((8..16).collect());
+    for i in 0..8 {
+        let j = (i + 1) % 8;
+        mesh.faces.push(vec![i, j, j + 8, i + 8]);
+    }
+    // A regular octagon with apothem one has area half the perimeter.
+    crate::spherical::Expected {
+        body: mesh.build().unwrap(),
+        area: 32. * h,
+        volume: 8. * h,
+    }
+}

@@ -111,3 +111,28 @@ fn off_axis_crossed_cylinder_queries() {
     }
     probes(&crossed_cylinders().body, &points);
 }
+
+#[test]
+fn rotated_cubes_clip_to_an_octagonal_prism() {
+    let common = openkernel_corpus::boxes::octagonal_overlap();
+    let body = &common.body;
+    let m = openkernel_model::mass_properties(body).unwrap();
+    assert!((m.volume - common.volume).abs() < 1e-10);
+    assert!((m.area - common.area).abs() < 1e-10);
+    assert!(m.centre.distance(Vec3::Z * 1.5) < 1e-10);
+    assert_eq!(body.census().faces, 10);
+    assert_eq!(body.census().edges, 24);
+    assert_eq!(body.census().vertices, 16);
+    let mut points = vec![];
+    for x in [-0.95, -0.6, 0., 0.6, 0.95] {
+        for y in [-0.95, -0.6, 0., 0.6, 0.95] {
+            for z in [0.5, 1.5, 2.5] {
+                let p = Vec3::new(x, y, z);
+                let one = x.abs() < 1. && y.abs() < 1. && (0.0..2.).contains(&z);
+                let two = x.abs() + y.abs() < std::f64::consts::SQRT_2 && (1.0..3.).contains(&z);
+                points.push((p, one && two));
+            }
+        }
+    }
+    probes(body, &points);
+}
