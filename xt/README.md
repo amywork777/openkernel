@@ -156,3 +156,11 @@ One negative surface sense swaps operand order between XT and the core,
 preserving the natural tangent direction. Export leaves error estimates
 unset. Singular limits require rewriting.
 Independent checks of the interior parameterisation remain outstanding.
+
+Spline validation also runs for record rewriting. Interior multiplicities
+are limited to the degree. A periodic curve needs matching tangent
+directions at the seam, and closed nonperiodic splines cannot be directly
+attached to topology (pp. 36–39). The reader probes surface normals
+across periodic seams and, on faces, across full-multiplicity interior
+knots at three sites in each transverse span. These tests can reveal a
+crease but cannot certify global G1 continuity or exclude self-intersections.

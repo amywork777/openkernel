@@ -168,7 +168,9 @@ impl Part {
         let mut used = BTreeSet::new();
         for (&i, &node) in &self.nodes {
             match node {
-                Node::BCurve { nurbs, data, .. } => {
+                Node::BCurve {
+                    nurbs, data, owner, ..
+                } => {
                     if data != 0
                         && (!matches!(
                             self.nodes.get(&data),
@@ -180,12 +182,31 @@ impl Part {
                     {
                         return Err(Error::InvalidNode(i, "invalid or unsupported curve data"));
                     }
-                    if !matches!(self.nodes.get(&nurbs), Some(Node::CurveNet { .. })) {
-                        return Err(Error::InvalidNode(i, "missing curve net"));
+                    let c = self.curve_net(nurbs, owner == 0)?;
+                    if owner > 1 && c.is_closed() && !c.is_periodic() {
+                        return Err(Error::InvalidNode(
+                            i,
+                            "closed non-periodic curve on topology",
+                        ));
+                    }
+                    if c.is_periodic() {
+                        let d = c.domain();
+                        let tangents = c
+                            .derivs(d.low)
+                            .d1
+                            .normalized()
+                            .zip(c.derivs(d.high).d1.normalized());
+                        if !tangents
+                            .is_some_and(|(a, b)| a.distance(b) <= openkernel_math::tol::UNIT)
+                        {
+                            return Err(Error::InvalidNode(i, "periodic B-curve seam tangent"));
+                        }
                     }
                     linked.insert(nurbs);
                 }
-                Node::BSurface { nurbs, data, .. } => {
+                Node::BSurface {
+                    nurbs, data, owner, ..
+                } => {
                     if data != 0
                         && (!matches!(
                             self.nodes.get(&data),
@@ -201,9 +222,8 @@ impl Part {
                     {
                         return Err(Error::InvalidNode(i, "invalid or unsupported surface data"));
                     }
-                    if !matches!(self.nodes.get(&nurbs), Some(Node::SurfaceNet { .. })) {
-                        return Err(Error::InvalidNode(i, "missing surface net"));
-                    }
+                    let surface = self.nurbs_surface(nurbs, data)?;
+                    check_normals(&surface, i, owner > 1)?;
                     linked.insert(nurbs);
                 }
                 Node::CurveNet {
@@ -257,7 +277,9 @@ impl Part {
             || degree > i16::MAX as u32
             || knots.len() != len as usize
             || mult.len() != knots.len()
-            || mult.iter().any(|&x| x > degree as usize + 1)
+            || mult.iter().enumerate().any(|(i, &x)| {
+                x == 0 || x > degree as usize + usize::from(i == 0 || i + 1 == mult.len())
+            })
             || mult.iter().sum::<usize>() != n as usize + degree as usize + 1
         {
             return Err(Error::InvalidNode(k, "inconsistent knot counts"));
@@ -371,4 +393,78 @@ impl Part {
         }
         Ok(s)
     }
+}
+
+// Periodic seams and interior knots of full degree multiplicity can
+// have distinct one-sided normals. Lower multiplicities give C1 or
+// better at regular points. Probe each non-empty transverse span.
+fn check_normals(s: &NurbsSurface, i: Index, attached: bool) -> Result<()> {
+    let (pu, pv) = s.is_periodic();
+    let (cu, cv) = s.is_closed();
+    if attached && ((cu && !pu) || (cv && !pv)) {
+        return Err(Error::InvalidNode(
+            i,
+            "closed non-periodic surface on topology",
+        ));
+    }
+    for swap in [false, true] {
+        let (knots, degree, d, transverse, other, periodic) = if swap {
+            (
+                s.v_knots(),
+                s.v_degree(),
+                s.v_domain(),
+                s.u_knots(),
+                s.u_domain(),
+                pv,
+            )
+        } else {
+            (
+                s.u_knots(),
+                s.u_degree(),
+                s.u_domain(),
+                s.v_knots(),
+                s.v_domain(),
+                pu,
+            )
+        };
+        let mut joins = Vec::new();
+        if periodic {
+            joins.push((d.high, d.low))
+        }
+        if attached {
+            let (values, mult) = knots.distinct();
+            for (j, &t) in values.iter().enumerate() {
+                if mult[j] == degree && d.low < t && t < d.high {
+                    // Evaluate just inside the preceding span. At the
+                    // knot itself the core uses the right derivative.
+                    let left = if t == 0. {
+                        -f64::from_bits(1)
+                    } else if t > 0. {
+                        f64::from_bits(t.to_bits() - 1)
+                    } else {
+                        f64::from_bits(t.to_bits() + 1)
+                    };
+                    joins.push((left, t));
+                }
+            }
+        }
+        for (a, b) in joins {
+            for w in transverse.as_slice().windows(2) {
+                if w[0] < other.low || w[1] > other.high || w[0] == w[1] {
+                    continue;
+                }
+                for fraction in [0.25, 0.5, 0.75] {
+                    let t = w[0] + fraction * (w[1] - w[0]);
+                    let normal = |u| if swap { s.normal(t, u) } else { s.normal(u, t) };
+                    if !normal(a)
+                        .zip(normal(b))
+                        .is_some_and(|(x, y)| x.distance(y) <= openkernel_math::tol::UNIT)
+                    {
+                        return Err(Error::InvalidNode(i, "discontinuous B-surface normal"));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
 }

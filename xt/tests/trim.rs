@@ -92,22 +92,32 @@ fn interior_gap_counts_even_with_coincident_trim_ends() {
 
 #[test]
 fn periodic_trim_crosses_the_spline_seam() {
+    // Clockwise unit circle centred on X, with the seam at (1,1,0).
+    // This half-circle goes from the left to the right via the top.
     let file = WIRE
-        .replace("0 9 2 0 0", "0 9 2 2 0")
-        .replace("+12 0 0 0 2 0 0 0 2", "+12 0 0 0 2 2 0 3 5")
+        .replace("+12 0 0 0 2 0 0 0 2", "+12 0 0 0 2 0 0 3 5")
         .replace(
             "30 12 9 0 1 0 11 13 +0 0 0 1 0 0",
             concat!(
-                "134 12 9 0 1 0 11 13 +14 0 136 14 1 5 3 5 1 TTF1 15 16 17\n",
-                " 45 15 15 2 0 0 2 2 0 0 2 0 0 0 0 2 0 0\n",
-                " 127 5 16 2 1 1 1 2 128 5 17 0 1 2 3 4"
+                "134 12 9 0 1 0 11 13 +14 0 136 14 2 9 4 5 1 TTT1 15 16 17\n",
+                " 45 36 15 1 1 0 1 1.4142135623730951 .7071067811865476 0 .7071067811865476\n",
+                " 2 0 0 1 1.4142135623730951 -.7071067811865476 0 .7071067811865476\n",
+                " 1 -1 0 1 0 -.7071067811865476 0 .7071067811865476\n",
+                " 0 0 0 1 0 .7071067811865476 0 .7071067811865476 1 1 0 1\n",
+                " 127 5 16 3 2 2 2 3 128 5 17 0 1 2 3 4"
             ),
         );
     let out = rewrite_text(&file).unwrap();
     assert_eq!(rewrite_text(&out).unwrap(), out);
     // Clamping the second endpoint to t=4 would incorrectly accept this.
     let clamped = file
-        .replace("0 9 2 2 0", "0 9 2 0 0")
-        .replace("2 2 0 3 5", "2 0 0 3 5");
+        .replace("0 9 2 0 0", "0 9 1 1 0")
+        .replace("2 0 0 3 5", "1 1 0 3 5");
     assert!(rewrite_text(&clamped).is_err());
+    let kink = file.replace(
+        "0 .7071067811865476 0 .7071067811865476 1 1",
+        "0 .25 0 .7071067811865476 1 1",
+    );
+    assert_ne!(kink, file);
+    assert!(rewrite_text(&kink).is_err());
 }

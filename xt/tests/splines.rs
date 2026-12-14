@@ -104,3 +104,28 @@ fn reject_inconsistent_classification_or_implicit_extension() {
         assert!(read_text(&derived().replace(from, to)).is_err(), "{from}");
     }
 }
+
+#[test]
+fn record_rewrites_enforce_geometry_constraints() {
+    use openkernel_xt::rewrite_text;
+    let original = patch();
+    rewrite_text(&original).unwrap();
+    // A ridge at the internal degree-one knot changes the normal.
+    let folded = original.replace("0 1 0 2 1 0 0 3 0", "0 1 0.2 2 1 0.2 0 3 0");
+    assert_ne!(folded, original);
+    assert!(rewrite_text(&folded).is_err());
+    // Repeating an interior knot degree+1 times would break C0.
+    let disconnected = original
+        .replace("100 FF1 1 3 2", "100 FF1 1 4 2")
+        .replace("45 18 101", "45 24 101")
+        .replace("0 1 0 2 1 0 0 3 0", "0 1 0 2 1 0 0 1 0 2 1 0 0 3 0")
+        .replace("127 3 102 2 1 2", "127 3 102 2 2 2");
+    assert!(rewrite_text(&disconnected).is_err());
+    for invalid in [
+        original.replace("0 3 0 2 0 3 0 1 127", "0 3 0 -1 0 3 0 1 127"),
+        original.replace("FFT1", "FFF1"),
+        original.replace("128 2 113 0 1", "128 2 113 0 0"),
+    ] {
+        assert!(rewrite_text(&invalid).is_err());
+    }
+}
