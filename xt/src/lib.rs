@@ -1,11 +1,39 @@
-//! Clean-room text XT codec. See the crate README for the supported schema.
+//! Clean-room text XT codec for single analytic solids in schema 12006.
+//! See the crate README for supported geometry and file restrictions.
+//!
+//! ```
+//! use openkernel_math::Frame;
+//! use openkernel_model::sphere;
+//! use openkernel_xt::{read_text, write_text, WriteOptions};
+//!
+//! let ball = sphere(&Frame::world(), 2.5).unwrap();
+//! let text = write_text(&[&ball], &WriteOptions::default()).unwrap();
+//! let parts = read_text(&text).unwrap();
+//! assert_eq!(parts[0].census(), ball.census());
+//! ```
 #![forbid(unsafe_code)]
 
+mod export;
+mod geometry;
+mod import;
+mod links;
+mod records;
+#[cfg(test)]
+mod tests;
 mod text;
-use std::fmt;
+mod validate;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Error {
+pub use export::{write_text, WriteOptions};
+pub use import::read_text;
+
+use records::*;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use XtError as Error;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum XtError {
+    InvalidBody(Vec<openkernel_topo::Fault>),
     Syntax(&'static str),
     Unsupported(&'static str),
     InvalidNode(u32, &'static str),
@@ -14,6 +42,13 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidBody(faults) => {
+                write!(f, "invalid solid ({} faults)", faults.len())?;
+                for fault in faults {
+                    write!(f, "\n{fault}")?;
+                }
+                Ok(())
+            }
             Self::Syntax(reason) => write!(f, "malformed XT text ({reason})"),
             Self::Unsupported(feature) => write!(f, "unsupported XT feature ({feature})"),
             Self::InvalidNode(index, reason) => write!(f, "invalid XT node {index} ({reason})"),
@@ -25,18 +60,14 @@ impl std::error::Error for Error {}
 
 type Result<T> = std::result::Result<T, Error>;
 
-mod records;
-pub use records::*;
-use std::collections::BTreeMap;
-
 /// Wire records keyed by file index. Index 1 denotes the body.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Part {
-    pub nodes: BTreeMap<Index, Node>,
+struct Part {
+    nodes: BTreeMap<Index, Node>,
 }
 
 impl Part {
-    pub fn read(input: &str) -> Result<Self> {
+    fn read(input: &str) -> Result<Self> {
         let text = text::unpack(input)?;
         let mut reader = text::Reader::start(&text)?;
         let mut nodes = BTreeMap::new();
@@ -58,7 +89,7 @@ impl Part {
         }
         // Unresolved indices are null only after all forward references
         // have had a chance to appear (public reference, printed p. 11).
-        let indices: std::collections::BTreeSet<_> = nodes.keys().copied().collect();
+        let indices: BTreeSet<_> = nodes.keys().copied().collect();
         for node in nodes.values_mut() {
             node.resolve_pointers(|i| {
                 if *i != 0 && !indices.contains(i) {
@@ -71,7 +102,7 @@ impl Part {
         Ok(part)
     }
 
-    pub fn write(&self) -> Result<String> {
+    fn write(&self) -> Result<String> {
         self.validate()?;
         let mut payload = String::new();
         for (&index, node) in &self.nodes {
@@ -80,12 +111,12 @@ impl Part {
         Ok(text::wrap(&payload))
     }
 }
-mod geometry;
-mod validate;
 
-mod export;
-mod import;
-mod links;
-pub use export::{write_text, WriteOptions};
-pub use import::read_text;
-pub use Error as XtError;
+fn check_body(body: &openkernel_topo::Body) -> Result<()> {
+    let faults = openkernel_topo::check(body);
+    if faults.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::InvalidBody(faults))
+    }
+}

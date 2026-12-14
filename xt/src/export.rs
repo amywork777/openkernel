@@ -16,6 +16,7 @@ pub fn write_text(bodies: &[&Body], _options: &WriteOptions) -> Result<String> {
         return Err(Error::Unsupported("body kind"));
     }
 
+    crate::check_body(body)?;
     encode(body)?.write()
 }
 

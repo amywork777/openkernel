@@ -1,6 +1,6 @@
-use openkernel_xt::{Error, Material, Node, Part, Sense};
+use crate::{Error, Material, Node, Part, Sense};
 
-const SPHERE: &str = include_str!("corpus/sphere.x_t");
+const SPHERE: &str = include_str!("../tests/corpus/sphere.x_t");
 
 #[test]
 fn translated_sphere() {
@@ -64,7 +64,7 @@ fn reject_broken_envelopes() {
     ));
 }
 
-const CYLINDER: &str = include_str!("corpus/cylinder.x_t");
+const CYLINDER: &str = include_str!("../tests/corpus/cylinder.x_t");
 
 #[test]
 fn cylinder_has_two_ring_edges_and_a_reversed_bottom() {
@@ -137,7 +137,7 @@ fn reject_inconsistent_graphs() {
     }
 }
 
-const BLOCK: &str = include_str!("corpus/block.x_t");
+const BLOCK: &str = include_str!("../tests/corpus/block.x_t");
 
 #[test]
 fn box_has_three_incoming_fins_at_each_corner() {

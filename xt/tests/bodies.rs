@@ -74,3 +74,54 @@ fn unsupported_part_counts_are_explicit() {
         ));
     }
 }
+
+#[test]
+fn generated_solids_round_trip_in_world_and_oblique_frames() {
+    use openkernel_math::{Frame, Vec3};
+    use openkernel_model::{block, cylinder, sphere};
+    let oblique = Frame::from_z(Vec3::new(-2.5, 3., 1.25), Vec3::new(2., -3., 1.)).unwrap();
+    for frame in [Frame::world(), oblique] {
+        for body in [
+            sphere(&frame, 1.25).unwrap(),
+            cylinder(&frame, 0.5, 2.).unwrap(),
+            block(&frame, 1., 2., 3.).unwrap(),
+        ] {
+            let file = write_text(&[&body], &WriteOptions::default()).unwrap();
+            let restored = read_text(&file).unwrap();
+            let copy = &restored[0];
+            assert_eq!(body.census(), copy.census());
+            assert_eq!(ids(&body), ids(copy));
+            for f in body.faces() {
+                let g = copy
+                    .faces()
+                    .find(|&g| copy.face(g).node_id == body.face(f).node_id)
+                    .unwrap();
+                assert_eq!(body.face_normal(f, 0.4, 0.2), copy.face_normal(g, 0.4, 0.2));
+            }
+            for e in body.edges() {
+                let other = copy
+                    .edges()
+                    .find(|&other| copy.edge(other).node_id == body.edge(e).node_id)
+                    .unwrap();
+                let ends = |b: &Body, edge| b.edge_ends(edge).map(|v| v.map(|id| b.position(id)));
+                assert_eq!(ends(&body, e), ends(copy, other));
+            }
+        }
+    }
+}
+
+#[test]
+fn reject_geometry_that_disagrees_with_the_topology() {
+    // Increase the wall radius while leaving both trim circles alone.
+    let cylinder = include_str!("corpus/cylinder.x_t").replace("0 0 1 2 1 0 0", "0 0 1 3 1 0 0");
+    assert!(
+        matches!(read_text(&cylinder),Err(XtError::InvalidBody(faults)) if faults.iter().any(|f|f.code==openkernel_topo::FaultCode::EdgeOffSurface))
+    );
+    let mut bodies = read_text(include_str!("corpus/block.x_t")).unwrap();
+    let body = &mut bodies[0];
+    let corner = body.points().next().unwrap();
+    body.set_point_position(corner, openkernel_math::Vec3::new(0.3, 0.4, 0.5));
+    assert!(
+        matches!(write_text(&[body],&WriteOptions::default()), Err(XtError::InvalidBody(faults)) if faults.iter().any(|f| f.code==openkernel_topo::FaultCode::VertexOffCurve))
+    );
+}

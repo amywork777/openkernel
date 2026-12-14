@@ -161,5 +161,6 @@ pub fn read_text(input: &str) -> Result<Vec<Body>> {
         body.set_node_id(entity, id);
     }
 
+    crate::check_body(&body)?;
     Ok(vec![body])
 }
