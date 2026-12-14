@@ -1,3 +1,5 @@
+#[path = "xt_large/instances.rs"]
+mod instances;
 use openkernel_bench::Samples;
 use openkernel_corpus::tiled_cube;
 use openkernel_topo::compare;
@@ -5,6 +7,9 @@ use openkernel_xt::{read_text, write_text, WriteOptions};
 use std::hint::black_box;
 
 fn main() {
+    if let Ok(s) = std::env::var("XT_INSTANCES") {
+        return instances::run(s.parse().expect("numeric instance count"));
+    }
     let n = std::env::var("XT_GRID").map_or(32, |s| s.parse().expect("numeric grid size"));
     let body = tiled_cube(n).unwrap();
     let options = WriteOptions::default();
