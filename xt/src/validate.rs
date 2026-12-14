@@ -1,0 +1,506 @@
+//! Validate file-specific links before handing any index to the core.
+use crate::{
+    Error, Index, Material,
+    Node::{self, *},
+    Part, Result, Sense,
+};
+use std::collections::BTreeSet;
+
+fn require(ok: bool, i: Index, detail: &'static str) -> Result<()> {
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::InvalidNode(i, detail))
+    }
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+fn frame(z: [f64; 3], x: [f64; 3]) -> bool {
+    (dot(z, z) - 1.).abs() < 1e-10 && (dot(x, x) - 1.).abs() < 1e-10 && dot(z, x).abs() < 1e-10
+}
+
+impl Part {
+    fn node(&self, index: Index) -> Result<Node> {
+        self.nodes
+            .get(&index)
+            .copied()
+            .ok_or(Error::InvalidNode(index, "missing reference"))
+    }
+
+    // Each ownership chain is walked once. Reverse links are checked during
+    // traversal. A repeated index is either a cycle or conflicting ownership.
+    fn chain(
+        &self,
+        seen: &mut BTreeSet<Index>,
+        mut i: Index,
+        step: impl Fn(Node, Index) -> Option<Index>,
+    ) -> Result<()> {
+        let mut prev = 0;
+        while i != 0 {
+            require(seen.insert(i), i, "cycle or repeated ownership")?;
+            let next =
+                step(self.node(i)?, prev).ok_or(Error::InvalidNode(i, "inconsistent chain"))?;
+            prev = i;
+            i = next;
+        }
+        Ok(())
+    }
+
+    fn ring(&self, seen: &mut BTreeSet<Index>, parent: Index, start: Index) -> Result<()> {
+        let mut i = start;
+        loop {
+            require(seen.insert(i), i, "overlapping fin rings")?;
+            let Fin {
+                parent_loop,
+                next,
+                vertex,
+                ..
+            } = self.node(i)?
+            else {
+                return Err(Error::InvalidNode(i, "expected loop fin"));
+            };
+            let Fin {
+                previous, other, ..
+            } = self.node(next)?
+            else {
+                return Err(Error::InvalidNode(next, "expected next fin"));
+            };
+            require(
+                parent_loop == parent && previous == i,
+                i,
+                "broken loop links",
+            )?;
+            require(
+                matches!(self.node(other)?,Fin{vertex:v,..} if v==vertex),
+                i,
+                "disconnected loop",
+            )?;
+            if next == start {
+                return Ok(());
+            }
+            require(vertex != 0, i, "ring edge has more than one fin in loop")?;
+            i = next;
+        }
+    }
+
+    pub(crate) fn validate(&self) -> Result<()> {
+        let Body {
+            highest_id,
+            attributes: 0,
+            lists,
+            construction_surfaces: 0,
+            construction_curves: 0,
+            construction_points: 0,
+            key: 0,
+            size,
+            resolution,
+            instance: 0,
+            next: 0,
+            previous: 0,
+            state: 1,
+            owner: 0,
+            kind: 1,
+            nominal: 1,
+            shell: _,
+            surfaces,
+            curves,
+            points,
+            regions,
+            edges,
+            vertices,
+        } = self.node(1)?
+        else {
+            return Err(Error::Unsupported("expected one unadorned solid body"));
+        };
+        require(
+            size > 0. && resolution > 0. && resolution < size,
+            1,
+            "invalid precision",
+        )?;
+        require(
+            matches!(
+                self.node(regions)?,
+                Region {
+                    material: Material::Void,
+                    ..
+                }
+            ),
+            1,
+            "missing exterior",
+        )?;
+        let mut linked = BTreeSet::from([1]);
+        if lists != 0 {
+            let List {
+                id: 0,
+                owner: 1,
+                next: 0,
+                previous: 0,
+                kind: 4,
+                length: 0,
+                capacity: 20,
+                block,
+                ..
+            } = self.node(lists)?
+            else {
+                return Err(Error::Unsupported("attributes"));
+            };
+            require(
+                matches!(self.node(block)?,PointerBlock{used:0,next:0,entries} if entries==[0;20]),
+                block,
+                "invalid empty list",
+            )?;
+            linked.extend([lists, block]);
+        }
+
+        self.chain(&mut linked, regions, |n, p| match n {
+            Region {
+                previous,
+                next,
+                body: 1,
+                ..
+            } if previous == p => Some(next),
+            _ => None,
+        })?;
+        self.chain(&mut linked, edges, |n, p| match n {
+            Edge {
+                previous,
+                next,
+                body: 1,
+                ..
+            } if previous == p => Some(next),
+            _ => None,
+        })?;
+        self.chain(&mut linked, vertices, |n, p| match n {
+            Vertex {
+                previous,
+                next,
+                body: 1,
+                ..
+            } if previous == p => Some(next),
+            _ => None,
+        })?;
+        self.chain(&mut linked, points, |n, p| match n {
+            Point { previous, next, .. } if previous == p => Some(next),
+            _ => None,
+        })?;
+        self.chain(&mut linked, curves, |n, p| match n {
+            Line { previous, next, .. } | Circle { previous, next, .. } if previous == p => {
+                Some(next)
+            }
+            _ => None,
+        })?;
+        self.chain(&mut linked, surfaces, |n, p| match n {
+            Plane { previous, next, .. }
+            | Sphere { previous, next, .. }
+            | Cylinder { previous, next, .. }
+                if previous == p =>
+            {
+                Some(next)
+            }
+            _ => None,
+        })?;
+
+        let mut ids = BTreeSet::new();
+        let mut fronts = BTreeSet::new();
+        let mut uses = BTreeSet::new();
+        let mut at_vertex = BTreeSet::new();
+        let mut solid = false;
+        for (&i, &node) in &self.nodes {
+            let id = match node {
+                Body { .. } | List { .. } | PointerBlock { .. } => continue,
+                Region {
+                    id,
+                    attributes: 0,
+                    shell,
+                    material,
+                    ..
+                } => {
+                    solid |= material == Material::Solid;
+                    require(shell != 0, i, "empty region")?;
+                    self.chain(&mut linked, shell, |n, _| match n {
+                        Shell { region, next, .. } if region == i => Some(next),
+                        _ => None,
+                    })?;
+                    id
+                }
+                Shell {
+                    id,
+                    attributes: 0,
+                    region,
+                    front,
+                    back,
+                    wires: 0,
+                    vertex: 0,
+                    ..
+                } => {
+                    let material = matches!(
+                        self.node(region)?,
+                        Region {
+                            material: Material::Solid,
+                            ..
+                        }
+                    );
+                    require(
+                        (back != 0) == material && (front != 0) != material,
+                        i,
+                        "invalid shell sides",
+                    )?;
+                    self.chain(&mut linked, back, |n, p| match n {
+                        Face {
+                            back,
+                            previous,
+                            next,
+                            ..
+                        } if back == i && previous == p => Some(next),
+                        _ => None,
+                    })?;
+                    self.chain(&mut fronts, front, |n, p| match n {
+                        Face {
+                            front,
+                            previous_front,
+                            next_front,
+                            ..
+                        } if front == i && previous_front == p => Some(next_front),
+                        _ => None,
+                    })?;
+                    id
+                }
+                Face {
+                    id,
+                    attributes: 0,
+                    tolerance: None,
+                    loops,
+                    surface,
+                    sense,
+                    ..
+                } => {
+                    if loops == 0 {
+                        require(
+                            matches!(self.node(surface)?, Sphere{sense:s,..} if s==sense),
+                            i,
+                            "invalid untrimmed outer face",
+                        )?;
+                    }
+                    self.chain(&mut linked, loops, |n, _| match n {
+                        Loop { face, next, .. } if face == i => Some(next),
+                        _ => None,
+                    })?;
+                    id
+                }
+                Loop {
+                    id,
+                    attributes: 0,
+                    fin,
+                    ..
+                } => {
+                    self.ring(&mut linked, i, fin)?;
+                    id
+                }
+                Fin {
+                    attributes: 0,
+                    other,
+                    edge,
+                    vertex,
+                    sense,
+                    curve: 0,
+                    next_at_vertex,
+                    ..
+                } => {
+                    require(
+                        matches!(self.node(other)?,Fin{other:f,edge:e,sense:s,vertex:v,..}
+                        if f==i && e==edge && s!=sense && (v==0)==(vertex==0)),
+                        i,
+                        "unpaired fin",
+                    )?;
+                    require(
+                        matches!(self.node(edge)?,Edge{fin,..} if fin==i || fin==other),
+                        i,
+                        "incorrect edge ring",
+                    )?;
+                    require(
+                        vertex != 0 || next_at_vertex == 0,
+                        i,
+                        "vertex-free fin has vertex chain",
+                    )?;
+                    continue;
+                }
+                Edge {
+                    id,
+                    attributes: 0,
+                    tolerance: None,
+                    fin,
+                    curve,
+                    ..
+                } => {
+                    let Fin {
+                        edge,
+                        vertex,
+                        sense: Sense::Positive,
+                        ..
+                    } = self.node(fin)?
+                    else {
+                        return Err(Error::InvalidNode(i, "missing positive fin"));
+                    };
+                    require(
+                        edge == i && (vertex != 0 || matches!(self.node(curve)?, Circle { .. })),
+                        i,
+                        "invalid edge endpoints",
+                    )?;
+                    id
+                }
+                Vertex {
+                    id,
+                    attributes: 0,
+                    fin,
+                    point,
+                    tolerance,
+                    ..
+                } => {
+                    if tolerance.is_some() {
+                        return Err(Error::Unsupported("tolerant vertex"));
+                    }
+                    require(
+                        fin != 0 && matches!(self.node(point)?,Point{owner,..} if owner==i),
+                        i,
+                        "invalid vertex",
+                    )?;
+                    self.chain(&mut at_vertex, fin, |n, _| match n {
+                        Fin {
+                            vertex,
+                            next_at_vertex,
+                            ..
+                        } if vertex == i => Some(next_at_vertex),
+                        _ => None,
+                    })?;
+                    id
+                }
+                Point {
+                    id,
+                    attributes: 0,
+                    owner,
+                    ..
+                } => {
+                    require(
+                        matches!(self.node(owner)?,Vertex{point,..} if point==i),
+                        i,
+                        "unowned point",
+                    )?;
+                    id
+                }
+                Line {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                }
+                | Circle {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                } => {
+                    require(owner != 0, i, "unowned curve")?;
+                    self.chain(&mut uses, owner, |n, p| match n {
+                        Edge {
+                            curve,
+                            previous_on_curve,
+                            next_on_curve,
+                            ..
+                        } if curve == i && previous_on_curve == p => Some(next_on_curve),
+                        _ => None,
+                    })?;
+                    id
+                }
+                Sphere {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                }
+                | Cylinder {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                }
+                | Plane {
+                    id,
+                    attributes: 0,
+                    dependent: 0,
+                    owner,
+                    ..
+                } => {
+                    require(owner != 0, i, "unowned surface")?;
+                    self.chain(&mut uses, owner, |n, p| match n {
+                        Face {
+                            surface,
+                            previous_on_surface,
+                            next_on_surface,
+                            ..
+                        } if surface == i && previous_on_surface == p => Some(next_on_surface),
+                        _ => None,
+                    })?;
+                    id
+                }
+                _ => {
+                    return Err(Error::Unsupported(
+                        "attributes, tolerant or dependent geometry",
+                    ))
+                }
+            };
+            require(
+                id > 0 && id <= highest_id && ids.insert(id),
+                i,
+                "invalid or duplicate node ID",
+            )?;
+            let valid = match node {
+                Sphere {
+                    axis,
+                    x_axis,
+                    radius,
+                    ..
+                }
+                | Cylinder {
+                    axis,
+                    x_axis,
+                    radius,
+                    ..
+                }
+                | Circle {
+                    normal: axis,
+                    x_axis,
+                    radius,
+                    ..
+                } => radius > 0. && frame(axis, x_axis),
+                Plane { normal, x_axis, .. } => frame(normal, x_axis),
+                Line { direction, .. } => (dot(direction, direction) - 1.).abs() < 1e-10,
+                _ => true,
+            };
+            require(valid, i, "invalid frame or radius")?;
+        }
+        require(solid, 1, "missing material region")?;
+        for (&i, node) in &self.nodes {
+            require(linked.contains(&i), i, "unreachable node")?;
+            match node {
+                Face { .. } => require(
+                    fronts.contains(&i) && uses.contains(&i),
+                    i,
+                    "missing face use",
+                )?,
+                Edge { .. } => require(uses.contains(&i), i, "missing curve use")?,
+                Fin { vertex, .. } if *vertex != 0 => {
+                    require(at_vertex.contains(&i), i, "missing vertex use")?
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+}

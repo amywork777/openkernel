@@ -114,3 +114,25 @@ fn cylinder_has_two_ring_edges_and_a_reversed_bottom() {
     );
     assert_eq!(Part::read(&part.write().unwrap()).unwrap(), part);
 }
+
+#[test]
+fn reject_inconsistent_graphs() {
+    for file in [
+        SPHERE.replace("2.5", "-1"),
+        SPHERE.replace("0 6 8 +", "0 5 8 +"),
+        SPHERE.replace("19 3 2", "19 3 1"),
+        SPHERE.replace("19 3 2 0 1 0", "19 3 2 0 1 2"),
+        CYLINDER.replace("0 18 20 0 0 +", "0 16 20 0 0 +"),
+        CYLINDER.replace("0 16 20 0 0 -", "0 16 20 0 0 +"),
+        CYLINDER.replace("12 16 16", "12 0 16"),
+        CYLINDER.replace("12 16 16", "12 16 19"),
+        CYLINDER
+            .replace("20 23 0 0 +", "20 23 0 0 -")
+            .replace("23 18 0 21 0", "23 18 0 21 22"),
+    ] {
+        assert!(
+            matches!(Part::read(&file), Err(Error::InvalidNode(..))),
+            "{file}"
+        );
+    }
+}

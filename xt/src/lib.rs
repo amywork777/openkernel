@@ -69,11 +69,5 @@ impl Part {
         }
         Ok(text::wrap(&payload))
     }
-
-    fn validate(&self) -> Result<()> {
-        match self.nodes.get(&1) {
-            Some(Node::Body { kind: 1, .. }) => Ok(()),
-            _ => Err(Error::Unsupported("expected a single solid body")),
-        }
-    }
 }
+mod validate;

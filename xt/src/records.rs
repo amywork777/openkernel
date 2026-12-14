@@ -103,7 +103,7 @@ flag!(Logical, True = "T", False = "F");
 // in this profile is the empty attribute list's 20-slot pointer block.
 macro_rules! records {
     ($($tag:literal => $kind:ident { $($name:ident : $ty:ty),+ $(,)? }),+ $(,)?) => {
-        #[derive(Debug, Clone, PartialEq)]
+        #[derive(Debug, Copy, Clone, PartialEq)]
         pub enum Node {
             $($kind { $($name: $ty),+ }),+
         }
