@@ -42,8 +42,11 @@ openkernel/
     math/     openkernel-math    vectors, frames, transforms, tolerances   Fable
     geom/     openkernel-geom    curves and surfaces, analytic and NURBS   Fable
     topo/     openkernel-topo    B-rep model, build API, checker, compare  Fable
-    model/    openkernel-model   modelling operations: primitives now      Fable
+    model/    openkernel-model   primitives, tessellation, mass properties Fable
     openkernel/                  facade crate that re-exports the others   Fable
+    corpus/   openkernel-corpus  generated test bodies and oracles         Astra
+    step/     openkernel-step    STEP reader and writer                    Astra
+    bench/    openkernel-bench   benchmarks behind BENCHMARKS.md           both
   xt/         openkernel-xt      XT text reader and writer, notes, corpus  Astra
   .github/                       CI                                        Astra
 ```
@@ -262,14 +265,15 @@ stages:
 4. body kind: the restrictions on solid, sheet and wire bodies from the
    reference (regions, dimension, two fins of opposite sense per edge in a
    solid, solid behind and void in front of every face), connectivity of each
-   shell, and the Euler–Poincaré formula for each shell of a solid body;
+   shell, the Euler–Poincaré formula for each shell of a solid body, and the
+   rule that the faces at a vertex of a solid or sheet body form one fan;
 5. geometry: malformed definitions, points outside the size box, missing
    surfaces and curves, tolerant edges with curves of their own, vertices off
    their edge's curve, edge curves off the surfaces of adjacent faces, and
-   loops of planar faces that run the wrong way round.
+   loops that do not bound their face (see below).
 
 Each `Fault` has a `FaultCode`, the entity at fault and a sentence. An empty
-result means the body is valid as far as milestone 1 can tell. The XT crate
+result means the body is valid as far as the checker can tell. The XT crate
 runs it after reading and before writing.
 
 The Euler–Poincaré test is `V + R − E + 2F − L ≤ 2` and even, where `R` counts
@@ -280,9 +284,16 @@ twice its genus to the left side, but the surface's genus is at least the sum
 of its faces', so the value still cannot exceed 2 and the test never rejects
 a valid shell.
 
-Not yet checked: loop orientation on curved faces, the vertex-manifold rule
-of solid and sheet bodies, self-intersection of geometry and face/face
-clashes.
+Loop orientation is tested on every surface type through the face's outline
+(§5.9). Every loop must have the face where the other loops have it, and the
+region on the left of the loops must not run off an open end of the surface.
+That catches reversed loops, a hole outside its face, an island inside one,
+loops round a cylinder that do not pair up, and a single loop round a
+cylinder, while accepting either direction for a single loop on a sphere,
+which bounds one cap or the other.
+
+Not yet checked: self-intersection of geometry and face/face clashes, which
+need the intersection code of milestone 3.
 
 ### 5.6 Comparison
 
@@ -292,31 +303,150 @@ match exactly, where the start of a ring of fins and the order of unordered
 sets do not count. Reals must match to the linear resolution, or to the
 tolerance given to `compare_with`. It exists for round-trip tests.
 
-### 5.7 Euler operators (milestone 2)
+### 5.7 Euler operators
 
-Local operators (make an edge and a vertex, split a face with an edge, and
-their inverses) will live in `openkernel_topo::euler`, built on the build API
-plus entity deletion. They are the base for sweeps, booleans and blends.
-Milestone 1 does not need them: the primitives and the reader use the build
-API directly.
+`openkernel_topo` has the local operators as methods of `Body`
+(`crates/topo/src/euler.rs`). Each checks its arguments, returns an
+`EulerError` and leaves the body untouched if they do not fit, and otherwise
+leaves every reference consistent. None attaches geometry to what it makes,
+apart from positions for new vertices and, where an edge or face is split,
+the curve or surface of the original.
+
+| Operator | Effect | Inverse |
+| --- | --- | --- |
+| `Body::minimal_solid(position)` | One vertex, one face whose only loop is that vertex, a void and a solid region | |
+| `make_edge_vertex(loop, after, position)` | A spur edge to a new vertex, after a given fin or from the vertex of an isolated loop | `kill_edge_vertex(edge)` |
+| `split_edge(edge, position)` | A vertex in the middle of an edge. A ring edge gains its first vertex and stays one edge | `join_edges(vertex)` |
+| `make_edge_face(from, to)` | An edge between the heads of two fins of one loop, which splits the loop and its face. The same fin twice gives a closed edge | `kill_edge_face(edge)` |
+| `make_ring_edge_face(face)` | A ring edge on a face, which splits off a new face on the other side | `kill_edge_face(edge)` |
+| `make_edge_kill_loop(from, to)` | An edge between two loops of one face, which become one loop | `kill_edge_make_loop(edge)` |
+| `make_edge_kill_isolated_loop(from, loop)` | The same to an isolated vertex loop | `kill_edge_make_loop(edge)` |
+| `move_loop(loop, face)` | Moves a loop to another face of the same shells | itself |
+
+Entity deletion is internal to the crate and reached through these
+operators, so a caller cannot leave a dangling reference.
+
+### 5.8 Transformations
+
+`openkernel_math::Transform` is a similarity: a rotation or a rotation with
+a reflection, a uniform positive scale and a translation, the part of the
+XT `TRANSFORM` node under which analytic geometry keeps its type. Every
+curve and surface has `transformed(&Transform)`, and `Body::transform`
+applies one to a whole body, scaling local tolerances.
+
+Under a reflection:
+
+- a curve's image has the image of each point at the same parameter (a
+  circle's normal becomes the opposite of its image so that `Y = N × X`
+  still holds);
+- an analytic surface keeps the image of its natural normal as its natural
+  normal, at the cost of one parameter running the other way (`v` on a
+  plane, `u` on the others);
+- a NURBS surface keeps its parametrisation, so its natural normal flips and
+  `Body::transform` flips the sense of the surface entity to compensate;
+- the loops of the mirror image would run the wrong way round, so every
+  edge is reversed (ends swapped, curve sense flipped) and every loop lists
+  its fins in the opposite order. Fin and face senses do not change.
+
+### 5.9 Face outlines
+
+`Body::face_outline` draws the loops of a face as closed polylines in the
+parameter space of its surface (`crates/topo/src/outline.rs`). The checker,
+the tessellator and the mass properties all use it.
+
+- Outline coordinates are `(u, v)`, or `(−u, v)` when the face normal
+  opposes the surface's natural normal, so the face is always on the left
+  of its loops.
+- Periodic parameters are unwrapped along each loop. A loop records how
+  many periods it advances in a circuit (its winding).
+- Where a surface closes to a point (the poles of a sphere, the apex of a
+  cone) a loop that passes through gets a segment along the edge of the
+  parameter range, in the direction that keeps the face on its left.
+- `contains` counts signed crossings of an L-shaped path to a point known
+  to be inside, which works on closed and periodic surfaces where there is
+  no "outside" to cast a ray to. `validate` is the checker's loop rule.
+- `Body::edge_polyline` samples an edge to a chord and angle tolerance.
+  Neighbouring faces share it.
 
 ## 6. Modelling operations (`openkernel-model`, `crates/model`)
 
-Milestone 1 has the primitives. Each takes a `Frame` (origin, z axis, x axis)
-and returns a valid solid `Body`.
+### 6.1 Primitives
+
+Each takes a `Frame` (origin, z axis, x axis) and returns a valid solid
+`Body`.
 
 | Function | Shape | Topology |
 | --- | --- | --- |
 | `block(frame, x, y, z)` | Base rectangle centred on the origin in the frame's xy plane, extruded `z` along the axis | 6 planar faces, 12 line edges, 8 vertices |
 | `cylinder(frame, radius, height)` | Base circle centred on the origin, extruded `height` along the axis | 3 faces (2 planes, 1 cylinder), 2 circular ring edges, no vertices |
+| `cone(frame, base_radius, top_radius, height)` | Base circle tapering to a top circle. One radius may be zero | Frustum: 3 faces, 2 ring edges. Pointed: 2 faces, 1 ring edge and a vertex at the apex as a loop of its own |
 | `sphere(frame, radius)` | Centred on the origin | 1 spherical face with no loops, no edges, no vertices |
+| `torus(frame, major, minor)` | About the frame's z axis | 1 toroidal face with no loops, no edges, no vertices |
 
-The ring edges and the loop-less face follow the XT reference: a loop may be
-a single fin on a ring edge with no vertices, and a face may have no loops.
+The ring edges and the loop-less faces follow the XT reference: a loop may
+be a single fin on a ring edge with no vertices, and a face may have no
+loops. A conical face has the opposite sense to its surface, whose natural
+normal points at the axis (§8).
 
 Each solid has two regions, the exterior void and one solid region, with one
 shell each. The two shells use the same faces, the void shell on the front
 and the solid shell on the back.
+
+### 6.2 Tessellation
+
+`tessellate(&Body, &FacetOptions) -> Result<Mesh, FacetError>` returns
+triangles over shared points, anticlockwise seen from the front of their
+face, with the face normal at each corner and the face of each triangle.
+`FacetOptions` holds a chord tolerance and an angle tolerance.
+
+1. Each edge becomes one polyline (`Body::edge_polyline`). The faces on
+   either side use the same points, so the mesh of a solid is watertight.
+2. Each face is triangulated in outline coordinates (§5.9), scaled so that a
+   unit in each parameter is about a unit of length. Its loops become
+   closed rings of constraint edges:
+   - an outer loop and its holes are used as they are, each hole moved to
+     the period in which it lies inside the outer loop;
+   - two loops that wind round the surface in opposite directions are joined
+     into one ring by a cut between their nearest points, which the ring
+     runs along once each way, a period apart;
+   - one loop that winds round, with a pole beyond it, is closed by a seam
+     to the pole and the pole spread along the edge of the parameter range;
+   - a face with no outer loop on a closed surface gets a frame round the
+     whole parameter range, of seams and poles.
+   Points on seams, cuts and poles are shared between their two copies.
+3. A constrained Delaunay triangulation (`crates/model/src/cdt.rs`) joins
+   the ring points: incremental insertion with Lawson flips, constraints
+   forced in by Sloan's flipping, then a flood fill that changes side at
+   each edge constrained an odd number of times. The orientation test is
+   exact (a floating-point filter, then expansion arithmetic), so the result
+   is always a triangulation. The in-circle test is plain floating point,
+   since it only affects triangle shape.
+4. Points are added inside the face on a grid whose spacing comes from
+   sampled second derivatives and normal turn, so that a flat facet stays
+   within the chord and angle tolerances. Triangles with two corners at a
+   pole are dropped.
+
+Not handled yet, reported as `FacetError::Unsupported`: loops that wind
+round both parameters of a torus, holes that leave no gap all the way round
+a closed surface, tolerant edges, and closed NURBS surfaces that are not
+flagged periodic.
+
+### 6.3 Mass properties
+
+`mass_properties(&Body) -> Result<MassProperties, MassError>` gives volume,
+surface area, centre of gravity and the inertia tensor about the centre of
+gravity for unit density (`crates/model/src/mass.rs`). No facets are
+involved. The divergence theorem turns each volume integral into integrals
+over the faces, and Green's theorem turns each of those into a line
+integral round the loops in parameter space,
+`∫∫ g du dv = ∮ H dv` with `H(u, v) = ∫ g du`. Both integrals use 8-point
+Gauss–Legendre panels on the exact curve and surface. Loops that wind
+round a surface, and faces with no outer loop, add integrals over whole
+turns of `u` for the seams and poles that close them. The primitives match
+their closed forms to a relative `1e-10`.
+
+A body that is not solid reports its area, the centre of its faces, and no
+volume or inertia.
 
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
@@ -370,9 +500,13 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | Milestone | Content | State |
 | --- | --- | --- |
 | 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid | Done |
-| 2 | Euler operators and entity deletion, attributes and groups, trimmed curves, SP-curves, tolerant edges, NURBS in XT, cone and torus primitives, sheet and wire bodies in XT, transforms, tessellation, mass properties | Next |
-| 3 | Intersection curves, surface/surface and curve/surface intersection, booleans, sweeps | |
-| 4 | Offset, swept, spun and blend surfaces, blending, assemblies, XT binary | |
+| 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
+| 3 | Curve/surface and surface/surface intersection, imprinting, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Next |
+| 4 | Edge blends, offset and shell (hollow) | |
+| 5 | Sweeps (extrude, revolve) and lofts | |
+| 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | |
+
+Known gaps and open questions:
 
 Known gaps and open questions after milestone 1:
 

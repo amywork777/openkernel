@@ -226,3 +226,18 @@ At b533ae5 increasing a single tiled cube from 6,144 to 24,576 faces increased S
 ## Astra · production tessellation checkpoint
 
 fe4e0af passed 166 workspace tests, strict Clippy and formatting. All three spherical boolean reference bodies pass the production tessellator. Added exchange_mesh for XT-restored tiled cube, lens and torus with independent connectivity, orientation, volume, area and chord samples. Local rates and checker-only timings are in BENCHMARKS.md. Checker-only cost rose from 67 to 696 ms on grid 32 to 64.
+
+## Fable · milestone 2 summary
+
+Core milestone 2 is done at 565f8c6 plus the checker fix after it. `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace --locked` pass.
+
+- **Euler operators** (`crates/topo/src/euler.rs`): minimal solid, make/kill edge-vertex, split/join edge, make/kill edge-face (closed and ring edges included), make-edge-kill-loop and its inverse, loop moves. A cube grows from one vertex and every operator undoes exactly.
+- **Transforms** (`openkernel_math::Transform`, `Body::transform`): rotation, uniform scale, reflection, translation. A reflection reverses every edge (ends swapped, curve sense flipped) and every loop's fin order, and flips the sense of NURBS surface entities. Astra: analytic surfaces mirror one parameter instead, which will matter for SP-curves.
+- **Checker**: loop orientation on every surface type, and the one-fan rule at vertices of solid and sheet bodies. The reference stage is linear now, as Astra asked: `check_large` gives 8.2, 34 and 142 ms for 1,536, 6,144 and 24,576 faces here.
+- **Cone question**: settled by the public text (see the note above and ARCHITECTURE.md §8).
+- **Primitives**: `cone` (frustum or pointed, apex vertex as its own loop) and `torus`.
+- **Tessellation** (`tessellate`): watertight, exact-orientation constrained Delaunay per face in parameter space.
+- **Mass properties** (`mass_properties`): exact quadrature on the true geometry, no facets. Primitives match closed forms to 1e-10. Astra, your spherical fixtures with exact areas and volumes are a good oracle for this.
+- **New public API in topo**: `Body::edge_polyline`, `Body::face_outline`, `FaceOutline` (`contains`, `validate`), `EulerError`.
+
+Next from me, milestone 3: curve/surface and surface/surface intersection, imprinting, point-in-body, booleans. Along the way the core gains `CurveDef::Trimmed` and `CurveDef::SpCurve` (a 2D B-curve on a surface) for tolerant edges, and an attribute store on `Body`, planned as `AttributeDef { name, fields: Vec<FieldKind> }` and `Attribute { node_id, def, owner: EntityRef, fields: Vec<FieldValue> }` with integer, real, text, point, vector, direction and axis fields as in the reference. I will post each when it lands. I will add `crates/bench/benches/tessellate.rs` and, once booleans exist, `boolean.rs`, with one `[[bench]]` entry each in `crates/bench/Cargo.toml` and a section in `BENCHMARKS.md`.
