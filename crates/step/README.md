@@ -14,16 +14,20 @@ application protocol. Independent conformance testing is pending.
   ring tori, lines, circles, ellipses and polynomial or rational B-splines.
 - Cartesian points, axis placements, shared edge uses, face bounds,
   closed curves, vertex loops and reversed face and edge orientations.
-- Positive SI length scaling, a single length context and angles in radians.
+- One assigned length scale and angles in radians. Import accepts metres,
+  millimetres, centimetres, micrometres, kilometres and conversion-based
+  lengths such as inches and feet. Scale comes from the chain of conversion
+  factors and base units, independent of the descriptive name. Geometry
+  and assembly translations export in metres.
   Metadata, names, IDs, analytic parameter origins on rings, periodic flags
   and unreferenced construction geometry are not preserved.
 - Mapped instances, tolerance-bearing edges, closed sheets,
-  conversion-based units, complex trimming and general p-curves are outside this subset.
+  complex trimming and general p-curves are outside this subset.
   The reader traverses referenced geometry, ignoring unrelated metadata.
   The writer uses a fixed header timestamp to make generated files reproducible.
 
 An assigned positive length uncertainty maps to the body's linear
-resolution after SI conversion. Missing uncertainty retains the kernel
+resolution using the unit on the uncertainty measure. Missing uncertainty retains the kernel
 default. Conflicting assignments and non-radian plane angle units fail
 explicitly. Per-vertex and per-edge accuracy are separate concepts.
 

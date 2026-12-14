@@ -1,0 +1,176 @@
+//! Resolve the common file length scale and any separate length
+//! uncertainty. Conversion labels never select the scale.
+use super::{invalid, Document, Error, Record, Result, Value};
+use openkernel_math::tol;
+use std::collections::{BTreeMap, BTreeSet};
+
+fn single(d: &Document, id: u32) -> Result<&Record> {
+    match d.data.get(&id).map(Vec::as_slice) {
+        Some([r]) => Ok(r),
+        _ => Err(invalid(id)),
+    }
+}
+
+fn length(r: &Record, id: u32) -> Result<(f64, u32)> {
+    let n = match r.value(id, 0)? {
+        Value::Real(n) => *n,
+        Value::Typed(m)
+            if matches!(
+                m.name.as_str(),
+                "LENGTH_MEASURE" | "POSITIVE_LENGTH_MEASURE"
+            ) && m.args.len() == 1 =>
+        {
+            m.number(id, 0)?
+        }
+        _ => return Err(invalid(id)),
+    };
+    if n <= 0. || !n.is_finite() {
+        return Err(invalid(id));
+    }
+    Ok((n, r.link(id, 1)?))
+}
+
+fn metres(r: &Record, id: u32) -> Result<f64> {
+    if !matches!(r.value(id,1)?,Value::Enum(v) if v=="METRE") {
+        return Err(invalid(id));
+    }
+    Ok(match r.value(id, 0)? {
+        Value::Omitted => 1.,
+        Value::Enum(s) => match s.as_str() {
+            "MILLI" => 0.001,
+            "CENTI" => 0.01,
+            "MICRO" => 1e-6,
+            "KILO" => 1e3,
+            _ => return Err(invalid(id)),
+        },
+        _ => return Err(invalid(id)),
+    })
+}
+
+fn conversion(d: &Document, id: u32, parts: &[Record], r: &Record) -> Result<(f64, u32)> {
+    let named = parts
+        .iter()
+        .find(|p| p.name == "NAMED_UNIT")
+        .ok_or_else(|| invalid(id))?;
+    let dims = named.link(id, 0)?;
+    let exponents = single(d, dims)?;
+    if exponents.name != "DIMENSIONAL_EXPONENTS"
+        || exponents.args.len() != 7
+        || exponents.number(dims, 0)? != 1.
+        || exponents.args[1..].iter().any(|x| x != &Value::Real(0.))
+    {
+        return Err(invalid(dims));
+    }
+    if !matches!(r.args.as_slice(), [Value::Text(_), Value::Ref(_)]) {
+        return Err(invalid(id));
+    }
+    let m = r.link(id, 1)?;
+    let factor = single(d, m)?;
+    if factor.args.len() != 2
+        || !matches!(
+            factor.name.as_str(),
+            "LENGTH_MEASURE_WITH_UNIT" | "MEASURE_WITH_UNIT"
+        )
+    {
+        return Err(invalid(m));
+    }
+    length(factor, m)
+}
+
+pub(super) fn units(d: &Document) -> Result<(f64, f64)> {
+    let mut factors = BTreeMap::new();
+    let mut pending = BTreeMap::new();
+    let mut bases = BTreeSet::new();
+    let mut assignments = BTreeSet::new();
+    let mut contexts = Vec::new();
+    for (&id, parts) in &d.data {
+        for r in parts {
+            match r.name.as_str() {
+                "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT" => assignments.extend(r.links(id, 0)?),
+                "GLOBAL_UNIT_ASSIGNED_CONTEXT" => contexts.push((id, r.links(id, 0)?)),
+                _ => (),
+            }
+        }
+        if parts.iter().any(|r| r.name == "PLANE_ANGLE_UNIT")
+            && !parts.iter().any(|r| {
+                r.name == "SI_UNIT"
+                    && matches!(r.args.as_slice(),[Value::Omitted, Value::Enum(v)] if v=="RADIAN")
+            })
+        {
+            return Err(Error::Unsupported("expected angles in radians".into()));
+        }
+        if !parts.iter().any(|r| r.name == "LENGTH_UNIT") {
+            continue;
+        }
+        let mut defs = parts
+            .iter()
+            .filter(|r| matches!(r.name.as_str(), "SI_UNIT" | "CONVERSION_BASED_UNIT"));
+        let def = defs.next().ok_or_else(|| invalid(id))?;
+        if defs.next().is_some() {
+            return Err(invalid(id));
+        }
+        if def.name == "SI_UNIT" {
+            factors.insert(id, metres(def, id)?);
+        } else {
+            let (n, base) = conversion(d, id, parts, def)?;
+            bases.insert(base);
+            pending.insert(id, (n, base));
+        }
+    }
+    // Pop links as we walk to the SI base. Revisiting a popped unit
+    // before its factor is known indicates a cycle.
+    while let Some(&root) = pending.keys().next() {
+        let mut id = root;
+        let mut path = Vec::new();
+        while let Some((n, base)) = pending.remove(&id) {
+            path.push((id, n));
+            id = base;
+        }
+        let mut scale = *factors.get(&id).ok_or_else(|| invalid(id))?;
+        for (key, n) in path.into_iter().rev() {
+            scale *= n;
+            if !scale.is_finite() || scale <= 0. {
+                return Err(invalid(key));
+            }
+            factors.insert(key, scale);
+        }
+    }
+    let mut selected = Vec::new();
+    if contexts.is_empty() {
+        // Small files can omit contexts entirely. Intermediate units
+        // in conversion chains are not additional geometry scales.
+        selected.extend(factors.keys().filter(|i| !bases.contains(i)).copied());
+    } else {
+        for (id, refs) in contexts {
+            let mut lengths = refs.into_iter().filter(|i| factors.contains_key(i));
+            selected.push(lengths.next().ok_or_else(|| invalid(id))?);
+            if lengths.next().is_some() {
+                return Err(invalid(id));
+            }
+        }
+    }
+    let first = selected
+        .first()
+        .ok_or(Error::Unsupported("missing length unit".into()))?;
+    let scale = factors[first];
+    if selected.iter().any(|i| factors[i] != scale) {
+        return Err(Error::Unsupported("multiple unit contexts".into()));
+    }
+    let mut linear = None;
+    for id in assignments {
+        let r = single(d, id)?;
+        if r.name != "UNCERTAINTY_MEASURE_WITH_UNIT" {
+            return Err(invalid(id));
+        }
+        let (n, unit) = length(r, id)?;
+        let value = n * factors.get(&unit).ok_or_else(|| invalid(id))?;
+        if !value.is_finite() || value <= 0. || linear.is_some_and(|other| other != value) {
+            return Err(Error::Invalid(
+                id,
+                "invalid or conflicting length uncertainty",
+            ));
+        }
+        linear = Some(value);
+    }
+    Ok((scale, linear.unwrap_or(tol::LINEAR)))
+}
