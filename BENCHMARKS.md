@@ -805,3 +805,24 @@ of 49,152 triangles, 72.1 ms before and 62.1 ms after.
 
 I did not look for published Parasolid or OCCT timings of offsetting or
 hollowing in this pass, so none is set against these.
+
+### XT exchange of offset and hollow solids
+
+`cargo bench --locked -p openkernel-bench --bench offset_exchange`
+at 1ca1e5a. Local aarch64-apple-darwin, rustc 1.95.0, release. Load
+averages were 9.25 and 8.37 at the beginning and end. One warm-up
+and seven samples. The second measurement encodes the result in memory
+and immediately reads it back. Validation checks regions, faces, XT
+equivalence, volume, area and centre outside both timers.
+
+| Case | Faces in → out | Solve median ms (range) | XT median ms (range) |
+|---|---:|---:|---:|
+| Expand by 0.25 | 26 → 26 | 0.448 (0.273–0.675) | 0.944 (0.684–1.314) |
+| Contract by 0.5 | 26 → 26 | 0.280 (0.190–0.371) | 0.611 (0.444–0.717) |
+| Closed wall 0.5 | 26 → 52 | 9.811 (9.111–10.385) | 0.903 (0.830–1.066) |
+| Closed wall 0.0001 | 26 → 52 | 21.635 (21.489–22.004) | 0.924 (0.876–1.034) |
+| Open cup | 4 → 7 | 0.226 (0.192–0.289) | 0.088 (0.076–0.117) |
+
+The first two rows had substantial timing variation. A solve-only run at
+fa4e5eb measured 0.188 and 0.184 ms respectively. Its two closed walls
+took 9.415 and 21.456 ms, and the cup took 0.205 ms.
