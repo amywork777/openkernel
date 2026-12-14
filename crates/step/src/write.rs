@@ -14,16 +14,32 @@ pub enum Schema {
     Ap214,
 }
 
-fn number(x: f64) -> String {
-    let mut n = format!("{x:?}").replace('e', "E");
-    if !n.contains('.') {
-        let pos = n.find('E').unwrap_or(n.len());
-        n.insert_str(pos, ".0");
+// Append directly to the file, keeping a decimal point on every real.
+// Rust's shortest debug form sometimes omits it before an exponent.
+fn push_number(out: &mut String, x: f64) {
+    if x == 0. {
+        out.push_str(if x.is_sign_negative() { "-0.0" } else { "0.0" });
+    } else if x == 1. {
+        out.push_str("1.0");
+    } else if x == -1. {
+        out.push_str("-1.0");
+    } else {
+        let start = out.len();
+        write!(out, "{x:?}").unwrap();
+        if let Some(offset) = out[start..].find('e') {
+            let pos = start + offset;
+            out.replace_range(pos..=pos, "E");
+            if !out[start..pos].contains('.') {
+                out.insert_str(pos, ".0");
+            }
+        }
     }
-    n
 }
-fn xyz(v: Vec3) -> String {
-    format!("({},{},{})", number(v.x), number(v.y), number(v.z))
+
+fn number(x: f64) -> String {
+    let mut out = String::with_capacity(24);
+    push_number(&mut out, x);
+    out
 }
 fn flag(v: bool) -> &'static str {
     if v {
@@ -33,13 +49,16 @@ fn flag(v: bool) -> &'static str {
     }
 }
 fn refs(ids: &[usize]) -> String {
-    format!(
-        "({})",
-        ids.iter()
-            .map(|i| format!("#{i}"))
-            .collect::<Vec<_>>()
-            .join(",")
-    )
+    let mut result = String::with_capacity(2 + ids.len() * 8);
+    result.push('(');
+    for (index, id) in ids.iter().enumerate() {
+        if index != 0 {
+            result.push(',');
+        }
+        write!(result, "#{id}").unwrap();
+    }
+    result.push(')');
+    result
 }
 
 // STEP requires an explicit space curve. Only reduce branches whose
@@ -136,11 +155,22 @@ impl File {
         writeln!(self.text, "#{}={item};", self.last).unwrap();
         self.last
     }
+    fn triple(&mut self, name: &str, p: Vec3) -> usize {
+        self.last += 1;
+        write!(self.text, "#{}={name}('',(", self.last).unwrap();
+        push_number(&mut self.text, p.x);
+        self.text.push(',');
+        push_number(&mut self.text, p.y);
+        self.text.push(',');
+        push_number(&mut self.text, p.z);
+        self.text.push_str("));\n");
+        self.last
+    }
     fn point(&mut self, p: Vec3) -> usize {
-        self.add(format!("CARTESIAN_POINT('',{})", xyz(p)))
+        self.triple("CARTESIAN_POINT", p)
     }
     fn dir(&mut self, p: Vec3) -> usize {
-        self.add(format!("DIRECTION('',{})", xyz(p)))
+        self.triple("DIRECTION", p)
     }
     fn axes(&mut self, p: Vec3, z: Vec3, x: Vec3) -> usize {
         let o = self.point(p);
@@ -693,6 +723,34 @@ impl File {
             format!("(BOUNDED_SURFACE() B_SPLINE_SURFACE({base}) B_SPLINE_SURFACE_WITH_KNOTS({knots}) GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE({weights}) REPRESENTATION_ITEM('') SURFACE())")
         } else {
             format!("B_SPLINE_SURFACE_WITH_KNOTS('',{base},{knots})")
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn signed_and_exponential_reals_remain_exact_in_the_file_buffer() {
+        for x in [
+            -0.,
+            0.,
+            1.,
+            -1.,
+            f64::MIN_POSITIVE,
+            f64::from_bits(1),
+            f64::MAX,
+            0.1,
+            -1e-40,
+            1.25e80,
+            1e26,
+        ] {
+            let mut file = String::from("DIRECTION('',(");
+            let start = file.len();
+            push_number(&mut file, x);
+            let value = &file[start..];
+            assert!(value.contains('.') && !value.contains('e'), "{value}");
+            assert_eq!(value.parse::<f64>().unwrap().to_bits(), x.to_bits());
         }
     }
 }
