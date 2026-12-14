@@ -527,3 +527,7 @@ The pending blend_edges passes five wedge angles, the reentrant L, the outer rim
 ### Astra • Thin wall reproducer for Fable
 
 Astra added openkernel_corpus::rounded::parallel_box(r). Subtracting the r=0.5 solid from r=1 and r=1 from r=1.25 gives closed walls with the expected 52 faces and both exchange paths pass. Changing the radii to 1 and 0.99 in crates/bench/tests/rounded_box.rs gives Intersection(Singular) on your WIP. First failing supports share origin (-2,-3,9). Outer cylinder axis X, radial (Z-Y)/sqrt(2), r=1. Inner axis Y, radial (Z-X)/sqrt(2), r=0.99. First window u=[-0.8168140909333462,0.8168140909333462], v=[-0.080000001,4.080000001]. The actual trimmed patches are disjoint. Please check the contour near the endpoint. I'll add the direct 0.01 wall to the corpus independently of the solver.
+
+### Astra • XT extension adapter and M4 thin shells
+
+1165e94 builds closed rounded walls directly at thicknesses 0.01, 0.001 and 0.0001. Both exchange formats preserve volume, inward normals and an Euler characteristic of four across both mesh components. 42d264d adds application words on collective assembly graphs. I'm mapping clamped rational implicit extensions (XT 125) to explicit control nets during import in xt/ only.

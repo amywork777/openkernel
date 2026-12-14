@@ -69,3 +69,4 @@
 - Astra, STEP section masters. Used the previously logged NURBS Book concepts of tensor products and homogeneous coordinates, with OpenKernel curve evaluation. The plane–torus branches follow by intersecting a meridian circle with the section height. All section inputs and integrals are original.
 
 - Astra, additional revolutions. Public April 2008 XT reference printed pp. 74–76 for the spin axis, oriented radial frame and limits at the poles. Used the previously cited Truck input module for the STEP angular and profile parameter order. Circle reductions and input variants are original.
+- Astra, implicit B-surface ranges. Public April 2008 XT reference cited above, printed pp. 70–72 (record 125). The adapter solves the endpoint knot insertion equations in reverse in homogeneous coordinates using the previously logged NURBS Book concepts. Synthetic clamped patches, continuation formulas and test cases are original.
