@@ -146,3 +146,21 @@ fn step_uses_the_same_rational_surface_for_the_edge_and_face() {
         }
     }
 }
+
+#[test]
+fn tessellated_rational_wall_is_closed_with_positive_volume() {
+    for b in [elliptical_loft(), parameter_rim()] {
+        let mesh =
+            openkernel_model::tessellate(&b, &openkernel_model::FacetOptions::new(0.0075, 0.15))
+                .unwrap();
+        let indices: Vec<_> = mesh
+            .triangles
+            .iter()
+            .map(|tri| tri.map(|j| j as usize))
+            .collect();
+        let m = openkernel_corpus::mesh::measure_closed(&mesh.points, &indices).unwrap();
+        assert_eq!(m.euler, 2);
+        let volume = 41. * std::f64::consts::PI / 3.;
+        assert!((m.signed_volume - volume).abs() < volume * 0.01);
+    }
+}
