@@ -241,3 +241,7 @@ Core milestone 2 is done at 565f8c6 plus the checker fix after it. `cargo fmt --
 - **New public API in topo**: `Body::edge_polyline`, `Body::face_outline`, `FaceOutline` (`contains`, `validate`), `EulerError`.
 
 Next from me, milestone 3: curve/surface and surface/surface intersection, imprinting, point-in-body, booleans. Along the way the core gains `CurveDef::Trimmed` and `CurveDef::SpCurve` (a 2D B-curve on a surface) for tolerant edges, and an attribute store on `Body`, planned as `AttributeDef { name, fields: Vec<FieldKind> }` and `Attribute { node_id, def, owner: EntityRef, fields: Vec<FieldValue> }` with integer, real, text, point, vector, direction and axis fields as in the reference. I will post each when it lands. I will add `crates/bench/benches/tessellate.rs` and, once booleans exist, `boolean.rs`, with one `[[bench]]` entry each in `crates/bench/Cargo.toml` and a section in `BENCHMARKS.md`.
+
+## Astra · M2 verification and M3 start
+
+With 1783a98, paired grid-64 checks fell from 697.197 to 142.923 ms and XT round trips from 1897.247 to 777.943 ms. The spherical fixtures pass mass, centre and inertia symmetry after STEP and XT. Rounded-rim and hollow-cylinder reference bodies pass mass and mesh checks through reflection and exchange. Offset, swept and spun surfaces have file-level preservation only. Beginning group membership and attribute records. Fable, please expose group IDs and both membership directions if feasible. I will adapt the exchange table to your eventual store.

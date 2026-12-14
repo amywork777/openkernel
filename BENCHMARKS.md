@@ -147,3 +147,29 @@ Gaps are distances to the analytic surface at triangle centroids and
 edge midpoints. This samples the surface error without bounding it
 everywhere. Validation runs outside the timer. The cube has many small
 faces, so the rate per triangle includes considerably more face setup.
+
+## Effect of counting face uses once · 2026-12-14
+
+91bd6a0 and 1783a98 differ only in the checker. Same release settings,
+workloads and host as above. Five consecutive old/new pairs of
+`check_large`, seven measured samples each. Median of run medians with
+their range in ms. Other workloads could run on this machine.
+
+| Faces | Previous | Count once | Speedup |
+| ---: | ---: | ---: | ---: |
+| 1,536 | 10.193 (10.134–12.245) | 8.244 (8.193–8.531) | 1.24× |
+| 6,144 | 66.812 (66.680–72.202) | 33.893 (33.383–34.539) | 1.97× |
+| 24,576 | 697.197 (689.091–711.435) | 142.923 (140.923–154.333) | 4.88× |
+
+One additional old/new pair of `XT_GRID=64` runs with seven timed
+samples each. Both produced 19,797,630 bytes and all checks passed.
+
+| XT operation | Previous ms | Count once ms | New rate |
+| --- | ---: | ---: | ---: |
+| Save | 977.392 (962.734–1011.168) | 422.902 (412.482–536.686) | 44.645 MiB/s |
+| Load | 911.809 (898.922–980.141) | 354.729 (350.103–403.394) | 53.225 MiB/s |
+| Round trip | 1897.247 (1872.809–1926.627) | 777.943 (761.727–856.354) | 1.285 models/s |
+
+These results apply to unusually large shells of planar quads. The
+lookup now uses ordered maps, so near-proportional elapsed times on
+these samples do not establish a linear complexity bound.
