@@ -27,6 +27,7 @@ impl Node {
             Line { attributes, .. }
             | Ellipse { attributes, .. }
             | Circle { attributes, .. }
+            | Intersection { attributes, .. }
             | BCurve { attributes, .. }
             | Trim { attributes, .. }
             | SurfaceCurve { attributes, .. } => (7, attributes),

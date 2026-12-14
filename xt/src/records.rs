@@ -201,6 +201,30 @@ impl Field for Status {
         Ok(())
     }
 }
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub enum LimitKind {
+    Help,
+    Arbitrary,
+    Terminator,
+}
+impl Field for LimitKind {
+    fn read(input: &mut Reader<'_>) -> Result<Self> {
+        match input.take(1)? {
+            "H" => Ok(Self::Help),
+            "L" => Ok(Self::Arbitrary),
+            "T" => Ok(Self::Terminator),
+            _ => Err(Error::Syntax("intersection limit")),
+        }
+    }
+    fn emit(&self, out: &mut String) -> Result<()> {
+        out.push(match self {
+            Self::Help => 'H',
+            Self::Arbitrary => 'L',
+            Self::Terminator => 'T',
+        });
+        Ok(())
+    }
+}
 type Entries = [Index; 20];
 type Actions = [u32; 8];
 type Owners = [Logical; 14];
@@ -280,6 +304,9 @@ records! {
     19 => Region { id:u32, attributes:Index, body:Index, next:Index, previous:Index,
         shell:Index, material:Material },
     29 => Point { id:u32, attributes:Index, owner:Index, next:Index, previous:Index, position:Vector },
+    38 => Intersection {id:u32,attributes:Index,owner:Index,next:Index,previous:Index,dependent:Index,sense:Sense,first:Index,second:Index,chart:Index,start:Index,end:Index},
+    40 => Chart {base:f64,scale:f64,count:u32,chord:Tolerance,angle:Tolerance,error_u:Tolerance,error_v:Tolerance},
+    41 => Limit{kind:LimitKind},
     30 => Line { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,
         dependent:Index, sense:Sense, origin:Vector, direction:Vector },
     31 => Circle { id:u32, attributes:Index, owner:Index, next:Index, previous:Index,

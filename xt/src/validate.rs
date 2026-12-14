@@ -171,7 +171,14 @@ impl Part {
                 _ => None,
             })?;
             self.chain(&mut linked, curves, |n, p| match n {
-                SurfaceCurve {
+                Intersection {
+                    previous,
+                    next,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | SurfaceCurve {
                     previous,
                     next,
                     owner,
@@ -305,7 +312,7 @@ impl Part {
         let mut at_vertex = Seen::new(self.nodes.len());
         let mut solid = false;
         let mut offsets = std::collections::HashSet::new();
-        let mut references = Seen::new(self.nodes.len());
+        let mut references = std::collections::HashSet::new();
         for (&i, &node) in &self.nodes {
             let head = match node {
                 Shell { attributes, .. } | Group { attributes, .. } => attributes,
@@ -335,7 +342,7 @@ impl Part {
                 | FieldNames {} => continue,
                 Group { id, .. } | Attribute { id, .. } => id,
                 Member { .. } => continue,
-                GeometricOwner { .. } => continue,
+                Chart { .. } | Limit { .. } | GeometricOwner { .. } => continue,
                 Region {
                     id,
                     shell,
@@ -609,6 +616,8 @@ impl Part {
                                 || matches!(
                                     self.node(curve)?,
                                     Circle { .. } | Ellipse { .. } | BCurve { .. } | Trim { .. }
+                                )
+                                || matches!(self.node(curve)?,Intersection{start,..} if matches!(self.node(start)?,Limit{kind:crate::LimitKind::Help})
                                 )),
                         i,
                         "invalid edge endpoints",
@@ -677,7 +686,13 @@ impl Part {
                     self.owners(i, dependent, &mut linked, &mut references)?;
                     id
                 }
-                Trim {
+                Intersection {
+                    id,
+                    owner,
+                    dependent,
+                    ..
+                }
+                | Trim {
                     id,
                     owner,
                     dependent,
@@ -712,6 +727,8 @@ impl Part {
                     }
                     if matches!(node, Trim { .. }) {
                         self.check_trim(i, resolution)?;
+                    } else if matches!(node, Intersection { .. }) {
+                        self.check_intersection(i, resolution, &mut linked)?;
                     }
                     require(owner != 0, i, "unowned curve")?;
                     if owner != 1 && matches!(self.node(owner)?,Fin{curve,..} if curve==i) {
@@ -836,9 +853,20 @@ impl Part {
                     i,
                     "missing face use",
                 )?,
-                Offset { .. } | Sweep { .. } | Spin { .. } | SurfaceCurve { .. } | Trim { .. } => {
-                    require(references.contains(i), i, "missing geometry back-reference")?
-                }
+                Offset { basis, .. }
+                | Sweep { profile: basis, .. }
+                | Spin { profile: basis, .. }
+                | SurfaceCurve { surface: basis, .. }
+                | Trim { basis, .. } => require(
+                    references.contains(&(i, *basis)),
+                    i,
+                    "missing geometry back-reference",
+                )?,
+                Intersection { first, second, .. } => require(
+                    references.contains(&(i, *first)) && references.contains(&(i, *second)),
+                    i,
+                    "missing intersection back-reference",
+                )?,
                 Edge {
                     tolerance: None, ..
                 } => require(uses.contains(i), i, "missing curve use")?,

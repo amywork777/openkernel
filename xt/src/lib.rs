@@ -20,6 +20,7 @@ mod export;
 mod geometry;
 mod group;
 mod import;
+mod intersection;
 mod links;
 mod multipart;
 mod records;
@@ -108,7 +109,7 @@ impl Part {
                 arrays.insert(index, spline::Array::read(tag, len, &mut reader)?);
                 continue;
             }
-            let block_len = if matches!(tag, 74 | 79..=89 | 98 | 99 | 102) {
+            let block_len = if matches!(tag, 40 | 41 | 74 | 79..=89 | 98 | 99 | 102) {
                 Some(reader.number::<usize>()?)
             } else {
                 None

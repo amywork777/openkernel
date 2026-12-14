@@ -1,4 +1,4 @@
-//! Variable tails of XT attribute records, public reference pp. 102–112.
+//! Variable tails of XT records, public reference pp. 46–47 and 102–112.
 //! Keeping these apart from fixed headers makes topology walks independent
 //! of the size of user data.
 use crate::{text::Reader, Error, Field, Index, Result, Vector};
@@ -25,7 +25,9 @@ impl Payload {
             81 | 99 => Self::Links((0..n).map(|_| r.number()).collect::<Result<_>>()?),
             82 | 88 => Self::Integers((0..n).map(|_| r.number()).collect::<Result<_>>()?),
             83 => Self::Reals((0..n).map(|_| f64::read(r)).collect::<Result<_>>()?),
-            85..=87 | 89 => Self::Triples((0..n).map(|_| Vector::read(r)).collect::<Result<_>>()?),
+            40 | 41 | 85..=87 | 89 => {
+                Self::Triples((0..n).map(|_| Vector::read(r)).collect::<Result<_>>()?)
+            }
             98 => Self::Unicode((0..n).map(|_| r.number()).collect::<Result<_>>()?),
             _ => return Err(Error::Unsupported("attribute record")),
         })
