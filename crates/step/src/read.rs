@@ -128,6 +128,24 @@ impl Model<'_> {
             return self.spline_surface(i, fields);
         }
         let r = self.get(i)?;
+        if r.name == "SURFACE_OF_REVOLUTION" {
+            let axis = r.link(i, 2)?;
+            let placement = self.expect(axis, "AXIS1_PLACEMENT")?;
+            let origin = self.point(placement.link(axis, 1)?)?;
+            let dir = if placement.value(axis, 2)? == &Value::Omitted {
+                Vec3::Z
+            } else {
+                self.dir(placement.link(axis, 2)?)?
+            };
+            let Curve::Nurbs(profile) = self.curve(r.link(i, 1)?)? else {
+                return Err(Error::Unsupported(
+                    "revolution requires a spline profile".into(),
+                ));
+            };
+            return NurbsSurface::revolve(&profile, origin, dir)
+                .map(Surface::Nurbs)
+                .map_err(|_| invalid(i));
+        }
         let (p, z, x) = self.axes(r.link(i, 1)?)?;
         let len = |n| r.number(i, n).map(|v| v * self.scale);
         Ok(match r.name.as_str() {
@@ -167,6 +185,25 @@ impl Model<'_> {
         }
         let r = self.get(i)?;
         match r.name.as_str() {
+            "POLYLINE" => {
+                let points = r
+                    .links(i, 1)?
+                    .into_iter()
+                    .map(|p| self.point(p))
+                    .collect::<Result<Vec<_>>>()?;
+                if points.len() < 2 || points.windows(2).any(|w| w[0] == w[1]) {
+                    return Err(invalid(i));
+                }
+                let end = points.len() - 1;
+                let knots = std::iter::once(0.)
+                    .chain((0..=end).map(|k| k as f64))
+                    .chain(std::iter::once(end as f64))
+                    .collect();
+                let knots = KnotVector::new(knots).map_err(|_| invalid(i))?;
+                NurbsCurve::new(1, knots, points, None)
+                    .map(Curve::Nurbs)
+                    .map_err(|_| invalid(i))
+            }
             "LINE" => {
                 let v = r.link(i, 2)?;
                 let vector = self.expect(v, "VECTOR")?;
