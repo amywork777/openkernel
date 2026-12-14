@@ -68,3 +68,7 @@ harness=false
 [[bench]]
 name="sweeps"
 harness=false
+
+[[bench]]
+name="offsets"
+harness=false
