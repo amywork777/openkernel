@@ -1,0 +1,724 @@
+//! Boolean operations on solids: union, intersection and subtraction.
+//!
+//! The two bodies are arranged against each other: their faces are cut
+//! along the curves where the bodies' boundaries meet. Each part of a face
+//! is then wholly inside the other body, wholly outside it or on its
+//! boundary, and the operation is a choice of parts:
+//!
+//! | | parts of the first body | parts of the second |
+//! |---|---|---|
+//! | unite | outside, or shared with normals agreeing | outside |
+//! | intersect | inside, or shared with normals agreeing | inside |
+//! | subtract | outside, or shared with normals opposed | inside, reversed |
+//!
+//! The chosen parts are sewn into a new body along the pieces of edge
+//! they share. Neither input is changed.
+
+mod arrange;
+mod prepare;
+mod trace;
+
+use arrange::{arrange, Arrangement, Use};
+use openkernel_geom::IntersectError;
+use openkernel_math::{tol, Point3};
+use openkernel_topo::{Body, BodyKind, EdgeId, Sense, VertexId};
+use prepare::{Containment, Prepared, Where};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use trace::{group_loops, trace_loops};
+
+/// Which boolean operation to perform.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BooleanOp {
+    /// Everything in either body.
+    Unite,
+    /// Everything in both bodies.
+    Intersect,
+    /// Everything in the first body and not in the second.
+    Subtract,
+}
+
+/// Settings for a boolean operation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BooleanOptions {
+    /// Points closer together than this are the same point.
+    pub tolerance: f64,
+}
+
+impl Default for BooleanOptions {
+    fn default() -> BooleanOptions {
+        BooleanOptions {
+            tolerance: tol::LINEAR,
+        }
+    }
+}
+
+/// Why a boolean operation failed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum BooleanError {
+    /// A body is not a solid with faces.
+    NotSolid,
+    /// A face has no surface or an edge no curve of its own.
+    MissingGeometry,
+    /// A face runs off to infinity.
+    Unbounded,
+    /// Two surfaces could not be intersected.
+    Intersection(IntersectError),
+    /// A part of a face could not be placed inside or outside the other body.
+    Unclassified,
+    /// The pieces of edge on a face do not close into loops.
+    Tangled,
+    /// The bodies meet in a way that is not handled yet.
+    Unsupported(&'static str),
+    /// The result has no volume: nothing is left.
+    Empty,
+}
+
+impl fmt::Display for BooleanError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BooleanError::NotSolid => write!(f, "a body is not a solid with faces"),
+            BooleanError::MissingGeometry => write!(f, "a face or edge has no geometry of its own"),
+            BooleanError::Unbounded => write!(f, "a face is unbounded"),
+            BooleanError::Intersection(e) => write!(f, "surfaces could not be intersected: {e}"),
+            BooleanError::Unclassified => {
+                write!(
+                    f,
+                    "part of a face is neither inside nor outside the other body"
+                )
+            }
+            BooleanError::Tangled => write!(f, "the cut edges of a face do not close into loops"),
+            BooleanError::Unsupported(what) => write!(f, "not handled yet: {what}"),
+            BooleanError::Empty => write!(f, "the result is empty"),
+        }
+    }
+}
+
+impl std::error::Error for BooleanError {}
+
+/// Where a part of a face is relative to the other body.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Class {
+    Inside,
+    Outside,
+    /// On a face of the other body whose normal agrees.
+    OnSame,
+    /// On a face of the other body whose normal is opposed.
+    OnOpposite,
+}
+
+/// A part of a face of one of the bodies.
+struct Part {
+    body: usize,
+    face: usize,
+    loops: Vec<Vec<Use>>,
+    isolated: Vec<usize>,
+    /// A point strictly inside and how far it is from the boundary.
+    sample: Option<(Point3, f64)>,
+    class: Option<Class>,
+}
+
+/// A face of the result.
+struct NewFace {
+    body: usize,
+    face: usize,
+    /// Whether it faces the other way from the face it came from.
+    flip: bool,
+    loops: Vec<Vec<Use>>,
+    isolated: Vec<usize>,
+}
+
+/// Which regions the two sides of each connected set of faces look into.
+struct Plan {
+    /// Whether each region is solid. The first is the exterior.
+    regions: Vec<bool>,
+    /// For each set, the region in front of its faces and the one behind.
+    sides: Vec<(usize, usize)>,
+}
+
+/// Everything in either body.
+pub fn unite(a: &Body, b: &Body) -> Result<Body, BooleanError> {
+    boolean(a, b, BooleanOp::Unite, &BooleanOptions::default())
+}
+
+/// Everything in both bodies.
+pub fn intersect(a: &Body, b: &Body) -> Result<Body, BooleanError> {
+    boolean(a, b, BooleanOp::Intersect, &BooleanOptions::default())
+}
+
+/// Everything in `a` and not in `b`.
+pub fn subtract(a: &Body, b: &Body) -> Result<Body, BooleanError> {
+    boolean(a, b, BooleanOp::Subtract, &BooleanOptions::default())
+}
+
+/// Combines two solids into a new one.
+pub fn boolean(
+    a: &Body,
+    b: &Body,
+    op: BooleanOp,
+    options: &BooleanOptions,
+) -> Result<Body, BooleanError> {
+    let tolerance = options.tolerance;
+    if !(tolerance.is_finite() && tolerance > 0.0) {
+        return Err(BooleanError::Unsupported(
+            "a tolerance that is not positive",
+        ));
+    }
+    if a.kind() != BodyKind::Solid || b.kind() != BodyKind::Solid {
+        return Err(BooleanError::NotSolid);
+    }
+    let prepared = [Prepared::new(a, tolerance)?, Prepared::new(b, tolerance)?];
+    let bodies = [&prepared[0], &prepared[1]];
+    let arrangement = arrange(bodies, tolerance)?;
+
+    let mut parts = split(&arrangement, bodies, tolerance)?;
+    classify(&arrangement, bodies, &mut parts, tolerance)?;
+    let faces = choose(&arrangement, bodies, &parts, op, tolerance)?;
+    if faces.is_empty() {
+        return Err(BooleanError::Empty);
+    }
+
+    // Faces that share a piece of edge bound the same lump or hollow.
+    let mut sets = Sets::new(faces.len());
+    let mut owner: BTreeMap<usize, usize> = BTreeMap::new();
+    for (i, face) in faces.iter().enumerate() {
+        for used in face.loops.iter().flatten() {
+            match owner.get(&used.piece) {
+                Some(&j) => sets.join(i, j),
+                None => {
+                    owner.insert(used.piece, i);
+                }
+            }
+        }
+    }
+    let (set_of, count) = sets.numbered();
+    let simple = Plan {
+        regions: vec![false, true],
+        sides: vec![(0, 1); count],
+    };
+    let mut body = build(&arrangement, bodies, &faces, &set_of, &simple)?;
+    if count > 1 {
+        let plan = nest(
+            &arrangement,
+            bodies,
+            &faces,
+            &set_of,
+            count,
+            &body,
+            tolerance,
+        )?;
+        body = build(&arrangement, bodies, &faces, &set_of, &plan)?;
+    }
+    Ok(body)
+}
+
+/// Disjoint sets of indices.
+struct Sets {
+    parent: Vec<usize>,
+}
+
+impl Sets {
+    fn new(n: usize) -> Sets {
+        Sets {
+            parent: (0..n).collect(),
+        }
+    }
+
+    fn root(&mut self, mut i: usize) -> usize {
+        while self.parent[i] != i {
+            self.parent[i] = self.parent[self.parent[i]];
+            i = self.parent[i];
+        }
+        i
+    }
+
+    fn join(&mut self, i: usize, j: usize) {
+        let (a, b) = (self.root(i), self.root(j));
+        self.parent[a.max(b)] = a.min(b);
+    }
+
+    /// The number of each index's set, counting from zero in order of
+    /// first member, and how many sets there are.
+    fn numbered(&mut self) -> (Vec<usize>, usize) {
+        let mut number: BTreeMap<usize, usize> = BTreeMap::new();
+        let of = (0..self.parent.len())
+            .map(|i| {
+                let root = self.root(i);
+                let next = number.len();
+                *number.entry(root).or_insert(next)
+            })
+            .collect();
+        (of, number.len())
+    }
+}
+
+/// Cuts every face into the parts the arrangement divides it into.
+fn split(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    tolerance: f64,
+) -> Result<Vec<Part>, BooleanError> {
+    let mut parts = Vec::new();
+    for (k, body) in bodies.iter().enumerate() {
+        for (face, data) in body.faces.iter().enumerate() {
+            let boundary = &arrangement.loops[k][face];
+            let isolated = &arrangement.isolated[k][face];
+            let across = &arrangement.interior[k][face];
+            if across.is_empty() {
+                parts.push(Part {
+                    body: k,
+                    face,
+                    loops: boundary.clone(),
+                    isolated: isolated.clone(),
+                    sample: None,
+                    class: None,
+                });
+                continue;
+            }
+            let mut uses: Vec<Use> = boundary.iter().flatten().copied().collect();
+            for &piece in across {
+                uses.extend([true, false].map(|forward| Use { piece, forward }));
+            }
+            let loops = trace_loops(arrangement, data.surface, data.orientation, &uses)?;
+            let groups = group_loops(
+                arrangement,
+                data.surface,
+                data.orientation,
+                &loops,
+                isolated,
+                tolerance,
+            )?;
+            for group in groups {
+                parts.push(Part {
+                    body: k,
+                    face,
+                    loops: group.loops.iter().map(|&i| loops[i].clone()).collect(),
+                    isolated: group.isolated,
+                    sample: group.sample,
+                    class: None,
+                });
+            }
+        }
+    }
+    Ok(parts)
+}
+
+/// A point strictly inside a part, found on first use.
+fn sample(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    part: &mut Part,
+    tolerance: f64,
+) -> Result<Option<Point3>, BooleanError> {
+    if part.sample.is_none() {
+        let data = &bodies[part.body].faces[part.face];
+        let groups = group_loops(
+            arrangement,
+            data.surface,
+            data.orientation,
+            &part.loops,
+            &[],
+            tolerance,
+        )?;
+        part.sample = groups
+            .into_iter()
+            .filter_map(|g| g.sample)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+    }
+    Ok(part.sample.map(|(point, _)| point))
+}
+
+/// Places every part inside, outside or on the other body.
+fn classify(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    parts: &mut [Part],
+    tolerance: f64,
+) -> Result<(), BooleanError> {
+    // Parts on a face of the other body.
+    for part in parts.iter_mut() {
+        let (k, face) = (part.body, part.face);
+        let partners = &arrangement.coincident[k][face];
+        if partners.is_empty() {
+            continue;
+        }
+        let Some(point) = sample(arrangement, bodies, part, tolerance)? else {
+            return Err(BooleanError::Unclassified);
+        };
+        for &(other, same_normal) in partners {
+            if bodies[1 - k].locate(other, point) != Where::Outside {
+                let agree = (bodies[k].faces[face].orientation
+                    == bodies[1 - k].faces[other].orientation)
+                    == same_normal;
+                part.class = Some(if agree {
+                    Class::OnSame
+                } else {
+                    Class::OnOpposite
+                });
+                break;
+            }
+        }
+    }
+    // Parts joined by an edge that the other body's boundary does not
+    // pass through are on the same side of it.
+    let mut sets = Sets::new(parts.len());
+    let mut owner: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+    for (i, part) in parts.iter().enumerate() {
+        if part.class.is_some() {
+            continue;
+        }
+        for used in part.loops.iter().flatten() {
+            if arrangement.pieces[used.piece].cut {
+                continue;
+            }
+            match owner.get(&(part.body, used.piece)) {
+                Some(&j) => sets.join(i, j),
+                None => {
+                    owner.insert((part.body, used.piece), i);
+                }
+            }
+        }
+    }
+    let mut members: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (i, part) in parts.iter().enumerate() {
+        if part.class.is_none() {
+            members.entry(sets.root(i)).or_default().push(i);
+        }
+    }
+    for group in members.values() {
+        // The roomiest point already known, or the first that can be found.
+        let known = group
+            .iter()
+            .filter_map(|&i| parts[i].sample)
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(point, _)| point);
+        let mut point = known;
+        for &i in group {
+            if point.is_some() {
+                break;
+            }
+            point = sample(arrangement, bodies, &mut parts[i], tolerance)?;
+        }
+        let point = point.ok_or(BooleanError::Unclassified)?;
+        let other = bodies[1 - parts[group[0]].body];
+        let class = match other.contains(point)? {
+            Containment::Inside => Class::Inside,
+            Containment::Outside => Class::Outside,
+            Containment::On(_) => {
+                return Err(BooleanError::Unsupported(
+                    "faces that touch without sharing a surface",
+                ))
+            }
+        };
+        for &i in group {
+            parts[i].class = Some(class);
+        }
+    }
+    Ok(())
+}
+
+/// Picks the parts the operation keeps, and joins kept parts of one face
+/// that an unneeded cut divides.
+fn choose(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    parts: &[Part],
+    op: BooleanOp,
+    tolerance: f64,
+) -> Result<Vec<NewFace>, BooleanError> {
+    use Class::*;
+    // Whether a part is kept, and if so whether it is reversed.
+    let kept = |part: &Part| -> Option<bool> {
+        let class = part.class.expect("every part has been classified");
+        match (op, part.body, class) {
+            (BooleanOp::Unite, 0, Outside | OnSame) | (BooleanOp::Unite, 1, Outside) => Some(false),
+            (BooleanOp::Intersect, 0, Inside | OnSame) | (BooleanOp::Intersect, 1, Inside) => {
+                Some(false)
+            }
+            (BooleanOp::Subtract, 0, Outside | OnOpposite) => Some(false),
+            (BooleanOp::Subtract, 1, Inside) => Some(true),
+            _ => None,
+        }
+    };
+    let mut faces = Vec::new();
+    let mut from = 0;
+    while from < parts.len() {
+        let (k, face) = (parts[from].body, parts[from].face);
+        let to = from
+            + parts[from..]
+                .iter()
+                .take_while(|p| p.body == k && p.face == face)
+                .count();
+        let chosen: Vec<(&Part, bool)> = parts[from..to]
+            .iter()
+            .filter_map(|p| kept(p).map(|flip| (p, flip)))
+            .collect();
+        from = to;
+        let Some(&(_, flip)) = chosen.first() else {
+            continue;
+        };
+        // A cut with a kept part on both sides is not needed.
+        let across = &arrangement.interior[k][face];
+        let uses: BTreeSet<Use> = chosen
+            .iter()
+            .flat_map(|(p, _)| p.loops.iter().flatten().copied())
+            .collect();
+        let unneeded = |used: &Use| across.contains(&used.piece) && uses.contains(&used.reversed());
+        if !uses.iter().any(unneeded) {
+            faces.extend(chosen.into_iter().map(|(p, flip)| NewFace {
+                body: k,
+                face,
+                flip,
+                loops: p.loops.clone(),
+                isolated: p.isolated.clone(),
+            }));
+            continue;
+        }
+        let left: Vec<Use> = uses.iter().copied().filter(|u| !unneeded(u)).collect();
+        let isolated: Vec<usize> = chosen
+            .iter()
+            .flat_map(|(p, _)| p.isolated.iter().copied())
+            .collect();
+        let data = &bodies[k].faces[face];
+        let loops = trace_loops(arrangement, data.surface, data.orientation, &left)?;
+        let groups = group_loops(
+            arrangement,
+            data.surface,
+            data.orientation,
+            &loops,
+            &isolated,
+            tolerance,
+        )?;
+        faces.extend(groups.into_iter().map(|group| NewFace {
+            body: k,
+            face,
+            flip,
+            loops: group.loops.iter().map(|&i| loops[i].clone()).collect(),
+            isolated: group.isolated,
+        }));
+    }
+    Ok(faces)
+}
+
+/// Builds the body of the result from its faces.
+fn build(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    faces: &[NewFace],
+    set_of: &[usize],
+    plan: &Plan,
+) -> Result<Body, BooleanError> {
+    let mut body = Body::new(BodyKind::Solid);
+    let source = bodies[0].body;
+    body.set_resolution(source.res_size(), source.res_linear())
+        .map_err(|_| BooleanError::MissingGeometry)?;
+    let mut regions = vec![body.exterior()];
+    for &solid in &plan.regions[1..] {
+        regions.push(body.add_region(solid));
+    }
+    let shells: Vec<_> = plan
+        .sides
+        .iter()
+        .map(|&(front, back)| {
+            (
+                body.add_shell(regions[front]),
+                body.add_shell(regions[back]),
+            )
+        })
+        .collect();
+    let mut vertices: BTreeMap<usize, VertexId> = BTreeMap::new();
+    let mut edges: BTreeMap<usize, EdgeId> = BTreeMap::new();
+    let mut vertex = |body: &mut Body, v: usize| -> VertexId {
+        *vertices.entry(v).or_insert_with(|| {
+            let point = body.add_point(arrangement.vertices[v]);
+            let id = body.add_vertex(point);
+            let spread = arrangement.spread[v];
+            if spread > body.res_linear() {
+                // Curves that miss each other by more than the body's
+                // precision meet at a tolerant vertex.
+                let _ = body.set_vertex_tolerance(id, Some(2.0 * spread));
+            }
+            id
+        })
+    };
+    for (i, face) in faces.iter().enumerate() {
+        let data = &bodies[face.body].faces[face.face];
+        let surface = body.add_surface(data.surface.clone(), Sense::Positive);
+        let sense = if face.flip {
+            data.orientation.flipped()
+        } else {
+            data.orientation
+        };
+        let (front, back) = shells[set_of[i]];
+        let id = body.add_face(Some(surface), sense, front, back);
+        for ring in &face.loops {
+            let mut uses = Vec::with_capacity(ring.len());
+            for used in ring {
+                let piece = &arrangement.pieces[used.piece];
+                let edge = match edges.get(&used.piece) {
+                    Some(&edge) => edge,
+                    None => {
+                        let ends = piece.ends.map(|ends| ends.map(|v| vertex(&mut body, v)));
+                        let sense = if piece.span.1 >= piece.span.0 {
+                            Sense::Positive
+                        } else {
+                            Sense::Negative
+                        };
+                        let curve = body.add_curve((*piece.curve).clone(), sense);
+                        let edge = body.add_edge(ends, Some(curve));
+                        edges.insert(used.piece, edge);
+                        edge
+                    }
+                };
+                let along = if used.forward {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                };
+                uses.push((edge, along));
+            }
+            if face.flip {
+                uses.reverse();
+                for used in &mut uses {
+                    used.1 = used.1.flipped();
+                }
+            }
+            body.add_loop(id, &uses)
+                .map_err(|_| BooleanError::Tangled)?;
+        }
+        for &v in &face.isolated {
+            let v = vertex(&mut body, v);
+            body.add_vertex_loop(id, v);
+        }
+    }
+    // A vertex made by a cut that now only joins two pieces of one curve
+    // is not needed.
+    let mut meeting: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+    for &piece in edges.keys() {
+        for v in arrangement.pieces[piece].ends.into_iter().flatten() {
+            meeting.entry(v).or_default().insert(piece);
+        }
+    }
+    let loose: BTreeSet<usize> = faces
+        .iter()
+        .flat_map(|f| f.isolated.iter().copied())
+        .collect();
+    for (v, pieces) in meeting {
+        if arrangement.original[v] || loose.contains(&v) {
+            continue;
+        }
+        let pieces: Vec<usize> = pieces.into_iter().collect();
+        let same_curve = match pieces[..] {
+            [p, q] => {
+                std::sync::Arc::ptr_eq(&arrangement.pieces[p].curve, &arrangement.pieces[q].curve)
+            }
+            // One closed piece that starts and ends here.
+            [p] => arrangement.pieces[p].ends == Some([v, v]),
+            _ => false,
+        };
+        if same_curve {
+            // Refused when the pieces do not run on from each other.
+            let _ = body.join_edges(vertices[&v]);
+        }
+    }
+    Ok(body)
+}
+
+/// Works out which lump or hollow each connected set of faces bounds, and
+/// so which regions lie on either side of it.
+fn nest(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    faces: &[NewFace],
+    set_of: &[usize],
+    count: usize,
+    body: &Body,
+    tolerance: f64,
+) -> Result<Plan, BooleanError> {
+    let prepared = Prepared::new(body, tolerance)?;
+    if prepared.faces.len() != faces.len() {
+        return Err(BooleanError::Tangled);
+    }
+    let size = prepared.bounds.min.distance(prepared.bounds.max);
+    let lift = (1e-6 * size).max(100.0 * tolerance);
+    // A point on each set and the way its face looks there.
+    let mut probes = Vec::with_capacity(count);
+    for set in 0..count {
+        let mut probe = None;
+        for (i, face) in faces.iter().enumerate().filter(|(i, _)| set_of[*i] == set) {
+            let data = &bodies[face.body].faces[face.face];
+            let groups = group_loops(
+                arrangement,
+                data.surface,
+                data.orientation,
+                &face.loops,
+                &[],
+                tolerance,
+            )?;
+            let found = groups
+                .into_iter()
+                .filter_map(|g| g.sample)
+                .max_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((point, _)) = found {
+                let held = &prepared.faces[i];
+                if let Some(normal) = held.surface.normal_near(point) {
+                    probe = Some((point, normal * held.orientation.sign()));
+                    break;
+                }
+            }
+        }
+        probes.push(probe.ok_or(BooleanError::Unclassified)?);
+    }
+    let within = |point: Point3, set: usize| -> Result<bool, BooleanError> {
+        match prepared.contains_among(point, &|i| set_of[i] == set)? {
+            Containment::Inside => Ok(true),
+            Containment::Outside => Ok(false),
+            Containment::On(_) => Err(BooleanError::Unclassified),
+        }
+    };
+    // A set whose faces look into what it encloses bounds a hollow.
+    let mut hollow = Vec::with_capacity(count);
+    let mut holders: Vec<Vec<usize>> = Vec::with_capacity(count);
+    for (set, &(point, normal)) in probes.iter().enumerate() {
+        hollow.push(within(point + normal * lift, set)?);
+        let mut around = Vec::new();
+        for other in (0..count).filter(|&other| other != set) {
+            if within(point, other)? {
+                around.push(other);
+            }
+        }
+        holders.push(around);
+    }
+    // The innermost set around each one is the one deepest inside others.
+    let innermost = |set: usize| {
+        holders[set]
+            .iter()
+            .copied()
+            .max_by_key(|&other| holders[other].len())
+    };
+    let mut plan = Plan {
+        regions: vec![false],
+        sides: Vec::with_capacity(count),
+    };
+    // Each set makes one region: the lump it bounds or the hollow.
+    let region_of: Vec<usize> = (0..count)
+        .map(|set| {
+            plan.regions.push(!hollow[set]);
+            plan.regions.len() - 1
+        })
+        .collect();
+    for set in 0..count {
+        let outside = match innermost(set) {
+            Some(around) if hollow[around] != hollow[set] => region_of[around],
+            Some(_) => return Err(BooleanError::Tangled),
+            None if hollow[set] => return Err(BooleanError::Tangled),
+            None => 0,
+        };
+        plan.sides.push(if hollow[set] {
+            (region_of[set], outside)
+        } else {
+            (outside, region_of[set])
+        });
+    }
+    Ok(plan)
+}

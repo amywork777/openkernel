@@ -1,0 +1,250 @@
+//! Booleans give valid bodies with the volumes and areas of the exact result.
+
+use openkernel_math::{Frame, Vec3};
+use openkernel_model::{
+    block, cylinder, intersect, mass_properties, sphere, subtract, tessellate, unite, Body,
+    BooleanError, FacetOptions,
+};
+use openkernel_topo::check;
+use std::f64::consts::PI;
+
+fn at(x: f64, y: f64, z: f64) -> Frame {
+    Frame::at(Vec3::new(x, y, z))
+}
+
+fn close(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
+}
+
+/// Checks that a body is valid and has the given volume and area.
+#[track_caller]
+fn assert_solid(name: &str, body: &Body, volume: f64, area: f64) {
+    let faults = check(body);
+    assert!(faults.is_empty(), "{name}: {faults:?}");
+    let mass = mass_properties(body).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    assert!(
+        close(mass.volume, volume),
+        "{name}: volume {} against {volume}",
+        mass.volume
+    );
+    assert!(
+        close(mass.area, area),
+        "{name}: area {} against {area}",
+        mass.area
+    );
+    // The facets close up too.
+    let mesh =
+        tessellate(body, &FacetOptions::default()).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    assert!(mesh.is_closed(), "{name}: the mesh has gaps");
+}
+
+/// The three results on two bodies, checked against the volume and area
+/// of each body and of what they share: `(volume, area of a's boundary
+/// inside b, area of b's boundary inside a)`.
+#[track_caller]
+fn assert_all(name: &str, a: &Body, b: &Body, shared: (f64, f64, f64)) {
+    let (ma, mb) = (mass_properties(a).unwrap(), mass_properties(b).unwrap());
+    let (volume, a_in_b, b_in_a) = shared;
+    let both = intersect(a, b).unwrap_or_else(|e| panic!("{name} intersect: {e:?}"));
+    assert_solid(&format!("{name} intersect"), &both, volume, a_in_b + b_in_a);
+    let either = unite(a, b).unwrap_or_else(|e| panic!("{name} unite: {e:?}"));
+    assert_solid(
+        &format!("{name} unite"),
+        &either,
+        ma.volume + mb.volume - volume,
+        ma.area + mb.area - a_in_b - b_in_a,
+    );
+    let less = subtract(a, b).unwrap_or_else(|e| panic!("{name} subtract: {e:?}"));
+    assert_solid(
+        &format!("{name} subtract"),
+        &less,
+        ma.volume - volume,
+        ma.area - a_in_b + b_in_a,
+    );
+}
+
+#[test]
+fn two_blocks_that_overlap_at_a_corner() {
+    let a = block(&at(0.0, 0.0, 0.0), 2.0, 2.0, 2.0).unwrap();
+    let b = block(&at(1.0, 1.0, 1.0), 2.0, 2.0, 2.0).unwrap();
+    // They share a unit cube, three of whose faces come from each.
+    assert_all("corner blocks", &a, &b, (1.0, 3.0, 3.0));
+    let either = unite(&a, &b).unwrap();
+    let census = either.census();
+    assert_eq!((census.faces, census.edges, census.vertices), (12, 30, 20));
+    let both = intersect(&a, &b).unwrap();
+    let census = both.census();
+    assert_eq!((census.faces, census.edges, census.vertices), (6, 12, 8));
+}
+
+#[test]
+fn a_block_through_a_block() {
+    let a = block(&at(0.0, 0.0, 0.0), 4.0, 4.0, 1.0).unwrap();
+    let b = block(&at(0.0, 0.0, -1.0), 1.0, 1.0, 3.0).unwrap();
+    // A square bar through a plate: the plate keeps a square hole.
+    assert_all("bar through plate", &a, &b, (1.0, 2.0, 4.0));
+    let holed = subtract(&a, &b).unwrap();
+    let census = holed.census();
+    assert_eq!((census.faces, census.loops), (10, 12));
+}
+
+#[test]
+fn a_block_inside_a_block_leaves_a_hollow() {
+    let a = block(&at(0.0, 0.0, 0.0), 4.0, 4.0, 4.0).unwrap();
+    let b = block(&at(0.0, 0.0, 1.0), 2.0, 2.0, 2.0).unwrap();
+    let hollow = subtract(&a, &b).unwrap();
+    assert_solid("hollow block", &hollow, 64.0 - 8.0, 96.0 + 24.0);
+    let census = hollow.census();
+    assert_eq!((census.regions, census.shells), (3, 4));
+    // Uniting with what is inside changes nothing, and so on.
+    assert_solid("swallowed", &unite(&a, &b).unwrap(), 64.0, 96.0);
+    assert_solid("kernel", &intersect(&a, &b).unwrap(), 8.0, 24.0);
+    assert_eq!(subtract(&b, &a).unwrap_err(), BooleanError::Empty);
+}
+
+#[test]
+fn blocks_apart_unite_into_two_lumps() {
+    let a = block(&at(0.0, 0.0, 0.0), 1.0, 1.0, 1.0).unwrap();
+    let b = block(&at(5.0, 0.0, 0.0), 1.0, 1.0, 1.0).unwrap();
+    let pair = unite(&a, &b).unwrap();
+    assert_solid("two lumps", &pair, 2.0, 12.0);
+    assert_eq!(pair.census().regions, 3);
+    assert_eq!(intersect(&a, &b).unwrap_err(), BooleanError::Empty);
+    assert_solid("untouched", &subtract(&a, &b).unwrap(), 1.0, 6.0);
+}
+
+#[test]
+fn blocks_with_faces_in_one_plane() {
+    // The second block sits in a corner of the first, flush with its top
+    // and two of its sides, and pokes out of none.
+    let a = block(&at(0.0, 0.0, 0.0), 2.0, 2.0, 2.0).unwrap();
+    let b = block(&at(0.5, 0.5, 1.0), 1.0, 1.0, 1.0).unwrap();
+    let notched = subtract(&a, &b).unwrap();
+    assert_solid("notched block", &notched, 8.0 - 1.0, 24.0);
+    assert_solid("flush unite", &unite(&a, &b).unwrap(), 8.0, 24.0);
+    assert_solid("flush intersect", &intersect(&a, &b).unwrap(), 1.0, 6.0);
+    // Stacked: the blocks share a face from opposite sides.
+    let c = block(&at(0.0, 0.0, 2.0), 2.0, 2.0, 1.0).unwrap();
+    let tower = unite(&a, &c).unwrap();
+    assert_solid("tower", &tower, 12.0, 4.0 + 4.0 + 4.0 * 6.0);
+    assert_eq!(intersect(&a, &c).unwrap_err(), BooleanError::Empty);
+    assert_solid("unstacked", &subtract(&a, &c).unwrap(), 8.0, 24.0);
+    // Stacked with an overhang.
+    let d = block(&at(1.0, 0.0, 2.0), 2.0, 2.0, 1.0).unwrap();
+    let step = unite(&a, &d).unwrap();
+    assert_solid("step", &step, 12.0, 24.0 + 16.0 - 2.0 * 2.0);
+}
+
+#[test]
+fn a_cylinder_drilled_through_a_block() {
+    let a = block(&at(0.0, 0.0, 0.0), 4.0, 4.0, 1.0).unwrap();
+    let b = cylinder(&at(0.5, 0.25, -1.0), 0.5, 3.0).unwrap();
+    let disc = PI * 0.25;
+    let wall = PI * 1.0;
+    assert_all("drilled plate", &a, &b, (disc, 2.0 * disc, wall));
+    let holed = subtract(&a, &b).unwrap();
+    let census = holed.census();
+    assert_eq!((census.faces, census.edges, census.vertices), (7, 14, 8));
+}
+
+#[test]
+fn a_cylinder_standing_in_a_block() {
+    // A blind hole: the cylinder's end is inside the block.
+    let a = block(&at(0.0, 0.0, 0.0), 4.0, 4.0, 2.0).unwrap();
+    let b = cylinder(&at(0.0, 0.0, 1.0), 0.5, 3.0).unwrap();
+    let disc = PI * 0.25;
+    assert_all("blind hole", &a, &b, (disc, disc, disc + PI));
+}
+
+#[test]
+fn a_sphere_and_a_block() {
+    // A sphere centred on a corner of a block shares an eighth of itself.
+    let a = block(&at(1.0, 1.0, 0.0), 2.0, 2.0, 2.0).unwrap();
+    let tilted = Frame::from_z(Vec3::ZERO, Vec3::new(1.0, 2.0, -3.0)).unwrap();
+    let b = sphere(&tilted, 1.0).unwrap();
+    let eighth = (PI / 6.0, 3.0 * PI / 4.0, PI / 2.0);
+    assert_all("sphere on a corner", &a, &b, eighth);
+    // With the sphere upright the cuts pass through its pole.
+    let upright = sphere(&at(0.0, 0.0, 0.0), 1.0).unwrap();
+    let less = subtract(&upright, &a).unwrap();
+    assert!(check(&less).is_empty());
+    let mass = mass_properties(&less).unwrap();
+    assert!(close(mass.volume, 7.0 * PI / 6.0));
+    assert!(close(mass.area, 3.5 * PI + 0.75 * PI));
+    // A sphere through the middle of a slab shares a zone.
+    let slab = block(&at(0.0, 0.0, -0.5), 4.0, 4.0, 1.0).unwrap();
+    let zone = PI * (1.0 - 0.25 / 3.0);
+    assert_all(
+        "sphere through a slab",
+        &slab,
+        &upright,
+        (zone, 2.0 * PI * 0.75, 2.0 * PI),
+    );
+}
+
+#[test]
+fn two_spheres_meet_in_a_lens() {
+    let a = sphere(&at(0.0, 0.0, 0.0), 1.0).unwrap();
+    let b = sphere(&at(1.0, 0.0, 0.0), 1.0).unwrap();
+    // Each cap has height 1/2.
+    let cap_volume = PI * 0.25 * (3.0 - 0.5) / 3.0;
+    let cap_area = 2.0 * PI * 0.5;
+    assert_all("lens", &a, &b, (2.0 * cap_volume, cap_area, cap_area));
+}
+
+#[test]
+fn cylinders_that_cross() {
+    // A thin cylinder, radius r, through a fat one, radius 1, at right
+    // angles. Their edges are intersection curves with no closed form.
+    let fat = cylinder(&at(0.0, 0.0, -2.0), 1.0, 4.0).unwrap();
+    let frame = Frame::new(Vec3::new(-2.0, 0.0, 0.0), Vec3::X, Vec3::Y).unwrap();
+    let r = 0.5;
+    let thin = cylinder(&frame, r, 4.0).unwrap();
+    // Each point (y, z) of the thin cylinder's section is in the fat one
+    // for a length 2 √(1 − y²), so the shared volume is
+    // 4 ∫ √(1 − y²) √(r² − y²) dy over −r..r, and the area of the thin
+    // cylinder's wall inside the fat one is the same length integrated
+    // round the section. Both by quadrature rules that are exact here to
+    // rounding.
+    let n = 200;
+    let volume: f64 = (1..=n)
+        .map(|k| {
+            let angle = PI * k as f64 / (n + 1) as f64;
+            let x = angle.cos();
+            PI / (n + 1) as f64 * angle.sin().powi(2) * (1.0 - r * r * x * x).sqrt()
+        })
+        .sum::<f64>()
+        * 4.0
+        * r
+        * r;
+    let wall: f64 = (0..n)
+        .map(|k| {
+            let angle = 2.0 * PI * (k as f64 + 0.5) / n as f64;
+            2.0 * (1.0 - (r * angle.cos()).powi(2)).sqrt() * r * 2.0 * PI / n as f64
+        })
+        .sum();
+    // The fat cylinder's wall inside the thin one: over the same section,
+    // the two patches have area 2 ∫∫ dy dz / √(1 − y²).
+    let patches: f64 = (1..=n)
+        .map(|k| {
+            let angle = PI * k as f64 / (n + 1) as f64;
+            let x = angle.cos();
+            PI / (n + 1) as f64 * angle.sin().powi(2) / (1.0 - r * r * x * x).sqrt()
+        })
+        .sum::<f64>()
+        * 4.0
+        * r
+        * r;
+    assert_all("crossed cylinders", &fat, &thin, (volume, patches, wall));
+    let both = intersect(&fat, &thin).unwrap();
+    let census = both.census();
+    assert_eq!((census.faces, census.edges, census.vertices), (3, 2, 0));
+}
+
+#[test]
+fn bodies_that_are_not_solids_are_refused() {
+    let a = block(&at(0.0, 0.0, 0.0), 1.0, 1.0, 1.0).unwrap();
+    let mut sheet = a.clone();
+    sheet.set_kind(openkernel_topo::BodyKind::Sheet);
+    assert_eq!(unite(&a, &sheet).unwrap_err(), BooleanError::NotSolid);
+}

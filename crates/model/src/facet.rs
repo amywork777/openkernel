@@ -380,6 +380,45 @@ impl Faceter<'_> {
             }
         }
 
+        // With holes, the grid can leave triangles that reach from one
+        // hole to another across a curved direction. Any triangle wider
+        // than the surface allows gets a point in its middle.
+        if rings.len() > 1 {
+            for _ in 0..48 {
+                let wide: Vec<[f64; 2]> = cdt
+                    .inside_triangles()
+                    .filter_map(|corners| {
+                        let uv = corners.map(|c| nodes[node_of[c as usize] as usize].uv);
+                        let too_wide = (0..2).any(|axis| {
+                            let low = uv.iter().map(|p| p[axis]).fold(f64::INFINITY, f64::min);
+                            let high = uv.iter().map(|p| p[axis]).fold(f64::NEG_INFINITY, f64::max);
+                            high - low > 2.0 * steps.h[axis]
+                        });
+                        too_wide.then(|| {
+                            [0, 1].map(|axis| (uv[0][axis] + uv[1][axis] + uv[2][axis]) / 3.0)
+                        })
+                    })
+                    .collect();
+                if wide.is_empty() {
+                    break;
+                }
+                for uv in wide {
+                    let p = scaled(uv);
+                    let Some((_, true)) = cdt.find(p) else {
+                        continue;
+                    };
+                    if let Some(id) = cdt.insert(p) {
+                        if id as usize == node_of.len() {
+                            let (su, sv) = outline.surface_uv(uv);
+                            let point = self.add_point(surface.point(su, sv));
+                            node_of.push(nodes.len() as u32);
+                            nodes.push(Node { uv, point });
+                        }
+                    }
+                }
+            }
+        }
+
         let side = if outline.u_negated { -1.0 } else { 1.0 };
         let triangles = cdt
             .inside_triangles()
@@ -468,7 +507,7 @@ impl Faceter<'_> {
                         round.pop().expect("two loops").0,
                         round.pop().expect("two loops").0,
                     );
-                    self.bridged(surface, outline, steps, axis, period, plus, minus)
+                    self.bridged(surface, outline, steps, axis, period, plus, minus, &holes)
                 }
                 1 if axis == 0 => {
                     let (nodes, winding) = round.pop().expect("one loop");
@@ -570,14 +609,41 @@ impl Faceter<'_> {
         period: f64,
         plus: Vec<Node>,
         minus: Vec<Node>,
+        holes: &[Vec<Node>],
     ) -> Vec<Node> {
         let other = 1 - axis;
         // The face is on the left of the loop that winds forwards: at
         // greater `v` for a loop round `u`, at lesser `u` for one round `v`.
         let towards = if axis == 0 { 1.0 } else { -1.0 };
+        // How far each hole reaches round the surface. The cut from one
+        // loop to the other must not pass through any of them.
+        let reaches: Vec<(f64, f64)> = holes
+            .iter()
+            .map(|hole| {
+                hole.iter()
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |held, node| {
+                        (held.0.min(node.uv[axis]), held.1.max(node.uv[axis]))
+                    })
+            })
+            .collect();
+        let margin = steps.h[axis];
+        let clear = |from: f64, to: f64| {
+            let (low, high) = (from.min(to) - margin, from.max(to) + margin);
+            reaches.iter().all(|&(start, end)| {
+                // No copy of the hole, a whole number of periods away,
+                // overlaps the cut.
+                ((low - end) / period).ceil() > ((high - start) / period).floor()
+            })
+        };
         // The pair of points, one on each loop, that are nearest together.
-        let stride = (plus.len() / 16).max(1);
+        let stride = if holes.is_empty() {
+            (plus.len() / 16).max(1)
+        } else {
+            1
+        };
         let mut best = (0, 0, [0.0, 0.0], f64::INFINITY);
+        // The best pair whose cut misses the holes, if there is one.
+        let mut best_clear = best;
         for i in (0..plus.len()).step_by(stride) {
             for (j, candidate) in minus.iter().enumerate() {
                 let mut shift = [0.0, 0.0];
@@ -593,9 +659,19 @@ impl Faceter<'_> {
                 if apart < best.3 {
                     best = (i, j, shift, apart);
                 }
+                if apart < best_clear.3
+                    && !holes.is_empty()
+                    && clear(plus[i].uv[axis], candidate.uv[axis] + shift[axis])
+                {
+                    best_clear = (i, j, shift, apart);
+                }
             }
         }
-        let (i, j, shift, _) = best;
+        let (i, j, shift, _) = if best_clear.3.is_finite() {
+            best_clear
+        } else {
+            best
+        };
         // Each loop from its chosen point all the way round.
         let unrolled = |nodes: &[Node], from: usize, winding: f64, shift: [f64; 2]| -> Vec<Node> {
             let moved = |node: &Node, extra: f64| {

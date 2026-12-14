@@ -12,7 +12,7 @@
 
 use crate::body::Body;
 use crate::entity::{EdgeId, FaceId, FinId, LoopId, Sense};
-use openkernel_geom::Surface;
+use openkernel_geom::{Curve, Surface};
 use openkernel_math::Point3;
 
 /// A polyline that stands in for an edge, from its start to its end.
@@ -136,10 +136,57 @@ impl Body {
             .map_or(true, |[start, end]| start == end);
         let least = if closed { 3.0 } else { 1.0 };
         let n = segments.clamp(least, MOST_SEGMENTS) as usize;
-        let parameters: Vec<f64> = (0..=n).map(|i| interval.at(i as f64 / n as f64)).collect();
+        let mut parameters: Vec<f64> = (0..=n).map(|i| interval.at(i as f64 / n as f64)).collect();
+        if let Curve::Intersection(held) = curve {
+            // An intersection curve is smooth only between the points of
+            // its chart, so the polyline stops at each of them: whatever
+            // is integrated along a segment is then smooth.
+            let (low, high) = (
+                interval.start.min(interval.end),
+                interval.start.max(interval.end),
+            );
+            let period = held.range().period();
+            let turns = |t: f64| period.map_or(0.0, |period| ((low - t) / period).ceil());
+            let mut stops: Vec<f64> = held
+                .chart()
+                .iter()
+                .flat_map(|c| {
+                    let first = c.t + turns(c.t) * period.unwrap_or(0.0);
+                    [Some(first), period.map(|period| first + period)]
+                })
+                .flatten()
+                .filter(|&t| t > low && t < high)
+                .collect();
+            stops.extend([low, high]);
+            stops.sort_by(f64::total_cmp);
+            // Chart points all but on an end, or on each other, are left
+            // out: the ends stay exactly where the interval puts them.
+            let apart = 1e-6 * (high - low);
+            stops.retain(|&t| t == low || t == high || (t - low > apart && high - t > apart));
+            stops.dedup_by(|b, a| *b != high && (*b - *a).abs() <= apart);
+            stops.dedup();
+            // Between chart points, as many steps as the curve needs.
+            let mut fine = vec![low];
+            for pair in stops.windows(2) {
+                let steps = (n as f64 * (pair[1] - pair[0]) / (high - low))
+                    .ceil()
+                    .max(1.0) as usize;
+                fine.extend(
+                    (1..=steps).map(|i| pair[0] + (pair[1] - pair[0]) * i as f64 / steps as f64),
+                );
+            }
+            let last = fine.len() - 1;
+            fine[last] = high;
+            let mut stops = fine;
+            if interval.end < interval.start {
+                stops.reverse();
+            }
+            parameters = stops;
+        }
         let mut points: Vec<Point3> = parameters.iter().map(|&t| curve.point(t)).collect();
         if closed {
-            points[n] = points[0];
+            let last = points.len() - 1;
+            points[last] = points[0];
         }
         Some(EdgePolyline { parameters, points })
     }
@@ -256,7 +303,8 @@ fn pole_at(
     None
 }
 
-/// A point a short way to the left of the longest segment of a loop.
+/// A point a short way to the left of the longest segment of a loop, off
+/// its middle.
 fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
     let n = traced.points.len();
     let mut best: Option<([f64; 2], f64)> = None;
@@ -270,7 +318,11 @@ fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
         let length = du.hypot(dv);
         if length > best.map_or(0.0, |(_, longest)| longest) {
             const NUDGE: f64 = 1e-6;
-            let middle = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
+            // Not the middle, and not the fraction `validate` goes across
+            // the face's box at: a point that is unlikely to line up with
+            // a vertex of this loop or another.
+            const ALONG: f64 = 0.445_041_867_912_629;
+            let middle = [a[0] + ALONG * du, a[1] + ALONG * dv];
             best = Some(([middle[0] - dv * NUDGE, middle[1] + du * NUDGE], length));
         }
     }
@@ -278,6 +330,12 @@ fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
 }
 
 impl OutlineLoop {
+    /// A point a short way to the left of the loop's longest segment: in
+    /// the face, going by the polyline.
+    pub fn left_point(&self) -> Option<[f64; 2]> {
+        left_of(self)
+    }
+
     /// The area the loop encloses in outline coordinates: positive for a
     /// loop that runs anticlockwise, so bounds the face from outside, and
     /// negative for a hole. Meaningless for a loop that winds.
@@ -396,12 +454,17 @@ impl FaceOutline {
     /// periods apart lets a closing segment end at exactly the point the
     /// loop's first segment starts from, one period on.
     fn segments(&self) -> impl Iterator<Item = ([f64; 2], [f64; 2], [i32; 2])> + '_ {
-        self.loops.iter().flat_map(move |traced| {
-            let n = traced.points.len();
-            (0..n).map(move |i| {
-                let shift = if i + 1 == n { traced.winding } else { [0, 0] };
-                (traced.points[i].uv, traced.points[(i + 1) % n].uv, shift)
-            })
+        self.loops.iter().flat_map(Self::segments_of)
+    }
+
+    /// The segments of one loop, as [`FaceOutline::segments`] gives them.
+    fn segments_of(
+        traced: &OutlineLoop,
+    ) -> impl Iterator<Item = ([f64; 2], [f64; 2], [i32; 2])> + '_ {
+        let n = traced.points.len();
+        (0..n).map(move |i| {
+            let shift = if i + 1 == n { traced.winding } else { [0, 0] };
+            (traced.points[i].uv, traced.points[(i + 1) % n].uv, shift)
         })
     }
 
@@ -432,20 +495,56 @@ impl FaceOutline {
         (from..to).map(move |k| x + k as f64 * period)
     }
 
+    /// As [`FaceOutline::copies`], with the lower end left out and the
+    /// upper included.
+    ///
+    /// A path's two legs are counted this way and segments the other way.
+    /// A leg is then in effect a hair above the value it runs along, and
+    /// stops a hair beyond the corner where the next leg starts, so that a
+    /// path through a vertex or along a segment is counted as one that
+    /// passes just to one side of it all the way.
+    fn copies_after(x: f64, period: Option<f64>, a: f64, b: f64) -> usize {
+        let (low, high) = (a.min(b), a.max(b));
+        match period {
+            None => (low < x && x <= high) as usize,
+            Some(period) => {
+                let first_after = |end: f64| ((end - x) / period).floor() as i64 + 1;
+                (first_after(high) - first_after(low)).max(0) as usize
+            }
+        }
+    }
+
     /// The net number of times a path from `from` to `to` crosses the loops
     /// from their right to their left. The path runs along `v` and then
     /// along `u`.
     fn crossings(&self, from: [f64; 2], to: [f64; 2]) -> i32 {
+        self.loops
+            .iter()
+            .map(|traced| self.crossings_of(traced, from, to))
+            .sum()
+    }
+
+    /// For each loop in turn, the net number of times a path from `from`
+    /// to `to` crosses it from its right to its left. Two points with the
+    /// same counts from a common start are on the same side of every loop.
+    pub fn crossings_by_loop(&self, from: [f64; 2], to: [f64; 2]) -> Vec<i32> {
+        self.loops
+            .iter()
+            .map(|traced| self.crossings_of(traced, from, to))
+            .collect()
+    }
+
+    fn crossings_of(&self, traced: &OutlineLoop, from: [f64; 2], to: [f64; 2]) -> i32 {
         let mut net = 0;
         let direction = [0, 1].map(|axis| if to[axis] >= from[axis] { 1 } else { -1 });
-        for (a, base, shift) in self.segments() {
+        for (a, base, shift) in Self::segments_of(traced) {
             let b = self.shifted(base, shift);
             // The leg along v, at u = from[0].
             if a[0] != b[0] {
                 let towards = if b[0] > a[0] { 1 } else { -1 };
                 for u in Self::copies(from[0], self.periods[0], (a[0], 0), (base[0], shift[0])) {
                     let v = a[1] + (u - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
-                    let passes = Self::copies(v, self.periods[1], (from[1], 0), (to[1], 0)).count();
+                    let passes = Self::copies_after(v, self.periods[1], from[1], to[1]);
                     net += towards * direction[1] * passes as i32;
                 }
             }
@@ -454,7 +553,7 @@ impl FaceOutline {
                 let towards = if b[1] > a[1] { 1 } else { -1 };
                 for v in Self::copies(to[1], self.periods[1], (a[1], 0), (base[1], shift[1])) {
                     let u = a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
-                    let passes = Self::copies(u, self.periods[0], (from[0], 0), (to[0], 0)).count();
+                    let passes = Self::copies_after(u, self.periods[0], from[0], to[0]);
                     net -= towards * direction[0] * passes as i32;
                 }
             }

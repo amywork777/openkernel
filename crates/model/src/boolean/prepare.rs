@@ -1,0 +1,431 @@
+//! A body made ready for geometric questions: where is this point on that
+//! face, and is this point inside the body?
+
+use super::BooleanError;
+use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
+use openkernel_math::{Aabb, Interval, Point3, Vec3};
+use openkernel_topo::{Body, EdgeId, EdgePolyline, FaceId, FaceOutline, Sense, VertexId};
+use std::collections::BTreeMap;
+use std::f64::consts::PI;
+
+/// The greatest turn from one chord of an edge polyline to the next.
+const OUTLINE_ANGLE: f64 = PI / 24.0;
+
+/// An edge with its curve and the part of it the edge covers.
+pub(crate) struct EdgeData<'a> {
+    pub curve: &'a Curve,
+    /// The parameter at the start vertex and at the end vertex.
+    pub span: (f64, f64),
+    pub ends: Option<[VertexId; 2]>,
+    pub line: EdgePolyline,
+    /// How far the polyline strays from the curve.
+    pub sag: f64,
+    pub tolerance: f64,
+}
+
+/// The point of an edge nearest to some point.
+pub(crate) struct Nearest {
+    pub parameter: f64,
+    pub point: Point3,
+    pub distance: f64,
+    /// The nearest point is an end of the edge.
+    pub at_end: bool,
+}
+
+/// A face with its surface and its boundary in parameter space.
+pub(crate) struct FaceData<'a> {
+    pub id: FaceId,
+    pub surface: &'a Surface,
+    /// Whether the face normal is along the surface's natural normal.
+    pub orientation: Sense,
+    pub outline: FaceOutline,
+    pub bounds: Aabb,
+    /// Every fin of every loop, as its edge and its sense.
+    pub fins: Vec<(EdgeId, Sense)>,
+}
+
+/// Where a point of a face's surface is relative to the face.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Where {
+    Inside,
+    Outside,
+    Boundary,
+}
+
+/// Where a point is relative to a solid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Containment {
+    Inside,
+    Outside,
+    /// On the face with this index.
+    On(usize),
+}
+
+pub(crate) struct Prepared<'a> {
+    pub body: &'a Body,
+    pub faces: Vec<FaceData<'a>>,
+    pub edges: BTreeMap<EdgeId, EdgeData<'a>>,
+    pub bounds: Aabb,
+    pub tolerance: f64,
+}
+
+impl EdgeData<'_> {
+    /// The parameter interval of the edge, low end first.
+    pub fn interval(&self) -> Interval {
+        Interval::new(self.span.0.min(self.span.1), self.span.0.max(self.span.1))
+    }
+
+    /// The point of the edge nearest to `p`, for a point near the edge.
+    pub fn nearest(&self, p: Point3) -> Nearest {
+        let interval = self.interval();
+        let mut t = self.curve.parameter_of(p);
+        if let Some(period) = self.curve.range().period() {
+            t = interval.low + (t - interval.low).rem_euclid(period);
+        }
+        let at = |t: f64| {
+            let point = self.curve.point(t);
+            (t, point, point.distance(p))
+        };
+        if t >= interval.low && t <= interval.high {
+            let (parameter, point, distance) = at(t);
+            return Nearest {
+                parameter,
+                point,
+                distance,
+                at_end: false,
+            };
+        }
+        let (low, high) = (at(interval.low), at(interval.high));
+        let (parameter, point, distance) = if low.2 <= high.2 { low } else { high };
+        Nearest {
+            parameter,
+            point,
+            distance,
+            at_end: true,
+        }
+    }
+
+    /// The direction the edge runs in at a parameter of its curve.
+    pub fn direction(&self, t: f64) -> Vec3 {
+        let tangent = self.curve.derivs(t).d1;
+        if self.span.1 >= self.span.0 {
+            tangent
+        } else {
+            -tangent
+        }
+    }
+}
+
+impl<'a> Prepared<'a> {
+    pub fn new(body: &'a Body, tolerance: f64) -> Result<Prepared<'a>, BooleanError> {
+        let mut edges = BTreeMap::new();
+        for id in body.edges() {
+            let (curve, _) = body.edge_curve(id).ok_or(BooleanError::MissingGeometry)?;
+            let interval = body
+                .edge_interval(id)
+                .ok_or(BooleanError::MissingGeometry)?;
+            let line = body
+                .edge_polyline(id, f64::INFINITY, OUTLINE_ANGLE)
+                .ok_or(BooleanError::MissingGeometry)?;
+            let sag = line
+                .parameters
+                .windows(2)
+                .zip(line.points.windows(2))
+                .map(|(t, p)| {
+                    curve
+                        .point(0.5 * (t[0] + t[1]))
+                        .distance(p[0].lerp(p[1], 0.5))
+                })
+                .fold(0.0, f64::max);
+            edges.insert(
+                id,
+                EdgeData {
+                    curve,
+                    span: (interval.start, interval.end),
+                    ends: body.edge_ends(id),
+                    line,
+                    sag,
+                    tolerance: body.edge_tolerance(id).max(tolerance),
+                },
+            );
+        }
+        let mut faces = Vec::new();
+        for id in body.faces() {
+            let face = body.face(id);
+            let surface = face
+                .surface
+                .and_then(|s| body.surface(s).def.as_basic())
+                .ok_or(BooleanError::MissingGeometry)?;
+            let orientation = body
+                .face_orientation(id)
+                .ok_or(BooleanError::MissingGeometry)?;
+            let outline = body
+                .face_outline_from(id, |edge| edges.get(&edge).map(|e| &e.line))
+                .ok_or(BooleanError::MissingGeometry)?;
+            let fins: Vec<(EdgeId, Sense)> = face
+                .loops
+                .iter()
+                .flat_map(|&l| body.loop_(l).fins())
+                .map(|&fin| (body.fin(fin).edge, body.fin(fin).sense))
+                .collect();
+            let bounds = face_bounds(surface, &outline, &fins, &edges, tolerance)?;
+            faces.push(FaceData {
+                id,
+                surface,
+                orientation,
+                outline,
+                bounds,
+                fins,
+            });
+        }
+        let mut corners = faces.iter().flat_map(|f| [f.bounds.min, f.bounds.max]);
+        let first = corners.next().ok_or(BooleanError::NotSolid)?;
+        let bounds = corners.fold(
+            Aabb {
+                min: first,
+                max: first,
+            },
+            Aabb::including,
+        );
+        Ok(Prepared {
+            body,
+            faces,
+            edges,
+            bounds,
+            tolerance,
+        })
+    }
+
+    /// The part of a face's surface parameters that holds the face.
+    pub fn window(&self, face: usize) -> [Interval; 2] {
+        let data = &self.faces[face];
+        let natural = [
+            data.surface.u_range().interval,
+            data.surface.v_range().interval,
+        ];
+        let Some(bounds) = data.outline.bounds() else {
+            return natural;
+        };
+        let (low, high) = (
+            data.outline.surface_uv([bounds[0][0], bounds[1][0]]),
+            data.outline.surface_uv([bounds[0][1], bounds[1][1]]),
+        );
+        let widened = |a: f64, b: f64| {
+            let margin = 0.02 * (b - a).abs() + 1e-9;
+            Interval::new(a.min(b) - margin, a.max(b) + margin)
+        };
+        [widened(low.0, high.0), widened(low.1, high.1)]
+    }
+
+    /// Where a point of the face's surface is relative to the face.
+    pub fn locate(&self, face: usize, p: Point3) -> Where {
+        let data = &self.faces[face];
+        let mut best: Option<(Nearest, EdgeId, Sense)> = None;
+        for &(edge, sense) in &data.fins {
+            let nearest = self.edges[&edge].nearest(p);
+            if best
+                .as_ref()
+                .map_or(true, |(held, _, _)| nearest.distance < held.distance)
+            {
+                best = Some((nearest, edge, sense));
+            }
+        }
+        if let Some((nearest, edge, sense)) = best {
+            let held = &self.edges[&edge];
+            if nearest.distance <= held.tolerance {
+                return Where::Boundary;
+            }
+            // Close to a curved edge the polyline cannot be trusted. The
+            // nearest point of the boundary settles it: the face is on
+            // the left of its fins.
+            if nearest.distance <= 4.0 * held.sag && !nearest.at_end {
+                let uses = data.fins.iter().filter(|(e, _)| *e == edge).count();
+                if uses > 1 {
+                    return Where::Inside;
+                }
+                if let Some(normal) = data.surface.normal_near(nearest.point) {
+                    let along = held.direction(nearest.parameter) * sense.sign();
+                    let left = (normal * data.orientation.sign()).cross(along);
+                    return if (p - nearest.point).dot(left) > 0.0 {
+                        Where::Inside
+                    } else {
+                        Where::Outside
+                    };
+                }
+            }
+        }
+        let (u, v) = data.surface.parameters_of(p);
+        if data.outline.contains_surface_point(u, v) {
+            Where::Inside
+        } else {
+            Where::Outside
+        }
+    }
+
+    /// Whether a point is inside the solid, outside it or on its boundary.
+    ///
+    /// A ray is cast from the point and its crossings counted. A ray that
+    /// grazes a face or passes through an edge is given up for another.
+    pub fn contains(&self, p: Point3) -> Result<Containment, BooleanError> {
+        self.contains_among(p, &|_| true)
+    }
+
+    /// As [`Prepared::contains`], for the solid bounded by only the faces
+    /// that `counted` picks out by index.
+    pub fn contains_among(
+        &self,
+        p: Point3,
+        counted: &dyn Fn(usize) -> bool,
+    ) -> Result<Containment, BooleanError> {
+        // Directions unlikely to line up with anything.
+        const RAYS: [[f64; 3]; 6] = [
+            [0.577_215_664_9, 0.301_529_995_7, 0.693_847_180_6],
+            [-0.414_213_562_4, 0.732_050_807_6, 0.236_067_977_5],
+            [0.141_592_653_6, -0.718_281_828_5, 0.618_033_988_7],
+            [-0.324_717_957_2, -0.202_056_903_2, -0.915_965_594_2],
+            [0.834_626_841_7, 0.110_001_000_0, -0.261_497_212_8],
+            [-0.123_456_789_1, 0.567_891_234_5, -0.987_654_321_2],
+        ];
+        let reach = self.bounds.min.distance(self.bounds.max)
+            + p.distance(self.bounds.min.lerp(self.bounds.max, 0.5));
+        let near = 2.0 * self.tolerance;
+        'rays: for ray in RAYS {
+            let direction = Vec3::new(ray[0], ray[1], ray[2])
+                .normalized()
+                .expect("the rays are not zero");
+            let line: Curve = Line::new(p, direction)
+                .map_err(|_| BooleanError::MissingGeometry)?
+                .into();
+            let span = Interval::new(-near, reach);
+            let mut crossings = 0;
+            for (index, face) in self.faces.iter().enumerate() {
+                if !counted(index) || !ray_meets_box(p, direction, &face.bounds, near) {
+                    continue;
+                }
+                let meeting = intersect_curve_surface(&line, span, face.surface, self.tolerance);
+                if meeting.lies_on {
+                    continue 'rays;
+                }
+                for t in meeting.parameters {
+                    if t.abs() <= near {
+                        if self.locate(index, p) != Where::Outside {
+                            return Ok(Containment::On(index));
+                        }
+                        continue;
+                    }
+                    if t < 0.0 {
+                        continue;
+                    }
+                    let hit = line.point(t);
+                    match self.locate(index, hit) {
+                        Where::Outside => {}
+                        Where::Boundary => continue 'rays,
+                        Where::Inside => {
+                            let square = face
+                                .surface
+                                .normal_near(hit)
+                                .map_or(0.0, |n| n.dot(direction).abs());
+                            if square < 1e-4 {
+                                continue 'rays;
+                            }
+                            crossings += 1;
+                        }
+                    }
+                }
+            }
+            return Ok(if crossings % 2 == 1 {
+                Containment::Inside
+            } else {
+                Containment::Outside
+            });
+        }
+        Err(BooleanError::Unclassified)
+    }
+}
+
+/// Whether the ray from `p` along `direction` passes through a box grown
+/// by `margin`.
+fn ray_meets_box(p: Point3, direction: Vec3, bounds: &Aabb, margin: f64) -> bool {
+    let (mut enter, mut leave) = (-margin, f64::INFINITY);
+    for axis in 0..3 {
+        let (low, high) = (bounds.min[axis] - margin, bounds.max[axis] + margin);
+        if direction[axis] == 0.0 {
+            if p[axis] < low || p[axis] > high {
+                return false;
+            }
+            continue;
+        }
+        let (a, b) = (
+            (low - p[axis]) / direction[axis],
+            (high - p[axis]) / direction[axis],
+        );
+        enter = enter.max(a.min(b));
+        leave = leave.min(a.max(b));
+    }
+    enter <= leave
+}
+
+/// A box that holds a face: its edges, and for a curved surface a grid of
+/// points across it, grown by how far the surface can bulge between them.
+fn face_bounds(
+    surface: &Surface,
+    outline: &FaceOutline,
+    fins: &[(EdgeId, Sense)],
+    edges: &BTreeMap<EdgeId, EdgeData>,
+    tolerance: f64,
+) -> Result<Aabb, BooleanError> {
+    let mut points: Vec<Point3> = Vec::new();
+    let mut slack = tolerance;
+    for (edge, _) in fins {
+        let edge = &edges[edge];
+        points.extend(edge.line.points.iter().copied());
+        slack = slack.max(edge.sag + edge.tolerance);
+    }
+    if !matches!(surface, Surface::Plane(_)) {
+        const STEPS: usize = 8;
+        let natural = [surface.u_range().interval, surface.v_range().interval];
+        let spans = match outline.bounds() {
+            Some(bounds) => {
+                let (a, b) = (
+                    outline.surface_uv([bounds[0][0], bounds[1][0]]),
+                    outline.surface_uv([bounds[0][1], bounds[1][1]]),
+                );
+                [
+                    Interval::new(a.0.min(b.0), a.0.max(b.0)),
+                    Interval::new(a.1.min(b.1), a.1.max(b.1)),
+                ]
+            }
+            None => natural,
+        };
+        if !spans.iter().all(|s| s.length().is_finite()) {
+            return Err(BooleanError::Unbounded);
+        }
+        let grid: Vec<Point3> = (0..=STEPS)
+            .flat_map(|i| (0..=STEPS).map(move |j| (i, j)))
+            .map(|(i, j)| {
+                surface.point(
+                    spans[0].at(i as f64 / STEPS as f64),
+                    spans[1].at(j as f64 / STEPS as f64),
+                )
+            })
+            .collect();
+        let step = (0..STEPS)
+            .flat_map(|i| (0..STEPS).map(move |j| (i, j)))
+            .map(|(i, j)| {
+                let at = |i: usize, j: usize| grid[i * (STEPS + 1) + j];
+                at(i, j)
+                    .distance(at(i + 1, j))
+                    .max(at(i, j).distance(at(i, j + 1)))
+                    .max(at(i + 1, j + 1).distance(at(i, j)))
+            })
+            .fold(0.0, f64::max);
+        slack = slack.max(0.5 * step);
+        points.extend(grid);
+    }
+    let tight = Aabb::from_points(points).ok_or(BooleanError::Unbounded)?;
+    let grow = Vec3::new(slack, slack, slack);
+    Ok(Aabb {
+        min: tight.min - grow,
+        max: tight.max + grow,
+    })
+}
