@@ -87,6 +87,10 @@ impl Part {
         Ok(parts.remove(0))
     }
     fn read_all(input: &str) -> Result<Vec<Self>> {
+        let (part, roots) = Self::parse(input)?;
+        part.split(roots)
+    }
+    fn parse(input: &str) -> Result<(Self, Option<Vec<Index>>)> {
         let mut roots = None;
         let text = text::unpack(input)?;
         let mut reader = text::Reader::start(&text)?;
@@ -175,11 +179,14 @@ impl Part {
             arrays,
             tails,
         };
+        Ok((part, roots))
+    }
+    fn split(self, roots: Option<Vec<Index>>) -> Result<Vec<Self>> {
         if let Some(roots) = roots {
-            return part.extract(roots);
+            return self.extract(roots);
         }
-        part.validate()?;
-        Ok(vec![part])
+        self.validate()?;
+        Ok(vec![self])
     }
 
     fn write(&self) -> Result<String> {

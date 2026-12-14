@@ -78,37 +78,11 @@ pub(super) fn write(parts: impl Iterator<Item = Result<Part>>) -> Result<String>
     let mut records = String::new();
     let mut base = 1u32;
     for part in parts {
-        let mut part = part?;
-        part.validate()?;
-        let overflow = Error::Unsupported("too many part records");
-        let count =
-            Index::try_from(part.nodes.len() + part.arrays.len()).map_err(|_| overflow.clone())?;
-        let end = base.checked_add(count).ok_or(overflow)?;
-        // Extraction resets the root to 1 but leaves other file indices
-        // intact. Compact sparse inputs before assigning global offsets,
-        // otherwise repeated rewrites grow the indices on every pass.
-        let keys = part.nodes.keys().chain(part.arrays.keys());
-        let sparse = keys.clone().any(|&i| i > count);
-        let local = sparse.then(|| keys.copied().zip(1..=count).collect::<HashMap<_, _>>());
-        let global = |i: Index| base + local.as_ref().map_or(i, |map| map[&i]);
-        roots.push(global(1));
-        for (i, mut node) in part.nodes {
-            let resolve = |p: &mut Index| {
-                if *p != 0 {
-                    *p = global(*p)
-                }
-            };
-            node.resolve_pointers(resolve);
-            let tail = part.tails.get_mut(&i);
-            if let Some(data) = tail {
-                data.resolve(resolve);
-            }
-            node.emit(global(i), part.tails.get(&i), &mut records)?;
-        }
-        for (i, a) in part.arrays {
-            a.emit(global(i), &mut records)?;
-        }
-        base = end;
+        let first = base
+            .checked_add(1)
+            .ok_or(Error::Unsupported("too many parts"))?;
+        base = append(part?, base, 0, &mut records)?;
+        roots.push(first);
     }
     let count = roots.len();
     let mut payload = format!("74 {count} 1 {count} 0 ");
@@ -117,4 +91,54 @@ pub(super) fn write(parts: impl Iterator<Item = Result<Part>>) -> Result<String>
     }
     payload.push_str(&records);
     text::wrap(&payload)
+}
+
+/// Append one validated body, assigning indices immediately above base.
+/// The optional instance back-pointer belongs to the destination index space.
+pub(super) fn append(
+    mut part: Part,
+    base: Index,
+    instance: Index,
+    records: &mut String,
+) -> Result<Index> {
+    part.validate()?;
+    let overflow = Error::Unsupported("too many part records");
+    let count =
+        Index::try_from(part.nodes.len() + part.arrays.len()).map_err(|_| overflow.clone())?;
+    let end = base.checked_add(count).ok_or(overflow)?;
+    // Extraction resets the root to 1 but leaves other file indices
+    // intact. Compact sparse inputs before assigning global offsets,
+    // otherwise repeated rewrites grow the indices on every pass.
+    let keys = part.nodes.keys().chain(part.arrays.keys());
+    let sparse = keys.clone().any(|&i| i > count);
+    let local = sparse.then(|| keys.copied().zip(1..=count).collect::<HashMap<_, _>>());
+    let global = |i: Index| match &local {
+        Some(map) => map.get(&i).map_or(0, |&n| base + n),
+        None => base + i,
+    };
+
+    for (i, mut node) in part.nodes {
+        let resolve = |p: &mut Index| {
+            if *p != 0 {
+                *p = global(*p)
+            }
+        };
+        node.resolve_pointers(resolve);
+        let tail = part.tails.get_mut(&i);
+        if let Some(data) = tail {
+            data.resolve(resolve);
+        }
+        if let crate::Node::Body {
+            instance: ref mut first,
+            ..
+        } = node
+        {
+            *first = instance;
+        }
+        node.emit(global(i), part.tails.get(&i), records)?;
+    }
+    for (i, a) in part.arrays {
+        a.emit(global(i), records)?;
+    }
+    Ok(end)
 }
