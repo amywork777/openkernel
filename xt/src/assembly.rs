@@ -1,6 +1,7 @@
 //! Collective assemblies, public XT reference pp. 78–79, 83–87.
 use crate::{
     export, import, links::Chains, multipart, text, Error, Index, Node, Part, Result, Seen,
+    UserFields,
 };
 use openkernel_math::{Transform, Vec3};
 use openkernel_topo::Body;
@@ -135,7 +136,28 @@ pub fn read_assembly(input: &str) -> Result<Assembly> {
 /// Definitions are indexed in order of discovery, scanning assembly lists
 /// breadth first. Instance IDs are local to the containing definition.
 pub fn read_graph(input: &str) -> Result<AssemblyGraph> {
-    let (mut file, roots) = Part::parse(input)?;
+    let (file, roots) = Part::parse(input)?;
+    decode_graph(file, roots)
+}
+
+/// Read shared assembly definitions and retain opaque application words
+/// by global file index, including words on instances and transforms.
+pub fn read_graph_with_user_fields(input: &str) -> Result<(AssemblyGraph, UserFields)> {
+    let mut fields = UserFields::new();
+    let (file, roots) = Part::parse_fields(input, Some(&mut fields))?;
+    Ok((decode_graph(file, roots)?, fields))
+}
+
+fn decode_graph(file: Part, roots: Option<Vec<Index>>) -> Result<AssemblyGraph> {
+    let (assemblies, parts) = split_graph(file, roots)?;
+    let parts = parts.iter().map(import::plain).collect::<Result<_>>()?;
+    Ok(AssemblyGraph { parts, assemblies })
+}
+
+pub(super) fn split_graph(
+    mut file: Part,
+    roots: Option<Vec<Index>>,
+) -> Result<(Vec<AssemblyDefinition>, Vec<Part>)> {
     if roots.is_some() {
         return Err(Error::Unsupported("assembly root array"));
     }
@@ -297,12 +319,7 @@ pub fn read_graph(input: &str) -> Result<AssemblyGraph> {
         return Err(Error::InvalidNode(1, "unlinked instance"));
     }
     validate(&assemblies, parts.len())?;
-    let parts = file
-        .extract(parts)?
-        .iter()
-        .map(import::plain)
-        .collect::<Result<_>>()?;
-    Ok(AssemblyGraph { parts, assemblies })
+    Ok((assemblies, file.extract(parts)?))
 }
 
 pub fn write_assembly(a: &Assembly) -> Result<String> {

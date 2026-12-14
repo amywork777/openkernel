@@ -295,10 +295,12 @@ the generating curves, optional reference direction and limits.
 keyed by the original global file indices. The payload header determines
 the width (0 to 16). Only records marked visible in the table on printed
 pp. 116–118 carry these words, including some records without entity IDs.
-`rewrite_text` preserves the words on single bodies and part arrays.
-`read_text` rejects nonzero widths to avoid silent metadata loss.
-`write_text` creates fresh indices and writes zero-width fields.
-Assemblies with application fields are unsupported.
+For collective assemblies, `read_graph_with_user_fields` returns the
+shared graph and the same index map, including instances and transforms.
+`rewrite_text` preserves the words and file indices on bodies, part
+arrays and assemblies. Ordinary body and graph readers reject nonzero
+widths to prevent silent metadata loss. Body and graph writers allocate
+fresh indices and write zero-width fields.
 
 ## Surface curves on accurate edges
 

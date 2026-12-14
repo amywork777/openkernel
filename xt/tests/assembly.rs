@@ -182,3 +182,52 @@ fn deep_dag_does_not_expand_into_individual_leaf_paths() {
     assert_eq!(restored.assemblies, graph.assemblies);
     assert_eq!(restored.parts.len(), 1);
 }
+
+#[test]
+fn rewrite_validates_both_assembly_link_orders() {
+    use openkernel_xt::rewrite_text;
+    let saved = rewrite_text(&pair()).unwrap();
+    assert_eq!(rewrite_text(&saved).unwrap(), saved);
+    assert_eq!(
+        read_assembly(&saved).unwrap().instances,
+        read_assembly(&pair()).unwrap().instances
+    );
+    for bad in [
+        pair().replace("0 11 11 0", "0 11 12 0"),
+        pair().replace("1 12 0 0 12", "1 11 0 0 12"),
+    ] {
+        assert!(rewrite_text(&bad).is_err());
+    }
+}
+
+#[test]
+fn application_words_remain_attached_to_occurrences_and_transform() {
+    use openkernel_xt::{read_graph, read_graph_with_user_fields, rewrite_text};
+    let tagged = pair()
+        .replace("_120060\n", "_120061\n")
+        .replace("0 1 11\n", "0 1 11 -1\n")
+        .replace("0 0 12\n", "0 0 12 -11\n")
+        .replace("0 11 11 0\n", "0 11 11 0 -12\n")
+        .replace("?\n12", "?-13\n 12")
+        .replace("0 2 0 0\n", "0 2 0 0 -20\n")
+        .replace("V19", "V-2 19")
+        .replace("S13", "S-3 13")
+        .replace("2 7\n", "2 7 -5\n")
+        .replace("3 0\n 53", "3 0 -6\n 53")
+        .replace("1 0 0\n 14", "1 0 0 -8\n 14")
+        .replace("0 5\n 70", "0 5 -7\n 70")
+        .replace("T74", "T-9 74");
+    assert!(read_graph(&tagged).is_err());
+    let plain = read_graph(&pair()).unwrap();
+    let saved = rewrite_text(&tagged).unwrap();
+    for text in [&tagged, &saved] {
+        let (g, words) = read_graph_with_user_fields(text).unwrap();
+        assert_eq!(g.assemblies, plain.assemblies);
+        openkernel_topo::compare(&g.parts[0], &plain.parts[0]).unwrap();
+        assert_eq!(words.len(), 12);
+        for i in [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 20] {
+            assert_eq!(words[&i], [-(i as i32)]);
+        }
+    }
+    assert_eq!(rewrite_text(&saved).unwrap(), saved);
+}

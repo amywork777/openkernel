@@ -32,10 +32,12 @@ pub fn read_with_user_fields(input: &str) -> Result<(Vec<Body>, UserFields)> {
 }
 
 pub(super) fn rewrite(part: Part, roots: Option<Vec<Index>>, words: UserFields) -> Result<String> {
-    let width = words.values().next().unwrap().len();
+    let width = words.values().next().map_or(0, Vec::len);
     let mut out = String::new();
     // Keep original indices, including shared definitions in part arrays.
-    if let Some(indices) = roots {
+    if matches!(part.nodes.get(&1), Some(crate::Node::Assembly { .. })) {
+        crate::assembly::split_graph(part.clone(), roots)?;
+    } else if let Some(indices) = roots {
         part.clone().extract(indices.clone())?;
         let count = indices.len();
         write!(out, "74 {count} 1 {count} 0 ").unwrap();

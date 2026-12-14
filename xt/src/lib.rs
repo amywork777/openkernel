@@ -16,8 +16,8 @@
 mod assembly;
 mod blend;
 pub use assembly::{
-    read_assembly, read_graph, write_assembly, write_graph, Assembly, AssemblyDefinition,
-    AssemblyGraph, Component, Instance,
+    read_assembly, read_graph, read_graph_with_user_fields, write_assembly, write_graph, Assembly,
+    AssemblyDefinition, AssemblyGraph, Component, Instance,
 };
 mod annotations;
 mod attribute;
@@ -116,7 +116,7 @@ impl Part {
         let (mut reader, width) = text::Reader::start(&text)?;
         if width != 0 && fields.is_none() {
             return Err(Error::Unsupported(
-                "user words require read_with_user_fields or rewrite_text",
+                "user words require read_with_user_fields, read_graph_with_user_fields or rewrite_text",
             ));
         }
         let mut nodes = BTreeMap::new();
@@ -264,7 +264,7 @@ fn check_body(body: &openkernel_topo::Body) -> Result<()> {
 pub fn rewrite_text(input: &str) -> Result<String> {
     let mut fields = UserFields::new();
     let (part, roots) = Part::parse_fields(input, Some(&mut fields))?;
-    if !fields.is_empty() {
+    if !fields.is_empty() || matches!(part.nodes.get(&1), Some(Node::Assembly { .. })) {
         return user::rewrite(part, roots, fields);
     }
     let parts = part.split(roots)?;
