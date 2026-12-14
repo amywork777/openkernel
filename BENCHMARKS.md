@@ -826,3 +826,23 @@ equivalence, volume, area and centre outside both timers.
 The first two rows had substantial timing variation. A solve-only run at
 fa4e5eb measured 0.188 and 0.184 ms respectively. Its two closed walls
 took 9.415 and 21.456 ms, and the cup took 0.205 ms.
+
+## Cubic circular lofts, 2026-12-14
+
+At 734e751, `cargo bench --locked -j 2 -p openkernel-bench --bench sweeps`
+on aarch64-apple-darwin with rustc 1.95.0. Single-threaded measurement,
+one warm-up and seven timed runs. One-minute host loads at command start
+and finish were 11.49 and 15.28. The compiler job count is independent
+of the number of benchmark threads.
+
+| Stations | Build median ms (range) | Mass median ms (range) |
+|---:|---:|---:|
+| 7 | 0.376 (0.369–0.557) | 3.257 (3.239–4.614) |
+| 33 | 2.548 (2.542–2.621) | 6.622 (6.608–6.677) |
+| 129 | 10.831 (10.771–10.918) | 19.177 (19.093–19.337) |
+
+Each loft interpolates circles of radius 2 + t³ at height 6t over [0,1].
+All three represent the same three-face solid. Untimed checks include
+volume 216π/7, centre height 273/80, surface area by independent
+meridian quadrature, topology and XT round-trip equivalence. These are
+local measurements. No matching public vendor timing was identified.
