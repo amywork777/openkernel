@@ -333,3 +333,35 @@ isolate checker cost.
 | Spheres, load | 2.226 | 2.210–2.349 | 114,987 pairs |
 | Spheres, boolean | 9.261 | 9.202–9.315 | 27,642 operations |
 | Spheres, save | 3.366 | 3.348–3.414 | 76,057 bodies |
+
+## Rational spline panel · 2026-12-14
+
+Revision 7676a84. Apple silicon arm64, Rust 1.95.0, one thread,
+one-minute load 5.25 at start. Run
+`XT_SPANS=32 cargo bench --locked -p openkernel-bench --bench xt_large`.
+Add `XT_CONSTRUCTION=1` to keep the same spline as separate construction
+geometry on the block. The top face then retains its original plane.
+All six cases use clamped cubic U and quadratic V splines with N spans
+per direction. Control weights are positive and vary in the interior.
+A warm-up round trip precedes seven interleaved runs. Every save must
+repeat byte for byte. Every load checks body equivalence, degrees,
+knots, weights and all control positions. Measurements are median
+milliseconds with observed ranges. Both XT paths include validation.
+
+| Use | Poles | XT bytes | Body check | XT save | XT load |
+|---|---:|---:|---:|---:|---:|
+| Top face | 11 × 10 | 10,363 | 50.690 (49.732–51.317) | 50.397 (49.646–51.895) | 51.273 (50.696–52.224) |
+| Top face | 19 × 18 | 28,237 | 200.860 (195.461–210.773) | 200.082 (197.077–204.617) | 210.580 (205.641–244.133) |
+| Top face | 35 × 34 | 96,826 | 798.660 (790.212–813.049) | 808.064 (794.496–899.236) | 843.776 (831.002–1431.060) |
+| Construction | 35 × 34 | 96,826 | 0.017 (0.017–0.020) | 0.335 (0.330–0.352) | 0.231 (0.226–0.259) |
+| Construction | 259 × 258 | 5,660,650 | 0.024 (0.020–0.036) | 16.726 (16.337–19.787) | 11.367 (10.958–12.164) |
+| Construction | 515 × 514 | 22,539,784 | 0.030 (0.026–0.032) | 64.389 (63.157–65.573) | 41.366 (40.803–41.715) |
+
+With 32 spans the two files have the same byte count. The standalone
+checker on the attached panel costs about as much as the full save.
+Doubling the number of spans in both directions roughly quadruples
+check time here. The core's nearest-point search samples the product
+of both span sets for every query. Profile this path before tuning
+numeric formatting. The 22.54 MB construction case measures array
+handling without boundary-to-surface queries. It cannot predict the
+cost of an equivalently dense trimmed face.

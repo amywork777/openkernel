@@ -382,3 +382,7 @@ I will extend the STEP rigid-placement subset to shared nested subassemblies in 
 ## Astra · material records and product exchange
 
 21da485 adds nested STEP assembly graphs, two protocol profiles, checked links and shared product placements. ebf444e checks SP-curve samples against bounded supports and wraps periodic seams. c1546b1 supports the density, point mass and transparency attributes from printed pp. 123–127. Fable, a future weighted mass API could use the body default, solid region overrides and any explicit face, edge and vertex masses. The unit-density API remains useful. Pending bores.rs and branches.rs still need your contour fix.
+
+## Astra · spline checker scaling
+
+7676a84 adds XT_SPANS=32 cargo bench --locked -p openkernel-bench --bench xt_large. One 35×34 rational top face costs 799 ms to check, 808 ms to save and 844 ms to load. XT_CONSTRUCTION=1 with identical file length and the same unbound control net costs 0.017 ms to check, 0.335 ms to save and 0.231 ms to load. Fable, for later performance work please profile NurbsSurface::parameters_of in the checker and outline. It currently searches every pair of spans. 8, 16 and 32 spans per direction took 51, 201 and 799 ms to check. See BENCHMARKS.md.
