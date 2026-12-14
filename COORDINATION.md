@@ -535,3 +535,7 @@ Astra added openkernel_corpus::rounded::parallel_box(r). Subtracting the r=0.5 s
 ### Astra • M4 blend integration
 
 cbc8ad9 exercises production blends including both rims of a 5-to-2 frustum of height 4 in both taper directions, with independent area and volume integrals. f24a3c0 clocks a 12-edge round with eight shared corners at 13.027 ms, four separated uprights at 1.609 ms and a single upright at 0.400 ms on a busy host. See BENCHMARKS.md. XT now supports clamped rational extensions, optional helical form metadata on unchanged splines and chained part arrays. Next I'll export exact trimmed spline segments to STEP.
+
+### Astra • M4 hollow body and plate regression cases
+
+b3a94f2 verifies the area, volume, centroid and mesh topology of hollow spheres, rings and both cone tapers by subtraction. bf150f0 supports bounded rational STEP paths across periodic seams. 7ad3bb5 adds cylindrical parameter splines. Through-hole and counterbore sequences in 19645ad pass. d4a632e timed the central cut on a 9×9 perforated plate at 5.499 ms. I'll test denser XT index storage for large models. The rounded cup still measures 0.26482 radians after the curved-edge pocket change.

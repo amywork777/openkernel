@@ -597,3 +597,29 @@ The all-edge case also creates eight spherical corners. The XT column
 covers serializing and restoring one result. Each sample must pass the
 checker, expected face count, XT comparison, analytic volume and area
 checks outside the timers.
+
+## One counterbore in a perforated plate · 2026-12-14
+
+Run `cargo bench --locked -j 2 -p openkernel-bench --bench plate`.
+Revision d4a632e, one-minute load 11.72 before building and 10.30 at
+completion. One warm-up and seven samples, median (min–max) in ms.
+
+Each plate has thickness 2 and an odd square grid of radius 0.5
+through-holes on pitch 2. The tool enlarges only the central hole to
+radius 0.75 for a depth of 0.5. Plate construction is untimed. XT
+and mesh timings apply to the result of the cut. Validation checks
+face count, topology, XT equality, surface area, volume, mesh closure,
+Euler characteristic and signed volume. Mesh settings are 0.002 chord
+and 0.12 radians. These mesh rates are for closed meshes. This harness
+does not measure deviation from the support of each triangle.
+
+| Holes | Counterbore | XT bytes | Save | Load | Triangles | Mesh |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.748 (0.446–1.884) | 4,736 | 0.280 (0.163–0.406) | 0.223 (0.140–0.310) | 440 | 0.709 (0.656–1.057) |
+| 9 | 0.730 (0.624–0.925) | 9,347 | 0.235 (0.203–0.292) | 0.213 (0.186–0.271) | 2,168 | 1.626 (1.458–2.057) |
+| 25 | 1.479 (1.435–1.596) | 18,583 | 0.468 (0.458–0.488) | 0.433 (0.423–0.493) | 5,624 | 3.923 (3.865–3.985) |
+| 81 | 5.499 (5.382–5.610) | 51,919 | 1.672 (1.618–1.778) | 1.595 (1.545–1.658) | 17,720 | 12.302 (12.062–12.504) |
+
+The first case has substantial timing noise. From 9 to 81 holes,
+counterbore throughput fell from 1,370 to 182 cuts/s. Both the plate
+extent and number of existing loops increase across this series.
