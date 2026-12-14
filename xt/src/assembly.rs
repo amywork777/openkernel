@@ -348,6 +348,7 @@ fn emit(defs: &[AssemblyDefinition], parts: &[Body]) -> Result<String> {
     }
     let mut roots: Vec<_> = (1..=count).collect();
     let mut records = String::new();
+    let mut defs_table = multipart::Definitions::default();
     for (p, body) in parts.iter().enumerate() {
         roots.push(base.checked_add(1).ok_or(too_many.clone())?);
         base = multipart::append(
@@ -355,6 +356,7 @@ fn emit(defs: &[AssemblyDefinition], parts: &[Body]) -> Result<String> {
             base,
             uses.first(count + p as Index),
             &mut records,
+            &mut defs_table,
         )?;
     }
     let mut out = String::new();

@@ -89,6 +89,13 @@ fn labelled_fields_and_unicode_values_retain_their_references() {
                 " 84 1 31 i84 1 32 r84 1 33 t84 1 34 p84 1 35 v84 1 36 d98 1 37 65 1 0"
             ),
         );
+    let tagged = read_text(&labelled).unwrap().remove(0);
+    let document = openkernel_xt::write_text(&[&tagged, &tagged], &Default::default()).unwrap();
+    let copies = read_text(&document).unwrap();
+    assert_eq!(copies.len(), 2);
+    for copy in copies {
+        openkernel_topo::compare(&tagged, &copy).unwrap();
+    }
     let text = rewrite_text(&labelled).unwrap();
     assert_eq!(rewrite_text(&text).unwrap(), text);
     assert!(rewrite_text(&labelled.replace("35 36 37", "35 36 12")).is_err());
@@ -183,4 +190,22 @@ fn many_attribute_types_share_one_body_chain() {
     let copy = read_text(&file).unwrap().remove(0);
     compare(&body, &copy).unwrap();
     assert_eq!(copy.attributes_of(Owner::Body).len(), 45);
+}
+
+#[test]
+fn a_single_definition_serves_multiple_independent_parts() {
+    let b = read_text(&sample()).unwrap().remove(0);
+    let file = openkernel_xt::write_text(&[&b, &b, &b], &Default::default()).unwrap();
+    assert_eq!(file.replace('\n', "").matches("Example/Notes").count(), 1);
+    let parts = read_text(&file).unwrap();
+    assert_eq!(parts.len(), 3);
+    for part in &parts {
+        openkernel_topo::compare(&b, part).unwrap();
+    }
+    let out = rewrite_text(&file).unwrap();
+    assert_eq!(file, out);
+    let changed = read_text(&sample().replace("3 5 0 0 0 FFFFT", "3 6 0 0 0 FFFFT"))
+        .unwrap()
+        .remove(0);
+    assert!(openkernel_xt::write_text(&[&b, &changed], &Default::default()).is_err());
 }

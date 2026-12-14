@@ -26,10 +26,10 @@ the printed pagination of the [April 2008 reference](../SOURCES.md).
   fields described in the node catalogue are absent in that example. This
   interpretation needs independent interoperability testing.
 
-## M1 support
+## Text profile
 
 The record codec reads and writes solid, sheet and wire bodies, individually or as a part array with schema 12006,
-zero user fields and an optional empty attribute list. It handles points,
+zero user fields and optional attribute lists. It handles points,
 lines, circles, planes, cylinders, spheres, accurate edges and vertices,
 ordinary closed fin loops and vertex-free circular edges. Both senses of an
 oriented face are preserved independently. The combined normal agrees with
@@ -45,12 +45,11 @@ selects the record layout.
 The following are outside this profile and may return an error.
 
 - Other schemas, embedded schema deltas, binary, user fields, partitions,
-  assemblies, chained root lists and general bodies.
-- Attributes and groups, indexed transmit and
-  dependent geometry, including trimmed and surface-parameter curves.
-- Tolerant edges, explicit tolerances at edge endpoints, implicit surface
-  extensions and helix descriptions. Isolated vertices retain their explicit
-  tolerances.
+  indexed transmit and chained root lists.
+- General trims, tolerant edges with separate fin geometry and dependent
+  surfaces in ordinary body imports. See the record-level API below.
+- Helix descriptions, implicit extensions and non-collective assemblies.
+  Collective assemblies use separate entry points.
 
 Run `cargo test -p openkernel-xt` from the workspace. The original
 [corpus](tests/corpus/README.md) checks the wire model independently of
@@ -86,17 +85,26 @@ results are advisory and are discarded on write. The writer marks form and
 knot classifications unknown. 2D parameter curves remain out of scope for
 this profile.
 
-## Colour attributes
+## Attributes and groups
 
-Use `read_coloured` and `write_coloured` for face and edge colour tables.
-Each entry carries an attribute ID, the owner entity ID and three RGB
-components in [0,1]. The tables belong to the caller. They do not follow
-topology edits automatically. Revalidate them when replacing entities.
-The ordinary reader rejects colour metadata to prevent silent loss.
+`read_text` and `write_text` exchange body annotations through the core
+store. This includes user definitions (9000), colour (8001), name (8017),
+body-owned groups, ordered memberships, field names and action codes
+(pp. 24–25, 103–115 and 126). A document shares each definition across
+all parts. Conflicting definitions with the same name fail. An unused
+definition is omitted. Group member dummy labels are regenerated as zero.
 
-This subset uses the colour definition on p. 126, the action codes in the
-worked example and the fourteen legal-owner flags on pp. 103–107. One
-attribute per owner is supported. Other definitions and groups require record-level rewriting. Only the public reference and original fixtures were used.
+Character values and definition names must be printable ASCII. Use
+Unicode fields for arbitrary UTF-16 code units. Unicode field labels
+must decode as strings. Empty arrays and absent field links both map
+to empty values. Pointer fields are always empty. Fin attributes and
+user-defined tag fields are unsupported. Only one colour per owner is
+accepted. Body edits use the core's attribute actions.
+
+For callers maintaining a separate face or edge colour table,
+`read_coloured` and `write_coloured` exchange unannotated bodies plus
+the table. This separate path rejects other metadata. Table entries
+use body-local node IDs and must be maintained by the caller after edits.
 
 ## Record-level rewriting
 

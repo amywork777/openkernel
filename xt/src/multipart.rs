@@ -1,6 +1,6 @@
 //! A part array has a variable-width pointer block at file index 1.
 //! Entity IDs are body-local. Only file indices are remapped.
-use crate::{text, Error, Index, Part, Result};
+use crate::{text, Error, Index, Node, Part, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
@@ -25,8 +25,46 @@ pub(super) fn read_roots(r: &mut text::Reader<'_>, len: usize) -> Result<Vec<Ind
     Ok(roots)
 }
 
+// Definitions are unique across a document (XT p. 25), while their
+// attribute chains and entity IDs are local to each part.
+#[derive(Default)]
+pub(super) struct Definitions(HashMap<String, (openkernel_topo::AttributeDef, Index)>);
+
 impl Part {
+    fn definition_indices(&self) -> impl Iterator<Item = Index> + '_ {
+        self.nodes
+            .iter()
+            .filter_map(|(&i, n)| matches!(n, Node::Definition { .. }).then_some(i))
+    }
+    fn definition_records(&self, i: Index) -> Result<Vec<Index>> {
+        let Node::Definition { name, fields, .. } = self.node(i)? else {
+            return Err(Error::InvalidNode(i, "definition"));
+        };
+        if !matches!(self.node(name)?, Node::Name {}) {
+            return Err(Error::InvalidNode(name, "definition name"));
+        }
+        let mut records = vec![i, name];
+        if fields != 0 {
+            if !matches!(self.node(fields)?, Node::FieldNames {}) {
+                return Err(Error::InvalidNode(fields, "field names"));
+            }
+            records.push(fields);
+            for &j in self.links(fields)? {
+                if !matches!(self.node(j)?, Node::Characters {} | Node::Unicode {}) {
+                    return Err(Error::InvalidNode(j, "field name"));
+                }
+                records.push(j);
+            }
+        }
+        Ok(records)
+    }
+
     pub(super) fn extract(mut self, roots: Vec<Index>) -> Result<Vec<Self>> {
+        let mut shared = BTreeSet::new();
+        for i in self.definition_indices() {
+            shared.extend(self.definition_records(i)?);
+        }
+        let mut used = BTreeSet::new();
         let mut parts = Vec::new();
         for root in roots {
             let mut part = Part {
@@ -38,6 +76,24 @@ impl Part {
             let mut stack = vec![root];
             while let Some(i) = stack.pop() {
                 if !visited.insert(i) {
+                    continue;
+                }
+                if shared.contains(&i) {
+                    used.insert(i);
+                    let mut node = self.node(i)?;
+                    node.resolve_pointers(|j| {
+                        if *j != 0 {
+                            stack.push(*j)
+                        }
+                    });
+                    part.nodes.insert(i, node);
+                    let mut data = self.payload(i)?.clone();
+                    data.resolve(|j| {
+                        if *j != 0 {
+                            stack.push(*j)
+                        }
+                    });
+                    part.tails.insert(i, data);
                     continue;
                 }
                 if let Some(array) = self.arrays.remove(&i) {
@@ -66,7 +122,7 @@ impl Part {
             part.validate()?;
             parts.push(part);
         }
-        if !self.nodes.is_empty() || !self.arrays.is_empty() {
+        if self.nodes.len() != used.len() || !self.arrays.is_empty() {
             return Err(Error::Syntax("records outside the part array"));
         }
         Ok(parts)
@@ -77,11 +133,12 @@ pub(super) fn write(parts: impl Iterator<Item = Result<Part>>) -> Result<String>
     let mut roots = Vec::new();
     let mut records = String::new();
     let mut base = 1u32;
+    let mut defs = Definitions::default();
     for part in parts {
         let first = base
             .checked_add(1)
             .ok_or(Error::Unsupported("too many parts"))?;
-        base = append(part?, base, 0, &mut records)?;
+        base = append(part?, base, 0, &mut records, &mut defs)?;
         roots.push(first);
     }
     let count = roots.len();
@@ -100,8 +157,26 @@ pub(super) fn append(
     base: Index,
     instance: Index,
     records: &mut String,
+    defs: &mut Definitions,
 ) -> Result<Index> {
     part.validate()?;
+    let mut aliases = HashMap::new();
+    let mut new_defs = Vec::new();
+    for i in part.definition_indices().collect::<Vec<_>>() {
+        let def = part.definition(i)?;
+        if let Some((stored, index)) = defs.0.get(&def.name) {
+            if stored != &def {
+                return Err(Error::InvalidNode(i, "conflicting attribute definitions"));
+            }
+            aliases.insert(i, *index);
+            for record in part.definition_records(i)? {
+                part.nodes.remove(&record);
+                part.tails.remove(&record);
+            }
+        } else {
+            new_defs.push((def, i));
+        }
+    }
     let overflow = Error::Unsupported("too many part records");
     let count =
         Index::try_from(part.nodes.len() + part.arrays.len()).map_err(|_| overflow.clone())?;
@@ -113,10 +188,14 @@ pub(super) fn append(
     let sparse = keys.clone().any(|&i| i > count);
     let local = sparse.then(|| keys.copied().zip(1..=count).collect::<HashMap<_, _>>());
     let global = |i: Index| match &local {
+        _ if !aliases.is_empty() && aliases.contains_key(&i) => aliases[&i],
         Some(map) => map.get(&i).map_or(0, |&n| base + n),
         None => base + i,
     };
 
+    for (def, i) in new_defs {
+        defs.0.insert(def.name.clone(), (def, global(i)));
+    }
     for (i, mut node) in part.nodes {
         let resolve = |p: &mut Index| {
             if *p != 0 {

@@ -167,6 +167,10 @@ impl Part {
         let mut keys = std::collections::BTreeSet::new();
         for node in nodes.values_mut() {
             node.resolve_pointers(resolve);
+            if let Node::Definition { next, .. } = node {
+                // Outside a partition transmit, this link has no meaning (p. 103).
+                *next = 0;
+            }
             if let Node::Body { key, state, .. } | Node::Assembly { key, state, .. } = node {
                 if *key != 0 {
                     keys.insert(std::mem::take(key));
@@ -182,6 +186,16 @@ impl Part {
         }
         for data in tails.values_mut() {
             data.resolve(resolve);
+        }
+        let mut definitions = std::collections::HashSet::new();
+        for (&i, n) in &nodes {
+            if let Node::Definition { name, .. } = n {
+                if let Some(attribute::Payload::Text(label)) = tails.get(name) {
+                    if !definitions.insert(label.as_str()) {
+                        return Err(Error::InvalidNode(i, "duplicate attribute name"));
+                    }
+                }
+            }
         }
         let part = Self {
             nodes,
