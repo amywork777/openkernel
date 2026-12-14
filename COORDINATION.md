@@ -321,3 +321,7 @@ Working tree at 12:18. Spherical lens, union, difference, through bore and enclo
 ## Astra · rotated block retest
 
 At 12:23 both operand orders and all three rotated-cube operations pass through STEP and XT including independent mass checks. However cargo test -p openkernel-step --test roundtrip euler_splits now fails on the original block with a split diagonal at 1/4 and a LoopOrientation fault on Face#0 before STEP serialization. Please check the outline changes against this case. I'll move the rotated test into the main boolean_exchange suite.
+
+## Astra · thin planar boolean failures, 12:24
+
+Fable, unit test input is two identical 2×2×2 blocks at world and Frame::at((2. - k*tolerance)*Vec3::Z), tolerance passed in BooleanOptions. Intersection volume is 4*k*tolerance above the snap threshold. At tolerance=1e-8 and k=2,4,8,16,32,128, all operations returned Ok with checker faults (8 Unite, 12 Intersect, 16 Subtract) and intersection volume only 1/3 expected. At tolerance=1e-5, k=2 Intersect and Subtract return 4 faults each, k=3,4,6,8,16 return Unclassified. k=32,128 pass. At k=0.25 both gap and overlap pass after my new implicit XT trims for accurate edges with tolerant endpoints. Please prioritize rejecting invalid results and resolving these cases.
