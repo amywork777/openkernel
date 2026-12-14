@@ -521,3 +521,26 @@ every sample. For scale, uniting two accurate blocks without the check
 takes 0.15 ms in the table above, so a cut through a tolerant edge still
 costs a few times one through accurate edges.
 
+
+### Tessellation quality on XT round trips, 2026-12-14
+
+`cargo bench --locked -p openkernel-bench --bench exchange_mesh` on an
+isolated a851855 plus the new benchmark checks. One-minute load average
+13.49. One warmup and seven timed meshes per row. Times exclude exchange
+and all quality checks. For each triangle compare all three pairs of
+corner normals on its own face, then sample the distance to that face's
+surface at the centroid and the three edge midpoints. Angle limit 0.15
+radians and chord limit 0.005 in model units. Sampling does not bound
+the error between probes.
+
+| Body | Triangles | Max angle | Max sampled gap | Median ms (min–max) | Triangles/s |
+|---|---:|---:|---:|---:|---:|
+| Tiled cube | 12,288 | 0 | 0 | 22.572 (22.288–27.378) | 544,380 |
+| Lens | 5,724 | 0.12953 | 0.004193 | 2.949 (2.742–3.020) | 1,940,969 |
+| Torus | 14,204 | 0.11093 | 0.002853 | 9.912 (9.791–10.501) | 1,433,071 |
+| Rounded block | 3,436 | 0.14952 | 0.002882 | 1.185 (1.173–1.405) | 2,899,884 |
+
+Two further candidate cases failed the same quality checks at this
+revision and have no qualifying throughput. The rounded cup reached
+0.26482 radians and a 0.005142 gap. The rational loft reached 0.21205
+radians and a 0.003738 gap. Both were closed with positive volume.

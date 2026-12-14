@@ -45,6 +45,13 @@ fn measure(name: &str, source: &Body, area: f64, volume: f64, euler: i64) {
             assert_eq!(stats.area, 6.);
             assert!((stats.signed_volume - 1.).abs() < 1e-10);
         }
+        let mut angle = 0_f64;
+        for &[a, b, c] in &mesh.normals {
+            for (x, y) in [(a, b), (b, c), (c, a)] {
+                angle = angle.max(x.cross(y).norm().atan2(x.dot(y)));
+            }
+        }
+        assert!(angle <= options.angle, "{name} normal angle {angle}");
         let mut gap = 0_f64;
         for (&t, &f) in mesh.triangles.iter().zip(&mesh.faces) {
             let s = body
@@ -62,7 +69,7 @@ fn measure(name: &str, source: &Body, area: f64, volume: f64, euler: i64) {
         assert!(gap <= options.chord, "{name} gap {gap}");
         if round == 0 {
             println!(
-                "{name} triangles {count} max sampled gap {gap:.7} area {:.6} signed volume {:.6}",
+                "{name} triangles {count} max normal angle {angle:.7} max sampled gap {gap:.7} area {:.6} signed volume {:.6}",
                 stats.area, stats.signed_volume
             );
         }
@@ -80,4 +87,6 @@ fn main() {
         6. * PI * PI,
         0,
     );
+    let sample = openkernel_corpus::rounded::rounded_box();
+    measure("rolled block", &sample.body, sample.area, sample.volume, 2);
 }
