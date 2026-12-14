@@ -1,0 +1,576 @@
+//! Edge blends: rounding edges as a ball of constant radius would if it
+//! were rolled along them, touching the faces on both sides.
+//!
+//! A convex edge loses the material the ball cannot reach, and a concave
+//! one gains the material the ball leaves room for. Either is a small
+//! solid of its own, the tool: along a straight edge between two planes,
+//! the corner between the faces and the ball's cylinder; round a circular
+//! edge, the same corner turned about the axis, with a torus for the
+//! ball. Where three blended edges meet at a corner the ball comes to
+//! rest touching three faces, and the tool there is the corner outside a
+//! sphere. The body is cut by its convex tools and joined to its concave
+//! ones with the ordinary boolean operations, so a blend runs out
+//! through whatever it meets at its ends.
+
+use crate::boolean::{subtract, unite, BooleanError};
+use crate::primitives::{ModelError, Solid};
+use crate::sweep::{extrude, revolve, Profile, ProfileSide};
+use openkernel_geom::{Circle, Curve, Line, Plane, Sphere, Surface};
+use openkernel_math::{Point3, Vec3};
+use openkernel_topo::{Body, EdgeId, FaceId, Sense, VertexId};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+/// Sines of angles below this are zero.
+const FLAT: f64 = 1e-9;
+
+/// Why edges could not be blended.
+#[derive(Clone, Debug, PartialEq)]
+pub enum BlendError {
+    /// The radius is zero, negative or not finite.
+    BadRadius,
+    /// The edge is not in the body.
+    NotAnEdge(EdgeId),
+    /// The faces at the edge already run smoothly into each other.
+    Smooth(EdgeId),
+    /// The radius is too large for the edge: blends at its two ends would
+    /// overlap, or the ball does not fit.
+    TooLarge(EdgeId),
+    /// The edge or a corner at its end is of a kind not blended yet.
+    Unsupported(EdgeId, &'static str),
+    /// A tool could not be built.
+    Tool(ModelError),
+    /// A tool could not be cut from the body or joined to it.
+    Boolean(BooleanError),
+}
+
+impl fmt::Display for BlendError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BlendError::BadRadius => write!(f, "the radius must be positive and finite"),
+            BlendError::NotAnEdge(_) => write!(f, "an edge is not in the body"),
+            BlendError::Smooth(_) => write!(f, "the faces at an edge already meet smoothly"),
+            BlendError::TooLarge(_) => write!(f, "the radius is too large for an edge"),
+            BlendError::Unsupported(_, what) => write!(f, "not blended yet: {what}"),
+            BlendError::Tool(e) => write!(f, "a blend tool could not be built: {e}"),
+            BlendError::Boolean(e) => write!(f, "a blend could not be applied: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for BlendError {}
+
+impl From<ModelError> for BlendError {
+    fn from(e: ModelError) -> BlendError {
+        BlendError::Tool(e)
+    }
+}
+
+impl From<BooleanError> for BlendError {
+    fn from(e: BooleanError) -> BlendError {
+        BlendError::Boolean(e)
+    }
+}
+
+/// An edge to blend, with what the ball needs to know about it.
+struct Rolled {
+    edge: EdgeId,
+    faces: [FaceId; 2],
+    /// A point of the edge, and the way out of the material through each
+    /// face there.
+    point: Point3,
+    normals: [Vec3; 2],
+    /// Whether the ball rolls inside the material and removes the edge.
+    convex: bool,
+    shape: Shape,
+}
+
+enum Shape {
+    /// A straight edge between two planes, from one vertex to the other.
+    Straight { ends: [VertexId; 2] },
+    /// A whole circle between two surfaces turned about its axis.
+    Round { centre: Point3, axis: Vec3 },
+}
+
+impl Rolled {
+    /// From the edge to the centre of the ball: equally far behind both
+    /// faces for a convex edge, in front of both for a concave one.
+    fn to_centre(&self, radius: f64) -> Vec3 {
+        let [a, b] = self.normals;
+        let reach = (a + b) * (radius / (1.0 + a.dot(b)));
+        if self.convex {
+            -reach
+        } else {
+            reach
+        }
+    }
+
+    /// The outline of the tool in the plane across the edge at `point`:
+    /// the edge, the two places where the ball touches the faces, and the
+    /// ball's arc between them.
+    fn section(&self, point: Point3, along: Vec3, radius: f64) -> Result<Profile, ModelError> {
+        let offset = self.to_centre(radius);
+        let centre = point + offset;
+        let touch = |n: Vec3| centre - n * offset.dot(n);
+        let [first, second] = self.normals.map(touch);
+        let anticlockwise = (first - centre).cross(second - centre).dot(along) > 0.0;
+        Profile::new(
+            point,
+            along,
+            &[
+                ProfileSide::Line { to: first },
+                ProfileSide::Arc {
+                    to: second,
+                    centre,
+                    anticlockwise,
+                },
+                ProfileSide::Line { to: point },
+            ],
+        )
+    }
+
+    /// How far the tool's outline reaches from the edge.
+    fn reach(&self, radius: f64) -> f64 {
+        let offset = self.to_centre(radius);
+        (offset - self.normals[0] * offset.dot(self.normals[0])).norm()
+    }
+}
+
+/// The way out of the material through a face at a point of it.
+fn outward(body: &Body, face: FaceId, point: Point3) -> Option<Vec3> {
+    let orientation = body.face_orientation(face)?;
+    let surface = body.surface(body.face(face).surface?).def.as_basic()?;
+    Some(surface.normal_near(point)? * orientation.sign())
+}
+
+fn surface_of(body: &Body, face: FaceId) -> Option<&Surface> {
+    body.surface(body.face(face).surface?).def.as_basic()
+}
+
+/// Whether a surface is one of revolution about the axis, with a straight
+/// profile: a plane square to it, or a cylinder or cone about it.
+fn turned_straight(surface: &Surface, centre: Point3, axis: Vec3) -> bool {
+    let along = |d: Vec3| d.cross(axis).norm() <= FLAT;
+    let on_axis = |p: Point3| (p - centre).cross(axis).norm() <= 1e-9;
+    match surface {
+        Surface::Plane(s) => along(s.normal),
+        Surface::Cylinder(s) => along(s.axis) && on_axis(s.point),
+        Surface::Cone(s) => along(s.axis) && on_axis(s.point),
+        _ => false,
+    }
+}
+
+fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
+    let unsupported = |what| BlendError::Unsupported(edge, what);
+    let held = body.edge(edge);
+    let &[fin, other] = &held.fins[..] else {
+        return Err(unsupported("an edge that does not join two faces"));
+    };
+    let faces = [body.fin_face(fin), body.fin_face(other)];
+    if faces[0] == faces[1] {
+        return Err(unsupported("an edge with one face on both sides"));
+    }
+    let (curve, _) =
+        (held.curve.and_then(|_| body.edge_curve(edge))).ok_or(unsupported("a tolerant edge"))?;
+    let interval = body
+        .edge_interval(edge)
+        .ok_or(unsupported("an edge without bounds"))?;
+    let at = interval.at(0.5);
+    let derivs = curve.derivs(at);
+    let point = derivs.point;
+    let way = (derivs.d1 * (interval.end - interval.start).signum())
+        .normalized()
+        .ok_or(unsupported("an edge with no direction"))?;
+    let normal = |face| outward(body, face, point).ok_or(unsupported("a face with no normal"));
+    let normals = [normal(faces[0])?, normal(faces[1])?];
+    // The first fin keeps its face on its left seen from outside, so this
+    // points into the first face from the edge. The second face falls
+    // away from it at a convex edge and rises from it at a concave one.
+    let into_first = normals[0].cross(way * body.fin(fin).sense.sign());
+    let rise = normals[1].dot(into_first);
+    if rise.abs() <= 1e-6 {
+        return Err(BlendError::Smooth(edge));
+    }
+    let surfaces = [surface_of(body, faces[0]), surface_of(body, faces[1])];
+    let [Some(first), Some(second)] = surfaces else {
+        return Err(unsupported("a face with no surface"));
+    };
+    let shape = match (curve, held.ends) {
+        (Curve::Line(_), Some(ends)) => {
+            if !matches!((first, second), (Surface::Plane(_), Surface::Plane(_))) {
+                return Err(unsupported(
+                    "a straight edge that is not between two planes",
+                ));
+            }
+            Shape::Straight { ends }
+        }
+        (Curve::Circle(circle), None) => {
+            let (centre, axis) = (circle.centre, circle.normal);
+            if !(turned_straight(first, centre, axis) && turned_straight(second, centre, axis)) {
+                return Err(unsupported(
+                    "a circular edge that is not between planes, cylinders and cones about its axis",
+                ));
+            }
+            Shape::Round { centre, axis }
+        }
+        (Curve::Circle(_), Some(_)) => return Err(unsupported("part of a circle")),
+        _ => return Err(unsupported("an edge that is neither straight nor a circle")),
+    };
+    Ok(Rolled {
+        edge,
+        faces,
+        point,
+        normals,
+        convex: rise < 0.0,
+        shape,
+    })
+}
+
+/// The solution of `rows[i] · x = rhs[i]`.
+fn solve(rows: [Vec3; 3], rhs: [f64; 3]) -> Option<Vec3> {
+    let [a, b, c] = rows;
+    let det = a.dot(b.cross(c));
+    if det.abs() <= 1e-12 {
+        return None;
+    }
+    Some((b.cross(c) * rhs[0] + c.cross(a) * rhs[1] + a.cross(b) * rhs[2]) / det)
+}
+
+/// A corner where three blended straight edges meet and the ball rests
+/// against three planes.
+struct Corner {
+    vertex: Point3,
+    /// From the vertex to the ball's centre.
+    to_centre: Vec3,
+    /// The direction of each edge away from the vertex.
+    edges: [Vec3; 3],
+    /// The way out of the material through the face opposite each edge:
+    /// the one the other two edges lie in.
+    normals: [Vec3; 3],
+    convex: bool,
+}
+
+impl Corner {
+    /// How far along edge `i` the ball's centre is: where that edge's
+    /// blend hands over to the corner's.
+    fn foot(&self, i: usize) -> f64 {
+        self.edges[i].dot(self.to_centre)
+    }
+
+    /// The corner outside the ball: bounded by the three faces, by the
+    /// three planes through the ball's centre square to the edges, and
+    /// by the ball.
+    fn tool(&self, radius: f64) -> Result<Body, ModelError> {
+        let centre = self.vertex + self.to_centre;
+        // Points 0: the vertex; 1 to 3: where each edge's blend ends;
+        // 4 to 6: where the ball touches each face.
+        let mut points = vec![self.vertex];
+        points.extend((0..3).map(|i| self.vertex + self.edges[i] * self.foot(i)));
+        points
+            .extend((0..3).map(|k| centre - self.normals[k] * self.to_centre.dot(self.normals[k])));
+        let mut sewing = Sewing::new(points);
+        let way_out = if self.convex { 1.0 } else { -1.0 };
+        for k in 0..3 {
+            let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+            // The part of the face opposite edge k.
+            let x_axis = self.edges[i];
+            let plane = Plane::new(self.vertex, self.normals[k], x_axis)?;
+            sewing.face(
+                plane.into(),
+                self.normals[k] * way_out,
+                &[(0, None), (1 + i, None), (4 + k, None), (1 + j, None)],
+            )?;
+            // The plane across edge k, where its blend arrives.
+            let x_axis = (self.edges[k].any_perpendicular())
+                .ok_or(ModelError::BadProfile("an edge has no direction"))?;
+            let plane = Plane::new(centre, self.edges[k], x_axis)?;
+            sewing.face(
+                plane.into(),
+                self.edges[k],
+                &[(1 + k, None), (4 + i, Some(centre)), (4 + j, None)],
+            )?;
+        }
+        // The ball. Its poles and seam are kept away from the patch.
+        let middle = ((0..3).map(|k| sewing.points[4 + k] - centre))
+            .fold(Vec3::ZERO, |sum, v| sum + v)
+            .normalized()
+            .ok_or(ModelError::BadProfile("a corner has no middle"))?;
+        let bad = ModelError::BadProfile("a corner's faces are parallel");
+        let axis = (self.normals[0] - self.normals[1])
+            .normalized()
+            .ok_or(bad)?;
+        let axis = (axis - middle * axis.dot(middle)).normalized().ok_or(bad)?;
+        let sphere = Sphere::new(centre, radius, axis, -middle)?;
+        sewing.face(
+            sphere.into(),
+            -middle,
+            &[(4, Some(centre)), (5, Some(centre)), (6, Some(centre))],
+        )?;
+        sewing.solid.finish(&sewing.points)
+    }
+}
+
+/// A solid put together from faces given as rings of numbered points.
+struct Sewing {
+    solid: Solid,
+    points: Vec<Point3>,
+    vertices: Vec<VertexId>,
+    /// The edge between two points, and the point it starts from.
+    edges: BTreeMap<(usize, usize), (EdgeId, usize)>,
+}
+
+impl Sewing {
+    fn new(points: Vec<Point3>) -> Sewing {
+        let mut solid = Solid::new();
+        let vertices = (points.iter())
+            .map(|&p| {
+                let point = solid.body.add_point(p);
+                solid.body.add_vertex(point)
+            })
+            .collect();
+        Sewing {
+            solid,
+            points,
+            vertices,
+            edges: BTreeMap::new(),
+        }
+    }
+
+    /// The edge from point `a` to point `b`: straight, or the short way
+    /// round a centre. Made the first time it is asked for.
+    fn edge(
+        &mut self,
+        a: usize,
+        b: usize,
+        round: Option<Point3>,
+    ) -> Result<(EdgeId, Sense), ModelError> {
+        let key = (a.min(b), a.max(b));
+        if let Some(&(edge, from)) = self.edges.get(&key) {
+            let sense = if from == a {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            };
+            return Ok((edge, sense));
+        }
+        let (from, to) = (self.points[a], self.points[b]);
+        let bad = ModelError::BadProfile("two corners of a tool are in one place");
+        let curve: Curve = match round {
+            None => Line::new(from, (to - from).normalized().ok_or(bad)?)?.into(),
+            Some(centre) => {
+                let (start, end) = (from - centre, to - centre);
+                let normal = start.cross(end).normalized().ok_or(bad)?;
+                let x_axis = start.normalized().ok_or(bad)?;
+                Circle::new(centre, normal, x_axis, start.norm())?.into()
+            }
+        };
+        let curve = self.solid.body.add_curve(curve, Sense::Positive);
+        let ends = [self.vertices[a], self.vertices[b]];
+        let edge = self.solid.body.add_edge(Some(ends), Some(curve));
+        self.edges.insert(key, (edge, a));
+        Ok((edge, Sense::Positive))
+    }
+
+    /// A face on `surface` whose way out of the material is `outward`,
+    /// bounded by the ring of points given. Each point comes with the
+    /// centre of the arc that leads from it to the next, if that side is
+    /// not straight.
+    fn face(
+        &mut self,
+        surface: Surface,
+        outward: Vec3,
+        ring: &[(usize, Option<Point3>)],
+    ) -> Result<(), ModelError> {
+        // The ring must run anticlockwise seen from outside.
+        let count = ring.len();
+        let origin = self.points[ring[0].0];
+        let mut area = Vec3::ZERO;
+        for i in 1..count - 1 {
+            let (a, b) = (self.points[ring[i].0], self.points[ring[i + 1].0]);
+            area += (a - origin).cross(b - origin);
+        }
+        let forwards = area.dot(outward) > 0.0;
+        let mut uses = Vec::with_capacity(count);
+        for i in 0..count {
+            let (a, round) = ring[i];
+            let (b, _) = ring[(i + 1) % count];
+            let (edge, sense) = self.edge(a, b, round)?;
+            uses.push((edge, sense));
+        }
+        if !forwards {
+            uses.reverse();
+            for used in &mut uses {
+                used.1 = used.1.flipped();
+            }
+        }
+        let middle = (ring.iter().map(|&(i, _)| self.points[i])).fold(Vec3::ZERO, |sum, p| sum + p)
+            / count as f64;
+        let sense = match surface.normal_near(middle) {
+            Some(normal) if normal.dot(outward) < 0.0 => Sense::Negative,
+            _ => Sense::Positive,
+        };
+        let face = self.solid.face(surface, sense);
+        self.solid.add_loop(face, &uses)
+    }
+}
+
+/// Rounds edges of a solid with a ball of the given radius.
+///
+/// Each edge must be a straight edge between two planar faces, or a
+/// whole circle between faces that are planes, cylinders or cones about
+/// its axis. A convex edge is rounded off and a concave one filled in.
+/// Where three of the edges meet at a corner of three planes, all convex
+/// or all concave, the corner becomes part of a sphere. Elsewhere a blend
+/// runs on to the end of its edge and out through the faces there.
+///
+/// The body is not changed: the result is a new body.
+pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+    if !(radius.is_finite() && radius > 0.0) {
+        return Err(BlendError::BadRadius);
+    }
+    let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
+    let mut rolled = BTreeMap::new();
+    for &edge in &chosen {
+        if !body.contains(edge) {
+            return Err(BlendError::NotAnEdge(edge));
+        }
+        rolled.insert(edge, analyse(body, edge)?);
+    }
+
+    // Corners where three blended edges meet.
+    let mut corners: BTreeMap<VertexId, Corner> = BTreeMap::new();
+    for held in rolled.values() {
+        let Shape::Straight { ends } = held.shape else {
+            continue;
+        };
+        for vertex in ends {
+            if corners.contains_key(&vertex) {
+                continue;
+            }
+            let around = body.edges_at(vertex);
+            if around.len() != 3 || !around.iter().all(|e| chosen.contains(e)) {
+                continue;
+            }
+            let unsupported = |what| BlendError::Unsupported(held.edge, what);
+            let all: Vec<&Rolled> = around.iter().map(|e| &rolled[e]).collect();
+            let straight = (all.iter()).all(|r| matches!(r.shape, Shape::Straight { .. }));
+            if !straight || all.iter().any(|r| r.convex != held.convex) {
+                return Err(unsupported(
+                    "a corner where convex and concave or curved edges meet",
+                ));
+            }
+            let position = body.position(vertex);
+            let mut directions = [Vec3::ZERO; 3];
+            let mut normals = [Vec3::ZERO; 3];
+            for k in 0..3 {
+                let Shape::Straight { ends } = all[k].shape else {
+                    unreachable!("checked to be straight");
+                };
+                let far = if ends[0] == vertex { ends[1] } else { ends[0] };
+                directions[k] = (body.position(far) - position)
+                    .normalized()
+                    .ok_or(unsupported("an edge of no length"))?;
+                // The face opposite edge k holds the other two edges.
+                let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+                let shared = (all[i].faces.iter())
+                    .position(|f| all[j].faces.contains(f))
+                    .ok_or(unsupported("a corner whose edges do not share faces"))?;
+                normals[k] = all[i].normals[shared];
+            }
+            let distance = if held.convex { -radius } else { radius };
+            let to_centre = solve(normals, [distance; 3])
+                .ok_or(unsupported("a corner whose faces are parallel"))?;
+            corners.insert(
+                vertex,
+                Corner {
+                    vertex: position,
+                    to_centre,
+                    edges: directions,
+                    normals,
+                    convex: held.convex,
+                },
+            );
+        }
+    }
+
+    // Corners first, then the edges that arrive at them: each step
+    // leaves a solid with whole faces.
+    let mut tools: Vec<(bool, Body)> = Vec::new();
+    for corner in corners.values() {
+        tools.push((corner.convex, corner.tool(radius)?));
+    }
+    for held in rolled.values() {
+        let tool = match held.shape {
+            Shape::Round { centre, axis } => {
+                let across = axis
+                    .cross(held.point - centre)
+                    .normalized()
+                    .ok_or(BlendError::Unsupported(held.edge, "a circle of no radius"))?;
+                let section = held.section(held.point, across, radius)?;
+                revolve(&section, centre, axis).map_err(|_| BlendError::TooLarge(held.edge))?
+            }
+            Shape::Straight { ends } => {
+                let [start, end] = ends.map(|v| body.position(v));
+                let length = start.distance(end);
+                let along = (end - start) / length;
+                // How far the tool starts and stops short of each end
+                // (positive) or runs on past it (negative).
+                let mut trims = [0.0; 2];
+                for (k, vertex) in ends.into_iter().enumerate() {
+                    let leaving = if k == 0 { -along } else { along };
+                    trims[k] = match corners.get(&vertex) {
+                        Some(corner) => corner.to_centre.dot(-leaving),
+                        None => -run_on(body, held, vertex, leaving, radius),
+                    };
+                }
+                if length - trims[0] - trims[1] <= 1e-9 * length.max(1.0) {
+                    return Err(BlendError::TooLarge(held.edge));
+                }
+                let from = start + along * trims[0];
+                let section = held.section(from, along, radius)?;
+                extrude(&section, along * (length - trims[0] - trims[1]))?
+            }
+        };
+        tools.push((held.convex, tool));
+    }
+    let mut result = body.clone();
+    for (convex, tool) in &tools {
+        result = if *convex {
+            subtract(&result, tool)?
+        } else {
+            unite(&result, tool)?
+        };
+    }
+    Ok(result)
+}
+
+/// How far past the vertex at one end of a straight edge its tool runs
+/// on. Where every other face at the vertex faces along the edge, the
+/// blend runs out through them, and the tool reaches far enough to clear
+/// them. Where one faces back, the blend stops at the vertex.
+fn run_on(body: &Body, held: &Rolled, vertex: VertexId, leaving: Vec3, radius: f64) -> f64 {
+    let position = body.position(vertex);
+    let mut steepest: f64 = 0.0;
+    let mut others = 0;
+    for edge in body.edges_at(vertex) {
+        for face in body.faces_of_edge(edge) {
+            if held.faces.contains(&face) {
+                continue;
+            }
+            others += 1;
+            let Some(normal) = outward(body, face, position) else {
+                return 0.0;
+            };
+            let cosine = normal.dot(leaving);
+            if cosine <= FLAT {
+                return 0.0;
+            }
+            steepest = steepest.max((1.0 - cosine * cosine).max(0.0).sqrt() / cosine);
+        }
+    }
+    if others == 0 || steepest <= FLAT {
+        // Square to the edge: the tool ends flush with the face.
+        return 0.0;
+    }
+    1.25 * held.reach(radius) * steepest + 0.25 * radius
+}

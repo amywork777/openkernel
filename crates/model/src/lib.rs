@@ -6,6 +6,7 @@
 //! away from the material.
 #![forbid(unsafe_code)]
 
+mod blend;
 mod boolean;
 mod cdt;
 mod facet;
@@ -13,6 +14,7 @@ mod mass;
 mod primitives;
 mod sweep;
 
+pub use blend::{blend_edges, BlendError};
 pub use boolean::{boolean, intersect, subtract, unite, BooleanError, BooleanOp, BooleanOptions};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
 pub use mass::{mass_properties, MassError, MassProperties};
