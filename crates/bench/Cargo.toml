@@ -70,7 +70,7 @@ name="sweeps"
 harness=false
 
 [[bench]]
-name="offsets"
+name="offset_exchange"
 harness=false
 
 [[bench]]

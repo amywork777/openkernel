@@ -1,5 +1,5 @@
 //! Offset and hollow a rolled block and a turned blank. Geometry setup,
-//! mass, topology, and exchange validation are outside the timer.
+//! mass and topology validation are outside both timers.
 use openkernel_bench::Samples;
 use openkernel_corpus::{
     rounded::{parallel_box, parallel_wall},
@@ -20,6 +20,7 @@ fn run(
     solve: impl Fn(&Body) -> Body,
 ) {
     let mut times = Samples::default();
+    let mut exchange = Samples::default();
     let expected = mass_properties(reference).unwrap().centre;
     let faces = reference.census().faces;
     for i in 0..8 {
@@ -28,8 +29,17 @@ fn run(
         assert_eq!(result.census().faces, faces);
         assert_eq!(result.census().regions, reference.census().regions);
         assert!(check(&result).is_empty());
-        let text = openkernel_xt::write_text(&[&result], &Default::default()).unwrap();
-        let b = openkernel_xt::read_text(&text).unwrap().remove(0);
+        let save_load = || {
+            let text =
+                openkernel_xt::write_text(&[black_box(&result)], &Default::default()).unwrap();
+            let b = openkernel_xt::read_text(&text).unwrap().remove(0);
+            (text, b)
+        };
+        let (_, b) = if i == 0 {
+            save_load()
+        } else {
+            exchange.time(save_load)
+        };
         compare(&result, &b).unwrap();
         let m = mass_properties(&b).unwrap();
         assert!(
@@ -43,6 +53,7 @@ fn run(
         input.census().faces
     );
     times.report("solve", 1., "bodies");
+    exchange.report("XT save and load", 1., "bodies");
 }
 
 fn main() {
