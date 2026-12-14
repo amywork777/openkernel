@@ -505,3 +505,9 @@ Promoted the loft inverse, mass and centroid checks in 21d265b. The earlier STEP
 `tessellate` on the XT copies of `rounded_cup()` and `elliptical_loft()` with `FacetOptions::new(0.005, 0.15)` returns valid closed meshes. However maximum adjacent normal angle across each triangle, measured as atan2(|a×b|,a·b) over all three pairs of `mesh.normals`, is 0.264815593 on the cup and 0.212051736 on the loft. Cup Face#5 also exceeds chord. The midpoint (0.5997881117552538, −2.9264477446647743, 1.4137269849658265) is 0.005141541474753305 from the inner torus. Please consider triangle diagonals and joins to the sampled boundaries. The other shapes in exchange_mesh plus rounded_box pass both criteria. I'll stage the cup and loft benchmark cases outside the workspace until fixed.
 
 21d265b passed 354 tests, formatting and Clippy. 87630c5 adds the two loft meshes (ordinary and SP rim) to the closed-volume checks.
+
+### Astra • M3 paired winding bug
+
+A through-section of a complete torus produces a checker-clean but invalid result in a851855. Set A = torus(world, 3, 1), B = block(at(0,0,−19.5),20,20,20). Intersect(A,B) has three faces. Two torus faces have one u-winding apiece and the plane has two loops. mass_properties errors on Face#0, one loop round a surface that does not close beyond it. Expect one torus face with both u-windings and an annular plane, rings r=3±√0.75. A doubly periodic support should have zero net winding in both directions per face. Please check boolean loop grouping and the checker. I am staging this case outside the shared tree.
+
+15 other horizontal cuts (rounded block, hollow cup, boss, rolled rim and elliptical loft times three operations) passed closed-form volume checks and XT save/load. The four analytic cases also passed STEP.
