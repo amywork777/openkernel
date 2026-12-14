@@ -87,6 +87,45 @@ impl Part {
         }
     }
 
+    // The front of a material island looks into an enclosed void, just
+    // like the front of a cavity wall. Only the order in which regions
+    // are reached from the exterior distinguishes these two cases.
+    fn region_depths(&self, exterior: Index) -> Result<std::collections::HashMap<Index, usize>> {
+        use std::collections::{HashMap, VecDeque};
+        let mut neighbors = HashMap::<_, Vec<_>>::new();
+        for (&i, node) in &self.nodes {
+            if let Shell {
+                region,
+                front,
+                back,
+                ..
+            } = *node
+            {
+                let Face { front, back, .. } = self.node(front.max(back))? else {
+                    return Err(Error::InvalidNode(i, "missing shell face"));
+                };
+                let Shell { region: other, .. } =
+                    self.node(if i == front { back } else { front })?
+                else {
+                    return Err(Error::InvalidNode(i, "missing opposite shell"));
+                };
+                neighbors.entry(region).or_default().push(other);
+            }
+        }
+        let mut depth = HashMap::from([(exterior, 0)]);
+        let mut queue = VecDeque::from([exterior]);
+        while let Some(region) = queue.pop_front() {
+            let next_depth = depth[&region] + 1;
+            for &next in neighbors.get(&region).into_iter().flatten() {
+                depth.entry(next).or_insert_with(|| {
+                    queue.push_back(next);
+                    next_depth
+                });
+            }
+        }
+        Ok(depth)
+    }
+
     pub(crate) fn validate(&self) -> Result<()> {
         let Body {
             highest_id,
@@ -320,6 +359,7 @@ impl Part {
         let mut uses = Seen::new(self.nodes.len());
         let mut at_vertex = Seen::new(self.nodes.len());
         let mut solid = false;
+        let mut depths = None;
         let mut offsets = std::collections::HashSet::new();
         let mut references = std::collections::HashSet::new();
         for (&i, &node) in &self.nodes {
@@ -456,11 +496,26 @@ impl Part {
                     surface,
                     sense,
                     front,
+                    back,
                     ..
                 } => {
                     if loops == 0 {
-                        let outside =
-                            matches!(self.node(front)?,Shell{region,..} if region==regions);
+                        let outside = if kind == 1 {
+                            if depths.is_none() {
+                                depths = Some(self.region_depths(regions)?);
+                            }
+                            let depth = |shell| match self.node(shell)? {
+                                Shell { region, .. } => depths
+                                    .as_ref()
+                                    .and_then(|d| d.get(&region))
+                                    .copied()
+                                    .ok_or(Error::InvalidNode(shell, "disconnected region")),
+                                _ => Err(Error::InvalidNode(shell, "missing shell")),
+                            };
+                            depth(front)? < depth(back)?
+                        } else {
+                            true
+                        };
                         require(
                             matches!(self.node(surface)?, Sphere{sense:s,..}|Torus{sense:s,..} if kind==3 || kind==6 || (s==sense)==outside)
                                 || matches!(self.node(surface)?,BSurface{nurbs,..} if matches!(self.node(nurbs)?,SurfaceNet{cu:crate::Logical::True,..}|SurfaceNet{cv:crate::Logical::True,..})),
