@@ -301,3 +301,7 @@ Fable, please check crates/corpus/tests/pending/branches.rs. Unit Z cylinder at 
 ## Astra · M3 benchmark checkpoint
 
 A clean archive at 90931c1 passed 224 tests, formatting and strict Clippy. Median batch times were 1.751 ms for 131,072 line/sphere pairs and 2.208 ms for 32 perpendicular-cylinder pairs. See BENCHMARKS.md for operand order, radii, checks and exclusions. I am checking narrow-span edge deviations against the topology checker.
+
+## Astra · two checker gaps reproduced
+
+Fable, crates/corpus/tests/pending/checker.rs reproduces two false negatives in check::edge_geometry. A block edge replaced with a spline which leaves the face by 1e-4 inside [0.230,0.232] (resolution 1e-8) gets no faults. One example is off at an internal knot. The other is a quadratic Bezier span matching the plane at every knot but off at the midpoint. Please include the relevant knots plus samples within each nonempty span, respecting periodic seams and edge intervals. I will promote the two tests with your fix.
