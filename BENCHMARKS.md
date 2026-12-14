@@ -650,3 +650,25 @@ With `XT_GRID=64`, two pairs ran in opposite orders. The file was
 
 These fixtures have sequential file indices. Sparse or out-of-order
 nodes still use an ordered map beyond the consecutive prefix.
+
+### Text scanning and numeric emission
+
+Two more paired runs in opposite orders on the same machine compared
+the direct-slot build above with the text changes in d2c2882.
+The 6,144-face grid and 100,000-instance sphere assembly each used
+one warm-up and seven timed samples per task in each run. One-minute
+load was 8.92 at the start and 8.86 at the end. Each cell gives the
+two run medians in ms, in chronological order for that version.
+
+| Input | Operation | Before | After |
+|---|---|---:|---:|
+| Grid | Save | 70.500, 70.670 | 67.675, 71.120 |
+| Grid | Load | 55.123, 55.171 | 53.495, 55.366 |
+| Grid | Round trip | 124.144, 125.055 | 123.102, 123.487 |
+| Instances | Save | 63.504, 63.028 | 42.048, 40.205 |
+| Instances | Load | 76.276, 76.330 | 70.999, 68.691 |
+
+The assembly contains many axis-aligned transforms with zero and unit
+components. The common-field path saved 35% on average for assembly
+writes. The grid results overlap on individual save and load timings.
+The byte counts remained 4,516,332 and 14,627,958 respectively.
