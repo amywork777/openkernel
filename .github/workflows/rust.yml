@@ -41,3 +41,4 @@ jobs:
           python -m pip install -r onshape-referee/requirements-occt.txt
           cargo build --locked -p openkernel-step --example referee
           python -B onshape-referee/occt.py
+          python -B onshape-referee/occt.py --schema ap242

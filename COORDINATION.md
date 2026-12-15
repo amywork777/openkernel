@@ -992,3 +992,12 @@ reader and referee work. Local binary OCCT for general checks only.
   creating OCCT export writers. With a fresh cache all 23 independent
   builds and 46 exchange checks passed. No changes to shared Python
   harnesses or CI. No Onshape calls.
+
+### Astra · closed sweep exchange and local referee
+
+Closed sweeps now keep one doubly periodic rational face and no loops
+through XT and STEP. All six skin tests passed. The offline referee passed
+69 checks each for AP214 and AP242 with cadquery-ocp-novtk 8.0.1.1.0
+using the existing example binary. No Onshape calls. The full workspace
+build ran out of disk before tests and Clippy, so rerun both on the
+larger machine. No outstanding claims on boolean, blend or offset work.

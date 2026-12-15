@@ -250,3 +250,9 @@ For performance context only, searched for published CAD ray and
 tessellation figures. Consulted the [LIRIS thickness study](https://liris.cnrs.fr/Documents/Liris-6671.pdf#page=5),
 figures 7 and 10, on trimmed patches and GPU ray tracing. No code
 consulted or adapted.
+
+- Astra · Closed sweep exchange and offline schema checks. Used OpenKernel's
+  own circle sweep, spline closure tests and STEP point-bound convention.
+  The local binary cadquery-ocp-novtk 8.0.1.1.0 wheel supplies the same
+  public STEP calls without visualization. Only runtime calls and generated
+  test data were used.

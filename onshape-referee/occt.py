@@ -2,7 +2,7 @@
 import argparse
 import json
 from io import BytesIO
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from math import dist, pi
 import hashlib
 from pathlib import Path
@@ -19,7 +19,9 @@ from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
 from OCP.GeomAbs import GeomAbs_Intersection
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
-from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader, STEPControl_Writer
+from OCP.Interface import Interface_Static
+from OCP.STEPControl import (STEPControl_AsIs, STEPControl_Controller,
+                             STEPControl_Reader, STEPControl_Writer)
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID, TopAbs_VERTEX
 from OCP.TopExp import TopExp
 from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as ShapeIndex
@@ -206,13 +208,31 @@ def compare(name, route, expected, valid, actual):
     return valid and ok, row if valid else row.rsplit("|", 1)[0] + "| INVALID"
 
 
-def run(names, cache):
+def check_schema(raw, schema):
+    header = raw.split(b"ENDSEC;", 1)[0]
+    label = b"AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF" if schema == "ap242" else b"AUTOMOTIVE_DESIGN"
+    if label not in header.partition(b"FILE_SCHEMA")[2]:
+        raise ValueError(f"unexpected STEP schema, expected {schema}")
+
+
+def run(names, cache, schema="ap214"):
+    # OCCT stores the writer choice globally. Set it before the first writer
+    # and separate native exports even when the solid itself is identical.
+    STEPControl_Controller.Init_s()
+    setting = "AP242DIS" if schema == "ap242" else "AP214IS"
+    if not Interface_Static.SetCVal_s("write.step.schema", setting):
+        raise ValueError(f"cannot select {schema}")
+    cache = cache / schema
     cache.mkdir(parents=True, exist_ok=True)
-    release = version("cadquery-ocp")
+    try:
+        release = version("cadquery-ocp")
+    except PackageNotFoundError:
+        release = "novtk-" + version("cadquery-ocp-novtk")
     code = Path(__file__).read_bytes()
     passed = True
     for name in names:
-        expected, raw = r.fixture(name, "step")
+        expected, raw = r.fixture(name, "ap242" if schema == "ap242" else "step")
+        check_schema(raw, schema)
         for route in ("build", "step"):
             data = raw if route == "step" else name.encode()
             key = hashlib.sha256(release.encode() + code + data).hexdigest()
@@ -228,7 +248,9 @@ def run(names, cache):
                         valid &= imprint_disc(shape)
                     if route == "build":
                         tmp = path.with_suffix(".step.tmp")
-                        tmp.write_bytes(export_step(shape))
+                        output = export_step(shape)
+                        check_schema(output, schema)
+                        tmp.write_bytes(output)
                         tmp.replace(exchange)
                     result = dict(version=release, valid=valid, values=values)
                     tmp = path.with_suffix(".tmp")
@@ -240,7 +262,9 @@ def run(names, cache):
                 if route == "build":
                     # Always exercise the current Rust reader on the cached file.
                     route = "return"
-                    back = r.decode(exchange.read_bytes(), "step")
+                    output = exchange.read_bytes()
+                    check_schema(output, schema)
+                    back = r.decode(output, "step")
                     ok, row = compare(name, route, expected, True, back)
                     print(f"| {name} | {route} | {row} |", flush=True)
                     passed &= ok
@@ -253,5 +277,6 @@ def run(names, cache):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=EXTRA, action="append")
+    parser.add_argument("--schema", choices=("ap214", "ap242"), default="ap214")
     args = parser.parse_args()
-    raise SystemExit(0 if run(args.case or EXTRA, r.ROOT / ".referee/occt") else 1)
+    raise SystemExit(0 if run(args.case or EXTRA, r.ROOT / ".referee/occt", args.schema) else 1)

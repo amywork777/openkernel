@@ -48,7 +48,14 @@ python3.12 -m venv .referee/venv
 .referee/venv/bin/python -B onshape-referee/occt.py
 ```
 
-Add `--case union` to select a fixture. Each case independently builds
+Add `--case union` to select a fixture. The default is AP214. Run again
+with `--schema ap242` for the AP242 subset. Both directions check the
+file schema, including cached OCCT exports. CI exercises both choices.
+For a smaller local installation, the binary `cadquery-ocp-novtk==8.0.1.1.0`
+wheel can replace `cadquery-ocp` in a separate environment. The cache
+distinguishes the two distributions and the two schemas.
+
+Each case independently builds
 a solid in OCCT, reads OpenKernel's STEP and sends the independent
 OCCT build back through the Rust STEP reader. The spline
 cylinder uses a circular cylinder as the independent control. Boolean
