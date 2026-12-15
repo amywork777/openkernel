@@ -112,3 +112,99 @@ impl File {
         Ok((wrapper, point))
     }
 }
+
+// A full ellipse on a cylinder is a sinusoid in the unwrapped chart.
+// Keep the ellipse as the exact 3D master. Supply the UV trace so
+// readers do not have to approximate the projection across the seam.
+pub(super) fn ellipse_trace(
+    e: &openkernel_geom::Ellipse,
+    cyl: &openkernel_geom::Cylinder,
+    tol: f64,
+) -> Option<NurbsCurve> {
+    use openkernel_math::Vec3;
+    use std::f64::consts::TAU;
+    let direction = e.normal.dot(cyl.axis).signum();
+    let (mut start, _) = cyl.parameters_of(e.point(0.));
+    if direction < 0. && start < TAU * 0.5 {
+        start += TAU;
+    }
+    let height = (e.centre - cyl.point).dot(cyl.axis);
+    let x = e.x_axis.dot(cyl.axis) * e.major_radius;
+    let y = e.y_axis().dot(cyl.axis) * e.minor_radius;
+    for t in [0., TAU / 4., TAU / 2., 3. * TAU / 4.] {
+        let v = height + x * t.cos() + y * t.sin();
+        if cyl
+            .derivs(start + direction * t, v)
+            .point
+            .distance(e.point(t))
+            > tol * 0.1
+        {
+            return None;
+        }
+    }
+    // Match value, slope and curvature at each end. The Hermite
+    // error is at most amplitude * step^6 / (2^6 * 6!).
+    let mut n = 8;
+    while x.hypot(y) * (TAU / n as f64).powi(6) / 46080. > tol * 0.1 {
+        n *= 2;
+        if n > 256 {
+            return None;
+        }
+    }
+    let h = TAU / n as f64;
+    let mut points = vec![];
+    let mut knots = vec![];
+    let mut mult = vec![];
+    for i in 0..=n {
+        let t = h * i as f64;
+        let v = x * t.cos() + y * t.sin();
+        let p = Vec3::new(start + direction * t, height + v, 0.);
+        let delta = Vec3::new(direction, y * t.cos() - x * t.sin(), 0.) * (h / 5.);
+        let bend = Vec3::Y * (-v * h * h / 20.);
+        if i > 0 {
+            points.extend([p - delta * 2. + bend, p - delta]);
+        }
+        points.push(p);
+        if i < n {
+            points.extend([p + delta, p + delta * 2. + bend]);
+        }
+        knots.push(t);
+        mult.push(if i == 0 || i == n { 6 } else { 5 });
+    }
+    NurbsCurve::new(
+        5,
+        KnotVector::from_distinct(&knots, &mult).ok()?,
+        points,
+        None,
+    )
+    .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::{Cylinder, Ellipse};
+    use openkernel_math::Vec3;
+    use std::f64::consts::TAU;
+
+    #[test]
+    fn oblique_ring_lifts_from_both_directions_across_the_seam() {
+        let centre = Vec3::new(0.01, 0.02, 0.05);
+        let axis = Vec3::new(0.8, 0., 0.6);
+        let cylinder = Cylinder::new(centre - Vec3::Z * 0.025, Vec3::Z, 0.04, Vec3::Y).unwrap();
+        for sign in [-1., 1.] {
+            let ellipse =
+                Ellipse::new(centre, axis.cross(Vec3::Y) * sign, axis, 0.05, 0.04).unwrap();
+            let trace = ellipse_trace(&ellipse, &cylinder, 1e-8).unwrap();
+            for i in 0..=1024 {
+                let t = TAU * i as f64 / 1024.;
+                let uv = trace.point(t);
+                let p = cylinder.derivs(uv.x, uv.y).point;
+                assert!(p.distance(ellipse.point(t)) <= 1e-9);
+            }
+            let mut wrong = cylinder;
+            wrong.radius += 1e-5;
+            assert!(ellipse_trace(&ellipse, &wrong, 1e-8).is_none());
+        }
+    }
+}

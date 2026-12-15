@@ -446,6 +446,30 @@ impl File {
                     crate::check_uv(sp.surface(), sp.uv_curve())?;
                     let basis = adjacent(sp.surface())?;
                     self.parameter_curve(basis, sp.uv_curve(), sp.surface())
+                } else if let Curve::Ellipse(ellipse) = c {
+                    let trace = b.edge(e).fins.iter().find_map(|&fin| {
+                        if b.edge_ends(e).is_some() {
+                            return None;
+                        }
+                        let surface = b.surface(b.face(b.fin_face(fin)).surface?).def.as_basic()?;
+                        let Surface::Cylinder(cyl) = surface else {
+                            return None;
+                        };
+                        Some((
+                            surface,
+                            traces::ellipse_trace(ellipse, cyl, b.res_linear())?,
+                        ))
+                    });
+                    if let Some((surface, uv)) = trace {
+                        let basis = adjacent(surface)?;
+                        let master = self.curve(c)?;
+                        let pc = self.parameter_curve(basis, &uv, surface);
+                        self.emit(format_args!(
+                            "SURFACE_CURVE('',#{master},(#{pc}),.CURVE_3D.)"
+                        ))
+                    } else {
+                        self.curve(c)?
+                    }
                 } else if let Curve::Intersection(branch) = c {
                     let mut ids = Vec::new();
                     for support in branch.surfaces() {

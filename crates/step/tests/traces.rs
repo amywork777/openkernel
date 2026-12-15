@@ -142,3 +142,38 @@ mod ring {
         rim(-TAU / 4.);
     }
 }
+
+#[test]
+fn mitered_tube_keeps_both_exact_ellipses_with_cylinder_traces() {
+    use openkernel_math::{Frame, Vec3};
+    use openkernel_model::{block, cylinder, mass_properties, subtract};
+    let stock = cylinder(&Frame::world(), 0.04, 0.10).unwrap();
+    let bore = cylinder(&Frame::at(Vec3::new(0.01, 0.01, -0.01)), 0.015, 0.12).unwrap();
+    let tool = Frame::from_z(Vec3::Z * 0.05, Vec3::new(0.6, 0., 1.)).unwrap();
+    let tube = subtract(&stock, &bore).unwrap();
+    let body = subtract(&tube, &block(&tool, 0.25, 0.25, 0.12).unwrap()).unwrap();
+    let expected = mass_properties(&body).unwrap();
+    // The roof z = h - slope*x has its mean height at each disk centre.
+    let (outer, inner, h, slope) = (0.04_f64, 0.015_f64, 0.05, 0.6_f64);
+    let bore_h = h - slope * 0.01;
+    let pi = std::f64::consts::PI;
+    let volume = pi * (outer * outer * h - inner * inner * bore_h);
+    let ends = pi * (outer * outer - inner * inner) * (1. + 1_f64.hypot(slope));
+    let walls = 2. * pi * (outer * h + inner * bore_h);
+    assert!((expected.volume - volume).abs() < 1e-14);
+    assert!((expected.area - ends - walls).abs() < 1e-12);
+    for schema in [Schema::Ap203, Schema::Ap214, Schema::Ap242] {
+        let file = write_text(&body, schema).unwrap();
+        assert_eq!(file.matches("=ELLIPSE(").count(), 2);
+        assert_eq!(file.matches("=PCURVE(").count(), 2);
+        assert_eq!(file.matches(".CURVE_3D.").count(), 2);
+        for parts in [read_text(&file), read_with_traces(&file)] {
+            let copy = parts.unwrap().remove(0);
+            assert!(openkernel_topo::check(&copy).is_empty());
+            let actual = mass_properties(&copy).unwrap();
+            assert!((actual.volume - expected.volume).abs() < 1e-14);
+            assert!((actual.area - expected.area).abs() < 1e-12);
+            assert!(actual.centre.distance(expected.centre) < 1e-12);
+        }
+    }
+}

@@ -587,3 +587,8 @@ consulted or adapted.
 
 - The initial narrow-clearance run found 38 failed constructions in 320 stress cases. Different polygon chord grids on disjoint contours could put the point used to classify a loop across its neighbor. Ranked candidates by the smaller of their chord length and clearance to other contours. Reused that witness for orientation checks and Boolean grouping.
 - Verified the volume and surface area of an annular gasket with four off-axis holes at twelve rotations using disk areas and perimeters. The minimum remaining wall is 0.2 μm.
+
+### Cylinder traces for miter cuts
+
+- The mitered sleeve passed direct OCCT comparisons and internal round trips. Local OCCT readback of the exported STEP assembly disagreed on volume, surface area and centroid. Supplying the cylinder parameter curve alongside the exact ellipse resolved this in the seeded cases.
+- Derived the height sinusoid by projection onto the cylinder axis and used piecewise quintic Hermite interpolation with a sixth-derivative remainder bound. Tested 1,025 lifted samples per direction, checked rejection on a different cylinder and compared the solid against integrated disk areas and wall lengths. Used only public OCP calls for the external check.
