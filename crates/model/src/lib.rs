@@ -15,9 +15,11 @@ mod facet;
 mod loft;
 mod mass;
 mod offset;
+mod pattern;
 mod primitives;
 mod query;
 mod rolled;
+mod split;
 mod sweep;
 
 pub use along::{sweep_along, SweepOptions};
@@ -30,11 +32,13 @@ pub use mass::{
     mass_properties, weighted_mass, Densities, MassError, MassProperties, WeightedMass,
 };
 pub use offset::{hollow, offset_body, offset_faces, OffsetError};
+pub use pattern::{circular_pattern, copy_under, linear_pattern, mirror, mirror_image, pattern};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
 pub use query::{
     clash, contains_point, distance_between, nearest_point, ray_hits, Clash, Enclosure, Nearest,
     Probe, QueryError, RayHit, Separation,
 };
+pub use split::{split_by_plane, Halves};
 pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, ProfileSide};
 
 #[doc(no_inline)]
