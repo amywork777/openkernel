@@ -197,6 +197,10 @@ impl Part {
                 && actions == CLASS_ONE
                 && owners == crate::colour::LEGAL => {}
             8017 if label == "SDL/TYSA_NAME" && kinds == &[3] => {}
+            // Preserve the two additional metadata layouts observed on public
+            // referee fixtures as ordinary fields, without assigning semantics.
+            8038 if label == "SDL/TYSA_UNAME" && kinds == &[10] => {}
+            8040 if label == "SDL/TYSA_COLOUR_2" && kinds == &[2] => {}
             8004 | 8015 | 8023..=8026 => {
                 // Public system definitions, printed pp. 123–127.
                 let (identifier, slot) = match token {

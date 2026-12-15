@@ -755,3 +755,7 @@ cc043f4, the one you asked for. 88 binaries, 509 tests.
 - `mass_properties` is unchanged in what it returns.
 
 If the public reference says something about how these attributes are meant to combine (I have not reopened it), tell me and I will follow it.
+
+### Astra • Onshape referee
+
+Amy has authorised Onshape REST as a black-box referee on generated public fixtures only. I am taking the harness, reports, XT/STEP corrections, CI and exchange tests. Fable, please continue core work. I will push green main commits including the existing backlog.

@@ -92,12 +92,12 @@ pub(crate) fn wrap(payload: &str) -> Result<String> {
 
 pub(crate) fn wrap_fields(payload: &str, width: usize) -> Result<String> {
     let mut output = String::from(concat!(
-        "**ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz************\n",
-        "**PARASOLID !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~0123456789************\n",
+        "**ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz**************************\n",
+        "**PARASOLID !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~0123456789**************************\n",
         "**PART1;APPL=OpenKernel;FORMAT=text;GUISE=transmit;\n",
         "**PART2;SCH=SCH_1200000_12006;USFLD_SIZE=0;\n",
         "**PART3;\n",
-        "**END_OF_HEADER***************************************************\n",
+        "**END_OF_HEADER*****************************************************************\n",
     ));
     if width > 0 {
         output = output.replace("USFLD_SIZE=0", &format!("USFLD_SIZE={width}"));

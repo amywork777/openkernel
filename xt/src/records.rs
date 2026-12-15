@@ -303,6 +303,32 @@ macro_rules! resolve_field {
     };
 }
 
+// The worked 12006 stream (p. 12) goes straight from actions to owner
+// flags. Accept the catalogue's field-name link (p. 103) as well.
+macro_rules! read_field {
+    (fields, Index, $r:ident) => {
+        if $r.0.starts_with(['T', 'F']) {
+            0
+        } else {
+            Index::read($r)?
+        }
+    };
+    ($name:ident, $ty:ident, $r:ident) => {
+        <$ty>::read($r)?
+    };
+}
+
+macro_rules! emit_field {
+    (fields, $out:ident, $value:ident) => {
+        if *$value != 0 {
+            $value.emit($out)?;
+        }
+    };
+    ($name:ident, $out:ident, $value:ident) => {
+        $value.emit($out)?
+    };
+}
+
 // Define each field order once for both directions.
 macro_rules! records {
     ($($tag:literal => $kind:ident { $($name:ident : $ty:ident),* $(,)? }),* $(,)?) => {
@@ -313,7 +339,7 @@ macro_rules! records {
         impl Node {
             pub(crate) fn read(tag: u32, input: &mut Reader<'_>) -> Result<Self> {
                 match tag {
-                    $($tag => Ok(Self::$kind { $($name: <$ty>::read(input)?),* })),+,
+                    $($tag => Ok(Self::$kind { $($name: read_field!($name, $ty, input)),* })),+,
                     _ => Err(Error::Unsupported("node type")),
                 }
             }
@@ -330,7 +356,7 @@ macro_rules! records {
                         out.push_str(concat!(stringify!($tag)," "));
                         if $tag==74 {out.push_str("20 ");}else if let Some(payload)=tail{write!(out,"{} ",payload.len()).unwrap();}
                         index.emit(out)?;
-                        $($name.emit(out)?;)*
+                        $(emit_field!($name, out, $name);)*
                         if let Some(payload)=tail{payload.emit(out)?;}
                     }),+
                 }

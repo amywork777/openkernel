@@ -137,3 +137,15 @@ fn generated_trims_avoid_reserved_colour_ids_on_shared_lines() {
     compare(&b, &part).unwrap();
     assert_eq!(attributes, colours);
 }
+
+#[test]
+fn version_twelve_owner_flags_follow_actions_directly() {
+    let file = sphere()
+        .replace("3 5 0 0 0 FFFF", "3 5 0 0 FFFF")
+        .replace("1 0 1 1 6 8", "1 0 1 2 6 8");
+    let body = read_text(&file).unwrap().remove(0);
+    let out = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    assert!(out.replace('\n', "").contains("8001 0 0 0 0 3 5 0 0 FFFF"));
+    compare(&body, &read_text(&out).unwrap()[0]).unwrap();
+    assert!(read_text(&file.replace("1 0 1 2 6 8", "1 0 1 3 6 8")).is_err());
+}

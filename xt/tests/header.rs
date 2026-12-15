@@ -28,3 +28,15 @@ fn carets_and_semicolons_can_straddle_a_record_boundary() {
         }
     }
 }
+
+#[test]
+fn full_width_exchange_markers() {
+    let body = read_text(BALL).unwrap().remove(0);
+    let text = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    for prefix in ["**ABC", "**PARASOLID ", "**END_OF_HEADER"] {
+        assert_eq!(
+            text.lines().find(|s| s.starts_with(prefix)).unwrap().len(),
+            80
+        );
+    }
+}

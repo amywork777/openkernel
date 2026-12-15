@@ -350,3 +350,15 @@ weight along its ruling. This retains the signed sweep parameter.
 Analytic profile angles become rational parameters. The adapter rejects
 dependent UV geometry, coplanar sweep directions and nonplanar profiles.
 The unbounded extension outside the wall is omitted from the body.
+
+## Onshape version 12 exchange
+
+See [the referee log](../REFEREE.md) for external tests. Write full
+80-column character-set lines and header trailer. For definition 80,
+the worked 12006 example goes directly from eight actions to owner
+flags. The writer does the same for unnamed fields. The reader also
+accepts the catalogue's field-name pointer. Named fields still use that
+layout and have not been verified externally. Both documented nominal
+geometry states are accepted. The writer retains state 1. Definitions
+8038 and 8040 are preserved as ordinary Unicode and real fields with
+their declared owner flags. No special modelling behaviour is inferred.

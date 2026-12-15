@@ -143,7 +143,7 @@ impl Part {
             state: 1,
             owner: 0,
             kind: kind @ (1..=3 | 6),
-            nominal: 1,
+            nominal: 1 | 2,
             shell: _,
             surfaces,
             curves,
