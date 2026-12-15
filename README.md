@@ -4,14 +4,12 @@ A clean-room, open source boundary-representation (B-rep) CAD kernel in Rust.
 The long-term goal is full `.x_t` compatibility: the same model, tolerances
 and behaviour that the public Parasolid XT format reference describes.
 
-Milestone 1 is done:
+The kernel includes analytic and NURBS geometry, topology checking,
+booleans, blends, chamfers, offsets, sweeps, lofts, tessellation and mass
+properties. See the [roadmap and limitations](ARCHITECTURE.md#8-roadmap)
+and [measured workloads](BENCHMARKS.md).
 
-- the B-rep data model: body, region, shell, face, loop, fin, edge, vertex;
-- analytic curves and surfaces (line, circle, ellipse, plane, cylinder, cone,
-  sphere, torus) and NURBS curves and surfaces;
-- primitive solids: block, cylinder and sphere;
-- a checker that validates a body, and a comparison for round-trip tests;
-- reading and writing XT text for a single analytic solid.
+## Round-trip a cylinder
 
 ```rust
 use openkernel::math::Frame;
@@ -39,9 +37,12 @@ cargo run -p openkernel --example primitives -- /tmp/out   # writes block.x_t, c
 | `crates/math` | `openkernel-math` | vectors, frames, intervals, tolerances |
 | `crates/geom` | `openkernel-geom` | curves and surfaces |
 | `crates/topo` | `openkernel-topo` | the B-rep model, checker, compare |
-| `crates/model` | `openkernel-model` | modelling operations: the primitives |
+| `crates/model` | `openkernel-model` | modelling operations and mass properties |
 | `xt` | `openkernel-xt` | XT text reader and writer, with its corpus |
-| `crates/openkernel` | `openkernel` | facade that re-exports the rest |
+| `crates/step` | `openkernel-step` | STEP Part 21 exchange |
+| `crates/corpus` | `openkernel-corpus` | generated test models |
+| `crates/bench` | `openkernel-bench` | validated release measurements |
+| `crates/openkernel` | `openkernel` | facade for math, geometry, topology, modelling and XT |
 
 `ARCHITECTURE.md` explains the design and the roadmap, and lists what is not
 done or not verified. `xt/README.md` lists what the XT reader and writer
@@ -54,9 +55,17 @@ format reference, academic literature and permissively licensed open source.
 No vendor binaries, SDKs, headers, licensed documentation or leaked code were
 used. Every source is logged in `SOURCES.md`.
 
-No file written by openkernel has yet been opened in Parasolid or in an
-application built on it. Until someone does that, compatibility is a claim
-about following the public reference, not a tested fact.
+## External checks
+
+The [Onshape referee](REFEREE.md) compares independently built solids,
+XT and STEP imports and Parasolid version 12 text exports. Ten
+synthetic fixtures passed the live comparisons, including an off-centre
+bore and two chamfered rims. This covers a subset of schema 12006.
+Newer schemas and general interoperability remain unverified.
+
+CI replays numerical measurements offline. Live tests create public
+documents and require a separate opt-in. Only generated test parts
+are uploaded.
 
 ## License
 

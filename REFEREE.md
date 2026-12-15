@@ -138,7 +138,7 @@ A dash means no density-based centre was available.
 
 Use `--format native` for independent construction. Each call evaluates a
 temporary FeatureScript in the new document's empty Part Studio. The
-seven scripts use dimensions independent of the Rust code, including
+scripts use dimensions independent of the Rust code, including
 a boolean subtraction, equal-offset chamfers and a disk revolved
 through 360 degrees. The REST results include counts, area and volume
 plus an approximate centroid computed with density 1 kg/m³. No exchange
@@ -198,3 +198,81 @@ A dash marks unavailable mass properties.
 This last XT run used the compact writer for all seven fixtures. All
 seven returned a single checkable body. Counts matched exactly, with
 maximum centre error 2.6e-18 m and relative inertia error 2.09e-16.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| rounded | native | build | 26/48/24 | +6.78e-21 | +8.67e-19 | 1.93e-18 | 4.59e-16 | pass |
+| rounded | x_t | REST | 26/48/24 | +5.96e-12 | +5.93e-10 | — | — | DIFF |
+| rounded | x_t | return | 26/48/24 | +0 | +3.47e-18 | 2.64e-18 | 3.12e-16 | pass |
+| rounded | step | REST | 26/48/24 | +5.96e-12 | +5.93e-10 | — | — | DIFF |
+| rounded | step | return | 26/48/24 | +3.39e-21 | +8.67e-19 | 9.7e-19 | 4.96e-16 | pass |
+| shell | native | build | 2/0/0 | +6.78e-21 | +3.47e-18 | 6.62e-18 | 5.36e-15 | pass |
+| shell | x_t | REST | 2/0/0 | +0 | -1.73e-18 | — | — | pass |
+| shell | x_t | return | 2/0/0 | +1.69e-20 | -1.73e-18 | 1.35e-18 | 1.4e-15 | pass |
+| shell | step | REST | 2/0/0 | +1.02e-20 | -3.47e-18 | — | — | pass |
+| shell | step | return | 2/0/0 | +1.69e-20 | -1.73e-18 | 1.35e-18 | 1.4e-15 | pass |
+| lens | native | build | 2/1/0 | -1.65e-12 | -1.85e-13 | 4.05e-18 | 1.83e-06 | DIFF |
+| lens | x_t | REST | 2/1/0 | +0 | +4.34e-19 | — | — | pass |
+| lens | x_t | return | 2/1/0 | +8.47e-22 | +4.34e-19 | 1.9e-19 | 6.1e-16 | pass |
+| lens | step | REST | 2/1/0 | +2.54e-21 | +8.67e-19 | — | — | pass |
+| lens | step | return | 2/1/0 | +8.47e-22 | +4.34e-19 | 1.9e-19 | 6.1e-16 | pass |
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| sphere | native | build | 1/0/0 | +1.69e-21 | +0 | 7.49e-19 | 4.21e-15 | pass |
+| block | native | build | 6/12/8 | -6.78e-21 | +8.67e-19 | 6.58e-18 | 6.39e-16 | pass |
+| cylinder | native | build | 3/2/0 | +3.39e-21 | -4.34e-19 | 3.48e-18 | 2.62e-17 | pass |
+| cone | native | build | 3/2/0 | +3.39e-21 | -8.67e-19 | 2.2e-18 | 1.26e-16 | pass |
+| bore | native | build | 7/14/8 | -3.39e-21 | +0 | 2.02e-18 | 7.26e-16 | pass |
+| chamfer | native | build | 5/4/0 | +0 | -3.47e-18 | 2.74e-18 | 2.86e-16 | pass |
+| rounded | native | build | 26/48/24 | +3.39e-21 | +8.67e-19 | 1.84e-18 | 4.59e-16 | pass |
+| shell | native | build | 2/0/0 | +0 | -1.73e-18 | 5.14e-18 | 4.58e-15 | pass |
+| lens | native | build | 2/1/0 | +0 | +4.34e-19 | 3.21e-18 | 3.13e-16 | pass |
+| torus | native | build | 1/0/0 | -5.08e-21 | +1.73e-18 | 6.31e-18 | 6.12e-16 | pass |
+| rounded | x_t | REST refined (initial ΔV +5.96e-12, ΔA +5.93e-10) | 26/48/24 | +4.82e-15 | +2.24e-13 | — | — | pass |
+| rounded | x_t | return | 26/48/24 | +0 | +3.47e-18 | 2.64e-18 | 3.12e-16 | pass |
+| rounded | step | REST refined (initial ΔV +5.96e-12, ΔA +5.93e-10) | 26/48/24 | +4.82e-15 | +2.24e-13 | — | — | pass |
+| rounded | step | return | 26/48/24 | +3.39e-21 | +8.67e-19 | 9.7e-19 | 4.96e-16 | pass |
+| shell | x_t | REST | 2/0/0 | +0 | -1.73e-18 | — | — | pass |
+| shell | x_t | return | 2/0/0 | +1.69e-20 | -1.73e-18 | 1.35e-18 | 1.4e-15 | pass |
+| shell | step | REST | 2/0/0 | +1.02e-20 | -3.47e-18 | — | — | pass |
+| shell | step | return | 2/0/0 | +1.69e-20 | -1.73e-18 | 1.35e-18 | 1.4e-15 | pass |
+| lens | x_t | REST | 2/1/0 | +0 | +4.34e-19 | — | — | pass |
+| lens | x_t | return | 2/1/0 | +8.47e-22 | +4.34e-19 | 1.9e-19 | 6.1e-16 | pass |
+| lens | step | REST | 2/1/0 | +2.54e-21 | +8.67e-19 | — | — | pass |
+| lens | step | return | 2/1/0 | +8.47e-22 | +4.34e-19 | 1.9e-19 | 6.1e-16 | pass |
+
+## 2026-12-14 · Resolving three numerical differences
+
+The rounded block is the 40 × 30 × 20 mm block with 3 mm blends on
+all twelve edges. The spherical shell has radii 18 and 20 mm. The lens
+is the intersection of two 20 mm spheres 24 mm apart along Z.
+
+* For the rounded block, both REST point estimates differed from local
+  integration. The local volume and area lie within the API bounds
+  [2.3339885371e-5, 2.3341825299e-5] m³ and
+  [0.00472622337, 0.00472630854] m². If both values fall within the
+  supplied bounds and counts agree, the harness can measure that same
+  imported studio again with high volume accuracy and summed face area.
+  The original differences stay visible. The second comparison must pass
+  the same tolerances.
+* Using equal-radius ellipsoids for the native lens gave a volume
+  1.65e-12 m³ too low and unequal transverse inertias. With cap height
+  h = 8 mm, the exact volume is 2πh²(R − h/3). Disk integrals in the
+  offline tests check all inertia entries independently. Switching the
+  construction to spheres and requesting high volume accuracy reproduced
+  the analytic values. Both exchange routes also agree.
+
+The final table uses fresh native evaluations, fresh measurements of the
+three imported cases and a replay of their previously downloaded returns.
+The ten-case offline baseline comes from those native evaluations.

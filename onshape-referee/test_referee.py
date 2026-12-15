@@ -51,10 +51,11 @@ class Referee(unittest.TestCase):
         request.side_effect = [
             {"bodies": [{"type": "SOLID", "faces": [{}], "edges": [], "vertices": []}]},
             {"bodies": {"-all-": {"hasMass": False, "volume": [1], "periphery": [2]}}}]
-        self.assertEqual(r.measure("/studio"), [1, 0, 0, 1, 2])
+        ref = [1, 0, 0, 1, 2] + [0] * 12
+        self.assertEqual(r.measure("/studio", ref), ("REST", ref[:5]))
 
     def test_failed_return_keeps_measurement(self):
-        def results(name, fmt, raw):
+        def results(name, fmt, raw, expected):
             yield "REST", r.fixture(name, fmt)[0][:5]
             raise r.RefereeError("XT read failed")
 
@@ -73,3 +74,34 @@ class Referee(unittest.TestCase):
         request.return_value = {"result": None}
         with self.assertRaises(r.RefereeError):
             r.construct("/studio", "block")
+
+    @patch("referee.request")
+    def test_refine_only_inside_supplied_bounds(self, request):
+        body = {"type": "SOLID", "faces": [{}], "edges": [], "vertices": []}
+        mass = {"hasMass": False, "volume": [1.01, 0.99, 1.02], "periphery": [2, 2, 2]}
+        expected = [1, 0, 0, 1, 2] + [0] * 12
+        for low in (0.99, 1.001):
+            mass["volume"][1] = low
+            request.side_effect = [
+                {"bodies": [body]}, {"bodies": {"-all-": mass}},
+                {"result": {"value": [{"value": x} for x in [1] + expected]}}]
+            stage, values = r.measure("/studio", expected)
+            self.assertEqual("refined" in stage, low < 1)
+            self.assertEqual(r.compare(expected, values)[0], low < 1)
+
+    def test_lens_against_disk_integrals(self):
+        # At z above the midplane each disk has squared radius R²-(a+z)².
+        # Three-point Gauss integrates the quartic moments exactly.
+        from math import pi, sqrt
+        radius, a, h = 0.02, 0.012, 0.008
+        transverse = axial = 0
+        for t, w in [(-sqrt(0.6), 5/9), (0, 8/9), (sqrt(0.6), 5/9)]:
+            z = h * (1+t) / 2
+            r2 = radius**2 - (a+z)**2
+            dm = pi * r2 * h * w
+            transverse += dm * (r2/4 + z*z)
+            axial += dm * r2/2
+        expected = [2, 1, 0, 2*pi*h*h*(radius-h/3), 4*pi*radius*h,
+                    0, 0, a, transverse, 0, 0, 0, transverse, 0, 0, 0, axial]
+        passed, row = r.compare(expected, r.fixture("lens", "native")[0])
+        self.assertTrue(passed, row)

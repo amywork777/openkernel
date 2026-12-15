@@ -91,7 +91,7 @@ def fixture(name, fmt):
     return json.loads(meta), raw
 
 
-def measure(studio):
+def measure(studio, expected):
     bodies = request(studio + "/bodydetails")["bodies"]
     if len(bodies) != 1:
         raise RefereeError("expected one body")
@@ -100,7 +100,22 @@ def measure(studio):
         raise RefereeError("expected solid")
     counts = [len(body[k]) for k in ("faces", "edges", "vertices")]
     mass = request(studio + "/massproperties")["bodies"]["-all-"]
-    return counts + [mass["volume"][0], mass["periphery"][0]] + (mass["centroid"][:3] if mass["hasMass"] else [])
+    volume, area = mass["volume"], mass["periphery"]
+    values = counts + [volume[0], area[0]]
+    if mass["hasMass"]:
+        values += mass["centroid"][:3]
+    # The API returns an estimate, lower and upper bounds. Only refine
+    # in-bounds differences. Preserve topology and any measured centroid.
+    if (counts == expected[:3] and not compare(expected, values)[0]
+            and all(len(span) == 3 and span[1] <= ref <= span[2]
+                    for ref, span in zip(expected[3:5], (volume, area)))):
+        refined = construct(studio, None)
+        if counts != refined[:3]:
+            raise RefereeError("inconsistent imported topology")
+        stage = f"REST refined (initial ΔV {volume[0]-expected[3]:+.3g}, ΔA {area[0]-expected[4]:+.3g})"
+        values[3:5] = refined[3:5]
+        return stage, values
+    return "REST", values
 
 
 def export(studio):
@@ -164,7 +179,7 @@ def report(cases, results):
         try:
             expected, raw = fixture(name, fmt)
             stage = "build" if fmt == "native" else "import"
-            for stage, actual in results(name, fmt, raw):
+            for stage, actual in results(name, fmt, raw, expected):
                 ok, row = compare(expected, actual)
                 lines.append(f"{prefix} {stage} | {row} |")
                 passed &= ok
@@ -196,12 +211,12 @@ def main():
         template, = [e["id"] for e in elements if e["elementType"] == "PARTSTUDIO"]
         empty = "/partstudios" + ws + "/e/" + template
 
-    def live(name, fmt, raw):
+    def live(name, fmt, raw, expected):
         if fmt == "native":
             yield "build", construct(empty, name)
             return
         studio = upload(ws, name + "." + fmt, raw)
-        yield "REST", measure(studio)
+        yield measure(studio, expected)
         yield "return", decode(export(studio))
 
     passed, text = report(cases, live)

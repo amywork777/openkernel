@@ -6,8 +6,8 @@ or dimensions from OpenKernel's serializers are used as inputs.
 
 BUILD = {
     "sphere": """
-        fEllipsoid(context, id, {"center": origin,
-            "radius": vector(15, 15, 15) * mm});
+        opSphere(context, id, {"center": origin,
+            "radius": 15 * mm});
     """,
     "block": """
         fCuboid(context, id, {"corner1": vector(-20, -15, 0) * mm,
@@ -39,6 +39,30 @@ BUILD = {
             "entities": qCreatedBy(id, EntityType.EDGE),
             "chamferType": ChamferType.EQUAL_OFFSETS, "width": 2 * mm});
     """,
+    "rounded": """
+        fCuboid(context, id, {"corner1": vector(-20, -15, 0) * mm,
+            "corner2": vector(20, 15, 20) * mm});
+        opFillet(context, newId() + "round", {
+            "entities": qCreatedBy(id, EntityType.EDGE), "radius": 3 * mm});
+    """,
+    "shell": """
+        const inside = newId() + "inside";
+        opSphere(context, id, {"center": origin, "radius": 20 * mm});
+        opSphere(context, inside, {"center": origin, "radius": 18 * mm});
+        opBoolean(context, newId() + "hollow", {
+            "targets": qCreatedBy(id, EntityType.BODY),
+            "tools": qCreatedBy(inside, EntityType.BODY),
+            "operationType": BooleanOperationType.SUBTRACTION});
+    """,
+    "lens": """
+        const radii = 20 * mm;
+        opSphere(context, id, {"center": origin, "radius": radii});
+        opSphere(context, newId() + "second", {
+            "center": vector(0, 0, 24) * mm, "radius": radii});
+        opBoolean(context, newId() + "lens", {
+            "tools": qBodyType(qEverything(EntityType.BODY), BodyType.SOLID),
+            "operationType": BooleanOperationType.INTERSECTION});
+    """,
     "torus": """
         const profile = newId() + "profile";
         const sketch = newSketchOnPlane(context, profile, {
@@ -57,7 +81,7 @@ def script(name):
         const mm = millimeter;
         const origin = vector(0, 0, 0) * mm;
         const id = newId() + "part";
-    """ + BUILD[name] + """
+    """ + (BUILD[name] if name else "") + """
         const solid = qBodyType(qEverything(EntityType.BODY), BodyType.SOLID);
         const faces = qOwnedByBody(solid, EntityType.FACE);
         const props = evApproximateMassProperties(context, {
@@ -67,7 +91,7 @@ def script(name):
                 evaluateQueryCount(context, faces),
                 evaluateQueryCount(context, qOwnedByBody(solid, EntityType.EDGE)),
                 evaluateQueryCount(context, qOwnedByBody(solid, EntityType.VERTEX)),
-                evVolume(context, {"entities": solid}) / meter^3,
+                evVolume(context, {"entities": solid, "accuracy": VolumeAccuracy.HIGH}) / meter^3,
                 evArea(context, {"entities": faces}) / meter^2,
                 props.centroid[0] / meter, props.centroid[1] / meter,
                 props.centroid[2] / meter,
