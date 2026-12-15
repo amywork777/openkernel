@@ -256,6 +256,19 @@ pub fn offset_faces(
         if start == end {
             continue;
         }
+        // Unequal offsets may translate a straight edge past its
+        // original midpoint. Compare directed chords to detect a
+        // reversal without requiring the old and new spans to overlap.
+        if matches!(curve, Curve::Line(_))
+            && matches!(body.edge_curve(edge), Some((Curve::Line(_), _)))
+        {
+            let old = body.position(end) - body.position(start);
+            let new = at[&end] - at[&start];
+            if new.dot(old) <= 0. || new.norm() <= tolerance {
+                return Err(OffsetError::EdgeCollapsed(edge));
+            }
+            continue;
+        }
         let interval = result
             .edge_interval(edge)
             .ok_or(OffsetError::EdgeCollapsed(edge))?;

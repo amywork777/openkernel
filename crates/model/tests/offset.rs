@@ -636,3 +636,24 @@ fn replaced_geometry_cleanup_keeps_free_and_fin_owned_curves() {
     assert_eq!(grown.curves().count(), b.curves().count());
     assert_eq!(grown.surfaces().count(), b.surfaces().count());
 }
+
+#[test]
+fn translated_edges_may_pass_the_old_midpoint_but_cannot_reverse() {
+    let (w, d, h) = (0.08, 0.04, 0.01);
+    let blank = block(&Frame::world(), w, d, h).unwrap();
+    let top = flat_face(&blank, Vec3::Z);
+    for t in [0.005, 0.007, 0.009999] {
+        let tray = hollow(&blank, t, &[top]).unwrap();
+        let (a, b, c) = (w - 2. * t, d - 2. * t, h - t);
+        let volume = w * d * h - a * b * c;
+        let area = 2. * (w * d + h * (w + d) + c * (a + b));
+        assert_solid("shallow recess", &tray, volume, area);
+        assert!((mass_properties(&tray).unwrap().volume / volume - 1.).abs() < 1e-10);
+    }
+    let base = flat_face(&blank, -Vec3::Z);
+    let shifts = BTreeMap::from([(base, -1.1 * h)]);
+    assert!(matches!(
+        offset_faces(&blank, 0., &shifts),
+        Err(OffsetError::EdgeCollapsed(_))
+    ));
+}

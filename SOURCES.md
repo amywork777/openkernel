@@ -484,3 +484,7 @@ consulted or adapted.
 
 - Original seeded constructions in `crates/bench/examples/part_fuzz.rs` and `onshape-referee/part_fuzz.py`. Used only the local cadquery-ocp-novtk 8.0.1.1.0 binary through its public modeling, validity and mass property calls. The historical script directory is local. No service requests or model downloads.
 - Independently clipped rectangles against four half-planes and integrated the resulting polygon by signed triangle areas to check intersection disagreements. See BENCHMARKS.md for reproduction and thresholds.
+
+### Translated offset edges
+
+- The open tray in the extended differential run (777, case 16) moved the cavity past a vertical edge's original midpoint. Compared the directed old and new segments and checked both shallow pockets and a genuinely reversed edge.
