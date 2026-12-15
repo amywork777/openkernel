@@ -3,8 +3,8 @@
 use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    blend_edges, block, boolean_many, chamfer_edges, cone, cylinder, hollow, intersect, loft,
-    mass_properties, sphere, subtract, tessellate, unite, Body, BooleanOp, FacetOptions,
+    blend_edges, block, chamfer_edges, cone, cylinder, hollow, loft, mass_properties, sphere,
+    tessellate, Body, BooleanError, BooleanMode, BooleanOp, BooleanOptions, FacetOptions,
     LoftOptions,
 };
 use openkernel_topo::{check, Sense};
@@ -19,6 +19,33 @@ mod oblique;
 mod production;
 #[path = "part_fuzz/spherical.rs"]
 mod spherical;
+
+// The executable handles exactly one model per invocation.
+static MODE: std::sync::OnceLock<BooleanMode> = std::sync::OnceLock::new();
+
+fn boolean_many(
+    stock: &Body,
+    tools: &[Body],
+    op: BooleanOp,
+    options: &BooleanOptions,
+) -> Result<Body, BooleanError> {
+    MODE.get().unwrap().apply_many(stock, tools, op, options)
+}
+fn subtract(a: &Body, b: &Body) -> Result<Body, BooleanError> {
+    MODE.get()
+        .unwrap()
+        .apply(a, b, BooleanOp::Subtract, &Default::default())
+}
+fn unite(a: &Body, b: &Body) -> Result<Body, BooleanError> {
+    MODE.get()
+        .unwrap()
+        .apply(a, b, BooleanOp::Unite, &Default::default())
+}
+fn intersect(a: &Body, b: &Body) -> Result<Body, BooleanError> {
+    MODE.get()
+        .unwrap()
+        .apply(a, b, BooleanOp::Intersect, &Default::default())
+}
 
 fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
     let origin = Frame::world();
@@ -214,9 +241,16 @@ fn main() {
     for (i, value) in p.iter_mut().enumerate() {
         *value = args.next().unwrap().parse::<f64>().unwrap() * if i == 6 { 1. } else { 0.001 };
     }
+    let operation = args.next();
+    let policy = match operation.as_deref() {
+        Some("parasolid-compat") => BooleanMode::ParasolidCompat,
+        None | Some("exchange" | "exact") => BooleanMode::Exact,
+        _ => panic!("expected exact, parasolid-compat or exchange"),
+    };
+    MODE.set(policy).unwrap();
     let body = build(&kind, p);
     assert_eq!(check(&body), []);
-    assert_eq!(body.regions().filter(|&i| body.region(i).solid).count(), 1);
+    let solids = body.regions().filter(|&i| body.region(i).solid).count();
     let m = mass_properties(&body).unwrap();
     assert!(m.volume > 0. && m.area > 0. && m.centre.is_finite());
     let mesh = tessellate(&body, &FacetOptions::new(p[2] * 0.001, 0.16)).unwrap();
@@ -225,7 +259,21 @@ fn main() {
         (mesh.volume() / m.volume - 1.).abs() < 0.01,
         "mesh volume drift"
     );
-    if let Some(mode) = args.next() {
+    if matches!(operation.as_deref(), Some("exact" | "parasolid-compat")) {
+        println!(
+            "{} {} {} {} {} {} {}",
+            solids,
+            body.faces().count(),
+            m.volume,
+            m.area,
+            m.centre.x,
+            m.centre.y,
+            m.centre.z
+        );
+        return;
+    }
+    assert_eq!(solids, 1);
+    if let Some(mode) = operation {
         assert_eq!(mode, "exchange");
         exchange::run(body, args.next().unwrap().parse().unwrap(), p[2]);
         return;
