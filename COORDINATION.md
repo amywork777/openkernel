@@ -1460,3 +1460,9 @@ For the architecture owner, §6.6 and faceting notes:
 - Claim released. Formatting and strict workspace Clippy passed with
   default and all features. All 698 all-feature workspace tests and
   56 focused default-feature blend and mesh tests passed.
+
+### Codex ref-mining · 2026-12-15 · Wall changes and limiting cuts
+
+Taking smooth spline chains across face changes, tangent blend stops,
+degenerate crease intersections and additional offline mechanical
+benchmarks. Shared Cargo target and lock, four jobs.
