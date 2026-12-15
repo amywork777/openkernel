@@ -163,23 +163,43 @@ fn panels(surface: &Surface, u_negated: bool) -> [Panels; 2] {
             // with varying weights, keeping linear rulings cheap.
             if let Some(w) = s.weights() {
                 let (_, cols) = s.counts();
-                let halves = |breaks: &mut Vec<f64>| {
-                    let mut refined = Vec::with_capacity(2 * breaks.len());
+                // A large weight ratio compresses much of the physical
+                // span near an endpoint. Grade panels towards both ends
+                // while retaining two panels for ordinary conic arcs.
+                let refine = |breaks: &mut Vec<f64>, stride: usize| {
+                    let mut ratio = 1.0_f64;
+                    for i in stride..w.len() {
+                        if stride == 1 && i % cols == 0 {
+                            continue;
+                        }
+                        let (a, b) = (w[i - stride], w[i]);
+                        ratio = ratio.max(a.max(b) / a.min(b));
+                    }
+                    if ratio == 1. {
+                        return;
+                    }
+                    let depth = if ratio <= 1.5 {
+                        1
+                    } else {
+                        (ratio.log2().ceil() as i32).min(12) + 3
+                    };
+                    let mut refined = Vec::new();
                     for pair in breaks.windows(2) {
-                        refined.push(pair[0]);
-                        refined.push(0.5 * pair[0] + 0.5 * pair[1]);
+                        let (a, b) = (pair[0], pair[1]);
+                        refined.push(a);
+                        for k in (1..=depth).rev() {
+                            refined.push(a + (b - a) * 2.0_f64.powi(-k));
+                        }
+                        for k in 2..=depth {
+                            refined.push(b - (b - a) * 2.0_f64.powi(-k));
+                        }
                     }
                     refined.push(breaks[breaks.len() - 1]);
+                    refined.dedup();
                     *breaks = refined;
                 };
-                if w[cols..] != w[..w.len() - cols] {
-                    halves(&mut u);
-                }
-                if w.chunks_exact(cols)
-                    .any(|row| row.iter().any(|&a| a != row[0]))
-                {
-                    halves(&mut v);
-                }
+                refine(&mut u, cols);
+                refine(&mut v, 1);
             }
             let (u_periodic, v_periodic) = s.is_periodic();
             let u_period = u_periodic.then(|| s.u_domain().length());

@@ -740,3 +740,47 @@ fn off_centre_spline_peak_integrates_across_both_knot_lines() {
     assert!(close(m.centre.x, x / 27.));
     assert!(close(m.centre.y, y / 27.));
 }
+
+#[test]
+fn weighted_meridian_resolves_mass_near_the_caps() {
+    use openkernel_geom::{KnotVector, NurbsCurve, NurbsSurface, Surface};
+    let (r, h) = (0.014, 0.01);
+    let profile = NurbsCurve::new(
+        2,
+        KnotVector::bezier(2, 0., 1.).unwrap(),
+        vec![Vec3::X * r, Vec3::new(0.02, 0., 0.004), Vec3::new(r, 0., h)],
+        Some(vec![1., 6.3, 1.]),
+    )
+    .unwrap();
+    let mut part = cylinder(&Frame::world(), r, h).unwrap();
+    let side = part
+        .faces()
+        .find(|&f| part.face(f).loops.len() == 2)
+        .unwrap();
+    let net = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+    let surface = part.add_surface(Surface::Nurbs(net), Sense::Positive);
+    part.set_face_surface(side, Some(surface), Sense::Positive);
+    assert_eq!(check(&part), []);
+    // Independent disk and surface-of-revolution integrals by Simpson's rule.
+    let (mut volume, mut area, mut moment) = (0., 2. * PI * r * r, 0.);
+    let n = 8192;
+    for i in 0..=n {
+        let d = profile.derivs(i as f64 / n as f64);
+        let factor = if i == 0 || i == n {
+            1.
+        } else if i % 2 == 0 {
+            2.
+        } else {
+            4.
+        };
+        let scale = PI * factor / (3. * n as f64);
+        let dv = scale * d.point.x.powi(2) * d.d1.z;
+        volume += dv;
+        area += 2. * scale * d.point.x * d.d1.norm();
+        moment += d.point.z * dv;
+    }
+    let m = mass_properties(&part).unwrap();
+    assert!((m.volume / volume - 1.).abs() < 1e-9);
+    assert!((m.area / area - 1.).abs() < 1e-9);
+    assert!(m.centre.distance(Vec3::Z * (moment / volume)) < 1e-11);
+}

@@ -488,3 +488,7 @@ consulted or adapted.
 ### Translated offset edges
 
 - The open tray in the extended differential run (777, case 16) moved the cavity past a vertical edge's original midpoint. Compared the directed old and new segments and checked both shallow pockets and a genuinely reversed edge.
+
+### Weighted meridian integration
+
+- Stress seed 777, cases 12 and 52. Independently integrated the disks and rings swept by the meridian with composite Simpson quadrature. The regression compares volume, surface area and first moments to this separate one-dimensional calculation.
