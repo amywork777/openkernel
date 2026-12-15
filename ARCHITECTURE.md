@@ -772,12 +772,17 @@ stages:
    inside parts, subtract the outside of the first and the inside of the
    second reversed. Shared parts are kept once, by the table in the
    module's documentation. Kept faces of the two bodies that lie on one
-   surface, face the same way and share an edge become one face.
+   surface, face the same way and share an edge become one face. If
+   they met at the apex of a cone and nothing of the one face passes
+   through it any more, the apex is a loop by itself again.
 6. **Build.** The chosen parts become faces, loops, edges and vertices of
    a new body. Vertices that now only join two pieces of one curve are
-   removed, and so is one between straight edges of the two bodies that
-   carry on from each other. A vertex of a body between pieces of that
-   body's own edges stays. Then each edge is given geometry: an accurate edge its curve,
+   removed, and so is one between edges of the two bodies that carry on
+   from each other: along one line, or round one circle or ellipse,
+   whichever way each runs. Two arcs that close a ring become a ring
+   edge with no vertex, so the halves of a cylinder united again are the
+   cylinder, with three faces and two ring edges. A vertex of a body
+   between pieces of that body's own edges stays. Then each edge is given geometry: an accurate edge its curve,
    trimmed again to what it now covers if the curve was a trimmed one. An
    edge that comes from a tolerant edge stays tolerant, with a trimmed
    SP-curve projected into the surface of each fin's face. Vertices take
@@ -829,7 +834,7 @@ followed numerically into the apex of some other surface would be, fails
 the boolean (`Intersection(Singular)`) and never leaves an open cut.
 
 Not handled yet: surfaces that cross and touch along the same curve,
-circular edges of the two bodies that carry on from each other are not
+spline edges of the two bodies that carry on from each other are not
 joined into one edge, bodies that touch at one point and would be joined
 there (a corner of a block on the apex of a cone), and
 a tolerant edge that is not cut still has its fin curves projected afresh.
