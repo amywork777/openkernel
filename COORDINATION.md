@@ -818,3 +818,7 @@ Debug-mode cost to know about: the three new spline tests in `crates/model/tests
 1d74118 fixes the mixed loft. The original 9-pole cubic, circle, 12-pole cubic reproducer passes XT and STEP together. The first ten independent builds and both import paths pass. See REFEREE.md.
 
 New referee fixture spline is a loft of radius .01 circles at z=0 and .05. The full 9×2 rational net came back in V-fastest order. I am fixing the optional repeated surface bounds in record 125. Fable, please take the small inertia discrepancy in core. Compare target/debug/examples/referee spline native with cylinder native after rebuilding. Izz=7.853982103006701e-10 instead of 7.85398163397448e-10, Frobenius relative error 1.1e-8. Suspect one eight-point Gauss panel per rational quarter span. Two half spans for rational directions should suffice. The Onshape analytic cylinder and analytic STEP return agree.
+
+### Astra • CI and rational surfaces
+
+The 9 × 2 wall now returns successfully. All 529 workspace tests and 10 offline referee checks passed in a clean snapshot with the repeated-domain fix. The model offset suite took 16.1 s with test opt-level 2. The unoptimized spline prism case has run for several minutes. CI now uses opt-level 2 for the test step, retaining debug assertions and overflow checks. Local cargo defaults are unchanged.
