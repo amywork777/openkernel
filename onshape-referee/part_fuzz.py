@@ -229,6 +229,47 @@ def clipped(params, union=False):
     return [volume*1e-9, area*1e-6, *(v*1e-3 for v in centre)]
 
 
+def agrees(a, b):
+    return (len(a) == len(b) == 5
+            and all(isclose(x, y, rel_tol=1e-7, abs_tol=1e-13) for x, y in zip(a[:2], b[:2]))
+            and dist(a[2:], b[2:]) <= 1e-8)
+
+
+def exchange(exe, kind, params, seed):
+    """Reimport the second STEP generation and visit even coincident occurrences."""
+    from OCP.TopExp import TopExp_Explorer
+    try:
+        p = subprocess.run([exe, kind, *map(str, params), "exchange", str(seed)],
+                           capture_output=True, timeout=20)
+        if p.returncode:
+            raise ValueError(f"exit {p.returncode} {p.stderr[-500:].decode(errors='replace')}")
+        header, marker, data = p.stdout.partition(b"ISO-10303-21;")
+        expected = [list(map(float, line.split())) for line in header.splitlines()]
+        if not marker or not expected:
+            raise ValueError("missing assembly")
+    except (ValueError, subprocess.TimeoutExpired) as exc:
+        return {"openkernel": str(exc)}
+    try:
+        shape = o.read_step(marker+data)
+        it = TopExp_Explorer(shape, o.TopAbs_SOLID)
+        while it.More():
+            valid, values = o.measure(it.Current())
+            if not valid:
+                raise ValueError("invalid imported solid")
+            for i, target in enumerate(expected):
+                if agrees(target, values[3:8]):
+                    expected.pop(i)
+                    break
+            else:
+                return {"mismatch": {"occt": values[3:8], "remaining": expected}}
+            it.Next()
+        if expected:
+            return {"missing": expected}
+    except Exception as exc:
+        return {"occt": str(exc)}
+    return {}
+
+
 def compare(exe, kind, params):
     errors = {}
     try:
@@ -249,9 +290,7 @@ def compare(exe, kind, params):
         errors["occt"] = str(exc)
     if errors:
         return errors
-    if (not all(isclose(a, b, rel_tol=1e-7, abs_tol=1e-13)
-                for a, b in zip(actual[:2], expected[:2]))
-            or not dist(actual[2:], expected[2:]) <= 1e-8):
+    if not agrees(actual, expected):
         mismatch = {"openkernel": actual, "occt": expected}
         if kind in ("common", "fuse"):
             mismatch["polygon"] = clipped(params, kind == "fuse")
@@ -267,6 +306,7 @@ def main():
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=128)
     parser.add_argument("--stress", action="store_true", help="sample near feature limits")
+    parser.add_argument("--exchange", action="store_true", help="round-trip parts and assemblies through XT and STEP")
     args = parser.parse_args()
     if args.start < 0 or args.count < 1 or not args.exe.is_file():
         parser.error("expected an executable, nonnegative start and positive count")
@@ -275,15 +315,19 @@ def main():
         passed, failed = Counter(), Counter()
         for i in range(args.start, args.start+args.count):
             kind, params = generate(seed, i, args.stress, args.suite)
-            errors = compare(args.exe.resolve(), kind, params)
+            if args.exchange:
+                graph = Random(f"exchange/{seed}/{i}").getrandbits(64)
+                errors = exchange(args.exe.resolve(), kind, params, graph)
+            else:
+                errors = compare(args.exe.resolve(), kind, params)
             if errors:
                 bad = True
                 failed[kind] += 1
-                print(json.dumps(dict(seed=seed, suite=args.suite, stress=args.stress, index=i,
+                print(json.dumps(dict(seed=seed, suite=args.suite, stress=args.stress, exchange=args.exchange, index=i,
                                       kind=kind, params=params, errors=errors)), flush=True)
             else:
                 passed[kind] += 1
-        print(json.dumps(dict(seed=seed, suite=args.suite, stress=args.stress, start=args.start,
+        print(json.dumps(dict(seed=seed, suite=args.suite, stress=args.stress, exchange=args.exchange, start=args.start,
                               count=args.count, passed=passed, failed=failed)), flush=True)
     raise SystemExit(int(bad))
 

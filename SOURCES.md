@@ -523,3 +523,7 @@ consulted or adapted.
 ### Blend chains through ruled supports
 
 - Derived the change of transverse parameter by factoring a common rational interpolation function from every control row. Tested nonuniform speed on a split block and rational weights on two rulings. Tests also reject reversed control order, unrelated weights and a bowed interior.
+
+### Synthetic assembly exchange
+
+- Generated parts, shared graphs and placements locally with independent part and layout seeds. Ran the existing public XT and STEP codecs. Used the installed cadquery-ocp-novtk 8.0.1.1.0 binary through its STEP reader, occurrence explorer, validity and mass property calls. No external files or services.

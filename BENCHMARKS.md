@@ -2182,17 +2182,17 @@ the corresponding sums for the two boxes.
 ```sh
 cargo build --locked --release -p openkernel-bench --example part_fuzz
 exe="${CARGO_TARGET_DIR:-target}/release/examples/part_fuzz"
-status=0
+overall=0
 for suite in classic extended; do
     for mode in ordinary stress; do
         flag=""
         if [ "$mode" = stress ]; then flag="--stress"; fi
         uv run --offline --no-project --with cadquery-ocp-novtk==8.0.1.1.0 python -B \
             onshape-referee/part_fuzz.py "$exe" --suite "$suite" \
-            --seed 1 --seed 42 --seed 777 --seed 2026 --seed 9001 --count 160 $flag || status=1
+            --seed 1 --seed 42 --seed 777 --seed 2026 --seed 9001 --count 160 $flag || overall=1
     done
 done
-test "$status" -eq 0
+test "$overall" -eq 0
 ```
 
 With kernel revision e421422, seed 9001 stress case 114 now passes.
@@ -2210,3 +2210,43 @@ were as follows.
 | OCCT | 2.04e-7 | 8.46e-7 | 1.10e-7 |
 
 The stress comparison retains its nonzero exit for these disagreements.
+
+## Assembly and body exchange fuzzing
+
+Add `--exchange` to replay a part through XT and STEP. Keep the same seed,
+suite, stress setting and index to reproduce a failure. For example, this
+runs one case with the parallel readers enabled.
+
+```sh
+cargo build --locked --release -p openkernel-bench --features rayon --example part_fuzz
+exe="${CARGO_TARGET_DIR:-target}/release/examples/part_fuzz"
+RAYON_NUM_THREADS=4 uv run --offline --no-project --with cadquery-ocp-novtk==8.0.1.1.0 \
+    python -B onshape-referee/part_fuzz.py "$exe" --exchange --suite extended \
+    --stress --seed 777 --start 7 --count 1
+```
+
+The part generator stays on its original random stream. A second stream
+keyed by seed and index selects AP203, AP214 or AP242, the depth, local
+placements and multipart order. Reusing layouts across the four combinations
+of suite and stress mode isolates the effect of changing the geometry.
+
+- Read a single body in each format, check topology, compare mass properties
+  and require a closed mesh. Compare native XT entities by ID as well.
+- Rotate the root order of three or 67 bodies. The large files must exceed
+  128 KiB in both formats to exercise parallel decoding with four threads.
+- Read and rewrite a shared assembly twice. Check references, local frame
+  images of the origin and three unit vectors, and XT transform IDs.
+  XT includes reflections and uniform scales. STEP uses rigid placements.
+- Use local OCCT to read the second STEP generation. Visit every solid
+  occurrence, including repeated placements. Match the unordered collection
+  against original volumes, areas and world centres using the same tolerances
+  as the construction tests. This checks transfer of a generated shape.
+  The earlier independent Boolean comparisons remain separate.
+
+With the five seeds above and indices 0–63, all 1,280 cases passed
+with four Rayon threads. There were 320 layout seeds, each used four
+times. OCCT matched all 8,004 solid occurrences. The set included
+392 AP203, 484 AP214 and 404 AP242 cases. In 172 cases the multipart
+check included 67 bodies per file. These figures measure internal XT
+round trips and independent STEP readback. Vendor XT interoperability
+is outside this run.

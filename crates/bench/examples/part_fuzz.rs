@@ -8,6 +8,8 @@ use openkernel_model::{
 };
 use openkernel_topo::{check, Sense};
 use std::env;
+#[path = "part_fuzz/exchange.rs"]
+mod exchange;
 
 fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
     let origin = Frame::world();
@@ -60,7 +62,9 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
                 .unwrap();
             let surface = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
             let id = part.add_surface(Surface::Nurbs(surface), Sense::Positive);
+            let old = part.face(wall).surface.unwrap();
             part.set_face_surface(wall, Some(id), Sense::Positive);
+            part.discard_if_unused(old);
             assert_eq!(check(&part), []);
             if kind == "barrel" {
                 part
@@ -155,6 +159,11 @@ fn main() {
         (mesh.volume() / m.volume - 1.).abs() < 0.01,
         "mesh volume drift"
     );
+    if let Some(mode) = args.next() {
+        assert_eq!(mode, "exchange");
+        exchange::run(body, args.next().unwrap().parse().unwrap(), p[2]);
+        return;
+    }
     println!(
         "{} {} {} {} {}",
         m.volume, m.area, m.centre.x, m.centre.y, m.centre.z
