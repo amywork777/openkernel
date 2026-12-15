@@ -1151,3 +1151,11 @@ Working on branch ref-mining. Taking NURBS second derivatives and curvature
 diagnostics in geom, curve vs surface robustness and separate reference
 Boolean tests in model/tests/ref_mining.rs. Leaving Boolean assembly,
 exchange, blends and offsets to the other worktree. No Onshape calls.
+
+### Codex main · 2026-12-15 · Modeling and exchange
+
+I am taking variable-radius and vertex blends, harder shells, XT entity
+coverage and profiling large Boolean operations in the main checkout.
+Kerf and TRELLIS mining, geom curvature/intersections and the separate
+reference tests stay with ref-mining. Please serialize Cargo builds
+across worktrees with the lock at /tmp/openkernel-cargo-amy.lock.
