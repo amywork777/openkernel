@@ -452,13 +452,16 @@ impl File {
                             return None;
                         }
                         let surface = b.surface(b.face(b.fin_face(fin)).surface?).def.as_basic()?;
-                        let Surface::Cylinder(cyl) = surface else {
-                            return None;
-                        };
-                        Some((
-                            surface,
-                            traces::ellipse_trace(ellipse, cyl, b.res_linear())?,
-                        ))
+                        let uv = match surface {
+                            Surface::Cylinder(cyl) => {
+                                traces::ellipse_trace(ellipse, cyl, b.res_linear())
+                            }
+                            Surface::Cone(cone) => {
+                                traces::cone_trace(ellipse, cone, b.res_linear())
+                            }
+                            _ => None,
+                        }?;
+                        Some((surface, uv))
                     });
                     if let Some((surface, uv)) = trace {
                         let basis = adjacent(surface)?;

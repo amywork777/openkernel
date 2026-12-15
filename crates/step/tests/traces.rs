@@ -162,11 +162,27 @@ fn mitered_tube_keeps_both_exact_ellipses_with_cylinder_traces() {
     let walls = 2. * pi * (outer * h + inner * bore_h);
     assert!((expected.volume - volume).abs() < 1e-14);
     assert!((expected.area - ends - walls).abs() < 1e-12);
+    check_ellipse_traces(&body, 2);
+}
+
+#[test]
+fn hood_keeps_an_exact_ellipse_with_a_cone_trace() {
+    use openkernel_math::{Frame, Vec3};
+    use openkernel_model::{block, cone, subtract};
+    let stock = cone(&Frame::world(), 0.035, 0.039, 0.1).unwrap();
+    let tool = Frame::from_z(Vec3::Z * 0.0210002, Vec3::new(-0.6, 0., 1.)).unwrap();
+    let hood = subtract(&stock, &block(&tool, 0.4, 0.4, 0.4).unwrap()).unwrap();
+    check_ellipse_traces(&hood, 1);
+}
+
+fn check_ellipse_traces(body: &openkernel_topo::Body, count: usize) {
+    use openkernel_model::mass_properties;
+    let expected = mass_properties(body).unwrap();
     for schema in [Schema::Ap203, Schema::Ap214, Schema::Ap242] {
-        let file = write_text(&body, schema).unwrap();
-        assert_eq!(file.matches("=ELLIPSE(").count(), 2);
-        assert_eq!(file.matches("=PCURVE(").count(), 2);
-        assert_eq!(file.matches(".CURVE_3D.").count(), 2);
+        let file = write_text(body, schema).unwrap();
+        assert_eq!(file.matches("=ELLIPSE(").count(), count);
+        assert_eq!(file.matches("=PCURVE(").count(), count);
+        assert_eq!(file.matches(".CURVE_3D.").count(), count);
         for parts in [read_text(&file), read_with_traces(&file)] {
             let copy = parts.unwrap().remove(0);
             assert!(openkernel_topo::check(&copy).is_empty());

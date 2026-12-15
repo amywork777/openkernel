@@ -614,3 +614,8 @@ consulted or adapted.
 ### Repeated contacts on long splines
 
 - Built 48 joined quartic spans. Alternating positive and negative Bernstein coefficients give one fourth-order zero at the midpoint of each span. Searching the hulls first returned only 32 contacts. Tried direct solutions on overlapping spans before subdividing, keeping both search budgets fixed.
+
+### Complete conical sections in STEP
+
+- Derived the chart derivatives from the ellipse point and its first two derivatives. The axial coordinate is a projection. The angle is the unwrapped polar angle in the perpendicular plane. Both coordinates share the piecewise quintic interpolator for cylindrical rings.
+- Tested against x² + y² = (r + s z)² at z = 0.75 x in both directions at three tapers. Checked 2,049 lifted points per trace and rejection on a displaced wall. Local OCCT readback of the exported synthetic assemblies independently checks the result.

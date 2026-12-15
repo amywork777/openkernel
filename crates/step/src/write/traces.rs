@@ -1,7 +1,9 @@
 //! Pair two bounded surface curves with the exact lift of a planar one.
 use super::{trim, Curve, Error, File, HashMap, Result, Surface};
 use openkernel_geom::{KnotVector, NurbsCurve};
+use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, SurfaceId};
+use std::f64::consts::TAU;
 
 fn unsupported() -> Error {
     Error::Unsupported("paired fin splines including a plane required".into())
@@ -121,8 +123,6 @@ pub(super) fn ellipse_trace(
     cyl: &openkernel_geom::Cylinder,
     tol: f64,
 ) -> Option<NurbsCurve> {
-    use openkernel_math::Vec3;
-    use std::f64::consts::TAU;
     let direction = e.normal.dot(cyl.axis).signum();
     let (mut start, _) = cyl.parameters_of(e.point(0.));
     if direction < 0. && start < TAU * 0.5 {
@@ -151,16 +151,72 @@ pub(super) fn ellipse_trace(
             return None;
         }
     }
+    quintic(n, |t| {
+        let v = x * t.cos() + y * t.sin();
+        Some([
+            Vec3::new(start + direction * t, height + v, 0.),
+            Vec3::new(direction, y * t.cos() - x * t.sin(), 0.),
+            Vec3::Y * -v,
+        ])
+    })
+}
+
+// In a conical chart the angle no longer advances uniformly around
+// the ellipse. Differentiate atan2 in the normal plane and keep one
+// continuous turn. Reject near-apex or poorly approximated traces.
+pub(super) fn cone_trace(
+    e: &openkernel_geom::Ellipse,
+    cone: &openkernel_geom::Cone,
+    tol: f64,
+) -> Option<NurbsCurve> {
+    let axis = cone.axis;
+    let direction = e.normal.dot(axis).signum();
+    let (mut start, _) = cone.parameters_of(e.point(0.));
+    if direction < 0. && start < TAU * 0.5 {
+        start += TAU;
+    }
+    let jet = |t| {
+        let d = e.derivs(t);
+        let (angle, v) = cone.parameters_of(d.point);
+        let u = angle + TAU * ((start + direction * t - angle) / TAU).round();
+        let radial = d.point - cone.point - axis * v;
+        let r2 = radial.norm_squared();
+        if r2 <= tol * tol || v <= cone.apex_parameter() {
+            return None;
+        }
+        let du = axis.dot(radial.cross(d.d1)) / r2;
+        let ddu = (axis.dot(radial.cross(d.d2)) - 2. * du * radial.dot(d.d1)) / r2;
+        Some([
+            Vec3::new(u, v, 0.),
+            Vec3::new(du, axis.dot(d.d1), 0.),
+            Vec3::new(ddu, axis.dot(d.d2), 0.),
+        ])
+    };
+    for n in [8, 16, 32, 64, 128, 256] {
+        let trace = quintic(n, jet)?;
+        if trace.points().iter().all(|p| p.y > cone.apex_parameter())
+            && (0..=4 * n).all(|i| {
+                let t = TAU * i as f64 / (4 * n) as f64;
+                let uv = trace.point(t);
+                cone.derivs(uv.x, uv.y).point.distance(e.point(t)) <= tol * 0.05
+            })
+        {
+            return Some(trace);
+        }
+    }
+    None
+}
+
+fn quintic(n: usize, jet: impl Fn(f64) -> Option<[Vec3; 3]>) -> Option<NurbsCurve> {
     let h = TAU / n as f64;
-    let mut points = vec![];
+    let mut points = Vec::with_capacity(5 * n + 1);
     let mut knots = vec![];
     let mut mult = vec![];
     for i in 0..=n {
         let t = h * i as f64;
-        let v = x * t.cos() + y * t.sin();
-        let p = Vec3::new(start + direction * t, height + v, 0.);
-        let delta = Vec3::new(direction, y * t.cos() - x * t.sin(), 0.) * (h / 5.);
-        let bend = Vec3::Y * (-v * h * h / 20.);
+        let [p, first, second] = jet(t)?;
+        let delta = first * (h / 5.);
+        let bend = second * (h * h / 20.);
         if i > 0 {
             points.extend([p - delta * 2. + bend, p - delta]);
         }
@@ -184,8 +240,41 @@ pub(super) fn ellipse_trace(
 mod tests {
     use super::*;
     use openkernel_geom::{Cylinder, Ellipse};
-    use openkernel_math::Vec3;
-    use std::f64::consts::TAU;
+
+    #[test]
+    fn tilted_cone_section_retains_the_space_curve_parameter() {
+        use openkernel_geom::Cone;
+        // x² + y² = (r + slope*z)² on z = k*x.
+        for slope in [0.04_f64, 0.35, 0.8] {
+            let r = 0.032;
+            let cone = Cone::new(Vec3::ZERO, Vec3::Z, r, slope.atan(), Vec3::Y).unwrap();
+            let k = 0.75;
+            let beta = k * slope;
+            let scale = 1. - beta * beta;
+            let along = Vec3::new(1., 0., k);
+            let a = along.normalized().unwrap();
+            let centre = along * (r * beta / scale);
+            for sign in [-1., 1.] {
+                let e = Ellipse::new(
+                    centre,
+                    a.cross(Vec3::Y) * sign,
+                    a,
+                    r * along.norm() / scale,
+                    r / scale.sqrt(),
+                )
+                .unwrap();
+                let trace = cone_trace(&e, &cone, 1e-8).unwrap();
+                for i in 0..=2048 {
+                    let t = TAU * i as f64 / 2048.;
+                    let uv = trace.point(t);
+                    assert!(cone.derivs(uv.x, uv.y).point.distance(e.point(t)) < 1e-9);
+                }
+                let mut wrong = cone;
+                wrong.radius += 1e-5;
+                assert!(cone_trace(&e, &wrong, 1e-8).is_none());
+            }
+        }
+    }
 
     #[test]
     fn oblique_ring_lifts_from_both_directions_across_the_seam() {
