@@ -85,3 +85,39 @@ fn full_tolerant_rim_across_the_cylinder_seam() {
 fn conical_rim_preserves_longitude_across_the_seam() {
     rim(0.25, true);
 }
+
+#[test]
+fn reversed_sweep_and_spun_line_preserve_the_upper_rim() {
+    let sweep = include_str!("corpus/swept-rim.x_t");
+    let spin = sweep
+        .replace("12 1 24 0", "12 1 25 0")
+        .replace("31 17 5 0 15 19 30 44 +", "31 17 5 0 15 19 30 0 +")
+        .replace(
+            "31 18 6 0 1 0 0 0 +",
+            "30 45 25 0 1 0 18 44 +2 0 0 0 0 1 31 18 6 0 1 45 0 0 +",
+        )
+        .replace(
+            "67 23 13 0 10 0 22 38 -17 0 0 -1 ?141 44 23 44 44 17",
+            "68 23 13 0 10 0 22 38 -45 0 0 0 0 0 1 ????1 0 0 ?141 44 23 44 44 45",
+        )
+        .replace("0 -3 6.283185307179586 -3", "3 0 3 6.283185307179586");
+    for file in [sweep, spin.as_str()] {
+        let body = openkernel_xt::read_text(file).unwrap().remove(0);
+        let saved = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+        openkernel_topo::compare(&body, &openkernel_xt::read_text(&saved).unwrap()[0]).unwrap();
+        let mass = mass_properties(&body).unwrap();
+        assert!((mass.volume - 6. * TAU).abs() < 1e-8);
+        assert_eq!(
+            body.fins().filter(|&f| body.fin(f).curve.is_some()).count(),
+            2
+        );
+        for f in body.fins().filter(|&f| body.fin(f).curve.is_some()) {
+            let (curve, _) = body.fin_curve(f).unwrap();
+            let span = body.fin_interval(f).unwrap();
+            for i in 0..=32 {
+                let p = curve.point(span.at(i as f64 / 32.));
+                assert!((p.x.hypot(p.y) - 2.).abs() < 1e-12 && (p.z - 3.).abs() < 1e-12);
+            }
+        }
+    }
+}

@@ -424,3 +424,43 @@ fn unused_sp_distance_is_not_the_edge_precision() {
     let e = b.edges().find(|&e| b.edge(e).tolerance.is_some()).unwrap();
     assert_eq!(b.edge(e).tolerance, Some(1e-5));
 }
+
+#[test]
+fn oblique_sweeps_remap_both_polynomial_and_rational_fin_traces() {
+    let file = tolerant_box()
+        .replace("12 1 67 ", "12 1 69 ")
+        .replace(
+            "50 12 11 0 6 13 0 107 +0 0 0 0 0 -1 0 1 0",
+            "67 12 11 0 6 13 0 107 +120 .6 -.8 0 ?141 122 12 122 122 120",
+        )
+        .replace(
+            "50 17 16 0 11 0 16 117 +0 3 0 -1 0 0 0 -1 0",
+            "67 17 16 0 11 0 16 117 +121 0 .8 .6 ?141 123 17 123 123 121",
+        )
+        .replace(
+            "30 47 46 0 35 0 46 0 +0 0 4 0 1 0",
+            concat!(
+                "30 47 46 0 35 120 46 0 +0 0 4 0 1 0\n",
+                " 30 120 68 0 1 121 47 122 +0 0 0 1 0 0\n",
+                " 30 121 69 0 1 0 120 123 +0 3 0 0 0 1"
+            ),
+        )
+        .replace("45 4 103 0 0 3 0", "45 4 103 0 0 2.25 -3.75")
+        .replace("45 6 114 0 0 1 6 0 2", "45 6 114 0 0 1 4.5 -7.5 2");
+    let canonical = rewrite_text(&file).unwrap();
+    assert_eq!(canonical, rewrite_text(&canonical).unwrap());
+    let body = roundtrip(&canonical);
+    assert!(openkernel_topo::check(&body).is_empty());
+    let edge = body
+        .edges()
+        .find(|&e| body.edge(e).tolerance.is_some())
+        .unwrap();
+    for &fin in &body.edge(edge).fins {
+        let (curve, _) = body.fin_curve(fin).unwrap();
+        for i in 0..=10 {
+            let p = curve.point(i as f64 / 10.);
+            assert!(p.x.abs() < 1e-12 && p.z.abs() < 1e-12 && p.y >= -1e-12 && p.y <= 3. + 1e-12);
+        }
+    }
+    assert!(read_text(&file.replace("4.5 -7.5", "5.5 -7.5")).is_err());
+}

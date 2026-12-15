@@ -322,8 +322,11 @@ positive side of the given radial axis. This gives a sphere.
 A complete ellipse in the axial plane that stays clear of the axis
 becomes a doubly periodic rational surface. Revolving a spline without axial limits
 uses the core's rational surface of revolution. These conversions retain
-surface orientation and can change UV coordinates. Imports with geometry
-depending on those coordinates are rejected. Record rewrites preserve
+surface orientation and can change UV coordinates. Surface curves on line
+and normal circle sweeps and on unbounded axial line revolutions
+are remapped by transforming their UV control points, including shear,
+sign reversal and axis exchange. Other UV-dependent conversions are
+rejected. Record rewrites preserve
 the generating curves, optional reference direction and limits.
 
 ## Application fields

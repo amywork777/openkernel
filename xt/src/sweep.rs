@@ -1,5 +1,5 @@
 //! Exact body geometry for selected sweeps and revolutions, XT pp. 73–76.
-//! A change of parameterization is safe only without UV dependants.
+//! Remap dependent surface curves only for known affine parameter changes.
 use crate::{Error, Index, Node::*, Part, Result, Sense};
 use openkernel_geom::{
     Cone as ConeSurface, Cylinder as CylinderSurface, NurbsSurface, Plane as PlaneSurface, Surface,
@@ -7,6 +7,50 @@ use openkernel_geom::{
 use openkernel_math::{tol, Vec3};
 
 impl Part {
+    /// Images of the profile and sweep parameter directions in the
+    /// analytic surface frame. All supported profiles retain the origin.
+    pub(crate) fn sweep_uv(&self, i: Index) -> Result<[Vec3; 2]> {
+        let unsupported = Error::Unsupported("non-affine swept UV coordinates");
+        match self.node(i)? {
+            Sweep {
+                profile, direction, ..
+            } => {
+                let d = Vec3::from(direction);
+                match self.node(profile)? {
+                    Line { direction, .. } => {
+                        let u = Vec3::from(direction);
+                        let sine = u.cross(d).norm();
+                        if sine <= tol::UNIT {
+                            return Err(unsupported);
+                        }
+                        Ok([Vec3::X, Vec3::new(u.dot(d), sine, 0.)])
+                    }
+                    Circle { normal, .. } if Vec3::from(normal).cross(d).norm() <= tol::UNIT => {
+                        Ok([Vec3::X, Vec3::Y * Vec3::from(normal).dot(d).signum()])
+                    }
+                    _ => Err(unsupported),
+                }
+            }
+            Spin {
+                profile,
+                axis,
+                start_param: None,
+                end_param: None,
+                ..
+            } => {
+                let Line { direction, .. } = self.node(profile)? else {
+                    return Err(unsupported);
+                };
+                let (d, z) = (Vec3::from(direction), Vec3::from(axis));
+                if z.cross(d).norm() > tol::UNIT {
+                    return Err(unsupported);
+                }
+                Ok([Vec3::Y * z.dot(d).signum(), Vec3::X])
+            }
+            _ => Err(unsupported),
+        }
+    }
+
     pub(crate) fn swept(&self, i: Index) -> Result<(u32, Surface, Sense)> {
         let invalid = Error::InvalidNode(i, "degenerate swept or spun surface");
         let signed = |s: Sense, flip: bool| if flip { s.flipped() } else { s };
@@ -19,8 +63,15 @@ impl Part {
             let Ok(GeometricOwner { owner, next, .. }) = self.node(dep) else {
                 return false;
             };
-            next == dep
-                && matches!(self.node(owner), Ok(Offset {basis, dependent: 0, ..}) if basis == i)
+            if next == dep
+                && matches!(self.node(owner), Ok(Offset {basis, dependent:0,..}) if basis==i)
+            {
+                return true;
+            }
+            // Geometric owner rings are validated independently. Each
+            // surface curve converts its own UV net before evaluation.
+            matches!(self.node(owner), Ok(SurfaceCurve {surface,..}) if surface==i)
+                && self.sweep_uv(i).is_ok()
         };
         match self.node(i)? {
             Sweep {

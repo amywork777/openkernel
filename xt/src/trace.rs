@@ -279,8 +279,25 @@ impl Part {
         let BCurve { nurbs, .. } = self.node(uv)? else {
             return Err(Error::InvalidNode(uv, "expected UV curve"));
         };
-        SpCurve::new(self.support(surface)?.0, self.curve_net(nurbs, true)?)
-            .map_err(|_| Error::InvalidNode(uv, "invalid SP-curve"))
+        let mut net = self.curve_net(nurbs, true)?;
+        let support = if matches!(self.node(surface)?, Sweep { .. } | Spin { .. }) {
+            let [u, v] = self.sweep_uv(surface)?;
+            // An affine change of coordinates acts on the Euclidean
+            // control points without changing their rational weights.
+            let points = net.points().iter().map(|p| u * p.x + v * p.y).collect();
+            net = openkernel_geom::NurbsCurve::new(
+                net.degree(),
+                net.knots().clone(),
+                points,
+                net.weights().map(|w| w.to_vec()),
+            )
+            .and_then(|c| c.with_periodic(net.is_periodic()))
+            .map_err(|_| Error::InvalidNode(uv, "invalid transformed UV net"))?;
+            self.swept(surface)?.1
+        } else {
+            self.support(surface)?.0
+        };
+        SpCurve::new(support, net).map_err(|_| Error::InvalidNode(uv, "invalid SP-curve"))
     }
     pub(crate) fn check_sp_basis(&self, surface: Index, uv: Index) -> Result<bool> {
         let sp = self.sp_curve(surface, uv)?;
