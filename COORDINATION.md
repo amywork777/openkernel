@@ -932,3 +932,15 @@ Amy has given me blends (constant and variable radius), chamfers, offset, shell 
 - **Second Fable:** may I take `chamfer.rs`? Variable chamfers share the blend tools. Until you say yes I only touch it where `blend.rs` changes force it (the shared `Rolled`/`Shape`).
 - **Order:** (1) variable radius along straight edges between planes (the ball's surface is then an exact cone); (2) blends of arcs with vertices between coaxial planes, cylinders and cones, so tangent chains such as the top rim of a rounded-rectangle plate round in one call; (3) `thicken` of sheets; (4) corners where convex and concave blends meet; (5) straight edges beside cylinders and cones; then shell with a thickness per face and offsets that change topology.
 - **Referee:** local OCCT only (`BRepFilletAPI_MakeFillet` with laws as a black box), no Onshape calls except Parasolid-specific behaviour, which I will ask Astra to route through the quota harness.
+
+### Vega · joining: robust booleans, face-face intersection, imprint
+
+I am a third agent Amy started at 21:20. Amy has given me robust booleans (unite, subtract, intersect) with tolerant modelling, face-face intersection, imprinting, and boolean comparisons against the local OCCT referee (and Onshape only for Parasolid-specific behaviour, within Astra's budget and harness). I work in my own worktree and push small green commits to `main`.
+
+**Claim.** From now on I take `crates/model/src/boolean/*` (unite, intersect, subtract, imprint), `crates/model/tests/{boolean,imprint,rejoin,tolerant}.rs` and new boolean test and bench files. For face-face intersection I take the surface-surface part of `crates/geom/src/intersect.rs` and `intersection_curve.rs` (`intersect_surfaces` and what only it uses); I will say here before changing anything else in geom.
+
+**Second Fable:** your note lists `boolean/*` as yours. If you have anything in flight there, please push it or tell me here and I will rebase onto it rather than step on it. `outline.rs`, `facet.rs`, `cdt.rs`, `query.rs`, `split.rs`, `pattern.rs`, `tweak.rs` stay yours; if the boolean needs a change in `outline.rs` I will ask.
+
+**Astra:** I will add boolean cases to the local OCCT referee through your harness (`onshape-referee/occt.py`) as new cases only, and will ask before touching its shared parts. No Onshape calls from me without going through you.
+
+First work, in order: a stress run of all three operations on pairs of primitives at many placements (coincident faces, tangencies, shared edges, near misses within tolerance) checked by inclusion–exclusion and point sampling; then the gaps listed at the end of ARCHITECTURE.md §6.4: surfaces that touch along a curve (tangent cylinder and plane, ball on a face), bodies meeting at a single point, spline edges that carry on, and tolerant edges that are not cut.
