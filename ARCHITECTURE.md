@@ -841,7 +841,15 @@ more each, that agrees with the old curve at the means of successive
 knots; no knots need removing afterwards. A circle among splines keeps
 its weights where the splines have none, so `skin` joins sections whose
 weights differ as points of four coordinates, weights included, and
-refuses a net in which a weight comes out not positive. A point of one
+refuses a net in which a weight comes out not positive. The usual
+quadratic circle will not do there: it is smooth as a curve, but the slope
+of its weights jumps at each quarter turn, and joined to curves with other
+weights the jump no longer divides out, which creased the wall by a few
+parts in a thousand. Beside a spline a circle or ellipse is therefore
+written by `NurbsCurve::smooth_conic`: every weighted point of each
+quarter times the quadratic `1, 2 − cos 45°, 1` (Bernstein form), which
+moves no point of the curve, makes it of degree four and brings the slope
+of its weights to nothing at the quarter turns. A point of one
 section is joined to the point of the next at the same fraction of the
 way along its parameter range. A spline starts where its curve starts
 and is not turned; with `align` a circle or ellipse beside one is turned

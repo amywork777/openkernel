@@ -659,6 +659,54 @@ impl NurbsCurve {
         let knots = KnotVector::from_distinct(&turns, &[3, 2, 2, 2, 3])?;
         NurbsCurve::new(2, knots, points, Some(weights))?.with_periodic(true)
     }
+
+    /// The same closed curve as [`NurbsCurve::conic`], point for point at
+    /// every parameter, written with degree four so that its weighted
+    /// points turn no corner at the quarter turns.
+    ///
+    /// The quadratic form is smooth as a curve but not in its weights:
+    /// their slope jumps at each quarter turn, and the jump only cancels
+    /// while the weights divide out alone. Blended with curves that have
+    /// other weights, as across a skinned surface, it leaves a crease.
+    /// Here every weighted point of each quarter is multiplied by one
+    /// positive quadratic, `1, 2 − cos 45°, 1` in Bernstein form, which
+    /// changes no point of the curve and brings the slope of the weights
+    /// to nothing at both ends of the quarter. The quarters then join
+    /// with one knot fewer than the degree.
+    pub fn smooth_conic(centre: Point3, a: Vec3, b: Vec3) -> Result<NurbsCurve> {
+        let plain = NurbsCurve::conic(centre, a, b)?;
+        let weights = plain.weights.as_ref().expect("a conic is rational");
+        let held = |k: usize| homogeneous(plain.points[k], weights[k]);
+        let scaled = |h: Homogeneous, by: f64| h.map(|x| x * by);
+        let sum =
+            |p: Homogeneous, q: Homogeneous| [p[0] + q[0], p[1] + q[1], p[2] + q[2], p[3] + q[3]];
+        let lift = 2.0 - std::f64::consts::FRAC_1_SQRT_2;
+        let mut net: Vec<Homogeneous> = Vec::with_capacity(14);
+        for quarter in 0..4 {
+            // The product of two quadratics in Bernstein form.
+            let (f0, f1, f2) = (
+                held(2 * quarter),
+                held(2 * quarter + 1),
+                held(2 * quarter + 2),
+            );
+            if quarter == 0 {
+                net.push(f0);
+            }
+            net.push(scaled(sum(scaled(f0, lift), f1), 0.5));
+            net.push(scaled(sum(sum(f0, f2), scaled(f1, 4.0 * lift)), 1.0 / 6.0));
+            net.push(scaled(sum(scaled(f2, lift), f1), 0.5));
+            // Where two quarters meet, the point they share is half way
+            // between its neighbours and is not needed.
+            if quarter == 3 {
+                net.push(f2);
+            }
+        }
+        let points = net.iter().map(|&h| xyz(h) / h[3]).collect();
+        let weights = net.iter().map(|h| h[3]).collect();
+        let turns = [0.0, FRAC_PI_2, 2.0 * FRAC_PI_2, 3.0 * FRAC_PI_2, TAU];
+        let knots = KnotVector::from_distinct(&turns, &[5, 3, 3, 3, 5])?;
+        NurbsCurve::new(4, knots, points, Some(weights))?.with_periodic(true)
+    }
 }
 
 /// Checks control points and weights: finite, one positive weight per point.
@@ -763,6 +811,43 @@ mod tests {
             .map(|i| i as f64 - degree as f64)
             .collect();
         NurbsCurve::new(degree, KnotVector::new(knots).unwrap(), points, weights).unwrap()
+    }
+
+    #[test]
+    fn a_smooth_conic_is_the_conic_with_weights_that_turn_no_corner() {
+        let centre = Point3::new(1.0, -2.0, 0.5);
+        for (a, b) in [
+            (Vec3::X * 2.0, Vec3::Y * 2.0),
+            (Vec3::new(3.0, 0.5, 0.0), Vec3::new(-0.4, 1.0, 0.7)),
+        ] {
+            let plain = NurbsCurve::conic(centre, a, b).unwrap();
+            let smooth = NurbsCurve::smooth_conic(centre, a, b).unwrap();
+            assert_eq!(smooth.degree(), 4);
+            assert_eq!(smooth.points().len(), 14);
+            assert!(smooth.is_periodic() && smooth.is_closed());
+            assert_eq!(smooth.domain(), plain.domain());
+            for i in 0..=400 {
+                let t = TAU * i as f64 / 400.0;
+                assert!(smooth.point(t).distance(plain.point(t)) < 1e-14);
+                let (d, e) = (smooth.derivs(t), plain.derivs(t));
+                assert!(d.d1.distance(e.d1) < 1e-12, "{t}");
+            }
+            // The weighted points have one slope from either side of
+            // each quarter turn, and across the start: for the plain
+            // conic the slope of the weight jumps there.
+            let jump = |curve: &NurbsCurve, at: f64| {
+                let step = 1e-7;
+                let before = if at == 0.0 { TAU } else { at };
+                let low = curve.homogeneous_derivs(before - step, 1)[1];
+                let high = curve.homogeneous_derivs(at + step, 1)[1];
+                (0..4).map(|k| (high[k] - low[k]).abs()).fold(0.0, f64::max)
+            };
+            for quarter in 0..4 {
+                let at = FRAC_PI_2 * quarter as f64;
+                assert!(jump(&smooth, at) < 1e-5, "{}", jump(&smooth, at));
+                assert!(jump(&plain, at) > 0.1);
+            }
+        }
     }
 
     #[test]

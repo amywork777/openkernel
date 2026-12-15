@@ -1,7 +1,7 @@
 //! Solids lofted through circles, ellipses and closed splines.
 
-use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, NurbsCurve, Surface};
-use openkernel_math::{Frame, Point3, Vec3};
+use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, NurbsCurve, NurbsSurface, Surface};
+use openkernel_math::{Frame, Interval, Point3, Vec3};
 use openkernel_model::{
     block, boolean, loft, mass_properties, tessellate, BooleanOp, BooleanOptions, FacetOptions,
     LoftOptions, ModelError,
@@ -327,6 +327,68 @@ fn a_loft_through_splines_can_be_cut() {
         .is_closed());
 }
 
+/// The wall turns no corner going round: its normal is the same from
+/// either side of every knot and across where it closes.
+#[track_caller]
+fn assert_smooth(name: &str, wall: &NurbsSurface) {
+    let (round, across) = (wall.u_domain(), wall.v_domain());
+    let step = 1e-9 * round.length();
+    let (knots, _) = wall.u_knots().distinct();
+    for &knot in knots.iter().filter(|&&k| k >= round.low && k < round.high) {
+        let before = if knot == round.low { round.high } else { knot };
+        for j in 0..=8 {
+            let v = across.at(j as f64 / 8.0);
+            let (low, high) = (
+                wall.normal(before - step, v).unwrap(),
+                wall.normal(knot + step, v).unwrap(),
+            );
+            let turn = low.distance(high);
+            assert!(turn < 1e-6, "{name}: turns {turn} at {knot} {v}");
+        }
+    }
+}
+
+#[test]
+fn a_circle_between_splines_leaves_no_crease() {
+    // Splines with different numbers of control points either side of a
+    // circle (Astra's case): with the circle as a quadratic the wall
+    // turned by two parts in a thousand at the circle's quarter turns.
+    let wavy = |z: f64, count: usize| {
+        let around = |i: usize| {
+            let t = 2.0 * PI * ((i + count - 1) % count) as f64 / count as f64;
+            let r = 2.0 + 0.25 * (3.0 * t).cos();
+            at(z) + X * (r * t.cos()) + Y * (r * t.sin())
+        };
+        let points: Vec<Point3> = (0..count + 3).map(around).collect();
+        let knots = (0..count + 7).map(|i| i as f64 - 3.0).collect();
+        Curve::Nurbs(NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap())
+    };
+    let sections = [wavy(0.0, 9), circle(at(2.0), Z, X, 2.0), wavy(4.0, 12)];
+    let options = LoftOptions {
+        parameters: Some(vec![0.0, 1.0, 2.0]),
+        ..LoftOptions::default()
+    };
+    let body = loft(&sections, &options).unwrap();
+    assert_eq!(check(&body), []);
+    let wall = (body.faces())
+        .find_map(
+            |face| match body.surface(body.face(face).surface?).def.as_basic()? {
+                Surface::Nurbs(spline) => Some(spline.clone()),
+                _ => None,
+            },
+        )
+        .unwrap();
+    assert_smooth("circle between splines", &wall);
+    // The circle is still the wall's own curve half way up.
+    let (round, across) = (wall.u_domain(), wall.v_domain());
+    assert_eq!(across, Interval::new(0.0, 2.0));
+    let half = 1.0;
+    for i in 0..60 {
+        let p = wall.point(round.at(i as f64 / 60.0), half);
+        assert!((p.x.hypot(p.y) - 2.0).abs() < 1e-12 && (p.z - 2.0).abs() < 1e-12);
+    }
+}
+
 #[test]
 fn circles_and_splines_in_one_loft() {
     // A circle, the lobed outline, an ellipse: the wall has to carry the
@@ -346,8 +408,11 @@ fn circles_and_splines_in_one_loft() {
             },
         )
         .unwrap();
-    assert_eq!((wall.u_degree(), wall.v_degree()), (3, 2));
+    // Round the sections it has the degree a circle needs for its
+    // weights to join smoothly beside the spline's.
+    assert_eq!((wall.u_degree(), wall.v_degree()), (4, 2));
     assert!(wall.is_rational());
+    assert_smooth("mixed", &wall);
     // The facets enclose what the exact integrals say.
     let fine = FacetOptions::new(1e-4, 0.05);
     let mesh = tessellate(&body, &fine).unwrap();

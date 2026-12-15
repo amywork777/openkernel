@@ -173,7 +173,9 @@ const EDGE_ON: f64 = 1e-3;
 /// and interpolated from section to section. Through circles and ellipses
 /// alone it is of degree two round each section. With a spline among the
 /// sections, they are all raised to the highest degree among them and
-/// given each other's knots ([`NurbsCurve::made_alike`]), and a point of
+/// given each other's knots ([`NurbsCurve::made_alike`]), a circle or
+/// ellipse among them being written with degree four so that the wall
+/// has no crease ([`NurbsCurve::smooth_conic`]), and a point of
 /// one section is joined to the point of the next at the same fraction of
 /// the way along its parameter range. The ends are flat faces in the
 /// planes of the first and last sections, and the two rims are ring edges
@@ -270,18 +272,22 @@ pub fn loft(sections: &[Curve], options: &LoftOptions) -> Result<Body, ModelErro
         };
         rings[k] = Some(ring);
     }
+    // Beside a spline, a circle or ellipse is written with weights that
+    // join smoothly: the quadratic form would crease the wall at its
+    // quarter turns, where the slopes of its weights jump.
+    let mixed = given
+        .iter()
+        .any(|section| matches!(section.shape, Shape::Spline(_)));
     let mut curves = Vec::with_capacity(count);
     for (section, ring) in given.iter().zip(rings) {
         curves.push(match ring {
+            Some(Ring::Conic(a, b)) if mixed => NurbsCurve::smooth_conic(section.centre, a, b)?,
             Some(Ring::Conic(a, b)) => NurbsCurve::conic(section.centre, a, b)?,
             Some(Ring::Spline(spline)) => spline,
             None => return Err(ModelError::BadProfile("a loft needs two sections or more")),
         });
     }
-    if given
-        .iter()
-        .any(|section| matches!(section.shape, Shape::Spline(_)))
-    {
+    if mixed {
         curves = NurbsCurve::made_alike(&curves)?;
     }
     let surface = NurbsSurface::skin(&curves, options.parameters.as_deref(), options.degree)?;
