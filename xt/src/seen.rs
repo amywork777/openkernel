@@ -21,6 +21,13 @@ impl Seen {
             None => self.sparse.insert(i),
         }
     }
+    pub fn remove(&mut self, i: Index) {
+        if let Some(slot) = self.dense.get_mut(i as usize) {
+            *slot = false;
+        } else {
+            self.sparse.remove(&i);
+        }
+    }
     pub fn contains(&self, i: Index) -> bool {
         self.dense
             .get(i as usize)
@@ -40,6 +47,9 @@ mod tests {
             assert!(visited.insert(i));
             assert!(visited.contains(i));
             assert!(!visited.insert(i));
+            visited.remove(i);
+            assert!(!visited.contains(i));
+            assert!(visited.insert(i));
         }
     }
 }

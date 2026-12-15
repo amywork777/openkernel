@@ -95,15 +95,24 @@ impl Part {
             shared.extend(self.definition_records(i)?);
         }
         let mut used = BTreeSet::new();
-        let mut parts = Vec::new();
+        let mut parts = Vec::with_capacity(roots.len());
+        // Reuse a bounded membership table across parts. Only clear
+        // visited records so many small parts stay linear in file size.
+        let mut seen = crate::Seen::new(self.nodes.len() + self.arrays.len() + 1);
+        let mut visited = Vec::new();
+        let mut pending = Vec::new();
         for root in roots {
             // Discover each body before copying it. Keep the source index
             // order for stable rewrites, with the root first. Global indices
             // can be sparse or very large, so only reserve the record count.
-            let mut visited = BTreeSet::new();
-            let mut pending = vec![root];
+            visited.clear();
+            pending.push(root);
             while let Some(i) = pending.pop() {
-                if !visited.insert(i) || self.arrays.contains_key(&i) {
+                if !seen.insert(i) {
+                    continue;
+                }
+                visited.push(i);
+                if self.arrays.contains_key(&i) {
                     continue;
                 }
                 let mut visit = |p: &mut Index| {
@@ -117,12 +126,13 @@ impl Part {
                 }
             }
             let count = visited.len();
-            let contiguous = visited.first() == Some(&root)
-                && visited
-                    .last()
-                    .is_some_and(|&i| (i - root) as usize == count - 1);
-            visited.remove(&root);
-            let order = std::iter::once(root).chain(visited.iter().copied());
+            // Root is discovered first. Sort only the remaining labels.
+            visited[1..].sort_unstable();
+            let contiguous = visited
+                .iter()
+                .enumerate()
+                .all(|(offset, &i)| root.checked_add(offset as u32) == Some(i));
+            let order = visited.iter().copied();
             let local =
                 (!contiguous).then(|| order.clone().zip(1..).collect::<HashMap<_, Index>>());
             let resolve = |p: &mut Index| {
@@ -139,6 +149,7 @@ impl Part {
                 arrays: BTreeMap::new(),
             };
             for (i, target) in order.zip(1..) {
+                seen.remove(i);
                 if let Some(array) = self.arrays.remove(&i) {
                     part.arrays.insert(target, array);
                     continue;
