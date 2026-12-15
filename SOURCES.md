@@ -311,3 +311,7 @@ consulted or adapted.
 ### Codex · Ring torus crossings
 
 - [Kerf line–torus and polynomial routines](https://github.com/amywork777/kerf/tree/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-geom/src/intersect), Amy Zhou, MIT or Apache-2.0 per Cargo. The line–torus quartic motivated a thin-tube regression. OpenKernel centres the line, partitions the quartic using its cubic derivative, and brackets zeros using signed distance. No solver code copied.
+
+### Codex · NURBS seam measurements
+
+- The same [TRELLIS boundary and continuity modules](https://github.com/amywork777/trellis-nurbs-share/tree/afbdbe5fa1194a01495e6a3715ed9557169ecefd/trellis/modules/nurbs) inspired sampled seam diagnostics. The Rust implementation checks both directions, samples the combined knot partition, compares unoriented tangent planes and reports worst sampled errors. No curvature claim or control-point projection.
