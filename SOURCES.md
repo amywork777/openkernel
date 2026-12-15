@@ -657,3 +657,9 @@ consulted or adapted.
 ### Opposing cuts
 
 - Independent synthetic disk integrals with disjoint caps along two axes. Rotated each removed cap moment independently. Used public OCCT cylinder cuts for the local second construction and rectangular stock cutters in OpenKernel.
+
+### Native synthetic part comparison · 2026-12-15
+
+- Onshape’s public [FeatureScript Standard Library](https://cad.onshape.com/FsDoc/library.html) for primitive and sketch constructors, B-spline curves, surface fill, extrusion, revolve, shell operations, Boolean queries, support definitions and mass measurements. Wrote an independent command interpreter from the seeded dimensions. No uploaded CAD data, kernel binaries, private documentation or vendor source.
+- [Onshape response codes](https://onshape-public.github.io/docs/api-adv/errors/) and [API limits](https://onshape-public.github.io/docs/auth/limits/) for the difference between an endpoint window and an annual account allowance. Used the existing locked, metered request path and a round limit counting every attempt.
+- The compatibility rules in `boolean/compat.rs` are empirical approximations from [synthetic measurements](onshape-referee/parity-2026-12-15.jsonl) and [resolution sweeps](onshape-referee/resolution-probes.csv). Native results are observations of the entire public Onshape path. The 10 μm transition applies to selected operations. It is independent of the public XT linear resolution documented above.
