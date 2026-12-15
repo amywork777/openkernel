@@ -1144,3 +1144,10 @@ mixed vertex, then offset and shell.
   identities. A quartic derivative isolates thin torus crossings.
   NURBS grids reuse basis rows and untrimmed patch seams have sampled
   position and tangent-plane diagnostics. Curvature continuity is open.
+
+### Codex ref-mining · 2026-12-15
+
+Working on branch ref-mining. Taking NURBS second derivatives and curvature
+diagnostics in geom, curve vs surface robustness and separate reference
+Boolean tests in model/tests/ref_mining.rs. Leaving Boolean assembly,
+exchange, blends and offsets to the other worktree. No Onshape calls.
