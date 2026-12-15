@@ -161,3 +161,99 @@ fn acute_and_obtuse_wedges_share_the_wall_contact_law() {
             .is_closed());
     }
 }
+
+fn test_arc(b: &Body, height: f64) {
+    let edge = b.edges().find(|&e| {
+        matches!(b.edge_curve(e), Some((Curve::Circle(c),_)) if (c.centre.z-height).abs()<1e-9)
+    }).unwrap();
+    for radii in [[0.2, 0.6], [0.6, 0.2]] {
+        let rounded = blend_variable(b, edge, radii).unwrap();
+        assert_eq!(check(&rounded), []);
+        assert!(tessellate(&rounded, &Default::default())
+            .unwrap()
+            .is_closed());
+        let patch = rounded
+            .faces()
+            .find_map(
+                |f| match rounded.surface(rounded.face(f).surface?).def.as_basic()? {
+                    Surface::Nurbs(s) => Some(s),
+                    _ => None,
+                },
+            )
+            .unwrap();
+        for i in 0..=20 {
+            let u = i as f64 / 20.;
+            let mut top = patch.point(u, 0.);
+            let mut side = patch.point(u, 1.);
+            if top.z < side.z {
+                std::mem::swap(&mut top, &mut side);
+            }
+            assert!((top.z - height).abs() < 1e-8);
+            assert!((side.x.hypot(side.y) - 3.).abs() < 1e-8);
+            for v in [0., 1.] {
+                let p = patch.point(u, v);
+                let n = patch.normal(u, v).unwrap();
+                let radial = Vec3::new(p.x, p.y, 0.).normalized().unwrap();
+                let wall = if p.z > height - 1e-6 { Vec3::Z } else { radial };
+                assert!(n.cross(wall).norm() < 1e-6, "{n:?} {wall:?}");
+            }
+        }
+        let (curve, _) = b.edge_curve(edge).unwrap();
+        let span = b.edge_interval(edge).unwrap();
+        // Check both signed directions in the original edge parameter.
+        for t in [0.2, 0.5, 0.8] {
+            let p = curve.point(span.at(t));
+            let radial = Vec3::new(p.x, p.y, 0.).normalized().unwrap();
+            let r = radii[0] + (radii[1] - radii[0]) * t;
+            for contact in [p - Vec3::Z * r, p - radial * r] {
+                let (u, v) = patch.parameters_of(contact);
+                assert!(patch.point(u, v).distance(contact) < 1e-7);
+            }
+        }
+        assert!(blend_variable(b, edge, [0.1, 3.1]).is_err());
+        let m = mass_properties(&rounded).unwrap();
+        assert!(m.volume < mass_properties(b).unwrap().volume);
+    }
+}
+
+#[test]
+fn varying_radius_on_a_quarter_circle() {
+    use openkernel_model::revolve_through;
+    let profile = Profile::polygon(
+        -Vec3::Y,
+        &[
+            Vec3::ZERO,
+            Vec3::X * 3.,
+            Vec3::new(3., 0., 2.),
+            Vec3::Z * 2.,
+        ],
+    )
+    .unwrap();
+    let b = revolve_through(&profile, Vec3::ZERO, Vec3::Z, std::f64::consts::FRAC_PI_2).unwrap();
+    test_arc(&b, 2.);
+}
+
+#[test]
+fn varying_radius_on_a_d_bar() {
+    use openkernel_model::{cylinder, subtract};
+    let rod = cylinder(&Frame::world(), 3., 2.).unwrap();
+    let knife = block(&Frame::at(Vec3::new(4., 0., -1.)), 6., 10., 4.).unwrap();
+    test_arc(&subtract(&rod, &knife).unwrap(), 2.);
+}
+
+#[test]
+fn variable_radius_fills_a_concave_circular_step() {
+    let p = [(0., 0.), (4., 0.), (4., 1.), (2., 1.), (2., 3.), (0., 3.)]
+        .map(|(x, z)| Vec3::new(x, 0., z));
+    let profile = Profile::polygon(-Vec3::Y, &p).unwrap();
+    let b = openkernel_model::revolve_through(&profile, Vec3::ZERO, Vec3::Z, 2.).unwrap();
+    let edge=b.edges().find(|&e| {
+        matches!(b.edge_curve(e),Some((Curve::Circle(c),_)) if c.centre.z==1. && c.radius==2.)
+    }).unwrap();
+    let filled = blend_variable(&b, edge, [0.2, 0.5]).unwrap();
+    assert_eq!(check(&filled), []);
+    assert!(mass_properties(&filled).unwrap().volume > mass_properties(&b).unwrap().volume);
+    assert!(tessellate(&filled, &Default::default())
+        .unwrap()
+        .is_closed());
+}

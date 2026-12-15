@@ -1,13 +1,16 @@
-//! The envelope of balls of linearly changing radius between two planes.
+//! The envelope of balls of linearly changing radius.
+mod arc;
 use super::{analyse, surface_of, BlendError, Rolled, Sewing, Shape};
 use crate::{subtract, unite, ModelError};
 use openkernel_geom::{Cone, Ellipse, Plane, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, Sense};
 
-/// Blend a straight edge with rolling-ball radii at its two stored ends.
-/// Radius varies linearly with distance along the original edge. The two
-/// walls must be planes and the end planes perpendicular to the edge.
+/// Blend an edge with rolling-ball radii at its two stored ends.
+/// Radius varies linearly with distance along the original edge.
+/// Circular arcs between coaxial planes, cylinders and cones have a
+/// fitted surface trimmed to the two end planes. Straight edges must
+/// lie between planes with square ends.
 /// Equal radii use the constant-radius operation.
 pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
     if !radii.iter().all(|r| r.is_finite() && *r > 0.) {
@@ -21,8 +24,11 @@ pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body
     }
     let held = analyse(body, edge)?;
     let unsupported = |what| BlendError::Unsupported(edge, what);
+    if matches!(held.shape, Shape::Arc { .. }) {
+        return arc::roll(body, &held, radii);
+    }
     let Shape::Straight { ends } = held.shape else {
-        return Err(unsupported("variable radius on a curved edge"));
+        return Err(unsupported("different end radii on a closed ring"));
     };
     if held.has_round_wall() {
         return Err(unsupported("variable radius beside a curved wall"));
