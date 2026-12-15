@@ -551,7 +551,70 @@ fn edge_line(body: &Body, options: &FacetOptions, edge: EdgeId) -> Option<EdgePo
         }
         line = body.edge_polyline_of(edge, chord, angle, needed)?;
     }
+    mark_crease_ends(body, edge, &mut line);
     Some(line)
+}
+
+// When a crease dies out at a straight boundary there may be no
+// geometric reason for the edge itself to have a vertex there.
+// Insert it in the shared polyline before either face is meshed.
+fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
+    let Some((curve @ openkernel_geom::Curve::Line(_), _)) = body.edge_curve(edge) else {
+        return;
+    };
+    let tol = body.res_linear();
+    let mut stops = Vec::new();
+    for &fin in &body.edge(edge).fins {
+        let Some(id) = body.face(body.fin_face(fin)).surface else {
+            continue;
+        };
+        let Some(Surface::Nurbs(s)) = body.surface(id).def.as_basic() else {
+            continue;
+        };
+        for axis in 0..2 {
+            let domain = if axis == 0 {
+                s.v_domain()
+            } else {
+                s.u_domain()
+            };
+            for t in creases(s, axis) {
+                for end in [domain.low, domain.high] {
+                    let p = if axis == 0 {
+                        s.point(t, end)
+                    } else {
+                        s.point(end, t)
+                    };
+                    let u = curve.parameter_of(p);
+                    if p.distance(curve.point(u)) <= tol {
+                        stops.push(u);
+                    }
+                }
+            }
+        }
+    }
+    if stops.is_empty() {
+        return;
+    }
+    let start = line.parameters[0];
+    let span = line.parameters[line.parameters.len() - 1] - start;
+    stops.sort_by(|a, b| a.total_cmp(b));
+    if span < 0. {
+        stops.reverse();
+    }
+    let mut i = 1;
+    for t in stops {
+        let f = (t - start) / span;
+        if !(0. < f && f < 1.) {
+            continue;
+        }
+        while (line.parameters[i] - start) / span < f {
+            i += 1;
+        }
+        if (t - line.parameters[i - 1]).abs() > tol && (t - line.parameters[i]).abs() > tol {
+            line.points.insert(i, curve.point(t));
+            line.parameters.insert(i, t);
+        }
+    }
 }
 
 // A full-multiplicity interior knot allows a jump in the tangent plane.

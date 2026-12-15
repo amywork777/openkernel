@@ -133,3 +133,56 @@ fn folded_panel_separates_shading_at_a_shared_ridge() {
     }
     assert_eq!(sides, [2, 2]);
 }
+
+#[test]
+fn ridge_ending_on_straight_edges_is_shared_with_side_faces() {
+    use openkernel_geom::NurbsDirection;
+    let mut b = openkernel_model::block(&Frame::world(), 2., 2., 1.).unwrap();
+    let u = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::from_distinct(&[0., 0.37, 1.], &[2, 1, 2]).unwrap(),
+        count: 3,
+    };
+    let v = NurbsDirection {
+        degree: 2,
+        knots: KnotVector::bezier(2, 0., 1.).unwrap(),
+        count: 3,
+    };
+    let points = [(-1., 1.), (-0.26, 1.5), (1., 1.)]
+        .into_iter()
+        .flat_map(|(x, z)| {
+            [
+                Vec3::new(x, -1., 1.),
+                Vec3::new(x, 0., z),
+                Vec3::new(x, 1., 1.),
+            ]
+        })
+        .collect();
+    let net = NurbsSurface::new(u, v, points, None).unwrap();
+    let top = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let id = b.add_surface(Surface::Nurbs(net), Sense::Positive);
+    b.set_face_surface(top, Some(id), Sense::Positive);
+    assert_eq!(check(&b), []);
+    let mesh = tessellate(&b, &FacetOptions::new(0.005, 0.2)).unwrap();
+    assert!(mesh.is_closed());
+    for (&face, t) in mesh.faces.iter().zip(&mesh.triangles) {
+        if face != top {
+            continue;
+        }
+        let x = t.map(|j| mesh.points[j as usize].x + 0.26);
+        assert!(!x.iter().any(|&u| u > 1e-8) || !x.iter().any(|&u| u < -1e-8));
+    }
+    for y in [-1., 1.] {
+        let p = Vec3::new(-0.26, y, 1.);
+        assert_eq!(
+            mesh.points
+                .iter()
+                .filter(|q| p.distance(**q) < 1e-8)
+                .count(),
+            1
+        );
+    }
+}
