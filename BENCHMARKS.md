@@ -1877,3 +1877,24 @@ column. The differences between peaks cannot isolate allocations.
 | vented | idle | 1.6 | 252.1 |
 | vented | read | 3.9 | 264.2 |
 | vented | mesh | 6.6 | 299.8 |
+
+### Trimmed rational roofs
+
+The panel driver also accepts `crop-16` and `window-48`. Both use
+separable rational weights to keep the trim curves on vertical walls.
+Crop the support to the middle 90% of each parameter range. The second
+case also has a through-opening spanning 32% to 68% of each parameter.
+The same STEP, sampling and cold mesh procedure as above gives the
+following results. Before local refinement the totals were 4,566 and
+8,876 on the crop and 4,208 and 8,032 on the windowed panel.
+
+| Layout and spans | Request mm | Kernel | Total | Roof | Gap mm | Turn rad | Mesh ms |
+|---:|---:|---|---:|---:|---:|---:|---:|
+| crop-16 | 0.5 | OK | 2426 | 2356 | 0.450315 | 0.08891 | 2.475 (2.330–2.511) |
+| crop-16 | 0.5 | OCCT | 2752 | 2692 | 0.732044 | 0.10306 | 17.078 (15.134–17.344) |
+| crop-16 | 0.25 | OK | 4768 | 4698 | 0.224852 | 0.08891 | 3.912 (3.752–4.056) |
+| crop-16 | 0.25 | OCCT | 4830 | 4748 | 0.367858 | 0.07482 | 36.271 (33.068–42.610) |
+| window-48 | 0.5 | OK | 2388 | 2124 | 0.448140 | 0.05391 | 4.208 (3.969–4.404) |
+| window-48 | 0.5 | OCCT | 2498 | 2378 | 0.494106 | 0.10688 | 18.246 (16.280–18.650) |
+| window-48 | 0.25 | OK | 4406 | 4142 | 0.224572 | 0.03310 | 5.301 (5.263–5.413) |
+| window-48 | 0.25 | OCCT | 5322 | 5164 | 0.382777 | 0.07780 | 35.124 (34.975–35.999) |

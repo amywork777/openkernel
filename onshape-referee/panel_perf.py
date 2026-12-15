@@ -67,11 +67,11 @@ def run(exe, n, chord, folder, parallel):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", type=Path)
-    parser.add_argument("grids", nargs="*", type=int, default=[16, 48])
+    parser.add_argument("grids", nargs="*", default=["16", "48", "crop-16", "window-48"])
     parser.add_argument("--chord", nargs="+", type=float, default=[0.5, 0.25])
     parser.add_argument("--parallel", action="store_true")
     args = parser.parse_args()
-    print("| Spans | Request mm | Kernel | Total | Roof | Gap mm | Turn rad | Mesh ms |")
+    print("| Layout and spans | Request mm | Kernel | Total | Roof | Gap mm | Turn rad | Mesh ms |")
     print("|---:|---:|---|---:|---:|---:|---:|---:|")
     with TemporaryDirectory() as folder:
         for n in args.grids:

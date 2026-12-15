@@ -1,5 +1,5 @@
 //! Mesh both implementations' common STEP roof, or score OCCT triangles.
-use openkernel_bench::panel::panel;
+use openkernel_bench::panel::{panel, trimmed_panel};
 use openkernel_geom::{NurbsSurface, Surface};
 use openkernel_math::Vec3;
 use openkernel_model::{tessellate, FacetOptions};
@@ -37,14 +37,17 @@ fn score(s: &NurbsSurface, triangles: impl Iterator<Item = [Vec3; 3]>) {
 fn main() {
     let args: Vec<_> = env::args().collect();
     let file = Path::new(&args[1]);
-    let spans: usize = args[2].parse().unwrap();
+    let (layout, size) = args[2].split_once('-').unwrap_or(("full", &args[2]));
+    let spans: usize = size.parse().unwrap();
     let chord: f64 = args[3].parse::<f64>().unwrap() / 1000.;
     if args.len() == 4 {
-        fs::write(
-            file,
-            step::write_text(&panel(spans, true), step::Schema::Ap214).unwrap(),
-        )
-        .unwrap();
+        let body = match layout {
+            "full" => panel(spans, true),
+            "crop" => trimmed_panel(spans, false),
+            "window" => trimmed_panel(spans, true),
+            _ => panic!("unknown panel layout"),
+        };
+        fs::write(file, step::write_text(&body, step::Schema::Ap214).unwrap()).unwrap();
     }
     let parts = step::read_text(&fs::read_to_string(file).unwrap()).unwrap();
     let [b] = parts.as_slice() else { panic!() };

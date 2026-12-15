@@ -371,3 +371,7 @@ consulted or adapted.
 - The local refinement estimate comes from maximizing a quadratic interpolant on the barycentric simplex using absolute edge midpoint errors.
 - Synthetic rational panels and independent triangle sampling use OpenKernel's own spline evaluation. Triangles for comparison come from the public interface of the pinned local OCCT binary. No external models or kernel sources.
 - The bracket and housing dimensions are original synthetic designs. Memory measurements use individual child process resource counters.
+
+### Trimmed panels
+
+- Synthetic rational roofs with separable weights and exact isoparametric trim curves. The existing constrained triangulator handles the cropped face and the aperture. Only the public Python API of the local OCCT binary was used for comparison.

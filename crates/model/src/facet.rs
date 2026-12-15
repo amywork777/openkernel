@@ -563,7 +563,7 @@ impl Faceter<'_> {
         let outline = body
             .face_outline_from(face, |edge| self.lines[edge.index()].as_ref())
             .ok_or(missing)?;
-        // On full, smooth spline patches the diagonal twist varies
+        // On smooth spline patches the diagonal twist varies
         // locally. Seed the grid for the two axial bends and refine
         // diagonals where the mixed term actually contributes.
         let adaptive = match surface {
@@ -574,7 +574,13 @@ impl Faceter<'_> {
                 };
                 smooth(s.u_degree(), s.u_knots())
                     && smooth(s.v_degree(), s.v_knots())
-                    && crate::mass::full_patch(body, face, s)
+                    // In a single regular chart the constrained triangulation
+                    // already clips both the seed grid and refinement to the
+                    // trimmed domain, including any holes. Keep the denser
+                    // rule for seams, poles and discontinuous normals.
+                    && s.is_periodic() == (false, false)
+                    && outline.poles == [None, None]
+                    && !outline.loops.is_empty()
             }
             _ => false,
         };
