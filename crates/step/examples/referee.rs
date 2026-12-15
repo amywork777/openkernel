@@ -107,9 +107,9 @@ fn build(name: Option<&str>) -> Result<Body> {
                 _ => blend_edges(&body, &edges, 0.0025)?,
             }
         }
-        Some("rrplate") => {
+        Some(name @ ("rrplate" | "rrbevel")) => {
             // A 40 x 30 x 10 mm plate with corners rounded to 5 mm, its top
-            // rim of lines and arcs rounded at 2 mm in one call.
+            // rim of lines and arcs rounded or chamfered at 2 mm in one call.
             let (hx, hy, round, height) = (0.02, 0.015, 0.005, 0.01);
             let (a, b) = (hx - round, hy - round);
             let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
@@ -138,7 +138,11 @@ fn build(name: Option<&str>) -> Result<Body> {
                     })
                 })
                 .collect();
-            blend_edges(&body, &top, 0.002)?
+            if name == "rrbevel" {
+                chamfer_edges(&body, &top, 0.002)?
+            } else {
+                blend_edges(&body, &top, 0.002)?
+            }
         }
         Some("ellcorner") => {
             // An L: the square [0, 40]² mm less [20, 40]², 30 mm tall, with

@@ -1073,3 +1073,26 @@ mixed vertex, then offset and shell.
 - AP242 can include a triangle surface set beside one exact product.
   The reader imports the exact shape only. PMI remains open. Offline
   referee checks passed 84/84 AP214 and 87/87 AP242. No Onshape calls.
+
+### Codex · 2026-12-15 · Partial rims, exchange and large offsets
+
+- Chamfers now handle partial circles and open or closed tangent chains.
+  Join the cutting tools first so adjacent radial caps disappear before
+  the cut. An arc requiring travel past its end still returns Unsupported.
+  Fillet chains use the entry vertex directly and share the section at
+  the start of each link. Tests cover both ends of a plate, a single
+  arc, a complete rim and the concave foot of a rounded boss.
+- A closed meridian ellipse clear of the XT spin axis imports as a
+  doubly periodic rational surface. UV dependants remain unsupported.
+- The AP242 PMI API exchanges face-linked flatness and cylindricity on
+  a single solid. The offline STEPCAF test follows labels to faces.
+  Dimensions, datum systems and assembly annotations remain open.
+- Parallel cylinders touching along a line now refuse Boolean results
+  that would pinch there. Impossible offset-circle intersections in
+  a straight fillet return TooLarge.
+- Offsetting indexes incident faces once and retires old surfaces and
+  curves together, keeping free construction geometry and fin curves.
+  See BENCHMARKS.md for regular prisms through 2,048 sides.
+- The new offline rrbevel case agrees in both STEP directions. All
+  87 AP214 and 91 AP242 checks passed using the local OCCT binary.
+  No Onshape requests.

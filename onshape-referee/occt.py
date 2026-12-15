@@ -168,7 +168,7 @@ def build(name):
                    for j in range(1, ends.Extent()+1)):
                 maker.Add(5., TopoDS.Edge(edge))
         return maker.Shape()
-    if name == "rrplate":
+    if name in ("rrplate", "rrbevel"):
         from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeWire
         from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
         from OCP.GC import GC_MakeArcOfCircle
@@ -189,7 +189,7 @@ def build(name):
                 wire.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(*q).Value()).Edge())
         face = BRepBuilderAPI_MakeFace(wire.Wire()).Face()
         blank = BRepPrimAPI_MakePrism(face, gp_Vec(0, 0, 10)).Shape()
-        maker = BRepFilletAPI_MakeFillet(blank)
+        maker = (BRepFilletAPI_MakeChamfer if name == "rrbevel" else BRepFilletAPI_MakeFillet)(blank)
         edges = entities(blank, TopAbs_EDGE)
         for i in range(1, edges.Extent()+1):
             edge = edges.FindKey(i)
@@ -319,7 +319,8 @@ EXTRA = {
     "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
     "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
     "chamfer": (3, 4), "lens": (4, 3), "union": (4, 3), "rounded": (8, 0),
-    "dbar": (0, 0), "dbarcut": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0), "ellcorner": (0, 0),
+    "dbar": (0, 0), "dbarcut": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0),
+    "rrbevel": (0, 0), "ellcorner": (0, 0),
 }
 
 

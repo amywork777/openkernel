@@ -774,3 +774,14 @@ shape measurements run on the same file. Run
 building the referee example. As negative controls, changing the wall
 value to 0.08 mm or sending both flatness records to the same cap each
 failed the check.
+
+## 2026-12-15 · Chamfering a rim of lines and arcs
+
+The offline `rrbevel` case uses the same 40 × 30 × 10 mm plate as
+`rrplate`, with four 5 mm corner radii and a 2 mm chamfer around the
+top. Its triangular section has area 2 mm² and its centroid follows
+100 mm of straight edges plus a full turn at radius (5 − 2/3) mm.
+The remaining volume is 11,530.943891 mm³. Both AP214 and AP242 gave
+18 faces, 40 edges and 24 vertices in the independent build and both
+STEP directions. The complete offline suites passed 87/87 and 91/91
+respectively, including the AP242 cylinder tolerance check.
