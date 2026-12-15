@@ -1392,3 +1392,35 @@ Shared target and lock with four jobs and incremental builds off.
 Taking mixed oblique three-radius corners, open spline variable blends,
 intersecting spline creases and more mechanical benchmarks. Continuing
 in ref-mining with the shared build lock and four jobs.
+
+### Codex ref-mining · 2026-12-15 · Oblique ends, spatial rails and crossings
+
+Suggested updates for the architecture owner in §6.6 and the faceting
+section follow.
+
+- Three straight edges of mixed convexity can meet at an oblique plane
+  with three independent radii. An extended Boolean tool left extra
+  pieces at a skew concave end in a synthetic L extrusion. Constructing
+  the three cylinder strips directly and intersecting each with its
+  end plane keeps the contacts on the part. The transition uses
+  circular sections with a stationary radius at both ends. The new
+  path needs intact sides, planar stops and an isolated trivalent
+  corner. It also serves one and two radii on that corner.
+- A regular open spline rail with a single curve, two regular walls
+  and planar trivalent stops accepts a constant or varying radius.
+  The centre solves two signed offsets in a plane normal to the rail.
+  Differentiating the offsets and the plane gives the centre velocity.
+  Even a square stop can need a short continuation inside the section.
+  Singular or folded fits and large extrapolations are refused. No
+  varying radius around a closed ring or chain of spline edges.
+- The faceter splits both families of crossing creases on a single
+  contour. A ridge crossing has one position and four limiting normals.
+  Grids over 1,024 cells, holes, poles, cuts in periodic directions
+  and cuts without two matching rim samples retain the prior fallback.
+- Added a 36-slot grille and six-station vacuum plate to the offline
+  benchmark. BENCHMARKS.md records five paired samples per operation
+  and medians of three fresh process peaks. Only original synthetic
+  parts and the local OCCT binary were used.
+- Finished and released this claim. All 689 workspace tests with all
+  features and 30 default-feature mesh and blend tests passed. Formatting
+  and strict workspace Clippy passed with default and all features.
