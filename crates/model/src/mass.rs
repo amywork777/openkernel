@@ -458,7 +458,7 @@ fn add_point(sums: &mut [f64; 10], p: Vec3, mass: f64) {
 // Recognize a full patch only when its four isoparametric sides
 // actually follow the four straight edges. Matching just the corners
 // would also accept a trim that cuts across a curved boundary.
-fn full_patch(body: &Body, face: FaceId, s: &NurbsSurface) -> bool {
+pub(crate) fn full_patch(body: &Body, face: FaceId, s: &NurbsSurface) -> bool {
     let [rim] = body.face(face).loops.as_slice() else {
         return false;
     };

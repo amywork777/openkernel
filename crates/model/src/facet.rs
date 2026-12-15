@@ -482,6 +482,26 @@ fn segments_for_faces(
         let Some(surface) = surface.filter(|s| !matches!(s, Surface::Plane(_))) else {
             continue;
         };
+        // A straight spline boundary can have matching endpoint normals
+        // even when the surface turns substantially in between.
+        if segments == 1
+            && matches!(surface, Surface::Nurbs(_))
+            && matches!(
+                body.edge_curve(edge),
+                Some((openkernel_geom::Curve::Line(_), _))
+            )
+        {
+            let [a, b] = [line.points[0], line.points[1]];
+            let mut previous = surface.normal_near(a);
+            for i in 1..=8 {
+                let current = surface.normal_near(a + (b - a) * (i as f64 / 8.));
+                if let (Some(n), Some(m)) = (previous, current) {
+                    worst = worst.max(8. * n.cross(m).norm().atan2(n.dot(m)));
+                }
+                previous = current;
+            }
+            continue;
+        }
         let mut before: Option<Vec3> = None;
         for &p in &line.points {
             let normal = surface.normal_near(p);
@@ -543,7 +563,28 @@ impl Faceter<'_> {
         let outline = body
             .face_outline_from(face, |edge| self.lines[edge.index()].as_ref())
             .ok_or(missing)?;
-        let steps = measure(surface, &outline, &self.options);
+        // On full, smooth spline patches the diagonal twist varies
+        // locally. Seed the grid for the two axial bends and refine
+        // diagonals where the mixed term actually contributes.
+        let adaptive = match surface {
+            Surface::Nurbs(s) => {
+                let smooth = |degree, knots: &openkernel_geom::KnotVector| {
+                    let (_, mult) = knots.distinct();
+                    degree >= 2 && mult[1..mult.len() - 1].iter().all(|&n| n < degree)
+                };
+                smooth(s.u_degree(), s.u_knots())
+                    && smooth(s.v_degree(), s.v_knots())
+                    && crate::mass::full_patch(body, face, s)
+            }
+            _ => false,
+        };
+        let steps = measure(surface, &outline, &self.options, adaptive);
+        // Leave room for curvature variation beyond the quadratic model.
+        let edge_chord = if adaptive {
+            0.9 * self.options.chord
+        } else {
+            self.options.chord
+        };
         // A circular cap through a pole has a regular disk chart.
         // Radius is angular distance from the pole. A longitude grid
         // would crowd points towards its centre and add a false seam.
@@ -813,6 +854,12 @@ impl Faceter<'_> {
                     sphere_split(points, s.radius, self.options.chord, |k| {
                         cdt.is_constrained(corners[k], corners[(k + 1) % 3])
                     })
+                } else if adaptive {
+                    let ids = corners.map(|c| node_of[c as usize]);
+                    let points = ids.map(|i| self.point(nodes[i as usize].point));
+                    spline_split(points, ids.map(&mut normal), edge_chord, |k| {
+                        cdt.is_constrained(corners[k], corners[(k + 1) % 3])
+                    })
                 } else {
                     None
                 };
@@ -831,7 +878,7 @@ impl Faceter<'_> {
                     let along = self.point(to.point) - self.point(from.point);
                     if split == Some(k)
                         || turn > self.options.angle
-                        || along.dot(m - n).abs() > 8.0 * self.options.chord
+                        || along.dot(m - n).abs() > 8.0 * edge_chord
                     {
                         let middle = [0, 1].map(|axis| 0.5 * (from.uv[axis] + to.uv[axis]));
                         middles.insert(key, middle);
@@ -1352,6 +1399,39 @@ fn distance_to_segment(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
     distance(p, [a[0] + t * dx, a[1] + t * dy])
 }
 
+// For a quadratic patch the absolute interpolation error is bounded
+// by 4*(a*x*y + b*y*z + c*z*x) in barycentric coordinates (x,y,z),
+// where a,b,c are absolute midpoint errors in units of the target.
+// The edge loop handles boundary maxima. An interior maximum exists
+// only when each coefficient is less than the sum of the other two.
+// Solving the stationary equations then gives 4abc / (2ab+2bc+2ca-a²-b²-c²).
+fn spline_split(
+    points: [Point3; 3],
+    normals: [Option<Vec3>; 3],
+    chord: f64,
+    constrained: impl Fn(usize) -> bool,
+) -> Option<usize> {
+    let [Some(n), Some(m), Some(p)] = normals else {
+        return None;
+    };
+    let normals = [n, m, p];
+    let errors = [0, 1, 2].map(|i| {
+        let j = (i + 1) % 3;
+        (points[i] - points[j]).dot(normals[i] - normals[j]).abs() / (8. * chord)
+    });
+    let [a, b, c] = errors;
+    let largest = a.max(b).max(c);
+    if largest <= 0.75
+        || 2. * largest >= a + b + c
+        || 4. * a * b * c <= 2. * (a * b + b * c + c * a) - (a * a + b * b + c * c)
+    {
+        return None;
+    }
+    (0..3)
+        .filter(|&i| !constrained(i))
+        .max_by(|&i, &j| errors[i].total_cmp(&errors[j]))
+}
+
 // For a triangle inscribed in a sphere the closest point to the
 // centre is its circumcentre if acute, otherwise the longest side's
 // midpoint. A radial gap d allows a squared planar radius 2rd - d².
@@ -1379,7 +1459,12 @@ fn sphere_split(
 
 /// Measures how the surface bends over the part of it the face may cover,
 /// and from that how far apart mesh points may be.
-fn measure(surface: &Surface, outline: &FaceOutline, options: &FacetOptions) -> Steps {
+fn measure(
+    surface: &Surface,
+    outline: &FaceOutline,
+    options: &FacetOptions,
+    adaptive: bool,
+) -> Steps {
     if let Surface::Plane(_) = surface {
         return Steps {
             h: [f64::INFINITY; 2],
@@ -1489,7 +1574,14 @@ fn measure(surface: &Surface, outline: &FaceOutline, options: &FacetOptions) -> 
     // understates the peaks a little, hence the margin.
     const MARGIN: f64 = 1.15;
     let h = [0, 1].map(|axis| {
-        let curvature = MARGIN * (bend[axis] + twist);
+        // Keep a mixed-derivative floor on saddles where both axial
+        // bends may vanish. The local midpoint test handles the rest.
+        let curvature = MARGIN
+            * if adaptive {
+                bend[axis].max(twist / 2.)
+            } else {
+                bend[axis] + twist
+            };
         let for_chord = if curvature > 0.0 {
             (4.0 * options.chord / curvature).sqrt()
         } else {
