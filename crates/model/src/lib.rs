@@ -32,7 +32,8 @@ pub use mass::{
 pub use offset::{hollow, offset_body, offset_faces, OffsetError};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
 pub use query::{
-    contains_point, nearest_point, ray_hits, Enclosure, Nearest, Probe, QueryError, RayHit,
+    clash, contains_point, distance_between, nearest_point, ray_hits, Clash, Enclosure, Nearest,
+    Probe, QueryError, RayHit, Separation,
 };
 pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, ProfileSide};
 

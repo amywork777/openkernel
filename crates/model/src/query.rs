@@ -88,9 +88,73 @@ pub struct Nearest {
     pub on: EntityRef,
 }
 
+/// The points of two bodies that are nearest to each other.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Separation {
+    /// How far apart the bodies' faces, edges and vertices are at their
+    /// nearest. Nothing where they meet.
+    pub distance: f64,
+    /// The point of the first body and what it is on, with `distance`
+    /// from that point to the second body.
+    pub first: Nearest,
+    /// The same for the second body.
+    pub second: Nearest,
+}
+
+/// How two solids lie to each other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Clash {
+    /// Nothing of either is in or on the other.
+    Apart,
+    /// Their boundaries meet and nothing is inside both: a ball resting
+    /// on a block.
+    Touching,
+    /// Some volume is inside both.
+    Overlapping,
+    /// The first is inside the second, clear of its boundary.
+    FirstInside,
+    /// The second is inside the first, clear of its boundary.
+    SecondInside,
+}
+
 /// A body made ready for questions.
 pub struct Probe<'a> {
     prepared: Prepared<'a>,
+}
+
+/// What a point of a body is on, with the parameters that place it there.
+enum Place<'p, 'a> {
+    /// A face by its index, at these parameters of its surface.
+    Face(usize, &'a Surface, [f64; 2]),
+    /// An edge, at this parameter of its curve.
+    Edge(&'p EdgeData<'a>, f64),
+    /// A vertex, or anything else that does not move.
+    Fixed(Point3),
+}
+
+impl Place<'_, '_> {
+    /// The point at parameters moved by `by`, and how it moves with each.
+    fn at(&self, by: &[f64]) -> (Point3, Vec<Vec3>) {
+        match self {
+            Place::Face(_, surface, [u, v]) => {
+                let d = surface.derivs(u + by[0], v + by[1]);
+                (d.point, vec![d.du, d.dv])
+            }
+            Place::Edge(edge, t) => {
+                let d = edge.curve.derivs(t + by[0]);
+                (d.point, vec![d.d1])
+            }
+            Place::Fixed(point) => (*point, Vec::new()),
+        }
+    }
+
+    fn freedom(&self) -> usize {
+        match self {
+            Place::Face(..) => 2,
+            Place::Edge(..) => 1,
+            Place::Fixed(_) => 0,
+        }
+    }
 }
 
 impl<'a> Probe<'a> {
@@ -237,6 +301,264 @@ impl<'a> Probe<'a> {
             }
         }
         best.expect("a prepared body has a face, and a face has a point")
+    }
+}
+
+impl<'a> Probe<'a> {
+    /// The place a nearest point is at, for moving it about.
+    fn place(&self, found: &Nearest) -> Place<'_, 'a> {
+        let prepared = &self.prepared;
+        match found.on {
+            EntityRef::Face(id) => {
+                let index = (prepared.faces.iter())
+                    .position(|face| face.id == id)
+                    .expect("the face is of this body");
+                let surface = prepared.faces[index].surface;
+                let (u, v) = surface.parameters_of(found.point);
+                Place::Face(index, surface, [u, v])
+            }
+            EntityRef::Edge(id) => {
+                let edge = &prepared.edges[&id];
+                Place::Edge(edge, nearest_on_edge(edge, found.point).0)
+            }
+            _ => Place::Fixed(found.point),
+        }
+    }
+
+    /// Whether a place moved by `by` is still on what it was on.
+    fn holds(&self, place: &Place, by: &[f64], point: Point3) -> bool {
+        match place {
+            Place::Face(index, ..) => self.prepared.locate(*index, point) != Where::Outside,
+            Place::Edge(edge, t) => {
+                let interval = edge.interval();
+                let slack = 1e-9 * interval.length();
+                t + by[0] >= interval.low - slack && t + by[0] <= interval.high + slack
+            }
+            Place::Fixed(_) => true,
+        }
+    }
+
+    /// The points of this body and of another that are nearest to each
+    /// other, and how far apart they are: of their faces, edges and
+    /// vertices, so that a body wholly inside another is as far from it
+    /// as their boundaries are.
+    ///
+    /// The search starts between each pair of faces whose boxes are
+    /// nearer than the best found, and goes down from there: to and fro
+    /// between the nearest point of one body and of the other, and then
+    /// by moving both points at once on what they are on. It finds the
+    /// least distance unless the bodies come almost as close somewhere
+    /// that no start leads to.
+    pub fn distance_to(&self, other: &Probe) -> Separation {
+        let (ours, theirs) = (&self.prepared, &other.prepared);
+        let mut pairs: Vec<(f64, Point3)> = Vec::new();
+        for a in &ours.faces {
+            for b in &theirs.faces {
+                // The nearest points of the two boxes, and half way between.
+                let near = |axis: usize| {
+                    let (low, high) = (
+                        a.bounds.min[axis].max(b.bounds.min[axis]),
+                        a.bounds.max[axis].min(b.bounds.max[axis]),
+                    );
+                    if low <= high {
+                        (0.0, 0.5 * (low + high))
+                    } else {
+                        // One box is wholly beyond the other this way.
+                        (low - high, 0.5 * (low + high))
+                    }
+                };
+                let (x, y, z) = (near(0), near(1), near(2));
+                let gap = Vec3::new(x.0, y.0, z.0).norm();
+                pairs.push((gap, Point3::new(x.1, y.1, z.1)));
+            }
+        }
+        pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut best: Option<Separation> = None;
+        let mut tried: Vec<Point3> = Vec::new();
+        let resolution = ours.tolerance.max(theirs.tolerance);
+        for (gap, start) in pairs {
+            if best.as_ref().is_some_and(|held| gap > held.distance) {
+                break;
+            }
+            let found = self.descend(other, start);
+            // Two starts that come to rest in one place need no third.
+            let again = tried
+                .iter()
+                .any(|p| p.distance(found.first.point) <= resolution);
+            tried.push(found.first.point);
+            if best
+                .as_ref()
+                .map_or(true, |held| found.distance < held.distance)
+            {
+                best = Some(found);
+            }
+            if again
+                && best
+                    .as_ref()
+                    .is_some_and(|held| held.distance <= resolution)
+            {
+                break;
+            }
+        }
+        best.expect("both bodies have faces")
+    }
+
+    /// Goes down from a starting point to a pair of points, one of each
+    /// body, that are nearer to each other than any pair close by.
+    fn descend(&self, other: &Probe, start: Point3) -> Separation {
+        let mut first = self.nearest(start);
+        let mut second = other.nearest(first.point);
+        let between = |a: &Nearest, b: &Nearest| a.point.distance(b.point);
+        for _ in 0..60 {
+            let before = between(&first, &second);
+            // To and fro: each point to the nearest of its body to the other.
+            for _ in 0..3 {
+                first = self.nearest(second.point);
+                second = other.nearest(first.point);
+            }
+            // Both at once. To and fro alone creeps where the bodies are
+            // nearly parallel, and never arrives where they touch.
+            if let Some((a, b)) = self.settle(other, &first, &second) {
+                if a.distance(b) < between(&first, &second) {
+                    (first.point, second.point) = (a, b);
+                }
+            }
+            let now = between(&first, &second);
+            if before - now <= 1e-14 * (1.0 + now) {
+                break;
+            }
+        }
+        let distance = between(&first, &second);
+        first.distance = distance;
+        second.distance = distance;
+        Separation {
+            distance,
+            first,
+            second,
+        }
+    }
+
+    /// Moves a point of this body and a point of another, each on the
+    /// face or edge it is on, to where they are nearest: Gauss–Newton
+    /// steps on up to four parameters, each cut short until it brings
+    /// them nearer. `None` if either point leaves what it was on.
+    fn settle(&self, other: &Probe, first: &Nearest, second: &Nearest) -> Option<(Point3, Point3)> {
+        let places = [self.place(first), other.place(second)];
+        let split = places[0].freedom();
+        let count = split + places[1].freedom();
+        if count == 0 {
+            return None;
+        }
+        let mut by = vec![0.0; count];
+        let apart = |by: &[f64]| {
+            let (a, da) = places[0].at(&by[..split]);
+            let (b, db) = places[1].at(&by[split..]);
+            (a, b, da, db)
+        };
+        let (mut a, mut b, mut da, mut db) = apart(&by);
+        for _ in 0..40 {
+            let offset = a - b;
+            // How the offset changes with each parameter.
+            let columns: Vec<Vec3> = da.iter().copied().chain(db.iter().map(|d| -*d)).collect();
+            // The normal equations, damped a little so that directions
+            // that change nothing, as along two parallel faces, stay put.
+            let mut matrix = vec![vec![0.0; count + 1]; count];
+            for i in 0..count {
+                for j in 0..count {
+                    matrix[i][j] = columns[i].dot(columns[j]);
+                }
+                matrix[i][i] *= 1.0 + 1e-9;
+                matrix[i][i] += f64::MIN_POSITIVE;
+                matrix[i][count] = -columns[i].dot(offset);
+            }
+            let step = solve(matrix)?;
+            let held = offset.norm();
+            let mut part = 1.0;
+            let moved = loop {
+                let next: Vec<f64> = (by.iter().zip(&step)).map(|(q, s)| q + part * s).collect();
+                let (na, nb, nda, ndb) = apart(&next);
+                if na.distance(nb) < held {
+                    break Some((next, na, nb, nda, ndb));
+                }
+                part *= 0.5;
+                if part < 1e-8 {
+                    break None;
+                }
+            };
+            let Some((next, na, nb, nda, ndb)) = moved else {
+                break;
+            };
+            let gained = held - na.distance(nb);
+            (by, a, b, da, db) = (next, na, nb, nda, ndb);
+            if gained <= 1e-15 * (1.0 + held) {
+                break;
+            }
+        }
+        (self.holds(&places[0], &by[..split], a) && other.holds(&places[1], &by[split..], b))
+            .then_some((a, b))
+    }
+}
+
+/// Solves a few linear equations, each row holding its right-hand side
+/// last, by elimination with the largest pivot of each column.
+fn solve(mut rows: Vec<Vec<f64>>) -> Option<Vec<f64>> {
+    let count = rows.len();
+    for column in 0..count {
+        let pivot = (column..count)
+            .max_by(|&i, &j| rows[i][column].abs().total_cmp(&rows[j][column].abs()))?;
+        if rows[pivot][column] == 0.0 {
+            return None;
+        }
+        rows.swap(column, pivot);
+        let (above, below) = rows.split_at_mut(column + 1);
+        let pivot = &above[column];
+        for row in below {
+            let factor = row[column] / pivot[column];
+            for (held, lead) in row.iter_mut().zip(pivot).skip(column) {
+                *held -= factor * lead;
+            }
+        }
+    }
+    let mut found = vec![0.0; count];
+    for row in (0..count).rev() {
+        let known: f64 = (row + 1..count).map(|k| rows[row][k] * found[k]).sum();
+        found[row] = (rows[row][count] - known) / rows[row][row];
+    }
+    found.iter().all(|x| x.is_finite()).then_some(found)
+}
+
+/// The nearest points of two bodies and how far apart they are: see
+/// [`Probe::distance_to`].
+pub fn distance_between(a: &Body, b: &Body) -> Result<Separation, QueryError> {
+    Ok(Probe::new(a)?.distance_to(&Probe::new(b)?))
+}
+
+/// How two solids lie to each other: apart, touching, overlapping, or one
+/// inside the other.
+///
+/// Bodies whose boundaries are further apart than the looser of their
+/// resolutions are apart, unless a point of one is inside the other.
+/// Bodies whose boundaries meet overlap if they have volume in common,
+/// which is found by intersecting them, and touch if they have none.
+pub fn clash(a: &Body, b: &Body) -> Result<Clash, QueryError> {
+    let (first, second) = (Probe::new(a)?, Probe::new(b)?);
+    let apart = first.distance_to(&second);
+    let near = 2.0 * a.res_linear().max(b.res_linear());
+    if apart.distance > near {
+        return Ok(
+            if second.contains(apart.first.point)? == Enclosure::Inside {
+                Clash::FirstInside
+            } else if first.contains(apart.second.point)? == Enclosure::Inside {
+                Clash::SecondInside
+            } else {
+                Clash::Apart
+            },
+        );
+    }
+    match crate::boolean::intersect(a, b) {
+        Ok(_) => Ok(Clash::Overlapping),
+        Err(BooleanError::Empty) => Ok(Clash::Touching),
+        Err(_) => Err(QueryError::Undecided),
     }
 }
 

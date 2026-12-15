@@ -6,8 +6,9 @@ use std::f64::consts::PI;
 use openkernel_geom::{Circle, Curve, Ellipse};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    block, cone, contains_point, cylinder, loft, nearest_point, ray_hits, sphere, subtract,
-    tessellate, torus, Enclosure, FacetOptions, LoftOptions, Probe, QueryError,
+    block, clash, cone, contains_point, cylinder, distance_between, loft, nearest_point, ray_hits,
+    sphere, subtract, tessellate, torus, Clash, Enclosure, FacetOptions, LoftOptions, Probe,
+    QueryError,
 };
 use openkernel_topo::{Body, EntityRef};
 
@@ -364,5 +365,170 @@ fn the_rim_of_a_slanted_cut_is_an_ellipse() {
         (found.distance - brute).abs() < 1e-8,
         "{} {brute}",
         found.distance
+    );
+}
+
+/// A ball about a point.
+fn ball_at(x: f64, y: f64, z: f64, radius: f64) -> Body {
+    sphere(&Frame::at(Vec3::new(x, y, z)), radius).unwrap()
+}
+
+#[test]
+fn how_far_apart_two_bodies_are() {
+    let brick = brick();
+    // Face to face, edge to edge and corner to corner with another block.
+    let beside = block(&Frame::at(Vec3::new(5.0, 2.0, 1.0)), 2.0, 1.0, 1.0).unwrap();
+    let gap = distance_between(&brick, &beside).unwrap();
+    close(gap.distance, 2.0);
+    close(gap.first.point.distance(gap.second.point), 2.0);
+    close(gap.first.point.x, 2.0);
+    close(gap.second.point.x, 4.0);
+    let askew = block(&Frame::at(Vec3::new(4.0, 6.0, 8.0)), 2.0, 2.0, 2.0).unwrap();
+    close(
+        distance_between(&brick, &askew).unwrap().distance,
+        6f64.sqrt(),
+    );
+    // A ball over the top face, and one out beyond an edge.
+    let over = distance_between(&brick, &ball_at(1.0, 2.0, 9.0, 1.0)).unwrap();
+    close(over.distance, 2.0);
+    assert!(matches!(over.first.on, EntityRef::Face(_)));
+    assert!(over.second.point.distance(Point3::new(1.0, 2.0, 8.0)) < 1e-9);
+    let off = distance_between(&ball_at(5.0, 2.0, 10.0, 1.0), &brick).unwrap();
+    close(off.distance, 4.0);
+    assert!(matches!(off.second.on, EntityRef::Edge(_)));
+    // Two balls, near and far, and one inside the other.
+    for gap in [3.0, 1e-3, 1e-6] {
+        let other = ball_at(0.6 * (3.0 + gap), 0.0, 0.8 * (3.0 + gap), 2.0);
+        let found = distance_between(&ball_at(0.0, 0.0, 0.0, 1.0), &other).unwrap();
+        assert!(
+            (found.distance - gap).abs() < 1e-11,
+            "{} for {gap}",
+            found.distance
+        );
+    }
+    let within = distance_between(&ball_at(0.5, 0.0, 0.0, 1.0), &ball_at(0.0, 0.0, 0.0, 3.0));
+    close(within.unwrap().distance, 1.5);
+    // Rods on skew axes: along x at z = 0 and along y at z = 5.
+    let along_x = Frame::from_z(Vec3::new(-4.0, 0.0, 0.0), X).unwrap();
+    let along_y = Frame::from_z(Vec3::new(0.3, -4.0, 5.0), Y).unwrap();
+    let (low, high) = (
+        cylinder(&along_x, 1.0, 8.0).unwrap(),
+        cylinder(&along_y, 1.5, 8.0).unwrap(),
+    );
+    let found = distance_between(&low, &high).unwrap();
+    close(found.distance, 2.5);
+    assert!(found.first.point.distance(Point3::new(0.3, 0.0, 1.0)) < 1e-7);
+    // A ball in the hole of a ring, and a rod's rim beside a ball.
+    let ring = torus(&Frame::world(), 3.0, 1.0).unwrap();
+    close(
+        distance_between(&ring, &ball_at(0.0, 0.0, 0.0, 1.0))
+            .unwrap()
+            .distance,
+        1.0,
+    );
+    let rod = cylinder(&Frame::world(), 1.0, 4.0).unwrap();
+    let rim = distance_between(&rod, &ball_at(4.0, 0.0, 8.0, 1.0)).unwrap();
+    close(rim.distance, 4.0);
+    assert!(matches!(rim.first.on, EntityRef::Edge(_)));
+    assert!(rim.first.point.distance(Point3::new(1.0, 0.0, 4.0)) < 1e-7);
+    // Bodies that cross are no distance apart.
+    let through = block(&Frame::at(Vec3::new(2.0, 2.0, 1.0)), 2.0, 1.0, 1.0).unwrap();
+    assert!(distance_between(&brick, &through).unwrap().distance < 1e-9);
+}
+
+#[test]
+fn distances_agree_with_a_search_over_a_mesh() {
+    // From every point of a mesh of one body, the nearest point of the
+    // other: the least of those is a little more than the true distance.
+    let tilted = Frame::from_z(Vec3::new(2.6, 0.4, 0.3), Vec3::new(0.3, 0.2, 1.0)).unwrap();
+    let pairs = [
+        (
+            "vase and tilted block",
+            vase(),
+            block(&tilted, 1.0, 2.0, 2.0).unwrap(),
+        ),
+        ("vase and ball", vase(), ball_at(-1.9, 1.2, 1.4, 0.7)),
+        (
+            "slanted rod and ring",
+            slanted(),
+            torus(&Frame::at(Vec3::new(1.0, 0.5, 7.0)), 3.0, 1.0).unwrap(),
+        ),
+        (
+            "cone and vase",
+            cone(&Frame::at(Vec3::new(3.0, 0.0, 1.0)), 1.0, 0.0, 2.0).unwrap(),
+            vase(),
+        ),
+    ];
+    for (name, a, b) in pairs {
+        let found = distance_between(&a, &b).unwrap();
+        let mesh = tessellate(&a, &FacetOptions::new(1e-3, 0.05)).unwrap();
+        let probe = Probe::new(&b).unwrap();
+        let searched = (mesh.points.iter())
+            .map(|&p| probe.nearest(p).distance)
+            .fold(f64::INFINITY, f64::min);
+        assert!(
+            found.distance <= searched + 1e-9 && found.distance >= searched - 5e-3,
+            "{name}: found {} but a search gives {searched}",
+            found.distance
+        );
+        close(
+            found.first.point.distance(found.second.point),
+            found.distance,
+        );
+        // And the other way about is the same.
+        let back = distance_between(&b, &a).unwrap();
+        assert!(
+            (back.distance - found.distance).abs() < 1e-7,
+            "{name} back {}",
+            back.distance
+        );
+    }
+}
+
+#[test]
+fn bodies_apart_touching_overlapping_and_inside() {
+    let brick = brick();
+    assert_eq!(
+        clash(&brick, &ball_at(1.0, 2.0, 9.0, 1.0)),
+        Ok(Clash::Apart)
+    );
+    // Resting on the top face, on an edge and on a corner.
+    assert_eq!(
+        clash(&brick, &ball_at(1.0, 2.0, 7.0, 1.0)),
+        Ok(Clash::Touching)
+    );
+    let s = 0.5f64.sqrt();
+    assert_eq!(
+        clash(&brick, &ball_at(2.0 + s, 2.0, 6.0 + s, 1.0)),
+        Ok(Clash::Touching)
+    );
+    // Sunk a little into it.
+    assert_eq!(
+        clash(&brick, &ball_at(1.0, 2.0, 6.9, 1.0)),
+        Ok(Clash::Overlapping)
+    );
+    // Blocks face to face, and overlapping.
+    let beside = block(&Frame::at(Vec3::new(3.0, 2.0, 1.0)), 2.0, 1.0, 1.0).unwrap();
+    assert_eq!(clash(&brick, &beside), Ok(Clash::Touching));
+    let through = block(&Frame::at(Vec3::new(2.0, 2.0, 1.0)), 2.0, 1.0, 1.0).unwrap();
+    assert_eq!(clash(&brick, &through), Ok(Clash::Overlapping));
+    // One inside the other, either way round, and inside but touching.
+    let small = ball_at(1.0, 2.0, 3.0, 0.5);
+    assert_eq!(clash(&small, &brick), Ok(Clash::FirstInside));
+    assert_eq!(clash(&brick, &small), Ok(Clash::SecondInside));
+    assert_eq!(
+        clash(&brick, &ball_at(1.0, 2.0, 3.0, 1.0)),
+        Ok(Clash::Overlapping)
+    );
+    // Two balls that touch at a point, and a ball in the hole of a ring.
+    assert_eq!(
+        clash(&ball_at(0.0, 0.0, 0.0, 1.0), &ball_at(1.8, 0.0, 2.4, 2.0)),
+        Ok(Clash::Touching)
+    );
+    let ring = torus(&Frame::world(), 3.0, 1.0).unwrap();
+    assert_eq!(clash(&ring, &ball_at(0.0, 0.0, 0.0, 1.5)), Ok(Clash::Apart));
+    assert_eq!(
+        clash(&ring, &ball_at(0.0, 0.0, 0.0, 2.0)),
+        Ok(Clash::Touching)
     );
 }
