@@ -1,6 +1,5 @@
 """Independent spherical sections and ball-ended tooling in millimeters."""
 from math import asin, cos, pi, sin, sqrt, tau
-import occt as o
 
 SECTIONS = ("crown", "race", "shade", "optic", "scallop")
 KINDS = (*SECTIONS, "dimple", "coin", "stud")
@@ -47,6 +46,7 @@ def dimensions(kind, w, d, h, q, rng, stress):
 
 
 def reference(kind, args):
+    import occt as o
     w, d, h, r, x, y, q = args
     radius = w/2
     origin = o.gp_Pnt(0, 0, 0)

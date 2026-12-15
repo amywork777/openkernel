@@ -1,6 +1,5 @@
 """Angled stock, paired elliptic rims and angled drills, in mm."""
 from math import cos, hypot, sin, tau
-import occt as o
 
 KINDS = ("shim", "seat", "riser", "stand", "splay", "perfs", "hood", "funnel")
 
@@ -39,6 +38,7 @@ def dimensions(kind, w, d, h, q, rng, stress):
 
 
 def reference(kind, args):
+    import occt as o
     w, d, h, r, x, y, q = args
 
     def apply(a, b, op=o.BRepAlgoAPI_Cut):

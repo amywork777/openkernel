@@ -19,6 +19,8 @@ mod oblique;
 mod production;
 #[path = "part_fuzz/spherical.rs"]
 mod spherical;
+#[path = "part_fuzz/witness.rs"]
+mod witness;
 
 // The executable handles exactly one model per invocation.
 static MODE: std::sync::OnceLock<BooleanMode> = std::sync::OnceLock::new();
@@ -251,9 +253,21 @@ fn main() {
     let body = build(&kind, p);
     assert_eq!(check(&body), []);
     let solids = body.regions().filter(|&i| body.region(i).solid).count();
+    let inspect = if matches!(operation.as_deref(), Some("exact" | "parasolid-compat")) {
+        args.next()
+    } else {
+        None
+    };
+    if inspect.as_deref() == Some("residuals") {
+        return witness::residuals(&body);
+    }
     let m = mass_properties(&body).unwrap();
     assert!(m.volume > 0. && m.area > 0. && m.centre.is_finite());
     let mesh = tessellate(&body, &FacetOptions::new(p[2] * 0.001, 0.16)).unwrap();
+    if inspect.as_deref() == Some("samples") {
+        return witness::samples(&body, &mesh);
+    }
+    assert!(inspect.is_none());
     assert!(mesh.is_closed(), "open mesh");
     assert!(
         (mesh.volume() / m.volume - 1.).abs() < 0.01,
