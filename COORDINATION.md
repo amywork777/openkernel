@@ -1756,3 +1756,10 @@ classes and does not change global tolerances.
 
 Formatting, strict Clippy in both configurations, 197 focused tests,
 750 all-feature workspace tests and 34 offline referee tests passed.
+
+### Codex ref-mining · 2026-12-15 · Native measurement checks
+
+Amy approved a separate round of at most 150 attempts. Taking the quota
+row, oblique, spherical and extended comparisons, precision controls,
+vent and rib topology, and independent holdouts. One account, existing
+empty studio, synthetic geometry only. Shared lock and 5 GiB floor.
