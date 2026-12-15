@@ -110,6 +110,51 @@ fn intersect(
     }
 }
 
+// At contact the two-tangent solve is singular. Align the points
+// along A' and drive A' x B' to zero. The first equation gives
+// dv = k du + h. Substitution in the derivative of the cross product
+// leaves a scalar least-squares step along the shared tangent.
+fn grazing(
+    a: &NurbsCurve,
+    b: &NurbsCurve,
+    mut u: f64,
+    mut v: f64,
+    eps: f64,
+    radius: f64,
+) -> Option<f64> {
+    let start = a.point(u);
+    for _ in 0..12 {
+        let (p, q) = (a.derivs(u), b.derivs(v));
+        let dot = p.d1.dot(q.d1);
+        let cross = p.d1.cross(q.d1);
+        if dot == 0. || cross.norm() > 1e-3 * dot.abs() {
+            return None;
+        }
+        let offset = p.point - q.point;
+        if cross.norm() <= 1e-12 * dot.abs() && offset.norm() <= eps {
+            return Some(u);
+        }
+        let k = p.d1.norm_squared() / dot;
+        let h = offset.dot(p.d1) / dot;
+        let dv = p.d1.cross(q.d2);
+        let slope = p.d2.cross(q.d1) + dv * k;
+        let denom = slope.norm_squared();
+        if denom <= f64::MIN_POSITIVE {
+            return None;
+        }
+        let du = -(cross + dv * h).dot(slope) / denom;
+        if !du.is_finite() {
+            return None;
+        }
+        u = a.domain().clamp(u + du);
+        v = b.domain().clamp(v + k * du + h);
+        if a.point(u).distance(start) > radius {
+            return None;
+        }
+    }
+    None
+}
+
 // Solve A'(u) du - B'(v) dv = B(v)-A(u) in the tangent plane.
 // In particular, don't emit every close pair on shallow crossings.
 fn refine(a: &NurbsCurve, b: &NurbsCurve, mut u: f64, mut v: f64, eps: f64) -> Option<f64> {
@@ -143,6 +188,7 @@ pub(in crate::facet) fn hits(
     }
     let (a, b) = (Arc::pieces(trim), Arc::pieces(iso));
     let mut candidates = vec![];
+    let mut found = vec![];
     let eps = (tol * 1e-5)
         .max(64. * f64::EPSILON * trim.points().iter().map(|p| p.norm()).fold(1., f64::max))
         .min(tol / 8.);
@@ -153,21 +199,25 @@ pub(in crate::facet) fn hits(
             // a partial run of arbitrary vertices on exhausting the cap.
             let limit = 4096.min(remaining);
             let mut budget = limit;
-            let first = candidates.len();
-            intersect(x, y, eps, tol / 8., 0, &mut budget, &mut candidates);
+            candidates.clear();
+            // Near parallelism the entire O(sqrt(eps * length))
+            // neighborhood can survive the separating-plane tests.
+            // Switch to local refinement before it consumes the budget.
+            let size = (eps * x.diameter().min(y.diameter())).sqrt().max(tol / 8.);
+            intersect(x, y, eps, size, 0, &mut budget, &mut candidates);
             remaining -= limit - budget;
-            if budget == 0 {
-                candidates.truncate(first);
+            if budget != 0 {
+                for &(u, v) in &candidates {
+                    let t = grazing(trim, iso, u, v, eps, 4. * size)
+                        .or_else(|| refine(trim, iso, u, v, eps));
+                    found.extend(t);
+                }
             }
             if remaining == 0 {
                 break 'pairs;
             }
         }
     }
-    let mut found: Vec<_> = candidates
-        .into_iter()
-        .filter_map(|(u, v)| refine(trim, iso, u, v, eps))
-        .collect();
     found.sort_by(f64::total_cmp);
     found.dedup_by(|a, b| trim.point(*a).distance(trim.point(*b)) <= tol);
     out.extend(
@@ -184,9 +234,18 @@ mod tests {
 
     #[test]
     fn clustered_spatial_crossings_preserve_both_parameter_directions() {
+        check_spatial([0.451, 0.465, 0.479, 0.493], 4);
+    }
+
+    #[test]
+    fn clustered_spatial_tangencies_in_both_directions() {
+        check_spatial([0.451, 0.451, 0.479, 0.479], 2);
+        check_spatial([0.451, 0.465, 0.465, 0.493], 3);
+    }
+
+    fn check_spatial(roots: [f64; 4], count: usize) {
         // Distinct space curves with a common rational denominator.
         // Perturb one numerator in a fixed direction by a quartic.
-        let roots = [0.451, 0.465, 0.479, 0.493];
         let mut c = vec![400.];
         for r in roots {
             let n = c.len();
@@ -219,7 +278,7 @@ mod tests {
             let trim = arc(true, backwards, 0.);
             let mut out = vec![];
             hits(&trim, &iso, 0.5, 1e-8, &mut out);
-            assert_eq!(out.len(), 4, "{out:?}");
+            assert_eq!(out.len(), count, "{out:?}");
             for r in roots {
                 assert!(out
                     .iter()

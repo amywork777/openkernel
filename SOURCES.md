@@ -563,3 +563,8 @@ consulted or adapted.
 ### Fabrication fuzzing
 
 - Original, seeded synthetic parts in `crates/bench/examples/part_fuzz/production.rs` and `onshape-referee/production.py`. Used local OCCT through the public OCP constructors, operations, validity, mass and STEP interfaces only. No external CAD files or service calls.
+
+### Grazing crease contacts
+
+- Built quartics with known simple and repeated roots in weighted UV and spatial coordinates. The two-double-root case reproduced a missed crease on a synthetic folded panel, four spurious simple roots in the UV calculation and an exhausted spatial search.
+- Derived stationary points from adjacent Bernstein coefficient differences. For two spatial curves, projected the point difference onto one tangent and differentiated the cross product of the tangents to find a common direction. Tested reversed parameterizations, displaced curves, a near miss and a mixture of contacts and crossings. No external fixtures or kernel internals.

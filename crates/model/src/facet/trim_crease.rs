@@ -79,7 +79,7 @@ pub(super) fn uv_hits(
                         .zip(weights)
                         .map(|(p, w)| (at(p) - k) * w)
                         .collect();
-                    roots(&c, a, b, 0, &mut |u| {
+                    roots(&c, a, b, &mut |u| {
                         out.push(near(u, middle, sp.range().period()))
                     });
                 }
@@ -100,7 +100,7 @@ pub(super) fn hits(trim: &Curve, iso: &NurbsCurve, middle: f64, tol: f64, out: &
         let Some(coefficients) = equation(trim, points, weights, tol) else {
             return;
         };
-        roots(&coefficients, a, b, 0, &mut |u| {
+        roots(&coefficients, a, b, &mut |u| {
             let p = iso.point(u);
             let t = near(trim.parameter_of(p), middle, trim.range().period());
             if p.distance(trim.point(t)) <= tol {
@@ -191,38 +191,76 @@ fn equation(trim: &Curve, points: &[Vec3], weights: &[f64], tol: f64) -> Option<
         .then_some(c)
 }
 
-fn roots(c: &[f64], a: f64, b: f64, depth: usize, emit: &mut impl FnMut(f64)) {
-    if depth == 0 && c[0] == 0. {
+// Isolate stationary points first. Between consecutive extrema a
+// sign change gives one crossing. At an extremum a double contact
+// can round to either a small gap or two spurious crossings.
+fn roots(c: &[f64], a: f64, b: f64, emit: &mut impl FnMut(f64)) {
+    if c[0] == 0. {
         emit(a);
     }
-    if depth == 0 && c[c.len() - 1] == 0. {
+    for t in interior(c) {
+        emit(a + (b - a) * t);
+    }
+    if c[c.len() - 1] == 0. {
         emit(b);
     }
-    if !c.iter().any(|&h| h > 0.) || !c.iter().any(|&h| h < 0.) {
-        return;
+}
+
+fn interior(c: &[f64]) -> Vec<f64> {
+    let mut out = Vec::new();
+    // Bernstein sign variation bounds the number of interior roots.
+    let mut signs = c.iter().filter(|&&x| x != 0.).map(|x| x.is_sign_positive());
+    let Some(first) = signs.next() else {
+        return out;
+    };
+    if !signs.any(|s| s != first) {
+        return out;
     }
-    let mid = 0.5 * (a + b);
-    if depth == 50 || mid == a || mid == b {
-        emit(mid);
-        return;
-    }
-    let n = c.len();
-    let mut left = c.to_vec();
-    let mut right = c.to_vec();
-    // de Casteljau subdivision at one half.
-    for i in 1..n {
-        for j in (i..n).rev() {
-            left[j] = 0.5 * (left[j - 1] + left[j]);
+    let extrema = if c[0] == 0. || c[c.len() - 1] == 0. || signs.any(|s| s == first) {
+        // Bernstein derivative up to a positive constant.
+        let derivative: Vec<_> = c.windows(2).map(|w| w[1] - w[0]).collect();
+        interior(&derivative)
+    } else {
+        Vec::new()
+    };
+    let mut work = c.to_vec();
+    let mut value = |t: f64| {
+        work.copy_from_slice(c);
+        for n in (1..c.len()).rev() {
+            for j in 0..n {
+                work[j] = (1. - t) * work[j] + t * work[j + 1];
+            }
         }
-        right[n - 1 - i] = left[n - 1];
+        work[0]
+    };
+    let noise = 64. * f64::EPSILON * c.iter().map(|x| x.abs()).fold(0., f64::max);
+    let (mut left, mut lo) = (0., c[0]);
+    for right in extrema.into_iter().chain([1.]) {
+        let mut hi = value(right);
+        if right < 1. && hi.abs() <= noise {
+            out.push(right);
+            hi = 0.;
+        } else if (lo < 0. && hi > 0.) || (lo > 0. && hi < 0.) {
+            let (mut l, mut r) = (left, right);
+            for _ in 0..52 {
+                let m = 0.5 * (l + r);
+                let v = value(m);
+                if v == 0. {
+                    l = m;
+                    r = m;
+                    break;
+                }
+                if (v < 0.) == (lo < 0.) {
+                    l = m;
+                } else {
+                    r = m;
+                }
+            }
+            out.push(0.5 * (l + r));
+        }
+        (left, lo) = (right, hi);
     }
-    // A root at the split belongs to both children. Emit it once,
-    // even when other roots force continued subdivision on both sides.
-    if left[n - 1] == 0. {
-        emit(mid);
-    }
-    roots(&left, a, mid, depth + 1, emit);
-    roots(&right, mid, b, depth + 1, emit);
+    out
 }
 
 #[cfg(test)]
@@ -260,11 +298,21 @@ mod tests {
 
     #[test]
     fn rational_surface_trim_crosses_a_shifted_crease_four_times() {
+        check_uv([0.45, 0.46, 0.47, 0.48], &[0.45, 0.46, 0.47, 0.48]);
+    }
+
+    #[test]
+    fn rational_surface_trim_grazes_a_shifted_crease_twice() {
+        check_uv([0.451, 0.451, 0.479, 0.479], &[0.451, 0.479]);
+        check_uv([0.451, 0.465, 0.465, 0.493], &[0.451, 0.465, 0.493]);
+    }
+
+    fn check_uv(factors: [f64; 4], expected: &[f64]) {
         use openkernel_geom::{Plane, SpCurve, Surface};
-        // Bernstein coefficients of (t-.45)(t-.46)(t-.47)(t-.48).
+        // Construct the weighted numerator from four linear factors.
         // Put the roots at v=2, one turn above a cut at v=0.
         let mut c = vec![1.];
-        for r in [0.45, 0.46, 0.47, 0.48] {
+        for r in factors {
             let n = c.len();
             let mut next = vec![0.; n + 1];
             for (i, v) in c.into_iter().enumerate() {
@@ -284,10 +332,22 @@ mod tests {
         let sp = SpCurve::new(base, uv).unwrap();
         let mut out = vec![];
         uv_hits(&sp, 1, &[0.], Some(2.), 0.5, &mut out);
-        assert_eq!(out.len(), 4);
-        for (a, b) in out.iter().zip([0.45, 0.46, 0.47, 0.48]) {
+        assert_eq!(out.len(), expected.len(), "{out:?}");
+        for (a, b) in out.iter().zip(expected) {
             assert!((a - b).abs() < 1e-9);
         }
+    }
+
+    #[test]
+    fn contacts_at_endpoints_and_close_misses() {
+        let mut found = vec![];
+        roots(&[0., -1., 1., 0.], -2., 4., &mut |t| found.push(t));
+        assert_eq!(found, [-2., 1., 4.]);
+        // (t - 0.5)^2 with a resolvable gap or two distinct crossings.
+        assert!(interior(&[0.25, -0.25 + 1e-11, 0.25]).is_empty());
+        let hits = interior(&[0.25, -0.25 - 1e-11, 0.25]);
+        assert_eq!(hits.len(), 2);
+        assert!(hits[0] < 0.5 && hits[1] > 0.5);
     }
 
     #[test]
