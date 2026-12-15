@@ -112,7 +112,7 @@ def decode(raw):
     return json.loads(proc.stdout)
 
 
-CASES = ("sphere", "block", "cylinder", "cone", "torus")
+CASES = ("sphere", "block", "cylinder", "cone", "torus", "chamfer", "bore")
 
 
 def compare(expected, actual):

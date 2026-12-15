@@ -1,6 +1,7 @@
 //! Fixed public fixtures for onshape-referee. Read returned Parasolid text on stdin.
-use openkernel_math::Frame;
+use openkernel_math::{Frame, Vec3};
 use openkernel_model::{block, cone, cylinder, mass_properties, sphere, torus};
+use openkernel_model::{boolean, chamfer_edges, BooleanOp};
 use openkernel_topo::{check, Body};
 use openkernel_xt as xt;
 
@@ -29,6 +30,15 @@ fn main() -> Result<()> {
         Some("cylinder") => cylinder(&f, 0.01, 0.05)?,
         Some("cone") => cone(&f, 0.02, 0.01, 0.03)?,
         Some("torus") => torus(&f, 0.03, 0.005)?,
+        Some("chamfer") => {
+            let blank = cylinder(&f, 0.02, 0.03)?;
+            chamfer_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.002)?
+        }
+        Some("bore") => {
+            let plate = block(&f, 0.06, 0.04, 0.01)?;
+            let tool = cylinder(&Frame::at(Vec3::new(0.01, 0.005, -0.005)), 0.005, 0.02)?;
+            boolean(&plate, &tool, BooleanOp::Subtract, &Default::default())?
+        }
         Some("read") => {
             let parts = xt::read_text(&std::io::read_to_string(std::io::stdin())?)?;
             let [body] = parts.as_slice() else {

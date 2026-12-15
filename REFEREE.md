@@ -65,7 +65,7 @@ python3 -B -m unittest discover -s onshape-referee
 
 For a live run use a trusted checkout and rebuild the helper first.
 Each run creates a new **public** Onshape document. Only generated
-primitives from the Rust example are uploaded. The command appends
+synthetic fixtures from the Rust example are uploaded. The command appends
 rows here and exits nonzero on a mismatch or failed check. Omit both
 filters for the full matrix. Each translation takes several API calls.
 
@@ -99,3 +99,24 @@ returned the expected three faces, two edges and no vertices. The
 largest centre difference was 1.2e-18 m. The first table combines the
 successful imports after the marker fix with the two original cone
 failures. The second table uses fresh uploads.
+
+## 2026-12-14 · Live imports and Parasolid 12 returns
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash means no density-based centre was available.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Result |
+|---|---|---|---|---:|---:|---:|---|
+| bore | x_t | REST | 7/14/8 | -3.39e-21 | +0 | — | pass |
+| bore | x_t | return | 7/14/8 | +3.39e-21 | +0 | 2.6e-18 | pass |
+| bore | step | REST | 7/14/8 | -3.39e-21 | +0 | — | pass |
+| bore | step | return | 7/14/8 | +6.78e-21 | +0 | 2.6e-18 | pass |
+| chamfer | x_t | REST | 5/4/0 | +0 | -3.47e-18 | — | pass |
+| chamfer | x_t | return | 5/4/0 | +0 | -8.67e-19 | 1.27e-19 | pass |
+| chamfer | step | REST | 5/4/0 | -6.78e-21 | -5.2e-18 | — | pass |
+| chamfer | step | return | 5/4/0 | +0 | -8.67e-19 | 1.35e-18 | pass |
+
+The bore is a radius 5 mm through hole centred at (10, 5) mm in a
+60 × 40 × 10 mm plate. The chamfer removes 2 mm from each rim of
+a radius 20 mm cylinder 30 mm high. Both conical faces survived
+both routes. These tests import the result of each operation.
