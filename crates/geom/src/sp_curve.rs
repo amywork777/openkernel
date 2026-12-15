@@ -147,6 +147,19 @@ impl SpCurve {
     }
 
     pub fn derivs(&self, t: f64) -> CurveDerivs {
+        if let Surface::Nurbs(patch) = self.surface.as_ref() {
+            // Differentiate S(u(t), v(t)) on the active spans. A finite
+            // difference can cross a knot or run off the end of a span.
+            let c = self.uv.derivs(self.wrapped(t));
+            let s = patch.derivs2(c.point.x, c.point.y);
+            let (u, v) = (c.d1.x, c.d1.y);
+            let along = |d: Vec3| s.first.du * d.x + s.first.dv * d.y;
+            return CurveDerivs {
+                point: s.first.point,
+                d1: along(c.d1),
+                d2: along(c.d2) + s.duu * (u * u) + s.duv * (2. * u * v) + s.dvv * (v * v),
+            };
+        }
         let (point, d1) = self.velocity(t);
         // The second derivative by differences of the first.
         let domain = self.uv.domain();
@@ -263,6 +276,39 @@ mod tests {
 
     fn uv_line(from: (f64, f64), to: (f64, f64)) -> NurbsCurve {
         NurbsCurve::segment(Vec3::new(from.0, from.1, 0.0), Vec3::new(to.0, to.1, 0.0)).unwrap()
+    }
+
+    #[test]
+    fn a_parabola_on_a_bilinear_saddle_has_cubic_height() {
+        use crate::{NurbsDirection, NurbsSurface};
+        let side = NurbsDirection {
+            degree: 1,
+            count: 2,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        };
+        let patch = NurbsSurface::new(
+            side.clone(),
+            side,
+            vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::new(1., 1., 1.)],
+            None,
+        )
+        .unwrap();
+        let uv = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![Vec3::ZERO, 0.5 * Vec3::X, Vec3::X + Vec3::Y],
+            None,
+        )
+        .unwrap();
+        let curve = SpCurve::new(patch.into(), uv).unwrap();
+        for t in [0., 0.125, 0.75, 1.] {
+            let d = curve.derivs(t);
+            assert!(d.d1.distance(Vec3::new(1., 2. * t, 3. * t * t)) < 1e-13);
+            assert!(
+                d.d2.distance(Vec3::new(0., 2., 6. * t)) < 1e-13,
+                "{t} {d:?}"
+            );
+        }
     }
 
     #[test]
