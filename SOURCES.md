@@ -295,3 +295,7 @@ consulted or adapted.
 
 - [ISO 10303-42 geometry](https://www.steptools.com/stds/smrl/data/resource_docs/geometric_and_topological_representation/sys/4_schema.htm), surface curve and intersection curve constraints. For a cut at distance d, the lateral coordinate squared equals (ρ − d)(ρ + d) at radius ρ. Substitution of the meridian half-angle resolves the single-oval case.
 - [ISO 10303-42 geometric models](https://www.steptools.com/stds/smrl/data/resource_docs/geometric_and_topological_representation/sys/6_schema.htm), Boolean operands, CSG solid and half-space agreement. [Merged AP schema](https://www.steptools.com/stds/stp_aim/html/t_csg_shape_representation.html), CSG representation items and protocol coverage.
+
+### Codex · Kerf Boolean identities
+
+- [Amy Zhou, Kerf](https://github.com/amywork777/kerf/tree/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-brep), MIT or Apache-2.0 per the inherited Cargo workspace license. Reviewed planar classification and the robustness suites in `tests/readiness_robustness*.rs`. Adopted the ideas of deterministic pairs, scale variation, translation and inclusion–exclusion. OpenKernel generates its own tilted pairs and also checks first moments after subtraction and operand reversal. No source copied.
