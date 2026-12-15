@@ -505,7 +505,32 @@ fn classify(
         }
         let point = point.ok_or(BooleanError::Unclassified)?;
         let other = bodies[1 - parts[group[0]].body];
-        let class = match other.contains(point)? {
+        let mut location = other.contains(point)?;
+        // A shallow cut may leave even the widest sample near the
+        // other surface. Try the axis of a circular disk or cap in
+        // this connected component before refusing ambiguous contact.
+        if matches!(location, Containment::On(_)) {
+            for &i in group {
+                let part = &parts[i];
+                let [ring] = part.loops.as_slice() else {
+                    continue;
+                };
+                let data = &bodies[part.body].faces[part.face];
+                if let Some((p, _)) = trace::circular_sample(
+                    arrangement,
+                    data.surface,
+                    data.orientation,
+                    &[ring],
+                    tolerance,
+                ) {
+                    location = other.contains(p)?;
+                    if !matches!(location, Containment::On(_)) {
+                        break;
+                    }
+                }
+            }
+        }
+        let class = match location {
             Containment::Inside => Class::Inside,
             Containment::Outside => Class::Outside,
             Containment::On(_) => {

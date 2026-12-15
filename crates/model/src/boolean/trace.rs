@@ -6,7 +6,7 @@
 
 use super::arrange::{Arrangement, Piece, Use};
 use super::BooleanError;
-use openkernel_geom::Surface;
+use openkernel_geom::{Curve, Surface};
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{Body, BodyKind, EdgeId, FaceOutline, LoopId, Sense, VertexId};
 use std::collections::BTreeMap;
@@ -257,6 +257,51 @@ fn scratch(
     })
 }
 
+// On a thin annulus a point between two polygon chords may be inside
+// both circles. Sample between the true radii instead. For a disk or
+// spherical cap use the axis, where separation from the cutting
+// surface is greatest, if the regular sample is ambiguous.
+pub(super) fn circular_sample(
+    arrangement: &Arrangement,
+    surface: &Surface,
+    orientation: Sense,
+    rings: &[&Vec<Use>],
+    tolerance: f64,
+) -> Option<(Point3, f64)> {
+    let circle = |ring: &[Use]| {
+        let [used] = ring else {
+            return None;
+        };
+        let piece = &arrangement.pieces[used.piece];
+        match piece.curve.as_ref() {
+            Curve::Circle(c) if piece.ends.is_none() => Some((*c, piece.start(used.forward).1)),
+            _ => None,
+        }
+    };
+    let point = match (surface, rings) {
+        (Surface::Plane(plane), [first, second]) => {
+            let (a, b) = (circle(first)?.0, circle(second)?.0);
+            if a.centre.distance(b.centre) > tolerance {
+                return None;
+            }
+            let mid = (a.centre + b.centre) * 0.5 + plane.x_axis * (0.5 * (a.radius + b.radius));
+            mid - plane.normal * (mid - plane.point).dot(plane.normal)
+        }
+        (Surface::Plane(plane), [rim]) => {
+            let centre = circle(rim)?.0.centre;
+            centre - plane.normal * (centre - plane.point).dot(plane.normal)
+        }
+        (Surface::Sphere(sphere), [rim]) => {
+            let (c, sign) = circle(rim)?;
+            let axis = c.normal * (sign * orientation.sign());
+            sphere.centre + axis * sphere.radius
+        }
+        _ => return None,
+    };
+    let room = clearance(arrangement, rings, point, tolerance);
+    (room > tolerance).then_some((point, room))
+}
+
 /// Sorts loops on a surface into the faces they bound, and finds a point
 /// strictly inside each.
 pub(crate) fn group_loops(
@@ -379,6 +424,14 @@ pub(crate) fn group_loops(
     // longest boundary segments and keep the point with most room.
     for (g, group) in groups.iter_mut().enumerate() {
         let rings: Vec<&Vec<Use>> = group.loops.iter().map(|&i| &loops[i]).collect();
+        if rings.len() == 2 {
+            if let Some(sample) =
+                circular_sample(arrangement, surface, orientation, &rings, tolerance)
+            {
+                group.sample = Some(sample);
+                continue;
+            }
+        }
         let mut segments: Vec<([f64; 2], [f64; 2], f64)> = Vec::new();
         for &i in &group.loops {
             let Some(t) = traced[i] else { continue };
@@ -410,9 +463,10 @@ pub(crate) fn group_loops(
                 ];
                 let (u, v) = outline.surface_uv(uv);
                 let point = surface.point(u, v);
-                // A point nearer the boundary than this cannot be told
-                // from one on it.
-                let least = best.map_or(2.5 * tolerance, |(_, held)| held);
+                // Use the same clearance as edge location. An extra
+                // margin here would reject a resolvable narrow strip
+                // even when its midpoint clears both exact edges.
+                let least = best.map_or(tolerance, |(_, held)| held);
                 // The point has no more room than its distance from where
                 // it was stepped in from, and those to come have less.
                 if best.is_some() && point.distance(foot) <= least {

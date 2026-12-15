@@ -375,3 +375,7 @@ consulted or adapted.
 ### Trimmed panels
 
 - Synthetic rational roofs with separable weights and exact isoparametric trim curves. The existing constrained triangulator handles the cropped face and the aperture. Only the public Python API of the local OCCT binary was used for comparison.
+
+### Boolean contact cases
+
+- Derived circular segment areas, spherical cap volumes and annulus samples from elementary geometry. The contact sweep uses synthetic OpenKernel solids, exact mass identities and the existing topology checker.

@@ -156,7 +156,24 @@ impl Body {
             .edge(edge)
             .ends
             .map_or(true, |[start, end]| start == end);
-        let least = (least as f64).max(if closed { 3.0 } else { 1.0 });
+        // A shallow arc and its closing chord can otherwise become the
+        // same segment. Keep a point off the chord in two-edge loops,
+        // even when the whole arc fits the requested angular tolerance.
+        let lens = !closed
+            && segments == 1.
+            && probes != 0
+            && self
+                .edge(edge)
+                .fins
+                .iter()
+                .any(|&fin| self.loop_(self.fin(fin).loop_id).fins().len() == 2);
+        let least = (least as f64).max(if closed {
+            3.0
+        } else if lens {
+            2.0
+        } else {
+            1.0
+        });
         let n = segments.clamp(least.min(MOST_SEGMENTS), MOST_SEGMENTS) as usize;
         let mut parameters: Vec<f64> = (0..=n).map(|i| interval.at(i as f64 / n as f64)).collect();
         let (low, high) = (
