@@ -303,3 +303,7 @@ consulted or adapted.
 ### Codex · Multi-tool Booleans
 
 - [Amy's Keel](https://github.com/amywork777/keel/tree/6029910a1bad0b173c75398b6eb46001e545ace7), behavior of batched and sequential tools in `tests/test_keel.py`. Amy's private Datum reference at `8dc0d234`, ideas for checking the measurements of counterbores and cuts. Neither project declares a license. Used only behavior and test concepts with Amy's permission. No code, assets, bindings or usd-brep implementation used. The balanced reduction is original Rust over OpenKernel's pairwise Boolean.
+
+### Codex · NURBS sampling
+
+- [TRELLIS NURBS fork](https://github.com/amywork777/trellis-nurbs-share/tree/afbdbe5fa1194a01495e6a3715ed9557169ecefd/trellis/modules/nurbs), MIT, Microsoft copyright notice in the repository license. Reviewed the tensor evaluation and basis cache in `surface.py` and `basis.py`, boundary sampling in `adjacency.py`, seam diagnostics in `continuity.py`, and the sampling tests. Used the ideas of caching basis values and evaluating rectangular grids in batches. OpenKernel reuses homogeneous rows within one span and one block of columns. Original Rust, no Python code or third-party submodules imported.

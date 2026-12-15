@@ -114,7 +114,35 @@ fn run(label: &str, source: Body, integral: fn(f64) -> f64) {
         samples.report(name, 3., "results");
     }
 }
+fn grid() {
+    let arc = openkernel_geom::Circle::new(3. * Vec3::X, Vec3::Y, Vec3::X, 1.).unwrap();
+    let profile = NurbsCurve::arc(&arc, -1., 2.).unwrap();
+    let ring = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+    let us: Vec<_> = (0..=512)
+        .map(|i| ring.u_domain().at(i as f64 / 512.))
+        .collect();
+    let vs: Vec<_> = (0..=256)
+        .map(|j| ring.v_domain().at(j as f64 / 256.))
+        .collect();
+    let (mut scalar, mut grid) = (Samples::default(), Samples::default());
+    for _ in 0..9 {
+        let net = black_box(&ring);
+        let expected: Vec<_> = scalar.time(|| {
+            us.iter()
+                .flat_map(|&u| vs.iter().map(move |&v| net.point(u, v)))
+                .collect()
+        });
+        let found = grid.time(|| net.points_on_grid(&us, &vs));
+        assert_eq!(found.len(), expected.len());
+        assert!(expected.iter().zip(found).all(|(p, q)| *p == q));
+    }
+    let count = (us.len() * vs.len()) as f64;
+    scalar.report("torus scalar", count, "points");
+    grid.report("torus grid", count, "points");
+}
+
 fn main() {
+    grid();
     for (label, rational) in [("analytic cylinder", false), ("rational cylinder", true)] {
         run(label, blank(rational), |t| 16. * PI * t)
     }

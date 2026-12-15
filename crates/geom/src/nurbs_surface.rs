@@ -275,6 +275,91 @@ impl NurbsSurface {
         xyz(a) / a[3]
     }
 
+    /// Evaluate a rectangular parameter grid, with v varying fastest.
+    /// Each axis follows the same wrapping and clamping rules as [Self::point].
+    /// Parameters may repeat or appear in any order. Adjacent u values
+    /// in the same span share the evaluations of the active control rows.
+    pub fn points_on_grid(&self, us: &[f64], vs: &[f64]) -> Vec<Point3> {
+        if us.is_empty() || vs.is_empty() {
+            return Vec::new();
+        }
+        if self.u_degree >= Row::INLINE || self.v_degree >= Row::INLINE {
+            return us
+                .iter()
+                .flat_map(|&u| vs.iter().map(move |&v| self.point(u, v)))
+                .collect();
+        }
+        let basis = |knots: &KnotVector, degree, count, domain: Interval, periodic, t| {
+            let t = bspline::settle(t, domain.low, domain.high, periodic);
+            let knots = knots.as_slice();
+            let span = bspline::find_span(knots, degree, count, t);
+            (
+                span - degree,
+                bspline::basis_and_slopes(knots, degree, span, t).0,
+            )
+        };
+        // Keep scratch bounded even for a long, thin grid. A column
+        // group fits in cache and results are written in row order.
+        let mut points = vec![Point3::ZERO; us.len() * vs.len()];
+        const WIDTH: usize = 128;
+        for (block, columns) in vs.chunks(WIDTH).enumerate() {
+            let columns: Vec<_> = columns
+                .iter()
+                .map(|&v| {
+                    basis(
+                        &self.v_knots,
+                        self.v_degree,
+                        self.n_v,
+                        self.v_domain(),
+                        self.v_periodic,
+                        v,
+                    )
+                })
+                .collect();
+            let mut rows = vec![[0.; 4]; columns.len() * (self.u_degree + 1)];
+            let mut previous = None;
+            for (&u, out) in us.iter().zip(points.chunks_exact_mut(vs.len())) {
+                let (start, nu) = basis(
+                    &self.u_knots,
+                    self.u_degree,
+                    self.n_u,
+                    self.u_domain(),
+                    self.u_periodic,
+                    u,
+                );
+                if previous != Some(start) {
+                    for (i, row) in rows.chunks_exact_mut(columns.len()).enumerate() {
+                        for (sum, (j, nv)) in row.iter_mut().zip(&columns) {
+                            *sum = [0.; 4];
+                            for (b, &weight) in nv[..=self.v_degree].iter().enumerate() {
+                                let pole = self.control(start + i, j + b);
+                                for k in 0..4 {
+                                    sum[k] += weight * pole[k];
+                                }
+                            }
+                        }
+                    }
+                    previous = Some(start);
+                }
+                for (j, p) in out[block * WIDTH..]
+                    .iter_mut()
+                    .take(columns.len())
+                    .enumerate()
+                {
+                    let mut sum = [0.; 4];
+                    for (i, &weight) in nu[..=self.u_degree].iter().enumerate() {
+                        let row = rows[i * columns.len() + j];
+                        for k in 0..4 {
+                            sum[k] += weight * row[k];
+                        }
+                    }
+                    *p = xyz(sum) / sum[3];
+                }
+            }
+        }
+        points
+    }
+
     /// The point and first partial derivatives at `(u, v)`.
     pub fn derivs(&self, u: f64, v: f64) -> SurfaceDerivs {
         let [a, au, av] = self.homogeneous_derivs(u, v);
@@ -322,10 +407,7 @@ impl NurbsSurface {
         (many <= Cloud::MOST).then(|| {
             self.samples.get_or_init(|| {
                 let (us, vs) = self.grid();
-                let points = (us.iter())
-                    .flat_map(|&u| vs.iter().map(move |&v| (u, v)))
-                    .map(|(u, v)| self.point(u, v))
-                    .collect();
+                let points = self.points_on_grid(&us, &vs);
                 let cloud = Cloud::grid(points, vs.len());
                 Samples { us, vs, cloud }
             })
@@ -2110,6 +2192,44 @@ mod tests {
         }
         // Degenerate at the poles, where the parametrisation collapses.
         assert_eq!(s.normal(1.0, FRAC_PI_2), None);
+    }
+
+    #[test]
+    fn rectangular_grids_match_scalar_evaluation() {
+        let circle = Circle::new(3. * Vec3::X, Vec3::Y, Vec3::X, 1.).unwrap();
+        let arc = NurbsCurve::arc(&circle, -1., 2.).unwrap();
+        let ring = NurbsSurface::revolve(&arc, Vec3::ZERO, Vec3::Z).unwrap();
+        let dir = |degree| NurbsDirection {
+            degree,
+            count: degree + 1,
+            knots: KnotVector::bezier(degree, 2., 5.).unwrap(),
+        };
+        let saddle = |degree| {
+            NurbsSurface::new(
+                dir(degree),
+                dir(2),
+                (0..=degree)
+                    .flat_map(|i| {
+                        (0..3).map(move |j| Vec3::new(i as f64, j as f64, (i * j) as f64))
+                    })
+                    .collect(),
+                None,
+            )
+            .unwrap()
+        };
+        let us = [2.1, 2.3, 3., 4.9, 5., -0.5, TAU, 0., 0., TAU + 0.2];
+        let vs: Vec<_> = (0..263).map(|j| j as f64 / 30. - 2.).collect();
+        for surface in [ring, saddle(3), saddle(Row::INLINE)] {
+            let grid = surface.points_on_grid(&us, &vs);
+            assert_eq!(grid.len(), us.len() * vs.len());
+            for (i, &u) in us.iter().enumerate() {
+                for (j, &v) in vs.iter().enumerate() {
+                    assert_eq!(grid[i * vs.len() + j], surface.point(u, v));
+                }
+            }
+            assert!(surface.points_on_grid(&us, &[]).is_empty());
+            assert!(surface.points_on_grid(&[], &vs).is_empty());
+        }
     }
 
     #[test]

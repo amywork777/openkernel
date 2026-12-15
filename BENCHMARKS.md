@@ -1439,3 +1439,11 @@ verified. The 4 × 4 pattern took 6.005 ms sequentially and 5.515 ms
 together. The 8 × 8 pattern took 82.069 and 35.033 ms respectively.
 These are local medians from the same run. Inputs with intersecting or
 tangent tools can have different costs and intermediate topology.
+
+### 2026-12-15 · Rational surface grid
+
+The `sections` bench evaluates 513 × 257 points on a rational toroidal
+patch. Over nine release runs the scalar median was 13.750 ms and the
+grid median was 0.732 ms. Every coordinate was compared for equality
+outside the timers. This measures evaluation alone. In a search the
+sample cloud is built once, and subsequent queries can reuse it.
