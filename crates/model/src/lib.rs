@@ -6,6 +6,7 @@
 //! away from the material.
 #![forbid(unsafe_code)]
 
+mod along;
 mod blend;
 mod boolean;
 mod cdt;
@@ -16,6 +17,7 @@ mod offset;
 mod primitives;
 mod sweep;
 
+pub use along::{sweep_along, SweepOptions};
 pub use blend::{blend_edges, BlendError};
 pub use boolean::{boolean, intersect, subtract, unite, BooleanError, BooleanOp, BooleanOptions};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
