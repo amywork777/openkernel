@@ -1,5 +1,7 @@
 # Native measurement drift and compatible Boolean results · 2026-12-15
 
+See the [subsequent offline replay](OFFLINE.md) for the seal and vertex changes.
+
 On **197 previously unseen inputs**, compatibility mode passed **150 strict
 checks (76.1%)** and **182 calibrated checks (92.4%)**. Each pass requires
 agreement on solid count, face count, volume, area and centroid. Six

@@ -673,3 +673,7 @@ consulted or adapted.
 
 - [Onshape FeatureScript library](https://cad.onshape.com/FsDoc/library.html) for the public transform, distance, edge, vertex, surface, length, area and volume evaluations. [Onshape response codes](https://onshape-public.github.io/docs/api-adv/errors/) for the rate window. One authorized account, synthetic inputs only. No licensed kernel code or customer geometry.
 - [Earlier paired native measurements](onshape-referee/precision-2026-12-15.jsonl) for the frozen measurement thresholds, [native face and edge samples](onshape-referee/noise-detail.jsonl) for the local Boolean hypotheses and [fresh measurements](onshape-referee/noise-holdout.jsonl) for independent testing. The face integrations use Green's theorem and the divergence theorem. [Results and limits](NOISE.md).
+
+### Ref-mining · Offline trim and measurement follow-up · 2026-12-15
+
+- Only the previously attributed synthetic [resolution probes](onshape-referee/resolution-probes.csv), [paired observations](onshape-referee/precision-2026-12-15.jsonl), [native details](onshape-referee/noise-detail.jsonl) and [cached holdouts](onshape-referee/noise-holdout.jsonl) were used. The [replay](OFFLINE.md) describes the fitted reporting assumptions, their separation from analytic integrals and the remaining mismatches.

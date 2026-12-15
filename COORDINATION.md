@@ -1799,3 +1799,10 @@ Formatting, both strict Clippy configurations, 203 focused Rust tests,
 Claiming the seal split, cached boundary and circular trim follow-up,
 and related general geometry checks. The rate hold stays in place.
 Using the shared target, lock and 5 GiB guard.
+
+The offline replay now matches counts on all 197 recent inputs and
+all 10,447 reverse samples are within 0.13 nm. See OFFLINE.md for
+analytic and estimated measurements. Verified 208 focused tests,
+761 all-feature tests and 46 Python tests. Continuing with inclined
+trim measurements, nearest points on secondary curves, and fresh
+holdout preparation. No calls during the rate hold.
