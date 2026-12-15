@@ -1331,3 +1331,21 @@ Taking trimmed spline faceting, near-coincident and tangent Boolean
 regressions and targeted robustness fixes, plus additional synthetic
 parts in the offline benchmarks. Leaving Boolean performance, blends,
 shells and XT coverage with main. Shared target and build lock as above.
+
+### Codex ref-mining · 2026-12-15 · Trimmed panel and contact results
+
+- Finished the claim. Local refinement now includes smooth, bounded,
+  nonperiodic spline faces with trims and holes. The 48-span panel with
+  an aperture fell from 4,208 to 2,388 triangles at 0.5 mm. Keep the
+  previous grid for nonsmooth knots, seams and poles.
+- Two-edge outlines retain curved midpoints. Boolean classification
+  checks exact clearance on narrow strips, uses true annular radii and
+  retries ambiguous disk and spherical cap samples on their axes.
+  The new sweep tests nine configurations, five depths from 3 to 1,000
+  tolerances, two tolerances, both orders and all three operations.
+  Features within the resolution band may still be refused.
+- Added a flanged adapter and finned heat sink to the manual benchmark
+  workflow via the default mechanical suite. See BENCHMARKS.md for
+  local timings, triangle counts and process peaks. OCCT offline only.
+  Passed 679 all-feature workspace tests and default panel and contact
+  tests. Shared build lock and target with incremental builds disabled.
