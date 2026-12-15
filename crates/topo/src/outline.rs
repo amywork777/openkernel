@@ -52,6 +52,7 @@ pub struct OutlineLoop {
     pub winding: [i32; 2],
     /// The least and the greatest `u` and `v` of the points.
     extent: [[f64; 2]; 2],
+    left: Option<[f64; 2]>,
 }
 
 /// The loops of a face in the parameter space of its surface.
@@ -372,7 +373,16 @@ impl Body {
                 outline.loops.push(traced);
             }
         }
-        outline.reference = outline.loops.first().and_then(left_of);
+        let planar = matches!(surface, Surface::Plane(_)) && outline.loops.len() > 1;
+        for i in 0..outline.loops.len() {
+            let others = if planar {
+                outline.loops.as_slice()
+            } else {
+                &[]
+            };
+            outline.loops[i].left = left_of(&outline.loops[i], others);
+        }
+        outline.reference = outline.loops.first().and_then(OutlineLoop::left_point);
         Some(outline)
     }
 }
@@ -419,12 +429,31 @@ fn pole_at(
     None
 }
 
-/// A point a short way to the left of the longest segment of a loop, off
-/// its middle.
-fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
+// Different chord grids can cross even when the true planar trims
+// are disjoint. Prefer a long segment away from other boundaries.
+// Ignore the reverse use of the same cut on an imprinted face.
+fn left_of(traced: &OutlineLoop, loops: &[OutlineLoop]) -> Option<[f64; 2]> {
     let n = traced.points.len();
     let mut best: Option<([f64; 2], f64)> = None;
-    for i in 0..n {
+    // Bound the number of clearance scans even on very fine meshes.
+    // Keep the longest segment in each group as a candidate.
+    let stride = if loops.is_empty() {
+        1
+    } else {
+        n.div_ceil(64).max(1)
+    };
+    for start in (0..n).step_by(stride) {
+        let mut i = start;
+        let length2 = |j: usize| {
+            let a = traced.points[j].uv;
+            let b = traced.points[(j + 1) % n].uv;
+            (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)
+        };
+        for j in start + 1..(start + stride).min(n) {
+            if length2(j) > length2(i) {
+                i = j;
+            }
+        }
         let (a, b) = (traced.points[i].uv, traced.points[(i + 1) % n].uv);
         // The closing segment is left out: its far end is a period away.
         if i + 1 == n && traced.winding != [0, 0] {
@@ -440,17 +469,41 @@ fn left_of(traced: &OutlineLoop) -> Option<[f64; 2]> {
             // a vertex of this loop or another.
             const ALONG: f64 = 0.445_041_867_912_629;
             let middle = [a[0] + ALONG * du, a[1] + ALONG * dv];
-            best = Some(([middle[0] - dv * NUDGE, middle[1] + du * NUDGE], length));
+            let mut score = length;
+            for other in loops {
+                let [lo, hi] = other.extent;
+                if other.loop_id == traced.loop_id
+                    || (0..2).any(|j| middle[j] < lo[j] - score || middle[j] > hi[j] + score)
+                {
+                    continue;
+                }
+                let count = other.points.len();
+                for (j, p) in other.points.iter().enumerate() {
+                    if p.edge == traced.points[i].edge {
+                        continue;
+                    }
+                    let q = other.points[(j + 1) % count].uv;
+                    let (x, y) = (q[0] - p.uv[0], q[1] - p.uv[1]);
+                    let (u, v) = (middle[0] - p.uv[0], middle[1] - p.uv[1]);
+                    let len2 = x * x + y * y;
+                    if len2 > 0. {
+                        let t = ((u * x + v * y) / len2).clamp(0., 1.);
+                        score = score.min((u - t * x).hypot(v - t * y));
+                    }
+                }
+            }
+            if best.map_or(true, |(_, held)| score > held) {
+                best = Some(([middle[0] - dv * NUDGE, middle[1] + du * NUDGE], score));
+            }
         }
     }
     best.map(|(point, _)| point)
 }
 
 impl OutlineLoop {
-    /// A point a short way to the left of the loop's longest segment: in
-    /// the face, going by the polyline.
+    /// A point just left of a long segment, favoring clearance from other planar trims.
     pub fn left_point(&self) -> Option<[f64; 2]> {
-        left_of(self)
+        self.left
     }
 
     /// The area the loop encloses in outline coordinates: positive for a
@@ -571,6 +624,7 @@ impl FaceOutline {
             points,
             winding,
             extent,
+            left: None,
         })
     }
 
@@ -808,7 +862,7 @@ impl FaceOutline {
     /// an open end of its surface.
     pub fn validate(&self) -> Result<(), OutlineFault> {
         for traced in self.loops.iter().skip(1) {
-            if let Some(inside) = left_of(traced) {
+            if let Some(inside) = traced.left_point() {
                 if self.depth(inside) != 1 {
                     return Err(OutlineFault::Inconsistent(traced.loop_id));
                 }

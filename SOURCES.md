@@ -582,3 +582,8 @@ consulted or adapted.
 
 - Derived the parameter correspondence of two rational Bézier spans from their endpoint weights. Substitution of k t / (1 − t + k t) multiplies weight i by k^i up to a common factor. Checked the complete weight sequence and a shared strictly monotone projection before solving the weighted control differences. Verified candidates on both spatial curves.
 - Tested known triple and quadruple roots in weighted UV, spatial curves with reversed directions and different speeds, and a folded panel with a straight trimmed boundary. Included a displaced curve, a reversed coincidence and split spans for the original simple and double contacts.
+
+### Planar loop witnesses
+
+- The initial narrow-clearance run found 38 failed constructions in 320 stress cases. Different polygon chord grids on disjoint contours could put the point used to classify a loop across its neighbor. Ranked candidates by the smaller of their chord length and clearance to other contours. Reused that witness for orientation checks and Boolean grouping.
+- Verified the volume and surface area of an annular gasket with four off-axis holes at twelve rotations using disk areas and perimeters. The minimum remaining wall is 0.2 μm.

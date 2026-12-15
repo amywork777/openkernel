@@ -54,3 +54,25 @@ fn overlapping_tools_remove_the_lens_once() {
         assert!((actual - volume).abs() < 1e-8, "{op:?} {actual}");
     }
 }
+
+#[test]
+fn rotated_gasket_ports_leave_a_thin_outer_ligament() {
+    let (outer, bore, port, h) = (0.03, 0.012, 0.0035, 0.002);
+    let disk = cylinder(&Frame::world(), outer, h).unwrap();
+    let drill = |x, y, r| cylinder(&Frame::at(Vec3::new(x, y, -h)), r, 3. * h).unwrap();
+    for step in 0..12 {
+        let phase = (step as f64 + 0.37) * PI / 24.;
+        let mut tools = vec![drill(0., 0., bore)];
+        for i in 0..4 {
+            let (s, c) = (phase + i as f64 * PI / 2.).sin_cos();
+            let reach = outer - port - 2e-7;
+            tools.push(drill(c * reach, s * reach, port));
+        }
+        let part = apply(&disk, &tools, Subtract);
+        let (v, a) = properties(&part);
+        let section = PI * (outer * outer - bore * bore - 4. * port * port);
+        let perimeter = 2. * PI * (outer + bore + 4. * port);
+        assert!((v - section * h).abs() < 1e-14);
+        assert!((a - 2. * section - perimeter * h).abs() < 1e-12);
+    }
+}
