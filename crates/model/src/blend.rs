@@ -1204,7 +1204,8 @@ fn chain_tool(
             }
         }
     }
-    let section = |edge: EdgeId, vertex: VertexId| -> Result<Section, BlendError> {
+    let section = |index: usize, vertex: VertexId| -> Result<Section, BlendError> {
+        let (edge, entry, _) = chain.links[index];
         let held = &rolled[&edge];
         let point = body.position(vertex);
         let there = held
@@ -1217,8 +1218,7 @@ fn chain_tool(
         let beyond = point + (there.normals[0] + there.normals[1]) * way;
         let [start, _] = ends_of(held).ok_or(unsupported(edge, "an edge with no ends"))?;
         let natural = ahead_at(body, held, vertex).ok_or(unsupported(edge, "no direction"))?;
-        let entered_at_start = chain.links.iter().any(|l| l.0 == edge && l.1 == start);
-        let ahead = if entered_at_start { natural } else { -natural };
+        let ahead = if entry == start { natural } else { -natural };
         Ok(Section {
             point,
             touches,
@@ -1231,16 +1231,12 @@ fn chain_tool(
     let count = chain.links.len();
     let junctions = if chain.closed { count } else { count + 1 };
     let mut sections = Vec::with_capacity(junctions);
-    for j in 0..junctions {
-        let (edge, vertex) = if j < count {
-            (chain.links[j].0, chain.links[j].1)
-        } else {
-            (chain.links[count - 1].0, chain.links[count - 1].2)
-        };
-        sections.push(section(edge, vertex)?);
+    for (i, &(_, from, _)) in chain.links.iter().enumerate() {
+        sections.push(section(i, from)?);
     }
     // Open ends must not need to run on.
     if !chain.closed {
+        sections.push(section(count - 1, chain.links[count - 1].2)?);
         for (j, link) in [(0, chain.links[0]), (count, chain.links[count - 1])] {
             let vertex = if j == 0 { link.1 } else { link.2 };
             let leaving = if j == 0 {
@@ -1274,7 +1270,7 @@ fn chain_tool(
     }
     let index = |j: usize, k: usize| 5 * (j % junctions) + k;
     let mut sewing = Sewing::new(points);
-    for (i, &(edge, from, to)) in chain.links.iter().enumerate() {
+    for (i, &(edge, _, to)) in chain.links.iter().enumerate() {
         let held = &rolled[&edge];
         let (j, k) = (i, (i + 1) % junctions);
         // Match this edge's faces to the order of the points at each end.
@@ -1290,8 +1286,8 @@ fn chain_tool(
             }
             Ok(order)
         };
-        let near = matched(&section(edge, from)?, j)?;
-        let far = matched(&section(edge, to)?, k)?;
+        let near = matched(&sections[j], j)?;
+        let far = matched(&section(i, to)?, k)?;
         // The point of section corner `c` (0..5 as above, in this edge's
         // order of faces) at either end.
         let at = |junction: usize, order: [usize; 2], c: usize| match c {

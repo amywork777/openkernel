@@ -193,3 +193,40 @@ fn the_foot_of_a_rounded_boss_is_filled_in_one_call() {
     let fill = r * r / 2. * (straight + 2. * PI * (round + r / 3.));
     assert_valid("foot bevel", &beveled, before + fill);
 }
+
+#[test]
+fn open_rim_chain_with_two_quarter_turns() {
+    let (hx, hy, round, height, r) = (3.0, 2.0, 1.0, 2.0, 0.3);
+    let body = plate(hx, hy, round, height);
+    let section = 4. * hx * hy - (4. - PI) * round * round;
+    let (area, centroid) = spandrel(r);
+    let length = |shift: f64| 2. * (hx - round) + PI * (round - shift);
+    for z in [0., height] {
+        // Two arcs and the straight between them. The cuts end on the
+        // side walls, where the rest of the rim must stay sharp.
+        let edges: Vec<_> = rim(&body, z)
+            .into_iter()
+            .filter(|&e| {
+                body.edge(e)
+                    .ends
+                    .unwrap()
+                    .iter()
+                    .all(|&v| body.position(v).y > 0.)
+            })
+            .collect();
+        assert_eq!(edges.len(), 3);
+        let rounded = blend_edges(&body, &edges, r).unwrap();
+        assert_valid(
+            "open fillet",
+            &rounded,
+            section * height - area * length(centroid),
+        );
+        assert_eq!(tori(&rounded), 2);
+        let cut = chamfer_edges(&body, &edges, r).unwrap();
+        assert_valid(
+            "open bevel",
+            &cut,
+            section * height - r * r / 2. * length(r / 3.),
+        );
+    }
+}
