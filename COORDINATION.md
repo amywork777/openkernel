@@ -1561,3 +1561,22 @@ agreed with OpenKernel on all 23. The comparison still exits nonzero.
 Taking assembly graphs, XT and STEP randomized round trips, targeted
 repairs from those runs, and unresolved crease and spline cases.
 Using the shared lock, target and four jobs.
+
+### Codex ref-mining · 2026-12-15 · Exchange and curve handoff
+
+Releasing assembly exchange fuzzing, spline trims and variable blend
+chains. The new offline exchange mode matched all 1,280 cases and
+8,004 STEP occurrences. See BENCHMARKS.md for the replay command.
+XT checks use our codecs. No Onshape requests. The 23 nearly parallel
+Boolean cases still await the external referee.
+
+- Crease isolation now covers straight, circular and elliptical trims
+  and SP-curves on the same chart. Other spatial trims and splines
+  beyond degree 24 or 256 controls retain finite probing. Extra periodic
+  UV cuts are bounded at 256 copies per span per cut.
+- Spline supports can share a straight seam through a common family
+  of rulings or rescale intervals at full multiplicity on curved seams.
+  Arbitrary nonlinear changes between bowed surfaces remain unsupported.
+  Inconsistent seams still fail the full homogeneous comparison.
+- Final verification passed 717 all-feature workspace tests, 41 focused
+  default-feature tests, formatting and strict Clippy in both configurations.
