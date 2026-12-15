@@ -1,5 +1,5 @@
 //! Sampled agreement of two untrimmed NURBS patch boundaries.
-use crate::{GeomError, NurbsSurface};
+use crate::{GeomError, NurbsSurface, SurfaceDerivs2};
 use openkernel_math::Interval;
 
 /// The fixed parameter and end of its domain.
@@ -22,6 +22,11 @@ pub struct SeamDeviation {
     /// Largest unsigned angle between tangent planes in radians, or
     /// None if either patch has a singular normal at any sample.
     pub max_angle: Option<f64>,
+    /// Largest difference in normal curvature perpendicular to the seam,
+    /// in inverse length, after aligning the normals at each sample.
+    /// None for singular samples or perpendicular normals. Interpret
+    /// together with gap and angle, not as a certificate of continuity.
+    pub max_curvature_gap: Option<f64>,
 }
 
 impl PatchSide {
@@ -33,6 +38,16 @@ impl PatchSide {
             Self::HighU => (u.high, at(v)),
             Self::LowV => (at(u), v.low),
             Self::HighV => (at(u), v.high),
+        }
+    }
+
+    // Remove the component parallel to the boundary. The other
+    // parameter line need not meet it at a right angle.
+    fn transverse(self, d: SurfaceDerivs2) -> Option<f64> {
+        let (u, v) = (d.first.du, d.first.dv);
+        match self {
+            Self::LowU | Self::HighU => d.normal_curvature(1., -u.dot(v) / v.norm_squared()),
+            Self::LowV | Self::HighV => d.normal_curvature(-u.dot(v) / u.norm_squared(), 1.),
         }
     }
 
@@ -77,26 +92,38 @@ impl NurbsSurface {
             });
             let mut max_gap = 0_f64;
             let mut max_angle = Some(0_f64);
+            let mut max_curvature_gap = Some(0_f64);
             for t in samples.chain([1.]) {
                 let (u, v) = side.uv(self, t);
                 let (s, r) = opposite.uv(other, if reversed { 1. - t } else { t });
-                let a = self.derivs(u, v);
-                let b = other.derivs(s, r);
-                let gap = a.point.distance(b.point);
+                let a = self.derivs2(u, v);
+                let b = other.derivs2(s, r);
+                let gap = a.first.point.distance(b.first.point);
                 if !gap.is_finite() {
                     return Err(GeomError::NotFinite("seam distance"));
                 }
                 max_gap = max_gap.max(gap);
-                max_angle = max_angle.and_then(|angle| {
-                    let n = a.du.cross(a.dv).normalized()?;
-                    let m = b.du.cross(b.dv).normalized()?;
-                    Some(angle.max(n.cross(m).norm().atan2(n.dot(m).abs())))
+                let normals = |d: SurfaceDerivs2| d.first.du.cross(d.first.dv).normalized();
+                let Some((n, m)) = normals(a).zip(normals(b)) else {
+                    max_angle = None;
+                    max_curvature_gap = None;
+                    continue;
+                };
+                let dot = n.dot(m);
+                max_angle = max_angle.map(|angle| angle.max(n.cross(m).norm().atan2(dot.abs())));
+                max_curvature_gap = max_curvature_gap.and_then(|worst| {
+                    if dot.abs() <= openkernel_math::tol::ANGULAR {
+                        return None;
+                    }
+                    let delta = side.transverse(a)? - dot.signum() * opposite.transverse(b)?;
+                    Some(worst.max(delta.abs()))
                 });
             }
             Ok(SeamDeviation {
                 reversed,
                 max_gap,
                 max_angle,
+                max_curvature_gap,
             })
         };
         let forward = compare(false)?;
@@ -143,10 +170,39 @@ mod tests {
             )
             .unwrap();
             let gap = a.seam_deviation(HighU, &b, LowV, 7).unwrap();
+            assert!(gap.max_curvature_gap.unwrap() < 1e-14);
             assert!(gap.reversed && gap.max_gap < 1e-14);
             assert!((gap.max_angle.unwrap() - slope.atan()).abs() < 1e-14);
         }
     }
+    #[test]
+    fn tangent_parabolas_with_skew_parameters_and_opposite_normals() {
+        // x goes out from the common edge. y = t + shear*x, z = k*x².
+        let patch = |width: f64, shear: f64, k: f64| {
+            let u = NurbsDirection {
+                degree: 2,
+                count: 3,
+                knots: KnotVector::bezier(2, -1., 2.).unwrap(),
+            };
+            let points = (0..3)
+                .flat_map(|i| {
+                    let x = width * i as f64 / 2.;
+                    let z = if i == 2 { k * width * width } else { 0. };
+                    let p = Vec3::new(x, shear * x, z);
+                    [p, p + Vec3::Y]
+                })
+                .collect();
+            NurbsSurface::new(u, linear(2., 7.), points, None).unwrap()
+        };
+        let a = patch(-2., 3., 0.5);
+        for k in [0.5, 0., -0.5] {
+            let b = patch(1., -1., k);
+            let d = a.seam_deviation(LowU, &b, LowU, 4).unwrap();
+            assert!(d.max_gap < 1e-14 && d.max_angle.unwrap() < 1e-14);
+            assert!((d.max_curvature_gap.unwrap() - (1. - 2. * k)).abs() < 1e-13);
+        }
+    }
+
     #[test]
     fn a_short_span_and_a_degenerate_edge() {
         let knots = [0., 0.411, 0.412, 0.413, 1.];
