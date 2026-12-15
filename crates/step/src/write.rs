@@ -3,7 +3,7 @@ mod section;
 mod traces;
 mod trim;
 use crate::{Component, DatumTolerance, Error, FormTolerance, Instance, Result};
-use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
+use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Plane, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
 use std::collections::HashMap;
@@ -565,7 +565,7 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
 /// Write independent components of one product in a common metre context.
 /// Identical body-local node IDs across components are allowed.
 pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
-    write_product(bodies, None, schema, None, None, &[], &[])
+    write_product(bodies, None, schema, None, Extra::None)
 }
 
 /// A root product with one body per child and one rigid placement per occurrence.
@@ -583,9 +583,7 @@ pub fn write_assembly(a: &crate::Assembly, schema: Schema) -> Result<String> {
         Some(&[list]),
         schema,
         None,
-        None,
-        &[],
-        &[],
+        Extra::None,
     )
 }
 
@@ -596,9 +594,7 @@ pub fn write_graph(a: &crate::AssemblyGraph, schema: Schema) -> Result<String> {
         Some(&a.assemblies),
         schema,
         None,
-        None,
-        &[],
-        &[],
+        Extra::None,
     )
 }
 
@@ -614,7 +610,7 @@ pub fn write_with_traces(body: &Body, schema: Schema) -> Result<String> {
     if !linear.is_finite() {
         return Err(Error::Invalid(0, "excessive uncertainty"));
     }
-    write_product(&[body], None, schema, Some(linear), None, &[], &[])
+    write_product(&[body], None, schema, Some(linear), Extra::None)
 }
 
 /// Write an exact AP242 body with an associated triangulated surface set.
@@ -645,9 +641,7 @@ pub fn write_with_tessellation(
         None,
         Schema::Ap242,
         None,
-        Some(Tessellation { points, triangles }),
-        &[],
-        &[],
+        Extra::Mesh(Tessellation { points, triangles }),
     )
 }
 
@@ -726,7 +720,29 @@ pub fn write_with_datums(
     for spec in pmi {
         spec.validate(body, 0)?;
     }
-    write_product(&[body], None, Schema::Ap242, None, None, pmi, datums)
+    write_product(&[body], None, Schema::Ap242, None, Extra::Pmi(pmi, datums))
+}
+
+/// Export the intersection of a B-rep solid and a planar half-space as
+/// STEP CSG. Pass the uncut solid. The plane normal points out of the
+/// retained material. This preserves non-rational plane–torus sections.
+pub fn write_plane_cut(body: &Body, plane: Plane, schema: Schema) -> Result<String> {
+    if matches!(schema, Schema::Ap203) || body.kind() != BodyKind::Solid {
+        return Err(Error::Unsupported(
+            "plane cuts require an AP214 or AP242 solid".into(),
+        ));
+    }
+    plane
+        .validate()
+        .map_err(|_| Error::Invalid(0, "invalid cutting plane"))?;
+    write_product(&[body], None, schema, None, Extra::Cut(plane))
+}
+
+enum Extra<'a> {
+    None,
+    Cut(Plane),
+    Mesh(Tessellation<'a>),
+    Pmi(&'a [FormTolerance], &'a [DatumTolerance]),
 }
 
 fn write_product(
@@ -734,9 +750,7 @@ fn write_product(
     instances: Option<&[Vec<Instance<Component>>]>,
     schema: Schema,
     accuracy: Option<f64>,
-    mesh: Option<Tessellation<'_>>,
-    pmi: &[FormTolerance],
-    datums: &[DatumTolerance],
+    extra: Extra<'_>,
 ) -> Result<String> {
     if let Some(graph) = instances {
         crate::validate_graph(graph, bodies.len())?;
@@ -757,7 +771,7 @@ fn write_product(
         ),
     };
     let mut file = File::default();
-    if !pmi.is_empty() || !datums.is_empty() {
+    if matches!(extra, Extra::Pmi(..)) {
         file.pmi_faces = Some(HashMap::new());
     }
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
@@ -770,6 +784,17 @@ fn write_product(
             ));
         }
         items.extend(roots);
+    }
+    if let Extra::Cut(plane) = extra {
+        let [solid] = items[..] else {
+            return Err(Error::Unsupported("plane cut requires one solid".into()));
+        };
+        let base = file.surface(&Surface::Plane(plane))?;
+        let half = file.add(format!("HALF_SPACE_SOLID('',#{base},.T.)"));
+        let result = file.add(format!(
+            "BOOLEAN_RESULT('',.INTERSECTION.,#{solid},#{half})"
+        ));
+        items[0] = file.add(format!("CSG_SOLID('',#{result})"));
     }
     let application = match schema {
         Schema::Ap242 => "Managed model based 3d engineering",
@@ -799,7 +824,9 @@ fn write_product(
             "PRODUCT_DEFINITION('design','',#{form},#{context})"
         ));
         let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{def})"));
-        let kind = if brep {
+        let kind = if matches!(extra, Extra::Cut(_)) {
+            "CSG_SHAPE_REPRESENTATION"
+        } else if brep {
             "ADVANCED_BREP_SHAPE_REPRESENTATION"
         } else {
             "SHAPE_REPRESENTATION"
@@ -862,7 +889,7 @@ fn write_product(
             &items,
             bodies.iter().all(|b| b.kind() == BodyKind::Solid),
         );
-        if let Some(faces) = file.pmi_faces.take() {
+        if let (Some(faces), Extra::Pmi(pmi, datums)) = (file.pmi_faces.take(), &extra) {
             let mut aspects = HashMap::new();
             let mut systems = HashMap::new();
             for (face, magnitude, kind, reference) in pmi
@@ -911,7 +938,7 @@ fn write_product(
                 }
             }
         }
-        if let Some(mesh) = mesh {
+        if let Extra::Mesh(mesh) = extra {
             file.tessellation(mesh, ctx, exact);
         }
     }

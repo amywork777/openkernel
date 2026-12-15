@@ -290,3 +290,8 @@ consulted or adapted.
 ### Codex · Primary datum exchange
 
 - [CAx-IF PMI 4.0.8](https://www.mbx-if.org/home/wp-content/uploads/2024/06/rec_pracs_pmi_v408.pdf), datum feature relationships and §6.9 datum systems. Checked both orientation tolerances, the shared identifier and the three face locations using the local STEPCAF binary on a synthetic block.
+
+### Codex · Off-axis plane cuts of a ring torus
+
+- [ISO 10303-42 geometry](https://www.steptools.com/stds/smrl/data/resource_docs/geometric_and_topological_representation/sys/4_schema.htm), surface curve and intersection curve constraints. For a cut at distance d, the lateral coordinate squared equals (ρ − d)(ρ + d) at radius ρ. Substitution of the meridian half-angle resolves the single-oval case.
+- [ISO 10303-42 geometric models](https://www.steptools.com/stds/smrl/data/resource_docs/geometric_and_topological_representation/sys/6_schema.htm), Boolean operands, CSG solid and half-space agreement. [Merged AP schema](https://www.steptools.com/stds/stp_aim/html/t_csg_shape_representation.html), CSG representation items and protocol coverage.

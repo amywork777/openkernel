@@ -1,5 +1,6 @@
 """Offline black-box referee. Only generated synthetic fixtures enter OCCT."""
 import argparse
+import subprocess
 import json
 from io import BytesIO
 from importlib.metadata import PackageNotFoundError, version
@@ -402,9 +403,16 @@ def run(names, cache, schema="ap214"):
     for name in names:
         routes = {"build": name.encode()}
         if name == "dbarrim":
-            # An off-axis plane cuts the toroidal fillet in a quartic.
-            # The exact STEP writer has no space curve for it yet.
-            expected, _ = r.fixture(name, "native")
+            # OCCT 8 does not evaluate this CSG tree. Compare the
+            # OpenKernel reconstruction with the direct fillet and use
+            # that reconstruction as the reference for the native build.
+            direct, data = r.fixture(name, "ap242-cut" if schema == "ap242" else "step-cut")
+            check_schema(data, schema)
+            expected = json.loads(subprocess.check_output(
+                [r.BIN, "read-cut"], input=data, env={}, timeout=30))
+            ok, row = r.compare(direct, expected)
+            print(f"| {name} | local CSG | {row} |", flush=True)
+            passed &= ok
         else:
             expected, raw = r.fixture(name, "ap242" if schema == "ap242" else "step")
             check_schema(raw, schema)

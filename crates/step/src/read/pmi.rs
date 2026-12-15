@@ -33,6 +33,7 @@ fn read_pmi(
     for (&id, records) in &doc.data {
         for r in records {
             match r.name.as_str() {
+                "CSG_SOLID" | "BOOLEAN_RESULT" => return Err(Error::Unsupported(r.name.clone())),
                 "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" => {
                     if root.replace(id).is_some() {
                         return Err(Error::Unsupported("PMI on multiple solids".into()));

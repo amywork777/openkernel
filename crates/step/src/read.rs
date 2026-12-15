@@ -863,6 +863,8 @@ impl<'a> Model<'a> {
     }
 }
 
+mod cut;
+pub use cut::read_plane_cut;
 mod pmi;
 pub use pmi::{read_with_datums, read_with_pmi};
 mod units;
@@ -894,9 +896,11 @@ fn read_parts(text: &str, traces: bool) -> Result<Vec<Body>> {
                         )
                         .load(id, linear, traces)?,
                     ),
-                "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" | "FACETED_BREP" => {
-                    return Err(Error::Unsupported(part.name.clone()))
-                }
+                "BOOLEAN_RESULT"
+                | "CSG_SOLID"
+                | "MAPPED_ITEM"
+                | "NEXT_ASSEMBLY_USAGE_OCCURRENCE"
+                | "FACETED_BREP" => return Err(Error::Unsupported(part.name.clone())),
                 _ => {}
             }
         }

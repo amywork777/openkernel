@@ -227,6 +227,14 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let name = args.next();
     match name.as_deref() {
+        Some("read-cut") => {
+            let (body, p) =
+                openkernel_step::read_plane_cut(&std::io::read_to_string(std::io::stdin())?)?;
+            let cut = openkernel_model::split_by_plane(&body, p.point, p.normal)?
+                .below
+                .ok_or("empty cut")?;
+            return describe(&cut);
+        }
         Some("read-step") => {
             let parts = openkernel_step::read_text(&std::io::read_to_string(std::io::stdin())?)?;
             let [body] = parts.as_slice() else {
@@ -312,6 +320,18 @@ fn main() -> Result<()> {
                 "{}",
                 openkernel_step::write_with_tessellation(&body, &mesh.points, &mesh.triangles)?
             );
+        }
+        Some(mode @ ("ap242-cut" | "step-cut")) if name.as_deref() == Some("dbarrim") => {
+            use openkernel_step::{write_plane_cut, Schema};
+            let rod = cylinder(&Frame::world(), 0.01, 0.03)?;
+            let rounded = blend_edges(&rod, &rod.edges().collect::<Vec<_>>(), 0.002)?;
+            let plane = openkernel_geom::Plane::new(Vec3::X * 0.005, Vec3::X, Vec3::Y)?;
+            let schema = if mode == "ap242-cut" {
+                Schema::Ap242
+            } else {
+                Schema::Ap214
+            };
+            print!("{}", write_plane_cut(&rounded, plane, schema)?);
         }
         Some("ap242") => print!(
             "{}",

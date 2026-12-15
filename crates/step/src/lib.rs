@@ -24,8 +24,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 mod hyperbola;
 mod write;
 pub use write::{
-    write_assembly, write_graph, write_parts, write_text, write_with_datums, write_with_pmi,
-    write_with_tessellation, write_with_traces, Schema,
+    write_assembly, write_graph, write_parts, write_plane_cut, write_text, write_with_datums,
+    write_with_pmi, write_with_tessellation, write_with_traces, Schema,
 };
 /// Flat product structure. Definitions are shared by occurrences.
 pub struct Assembly {
@@ -48,7 +48,8 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
 }
 mod read;
 pub use read::{
-    read_assembly, read_graph, read_text, read_with_datums, read_with_pmi, read_with_traces,
+    read_assembly, read_graph, read_plane_cut, read_text, read_with_datums, read_with_pmi,
+    read_with_traces,
 };
 
 /// Local occurrences by assembly. Index zero is the root.

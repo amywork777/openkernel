@@ -189,6 +189,22 @@ axis from the first chart point and checks every chart point and tangent
 against the selected circle. Parallel planes missing the axis generally
 give noncircular sections and are excluded from this reduction.
 
+## Exact planar cuts in AP214 and AP242
+
+Use `write_plane_cut(&uncut, plane, schema)` when a cut crosses a torus
+away from its axis. The CSG representation intersects the original solid
+with an oriented half-space. The normal points away from the retained
+material. Both the toroidal surface and the plane remain analytic.
+The caller supplies one solid and a cut with a nonempty result.
+
+`read_plane_cut` recovers the operands. Apply
+`openkernel_model::split_by_plane(&body, plane.point, plane.normal)?.below`
+to evaluate the cut. This reader accepts one product with a single
+intersection and a planar half-space as the second operand. B-rep readers
+reject CSG so that the uncut operand cannot masquerade as the result.
+An already trimmed, noncircular quartic still has no explicit space
+curve in `write_text`. Recipients must support CSG for this route.
+
 ## Paired parameter curves on tolerant edges
 
 Use `write_with_traces` and `read_with_traces` for a single body with

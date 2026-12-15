@@ -72,6 +72,7 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
     for (&id, records) in &d.data {
         for r in records {
             match r.name.as_str() {
+                "CSG_SOLID" | "BOOLEAN_RESULT" => return Err(Error::Unsupported(r.name.clone())),
                 "SHAPE_DEFINITION_REPRESENTATION" => {
                     let def = model.product_of_shape(r.link(id, 0)?)?;
                     model.expect(def, "PRODUCT_DEFINITION")?;
