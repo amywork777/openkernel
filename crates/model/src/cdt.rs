@@ -436,20 +436,28 @@ impl Cdt {
     /// the position of `from` in it.
     fn edge_triangle(&self, from: u32, to: u32) -> Option<(u32, usize)> {
         let start = self.at_point[from as usize];
-        let mut triangle = start;
-        loop {
-            let i = self.triangles[triangle as usize]
-                .iter()
-                .position(|&c| c == from)?;
-            if self.corner(triangle, i + 1) == to {
-                return Some((triangle, i));
-            }
-            // Turn anticlockwise about `from`.
-            triangle = self.neighbours[triangle as usize][(i + 2) % 3];
-            if triangle == NONE || triangle == start {
-                return None;
+        // Interior fans close on themselves. At a corner of the
+        // enclosing triangle the fan is open, and a crossed edge can
+        // be on either side of the arbitrary starting triangle.
+        for offset in [2, 0] {
+            let mut triangle = start;
+            loop {
+                let i = self.triangles[triangle as usize]
+                    .iter()
+                    .position(|&c| c == from)?;
+                if self.corner(triangle, i + 1) == to {
+                    return Some((triangle, i));
+                }
+                triangle = self.neighbours[triangle as usize][(i + offset) % 3];
+                if triangle == start {
+                    return None;
+                }
+                if triangle == NONE {
+                    break;
+                }
             }
         }
+        None
     }
 
     /// Forces the edge from `a` to `b` into the triangulation and marks it
@@ -689,6 +697,26 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn enclosing_corner_sees_every_outgoing_edge() {
+        let mut cdt = Cdt::new([0., 0.], [1., 1.]);
+        for p in [[0., 0.], [1., 0.], [0.5, 1e-7], [0.5, 1.]] {
+            cdt.insert(p).unwrap();
+        }
+        for (id, tri) in cdt.triangles.iter().enumerate() {
+            for (i, &from) in tri.iter().enumerate() {
+                if from < 3 {
+                    assert_eq!(
+                        cdt.edge_triangle(from, tri[(i + 1) % 3]),
+                        Some((id as u32, i))
+                    );
+                }
+            }
+        }
+        cdt.constrain(3, 4).unwrap();
+        assert_sound(&cdt);
     }
 
     fn inside_area(cdt: &Cdt) -> f64 {

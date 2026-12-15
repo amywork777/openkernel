@@ -325,3 +325,20 @@ fn thin_cylinder_between_oblique_planes() {
         }
     }
 }
+
+#[test]
+fn hood_with_a_thin_lip_at_the_bridge() {
+    // oblique, stress seed 777, index 22. The first chord of the
+    // flat rim crosses a spoke of the CDT enclosing triangle.
+    let w = 56.57832198389366 * 0.001;
+    let r = 19.80241269436278 * 0.001;
+    let h = 11.865595355117389 * 0.001;
+    let q = 0.5991941734090293;
+    let side = cone(&Frame::world(), r, r + 0.04 * w, w).unwrap();
+    let plane = Frame::from_z(Vec3::Z * h, Vec3::new(-q, 0., 1.)).unwrap();
+    let end = block(&plane, 4. * w, 4. * w, 4. * w).unwrap();
+    let hood = openkernel_model::subtract(&side, &end).unwrap();
+    let mesh = tessellate(&hood, &FacetOptions::new(h * 0.001, 0.16)).unwrap();
+    assert!(mesh.is_closed());
+    assert!((mesh.volume() / mass_properties(&hood).unwrap().volume - 1.).abs() < 0.005);
+}

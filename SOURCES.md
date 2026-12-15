@@ -606,3 +606,7 @@ consulted or adapted.
 
 - Restricted each rational Bézier span by bisection of a monotone coordinate, split at the overlap endpoints with homogeneous de Casteljau and elevated unequal degrees before comparing weights. Verified the original weighted quartics with independently inserted knots and reversed parameters.
 - When one span has an affine coordinate, substituted the other span's rational coordinate into the polynomial using Bernstein products. Tested a parabola and a rational quartic with x = t²/(1+t) and a fourth-order contact at t = 0.43, in both operand orders. Derived from the control polygons and the Bernstein basis. No external fixtures.
+
+### Open fans in constraint insertion
+
+- Reproduced a missing directed edge on the enclosing triangle with the tapered hood in stress seed 777, index 22. Logged the crossed spoke and the two incident triangles. Walking from a corner in one direction can reach the exterior before seeing the required triangle. Checked the lookup against every outgoing corner edge and verified closure and volume on the original hood.
