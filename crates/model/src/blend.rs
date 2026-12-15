@@ -14,6 +14,7 @@
 
 use crate::boolean::{subtract, unite, BooleanError};
 use crate::primitives::{ModelError, Solid};
+use crate::rolled::{is_ring, roll_ring};
 use crate::sweep::{extrude, revolve, Profile, ProfileSide};
 use openkernel_geom::{Circle, Curve, Line, Plane, Sphere, Surface};
 use openkernel_math::{Point3, Vec3};
@@ -227,7 +228,7 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
 }
 
 /// The solution of `rows[i] · x = rhs[i]`.
-fn solve(rows: [Vec3; 3], rhs: [f64; 3]) -> Option<Vec3> {
+pub(crate) fn solve(rows: [Vec3; 3], rhs: [f64; 3]) -> Option<Vec3> {
     let [a, b, c] = rows;
     let det = a.dot(b.cross(c));
     if det.abs() <= 1e-12 {
@@ -416,9 +417,13 @@ impl Sewing {
 
 /// Rounds edges of a solid with a ball of the given radius.
 ///
-/// Each edge must be a straight edge between two planar faces, or a
-/// whole circle between faces that are planes, cylinders or cones about
-/// its axis. A convex edge is rounded off and a concave one filled in.
+/// Each edge must be a straight edge between two planar faces, a whole
+/// circle between faces that are planes, cylinders or cones about its
+/// axis, or any other ring edge, which has no vertices: the rim of a
+/// solid lofted through splines, say. A convex edge is rounded off and a
+/// concave one filled in. The blend of a ring edge between faces of other
+/// kinds is a spline surface fitted to the surface the ball sweeps, to
+/// within the precision of the body.
 /// Where three of the edges meet at a corner of three planes, all convex
 /// or all concave, the corner becomes part of a sphere. Elsewhere a blend
 /// runs on to the end of its edge and out through the faces there.
@@ -430,11 +435,20 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
     }
     let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
     let mut rolled = BTreeMap::new();
+    // Ring edges of other kinds than a tool can be made for, which are
+    // rounded where they are.
+    let mut rings = Vec::new();
     for &edge in &chosen {
         if !body.contains(edge) {
             return Err(BlendError::NotAnEdge(edge));
         }
-        rolled.insert(edge, analyse(body, edge)?);
+        match analyse(body, edge) {
+            Ok(held) => {
+                rolled.insert(edge, held);
+            }
+            Err(BlendError::Unsupported(..)) if is_ring(body, edge) => rings.push(edge),
+            Err(e) => return Err(e),
+        }
     }
 
     // Corners where three blended edges meet.
@@ -533,7 +547,11 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
         };
         tools.push((held.convex, tool));
     }
+    // Rings first: rounding one leaves every other edge as it was.
     let mut result = body.clone();
+    for edge in rings {
+        result = roll_ring(&result, edge, radius)?;
+    }
     for (convex, tool) in &tools {
         result = if *convex {
             subtract(&result, tool)?

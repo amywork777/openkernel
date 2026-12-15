@@ -1017,6 +1017,97 @@ impl NurbsSurface {
         }
     }
 
+    /// A surface of the given degrees through the points `value(u, v)`
+    /// gives with their weights, which need not come from a spline.
+    ///
+    /// It starts on the knots given, which must be repeated at their
+    /// ends, and goes through the points at the means of successive
+    /// knots. The knots of the directions marked in `refine` are then
+    /// halved, whichever is still out, until the surface is within
+    /// `tolerance` of the points half way between those it goes through.
+    /// In a `periodic` direction it closes on itself exactly, and with
+    /// one slope if that direction is refined. Fails where `value` gives
+    /// no point, and if the tolerance cannot be met with a few hundred
+    /// thousand control points.
+    pub fn approximating(
+        u: (usize, KnotVector),
+        v: (usize, KnotVector),
+        periodic: (bool, bool),
+        refine: (bool, bool),
+        tolerance: f64,
+        value: &mut dyn FnMut(f64, f64) -> Option<(Point3, f64)>,
+    ) -> Result<NurbsSurface> {
+        const LIMIT: usize = 400_000;
+        let unmet = GeomError::OutOfRange("tolerance of a fitted surface, which could not be met");
+        let lost = GeomError::OutOfRange("point of a surface to fit, which could not be found");
+        let smooth = (periodic.0 && refine.0, periodic.1 && refine.1);
+        let halved = |held: &(usize, KnotVector)| {
+            let (values, repeats) = held.1.distinct();
+            let mut finer = Vec::with_capacity(2 * held.1.len());
+            for (k, (&value, &m)) in values.iter().zip(&repeats).enumerate() {
+                finer.extend(std::iter::repeat(value).take(m));
+                if let Some(&next) = values.get(k + 1) {
+                    finer.push(0.5 * (value + next));
+                }
+            }
+            KnotVector::new(finer).map(|knots| (held.0, knots))
+        };
+        let between = |sites: &[f64]| {
+            (sites.windows(2))
+                .filter(|pair| pair[1] > pair[0])
+                .map(|pair| 0.5 * (pair[0] + pair[1]))
+                .collect::<Vec<f64>>()
+        };
+        let (mut u, mut v) = (u, v);
+        loop {
+            let found = NurbsSurface::fitted(u.clone(), v.clone(), periodic, smooth, |u, v| {
+                let (point, weight) = value(u, v).ok_or(lost)?;
+                Ok(homogeneous(point, weight))
+            })?;
+            let (us, vs) = (
+                bspline::sites(u.1.as_slice(), u.0),
+                bspline::sites(v.1.as_slice(), v.0),
+            );
+            let (mid_u, mid_v) = (between(&us), between(&vs));
+            let mut strays = |us: &[f64], vs: &[f64]| -> Result<f64> {
+                let mut worst: f64 = 0.0;
+                for &u in us {
+                    for &v in vs {
+                        let (point, _) = value(u, v).ok_or(lost)?;
+                        worst = worst.max(found.point(u, v).distance(point));
+                    }
+                }
+                Ok(worst)
+            };
+            let (out_u, out_v) = (strays(&mid_u, &vs)?, strays(&us, &mid_v)?);
+            let out = strays(&mid_u, &mid_v)?;
+            if out_u.max(out_v).max(out) <= tolerance {
+                return Ok(found);
+            }
+            let (finer_u, finer_v) = match (
+                refine.0 && out_u > 0.5 * tolerance,
+                refine.1 && out_v > 0.5 * tolerance,
+            ) {
+                (false, false) => refine,
+                both => both,
+            };
+            let counts = found.counts();
+            let next = (
+                if finer_u { 2 * counts.0 } else { counts.0 },
+                if finer_v { 2 * counts.1 } else { counts.1 },
+            );
+            if !(finer_u || finer_v) || next.0 * next.1 > LIMIT {
+                return Err(unmet);
+            }
+            if finer_u {
+                u = halved(&u)?;
+            }
+            if finer_v {
+                v = halved(&v)?;
+            }
+        }
+    }
+
     /// The curve of the surface at one value of `v`, which runs along `u`,
     /// or with `along_u` false the curve at one value of `u`, which runs
     /// along `v`. The curve has the surface's own parameter along it.
@@ -1662,6 +1753,67 @@ mod tests {
             }
         }
         assert!(worst <= 1.5 * tolerance, "{worst}");
+    }
+
+    #[test]
+    fn a_surface_is_fitted_to_points_that_come_from_no_spline() {
+        // A tube of circles whose radius swells and shrinks along it
+        // and whose ends are waved: sines and cosines both ways, which
+        // no spline without weights holds, so the fit has to refine
+        // round it and along it.
+        let point = |u: f64, v: f64| {
+            let r = 1.0 + 0.2 * (2.0 * v).sin();
+            Point3::new(r * u.cos(), r * u.sin(), v + 0.1 * (3.0 * u).sin())
+        };
+        let knots = |low: f64, high: f64| KnotVector::bezier(5, low, high).unwrap();
+        let tolerance = 1e-8;
+        let tube = NurbsSurface::approximating(
+            (5, knots(0.0, std::f64::consts::TAU)),
+            (5, knots(0.0, 3.0)),
+            (true, false),
+            (true, true),
+            tolerance,
+            &mut |u, v| Some((point(u, v), 1.0)),
+        )
+        .unwrap();
+        assert_eq!(tube.is_periodic(), (true, false));
+        assert_eq!(tube.is_closed(), (true, false));
+        assert!(!tube.is_rational());
+        let (ud, vd) = (tube.u_domain(), tube.v_domain());
+        let mut worst: f64 = 0.0;
+        for i in 0..=300 {
+            for j in 0..=150 {
+                let (u, v) = (ud.at(i as f64 / 300.0), vd.at(j as f64 / 150.0));
+                worst = worst.max(tube.point(u, v).distance(point(u, v)));
+            }
+        }
+        assert!(worst <= 1.5 * tolerance, "{worst}");
+        // One normal across where it closes.
+        for j in 0..=10 {
+            let v = vd.at(j as f64 / 10.0);
+            let turn = (tube.normal(ud.low, v).unwrap()).distance(tube.normal(ud.high, v).unwrap());
+            assert!(turn < 1e-10, "{turn}");
+        }
+        // A direction that may not be refined and cannot hold the points
+        // is an error, as is a point that cannot be given.
+        let fixed = NurbsSurface::approximating(
+            (5, knots(0.0, std::f64::consts::TAU)),
+            (1, KnotVector::bezier(1, 0.0, 3.0).unwrap()),
+            (true, false),
+            (true, false),
+            tolerance,
+            &mut |u, v| Some((point(u, v), 1.0)),
+        );
+        assert!(fixed.is_err());
+        let lost = NurbsSurface::approximating(
+            (5, knots(0.0, 1.0)),
+            (5, knots(0.0, 1.0)),
+            (false, false),
+            (true, true),
+            tolerance,
+            &mut |u, v| (u < 0.9).then(|| (point(u, v), 1.0)),
+        );
+        assert!(lost.is_err());
     }
 
     #[test]

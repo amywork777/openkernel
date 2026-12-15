@@ -165,6 +165,10 @@ along one direction and then the other with banded elimination.
 `NurbsSurface::clamped` repeats the end knots of a surface whose knots run
 on past its range. `NurbsSurface::extended` carries a surface on beyond
 its edges as the polynomials its first and last spans are, which is exact.
+`NurbsSurface::approximating` is the same fit for points that come from a
+function and not from a spline: it starts on given knots and halves them
+in the directions it is allowed to until the surface is within a
+tolerance of the function half way between the sites.
 `NurbsSurface::offset(distance, tolerance)` gives a B-surface along the
 normals of this one. It first tries this surface's own knots and weights,
 which holds the offsets of planes, cylinders, cones, spheres and tori
@@ -920,8 +924,27 @@ tool runs on past the vertex far enough to clear them, so the blend runs
 out through them. Two blends that meet at a vertex whose third edge stays
 sharp mitre along a quarter ellipse.
 
-Refused for now, as `BlendError::Unsupported`: edges that are not straight
-or whole circles, faces other than planes beside a straight edge, and
+A ring edge of any other kind, such as the rim of a solid lofted through
+splines or the foot of a spline boss on a plate, is rounded where it is,
+with no tool and no boolean (`crates/model/src/rolled.rs`). It has no
+vertices, so the ball touches each face along a closed curve; the first
+face keeps the edge, on the curve where the ball touches it, the second
+gets a new ring edge on its curve (`make_ring_edge_face`), and the new
+face lies between. At each parameter of the old edge the ball's centre is
+found by Newton steps onto three conditions: a radius from each face, and
+in the plane across the edge. The arc between the two points of touch is
+a quadratic with weights, and `NurbsSurface::approximating` (§4) joins
+the arcs into a surface of degree five along the edge, to a fifth of the
+body's linear precision, so that its two edges, curves of constant
+parameter of it, lie in the two faces to within the precision the checker
+asks. Every section of the fitted surface is a circular arc to that
+precision; it is not a blend surface entity, and XT sees a B-surface. The
+blend is refused as `TooLarge` if the ball's centre cannot be found, if
+either curve of touch or the surface turns back on itself, or if the ball
+reaches another edge of either face.
+
+Refused for now, as `BlendError::Unsupported`: edges with vertices that
+are not straight, faces other than planes beside a straight edge, and
 vertices where blended edges of different convexity or more than three
 edges meet. A radius too large for the faces is `BlendError::TooLarge`.
 
@@ -1044,7 +1067,7 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid | Done |
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
 | 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
-| 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori; offset and hollow also for spline faces, by fitting. Blends along spline faces wait for a blend surface type |
+| 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori; offset and hollow also for spline faces, by fitting, and blends of ring edges between faces of any kind, by fitting the surface the ball sweeps. Blends of spline edges that end at vertices are not done |
 | 5 | Sweeps (extrude, revolve) and lofts | Done: extrude, whole and part revolves of profiles of lines, arcs and splines, lofts through circles, ellipses and closed smooth flat splines, and sweeps of such sections along smooth open paths. Sections with corners, guide curves and closed paths are not done |
 | 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | In progress: booleans reject far faces early and prepare lazily, plane cuts of spline walls are exact, tessellation runs on all threads. Numbers in `BENCHMARKS.md` |
 

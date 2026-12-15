@@ -16,6 +16,7 @@ mod loft;
 mod mass;
 mod offset;
 mod primitives;
+mod rolled;
 mod sweep;
 
 pub use along::{sweep_along, SweepOptions};

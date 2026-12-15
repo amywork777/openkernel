@@ -1,10 +1,10 @@
 //! Edges rounded by a rolling ball.
 
-use openkernel_geom::{Curve, Surface};
+use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, cylinder, extrude, mass_properties, revolve, tessellate, unite, BlendError,
-    FacetOptions, Profile,
+    blend_edges, block, cylinder, extrude, loft, mass_properties, revolve, tessellate, unite,
+    BlendError, FacetOptions, LoftOptions, Profile,
 };
 use openkernel_topo::{check, Body, EdgeId};
 use std::f64::consts::PI;
@@ -337,4 +337,190 @@ fn blends_that_cannot_be_made_are_refused() {
         blend_edges(&cube, &all, 1.0),
         Err(BlendError::TooLarge(_))
     ));
+}
+
+/// A closed smooth outline of three lobes about the z axis at the height
+/// `z`: a cubic spline on evenly spaced knots that run on past its range.
+fn lobed(z: f64) -> NurbsCurve {
+    let count = 12;
+    let around = |i: usize| {
+        let t = 2.0 * PI * ((i + count - 1) % count) as f64 / count as f64;
+        let r = 2.0 + 0.5 * (3.0 * t).cos();
+        Point3::new(r * t.cos(), r * t.sin(), z)
+    };
+    let points: Vec<Point3> = (0..count + 3).map(around).collect();
+    let knots = (0..count + 7).map(|i| i as f64 - 3.0).collect();
+    NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap()
+}
+
+/// The area inside a flat closed curve about `Z` and its length, from
+/// many short chords, with the error of the chords taken off by doing it
+/// again with twice as many (Richardson).
+fn area_and_length(curve: &NurbsCurve) -> (f64, f64) {
+    let domain = curve.domain();
+    let with = |n: usize| {
+        let at = |i: usize| curve.point(domain.at((i % n) as f64 / n as f64));
+        (0..n).fold((0.0, 0.0), |(area, length), i| {
+            let (a, b) = (at(i), at(i + 1));
+            (area + 0.5 * (a.x * b.y - b.x * a.y), length + a.distance(b))
+        })
+    };
+    let (coarse, fine) = (with(20_000), with(40_000));
+    (
+        (4.0 * fine.0 - coarse.0).abs() / 3.0,
+        (4.0 * fine.1 - coarse.1) / 3.0,
+    )
+}
+
+/// The ring edge of a body that lies at the height `z`.
+fn rim_at(body: &Body, z: f64) -> EdgeId {
+    (body.edges())
+        .find(|&e| {
+            let (curve, _) = body.edge_curve(e).unwrap();
+            let interval = body.edge_interval(e).unwrap();
+            body.edge(e).ends.is_none()
+                && [0.1, 0.4, 0.8]
+                    .iter()
+                    .all(|&s| (curve.point(interval.at(s)).z - z).abs() < 1e-9)
+        })
+        .unwrap()
+}
+
+/// The faces a ball has left: on spline surfaces that are quadratic with
+/// weights across, each with its outward sign.
+fn rolled_faces(body: &Body) -> Vec<(NurbsSurface, f64)> {
+    (body.faces())
+        .filter_map(|face| {
+            let sign = body.face_orientation(face)?.sign();
+            match body.surface(body.face(face).surface?).def.as_basic()? {
+                Surface::Nurbs(s) if s.v_degree() == 2 && s.is_rational() => {
+                    Some((s.clone(), sign))
+                }
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+/// What a ball of radius `r` cuts from, or adds to, a square corner
+/// along a flat closed edge of the given length: the corner outside a
+/// quarter circle, carried round on the path of its centroid, which lies
+/// `inset` from the edge on the side the edge turns towards or away from.
+fn ring_of_spandrel(r: f64, length: f64, inside: bool) -> f64 {
+    let inset = r * (5.0 / 6.0 - PI / 4.0) / (1.0 - PI / 4.0);
+    let turn = if inside { -2.0 * PI } else { 2.0 * PI };
+    spandrel(r) * (length + turn * inset)
+}
+
+#[track_caller]
+fn assert_volume(name: &str, body: &Body, counts: (usize, usize, usize), volume: f64) {
+    assert_eq!(check(body), [], "{name}");
+    let found = (
+        body.faces().count(),
+        body.edges().count(),
+        body.vertices().count(),
+    );
+    assert_eq!(found, counts, "{name}: faces, edges, vertices");
+    let mass = mass_properties(body).unwrap();
+    assert!(
+        (mass.volume - volume).abs() <= 1e-7 * volume,
+        "{name}: volume {} not {volume}",
+        mass.volume
+    );
+    let mesh = tessellate(body, &FacetOptions::default()).unwrap();
+    assert!(mesh.is_closed(), "{name}");
+}
+
+#[test]
+fn the_rims_of_a_prism_on_a_spline_are_rounded() {
+    let outline = lobed(0.0);
+    let (area, length) = area_and_length(&outline);
+    let sections = [Curve::Nurbs(outline), Curve::Nurbs(lobed(3.0))];
+    let prism = loft(&sections, &LoftOptions::default()).unwrap();
+    let (top, bottom) = (rim_at(&prism, 3.0), rim_at(&prism, 0.0));
+    let r = 0.2;
+    // One rim: a face more and an edge more, and still no vertex.
+    let rounded = blend_edges(&prism, &[top], r).unwrap();
+    assert_volume(
+        "top rim",
+        &rounded,
+        (4, 3, 0),
+        3.0 * area - ring_of_spandrel(r, length, true),
+    );
+    // The new face is an arc of the ball across, and leaves the end and
+    // the wall the way they face: flat on top, upright at the side.
+    let [(face, sign)] = &rolled_faces(&rounded)[..] else {
+        panic!("one rolled face");
+    };
+    let (round, across) = (face.u_domain(), face.v_domain());
+    for i in 0..60 {
+        let u = round.at(i as f64 / 60.0);
+        let (ends, middle) = (
+            [across.low, across.high]
+                .map(|v| (face.point(u, v), face.normal(u, v).unwrap() * *sign)),
+            face.point(u, across.at(0.5)),
+        );
+        let [(on_top, up), (on_wall, out)] = ends;
+        assert!((on_top.z - 3.0).abs() < 1e-8 && up.distance(Vec3::Z) < 1e-6);
+        assert!((on_wall.z - (3.0 - r)).abs() < 1e-7 && out.z.abs() < 1e-6);
+        // Each arc is part of a circle of the radius about a centre
+        // below the one end and inside the other.
+        let centre = on_top - Vec3::Z * r;
+        assert!((centre.distance(on_wall) - r).abs() < 1e-7);
+        assert!((centre.distance(middle) - r).abs() < 1e-7);
+    }
+    // Both rims at once.
+    let both = blend_edges(&prism, &[top, bottom], r).unwrap();
+    assert_volume(
+        "both rims",
+        &both,
+        (5, 4, 0),
+        3.0 * area - 2.0 * ring_of_spandrel(r, length, true),
+    );
+    // A ball that does not fit inside the lobes, or is taller than the
+    // prism, cannot be rolled round.
+    for r in [1.5, 3.5] {
+        assert!(matches!(
+            blend_edges(&prism, &[top], r),
+            Err(BlendError::TooLarge(_))
+        ));
+    }
+}
+
+#[test]
+fn a_spline_boss_on_a_plate_gets_a_fillet_round_its_foot() {
+    // The prism stood on a plate: the edge round its foot is concave.
+    let outline = lobed(1.0);
+    let (area, length) = area_and_length(&outline);
+    let sections = [Curve::Nurbs(outline), Curve::Nurbs(lobed(3.0))];
+    let boss = loft(&sections, &LoftOptions::default()).unwrap();
+    let plate = block(&Frame::world(), 8.0, 8.0, 1.0).unwrap();
+    let body = unite(&plate, &boss).unwrap();
+    assert_eq!(check(&body), []);
+    let foot = rim_at(&body, 1.0);
+    let r = 0.25;
+    let filleted = blend_edges(&body, &[foot], r).unwrap();
+    let before = (
+        body.faces().count(),
+        body.edges().count(),
+        body.vertices().count(),
+    );
+    assert_volume(
+        "foot",
+        &filleted,
+        (before.0 + 1, before.1 + 1, before.2),
+        64.0 + 2.0 * area + ring_of_spandrel(r, length, false),
+    );
+    let [(face, sign)] = &rolled_faces(&filleted)[..] else {
+        panic!("one rolled face");
+    };
+    // The fillet faces up and out, between the plate and the wall.
+    let (round, across) = (face.u_domain(), face.v_domain());
+    for i in 0..40 {
+        let u = round.at(i as f64 / 40.0);
+        let p = face.point(u, across.at(0.5));
+        let n = face.normal(u, across.at(0.5)).unwrap() * *sign;
+        assert!(p.z > 1.0 && p.z < 1.0 + r);
+        assert!(n.z > 0.5 && n.z < 0.9, "{}", n.z);
+    }
 }
