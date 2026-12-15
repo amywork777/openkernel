@@ -59,3 +59,12 @@ jobs:
           cargo build --locked --release -p openkernel-bench --features rayon --example large_model
           echo >> "$GITHUB_STEP_SUMMARY"
           python crates/bench/peak_memory.py target/release/examples/large_model 32 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare Booleans and cold meshing of identical result files
+        shell: bash
+        env:
+          RAYON_NUM_THREADS: "4"
+        run: |
+          set -euo pipefail
+          cargo build --locked --release -p openkernel-bench --features rayon --example boolean_perf
+          echo >> "$GITHUB_STEP_SUMMARY"
+          python -B onshape-referee/boolean_perf.py target/release/examples/boolean_perf --parallel | tee -a "$GITHUB_STEP_SUMMARY"

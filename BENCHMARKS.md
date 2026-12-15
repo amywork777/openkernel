@@ -1608,3 +1608,43 @@ eligible reads and meshing. Construction, writes and cuts are controls.
 | 24576 | step_read | 451.00 | 289.0 | 345.54 | 303.8 |
 | 24576 | mesh | 45.06 | 82.5 | 22.75 | 85.1 |
 | 24576 | cut | 230.45 | 128.1 | 227.14 | 127.4 |
+
+### Matched Booleans and cold meshes
+
+```sh
+cargo build --locked --release -p openkernel-bench --features rayon --example boolean_perf
+python3 -m pip install -r onshape-referee/requirements-occt.txt
+RAYON_NUM_THREADS=4 python3 -B onshape-referee/boolean_perf.py \
+  "${CARGO_TARGET_DIR:-target}/release/examples/boolean_perf" union bore lens 8 16 32 --parallel
+```
+
+Both kernels import the same two AP214 operands before timing a union of
+overlapping blocks, a cylindrical through bore, the intersection of unit
+spheres or a square through cut in a tiled unit cube (grid size shown).
+OpenKernel uses its checked default. OCCT uses the public Fuse, Cut and
+Common constructors and Shape retrieval. Outside the timers, both kernels
+check solid validity and compare volume, area and centre with the reference
+properties. Volumes also have independent closed-form checks in Rust.
+
+Both meshers reload the **same OpenKernel result file**. The face counts
+refer to that input. OCCT clears its triangulations before each sample.
+Both request 0.5 mm and 0.2 radians and must reproduce volume within 1%.
+OpenKernel checks closure. OCCT checks that every face has triangles.
+Triangle counts show the tessellators' different interpretations of the
+tolerances. These are timings at matched settings, with no claim of equal
+approximation error.
+
+Local release medians (range) over five samples following one warm-up.
+OK uses a four-worker Rayon pool. OCCT uses the pinned offline binary
+through Python with native parallel meshing enabled, with its own thread
+budget. Boolean timings include each API's internal checks. Differences
+in API overhead matter on small inputs.
+
+| Case | Faces OK/OCCT | Triangles OK/OCCT | OK Boolean ms | OCCT Boolean ms | OK mesh ms | OCCT mesh ms |
+|---|---:|---:|---:|---:|---:|---:|
+| union | 12/12 | 36/36 | 0.157 (0.144–0.239) | 2.131 (2.107–2.298) | 0.033 (0.031–0.035) | 0.941 (0.892–0.986) |
+| bore | 7/7 | 300/416 | 0.146 (0.137–0.176) | 1.500 (1.463–1.662) | 0.222 (0.199–0.283) | 1.198 (1.167–1.366) |
+| lens | 2/2 | 29446/13376 | 0.068 (0.061–0.097) | 25.092 (24.645–25.382) | 8.063 (8.028–8.073) | 29.008 (28.178–30.275) |
+| 8 | 386/386 | 804/804 | 3.418 (3.123–3.736) | 26.633 (25.924–26.982) | 0.638 (0.598–0.698) | 15.558 (15.470–15.840) |
+| 16 | 1522/1522 | 3092/3092 | 13.428 (13.239–13.536) | 97.082 (94.720–98.776) | 1.329 (1.131–1.675) | 59.930 (58.415–62.269) |
+| 32 | 6050/6050 | 12180/12180 | 52.751 (52.485–53.873) | 398.744 (391.687–407.462) | 4.074 (3.916–4.319) | 228.919 (228.048–248.149) |

@@ -35,6 +35,30 @@ def save(shape):
     return out.getvalue()
 
 
+def cold_mesh(body, parallel):
+    BRepTools.Clean_s(body)
+    start = perf_counter_ns()
+    mesh = BRepMesh_IncrementalMesh(body, 0.5, False, 0.2, parallel)
+    elapsed = perf_counter_ns() - start
+    index = occt.entities(body, occt.TopAbs_FACE)
+    if not mesh.IsDone():
+        raise ValueError("meshing failed")
+    triangles = 0
+    for j in range(1, index.Extent() + 1):
+        face = TopoDS.Face(index.FindKey(j))
+        tri = BRep_Tool.Triangulation_s(face, TopLoc_Location())
+        if tri is None or not tri.NbTriangles():
+            raise ValueError("empty face")
+        triangles += tri.NbTriangles()
+    return elapsed, triangles
+
+
+def stats(times):
+    if len(times) != 5:
+        raise ValueError("incomplete samples")
+    return f"{median(times)/1e6:.3f} ({min(times)/1e6:.3f}–{max(times)/1e6:.3f})"
+
+
 def run(exe, case, folder, parallel, report):
     file = folder / "input.step"
     lines = check_output([exe, case, file], text=True).splitlines()
@@ -69,27 +93,10 @@ def run(exe, case, folder, parallel, report):
             other.write_bytes(data)
             check_output([exe, case, file, other])
         del data
-        BRepTools.Clean_s(body)
-        start = perf_counter_ns()
-        mesh = BRepMesh_IncrementalMesh(body, 0.5, False, 0.2, parallel)
-        elapsed = perf_counter_ns() - start
-        index = occt.entities(body, occt.TopAbs_FACE)
-        if not mesh.IsDone():
-            raise ValueError("meshing failed")
-        for j in range(1, index.Extent()+1):
-            face = TopoDS.Face(index.FindKey(j))
-            tri = BRep_Tool.Triangulation_s(face, TopLoc_Location())
-            if tri is None or not tri.NbTriangles():
-                raise ValueError("empty face")
-        del mesh
+        elapsed, _ = cold_mesh(body, parallel)
         if i:
             for task, ns in [("step_read", read), ("step_write", write), ("mesh", elapsed)]:
                 native[task].append(ns)
-
-    def stats(times):
-        if len(times) != 5:
-            raise ValueError("incomplete samples")
-        return f"{median(times)/1e6:.3f} ({min(times)/1e6:.3f}–{max(times)/1e6:.3f})"
 
     for key in ("step_read", "step_write", "mesh", "xt_read", "xt_write"):
         ref = stats(native[key]) if key in native else "—"
