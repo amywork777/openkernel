@@ -6,6 +6,8 @@
 //! box round every face, so a caller with many questions keeps the probe
 //! and asks them of it. The free functions make a probe for one question.
 
+mod index;
+
 use crate::boolean::prepare::{Containment, EdgeData, Prepared, Where};
 use crate::boolean::BooleanError;
 use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
@@ -120,6 +122,7 @@ pub enum Clash {
 /// A body made ready for questions.
 pub struct Probe<'a> {
     prepared: Prepared<'a>,
+    index: index::Index,
 }
 
 /// What a point of a body is on, with the parameters that place it there.
@@ -161,7 +164,10 @@ impl<'a> Probe<'a> {
     /// Makes a body ready. Its faces need surfaces and its edges curves.
     pub fn new(body: &'a Body) -> Result<Probe<'a>, QueryError> {
         let prepared = Prepared::new(body, body.res_linear())?;
-        Ok(Probe { prepared })
+        Ok(Probe {
+            prepared,
+            index: index::Index::default(),
+        })
     }
 
     /// The body the questions are asked of.
@@ -204,7 +210,14 @@ impl<'a> Probe<'a> {
             + origin.distance(prepared.bounds.min.lerp(prepared.bounds.max, 0.5));
         let span = Interval::new(-near, reach);
         let mut hits: Vec<RayHit> = Vec::new();
-        for (index, face) in prepared.faces.iter().enumerate() {
+        let candidates = self
+            .index
+            .repeated(prepared)
+            .map(|tree| tree.along(origin, direction, near));
+        let count = candidates.as_ref().map_or(prepared.faces.len(), Vec::len);
+        for i in 0..count {
+            let index = candidates.as_ref().map_or(i, |indices| indices[i]);
+            let face = &prepared.faces[index];
             if box_along_ray(origin, direction, &face.bounds, near).is_none() {
                 continue;
             }
@@ -242,10 +255,22 @@ impl<'a> Probe<'a> {
     /// nearest point unless the surface comes almost as close elsewhere.
     pub fn nearest(&self, p: Point3) -> Nearest {
         let prepared = &self.prepared;
+        if let Some(tree) = self.index.repeated(prepared) {
+            return self.nearest_in_order(p, tree.nearest(prepared, p));
+        }
         let mut order: Vec<(f64, usize)> = (prepared.faces.iter().enumerate())
             .map(|(index, face)| (distance_to_box(&face.bounds, p), index))
             .collect();
         order.sort_by(|a, b| a.0.total_cmp(&b.0));
+        self.nearest_in_order(p, order)
+    }
+
+    fn nearest_in_order(
+        &self,
+        p: Point3,
+        order: impl IntoIterator<Item = (f64, usize)>,
+    ) -> Nearest {
+        let prepared = &self.prepared;
         let mut best: Option<Nearest> = None;
         let mut seen: BTreeSet<EdgeId> = BTreeSet::new();
         for (least, index) in order {

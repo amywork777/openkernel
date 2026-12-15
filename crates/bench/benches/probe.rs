@@ -18,6 +18,7 @@ fn main() {
     for n in [1, 16, 64] {
         let cube = tiled_cube(n).unwrap();
         let mut build = Samples::default();
+        let mut reuse = Samples::default();
         let mut rays = Samples::default();
         let mut nearest = Samples::default();
         let probe = Probe::new(&cube).unwrap();
@@ -45,11 +46,16 @@ fn main() {
         };
         check(shoot(), project());
         for _ in 0..7 {
-            drop(build.time(|| Probe::new(&cube).unwrap()));
+            let cold = build.time(|| Probe::new(&cube).unwrap());
+            let first = cold.ray(points[0], -Vec3::Z).unwrap();
+            let second = reuse.time(|| cold.ray(points[0], -Vec3::Z).unwrap());
+            assert_eq!(first, second);
+            drop(cold);
             check(rays.time(shoot), nearest.time(project));
         }
         let label = format!("{} faces", 6 * n * n);
         build.report(&format!("{label} prepare"), 1., "bodies");
+        reuse.report(&format!("{label} second ray"), 1., "rays");
         rays.report(&format!("{label} ray"), points.len() as f64, "rays");
         nearest.report(&format!("{label} nearest"), points.len() as f64, "points");
     }

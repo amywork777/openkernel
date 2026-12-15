@@ -1278,3 +1278,52 @@ The Boolean and offset medians favour OpenKernel on these small inputs.
 Both blends favour OCCT. The spread, especially for rejoining and
 rounding, makes ratios unreliable. This comparison provides no timing
 against Parasolid.
+
+## Repeated point and ray queries · 2026-12-14
+
+`cargo bench --locked -p openkernel-bench --bench probe`, Apple silicon,
+Rust 1.95.0, release mode, one thread. Both binaries were built on 01689e0 with the
+new probe benchmark, before rebasing over the crossing-ellipse fix. Each batch
+asks 128 questions of one warmed Probe on a unit cube. The points are
+one unit above the top face, the rays vertically down. Every ray must
+hit exactly twice and the nearest point must equal the first hit. These
+checks and result destruction are outside the timers. Each column gives
+two medians in ms, seven samples each, run order linear, indexed,
+indexed, linear.
+
+| Faces | Batch | Linear ms | Indexed ms |
+|---:|---|---:|---:|
+| 6 | rays | 0.048, 0.044 | 0.046, 0.045 |
+| 6 | nearest | 0.048, 0.044 | 0.045, 0.044 |
+| 1,536 | rays | 1.274, 1.269 | 0.257, 0.219 |
+| 1,536 | nearest | 5.250, 18.971 | 0.212, 0.180 |
+| 24,576 | rays | 131.271, 223.475 | 0.600, 0.580 |
+| 24,576 | nearest | 611.952, 1024.113 | 0.347, 0.336 |
+
+Previously a ray tested every face box and each point sorted all the
+boxes. At 64 or more faces the second ray or nearest query builds a
+tree over them. The second ray on a fresh probe, including that build,
+took 0.243 and 0.222 ms at 1,536 faces and 5.439 and 5.450 ms at
+24,576. This extra cold timer ran on the indexed build only. Probe
+construction is separate and unchanged. One question pays no tree cost.
+
+The host was heavily loaded (one-minute load average around 90).
+At 24,576 faces individual ray batches ranged from 16.035 to 325.736 ms
+linear and 0.528 to 62.562 ms indexed. Nearest batches ranged from
+435.113 to 1516.133 ms linear and 0.305 to 8.730 ms indexed. Avoid
+inferring a fixed speed ratio from these elapsed times.
+
+As a scheduling check, rerunning the saved executables in the same
+order gave whole-process user CPU times of 1.566, 0.475, 0.472 and
+1.586 seconds (wait4). Peak resident sizes were 73.5, 105.5, 89.6 and
+68.8 MiB. These include cube construction and all checks. The indexed
+harness also builds and drops seven cold trees per size alongside the
+warm probe, so the process peaks do not isolate tree storage.
+
+For scale, the [LIRIS thickness study, figures 7 and 10](https://liris.cnrs.fr/Documents/Liris-6671.pdf#page=5)
+reports 23 patch tests per ray for Lens and 47 for Mask, with 69.5
+and 43.8 seconds of preprocessing respectively. Those GPU measurements
+cover trimmed bicubic patches and millions of thickness rays. Our
+213,000–221,000 rays/s on the largest cube count complete CPU queries
+returning all hits on planar faces. The workloads do not give a
+cross-kernel speed ratio. No matched published Parasolid timing was found.

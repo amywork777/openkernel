@@ -236,3 +236,17 @@ box with the AP242DIS option. Used only the resulting Part 21 schema
 identifier, protocol name, year and application context. Geometry and
 product relationships use OpenKernel's existing STEP subset. No OCCT
 source or vendor materials consulted.
+
+### Codex Performance · repeated queries and tessellation
+
+The median split of axis-aligned boxes and best-first traversal by
+distance are standard spatial search techniques, implemented here
+from general knowledge using Rust's standard library. The face order
+and tolerance rules are those of the existing linear scans. Benchmarks
+use our own tiled cube. Sharing immutable edge points between scoped
+workers is original engineering.
+
+For performance context only, searched for published CAD ray and
+tessellation figures. Consulted the [LIRIS thickness study](https://liris.cnrs.fr/Documents/Liris-6671.pdf#page=5),
+figures 7 and 10, on trimmed patches and GPU ray tracing. No code
+consulted or adapted.
