@@ -15,6 +15,8 @@
 //! they share. Neither input is changed.
 
 mod arrange;
+mod compat;
+pub use compat::BooleanMode;
 pub(crate) mod prepare;
 mod table;
 mod trace;
@@ -188,32 +190,46 @@ pub fn boolean_many(
     op: BooleanOp,
     options: &BooleanOptions,
 ) -> Result<Body, BooleanError> {
-    use std::borrow::Cow;
-    fn reduce<'a>(
-        tools: &'a [Body],
+    BooleanMode::Exact.apply_many(stock, tools, op, options)
+}
+
+impl BooleanMode {
+    /// Balanced multi-tool operation with one policy for the full tree.
+    pub fn apply_many(
+        self,
+        stock: &Body,
+        tools: &[Body],
         op: BooleanOp,
         options: &BooleanOptions,
-    ) -> Result<Cow<'a, Body>, BooleanError> {
-        if let [one] = tools {
-            return Ok(Cow::Borrowed(one));
+    ) -> Result<Body, BooleanError> {
+        use std::borrow::Cow;
+        fn reduce<'a>(
+            mode: BooleanMode,
+            tools: &'a [Body],
+            op: BooleanOp,
+            options: &BooleanOptions,
+        ) -> Result<Cow<'a, Body>, BooleanError> {
+            if let [one] = tools {
+                return Ok(Cow::Borrowed(one));
+            }
+            let (left, right) = tools.split_at(tools.len() / 2);
+            let a = reduce(mode, left, op, options)?;
+            let b = reduce(mode, right, op, options)?;
+            mode.apply(&a, &b, op, options).map(Cow::Owned)
         }
-        let (left, right) = tools.split_at(tools.len() / 2);
-        let a = reduce(left, op, options)?;
-        let b = reduce(right, op, options)?;
-        boolean(&a, &b, op, options).map(Cow::Owned)
-    }
-    if tools.is_empty() {
-        if stock.kind() != BodyKind::Solid || stock.faces().next().is_none() {
-            return Err(BooleanError::NotSolid);
+        if tools.is_empty() {
+            if stock.kind() != BodyKind::Solid || stock.faces().next().is_none() {
+                return Err(BooleanError::NotSolid);
+            }
+            return Ok(stock.clone());
         }
-        return Ok(stock.clone());
+        let combine = match op {
+            BooleanOp::Subtract => BooleanOp::Unite,
+            other => other,
+        };
+        let tool = reduce(self, tools, combine, options)?;
+        self.apply(stock, &tool, op, options)
     }
-    let combine = match op {
-        BooleanOp::Subtract => BooleanOp::Unite,
-        other => other,
-    };
-    let tool = reduce(tools, combine, options)?;
-    boolean(stock, &tool, op, options)
 }
 
 /// Combines two solids into a new one.
