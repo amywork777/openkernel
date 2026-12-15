@@ -4,6 +4,9 @@ use openkernel_model::{blend_corner, blend_edges, block, mass_properties, tessel
 use openkernel_topo::{check, Body};
 
 fn verify(body: &Body) {
+    verify_seams(body, 9);
+}
+fn verify_seams(body: &Body, count: usize) {
     assert_eq!(check(body), []);
     let mut seams = 0;
     for e in body.edges() {
@@ -28,7 +31,7 @@ fn verify(body: &Body) {
             assert!(a.distance(b) < 1e-5, "{p:?} {a:?} {b:?}");
         }
     }
-    assert_eq!(seams, 9);
+    assert_eq!(seams, count);
     assert!(tessellate(body, &Default::default()).unwrap().is_closed());
 }
 
@@ -147,5 +150,52 @@ fn three_radii_at_obtuse_and_acute_corners() {
         let out = blend_corner(&body, v, rounds).unwrap();
         verify(&out);
         assert!(mass_properties(&out).unwrap().volume < 150.);
+    }
+}
+
+#[test]
+fn three_distinct_radii_at_a_mixed_corner() {
+    use openkernel_math::Vec3;
+    use openkernel_model::subtract;
+    let blank = block(&Frame::world(), 4., 4., 3.).unwrap();
+    let cutter = block(&Frame::at(Vec3::new(2., 2., -1.)), 4., 4., 5.).unwrap();
+    let ell = subtract(&blank, &cutter).unwrap();
+    let stock = block(&Frame::at(-Vec3::Z), 8., 8., 6.).unwrap();
+    let inverse = subtract(&stock, &ell).unwrap();
+    for body in [&ell, &inverse] {
+        for z in [0., 3.] {
+            let corner = Vec3::Z * z;
+            let v = body
+                .vertices()
+                .find(|&v| body.position(v).distance(corner) < 1e-8)
+                .unwrap();
+            let mut rounds = body
+                .edges_at(v)
+                .into_iter()
+                .map(|e| {
+                    let [a, b] = body.edge_ends(e).unwrap().map(|v| body.position(v));
+                    let d = b - a;
+                    let radius = if d.x.abs() > 1. {
+                        0.18
+                    } else if d.y.abs() > 1. {
+                        0.25
+                    } else {
+                        0.4
+                    };
+                    (e, radius)
+                })
+                .collect::<Vec<_>>();
+            rounds.reverse();
+            let rounds: [_; 3] = rounds.try_into().unwrap();
+            let out = blend_corner(body, v, rounds).unwrap();
+            assert_eq!(check(&out), []);
+            assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+            assert!(mass_properties(&out).unwrap().volume > 0.);
+            for (e, r) in rounds {
+                let [p, q] = body.edge_ends(e).unwrap().map(|v| body.position(v));
+                assert!(out.faces().any(|f|matches!(out.surface(out.face(f).surface.unwrap()).def.as_basic(),Some(Surface::Cylinder(c)) if (c.radius-r).abs()<1e-8 && c.axis.cross(p-q).norm()<1e-8)));
+            }
+            verify_seams(&out, 4);
+        }
     }
 }

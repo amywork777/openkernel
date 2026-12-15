@@ -1,4 +1,5 @@
 //! A setback blend between three cylindrical rounds.
+mod mixed;
 use super::{analyse, blend_edges, surface_of, BlendError, Shape, FLAT};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;
@@ -6,9 +7,9 @@ use openkernel_topo::{check, Body, EdgeId, FaceId, FinId, Sense, VertexId};
 
 /// Blend the three edges incident to a vertex, with a radius per edge.
 /// Unequal radii use a smooth setback at a planar corner.
-/// The three edges must be all convex or all concave, with planar far
-/// ends and clearance for the largest radius. Equal radii use the
-/// ordinary corner operation.
+/// At mixed convexity the odd edge must be perpendicular to the two
+/// side edges. The stops must be planar, with room for the initial
+/// rounds. Equal radii use the ordinary corner operation.
 pub fn blend_corner(
     body: &Body,
     vertex: VertexId,
@@ -62,7 +63,10 @@ pub fn blend_corner(
         }
     }
     if convex != [convex[0]; 3] {
-        return Err(bad("mixed convexity at a setback corner"));
+        let i = (0..3)
+            .find(|&i| convex[i] != convex[(i + 1) % 3] && convex[i] != convex[(i + 2) % 3])
+            .unwrap();
+        return mixed::roll(body, vertex, rounds, i, axes, ends);
     }
     // Inward unit normals and their dual basis. Each distance to a wall
     // changes only the coefficient of the opposite edge direction.
@@ -225,7 +229,9 @@ impl Corner {
                 .axes
                 .iter()
                 .position(|a| a.cross(c.axis).norm() < FLAT)?;
-            self.resize(base, &mut out, side, edge, i)?;
+            resize(base, &mut out, side, edge, self.ends[i], self.r[i], |q| {
+                (q - self.origin).dot(self.normals[i]) > self.seed + base.res_linear()
+            })?;
             let v = base.fin_vertex(h)?;
             let k = self
                 .normals
@@ -284,73 +290,72 @@ impl Corner {
         out.discard_if_unused(base.face(cap).surface?);
         check(&out).is_empty().then_some(out)
     }
+}
 
-    fn resize(
-        &self,
-        base: &Body,
-        out: &mut Body,
-        side: FaceId,
-        edge: EdgeId,
-        i: usize,
-    ) -> Option<()> {
-        let Surface::Cylinder(mut c) = *surface_of(base, side)? else {
-            return None;
-        };
-        // Homothety about the unrounded endpoint preserves both wall
-        // planes and the stop, even when it cuts an ellipse. The same
-        // scale carries both rail ends and the entire section.
-        let ratio = self.r[i] / self.seed;
-        let scale = |p| self.ends[i].lerp(p, ratio);
-        let delta = self.r[i] - self.seed;
-        let offset = (self.dual[(i + 1) % 3] + self.dual[(i + 2) % 3]) * delta;
-        c.point += offset;
-        c.radius = self.r[i];
-        let ring = fins(base, side)?;
-        if ring.len() != 4 {
-            return None;
-        }
-        let mut rails = 0;
-        let near = base.edge_ends(edge)?;
-        for &h in ring {
-            let e = base.fin(h).edge;
-            if e == edge {
-                continue;
-            }
-            let (curve, sense) = base.edge_curve(e)?;
-            let new = match *curve {
-                Curve::Circle(mut arc) => {
-                    arc.centre = scale(arc.centre);
-                    arc.radius = self.r[i];
-                    Curve::Circle(arc)
-                }
-                Curve::Ellipse(mut arc) => {
-                    arc.centre = scale(arc.centre);
-                    arc.major_radius *= ratio;
-                    arc.minor_radius *= ratio;
-                    Curve::Ellipse(arc)
-                }
-                Curve::Line(mut line) => {
-                    let v = base.edge_ends(e)?.into_iter().find(|v| !near.contains(v))?;
-                    let p = base.position(v);
-                    let q = scale(p);
-                    if (q - self.origin).dot(self.normals[i]) <= self.seed + base.res_linear() {
-                        return None;
-                    }
-                    out.set_point_position(base.vertex(v).point, q);
-                    line.point += q - p;
-                    rails += 1;
-                    Curve::Line(line)
-                }
-                _ => return None,
-            };
-            replace(out, e, new, sense);
-        }
-        if rails != 2 {
-            return None;
-        }
-        let surface = out.add_surface(Surface::Cylinder(c), Sense::Positive);
-        out.set_face_surface(side, Some(surface), base.face_orientation(side)?);
-        out.discard_if_unused(base.face(side).surface?);
-        Some(())
+fn resize(
+    base: &Body,
+    out: &mut Body,
+    side: FaceId,
+    edge: EdgeId,
+    far: Vec3,
+    radius: f64,
+    clear: impl Fn(Vec3) -> bool,
+) -> Option<()> {
+    let Surface::Cylinder(mut c) = *surface_of(base, side)? else {
+        return None;
+    };
+    // Homothety about the unrounded endpoint preserves both wall
+    // planes and the stop, even when it cuts an ellipse. The same
+    // scale carries both rail ends and the entire section.
+    let ratio = radius / c.radius;
+    let scale = |p| far.lerp(p, ratio);
+    c.point = scale(c.point);
+    c.radius = radius;
+    let ring = fins(base, side)?;
+    if ring.len() != 4 {
+        return None;
     }
+    let mut rails = 0;
+    let near = base.edge_ends(edge)?;
+    for &h in ring {
+        let e = base.fin(h).edge;
+        if e == edge {
+            continue;
+        }
+        let (curve, sense) = base.edge_curve(e)?;
+        let new = match *curve {
+            Curve::Circle(mut arc) => {
+                arc.centre = scale(arc.centre);
+                arc.radius = radius;
+                Curve::Circle(arc)
+            }
+            Curve::Ellipse(mut arc) => {
+                arc.centre = scale(arc.centre);
+                arc.major_radius *= ratio;
+                arc.minor_radius *= ratio;
+                Curve::Ellipse(arc)
+            }
+            Curve::Line(mut line) => {
+                let v = base.edge_ends(e)?.into_iter().find(|v| !near.contains(v))?;
+                let p = base.position(v);
+                let q = scale(p);
+                if !clear(q) {
+                    return None;
+                }
+                out.set_point_position(base.vertex(v).point, q);
+                line.point += q - p;
+                rails += 1;
+                Curve::Line(line)
+            }
+            _ => return None,
+        };
+        replace(out, e, new, sense);
+    }
+    if rails != 2 {
+        return None;
+    }
+    let surface = out.add_surface(Surface::Cylinder(c), Sense::Positive);
+    out.set_face_surface(side, Some(surface), base.face_orientation(side)?);
+    out.discard_if_unused(base.face(side).surface?);
+    Some(())
 }

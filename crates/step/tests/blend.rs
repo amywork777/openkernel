@@ -90,3 +90,41 @@ fn curved_and_setback_blends_through_xt_and_step() {
         "B_SPLINE_SURFACE_WITH_KNOTS",
     );
 }
+
+#[test]
+fn fitted_mixed_corner_and_oblique_rim_through_xt_and_step() {
+    use openkernel_model::{blend_corner, cylinder, intersect, subtract};
+    let blank = block(&Frame::world(), 0.04, 0.04, 0.03).unwrap();
+    let quadrant = block(&Frame::at(Vec3::new(0.02, 0.02, -0.01)), 0.04, 0.04, 0.08).unwrap();
+    let ell = subtract(&blank, &quadrant).unwrap();
+    let v = ell
+        .vertices()
+        .find(|&v| ell.position(v).norm() < 1e-8)
+        .unwrap();
+    let e = ell.edges_at(v);
+    let corner = blend_corner(&ell, v, [(e[0], 0.002), (e[1], 0.003), (e[2], 0.004)]).unwrap();
+    round_trip(&corner, "B_SPLINE_SURFACE_WITH_KNOTS");
+    let axis = Vec3::new(0.4, 0.1, 1.).normalized().unwrap();
+    let below = block(
+        &Frame::from_z(Vec3::Z * 0.04 - axis * 0.1, axis).unwrap(),
+        0.2,
+        0.2,
+        0.1,
+    )
+    .unwrap();
+    let stock = cylinder(&Frame::world(), 0.03, 0.06).unwrap();
+    let sector = intersect(&intersect(&stock, &quadrant).unwrap(), &below).unwrap();
+    let edge = sector
+        .edges()
+        .find(|&e| {
+            matches!(
+                sector.edge_curve(e),
+                Some((openkernel_geom::Curve::Ellipse(_), _))
+            )
+        })
+        .unwrap();
+    round_trip(
+        &blend_variable(&sector, edge, [0.0016, 0.0042]).unwrap(),
+        "B_SPLINE_SURFACE_WITH_KNOTS",
+    );
+}

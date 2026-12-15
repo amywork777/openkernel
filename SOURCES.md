@@ -391,3 +391,7 @@ consulted or adapted.
 ### Elliptical variable-radius blends
 
 - Derived the centre path by intersecting offset planes and cylinders. The rolling envelope uses the existing sphere derivative identity. Independent tests use chord sums along a synthetic oblique section.
+
+### Mixed three-radius corners
+
+- The mixed transition uses a family of circular sections with a cubic interpolation of the side radii and zero end slopes. Derived from the existing staged corner topology. Tested on an L extrusion and its inverse, including local XT and STEP exchange.
