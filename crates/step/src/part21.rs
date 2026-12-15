@@ -182,6 +182,88 @@ impl Parser<'_> {
             self.expect(b',')?;
         }
     }
+    fn entity(&mut self) -> Result<(u32, Vec<Record>)> {
+        let id = self.reference()?;
+        self.expect(b'=')?;
+        let parts = if self.eat(b'(')? {
+            let mut parts = Vec::new();
+            while !self.eat(b')')? {
+                parts.push(self.record(0)?);
+            }
+            if parts.is_empty() {
+                return self.err();
+            }
+            parts
+        } else {
+            vec![self.record(0)?]
+        };
+        Ok((id, parts))
+    }
+
+    fn data(&mut self) -> Result<BTreeMap<u32, Vec<Record>>> {
+        let mut data = BTreeMap::new();
+        while self.peek()? == b'#' {
+            let (id, parts) = self.entity()?;
+            if data.insert(id, parts).is_some() {
+                return self.err();
+            }
+            self.expect(b';')?;
+        }
+        Ok(data)
+    }
+
+    // Tentative cuts just after semicolons. Each worker must consume
+    // complete records up to its exact cut using a bounded input slice.
+    // A cut inside a comment or string cannot finish that token. Retry
+    // serially on any ambiguity or duplicate to retain byte diagnostics.
+    #[cfg(feature = "rayon")]
+    fn parallel_data(&mut self) -> Option<BTreeMap<u32, Vec<Record>>> {
+        use rayon::prelude::*;
+        const BLOCK: usize = 128 * 1024;
+        if self.rest().len() < 2 * BLOCK || rayon::current_num_threads() == 1 {
+            return None;
+        }
+        let mut start = self.i;
+        let mut ranges = Vec::new();
+        while let Some(tail) = self.src.get(start + BLOCK..) {
+            let Some(n) = tail.iter().position(|&b| b == b';') else {
+                break;
+            };
+            let end = start + BLOCK + n + 1;
+            if self.src.len() - end < BLOCK / 2 {
+                break;
+            }
+            ranges.push(start..end);
+            start = end;
+        }
+        if ranges.is_empty() {
+            return None;
+        }
+        ranges.push(start..self.src.len());
+        let chunks: Vec<_> = ranges
+            .into_par_iter()
+            .map(|range| {
+                let mut p = Parser {
+                    src: &self.src[..range.end],
+                    i: range.start,
+                };
+                let mut rows = Vec::new();
+                while p.peek().ok()? == b'#' {
+                    rows.push(p.entity().ok()?);
+                    p.expect(b';').ok()?;
+                }
+                (range.end == self.src.len() || p.i == range.end).then_some((p.i, rows))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let end = chunks.last()?.0;
+        let count: usize = chunks.iter().map(|(_, v)| v.len()).sum();
+        let data: BTreeMap<_, _> = chunks.into_iter().flat_map(|(_, v)| v).collect();
+        if data.len() != count {
+            return None;
+        }
+        self.i = end;
+        Some(data)
+    }
 }
 
 pub fn parse(input: &str) -> Result<Document> {
@@ -205,24 +287,13 @@ pub fn parse(input: &str) -> Result<Document> {
         p.expect(b';')?;
     }
     p.section("DATA")?;
-    let mut data = BTreeMap::new();
-    while p.peek()? == b'#' {
-        let id = p.reference()?;
-        p.expect(b'=')?;
-        let parts = if p.eat(b'(')? {
-            let mut parts = Vec::new();
-            while !p.eat(b')')? {
-                parts.push(p.record(0)?);
-            }
-            parts
-        } else {
-            vec![p.record(0)?]
-        };
-        if parts.is_empty() || data.insert(id, parts).is_some() {
-            return p.err();
-        }
-        p.expect(b';')?;
-    }
+    #[cfg(feature = "rayon")]
+    let data = match p.parallel_data() {
+        Some(data) => data,
+        None => p.data()?,
+    };
+    #[cfg(not(feature = "rayon"))]
+    let data = p.data()?;
     p.section("ENDSEC")?;
     p.section("END-ISO-10303-21")?;
     p.peek()?;
@@ -235,6 +306,50 @@ pub fn parse(input: &str) -> Result<Document> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "rayon")]
+    #[test]
+    fn parallel_records_keep_sparse_labels_and_serial_diagnostics() {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(3)
+            .build()
+            .unwrap();
+        let mut input = String::from("ISO-10303-21;HEADER;ENDSEC;DATA;");
+        use std::fmt::Write;
+        for i in (1..=18000).rev() {
+            writeln!(input, "#{}=A(#1,1.25,'');", 2 * i).unwrap();
+        }
+        let finish = |tail: &str| format!("{input}{tail}ENDSEC;END-ISO-10303-21;");
+        let good = finish("#1=A('ok');");
+        pool.install(|| {
+            let mut parser = Parser {
+                src: good.as_bytes(),
+                i: good.find("DATA;").unwrap() + 5,
+            };
+            assert_eq!(parser.parallel_data().unwrap().len(), 18001);
+        });
+        let serial = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap();
+        for s in [finish("#2=B();"), finish("#1=C(1e999);"), finish("#0=A();")] {
+            let error = || parse(&s).unwrap_err().to_string();
+            assert_eq!(pool.install(error), serial.install(error));
+        }
+        for embedded in [
+            format!("#1=A('{};#8=Z();');", "x".repeat(150000)),
+            format!("/*{};#9=Z();*/ #1=A();", "x".repeat(150000)),
+        ] {
+            let s = good
+                .replacen("DATA;", "DATA;PLACE", 1)
+                .replace("PLACE", &embedded)
+                .replace("#1=A('ok');", "");
+            assert_eq!(
+                pool.install(|| parse(&s)).unwrap().data,
+                serial.install(|| parse(&s)).unwrap().data
+            );
+        }
+    }
+
     #[test]
     fn complex_units_quotes_and_sparse_references() {
         let s="ISO-10303-21; HEADER; FILE_NAME('A''s; #9'); ENDSEC; DATA; /* #7= */ #42=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.)); #5=A(#42,(-1.2E-3,.5),LENGTH_MEASURE(1.0)); ENDSEC; END-ISO-10303-21;";
