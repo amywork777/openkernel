@@ -22,6 +22,17 @@ pub(super) fn samples(body: &Body, mesh: &Mesh) {
             print(curve.point(interval.at((i as f64 + 0.5) / n as f64)));
         }
     }
+    // Include each secondary trace. A representative curve alone
+    // misses differences on a tolerant joint.
+    for e in body.edges().filter(|&e| body.edge(e).tolerance.is_some()) {
+        for &fin in body.edge(e).fins.iter().skip(1) {
+            let (c, _) = body.fin_curve(fin).unwrap();
+            let interval = body.fin_interval(fin).unwrap();
+            for t in [0.17, 0.51, 0.83] {
+                print(c.point(interval.at(t)));
+            }
+        }
+    }
     // Project chord midpoints back to the bounded solid, including
     // spline walls. Spread the samples over the tessellated face.
     let probe = Probe::new(body).unwrap();

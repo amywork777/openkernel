@@ -1,5 +1,7 @@
 //! Opt-in approximations from native synthetic comparisons. The measured
 //! feature threshold is separate from the kernel's linear resolution.
+mod pad;
+mod rims;
 mod webs;
 use super::{boolean, BooleanError, BooleanOp, BooleanOptions};
 use crate::{copy_under, extrude, Body, Profile};
@@ -48,9 +50,8 @@ impl BooleanMode {
                         }
                     }),
                 BooleanOp::Subtract => through(a, b)
-                    .or_else(|| round_exit(a, b))
-                    .or_else(|| drilled_post(a, b))
-                    .and_then(|tool| boolean(a, &tool, op, options).ok()),
+                    .and_then(|tool| boolean(a, &tool, op, options).ok())
+                    .or_else(|| rims::cut(a, b, options)),
             };
             if let Some(body) = adjusted {
                 if check(&body).is_empty() {
@@ -58,15 +59,29 @@ impl BooleanMode {
                 }
             }
         }
+        if self == Self::ParasolidCompat
+            && op == BooleanOp::Unite
+            && options.tolerance == tol::LINEAR
+        {
+            if let Some(body) =
+                webs::continue_ribs(a, b, options).or_else(|| webs::continue_ribs(b, a, options))
+            {
+                return Ok(body);
+            }
+        }
         boolean(a, b, op, options)
     }
 }
 
-fn eligible(b: &Body) -> bool {
+fn standard(b: &Body) -> bool {
     b.kind() == BodyKind::Solid
         && b.res_linear() == tol::LINEAR
         && b.res_size() == tol::SIZE_BOX
         && b.attributes().next().is_none()
+}
+
+fn eligible(b: &Body) -> bool {
+    standard(b)
         && b.edges().all(|e| b.edge(e).tolerance.is_none())
         && b.vertices().all(|v| b.vertex(v).tolerance.is_none())
         && check(b).is_empty()
@@ -161,7 +176,11 @@ fn corners(a: &Body, b: &Body, op: BooleanOp, options: &BooleanOptions) -> Optio
         let merged = boolean(a, &copy_under(b, &undo), op, options).ok()?;
         // The native boundary keeps the two sides of the raised pad
         // separate from the stock even where their supports coincide.
-        return super::imprint(&merged, a).ok();
+        let base = super::imprint(&merged, a).ok()?;
+        let up = z * dz.signum();
+        return Some(
+            pad::rotate(base.clone(), stock.center + up * h, up, undo.inverse()).unwrap_or(base),
+        );
     }
     let (i, j) = (delta.dot(x).signum(), delta.dot(y).signum());
     let origin = tool.center + z * low;

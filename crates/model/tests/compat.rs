@@ -94,7 +94,29 @@ fn near_equal_coaxial_bore_keeps_the_drill_radius_under_the_post() {
     let result = compat(&part, &drill, BooleanOp::Subtract);
     assert_eq!(result.faces().count(), 7);
     let expected = mass_properties(&subtract(&blank, &drill).unwrap()).unwrap();
-    assert!((mass_properties(&result).unwrap().volume / expected.volume - 1.).abs() < 1e-10);
+    // The bore stays at the drill radius. On the upper cap the
+    // annulus is absent, contributing its area times h/6 to the
+    // volume difference by divergence about the mid-plane.
+    let annulus = std::f64::consts::PI * (0.01_f64.powi(2) - 0.009999_f64.powi(2));
+    let mass = mass_properties(&result).unwrap();
+    assert!((mass.volume - expected.volume + annulus * 0.015 / 6.).abs() < 1e-15);
+    assert!((mass.area - expected.area + annulus).abs() < 1e-14);
+    let rim = result
+        .edges()
+        .find(|&e| result.edge(e).tolerance.is_some())
+        .unwrap();
+    let radii = result
+        .edge(rim)
+        .fins
+        .iter()
+        .map(|&f| {
+            let (openkernel_geom::Curve::Circle(c), _) = result.fin_curve(f).unwrap() else {
+                panic!("circle")
+            };
+            c.radius
+        })
+        .collect::<Vec<_>>();
+    assert!((radii[0] - 0.009999).abs() < 1e-12 && (radii[1] - 0.01).abs() < 1e-12);
 }
 
 #[test]
@@ -203,7 +225,18 @@ fn rib_imprints_require_two_buried_ends_and_a_near_flush_step() {
             assert_eq!(exact.faces().count(), 19);
             let delta =
                 mass_properties(&part).unwrap().volume - mass_properties(&exact).unwrap().volume;
-            assert!((delta - 2. * 0.002 * 0.054 * gap).abs() < 1e-15);
+            // Only the two wall contacts have vanished. Their flux
+            // is a third of the difference from filling the whole step.
+            assert!((delta - 2. * 0.002 * 0.054 * gap / 3.).abs() < 1e-15);
+            assert_eq!(
+                part.edges()
+                    .filter(|&e| part.edge(e).tolerance.is_some())
+                    .count(),
+                4
+            );
+            assert!(part
+                .vertices()
+                .any(|v| (t.inverse().point(part.position(v)).z - (0.02 - gap)).abs() < 1e-12));
         }
     }
 }
@@ -231,4 +264,57 @@ fn arbitrary_length_slot_rows_retain_the_original_end_arc_lengths() {
         }
         assert_eq!(count, 4 * n);
     }
+}
+
+#[test]
+fn through_cut_preserves_two_rims_after_a_later_cut() {
+    use openkernel_geom::Curve;
+    use openkernel_model::Probe;
+    let blank = cylinder(&Frame::world(), 0.05, 0.015).unwrap();
+    let core = cylinder(&Frame::at(-Vec3::Z * 0.01), 0.023, 0.04).unwrap();
+    let gap = 3e-6;
+    let outer = cylinder(&Frame::at(Vec3::Z * gap), 0.031, 0.015).unwrap();
+    let annulus = subtract(&outer, &core).unwrap();
+    let grooved = compat(&blank, &annulus, BooleanOp::Subtract);
+    let drill = cylinder(&Frame::at(-Vec3::Z * 0.01), 0.006, 0.04).unwrap();
+    let part = compat(&grooved, &drill, BooleanOp::Subtract);
+    let probe = Probe::new(&part).unwrap();
+    let mut n = 0;
+    for edge in part.edges().filter(|&e| part.edge(e).tolerance.is_some()) {
+        let mut zs = vec![];
+        for &fin in &part.edge(edge).fins {
+            let (Curve::Circle(c), _) = part.fin_curve(fin).unwrap() else {
+                panic!("expected circular trim")
+            };
+            assert!(probe.nearest(c.point(0.72)).distance < 1e-12);
+            zs.push(c.centre.z);
+        }
+        assert!(((zs[0] - zs[1]).abs() - gap).abs() < 1e-12);
+        n += 1;
+    }
+    assert_eq!(n, 4);
+}
+
+#[test]
+fn tilted_pad_keeps_free_corner_and_mass_under_rotation() {
+    let (a, b) = pair(1., -5e-5);
+    let joined = compat(&a, &b, BooleanOp::Unite);
+    assert_eq!(
+        joined
+            .edges()
+            .filter(|&e| joined.edge(e).tolerance.is_some())
+            .count(),
+        2
+    );
+    for v in b.vertices().filter(|&v| b.position(v).z > 0.02) {
+        assert!(joined
+            .vertices()
+            .any(|u| joined.position(u).distance(b.position(v)) < 1e-12));
+    }
+    let t = Transform::rotation(Vec3::new(0.1, -0.2, 0.3), Vec3::new(2., 1., -3.), 0.7).unwrap();
+    let m = mass_properties(&joined).unwrap();
+    let moved = mass_properties(&copy_under(&joined, &t)).unwrap();
+    assert!(moved.centre.distance(t.point(m.centre)) < 1e-12);
+    assert!((m.volume / moved.volume - 1.).abs() < 1e-12);
+    assert!((m.area / moved.area - 1.).abs() < 1e-12);
 }

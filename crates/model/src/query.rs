@@ -249,6 +249,10 @@ impl<'a> Probe<'a> {
     /// vertices, whether the body is a solid or a sheet. A point inside a
     /// solid has the nearest point of the solid's boundary.
     ///
+    /// For a tolerant edge with separate line or circle trims, both
+    /// face traces participate. A trim can be nearer than the common
+    /// edge used for faceting.
+    ///
     /// Where several points are equally near, as round the axis of a
     /// cylinder, one of them is given. On a spline surface the search is
     /// from a spread of starting points over the face, and finds the
@@ -304,6 +308,44 @@ impl<'a> Probe<'a> {
                     continue;
                 }
                 let held = &prepared.edges[&edge];
+                let body = prepared.body;
+                if body.edge(edge).tolerance.is_some() {
+                    for &fin in body.edge(edge).fins.iter().skip(1) {
+                        let Some((curve @ (Curve::Circle(_) | Curve::Line(_)), _)) =
+                            body.fin_curve(fin)
+                        else {
+                            continue;
+                        };
+                        let Some(range) = body.fin_interval(fin) else {
+                            continue;
+                        };
+                        let (lo, hi) = (range.start.min(range.end), range.start.max(range.end));
+                        let mut t = curve.parameter_of(p);
+                        if let Some(period) = curve.range().period() {
+                            t = lo + (t - lo).rem_euclid(period);
+                        }
+                        let (point, on) =
+                            if (lo..=hi).contains(&t) && t != range.start && t != range.end {
+                                (curve.point(t), edge.into())
+                            } else {
+                                let (a, b) = (curve.point(range.start), curve.point(range.end));
+                                let (point, vertex) = if a.distance(p) < b.distance(p) {
+                                    (a, body.fin_start_vertex(fin))
+                                } else {
+                                    (b, body.fin_vertex(fin))
+                                };
+                                (point, vertex.map_or(edge.into(), EntityRef::from))
+                            };
+                        let distance = point.distance(p);
+                        if closer(&best, distance) {
+                            best = Some(Nearest {
+                                point,
+                                distance,
+                                on,
+                            });
+                        }
+                    }
+                }
                 let (t, point) = nearest_on_edge(held, p);
                 let distance = point.distance(p);
                 if !closer(&best, distance) {
@@ -344,7 +386,13 @@ impl<'a> Probe<'a> {
             }
             EntityRef::Edge(id) => {
                 let edge = &prepared.edges[&id];
-                Place::Edge(edge, nearest_on_edge(edge, found.point).0)
+                let (t, point) = nearest_on_edge(edge, found.point);
+                // Do not start a minimization on a different fin.
+                if point.distance(found.point) > prepared.tolerance {
+                    Place::Fixed(found.point)
+                } else {
+                    Place::Edge(edge, t)
+                }
             }
             _ => Place::Fixed(found.point),
         }

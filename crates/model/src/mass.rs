@@ -235,12 +235,55 @@ fn anchor(body: &Body) -> Point3 {
     }
 }
 
+// For a tolerant solid the two traces of a joint may bound
+// slightly different regions. Measure from the middle of the vertex
+// extents in a body frame, so a rigid motion carries the origin with it.
+// Use it for joints of planes and cylinders with explicit vertices.
+fn joint_origin(body: &Body) -> Option<Vec3> {
+    if body.kind() != BodyKind::Solid
+        || !body.edges().any(|e| body.edge(e).tolerance.is_some())
+        || !(body.vertices().any(|v| body.vertex(v).tolerance.is_some())
+            || body
+                .edges()
+                .any(|e| body.edge(e).tolerance.is_some() && body.edge_ends(e).is_none()))
+    {
+        return None;
+    }
+    let mut basis = None;
+    for f in body.faces() {
+        match body.surface(body.face(f).surface?).def.as_basic()? {
+            Surface::Plane(p) => {
+                basis.get_or_insert([p.normal, p.x_axis, p.y_axis()]);
+            }
+            Surface::Cylinder(_) => (),
+            _ => return None,
+        }
+    }
+    let start = body.position(body.vertices().next()?);
+    let mut center = start;
+    for axis in basis? {
+        let (mut lo, mut hi) = (0.0_f64, 0.0_f64);
+        for v in body.vertices() {
+            let t = (body.position(v) - start).dot(axis);
+            lo = lo.min(t);
+            hi = hi.max(t);
+        }
+        center += axis * ((lo + hi) / 2.);
+    }
+    Some(center)
+}
+
 /// The mass properties of a body of unit density.
 pub fn mass_properties(body: &Body) -> Result<MassProperties, MassError> {
-    let origin = anchor(body);
+    let poly = joint_origin(body);
+    let origin = poly.unwrap_or_else(|| anchor(body));
     let mut total = [0.0; TERMS];
     for face in body.faces() {
-        add(&mut total, &face_terms(body, face, origin)?, 1.0);
+        add(
+            &mut total,
+            &face_terms(body, face, origin, poly.is_some())?,
+            1.0,
+        );
     }
     let [area, volume, mx, my, mz, xx, yy, zz, xy, yz, zx, ax, ay, az, ..] = total;
     if body.kind() != BodyKind::Solid || volume == 0.0 {
@@ -383,7 +426,8 @@ pub fn weighted_mass(body: &Body, densities: &Densities) -> Result<WeightedMass,
     {
         return Err(MassError::BadDensity);
     }
-    let origin = anchor(body);
+    let poly = joint_origin(body);
+    let origin = poly.unwrap_or_else(|| anchor(body));
     // Mass, its first moments and its second moments (xx, yy, zz, xy, yz, zx).
     let mut sums = [0.0; 10];
     let region_density = |region: RegionId| {
@@ -402,7 +446,7 @@ pub fn weighted_mass(body: &Body, densities: &Densities) -> Result<WeightedMass,
         if behind == ahead && skin == 0.0 {
             continue;
         }
-        let terms = face_terms(body, face, origin)?;
+        let terms = face_terms(body, face, origin, poly.is_some())?;
         for (sum, of_volume) in sums.iter_mut().zip(&terms[1..11]) {
             *sum += (behind - ahead) * of_volume;
         }
@@ -531,8 +575,42 @@ fn full_patch(body: &Body, face: FaceId, s: &NurbsSurface) -> bool {
     true
 }
 
-/// The integrals over one face.
-fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassError> {
+/// Meet adjacent fin lines in a single supporting plane.
+fn planar_rings(body: &Body, face: FaceId) -> Option<Vec<Vec<Vec3>>> {
+    let line = |fin| {
+        let (Curve::Line(l), _) = body
+            .fin_curve(fin)
+            .or_else(|| body.edge_curve(body.fin(fin).edge))?
+        else {
+            return None;
+        };
+        Some(*l)
+    };
+    let mut rings = vec![];
+    for &id in &body.face(face).loops {
+        let fins = body.loop_(id).fins();
+        let mut ring = vec![];
+        for (&a, &b) in fins.iter().zip(fins.iter().cycle().skip(1)) {
+            let v = body.fin_vertex(a)?;
+            let p = body.position(v);
+            let (l, r) = (line(a)?, line(b)?);
+            let cross = l.direction.cross(r.direction);
+            let q = if cross.norm() > 1e-8 {
+                l.point((r.point - l.point).cross(r.direction).dot(cross) / cross.norm_squared())
+            } else {
+                l.point(l.parameter_of(p))
+            };
+            if p.distance(q) > body.vertex_tolerance(v) + body.res_linear() {
+                return None;
+            }
+            ring.push(q);
+        }
+        rings.push(ring);
+    }
+    Some(rings)
+}
+
+fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result<Terms, MassError> {
     let missing = MassError::MissingGeometry(face);
     let unsupported = |why| MassError::Unsupported(face, why);
     let surface = body
@@ -580,7 +658,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
         let n = d.du.cross(d.dv) * side;
         let size = n.norm();
         let p = d.point - origin;
-        [
+        let mut terms = [
             size,
             p.dot(n) / 3.0,
             p.x * p.x * n.x / 2.0,
@@ -601,7 +679,25 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
             p.x * p.y * size,
             p.y * p.z * size,
             p.z * p.x * size,
-        ]
+        ];
+        // For homogeneous m of degree k, div(p m) = (3+k)m.
+        // This treats all axes alike even when a small seam remains.
+        if radial {
+            let first = p.dot(n) / 4.;
+            let second = p.dot(n) / 5.;
+            terms[2..11].copy_from_slice(&[
+                first * p.x,
+                first * p.y,
+                first * p.z,
+                second * p.x * p.x,
+                second * p.y * p.y,
+                second * p.z * p.z,
+                second * p.x * p.y,
+                second * p.y * p.z,
+                second * p.z * p.x,
+            ]);
+        }
+        terms
     };
     // A single straight trim can span many knots. The boundary rule
     // below splits its inner integral at knots but samples the whole
@@ -664,6 +760,31 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
     let along_v = |uv: [f64; 2]| integrate(v_from, uv[1], &v_panels, |t| g([uv[0], t]));
 
     let mut total = [0.0; TERMS];
+    // The two uses of a tolerant trim can be on different lines.
+    // Intersect consecutive supports in this plane within the vertex
+    // tolerance. Collinear segments can share a projected endpoint.
+    if radial && matches!(surface, Surface::Plane(_)) {
+        if let Some(rings) = planar_rings(body, face) {
+            for ring in rings {
+                for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+                    let chart = |p| {
+                        let (u, v) = surface.parameters_of(p);
+                        outline.outline_uv(u, v)
+                    };
+                    let (a, b) = (chart(*a), chart(*b));
+                    for (x, w) in GAUSS {
+                        let t = (x + 1.) / 2.;
+                        add(
+                            &mut total,
+                            &h([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]),
+                            w * (b[1] - a[1]) / 2.,
+                        );
+                    }
+                }
+            }
+            return Ok(total);
+        }
+    }
     for traced in &outline.loops {
         let n = traced.points.len();
         for (i, start) in traced.points.iter().enumerate() {
@@ -685,6 +806,41 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
             };
             let (t0, t1) = (line.parameters[start.index], line.parameters[next]);
             let (curve, _) = body.edge_curve(start.edge).ok_or(missing)?;
+            // On a full circular seam the planar and cylindrical
+            // traces can have different radii. Use this face's analytic
+            // circle when it has the same angular parametrization.
+            let curve = match (curve, body.fin_curve(start.fin)) {
+                (Curve::Circle(c), Some((other @ Curve::Circle(d), _)))
+                    if body.edge_ends(start.edge).is_none()
+                        && c.normal == d.normal
+                        && c.x_axis == d.x_axis =>
+                {
+                    other
+                }
+                _ => curve,
+            };
+            // Bridge a gap between non-intersecting trims in a cap.
+            // Without this segment the Green integral of an open loop
+            // depends on the arbitrary plane parameter directions.
+            let following = &traced.points[(i + 1) % n];
+            if matches!(surface, Surface::Plane(_))
+                && start.fin != following.fin
+                && body
+                    .fin_vertex(start.fin)
+                    .is_some_and(|v| body.vertex(v).tolerance.is_some())
+            {
+                let (su, sv) = surface.parameters_of(curve.point(t1));
+                let a = outline.outline_uv(su, sv);
+                let dv = end[1] - a[1];
+                for (x, w) in GAUSS {
+                    let t = (x + 1.) / 2.;
+                    add(
+                        &mut total,
+                        &h([a[0] + t * (end[0] - a[0]), a[1] + t * dv]),
+                        w * dv / 2.,
+                    );
+                }
+            }
             for (x, w) in GAUSS {
                 let s = 0.5 * (x + 1.0);
                 let c = curve.derivs(t0 + s * (t1 - t0));
