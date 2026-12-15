@@ -623,8 +623,191 @@ impl Sewing {
 /// or all concave, the corner becomes part of a sphere. Elsewhere a blend
 /// runs on to the end of its edge and out through the faces there.
 ///
+/// Where two convex edges and a concave one meet at a corner of three
+/// planes, or two concave and a convex one, the odd edge is blended first
+/// and runs out through the face the other two lie in; there it leaves an
+/// arc that carries the other two on smoothly, and the three are blended
+/// as one run, round the odd edge's blend on a torus.
+///
 /// The body is not changed: the result is a new body.
 pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+    if !(radius.is_finite() && radius > 0.0) {
+        return Err(BlendError::BadRadius);
+    }
+    let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
+    let mixed = mixed_corners(body, &chosen, radius)?;
+    if mixed.is_empty() {
+        return blend_once(body, edges, radius);
+    }
+    let odd: BTreeSet<EdgeId> = mixed.iter().map(|m| m.odd).collect();
+    let first = blend_once(body, &odd.iter().copied().collect::<Vec<_>>(), radius)?;
+    // The rest of the edges as they are in the new body, and the arcs the
+    // odd edges left between them.
+    let mut rest = Vec::new();
+    for &edge in chosen.difference(&odd) {
+        let found = descendants(body, edge, &first);
+        if found.is_empty() {
+            return Err(BlendError::Unsupported(
+                edge,
+                "an edge that a blend at a mixed corner takes away",
+            ));
+        }
+        rest.extend(found);
+    }
+    for corner in &mixed {
+        let arc = (first.edges())
+            .find(|&e| match first.edge_curve(e) {
+                Some((Curve::Circle(c), _)) => {
+                    c.normal.cross(corner.along).norm() < 1e-7
+                        && c.centre.distance(corner.centre) <= 1e-7 * (1.0 + radius)
+                }
+                _ => false,
+            })
+            .ok_or(BlendError::Unsupported(
+                corner.odd,
+                "a mixed corner whose blend leaves no arc",
+            ))?;
+        rest.push(arc);
+    }
+    rest.sort();
+    rest.dedup();
+    blend_once(&first, &rest, radius)
+}
+
+/// The edges of `after` that lie along `edge` of `before`: on its curve and
+/// within its extent.
+fn descendants(before: &Body, edge: EdgeId, after: &Body) -> Vec<EdgeId> {
+    let (Some((curve, _)), Some(span)) = (before.edge_curve(edge), before.edge_interval(edge))
+    else {
+        return Vec::new();
+    };
+    let ends = [curve.point(span.start), curve.point(span.end)];
+    let size = ends[0].distance(ends[1]).max(1.0);
+    let chord = 1e-6 * size;
+    let Some(line) = before.edge_polyline(edge, chord, 0.05) else {
+        return Vec::new();
+    };
+    let near = |p: Point3| {
+        line.points.windows(2).any(|w| {
+            let (a, b) = (w[0], w[1]);
+            let d = b - a;
+            let t = ((p - a).dot(d) / d.dot(d).max(f64::MIN_POSITIVE)).clamp(0.0, 1.0);
+            p.distance(a + d * t) <= 2.0 * chord + 1e-9 * size
+        })
+    };
+    let on_curve = |p: Point3| {
+        let t = match curve {
+            Curve::Line(l) => l.parameter_of(p),
+            Curve::Circle(c) => c.parameter_of(p),
+            _ => return near(p),
+        };
+        curve.point(t).distance(p) <= 1e-9 * size
+    };
+    (after.edges())
+        .filter(|&e| {
+            let (Some((c, _)), Some(s)) = (after.edge_curve(e), after.edge_interval(e)) else {
+                return false;
+            };
+            [0.0, 0.5, 1.0].iter().all(|&f| {
+                let p = c.point(s.start + f * (s.end - s.start));
+                on_curve(p) && near(p)
+            })
+        })
+        .collect()
+}
+
+/// A corner of three planes where all three edges are to be blended, two
+/// of them convex and one concave or the other way round.
+struct Mixed {
+    /// The edge that differs.
+    odd: EdgeId,
+    /// Its direction, and where its ball's centre crosses the plane of the
+    /// other two.
+    along: Vec3,
+    centre: Point3,
+}
+
+fn mixed_corners(
+    body: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    radius: f64,
+) -> Result<Vec<Mixed>, BlendError> {
+    let mut found: Vec<Mixed> = Vec::new();
+    let mut seen = BTreeSet::new();
+    // Edges that must be blended in the second pass: those that are not
+    // odd at some mixed corner, or meet others at a corner all alike.
+    let mut later = BTreeSet::new();
+    let mut vertices = BTreeSet::new();
+    for &edge in chosen {
+        if let Some(ends) = body.edge(edge).ends {
+            vertices.extend(ends);
+        }
+    }
+    for vertex in vertices {
+        let around = body.edges_at(vertex);
+        if around.len() != 3 || !around.iter().all(|e| chosen.contains(e)) {
+            continue;
+        }
+        let mut all = Vec::with_capacity(3);
+        for &edge in &around {
+            match analyse(body, edge) {
+                Ok(held)
+                    if matches!(held.shape, Shape::Straight { .. }) && !held.has_round_wall() =>
+                {
+                    all.push(held)
+                }
+                _ => break,
+            }
+        }
+        if all.len() != 3 {
+            continue;
+        }
+        let convex = all.iter().filter(|h| h.convex).count();
+        if convex == 0 || convex == 3 {
+            later.extend(around);
+            continue;
+        }
+        let k = (0..3)
+            .find(|&k| all[k].convex == (convex == 1))
+            .expect("one edge differs");
+        let held = &all[k];
+        let unsupported = |what| BlendError::Unsupported(held.edge, what);
+        let Shape::Straight { ends } = held.shape else {
+            unreachable!("checked to be straight");
+        };
+        let far = if ends[0] == vertex { ends[1] } else { ends[0] };
+        let position = body.position(vertex);
+        let along = (body.position(far) - position)
+            .normalized()
+            .ok_or(unsupported("an edge of no length"))?;
+        let there = held
+            .at(body, position)
+            .ok_or(unsupported("a face with no normal"))?;
+        let centre = position + there.to_centre(radius);
+        for (i, other) in all.iter().enumerate() {
+            if i != k {
+                later.insert(other.edge);
+            }
+        }
+        if seen.insert((held.edge, vertex)) {
+            found.push(Mixed {
+                odd: held.edge,
+                along,
+                centre,
+            });
+        }
+    }
+    if let Some(m) = found.iter().find(|m| later.contains(&m.odd)) {
+        return Err(BlendError::Unsupported(
+            m.odd,
+            "an edge that is odd at one mixed corner and not at another",
+        ));
+    }
+    Ok(found)
+}
+
+/// Blends edges whose corners are each all convex or all concave.
+fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
     if !(radius.is_finite() && radius > 0.0) {
         return Err(BlendError::BadRadius);
     }
@@ -970,7 +1153,38 @@ fn chain_tool(
         centre: Point3,
         ahead: Vec3,
     }
-    let reach = 2.0 * radius;
+    // How far the sides reach off the faces. Round an arc whose faces
+    // lead towards its axis (a rim that bends round a concave blend, say)
+    // the points off them must stay well short of the axis, or the sides
+    // swept round it would fold over.
+    let mut reach = 2.0 * radius;
+    for &(edge, from, to) in &chain.links {
+        let held = &rolled[&edge];
+        let Shape::Arc { centre, axis, .. } = held.shape else {
+            continue;
+        };
+        for vertex in [from, to] {
+            let point = body.position(vertex);
+            let there = held
+                .at(body, point)
+                .ok_or(unsupported(edge, "a face with no normal"))?;
+            let ball = point + there.to_centre(radius);
+            let way = if held.convex { 1.0 } else { -1.0 };
+            let [n0, n1] = there.normals;
+            let starts = [0, 1].map(|k| there.touch(k, point, ball));
+            for (from, step) in [(starts[0], n0), (starts[1], n1), (point, n0 + n1)] {
+                let out = (from - centre) - axis * (from - centre).dot(axis);
+                let rho = out.norm();
+                let Some(unit) = out.normalized() else {
+                    continue;
+                };
+                let inwards = -(step * way).dot(unit);
+                if inwards > FLAT {
+                    reach = reach.min(0.5 * rho / inwards);
+                }
+            }
+        }
+    }
     let section = |edge: EdgeId, vertex: VertexId| -> Result<Section, BlendError> {
         let held = &rolled[&edge];
         let point = body.position(vertex);

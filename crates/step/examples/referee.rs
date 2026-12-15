@@ -136,6 +136,31 @@ fn build(name: Option<&str>) -> Result<Body> {
                 .collect();
             blend_edges(&body, &top, 0.002)?
         }
+        Some("ellcorner") => {
+            // An L: the square [0, 40]² mm less [20, 40]², 30 mm tall, with
+            // the inner edge and the two top edges at it rounded at 5 mm.
+            let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
+            let sides = [
+                (0.04, 0.),
+                (0.04, 0.02),
+                (0.02, 0.02),
+                (0.02, 0.04),
+                (0., 0.04),
+                (0., 0.),
+            ]
+            .map(|(x, y)| ProfileSide::Line { to: p(x, y) });
+            let body = extrude(&Profile::new(p(0., 0.), Vec3::Z, &sides)?, Vec3::Z * 0.03)?;
+            let corner = Point3::new(0.02, 0.02, 0.03);
+            let edges: Vec<_> = (body.edges())
+                .filter(|&e| {
+                    (body.edge(e).ends).is_some_and(|ends| {
+                        ends.iter()
+                            .any(|&v| body.position(v).distance(corner) < 1e-12)
+                    })
+                })
+                .collect();
+            blend_edges(&body, &edges, 0.005)?
+        }
         Some("shell") => hollow(&sphere(&f, 0.02)?, 0.002, &[])?,
         Some("rims") => {
             let blank = cylinder(&f, 0.02, 0.03)?;

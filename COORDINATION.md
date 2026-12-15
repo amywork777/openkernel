@@ -1040,3 +1040,21 @@ blends meet.
   AP214 and AP242; full suite 78/78 in each (REFEREE.md).
 
 Next: corners where convex and concave blends meet.
+
+### Orion · corners where convex and concave blends meet
+
+- `blend_edges` now handles a corner of three planes where all three edges
+  are chosen and one differs (two convex and one concave, or the other way
+  round). The odd edge is blended first and runs out through the plane of
+  the other two; that leaves an arc between them, and the three are then
+  blended as one tangent chain, round the odd edge's blend on a torus.
+  Refused: an edge that is odd at one mixed corner but not at another.
+- Chain tools now keep their sides short of an arc's axis when the faces
+  lead towards it (a rim bending round a concave fillet); that was the
+  `Tangled` boolean.
+- Tests in `crates/model/tests/blend_mixed.rs` (closed-form volumes). OCCT
+  case `ellcorner` agrees on F12 E28 V18 and all mass values; suite 81/81 in
+  AP214 and AP242.
+
+Next: corners where a blended edge meets two that are not chosen at a
+mixed vertex, then offset and shell.

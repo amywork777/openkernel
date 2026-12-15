@@ -149,6 +149,25 @@ def build(name):
                 continue
             maker.Add(radius, edge)
         return maker.Shape()
+    if name == "ellcorner":
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+        from OCP.gp import gp_Vec
+        polygon = BRepBuilderAPI_MakePolygon()
+        for x, y in [(0, 0), (40, 0), (40, 20), (20, 20), (20, 40), (0, 40)]:
+            polygon.Add(gp_Pnt(x, y, 0))
+        polygon.Close()
+        face = BRepBuilderAPI_MakeFace(polygon.Wire()).Face()
+        blank = BRepPrimAPI_MakePrism(face, gp_Vec(0, 0, 30)).Shape()
+        maker = BRepFilletAPI_MakeFillet(blank)
+        edges = entities(blank, TopAbs_EDGE)
+        for i in range(1, edges.Extent()+1):
+            edge = edges.FindKey(i)
+            ends = entities(edge, TopAbs_VERTEX)
+            if any(dist(BRep_Tool.Pnt_s(TopoDS.Vertex(ends.FindKey(j))).Coord(), (20, 20, 30)) < 1e-9
+                   for j in range(1, ends.Extent()+1)):
+                maker.Add(5., TopoDS.Edge(edge))
+        return maker.Shape()
     if name == "rrplate":
         from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeWire
         from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
@@ -248,7 +267,7 @@ EXTRA = {
     "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
     "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
     "chamfer": (3, 4), "lens": (4, 3), "union": (4, 3), "rounded": (8, 0),
-    "dbar": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0),
+    "dbar": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0), "ellcorner": (0, 0),
 }
 
 
