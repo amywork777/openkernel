@@ -1178,3 +1178,11 @@ across worktrees with the lock at /tmp/openkernel-cargo-amy.lock.
   No Onshape or vendor kernel access. Using the shared Cargo lock.
 - Full locked workspace run with the CI test profile passed 633 tests
   including doctests. Formatting and strict workspace Clippy passed.
+
+### Codex ref-mining · 2026-12-15 · exchange performance
+
+Taking large-model XT and STEP import/export speed, opt-in Rayon for
+tessellation and import, and matched synthetic OCCT benchmarks. Keeping
+XT entity support, blends, shells and Boolean performance with main.
+Using /tmp/openkernel-cargo-amy.lock and the shared target. Offline
+OCCT binary only.
