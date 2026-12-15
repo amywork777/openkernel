@@ -577,3 +577,8 @@ consulted or adapted.
 
 - Synthetic eccentric sleeve with 0.2 μm of material between a bore and the outside, including an oblique end cut. The regular rim and bore grids have 141 and 80 chords. Their unequal spacing puts a bore sample outside the rim polygon.
 - Used an interval sweep and the kernel's own exact orientation predicate to locate conflicting chords on planar faces. Added samples on the original curves before numbering shared points. Verified closure, volume and mesh size on both sleeves.
+
+### Contacts with matching curvature
+
+- Derived the parameter correspondence of two rational Bézier spans from their endpoint weights. Substitution of k t / (1 − t + k t) multiplies weight i by k^i up to a common factor. Checked the complete weight sequence and a shared strictly monotone projection before solving the weighted control differences. Verified candidates on both spatial curves.
+- Tested known triple and quadruple roots in weighted UV, spatial curves with reversed directions and different speeds, and a folded panel with a straight trimmed boundary. Included a displaced curve, a reversed coincidence and split spans for the original simple and double contacts.

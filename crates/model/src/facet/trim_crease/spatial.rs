@@ -176,6 +176,100 @@ fn refine(a: &NurbsCurve, b: &NurbsCurve, mut u: f64, mut v: f64, eps: f64) -> O
     (a.point(u).distance(b.point(v)) <= eps).then_some(u)
 }
 
+// A shared, strictly monotone projection makes this reduction
+// exhaustive. Find a direction orthogonal to all corresponding
+// displacements, then check the projected controls in order.
+fn synchronized(a: &Arc, diff: &[Vec3], largest: Vec3, eps: f64) -> bool {
+    let Some(axis) = largest.normalized() else {
+        return false;
+    };
+    let reject = |d: Vec3| d - axis * d.dot(axis);
+    let residual = diff
+        .iter()
+        .copied()
+        .map(reject)
+        .max_by(|x, y| x.norm_squared().total_cmp(&y.norm_squared()))
+        .unwrap();
+    let chord = a.poles.last().unwrap().0 - a.poles[0].0;
+    let normal = if residual.norm() <= eps {
+        reject(chord)
+    } else {
+        axis.cross(residual)
+    };
+    let Some(mut n) = normal.normalized() else {
+        return false;
+    };
+    if n.dot(chord) < 0. {
+        n = -n;
+    }
+    diff.iter().all(|p| n.dot(*p).abs() <= eps)
+        && a.poles
+            .windows(2)
+            .all(|pair| n.dot(pair[1].0 - pair[0].0) > 4. * eps)
+}
+
+// With matching curvature the region within roundoff of a contact
+// can consume the entire hull budget. Try both span orientations
+// and a projective parameter change v = k t / (1-t + k t).
+// It multiplies weight i by k^i after clearing denominators.
+// If the resulting weights agree up to scale, the numerator of
+// the difference is just the weighted difference of control points.
+// This yields candidates only. Check both original curves in 3D.
+fn aligned_contacts(
+    a: &Arc,
+    b: &Arc,
+    trim: &NurbsCurve,
+    iso: &NurbsCurve,
+    eps: f64,
+    found: &mut Vec<f64>,
+) -> bool {
+    if a.poles.len() != b.poles.len() || a.poles.len() < 2 {
+        return false;
+    }
+    let n = a.poles.len() - 1;
+    for reversed in [false, true] {
+        let pole = |i| b.poles[if reversed { n - i } else { i }];
+        let ratio = |i: usize| a.poles[i].1 / pole(i).1;
+        let k = (ratio(n) / ratio(0)).powf(1. / n as f64);
+        if !k.is_finite()
+            || k <= 0.
+            || !(0..=n).all(|i| {
+                let q = ratio(0) * k.powi(i as i32) / ratio(i);
+                (q - 1.).abs() <= 128. * f64::EPSILON
+            })
+        {
+            continue;
+        }
+        let diff: Vec<_> = (0..=n).map(|i| a.poles[i].0 - pole(i).0).collect();
+        let largest = diff
+            .iter()
+            .max_by(|x, y| x.norm_squared().total_cmp(&y.norm_squared()))
+            .unwrap();
+        // Coincident in either direction, including at a different speed.
+        if largest.norm() <= eps {
+            return true;
+        }
+        if !synchronized(a, &diff, *largest, eps) {
+            continue;
+        }
+        let c: Vec<_> = diff
+            .iter()
+            .zip(&a.poles)
+            .map(|(d, (_, w))| d.dot(*largest) * w)
+            .collect();
+        super::roots(&c, 0., 1., &mut |t| {
+            let u = a.span.at(t);
+            let v = k * t / (1. - t + k * t);
+            let v = b.span.at(if reversed { 1. - v } else { v });
+            if trim.point(u).distance(iso.point(v)) <= eps {
+                found.push(u);
+            }
+        });
+        return true;
+    }
+    false
+}
+
 pub(in crate::facet) fn hits(
     trim: &NurbsCurve,
     iso: &NurbsCurve,
@@ -206,7 +300,9 @@ pub(in crate::facet) fn hits(
             let size = (eps * x.diameter().min(y.diameter())).sqrt().max(tol / 8.);
             intersect(x, y, eps, size, 0, &mut budget, &mut candidates);
             remaining -= limit - budget;
-            if budget != 0 {
+            let solved = (budget == 0 || !candidates.is_empty())
+                && aligned_contacts(x, y, trim, iso, eps, &mut found);
+            if !solved && budget != 0 {
                 for &(u, v) in &candidates {
                     let t = grazing(trim, iso, u, v, eps, 4. * size)
                         .or_else(|| refine(trim, iso, u, v, eps));
@@ -243,7 +339,19 @@ mod tests {
         check_spatial([0.451, 0.465, 0.465, 0.493], 3);
     }
 
+    #[test]
+    fn higher_order_spatial_contacts() {
+        check_spatial([0.473; 4], 1);
+        check_with_speed([0.473; 4], 1, 2.5);
+        check_with_speed([0.451, 0.451, 0.451, 0.493], 2, 0.4);
+        check_spatial([0.451, 0.451, 0.451, 0.493], 2);
+    }
+
     fn check_spatial(roots: [f64; 4], count: usize) {
+        check_with_speed(roots, count, 1.);
+    }
+
+    fn check_with_speed(roots: [f64; 4], count: usize, speed: f64) {
         // Distinct space curves with a common rational denominator.
         // Perturb one numerator in a fixed direction by a quartic.
         let mut c = vec![400.];
@@ -267,6 +375,11 @@ mod tests {
                     Vec3::new(y * y + x, y, y * y * y + shift)
                 })
                 .collect();
+            if alter {
+                for (i, weight) in w.iter_mut().enumerate() {
+                    *weight *= speed.powi(i as i32);
+                }
+            }
             if reverse {
                 pts.reverse();
                 w.reverse();
@@ -283,6 +396,17 @@ mod tests {
                 assert!(out
                     .iter()
                     .any(|&t| trim.point(t).distance(iso.point(r)) < 1e-8));
+            }
+            // Changing the partition of just one curve also exercises
+            // the ordinary spatial solver for simple and double roots.
+            if roots[0] != roots[2] && roots[1] != roots[3] {
+                let split = trim.insert_knot(0.27).unwrap();
+                let mut other = vec![];
+                hits(&split, &iso, 0.5, 1e-8, &mut other);
+                assert_eq!(other.len(), count);
+                for (a, b) in out.iter().zip(other) {
+                    assert!(trim.point(*a).distance(split.point(b)) < 1e-8);
+                }
             }
             out.clear();
             hits(&trim, &arc(false, false, 1e-5), 0.5, 1e-8, &mut out);

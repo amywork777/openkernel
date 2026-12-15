@@ -490,6 +490,12 @@ fn two_grazing_crease_hits_inside_a_chord() {
     repeated_crossings([0.451, 0.451, 0.479, 0.479], 3.);
 }
 
+#[test]
+fn crease_contacts_with_matching_curvature() {
+    repeated_crossings([0.473; 4], 3.);
+    repeated_crossings([0.451, 0.451, 0.451, 0.493], 3.);
+}
+
 fn repeated_crossings(roots: [f64; 4], scale: f64) {
     use openkernel_model::block;
     let mut b = block(&Frame::at(Vec3::new(0.5, 1., 0.)), 1., 2., 1.).unwrap();

@@ -307,6 +307,12 @@ mod tests {
         check_uv([0.451, 0.465, 0.465, 0.493], &[0.451, 0.465, 0.493]);
     }
 
+    #[test]
+    fn higher_order_uv_contacts() {
+        check_uv([0.473; 4], &[0.473]);
+        check_uv([0.451, 0.451, 0.451, 0.493], &[0.451, 0.493]);
+    }
+
     fn check_uv(factors: [f64; 4], expected: &[f64]) {
         use openkernel_geom::{Plane, SpCurve, Surface};
         // Construct the weighted numerator from four linear factors.
