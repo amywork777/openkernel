@@ -411,3 +411,7 @@ consulted or adapted.
 ### Intersecting spline creases
 
 - Derived the crossing split from the existing single-direction chart subdivision. The test uses a synthetic piecewise bilinear panel with nonuniform knots in both directions.
+
+### Fan grille and vacuum fixture
+
+- Original synthetic patterns and volume calculations. Measured using the same local AP214 stock, tools and offline OCCT binary harness as the housing benchmarks.

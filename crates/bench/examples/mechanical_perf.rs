@@ -2,6 +2,8 @@
 mod common;
 #[path = "mechanical_perf/molded.rs"]
 mod molded;
+#[path = "mechanical_perf/plates.rs"]
+mod plates;
 use common::{properties, reload, verify};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
@@ -190,6 +192,8 @@ fn generate(case: &str, dir: &Path) {
         "heatsink" => heatsink(),
         "molded" => molded::stock(false),
         "cover" => molded::stock(true),
+        "grille" => plates::grille(),
+        "vacuum" => plates::vacuum(),
         _ => panic!("unknown fixture"),
     };
     let blank = reload(&blank, dir, "blank.step");

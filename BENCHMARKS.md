@@ -1976,3 +1976,46 @@ include runtime and validation overhead, with three runs per cell.
 | cover | idle | 1.6 | 252.5 |
 | cover | read | 4.2 | 264.5 |
 | cover | mesh | 5.3 | 279.6 |
+
+### Fan grille and vacuum fixture · 2026-12-15
+
+Run `mechanical_perf.py "$bin/mechanical_perf" grille vacuum --parallel --memory 3`
+with the release binary and four Rayon workers as above. Both cases
+also run in the default mechanical suite. Both are original synthetic
+parts. Each kernel receives the same AP214 blank and cutting tools.
+Rounded stock, rounded cutters and annular cutters are prepared before
+timing. Build time covers the ordered cuts.
+
+- The 120 × 120 × 5 mm grille has a rounded perimeter, two staggered
+  rings of 12 and 24 radial vents with 2.5 mm corner radii, and four
+  recessed fastener seats. The independent volume uses the rounded
+  rectangle areas and stepped bore depths for all 44 cuts.
+- The 192 × 132 × 16 mm fixture has six stations. Each has an annular
+  seal groove around an 18 mm radius recess and five vacuum ports.
+  Four counterbored mounts bring the total to 50 cuts. The volume
+  calculation deducts only the 15 mm of each port below its recess.
+
+The table gives local medians and ranges over five runs after warmup.
+Both meshers were asked for 0.05 mm and 0.2 rad. Closed OpenKernel
+meshes and both mesh volume checks passed. OCCT uses its own parallel
+thread budget through the offline Python binding. Peak resident memory
+in MiB includes the runtime and checks, with three fresh processes per
+cell. The idle rows show the cost of loading each runtime.
+
+| Case | Faces | Task | OK ms | OCCT ms | Triangles OK/OCCT |
+|---|---:|---|---:|---:|---:|
+| grille | 310 | build | 272.844 (259.266–299.034) | 1193.785 (1098.260–1254.084) | — |
+| grille | 310 | read | 7.484 (7.381–7.679) | 128.054 (114.411–129.845) | — |
+| grille | 310 | mesh | 3.893 (3.734–3.968) | 69.567 (64.870–80.131) | 6508/12236 |
+| vacuum | 84 | build | 54.227 (53.056–54.846) | 255.297 (240.905–262.406) | — |
+| vacuum | 84 | read | 1.547 (1.522–1.553) | 25.554 (25.377–37.403) | — |
+| vacuum | 84 | mesh | 2.409 (2.390–2.550) | 42.788 (39.732–53.811) | 8324/14452 |
+
+| Case | Child | OK MiB | OCCT MiB |
+|---|---|---:|---:|
+| grille | idle | 1.6 | 252.4 |
+| grille | read | 8.7 | 276.5 |
+| grille | mesh | 10.8 | 341.5 |
+| vacuum | idle | 1.6 | 252.3 |
+| vacuum | read | 3.9 | 264.7 |
+| vacuum | mesh | 7.3 | 295.0 |
