@@ -1447,3 +1447,25 @@ patch. Over nine release runs the scalar median was 13.750 ms and the
 grid median was 0.732 ms. Every coordinate was compared for equality
 outside the timers. This measures evaluation alone. In a search the
 sample cloud is built once, and subsequent queries can reuse it.
+
+### 2026-12-15 · Boolean assembly and vertex merging
+
+On the 55,296-face cut, temporary stage timers gave median times of
+23.55 ms in assembly (8.76 ms shaping edges), 21.81 ms arranging the
+intersections (5.66 ms merging vertices), 13.17 ms preparing the inputs
+and 8.23 ms classifying. The table uses separate uninstrumented release
+runs. Each entry is the median of nine cuts in milliseconds with the
+topology checker disabled and volume checked outside the timer.
+
+| Cube faces | Baseline | Reuse assembly tables and borrow runs | Also chain points in grid cells |
+| ---: | ---: | ---: | ---: |
+| 1,536 | 2.410 | 2.387 | 2.341 |
+| 6,144 | 8.298 | 7.916 | 8.488 |
+| 24,576 | 34.212 | 33.103 | 32.659 |
+| 55,296 | 81.721 | 77.031 | 75.819 |
+
+The largest cut improved by 7.2% overall. Its ranges overlapped
+(80.633–92.166 ms before and 74.700–93.859 ms after). The 6,144-face
+case got slightly slower. The grid now stores one previous index per
+point, including isolated points, and visits collisions in reverse order.
+Transitive merging still selects the earliest point as representative.

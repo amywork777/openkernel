@@ -1035,7 +1035,10 @@ fn merge_points(points: &[Point3], radius: f64, arrangement: &mut Arrangement) -
     // that touch the half of it the point is in, however many points
     // share a coordinate.
     let width = 2.0 * radius;
-    let mut cells: HashMap<[i64; 3], Vec<usize>, Mixed> =
+    // Most cells contain just one vertex. Keep a chain of earlier
+    // indices for collisions, with one allocation for the whole grid.
+    let mut before = Vec::with_capacity(points.len());
+    let mut cells: HashMap<[i64; 3], usize, Mixed> =
         HashMap::with_capacity_and_hasher(points.len(), Mixed);
     for (i, &p) in points.iter().enumerate() {
         let scaled = [p.x, p.y, p.z].map(|x| x / width);
@@ -1050,10 +1053,9 @@ fn merge_points(points: &[Point3], radius: f64, arrangement: &mut Arrangement) -
         });
         for corner in 0..8 {
             let at = [0, 1, 2].map(|d| home[d] + if corner >> d & 1 == 1 { side[d] } else { 0 });
-            let Some(near) = cells.get(&at) else {
-                continue;
-            };
-            for &j in near {
+            let mut next = cells.get(&at).copied();
+            while let Some(j) = next {
+                next = before[j];
                 if points[i].distance(points[j]) <= radius {
                     let (a, b) = (root(&mut parent, i), root(&mut parent, j));
                     // The earliest point leads its group.
@@ -1061,17 +1063,20 @@ fn merge_points(points: &[Point3], radius: f64, arrangement: &mut Arrangement) -
                 }
             }
         }
-        cells.entry(home).or_default().push(i);
+        before.push(cells.insert(home, i));
     }
-    let mut vertex: Vec<Option<usize>> = vec![None; points.len()];
+    // Union always chooses the earliest member. Its output index is
+    // already available when any other member is visited.
     let mut cluster = Vec::with_capacity(points.len());
     for i in 0..points.len() {
         let lead = root(&mut parent, i);
-        let id = *vertex[lead].get_or_insert_with(|| {
-            arrangement.vertices.push(points[lead]);
+        let id = if lead == i {
+            arrangement.vertices.push(points[i]);
             arrangement.spread.push(0.0);
             arrangement.vertices.len() - 1
-        });
+        } else {
+            cluster[lead]
+        };
         arrangement.spread[id] = arrangement.spread[id].max(points[i].distance(points[lead]));
         cluster.push(id);
     }
@@ -1143,6 +1148,18 @@ fn same_piece(a: &Piece, b: &Piece, tolerance: f64) -> bool {
 mod tests {
     use super::*;
     use crate::{extrude, Profile};
+
+    #[test]
+    fn chains_in_one_cell_and_across_grid_lines_keep_the_first_point() {
+        // The fourth point links the first and third transitively across
+        // zero. The second and third share a cell but remain distinct.
+        let points = [-0.8, 1.9, 0.8, 0., -0.8, 2.5].map(|x| Vec3::X * x);
+        let mut a = Arrangement::default();
+        assert_eq!(merge_points(&points, 1., &mut a), [0, 1, 0, 0, 0, 1]);
+        assert_eq!(a.vertices, [points[0], points[1]]);
+        assert!((a.spread[0] - 1.6).abs() < 1e-12);
+        assert!((a.spread[1] - 0.6).abs() < 1e-12);
+    }
 
     #[test]
     fn sweep_matches_all_pairs_across_ties_and_small_gaps() {
