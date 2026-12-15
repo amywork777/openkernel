@@ -1209,3 +1209,10 @@ or the parallel import and meshing paths.
   writers and cold meshing. No XT timing claimed for OCCT.
 - Workspace all-features tests passed 647 including doctests. Both
   default and all-features strict Clippy passed. No Onshape calls.
+
+### Codex ref-mining · single-body XT and matched operation costs
+
+Taking single-body XT parsing in text/records and the parse loop, peak
+memory profiles and synthetic OCCT Boolean plus mesh benchmarks under
+crates/bench and onshape-referee. Leaving entity coverage, blends and
+Boolean implementation with main. Shared Cargo lock, offline binary only.
