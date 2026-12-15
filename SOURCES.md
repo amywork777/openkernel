@@ -551,3 +551,7 @@ consulted or adapted.
 
 - Derived the homogeneous substitution from the Bernstein basis formula. For a rational change of variable N/W in a degree p patch, the numerator basis is proportional to N^i (W − N)^(p − i). Multiplying the opposite homogeneous patch by W^(p − 1) gives matching denominator weights on a boundary with a constant-weight source.
 - Tested the map in both directions on independently fitted parabolic seams, including a rejected interior discrepancy. Also ran a variable-radius chain with two bowed walls and a nonuniform quadratic parameter on one side.
+
+### Machined part fuzzing
+
+- Original seeded synthetic solids, dimensions and tests. Compared with local cadquery-ocp-novtk 8.0.1.1.0 through public constructors, Boolean, fillet, STEP, validity and mass property calls. Compared grouped tools with sequential cuts and extended cones with trimmed frusta. No service calls.

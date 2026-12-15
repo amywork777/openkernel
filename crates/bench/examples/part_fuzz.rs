@@ -3,8 +3,9 @@
 use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    blend_edges, block, chamfer_edges, cylinder, hollow, intersect, loft, mass_properties,
-    subtract, tessellate, unite, Body, FacetOptions, LoftOptions,
+    blend_edges, block, boolean_many, chamfer_edges, cone, cylinder, hollow, intersect, loft,
+    mass_properties, sphere, subtract, tessellate, unite, Body, BooleanOp, FacetOptions,
+    LoftOptions,
 };
 use openkernel_topo::{check, Sense};
 use std::env;
@@ -15,16 +16,66 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
     let origin = Frame::world();
     let blank = block(&origin, w, d, h).unwrap();
     let bore = |radius| cylinder(&Frame::at(Vec3::new(x, y, -h)), radius, 4. * h).unwrap();
-    let upright = || {
-        blank
-            .edges()
+    let upright = |body: &Body| {
+        body.edges()
             .filter(|&e| {
-                let [a, b] = blank.edge_ends(e).unwrap().map(|v| blank.position(v));
+                let [a, b] = body.edge_ends(e).unwrap().map(|v| body.position(v));
                 (a - b).z.abs() > 0.5 * h
             })
             .collect::<Vec<_>>()
     };
     match kind {
+        "counterbore" | "countersink" => {
+            let mut tools = vec![];
+            for dx in [-x, x] {
+                let at = |z| Frame::at(Vec3::new(dx, 0., z));
+                tools.push(cylinder(&at(-h), q * r, 3. * h).unwrap());
+                tools.push(if kind == "counterbore" {
+                    cylinder(&at(y), r, h).unwrap()
+                } else {
+                    // Extend both ends so the conical wall cuts the drill.
+                    let length = (h - y) / (1. - q);
+                    cone(&at(h - length), 0., r * 1.1, length * 1.1).unwrap()
+                });
+            }
+            boolean_many(&blank, &tools, BooleanOp::Subtract, &Default::default()).unwrap()
+        }
+        "overlap" | "flange" => {
+            let mut tools = vec![];
+            let (stock, n) = if kind == "flange" {
+                tools.push(cylinder(&Frame::at(-Vec3::Z * h), y, 3. * h).unwrap());
+                (cylinder(&origin, w / 2., h).unwrap(), 6)
+            } else {
+                (blank, 2)
+            };
+            for i in 0..n {
+                let a = std::f64::consts::TAU * i as f64 / n as f64 + q;
+                tools.push(
+                    cylinder(
+                        &Frame::at(Vec3::new(x * a.cos(), x * a.sin(), -h)),
+                        r,
+                        3. * h,
+                    )
+                    .unwrap(),
+                );
+            }
+            boolean_many(&stock, &tools, BooleanOp::Subtract, &Default::default()).unwrap()
+        }
+        "socket" => {
+            let inner = block(&Frame::at(Vec3::new(x, y, h * q)), 0.6 * w, 0.6 * d, h).unwrap();
+            let tool = blend_edges(&inner, &upright(&inner), r).unwrap();
+            subtract(&blank, &tool).unwrap()
+        }
+        "reducer" => {
+            let stock = cone(&origin, x, r, h).unwrap();
+            let tool = cylinder(&Frame::at(-Vec3::Z * h), y, 3. * h).unwrap();
+            subtract(&stock, &tool).unwrap()
+        }
+        "slant" => {
+            let frame = Frame::from_z(Vec3::new(x - q * h, y, -h), Vec3::new(q, 0., 1.)).unwrap();
+            subtract(&blank, &cylinder(&frame, r, 4. * h).unwrap()).unwrap()
+        }
+        "dish" => subtract(&blank, &sphere(&Frame::at(Vec3::new(x, y, h)), r).unwrap()).unwrap(),
         "tray" | "cup" => {
             let outside = if kind == "tray" {
                 blank.clone()
@@ -37,7 +88,7 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
                 .unwrap();
             hollow(&outside, r, &[top]).unwrap()
         }
-        "bevel" => chamfer_edges(&blank, &upright(), r).unwrap(),
+        "bevel" => chamfer_edges(&blank, &upright(&blank), r).unwrap(),
         "hub" => {
             let hub = cylinder(&origin, w / 2., h).unwrap();
             chamfer_edges(&hub, &hub.edges().collect::<Vec<_>>(), r).unwrap()
@@ -130,7 +181,7 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
         }
         "round" => blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), r).unwrap(),
         "plate" => {
-            let rounded = blend_edges(&blank, &upright(), r).unwrap();
+            let rounded = blend_edges(&blank, &upright(&blank), r).unwrap();
             subtract(&rounded, &bore(h * q)).unwrap()
         }
         "rim" => {

@@ -17,14 +17,42 @@ KINDS = ("breakout", "boss", "common", "fuse", "cross", "round", "plate", "rim")
 EXTRA = ("tray", "cup", "bevel", "hub", "barrel", "slice", "lobed", "pierced")
 
 
+MACHINED = ("counterbore", "countersink", "flange", "overlap", "socket", "reducer", "slant", "dish")
+SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED}
+
+
 def generate(seed, index, stress, suite="classic"):
-    kinds = KINDS if suite == "classic" else EXTRA
+    kinds = SUITES[suite]
     kind = kinds[index % len(kinds)]
     rng = Random(f"{seed}/{index}")
     u = rng.uniform
     w, d, h = u(50, 140), u(38, 95), u(7, 28)
     x, y = u(-.22, .22)*w, u(-.22, .22)*d
     q = u(.25, .8)
+    if kind in MACHINED:
+        gap = 10**u(-4, -2)
+        r = u(.075, .14)*min(w, d)
+        if kind in ("counterbore", "countersink"):
+            x, y = w*u(.19, .29), gap if stress else h*u(.1, .9)
+        elif kind == "flange":
+            x, r = .32*w, w*u(.04, .10)
+            y = x-r-(gap if stress else w*u(.02, .10))
+        elif kind == "overlap":
+            x = r-gap if stress else q*r
+        elif kind == "socket":
+            r = min(w, d)*.3 - gap if stress else r
+            x, y = w*u(-.08, .08), d*u(-.08, .08)
+        elif kind == "reducer":
+            r, x = w*.23, w*.35
+            y = r-gap if stress else q*r
+        elif kind == "slant":
+            q = u(.1, .55)
+            x = w/2-r*(1+q*q)**.5-h*q-gap if stress else -h*q/2
+        else:
+            h = min(h, .4*d, .4*w)
+            r = h-gap if stress else q*h
+            x, y = 0., 0.
+        return kind, [w, d, h, r, x, y, q]
     if kind in EXTRA:
         gap = 10**u(-4, -2)
         if kind in ("tray", "cup"):
@@ -140,6 +168,34 @@ def reference(kind, args):
         return maker.Shape()
 
     cut = o.BRepAlgoAPI_Cut
+    if kind in ("counterbore", "countersink"):
+        for offset in (-x, x):
+            blank = apply(cut, blank, cylinder((offset, 0, -h), (0, 0, 1), q*r, 3*h))
+            if kind == "counterbore":
+                tool = cylinder((offset, 0, y), (0, 0, 1), r, h)
+            else:
+                # Only the frustum above the drill diameter removes material.
+                axis = o.gp_Ax2(o.gp_Pnt(offset, 0, y), o.gp_Dir(0, 0, 1))
+                tool = o.BRepPrimAPI_MakeCone(axis, q*r, r, h-y).Shape()
+            blank = apply(cut, blank, tool)
+        return blank
+    if kind in ("overlap", "flange"):
+        from math import tau
+        if kind == "flange":
+            blank = o.BRepPrimAPI_MakeCylinder(w/2, h).Shape()
+            blank = apply(cut, blank, cylinder((0, 0, -h), (0, 0, 1), y, 3*h))
+        n = 6 if kind == "flange" else 2
+        for i in range(n):
+            angle = tau*i/n + q
+            blank = apply(cut, blank, cylinder((x*cos(angle), x*sin(angle), -h), (0, 0, 1), r, 3*h))
+        return blank
+    if kind == "reducer":
+        outside = o.BRepPrimAPI_MakeCone(x, r, h).Shape()
+        return apply(cut, outside, cylinder((0, 0, -h), (0, 0, 1), y, 3*h))
+    if kind == "dish":
+        return apply(cut, blank, o.BRepPrimAPI_MakeSphere(o.gp_Pnt(x, y, h), r).Shape())
+    if kind == "slant":
+        return apply(cut, blank, cylinder((x-q*h, y, -h), (q, 0, 1), r, 4*h))
     if kind == "breakout":
         return apply(cut, blank, bore(r))
     if kind == "boss":
@@ -171,6 +227,10 @@ def reference(kind, args):
         return part
     if kind in ("rim", "hub"):
         blank = o.BRepPrimAPI_MakeCylinder(w/2, h).Shape()
+    if kind == "socket":
+        stock = blank
+        p = o.gp_Pnt(x-.3*w, y-.3*d, h*q)
+        blank = o.BRepPrimAPI_MakeBox(p, .6*w, .6*d, h).Shape()
     maker = (o.BRepFilletAPI_MakeChamfer if kind in ("bevel", "hub")
              else o.BRepFilletAPI_MakeFillet)(blank)
     edges = o.entities(blank, o.TopAbs_EDGE)
@@ -179,16 +239,18 @@ def reference(kind, args):
         edge = o.TopoDS.Edge(edges.FindKey(i))
         c = BRepAdaptor_Curve(edge)
         upright = c.GetType() == GeomAbs_Line and abs(c.Line().Direction().Z()) > 1-1e-10
-        if (kind == "round" or (kind in ("plate", "bevel") and upright)
+        if (kind == "round" or (kind in ("plate", "bevel", "socket") and upright)
                 or (kind in ("rim", "hub") and c.GetType() == GeomAbs_Circle)):
             maker.Add(r, edge)
             selected += 1
-    if selected != {"round": 12, "plate": 4, "rim": 2, "bevel": 4, "hub": 2}[kind]:
+    if selected != {"round": 12, "plate": 4, "rim": 2, "bevel": 4, "hub": 2, "socket": 4}[kind]:
         raise ValueError("unexpected fillet selection")
     maker.Build()
     if not maker.IsDone():
         raise ValueError("edge treatment failed")
     result = maker.Shape()
+    if kind == "socket":
+        return apply(cut, stock, result)
     return apply(cut, result, bore(h*q)) if kind == "plate" else result
 
 
@@ -302,7 +364,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", type=Path)
     parser.add_argument("--seed", type=int, action="append", help="repeat for multiple streams")
-    parser.add_argument("--suite", choices=("classic", "extended"), default="classic")
+    parser.add_argument("--suite", choices=SUITES, default="classic")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=128)
     parser.add_argument("--stress", action="store_true", help="sample near feature limits")

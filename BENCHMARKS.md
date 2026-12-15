@@ -2250,3 +2250,55 @@ times. OCCT matched all 8,004 solid occurrences. The set included
 check included 67 bodies per file. These figures measure internal XT
 round trips and independent STEP readback. Vendor XT interoperability
 is outside this run.
+
+## Machined parts and near-limit cuts
+
+The `machined` suite adds eight families. OpenKernel groups repeated
+tools with `boolean_many`. The local OCCT binary applies the cuts in
+sequence. Each stress case draws a length between 0.0001 and 0.01 mm
+on a logarithmic scale.
+
+| Family | Construction | Stress length |
+| --- | --- | --- |
+| counterbore | Two drills with larger coaxial recesses | Remaining floor thickness |
+| countersink | Two through holes with conical mouths | Remaining length of cylindrical bore |
+| flange | Six holes around a central bore | Web between bore and bolt holes |
+| overlap | Two intersecting through holes rotated in plan | Half the overlap along the centre line |
+| socket | Off-centre blind pocket with four rounded corners | Half the shortest straight segment |
+| reducer | Axially drilled frustum | Wall thickness at the narrow end |
+| slant | Inclined drill through a plate | Clearance from the elliptical opening to the side |
+| dish | Hemispherical pocket | Stock left below the pole |
+
+For countersinks, OpenKernel extends the cone beyond both ends of the
+cut and unites it with the drill. OCCT removes just the frustum between
+the drill radius and the mouth after drilling. The independently checked
+tool volume is the drill volume plus π times the flared height times
+(R − r)(R + 2r)/3, where R and r are the tool's maximum and drill radii.
+
+```sh
+cargo build --locked --release -p openkernel-bench --features rayon --example part_fuzz
+exe="${CARGO_TARGET_DIR:-target}/release/examples/part_fuzz"
+overall=0
+for stress in "" "--stress"; do
+    for exchange in "" "--exchange"; do
+        RAYON_NUM_THREADS=4 uv run --offline --no-project --with cadquery-ocp-novtk==8.0.1.1.0 \
+            python -B onshape-referee/part_fuzz.py "$exe" --suite machined \
+            --count 128 --seed 1 --seed 42 --seed 777 --seed 2026 --seed 9001 \
+            $stress $exchange || overall=1
+    done
+done
+test "$overall" -eq 0
+```
+
+The initial 384 construction checks found 26 invalid countersink tools.
+A classifier could sample past the tip of the cone. After the domain
+check, all 640 ordinary and 640 stress constructions matched. All 1,280
+corresponding exchange checks passed. Each exchange case uses internal
+XT and STEP round trips and local OCCT readback of the STEP assembly.
+The construction and exchange modes reuse the same part dimensions.
+
+As a separate check after the spline work, seeds 31415 and 65537
+at indices 0–47 passed all 288 ordinary constructions and all 288
+exchange cases across `classic`, `extended` and `machined`. This run
+used new layout seeds. The 23 historical near-parallel stress
+disagreements are outside these results.
