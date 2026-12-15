@@ -4,8 +4,8 @@
 use openkernel_geom::Surface;
 use openkernel_math::{Point3, Vec3};
 use openkernel_model::{
-    blend_edges, chamfer_edges, extrude, mass_properties, tessellate, BlendError, FacetOptions,
-    Profile, ProfileSide,
+    blend_edges, chamfer_edges, chamfer_edges_by, extrude, mass_properties, tessellate, BlendError,
+    FacetOptions, Profile, ProfileSide,
 };
 use openkernel_topo::{check, Body, EdgeId};
 use std::f64::consts::PI;
@@ -131,11 +131,34 @@ fn one_corner_of_a_rim_alone() {
     );
     assert_eq!(tori(&one), 1);
 
-    // Chamfers of arcs are not made yet.
+    // A triangular section sweeps round one quarter at its centroid.
+    let cut = chamfer_edges(&body, &corners[..1], r).unwrap();
+    let loss = r * r / 2.0 * PI / 2.0 * (round - r / 3.0);
+    assert_valid("one bevel", &cut, section * height - loss);
+    let top = body
+        .faces_of_edge(corners[0])
+        .into_iter()
+        .find(|&f| {
+            matches!(
+                body.surface(body.face(f).surface.unwrap()).def.as_basic(),
+                Some(Surface::Plane(_))
+            )
+        })
+        .unwrap();
+    let cut = chamfer_edges_by(&body, &[(corners[0], top)], r, 2. * r).unwrap();
+    assert_valid("asymmetric bevel", &cut, section * height - 2. * loss);
     assert!(matches!(
-        chamfer_edges(&body, &corners[..1], 0.1),
-        Err(BlendError::Unsupported(..))
+        chamfer_edges(&body, &corners[..1], 1.2),
+        Err(BlendError::TooLarge(_))
     ));
+    let all = chamfer_edges(&body, &rim(&body, height), r).unwrap();
+    let straight = 4. * (hx + hy - 2. * round);
+    assert_valid(
+        "rim bevel",
+        &all,
+        section * height - 4. * loss - r * r / 2. * straight,
+    );
+    assert_eq!(all.faces().count(), 18);
 }
 
 #[test]
@@ -166,4 +189,7 @@ fn the_foot_of_a_rounded_boss_is_filled_in_one_call() {
     assert_valid("filled foot", &filled, before + added);
     assert_eq!(filled.faces().count(), body.faces().count() + 8);
     assert_eq!(tori(&filled), 4);
+    let beveled = chamfer_edges(&body, &foot, r).unwrap();
+    let fill = r * r / 2. * (straight + 2. * PI * (round + r / 3.));
+    assert_valid("foot bevel", &beveled, before + fill);
 }

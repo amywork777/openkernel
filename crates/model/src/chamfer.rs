@@ -12,7 +12,7 @@
 
 use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
 use crate::boolean::{subtract, unite};
-use crate::sweep::{extrude, revolve, Profile, ProfileSide};
+use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
 use openkernel_geom::{intersect_curve_surface, Curve, Line};
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, VertexId};
@@ -156,7 +156,7 @@ fn run_on(body: &Body, cut: &Cut, vertex: VertexId, leaving: Vec3) -> f64 {
 }
 
 fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> {
-    let mut tools: Vec<(bool, Body)> = Vec::new();
+    let mut tools = BTreeMap::new();
     for cut in cuts.values() {
         let held = &cut.held;
         let tool = match held.shape {
@@ -168,8 +168,36 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                 let section = cut.section(held.point, across)?;
                 revolve(&section, centre, axis).map_err(|_| BlendError::TooLarge(held.edge))?
             }
-            Shape::Arc { .. } => {
-                return Err(BlendError::Unsupported(held.edge, "part of a circle"));
+            Shape::Arc {
+                centre,
+                axis,
+                ends,
+                angle,
+            } => {
+                // The section is radial at the first vertex. Its normals
+                // at the midpoint would rotate the cutting plane.
+                let unsupported = |what| BlendError::Unsupported(held.edge, what);
+                let ahead = |v| {
+                    axis.cross(body.position(v) - centre)
+                        .normalized()
+                        .ok_or(unsupported("a circle of no radius"))
+                };
+                let tangent = ahead(ends[0])?;
+                if run_on(body, cut, ends[0], -tangent) > 0.
+                    || run_on(body, cut, ends[1], ahead(ends[1])?) > 0.
+                {
+                    return Err(unsupported("an arc chamfer that must run past its end"));
+                }
+                let start = body.position(ends[0]);
+                let there = Cut {
+                    held: held
+                        .at(body, start)
+                        .ok_or(unsupported("a face with no normal"))?,
+                    distances: cut.distances,
+                };
+                let section = there.section(start, tangent)?;
+                revolve_through(&section, centre, axis, angle)
+                    .map_err(|_| BlendError::TooLarge(held.edge))?
             }
             Shape::Straight { ends } => {
                 let [start, end] = ends.map(|v| body.position(v));
@@ -181,10 +209,31 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                 extrude(&section, along * (length + before + after))?
             }
         };
-        tools.push((held.convex, tool));
+        tools.insert(held.edge, (held.convex, tool));
+    }
+    // An isolated bevel ends in a radial cap. At smooth junctions
+    // those caps are internal: join the tools before cutting the body,
+    // or the next cut has coincident edges at the previous cap.
+    if cuts
+        .values()
+        .any(|c| matches!(c.held.shape, Shape::Arc { .. }))
+    {
+        let rolled = cuts
+            .iter()
+            .map(|(&id, cut)| (id, cut.held.clone()))
+            .collect();
+        for chain in crate::blend::chains(body, &rolled) {
+            let first = chain.links[0].0;
+            let (convex, mut joined) = tools.remove(&first).unwrap();
+            for &(edge, _, _) in &chain.links[1..] {
+                let (_, tool) = tools.remove(&edge).unwrap();
+                joined = unite(&joined, &tool)?;
+            }
+            tools.insert(first, (convex, joined));
+        }
     }
     let mut result = body.clone();
-    for (convex, tool) in &tools {
+    for (convex, tool) in tools.values() {
         result = if *convex {
             subtract(&result, tool)?
         } else {
@@ -239,8 +288,8 @@ fn ordered(
 ///
 /// Straight edges can join two planes or a plane and a cylinder parallel
 /// to the edge. Distances on a cylinder are chord lengths (less than the
-/// diameter). A whole circle can join planes, cylinders or cones about
-/// its axis, as for [`blend_edges`](crate::blend_edges). A convex edge is
+/// diameter). A circle or arc can join planes, cylinders or cones about
+/// its axis. Arc tools stop in the radial plane at each end. A convex edge is
 /// cut off and a concave one filled in. Chamfers that meet at a corner
 /// cut each other, so three on a corner of a block come to a point.
 ///

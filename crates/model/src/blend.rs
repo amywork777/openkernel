@@ -1033,9 +1033,9 @@ fn run_on(body: &Body, held: &Rolled, vertex: VertexId, leaving: Vec3, radius: f
 }
 
 /// Edges blended together because each carries on smoothly into the next.
-struct Chain {
+pub(crate) struct Chain {
     /// Each edge with the vertex it is entered from and left by, in order.
-    links: Vec<(EdgeId, VertexId, VertexId)>,
+    pub(crate) links: Vec<(EdgeId, VertexId, VertexId)>,
     /// Whether the last edge leads back into the first.
     closed: bool,
 }
@@ -1062,7 +1062,7 @@ fn ahead_at(body: &Body, held: &Rolled, vertex: VertexId) -> Option<Vec3> {
 /// Runs of two or more blended edges, at least one of them an arc, that
 /// meet in pairs at vertices where they carry on smoothly, share a face
 /// and are both convex or both concave.
-fn chains(body: &Body, rolled: &BTreeMap<EdgeId, Rolled>) -> Vec<Chain> {
+pub(crate) fn chains(body: &Body, rolled: &BTreeMap<EdgeId, Rolled>) -> Vec<Chain> {
     let eligible = |held: &Rolled| match held.shape {
         Shape::Arc { .. } => true,
         Shape::Straight { .. } => !held.has_round_wall(),
