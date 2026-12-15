@@ -555,3 +555,7 @@ consulted or adapted.
 ### Machined part fuzzing
 
 - Original seeded synthetic solids, dimensions and tests. Compared with local cadquery-ocp-novtk 8.0.1.1.0 through public constructors, Boolean, fillet, STEP, validity and mass property calls. Compared grouped tools with sequential cuts and extended cones with trimmed frusta. No service calls.
+
+### Circular rim clearance
+
+- Reproduced the failing production keyway (seed 777, index 0 in stress mode) with an 80 mm sleeve and 0.2 μm of material at the corners. Used the geometry of inscribed chords to add radial support points to the shared rim of both caps. Checked closure and all four locations. Original synthetic case and repair.

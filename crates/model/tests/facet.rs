@@ -253,3 +253,25 @@ fn check_lens(axis: Vec3) {
         assert!(mesh.triangles.len() < 9000);
     }
 }
+
+#[test]
+fn keyway_corners_clear_the_faceted_rim() {
+    use openkernel_model::subtract;
+    let sleeve = cylinder(&Frame::world(), 0.04, 0.01).unwrap();
+    let through = Frame::at(-Vec3::Z * 0.01);
+    let hole = cylinder(&through, 0.015, 0.03).unwrap();
+    let sleeve = subtract(&sleeve, &hole).unwrap();
+    let y = 0.005;
+    // A 0.2 micron ligament with a ten micron chord tolerance.
+    let x = (0.04_f64.powi(2) - y * y).sqrt() - 2e-7;
+    let slot = block(&Frame::at(Vec3::new(x / 2., 0., -0.01)), x, 2. * y, 0.03).unwrap();
+    let body = subtract(&sleeve, &slot).unwrap();
+    let mesh = tessellate(&body, &FacetOptions::new(1e-5, 0.16)).unwrap();
+    assert!(mesh.is_closed());
+    for z in [0., 0.01] {
+        for v in [-y, y] {
+            let rim = Vec3::new(x, v, 0.).normalized().unwrap() * 0.04 + Vec3::Z * z;
+            assert!(mesh.points.iter().any(|p| p.distance(rim) < 1e-10));
+        }
+    }
+}

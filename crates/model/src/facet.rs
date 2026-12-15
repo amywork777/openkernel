@@ -258,11 +258,39 @@ fn triangulate_on(
     options: &FacetOptions,
     threads: usize,
 ) -> Result<(Vec<Point3>, Vec<FaceTriangles>), FacetError> {
+    let result = triangulate_edges(body, options, threads, false);
+    if let Err(FacetError::Triangulation(face)) = &result {
+        let surface = body
+            .face(*face)
+            .surface
+            .and_then(|s| body.surface(s).def.as_basic());
+        if matches!(surface, Some(Surface::Plane(_))) {
+            // A chord can cut across a nearby corner of another trim.
+            // Rebuild shared lines once for both sides of every such rim.
+            return triangulate_edges(body, options, threads, true);
+        }
+    }
+    result
+}
+
+fn triangulate_edges(
+    body: &Body,
+    options: &FacetOptions,
+    threads: usize,
+    protect_corners: bool,
+) -> Result<(Vec<Point3>, Vec<FaceTriangles>), FacetError> {
     // The polylines of the edges are found on all threads and their
     // points numbered on one, in the order of the edges, the ends of an
     // edge being the points of its vertices.
     let edges: Vec<EdgeId> = body.edges().collect();
-    let found = spread(threads, edges.len(), |i| edge_line(body, options, edges[i]));
+    let found = spread(threads, edges.len(), |i| {
+        let edge = edges[i];
+        let mut line = edge_line(body, options, edge)?;
+        if protect_corners {
+            mark_rim_corners(body, edge, options.chord, &mut line);
+        }
+        Some(line)
+    });
     let slots = edges.iter().map(|e| e.index() + 1).max().unwrap_or(0);
     let mut points: Vec<Point3> = Vec::new();
     let mut at_vertex: Vec<u32> = Vec::new();
@@ -749,6 +777,53 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
             }
         }
     }
+    add_stops(curve, line, tol, stops);
+}
+
+// Put a rim vertex radially outside each corner in the chord error
+// band. A convex inscribed polygon then contains those corners even
+// when the remaining wall is much thinner than the chord tolerance.
+// Only scan other edges on the planar retry (potentially quadratic).
+fn mark_rim_corners(body: &Body, edge: EdgeId, chord: f64, line: &mut EdgePolyline) {
+    use std::f64::consts::TAU;
+    let Some((curve @ openkernel_geom::Curve::Circle(circle), _)) = body.edge_curve(edge) else {
+        return;
+    };
+    let mid = 0.5 * (line.parameters[0] + line.parameters.last().unwrap());
+    let mut stops = Vec::new();
+    for &fin in &body.edge(edge).fins {
+        let face = body.face(body.fin_face(fin));
+        if !matches!(
+            face.surface.and_then(|s| body.surface(s).def.as_basic()),
+            Some(Surface::Plane(_))
+        ) {
+            continue;
+        }
+        for &ring in &face.loops {
+            for &other in body.loop_(ring).fins() {
+                let Some(ends) = body.edge(body.fin(other).edge).ends else {
+                    continue;
+                };
+                for v in ends {
+                    let p = body.position(v);
+                    let gap = circle.radius - circle.centre.distance(p);
+                    if gap > 0. && gap <= chord {
+                        let t = circle.parameter_of(p);
+                        stops.push(t + TAU * ((mid - t) / TAU).round());
+                    }
+                }
+            }
+        }
+    }
+    add_stops(curve, line, body.res_linear(), stops);
+}
+
+fn add_stops(
+    curve: &openkernel_geom::Curve,
+    line: &mut EdgePolyline,
+    tol: f64,
+    mut stops: Vec<f64>,
+) {
     if stops.is_empty() {
         return;
     }
