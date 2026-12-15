@@ -846,3 +846,26 @@ All three represent the same three-face solid. Untimed checks include
 volume 216π/7, centre height 273/80, surface area by independent
 meridian quadrature, topology and XT round-trip equivalence. These are
 local measurements. No matching public vendor timing was identified.
+
+## Tolerant cuts through both exchange formats, 2026-12-14
+
+At a842bc8 on aarch64-apple-darwin, rustc 1.95.0,
+`cargo bench --locked -j 1 -p openkernel-bench --bench boolean_exchange`.
+One warm-up and seven timed samples of 256 pairs per case, alternating
+intersection, union and subtraction. The host was busy (one-minute
+load average 31.01 before compilation). Timings are local observations.
+
+| Operands | Solve median ms (range) | Operations/s |
+|---|---:|---:|
+| Overlapping boxes | 48.741 (47.701–50.366) | 5,252 |
+| Overlapping spheres | 14.790 (14.483–15.076) | 17,309 |
+| Accurate cross cuts | 55.731 (51.652–61.284) | 4,594 |
+| Tolerant cross cuts | 143.376 (141.443–152.953) | 1,786 |
+
+Each tolerant result must retain one tolerant edge through both formats.
+The XT writer saved one 1,952,532-byte batch in 72.189 ms median. The
+paired STEP writer produced 256 independent files totalling 2,617,511
+bytes in 56.931 ms (55.652–75.108), and the paired reader loaded them in
+73.972 ms (73.061–82.296). These are in-memory timings. Each decoded
+result is checked against its analytic area and volume outside the timer.
+The two layouts differ in batching and tolerance representation.
