@@ -578,6 +578,312 @@ impl NurbsSurface {
         (u, v, f64::INFINITY)
     }
 
+    /// The weighted point at `(u, v)`, where beyond the range of the
+    /// surface its first and last spans are carried on as the
+    /// polynomials they are.
+    fn homogeneous_beyond(&self, u: f64, v: f64) -> Homogeneous {
+        let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
+        let su = bspline::find_span(uk, self.u_degree, self.n_u, u);
+        let sv = bspline::find_span(vk, self.v_degree, self.n_v, v);
+        let nu = bspline::basis(uk, self.u_degree, su, u);
+        let nv = bspline::basis(vk, self.v_degree, sv, v);
+        let mut sum = [0.0; 4];
+        for (a, &along_u) in nu.iter().enumerate() {
+            for (b, &along_v) in nv.iter().enumerate() {
+                let held = self.control(su - self.u_degree + a, sv - self.v_degree + b);
+                for part in 0..4 {
+                    sum[part] += along_u * along_v * held[part];
+                }
+            }
+        }
+        sum
+    }
+
+    /// The surface on the given knots that has the weighted points
+    /// `value(u, v)` at the means of successive knots each way.
+    fn fitted(
+        u: (usize, KnotVector),
+        v: (usize, KnotVector),
+        closes: (bool, bool),
+        mut value: impl FnMut(f64, f64) -> Result<Homogeneous>,
+    ) -> Result<NurbsSurface> {
+        let unsolved = GeomError::OutOfRange("knots of a surface to fit");
+        let (uk, vk) = (u.1.as_slice(), v.1.as_slice());
+        let (us, vs) = (bspline::sites(uk, u.0), bspline::sites(vk, v.0));
+        let (n_u, n_v) = (us.len(), vs.len());
+        // The values, a row to each site in u, and from them the control
+        // values of the curves along u at each site in v.
+        let mut across: Vec<Vec<Homogeneous>> = Vec::with_capacity(n_u);
+        for &at_u in &us {
+            let mut row = Vec::with_capacity(n_v);
+            for &at_v in &vs {
+                row.push(value(at_u, at_v)?);
+            }
+            across.push(row);
+        }
+        if !bspline::fit_through(uk, u.0, &us, &mut across) {
+            return Err(unsolved);
+        }
+        // Then the same along v, a row to each site in v.
+        let mut along: Vec<Vec<Homogeneous>> = (0..n_v)
+            .map(|j| across.iter().map(|row| row[j]).collect())
+            .collect();
+        if !bspline::fit_through(vk, v.0, &vs, &mut along) {
+            return Err(unsolved);
+        }
+        // A surface that closes on itself does so exactly.
+        if closes.1 {
+            along[n_v - 1] = along[0].clone();
+        }
+        if closes.0 {
+            for row in &mut along {
+                row[n_u - 1] = row[0];
+            }
+        }
+        let mut points = Vec::with_capacity(n_u * n_v);
+        let mut weights = Vec::with_capacity(n_u * n_v);
+        for i in 0..n_u {
+            for row in &along {
+                let held = row[i];
+                points.push(xyz(held) / held[3]);
+                weights.push(held[3]);
+            }
+        }
+        let plain = weights.iter().all(|&w| (w - 1.0).abs() <= 1e-14);
+        NurbsSurface::new(
+            NurbsDirection {
+                degree: u.0,
+                knots: u.1,
+                count: n_u,
+            },
+            NurbsDirection {
+                degree: v.0,
+                knots: v.1,
+                count: n_v,
+            },
+            points,
+            (!plain).then_some(weights),
+        )?
+        .with_periodic(closes.0, closes.1)
+    }
+
+    /// The same surface carried on beyond its edges to cover the ranges
+    /// `u` and `v`, which must hold the ranges it has. Its first and last
+    /// spans go on as the polynomials they are, so every point keeps its
+    /// parameters. A direction in which the surface is periodic cannot be
+    /// carried on, and a rational surface cannot be carried further than
+    /// its weights stay positive.
+    pub fn extended(&self, u: Interval, v: Interval) -> Result<NurbsSurface> {
+        let stretch = |knots: &KnotVector, degree: usize, count: usize, to: Interval, periodic| {
+            let held = knots.as_slice();
+            let (low, high) = (held[degree], held[count]);
+            if to.low == low && to.high == high {
+                return Ok(knots.clone());
+            }
+            let whole = held[0] == low && held[count + degree] == high;
+            if periodic || !whole || !(to.low <= low && to.high >= high) {
+                return Err(GeomError::OutOfRange("range to carry a surface on over"));
+            }
+            let moved = (held.iter().enumerate())
+                .map(|(k, &knot)| match k {
+                    k if k <= degree => to.low,
+                    k if k >= count => to.high,
+                    _ => knot,
+                })
+                .collect();
+            KnotVector::new(moved)
+        };
+        let u_knots = stretch(&self.u_knots, self.u_degree, self.n_u, u, self.u_periodic)?;
+        let v_knots = stretch(&self.v_knots, self.v_degree, self.n_v, v, self.v_periodic)?;
+        NurbsSurface::fitted(
+            (self.u_degree, u_knots),
+            (self.v_degree, v_knots),
+            (self.u_periodic, self.v_periodic),
+            |u, v| Ok(self.homogeneous_beyond(u, v)),
+        )
+    }
+
+    /// A surface that lies the signed `distance` from this one along its
+    /// natural normal, to within `tolerance`, with each point at the
+    /// parameters of the point it comes from.
+    ///
+    /// The surface that is exactly that far away is not a spline surface
+    /// except in special cases: those are tried first, on the knots and
+    /// with the weights of this surface, which gives the offsets of
+    /// planes, cylinders, cones, spheres and tori written as splines
+    /// exactly. Otherwise a surface of degree three or more each way is
+    /// put through points of the true offset, on knots halved in whichever
+    /// direction is still out, until it is within the tolerance half way
+    /// between those points. Fails if the offset turns the surface inside
+    /// out, which it does where the distance is more than the radius the
+    /// surface curves with on that side, or if the tolerance cannot be
+    /// met with a few hundred thousand control points.
+    pub fn offset(&self, distance: f64, tolerance: f64) -> Result<NurbsSurface> {
+        if !(distance.is_finite() && tolerance > 0.0) {
+            return Err(GeomError::OutOfRange("distance or tolerance of an offset"));
+        }
+        let (ud, vd) = (self.u_domain(), self.v_domain());
+        // The point of the true offset, the normal there and the weight
+        // of this surface. Where the normal is not defined, as at a pole,
+        // it is taken from a little way in.
+        let target = |u: f64, v: f64| -> Result<(Point3, Vec3, f64)> {
+            let [held, ..] = self.homogeneous_derivs(u, v);
+            let point = xyz(held) / held[3];
+            let inward = |t: f64, range: Interval| {
+                let step = 1e-6 * (range.high - range.low);
+                if t - range.low < range.high - t {
+                    t + step
+                } else {
+                    t - step
+                }
+            };
+            let normal = (self.normal(u, v))
+                .or_else(|| self.normal(u, inward(v, vd)))
+                .or_else(|| self.normal(inward(u, ud), v))
+                .or_else(|| self.normal(inward(u, ud), inward(v, vd)))
+                .ok_or(GeomError::OutOfRange(
+                    "surface to offset, which has no normal",
+                ))?;
+            Ok((point + normal * distance, normal, held[3]))
+        };
+        // How far a fitted surface is from the true offset at the worst
+        // of some places, and whether it faces the other way there.
+        let turned = GeomError::OutOfRange("distance to offset a surface by, which folds it");
+        let strays = |fit: &NurbsSurface, us: &[f64], vs: &[f64]| -> Result<f64> {
+            let mut worst: f64 = 0.0;
+            for &u in us {
+                for &v in vs {
+                    let (point, normal, _) = target(u, v)?;
+                    worst = worst.max(fit.point(u, v).distance(point));
+                    if fit.normal(u, v).is_some_and(|n| n.dot(normal) < 0.0) {
+                        return Err(turned);
+                    }
+                }
+            }
+            Ok(worst)
+        };
+        let fit = |u: &(usize, KnotVector), v: &(usize, KnotVector)| {
+            NurbsSurface::fitted(
+                u.clone(),
+                v.clone(),
+                (self.u_periodic, self.v_periodic),
+                |u, v| {
+                    let (point, _, weight) = target(u, v)?;
+                    Ok(homogeneous(point, weight))
+                },
+            )
+        };
+        // Half way from each place a fit goes through to the next, where
+        // it is furthest from them.
+        let between = |sites: &[f64]| {
+            (sites.windows(2))
+                .filter(|pair| pair[1] > pair[0])
+                .map(|pair| 0.5 * (pair[0] + pair[1]))
+                .collect::<Vec<f64>>()
+        };
+        let measure = |fit: &NurbsSurface, u: &(usize, KnotVector), v: &(usize, KnotVector)| {
+            let (us, vs) = (
+                bspline::sites(u.1.as_slice(), u.0),
+                bspline::sites(v.1.as_slice(), v.0),
+            );
+            let (mid_u, mid_v) = (between(&us), between(&vs));
+            // Out along u alone, along v alone, and anywhere.
+            Ok::<_, GeomError>([
+                strays(fit, &mid_u, &vs)?,
+                strays(fit, &us, &mid_v)?,
+                strays(fit, &mid_u, &mid_v)?,
+            ])
+        };
+
+        // On this surface's own knots, with its own weights.
+        let clamped = |knots: &KnotVector, degree: usize, count: usize| {
+            let held = knots.as_slice();
+            held[0] == held[degree] && held[count] == held[count + degree]
+        };
+        if !clamped(&self.u_knots, self.u_degree, self.n_u)
+            || !clamped(&self.v_knots, self.v_degree, self.n_v)
+        {
+            return Err(GeomError::BadKnots(
+                "knots of a surface to offset, which must be repeated at their ends",
+            ));
+        }
+        let mut u = (self.u_degree, self.u_knots.clone());
+        let mut v = (self.v_degree, self.v_knots.clone());
+        let mut keep = (false, false);
+        if let Ok(same) = fit(&u, &v) {
+            let [out_u, out_v, out] = measure(&same, &u, &v)?;
+            if out_u.max(out_v).max(out) <= tolerance {
+                return Ok(same);
+            }
+            // A direction along which the offset is the kind of curve
+            // the surface already has, as up the side of a prism, stays
+            // as it is.
+            let exact = 1e-3 * tolerance;
+            keep = (out_u <= exact, out_v <= exact);
+            if keep == (true, true) {
+                keep = (false, false);
+            }
+        }
+        // Otherwise cubic at least, one step less smooth at the knots
+        // than this surface is, since the normal is a derivative.
+        let raised = |degree: usize, knots: &KnotVector| {
+            let to = degree.max(3);
+            let (values, repeats) = knots.distinct();
+            let last = values.len() - 1;
+            let repeats: Vec<usize> = (repeats.iter().enumerate())
+                .map(|(k, &m)| match k {
+                    k if k == 0 || k == last => to + 1,
+                    _ => (m + to - degree + 1).min(to),
+                })
+                .collect();
+            KnotVector::from_distinct(&values, &repeats).map(|knots| (to, knots))
+        };
+        let halved = |held: &(usize, KnotVector)| {
+            let (values, repeats) = held.1.distinct();
+            let mut finer = Vec::with_capacity(2 * held.1.len());
+            for (k, (&value, &m)) in values.iter().zip(&repeats).enumerate() {
+                finer.extend(std::iter::repeat(value).take(m));
+                if let Some(&next) = values.get(k + 1) {
+                    finer.push(0.5 * (value + next));
+                }
+            }
+            KnotVector::new(finer).map(|knots| (held.0, knots))
+        };
+        if !keep.0 {
+            u = raised(u.0, &u.1)?;
+        }
+        if !keep.1 {
+            v = raised(v.0, &v.1)?;
+        }
+        loop {
+            let found = fit(&u, &v)?;
+            let [out_u, out_v, out] = measure(&found, &u, &v)?;
+            if out_u.max(out_v).max(out) <= tolerance {
+                return Ok(found);
+            }
+            let (counts, limit) = (found.counts(), 400_000);
+            let (finer_u, finer_v) = match (out_u > 0.5 * tolerance, out_v > 0.5 * tolerance) {
+                (false, false) => (true, true),
+                both => both,
+            };
+            let next = (
+                if finer_u { 2 * counts.0 } else { counts.0 },
+                if finer_v { 2 * counts.1 } else { counts.1 },
+            );
+            if next.0 * next.1 > limit {
+                return Err(GeomError::OutOfRange(
+                    "tolerance of an offset surface, which could not be met",
+                ));
+            }
+            if finer_u {
+                u = halved(&u)?;
+            }
+            if finer_v {
+                v = halved(&v)?;
+            }
+        }
+    }
+
     /// The curve of the surface at one value of `v`, which runs along `u`,
     /// or with `along_u` false the curve at one value of `u`, which runs
     /// along `v`. The curve has the surface's own parameter along it.
@@ -904,6 +1210,206 @@ mod tests {
         assert!(turned.parameters_near(off, (u, v)).is_none());
         let past = turned.point(u, vd.high) + turned.derivs(u, vd.high).dv * 0.05;
         assert!(turned.parameters_near(past, (u, vd.high - 0.01)).is_none());
+    }
+
+    /// A gently waved patch, cubic each way on uneven knots, with or
+    /// without uneven weights.
+    fn waved(rational: bool) -> NurbsSurface {
+        let direction = || NurbsDirection {
+            degree: 3,
+            knots: KnotVector::new(vec![0.0, 0.0, 0.0, 0.0, 0.8, 1.7, 3.0, 3.0, 3.0, 3.0]).unwrap(),
+            count: 6,
+        };
+        let points: Vec<Point3> = (0..6)
+            .flat_map(|i| {
+                (0..6).map(move |j| {
+                    let (x, y) = (i as f64, j as f64);
+                    Point3::new(x, y, 0.4 * (0.7 * x).sin() * (0.6 * y + 0.3).cos())
+                })
+            })
+            .collect();
+        let weights = rational.then(|| (0..36).map(|k| 1.0 + 0.3 * (k as f64).sin()).collect());
+        NurbsSurface::new(direction(), direction(), points, weights).unwrap()
+    }
+
+    #[test]
+    fn a_surface_carried_on_is_the_same_polynomial_beyond_its_edges() {
+        // (u, v, u²v) over the unit square, as one span each way.
+        let u = NurbsDirection {
+            degree: 2,
+            knots: KnotVector::bezier(2, 0.0, 1.0).unwrap(),
+            count: 3,
+        };
+        let v = NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0.0, 1.0).unwrap(),
+            count: 2,
+        };
+        let points: Vec<Point3> = [(0.0, 0.0), (0.5, 0.0), (1.0, 1.0)]
+            .into_iter()
+            .flat_map(|(x, squared)| [0.0, 1.0].map(|y| Point3::new(x, y, squared * y)))
+            .collect();
+        let patch = NurbsSurface::new(u, v, points, None).unwrap();
+        let wider = patch
+            .extended(Interval::new(-0.5, 2.0), Interval::new(-1.0, 3.0))
+            .unwrap();
+        assert_eq!(wider.u_domain(), Interval::new(-0.5, 2.0));
+        assert_eq!(wider.v_domain(), Interval::new(-1.0, 3.0));
+        assert_eq!(wider.counts(), patch.counts());
+        for i in 0..=20 {
+            for j in 0..=20 {
+                let (u, v) = (-0.5 + 2.5 * i as f64 / 20.0, -1.0 + 4.0 * j as f64 / 20.0);
+                let apart = wider.point(u, v).distance(Point3::new(u, v, u * u * v));
+                assert!(apart < 1e-13, "{u} {v}: {apart}");
+            }
+        }
+        // A waved patch keeps every point where it was, and a quarter of
+        // a cylinder carried on round is more of the same cylinder.
+        for patch in [waved(false), waved(true)] {
+            let wider = patch
+                .extended(Interval::new(-0.2, 3.1), Interval::new(0.0, 3.4))
+                .unwrap();
+            for i in 0..=30 {
+                for j in 0..=30 {
+                    let (u, v) = (3.0 * i as f64 / 30.0, 3.0 * j as f64 / 30.0);
+                    assert!(wider.point(u, v).distance(patch.point(u, v)) < 1e-12);
+                }
+            }
+            assert!(patch
+                .extended(Interval::new(0.5, 3.0), Interval::new(0.0, 3.0))
+                .is_err());
+        }
+        let ring = Circle::new(Point3::ZERO, Vec3::Z, Vec3::X, 2.0).unwrap();
+        let arc = NurbsCurve::arc(&ring, 0.0, FRAC_PI_2).unwrap();
+        let above = arc.transformed(&Transform::translation(Vec3::Z * 3.0));
+        let quarter = NurbsSurface::skin(&[arc, above], None, 1).unwrap();
+        let (ud, vd) = (quarter.u_domain(), quarter.v_domain());
+        let more = quarter
+            .extended(
+                Interval::new(ud.low - 0.3, ud.high + 0.3),
+                Interval::new(vd.low, vd.high + 1.0),
+            )
+            .unwrap();
+        for i in 0..=40 {
+            let p = more.point(
+                ud.low - 0.3 + (ud.length() + 0.6) * i as f64 / 40.0,
+                vd.high + 1.0,
+            );
+            assert!((p.x.hypot(p.y) - 2.0).abs() < 1e-12 && p.z > 3.0);
+        }
+        // Round a whole turn there is nowhere to carry on to.
+        let turned = NurbsSurface::revolve(
+            &NurbsCurve::segment(Point3::new(2.0, 0.0, 0.0), Point3::new(2.0, 0.0, 1.0)).unwrap(),
+            Point3::ZERO,
+            Vec3::Z,
+        )
+        .unwrap();
+        let (ud, vd) = (turned.u_domain(), turned.v_domain());
+        assert!(turned
+            .extended(Interval::new(ud.low - 0.1, ud.high), vd)
+            .is_err());
+        assert!(turned
+            .extended(ud, Interval::new(vd.low - 0.5, vd.high + 0.5))
+            .is_ok());
+    }
+
+    #[test]
+    fn offsets_of_turned_surfaces_are_exact_and_others_are_within_tolerance() {
+        // A cylinder and part of a torus as splines: their offsets are
+        // splines on the same knots, found at the first try.
+        let upright = NurbsCurve::segment(Point3::new(2.0, 0.0, 0.0), Point3::new(2.0, 0.0, 3.0));
+        let cylinder = NurbsSurface::revolve(&upright.unwrap(), Point3::ZERO, Vec3::Z).unwrap();
+        for by in [0.5, -0.75] {
+            let moved = cylinder.offset(by, 1e-10).unwrap();
+            assert_eq!(moved.counts(), cylinder.counts());
+            assert_eq!(moved.is_periodic(), (true, false));
+            let (ud, vd) = (moved.u_domain(), moved.v_domain());
+            for i in 0..=50 {
+                for j in 0..=5 {
+                    let (u, v) = (ud.at(i as f64 / 50.0), vd.at(j as f64 / 5.0));
+                    let (p, q) = (moved.point(u, v), cylinder.point(u, v));
+                    assert!((p.x.hypot(p.y) - 2.0 - by).abs() < 1e-12);
+                    // Each point at the parameters of the one it came from.
+                    assert!((p.distance(q) - by.abs()).abs() < 1e-12);
+                }
+            }
+        }
+        let arc = Circle::new(Point3::new(3.0, 0.0, 0.0), Vec3::Y, Vec3::X, 1.0).unwrap();
+        let tube = NurbsSurface::revolve(
+            &NurbsCurve::arc(&arc, -1.0, 2.0).unwrap(),
+            Point3::ZERO,
+            Vec3::Z,
+        )
+        .unwrap();
+        let (ud, vd) = (tube.u_domain(), tube.v_domain());
+        let outward = (tube.point(ud.low, vd.at(0.5)) - Point3::new(3.0, 0.0, 0.0))
+            .dot(tube.normal(ud.low, vd.at(0.5)).unwrap());
+        for by in [0.25, -0.25] {
+            let moved = tube.offset(by, 1e-10).unwrap();
+            assert_eq!(moved.counts(), tube.counts());
+            for i in 0..=40 {
+                for j in 0..=20 {
+                    let p = moved.point(ud.at(i as f64 / 40.0), vd.at(j as f64 / 20.0));
+                    let from_ring = (p.x.hypot(p.y) - 3.0).hypot(p.z);
+                    assert!((from_ring - 1.0 - by * outward).abs() < 1e-12);
+                }
+            }
+        }
+        // A cylinder cannot shrink past its axis.
+        assert!(cylinder.offset(-2.5, 1e-9).is_err());
+        assert!(cylinder.offset(0.5, 0.0).is_err());
+
+        // A waved patch: the offset is not a spline, and is met to the
+        // tolerance asked for, with more control points the finer it is.
+        for rational in [false, true] {
+            let patch = waved(rational);
+            let mut counts = Vec::new();
+            for tolerance in [1e-4, 1e-6] {
+                let moved = patch.offset(0.15, tolerance).unwrap();
+                counts.push(moved.counts().0 * moved.counts().1);
+                let mut worst: f64 = 0.0;
+                for i in 0..=77 {
+                    for j in 0..=77 {
+                        let (u, v) = (3.0 * i as f64 / 77.0, 3.0 * j as f64 / 77.0);
+                        let exact = patch.point(u, v) + patch.normal(u, v).unwrap() * 0.15;
+                        worst = worst.max(moved.point(u, v).distance(exact));
+                    }
+                }
+                assert!(worst <= 1.5 * tolerance, "{rational} {tolerance}: {worst}");
+            }
+            assert!(counts[1] > counts[0] && counts[0] > 36, "{counts:?}");
+        }
+
+        // The wall of a prism on a closed wavy curve: straight up and
+        // down it stays as it was, and it still closes on itself.
+        let count = 11;
+        let around: Vec<Point3> = (0..count + 3)
+            .map(|i| {
+                let t = std::f64::consts::TAU * (i % count) as f64 / count as f64;
+                let r = 2.0 + 0.4 * (2.0 * t).sin();
+                Point3::new(r * t.cos(), 0.7 * r * t.sin(), 0.0)
+            })
+            .collect();
+        let knots = (0..count + 7).map(|i| i as f64 - 3.0).collect();
+        let foot = NurbsCurve::new(3, KnotVector::new(knots).unwrap(), around, None).unwrap();
+        let foot = foot.clamped().unwrap();
+        let top = foot.transformed(&Transform::translation(Vec3::Z * 2.0));
+        let wall = NurbsSurface::skin(&[foot, top], None, 1)
+            .unwrap()
+            .with_periodic(true, false)
+            .unwrap();
+        let moved = wall.offset(0.1, 1e-7).unwrap();
+        assert_eq!(moved.counts().1, 2);
+        assert_eq!(moved.is_periodic(), (true, false));
+        assert_eq!(moved.is_closed(), (true, false));
+        let (ud, vd) = (wall.u_domain(), wall.v_domain());
+        for i in 0..=300 {
+            for j in 0..=3 {
+                let (u, v) = (ud.at(i as f64 / 300.0), vd.at(j as f64 / 3.0));
+                let exact = wall.point(u, v) + wall.normal(u, v).unwrap() * 0.1;
+                assert!(moved.point(u, v).distance(exact) <= 1.5e-7);
+            }
+        }
     }
 
     #[test]

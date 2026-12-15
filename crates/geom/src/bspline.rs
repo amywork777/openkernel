@@ -245,3 +245,82 @@ pub(crate) fn basis(knots: &[f64], degree: usize, span: usize, t: f64) -> Vec<f6
     }
     values
 }
+
+/// The means of `degree` successive knots, one for each control value:
+/// the places at which splines on these knots are best asked to take
+/// given values (Greville's abscissae).
+pub(crate) fn sites(knots: &[f64], degree: usize) -> Vec<f64> {
+    let n = knots.len() - degree - 1;
+    (0..n)
+        .map(|k| knots[k + 1..=k + degree].iter().sum::<f64>() / degree as f64)
+        .collect()
+}
+
+/// Finds the control values of the splines on `knots` that take the
+/// values in `rows` at `sites`, one spline for each place along a row,
+/// and leaves them in `rows`. Site `k` must lie where basis function `k`
+/// is not zero, as the means of successive knots do, which keeps the
+/// equations within a band about the diagonal and lets them be solved
+/// without pivoting. Returns false if they cannot be solved.
+pub(crate) fn fit_through(
+    knots: &[f64],
+    degree: usize,
+    sites: &[f64],
+    rows: &mut [Vec<Homogeneous>],
+) -> bool {
+    let n = sites.len();
+    if rows.len() != n || knots.len() != n + degree + 1 {
+        return false;
+    }
+    // Row k holds columns k - degree ..= k + degree.
+    let width = 2 * degree + 1;
+    let mut band = vec![0.0; n * width];
+    for (k, &t) in sites.iter().enumerate() {
+        let span = find_span(knots, degree, n, t);
+        if span < k || span > k + degree {
+            return false;
+        }
+        for (r, value) in basis(knots, degree, span, t).into_iter().enumerate() {
+            band[k * width + (span - degree + r) + degree - k] = value;
+        }
+    }
+    for i in 0..n {
+        let pivot = band[i * width + degree];
+        if pivot.abs() < 1e-14 {
+            return false;
+        }
+        let (above, below) = rows.split_at_mut(i + 1);
+        let held = &above[i];
+        for r in i + 1..(i + degree + 1).min(n) {
+            let factor = band[r * width + i + degree - r] / pivot;
+            if factor == 0.0 {
+                continue;
+            }
+            for c in i..(i + degree + 1).min(n) {
+                band[r * width + c + degree - r] -= factor * band[i * width + c + degree - i];
+            }
+            for (value, over) in below[r - i - 1].iter_mut().zip(held) {
+                for part in 0..4 {
+                    value[part] -= factor * over[part];
+                }
+            }
+        }
+    }
+    for i in (0..n).rev() {
+        let (upto, after) = rows.split_at_mut(i + 1);
+        let row = &mut upto[i];
+        for c in i + 1..(i + degree + 1).min(n) {
+            let factor = band[i * width + c + degree - i];
+            for (value, known) in row.iter_mut().zip(&after[c - i - 1]) {
+                for part in 0..4 {
+                    value[part] -= factor * known[part];
+                }
+            }
+        }
+        let pivot = band[i * width + degree];
+        for value in row.iter_mut() {
+            *value = value.map(|x| x / pivot);
+        }
+    }
+    true
+}
