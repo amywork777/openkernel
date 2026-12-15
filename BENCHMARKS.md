@@ -1934,3 +1934,45 @@ column includes Python and OCP. The idle row shows the baseline cost.
 | heatsink | idle | 1.5 | 252.4 |
 | heatsink | read | 3.7 | 264.1 |
 | heatsink | mesh | 4.8 | 276.1 |
+
+### Drafted injection-molded housing and cover
+
+Run `mechanical_perf.py "$bin/mechanical_perf" molded cover --parallel --memory 3`
+in the same environment as above. The 120 × 80 mm mating rims have
+aligned screw positions. The housing is 30 mm deep with 2 mm walls and
+floor. The cover is 9 mm deep with 1.6 mm walls and floor. Each part
+opens along its local positive Z axis.
+
+Both kernels start from the same drafted stock and perform 15 Boolean
+operations. The first cut leaves a cavity with 1.5° draft on both sides
+of each wall. Four longitudinal ribs cross two transverse ribs. The
+housing ribs are 1.2 mm thick at their roots and 8 mm high. The cover
+ribs are 1 mm thick and 4 mm high. Ribs and bosses narrow at 0.75°.
+Each pair of bosses has a blind 2.5 mm pilot in the housing and a
+3.6 mm clearance hole through the cover. The independent volume check
+integrates the linear section dimensions and counts each of the eight
+rib intersections once. This synthetic exercise omits tooling details
+such as ejector pads and root fillets.
+
+The local release run uses the same five samples, cold mesh settings
+and Python binding as above. Machine load varied substantially during
+this run. Use the ranges when comparing timings. Fresh process peaks
+include runtime and validation overhead, with three runs per cell.
+
+| Case | Faces | Task | OK ms | OCCT ms | Triangles OK/OCCT |
+|---|---:|---|---:|---:|---:|
+| molded | 87 | build | 34.892 (28.845–50.325) | 286.218 (277.674–343.139) | — |
+| molded | 87 | read | 4.085 (2.513–5.795) | 58.564 (43.858–79.293) | — |
+| molded | 87 | mesh | 5.902 (1.260–17.565) | 43.197 (34.896–69.613) | 1276/5084 |
+| cover | 83 | build | 25.522 (20.787–72.360) | 234.173 (219.361–284.574) | — |
+| cover | 83 | read | 2.509 (2.421–18.708) | 62.612 (47.093–86.372) | — |
+| cover | 83 | mesh | 8.742 (1.526–13.299) | 37.964 (26.373–50.594) | 1292/3564 |
+
+| Case | Child | OK MiB | OCCT MiB |
+|---|---|---:|---:|
+| molded | idle | 1.6 | 252.4 |
+| molded | read | 4.3 | 264.8 |
+| molded | mesh | 5.2 | 282.0 |
+| cover | idle | 1.6 | 252.5 |
+| cover | read | 4.2 | 264.5 |
+| cover | mesh | 5.3 | 279.6 |

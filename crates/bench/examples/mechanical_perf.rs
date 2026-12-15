@@ -1,5 +1,7 @@
 //! Paired mechanical fixtures. Run through onshape-referee/mechanical_perf.py.
 mod common;
+#[path = "mechanical_perf/molded.rs"]
+mod molded;
 use common::{properties, reload, verify};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
@@ -186,6 +188,8 @@ fn generate(case: &str, dir: &Path) {
         "vented" => housing(true),
         "adapter" => adapter(),
         "heatsink" => heatsink(),
+        "molded" => molded::stock(false),
+        "cover" => molded::stock(true),
         _ => panic!("unknown fixture"),
     };
     let blank = reload(&blank, dir, "blank.step");

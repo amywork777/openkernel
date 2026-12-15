@@ -395,3 +395,7 @@ consulted or adapted.
 ### Mixed three-radius corners
 
 - The mixed transition uses a family of circular sections with a cubic interpolation of the side radii and zero end slopes. Derived from the existing staged corner topology. Tested on an L extrusion and its inverse, including local XT and STEP exchange.
+
+### Drafted parts
+
+- Original housing and cover geometry with analytical frustum volumes and inclusion-exclusion for rib crossings. Both kernels receive the same synthetic AP214 stock and tools in the local offline comparison.
