@@ -365,3 +365,9 @@ consulted or adapted.
 - Original rolling envelope derivation from differentiating the moving sphere equation. Straight generators, axial conic contacts and plane stops use elementary analytic geometry.
 - The three-way transition uses wall distances and squared weights in a spherical triangle. Tests use synthetic OpenKernel profiles, tangent normals, volume bounds and local XT and STEP round trips.
 - Surviving fin curves and spline spans are matched using OpenKernel's own topology, support definitions and knot parameters. No vendor code or external kernel data used.
+
+### Panel error and mechanical fixtures
+
+- The local refinement estimate comes from maximizing a quadratic interpolant on the barycentric simplex using absolute edge midpoint errors.
+- Synthetic rational panels and independent triangle sampling use OpenKernel's own spline evaluation. Triangles for comparison come from the public interface of the pinned local OCCT binary. No external models or kernel sources.
+- The bracket and housing dimensions are original synthetic designs. Memory measurements use individual child process resource counters.

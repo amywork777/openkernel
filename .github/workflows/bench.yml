@@ -77,3 +77,18 @@ jobs:
           cargo build --locked --release -p openkernel-bench --features rayon --example curved_perf
           echo >> "$GITHUB_STEP_SUMMARY"
           python -B onshape-referee/curved_perf.py target/release/examples/curved_perf --parallel | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare rational roof errors and mechanical parts
+        shell: bash
+        env:
+          RAYON_NUM_THREADS: "4"
+        run: |
+          set -euo pipefail
+          cargo build --locked --release -p openkernel-bench --features rayon --example panel_perf --example mechanical_perf
+          {
+            echo
+            python -B onshape-referee/panel_perf.py target/release/examples/panel_perf --parallel
+            echo
+            python -B crates/bench/panel_memory.py target/release/examples/panel_perf
+            echo
+            python -B onshape-referee/mechanical_perf.py target/release/examples/mechanical_perf --parallel --memory 3
+          } | tee -a "$GITHUB_STEP_SUMMARY"
