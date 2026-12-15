@@ -57,19 +57,13 @@ used. Every source is logged in `SOURCES.md`.
 
 ## External checks
 
-The [Onshape referee](REFEREE.md) compares independently built solids,
-XT and STEP imports and Parasolid version 12 text exports. Eleven
-synthetic fixtures passed the live comparisons, including an off-centre
-bore, two chamfered rims and a tilted pointed cone. A twelfth case
-exercises a rational spline wall and records numerical differences.
-A thirteenth passed its native and XT import measurements before a
-rate limit interrupted the remaining checks. These tests cover a subset
-of schema 12006.
-Newer schemas and general interoperability remain unverified.
-
-CI replays numerical measurements offline. Live tests create public
-documents and require a separate opt-in. Only generated test parts
-are uploaded.
+The [referee results](REFEREE.md) cover 16 independent local OCCT
+builds and 16 STEP imports, including booleans, blends and offsets.
+CI runs these black-box checks and replays historical Onshape
+measurements offline. Onshape is reserved for Parasolid-specific
+comparisons, including version 12 XT exchange. Only generated synthetic
+fixtures may enter the public workspace. General interoperability
+and newer XT schemas remain unverified.
 
 ## License
 

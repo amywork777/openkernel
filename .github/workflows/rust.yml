@@ -25,3 +25,19 @@ jobs:
         run: |
           cargo +stable build --locked -p openkernel-step --example referee
           python3 -B -m unittest discover -s onshape-referee
+
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare generated parts and STEP with local binary OCCT
+        run: |
+          python -m pip install -r onshape-referee/requirements-occt.txt
+          cargo build --locked -p openkernel-step --example referee
+          python -B onshape-referee/occt.py

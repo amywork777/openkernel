@@ -1,0 +1,163 @@
+"""Offline black-box referee. Only generated synthetic fixtures enter OCCT."""
+import argparse
+import json
+from importlib.metadata import version
+from math import pi
+import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
+from OCP.BRepGProp import BRepGProp
+from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeOffsetShape
+from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
+                             BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakeSphere,
+                             BRepPrimAPI_MakeTorus)
+from OCP.GeomAbs import GeomAbs_Intersection
+from OCP.GProp import GProp_GProps
+from OCP.IFSelect import IFSelect_RetDone
+from OCP.STEPControl import STEPControl_Reader
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID, TopAbs_VERTEX
+from OCP.TopExp import TopExp
+from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as ShapeIndex
+from OCP.TopoDS import TopoDS
+from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+
+import referee as r
+
+
+def entities(shape, kind):
+    index = ShapeIndex()
+    TopExp.MapShapes_s(shape, kind, index)
+    return index
+
+
+def build(name):
+    # Independent constructions in millimetres.
+    if name == "sphere":
+        return BRepPrimAPI_MakeSphere(15.).Shape()
+    if name == "block":
+        return BRepPrimAPI_MakeBox(gp_Pnt(-20, -15, 0), 40., 30., 20.).Shape()
+    if name in ("cylinder", "spline"):
+        return BRepPrimAPI_MakeCylinder(10., 50.).Shape()
+    if name == "cone":
+        return BRepPrimAPI_MakeCone(20., 10., 30.).Shape()
+    if name == "sector":
+        return BRepPrimAPI_MakeCone(20., 10., 30., 2*pi/3).Shape()
+    if name == "tilted":
+        axis = gp_Ax2(gp_Pnt(-10, 20, 5), gp_Dir(3, -4, 12))
+        return BRepPrimAPI_MakeCone(axis, 11., 0., 39.).Shape()
+    if name == "torus":
+        return BRepPrimAPI_MakeTorus(30., 5.).Shape()
+    if name == "bore":
+        plate = BRepPrimAPI_MakeBox(gp_Pnt(-30, -20, 0), 60., 40., 10.).Shape()
+        axis = gp_Ax2(gp_Pnt(10, 5, -5), gp_Dir(0, 0, 1))
+        tool = BRepPrimAPI_MakeCylinder(axis, 5., 20.).Shape()
+        return BRepAlgoAPI_Cut(plate, tool).Shape()
+    if name in ("shell", "lens", "union"):
+        a = BRepPrimAPI_MakeSphere(20.).Shape()
+        if name == "shell":
+            return BRepAlgoAPI_Cut(a, BRepPrimAPI_MakeSphere(18.).Shape()).Shape()
+        b = BRepPrimAPI_MakeSphere(gp_Pnt(0, 0, 24), 20.).Shape()
+        op = BRepAlgoAPI_Common if name == "lens" else BRepAlgoAPI_Fuse
+        return op(a, b).Shape()
+    if name == "offset":
+        maker = BRepOffsetAPI_MakeOffsetShape()
+        maker.PerformByJoin(build("cone"), 2., 1e-7, Join=GeomAbs_Intersection)
+        return maker.Shape()
+    if name in ("chamfer", "rounded", "rims"):
+        blank = build("block") if name == "rounded" else BRepPrimAPI_MakeCylinder(20., 30.).Shape()
+        fillet = BRepFilletAPI_MakeChamfer if name == "chamfer" else BRepFilletAPI_MakeFillet
+        maker = fillet(blank)
+        edges = entities(blank, TopAbs_EDGE)
+        for i in range(1, edges.Extent()+1):
+            edge = TopoDS.Edge(edges.FindKey(i))
+            if name != "rounded" and entities(edge, TopAbs_VERTEX).Extent() != 1:
+                continue  # omit the seam
+            maker.Add(3. if name == "rounded" else 2., edge)
+        return maker.Shape()
+    raise ValueError(name)
+
+
+def read_step(raw):
+    with TemporaryDirectory() as tmp:
+        file = Path(tmp) / "fixture.step"
+        file.write_bytes(raw)
+        reader = STEPControl_Reader()
+        if reader.ReadFile(str(file)) != IFSelect_RetDone or reader.TransferRoots() != 1:
+            raise ValueError("STEP transfer failed")
+        return reader.OneShape()
+
+
+def measure(shape):
+    if shape.IsNull() or entities(shape, TopAbs_SOLID).Extent() != 1:
+        raise ValueError("expected one solid")
+    volume, area = GProp_GProps(), GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, volume, 1e-14)
+    BRepGProp.SurfaceProperties_s(shape, area, 1e-11)
+    centre, tensor = volume.CentreOfMass(), volume.MatrixOfInertia()
+    counts = [entities(shape, k).Extent() for k in (TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX)]
+    values = counts + [volume.Mass()*1e-9, area.Mass()*1e-6]
+    values.extend(centre.Coord(i)*1e-3 for i in range(1, 4))
+    values.extend(tensor.Value(i, j)*1e-15 for i in range(1, 4) for j in range(1, 4))
+    return BRepCheck_Analyzer(shape).IsValid(), values
+
+
+# Extra raw edges and vertices relative to OpenKernel's seam-free B-rep.
+# Count them explicitly so an unexpected split still fails the comparison.
+EXTRA = {
+    "block": (0, 0), "sector": (0, 0), "sphere": (3, 2), "torus": (2, 1),
+    "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
+    "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
+    "chamfer": (3, 4), "lens": (4, 3), "union": (4, 3), "rounded": (8, 0),
+}
+
+
+def compare(name, route, expected, valid, actual):
+    de, dv = EXTRA[name]
+    if name == "rounded" and route == "step":
+        de = 0  # OCCT's native fillet has eight extra degenerate edges.
+    reference = expected.copy()
+    reference[1] += de
+    reference[2] += dv
+    ok, row = r.compare(reference, actual)
+    return valid and ok, row if valid else row.rsplit("|", 1)[0] + "| INVALID"
+
+
+def run(names, cache):
+    cache.mkdir(parents=True, exist_ok=True)
+    release = version("cadquery-ocp")
+    code = Path(__file__).read_bytes()
+    passed = True
+    for name in names:
+        expected, raw = r.fixture(name, "step")
+        for route in ("build", "step"):
+            data = raw if route == "step" else name.encode()
+            key = hashlib.sha256(release.encode() + code + data).hexdigest()
+            path = cache / f"{name}-{route}-{key}.json"
+            try:
+                if path.exists():
+                    result = json.loads(path.read_text())
+                else:
+                    shape = build(name) if route == "build" else read_step(raw)
+                    valid, values = measure(shape)
+                    result = dict(version=release, valid=valid, values=values)
+                    tmp = path.with_suffix(".tmp")
+                    tmp.write_text(json.dumps(result, allow_nan=False))
+                    tmp.replace(path)
+                ok, row = compare(name, route, expected, result["valid"], result["values"])
+                print(f"| {name} | {route} | {row} |", flush=True)
+                passed &= ok
+            except Exception as exc:
+                print(f"{name} {route} ERROR {type(exc).__name__}: {exc}", flush=True)
+                passed = False
+    return passed
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case", choices=r.CASES, action="append")
+    args = parser.parse_args()
+    raise SystemExit(0 if run(args.case or r.CASES, r.ROOT / ".referee/occt") else 1)
