@@ -537,3 +537,23 @@ fn a_tapered_wall_moves_off_by_the_distance_everywhere() {
         assert!((gained - 1.0).abs() < 0.1, "{d}: {gained}");
     }
 }
+
+#[test]
+fn prisms_on_splines_are_hollowed() {
+    let outline = lobed(0.0, 1.0);
+    let (area, length) = area_and_length(&outline);
+    let sections = [Curve::Nurbs(outline), Curve::Nurbs(lobed(3.0, 1.0))];
+    let prism = loft(&sections, &LoftOptions::default()).unwrap();
+    let t = 0.1;
+    let inner = area - length * t + PI * t * t;
+    // Closed: a void inside.
+    let shell = hollow(&prism, t, &[]).unwrap();
+    assert_volume("closed", &shell, 3.0 * area - inner * (3.0 - 2.0 * t), None);
+    assert_eq!(counts(&shell), (6, 4, 0));
+    assert_eq!(shell.census().regions, 3);
+    // Open at the top: a cup with a rim.
+    let top = flat_face(&prism, Vec3::Z);
+    let cup = hollow(&prism, t, &[top]).unwrap();
+    assert_volume("open", &cup, 3.0 * area - inner * (3.0 - t), None);
+    assert_eq!(counts(&cup), (5, 4, 0));
+}

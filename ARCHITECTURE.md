@@ -168,12 +168,18 @@ its edges as the polynomials its first and last spans are, which is exact.
 `NurbsSurface::offset(distance, tolerance)` gives a B-surface along the
 normals of this one. It first tries this surface's own knots and weights,
 which holds the offsets of planes, cylinders, cones, spheres and tori
-written as splines exactly. Otherwise it fits a surface of degree three or
-more, one step less smooth at the knots than this one, to points of the
-true offset, halving the knot spans in whichever direction is still out
-until the fit is within the tolerance half way between its sites. A
-direction along which the offset is already exact, as up the wall of a
-prism, keeps its degree and knots. A distance greater than the radius the
+written as splines exactly. Otherwise it fits a surface of degree five or
+more, one step less smooth at the knots than this one but never with
+fewer than one continuous slope, to points of the true offset, halving
+the knot spans in whichever direction is still out until the fit is
+within the tolerance half way between its sites. Degree five is for size:
+to the kernel's precision a cubic fit of the wall between a circle and an
+ellipse took 35,000 control points and this takes 3,000. The fit has no
+weights, since those of a circle turn their slope at its quarter turns,
+and in a periodic direction its two ends are given one slope, so it has
+one normal everywhere by the way it is written, which XT asks of a
+B-surface. A direction along which the offset is already exact, as up
+the wall of a prism, keeps its degree, knots and weights. A distance greater than the radius the
 surface curves with on that side turns the fit inside out and is refused.
 
 Still to come as variants: foreign geometry, offset, swept, spun and blend

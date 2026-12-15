@@ -599,12 +599,19 @@ impl NurbsSurface {
         sum
     }
 
-    /// The surface on the given knots that has the weighted points
-    /// `value(u, v)` at the means of successive knots each way.
+    /// The surface on the given knots, repeated at their ends, that has
+    /// the weighted points `value(u, v)` at the means of successive knots
+    /// each way. In a direction it `closes` in, it is then made to close
+    /// exactly, and if it is to be `smooth` there, with one slope of its
+    /// weighted points across the join, which moves it from those points
+    /// by no more than the fit is out elsewhere. Values that are already
+    /// those of a surface on these knots must not be smoothed: a circle
+    /// written as a quadratic turns the slope of its weights at its join.
     fn fitted(
         u: (usize, KnotVector),
         v: (usize, KnotVector),
         closes: (bool, bool),
+        smooth: (bool, bool),
         mut value: impl FnMut(f64, f64) -> Result<Homogeneous>,
     ) -> Result<NurbsSurface> {
         let unsolved = GeomError::OutOfRange("knots of a surface to fit");
@@ -631,13 +638,62 @@ impl NurbsSurface {
         if !bspline::fit_through(vk, v.0, &vs, &mut along) {
             return Err(unsolved);
         }
-        // A surface that closes on itself does so exactly.
+        // A surface that closes on itself does so exactly, and where it
+        // is to be smooth, with one slope across the join: the fit leaves
+        // the slopes at its two ends different by about as much as it is
+        // out anywhere, and each gives way half of that. The end knots are repeated, so
+        // the slope at an end is the step between its last two control
+        // values over the length of its last span.
+        let ends = |knots: &[f64], degree: usize, count: usize| {
+            (
+                knots[degree + 1] - knots[degree],
+                knots[count] - knots[count - 1],
+            )
+        };
+        let mean = |a: Homogeneous, b: Homogeneous, first: f64, last: f64| {
+            let mut slope = [0.0; 4];
+            for part in 0..4 {
+                slope[part] = 0.5 * (a[part] / first + b[part] / last);
+            }
+            slope
+        };
+        let apart =
+            |a: Homogeneous, b: Homogeneous| [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]];
+        let moved = |a: Homogeneous, slope: Homogeneous, by: f64| {
+            [0, 1, 2, 3].map(|part| a[part] + slope[part] * by)
+        };
         if closes.1 {
             along[n_v - 1] = along[0].clone();
+            if smooth.1 && v.0 >= 2 && n_v >= 4 {
+                let (first, last) = ends(vk, v.0, n_v);
+                // Four rows are read and two written at each place.
+                #[allow(clippy::needless_range_loop)]
+                for i in 0..n_u {
+                    let slope = mean(
+                        apart(along[1][i], along[0][i]),
+                        apart(along[n_v - 1][i], along[n_v - 2][i]),
+                        first,
+                        last,
+                    );
+                    along[1][i] = moved(along[0][i], slope, first);
+                    along[n_v - 2][i] = moved(along[n_v - 1][i], slope, -last);
+                }
+            }
         }
         if closes.0 {
+            let (first, last) = ends(uk, u.0, n_u);
             for row in &mut along {
                 row[n_u - 1] = row[0];
+                if smooth.0 && u.0 >= 2 && n_u >= 4 {
+                    let slope = mean(
+                        apart(row[1], row[0]),
+                        apart(row[n_u - 1], row[n_u - 2]),
+                        first,
+                        last,
+                    );
+                    row[1] = moved(row[0], slope, first);
+                    row[n_u - 2] = moved(row[n_u - 1], slope, -last);
+                }
             }
         }
         let mut points = Vec::with_capacity(n_u * n_v);
@@ -705,6 +761,7 @@ impl NurbsSurface {
             (self.u_degree, u_knots),
             (self.v_degree, v_knots),
             (self.u_periodic, self.v_periodic),
+            (false, false),
             |u, v| Ok(self.homogeneous_derivs(u, v)[0]),
         )
     }
@@ -744,6 +801,7 @@ impl NurbsSurface {
             (self.u_degree, u_knots),
             (self.v_degree, v_knots),
             (self.u_periodic, self.v_periodic),
+            (false, false),
             |u, v| Ok(self.homogeneous_beyond(u, v)),
         )
     }
@@ -756,14 +814,22 @@ impl NurbsSurface {
     /// except in special cases: those are tried first, on the knots and
     /// with the weights of this surface, which gives the offsets of
     /// planes, cylinders, cones, spheres and tori written as splines
-    /// exactly. Otherwise a surface of degree three or more each way is
+    /// exactly. Otherwise a surface of degree five or more each way is
     /// put through points of the true offset, on knots halved in whichever
     /// direction is still out, until it is within the tolerance half way
-    /// between those points. Fails if the offset turns the surface inside
+    /// between those points. That surface has one slope across every knot
+    /// and across the join of a periodic direction, so it has one normal
+    /// everywhere; a surface whose curvature jumps at a knot, whose true
+    /// offset turns its slope there, is met only slowly or not at all. Fails if the offset turns the surface inside
     /// out, which it does where the distance is more than the radius the
     /// surface curves with on that side, or if the tolerance cannot be
     /// met with a few hundred thousand control points.
     pub fn offset(&self, distance: f64, tolerance: f64) -> Result<NurbsSurface> {
+        // The least degree of a fitted offset. To a hundred millionth of
+        // its size a cubic needs some hundreds of spans each way where
+        // this needs some tens: the error falls as the sixth power of
+        // the span, not the fourth.
+        const RAISED: usize = 5;
         if !(distance.is_finite() && tolerance > 0.0) {
             return Err(GeomError::OutOfRange("distance or tolerance of an offset"));
         }
@@ -810,14 +876,18 @@ impl NurbsSurface {
             }
             Ok(worst)
         };
-        let fit = |u: &(usize, KnotVector), v: &(usize, KnotVector)| {
+        // With this surface's weights or with none, and smoothed across
+        // the join of a periodic direction or left as it comes.
+        type Way = (usize, KnotVector);
+        let fit = |u: &Way, v: &Way, weighted: bool, smooth: (bool, bool)| {
             NurbsSurface::fitted(
                 u.clone(),
                 v.clone(),
                 (self.u_periodic, self.v_periodic),
+                smooth,
                 |u, v| {
                     let (point, _, weight) = target(u, v)?;
-                    Ok(homogeneous(point, weight))
+                    Ok(homogeneous(point, if weighted { weight } else { 1.0 }))
                 },
             )
         };
@@ -847,9 +917,24 @@ impl NurbsSurface {
         let mut u = (self.u_degree, self.u_knots.clone());
         let mut v = (self.v_degree, self.v_knots.clone());
         let mut keep = (false, false);
-        if let Ok(same) = fit(&u, &v) {
+        if let Ok(same) = fit(&u, &v, true, (false, false)) {
             let [out_u, out_v, out] = measure(&same, &u, &v)?;
-            if out_u.max(out_v).max(out) <= tolerance {
+            // Knots repeated as often as the degree let the slope turn
+            // there, and so does the join of a periodic direction, so
+            // with either the fit has to be the offset itself, not
+            // merely near it.
+            let creased = |knots: &KnotVector, degree: usize, periodic: bool| {
+                let (_, repeats) = knots.distinct();
+                let inner = &repeats[1..repeats.len() - 1];
+                periodic || inner.iter().any(|&m| m >= degree)
+            };
+            let allowed =
+                if creased(&u.1, u.0, self.u_periodic) || creased(&v.1, v.0, self.v_periodic) {
+                    1e-3 * tolerance
+                } else {
+                    tolerance
+                };
+            if out_u.max(out_v).max(out) <= allowed {
                 return Ok(same);
             }
             // A direction along which the offset is the kind of curve
@@ -861,16 +946,23 @@ impl NurbsSurface {
                 keep = (false, false);
             }
         }
-        // Otherwise cubic at least, one step less smooth at the knots
-        // than this surface is, since the normal is a derivative.
+        // Otherwise of degree five at least, one step less smooth at the knots
+        // than this surface is, since the normal is a derivative, but
+        // with one slope across every knot and every join: a surface
+        // that has one normal everywhere by the way it is written. For
+        // that its weights must be smooth too, which this surface's own
+        // need not be, so it has none, unless a direction is kept as it
+        // is and needs them.
+        let weighted = keep.0 || keep.1;
+        let smooth = (!keep.0, !keep.1);
         let raised = |degree: usize, knots: &KnotVector| {
-            let to = degree.max(3);
+            let to = degree.max(RAISED);
             let (values, repeats) = knots.distinct();
             let last = values.len() - 1;
             let repeats: Vec<usize> = (repeats.iter().enumerate())
                 .map(|(k, &m)| match k {
                     k if k == 0 || k == last => to + 1,
-                    _ => (m + to - degree + 1).min(to),
+                    _ => (m + to - degree + 1).min(to - 1),
                 })
                 .collect();
             KnotVector::from_distinct(&values, &repeats).map(|knots| (to, knots))
@@ -893,14 +985,18 @@ impl NurbsSurface {
             v = raised(v.0, &v.1)?;
         }
         loop {
-            let found = fit(&u, &v)?;
+            let found = fit(&u, &v, weighted, smooth)?;
             let [out_u, out_v, out] = measure(&found, &u, &v)?;
             if out_u.max(out_v).max(out) <= tolerance {
                 return Ok(found);
             }
             let (counts, limit) = (found.counts(), 400_000);
-            let (finer_u, finer_v) = match (out_u > 0.5 * tolerance, out_v > 0.5 * tolerance) {
-                (false, false) => (true, true),
+            // A direction kept as it is stays so.
+            let (finer_u, finer_v) = match (
+                !keep.0 && out_u > 0.5 * tolerance,
+                !keep.1 && out_v > 0.5 * tolerance,
+            ) {
+                (false, false) => (!keep.0, !keep.1),
                 both => both,
             };
             let next = (
@@ -1494,6 +1590,22 @@ mod tests {
         assert_eq!(moved.counts().1, 2);
         assert_eq!(moved.is_periodic(), (true, false));
         assert_eq!(moved.is_closed(), (true, false));
+        // It has one normal across where it closes and across every
+        // knot, as near as numbers go.
+        let (ud, vd) = (moved.u_domain(), moved.v_domain());
+        let (knots, repeats) = moved.u_knots().distinct();
+        assert!(repeats[1..repeats.len() - 1]
+            .iter()
+            .all(|&m| m < moved.u_degree()));
+        for (k, &knot) in knots[..knots.len() - 1].iter().enumerate() {
+            let before = if k == 0 { ud.high } else { knot - 1e-13 };
+            for j in 0..=4 {
+                let v = vd.at(j as f64 / 4.0);
+                let turn =
+                    (moved.normal(before, v).unwrap()).distance(moved.normal(knot, v).unwrap());
+                assert!(turn < 1e-10, "{knot}: {turn}");
+            }
+        }
         let (ud, vd) = (wall.u_domain(), wall.v_domain());
         for i in 0..=300 {
             for j in 0..=3 {
@@ -1502,6 +1614,54 @@ mod tests {
                 assert!(moved.point(u, v).distance(exact) <= 1.5e-7);
             }
         }
+    }
+
+    #[test]
+    fn the_offset_of_a_wall_from_a_circle_to_an_ellipse_has_one_normal_everywhere() {
+        // Quadratic round the sections, with the weights of a circle and
+        // knots at the quarter turns repeated as often as the degree:
+        // its weighted points turn their slope there, but it does not.
+        let low = NurbsCurve::conic(Point3::ZERO, Vec3::X * 2.0, Vec3::Y * 2.0).unwrap();
+        let high = NurbsCurve::conic(Point3::new(0.0, 0.0, 2.0), Vec3::X * 3.0, Vec3::Y * 1.5);
+        let wall = NurbsSurface::skin(&[low, high.unwrap()], None, 1)
+            .unwrap()
+            .with_periodic(true, false)
+            .unwrap();
+        assert!(wall.is_rational());
+        let tolerance = 1e-6;
+        let moved = wall.offset(-0.2, tolerance).unwrap();
+        // The offset needs no weights, and is written so that its slope
+        // cannot turn at a knot or where it closes.
+        assert!(!moved.is_rational());
+        assert_eq!(moved.is_periodic(), (true, false));
+        let (ud, vd) = (moved.u_domain(), moved.v_domain());
+        assert_eq!((ud, vd), (wall.u_domain(), wall.v_domain()));
+        for (knots, degree) in [
+            (moved.u_knots(), moved.u_degree()),
+            (moved.v_knots(), moved.v_degree()),
+        ] {
+            let (_, repeats) = knots.distinct();
+            assert!(repeats[1..repeats.len() - 1].iter().all(|&m| m < degree));
+        }
+        let (knots, _) = moved.u_knots().distinct();
+        for (k, &knot) in knots[..knots.len() - 1].iter().enumerate() {
+            let before = if k == 0 { ud.high } else { knot - 1e-13 };
+            for j in 0..=6 {
+                let v = vd.at(j as f64 / 6.0);
+                let turn =
+                    (moved.normal(before, v).unwrap()).distance(moved.normal(knot, v).unwrap());
+                assert!(turn < 1e-10, "{knot} {v}: {turn}");
+            }
+        }
+        let mut worst: f64 = 0.0;
+        for i in 0..=240 {
+            for j in 0..=24 {
+                let (u, v) = (ud.at(i as f64 / 240.0), vd.at(j as f64 / 24.0));
+                let exact = wall.point(u, v) + wall.normal(u, v).unwrap() * -0.2;
+                worst = worst.max(moved.point(u, v).distance(exact));
+            }
+        }
+        assert!(worst <= 1.5 * tolerance, "{worst}");
     }
 
     #[test]
