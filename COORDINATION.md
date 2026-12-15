@@ -1644,3 +1644,7 @@ Taking higher-order grazing contacts on spline trims, narrow
 clearances between curved planar trims and additional synthetic
 fabrication families. Shared build lock, four jobs, 5 GiB floor,
 offline OCCT only. Onshape remains on hold.
+
+This includes the planar outline samples used in Boolean grouping
+and validation, plus STEP export of complete elliptical rings on
+cylinders exposed by the mitered sleeve. No XT coverage changes.
