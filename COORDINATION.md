@@ -1255,3 +1255,10 @@ Shared build lock and offline checks continue.
 - All-feature workspace tests passed 653 including doctests. Strict
   Clippy passed with default and all features. Six matched synthetic
   cases passed using only local OCCT binaries. No Onshape calls.
+
+### Codex ref-mining · 2026-12-15 · Curved parts and XT layouts
+
+Taking tessellation density and tolerance verification in facet.rs,
+parallel XT record layouts (including splines), and offline OCCT
+comparisons for synthetic fillets, shells and NURBS parts. Main keeps
+blend, shell and Boolean implementation and XT entity coverage.
