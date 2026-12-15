@@ -479,3 +479,8 @@ consulted or adapted.
 ### Narrow strips between rectangular rounds
 
 - Stress seed 777, cases 5 and 6. Constructed tangent points from the box axes and the common radius, then sewed planar strips, quarter cylinders and, for all-edge rounds, spherical octants. Checked volume by summing these pieces in the original and rotated frames.
+
+### Randomized part comparisons
+
+- Original seeded constructions in `crates/bench/examples/part_fuzz.rs` and `onshape-referee/part_fuzz.py`. Used only the local cadquery-ocp-novtk 8.0.1.1.0 binary through its public modeling, validity and mass property calls. The historical script directory is local. No service requests or model downloads.
+- Independently clipped rectangles against four half-planes and integrated the resulting polygon by signed triangle areas to check intersection disagreements. See BENCHMARKS.md for reproduction and thresholds.

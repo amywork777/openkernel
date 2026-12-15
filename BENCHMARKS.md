@@ -2112,3 +2112,46 @@ and validation as applicable. Idle rows show the runtime cost.
 | pins | idle | 1.6 | 252.2 |
 | pins | read | 4.7 | 266.7 |
 | pins | mesh | 8.8 | 321.4 |
+
+## Randomized Booleans and blends · 2026-12-15
+
+The offline differential runner cycles through eight synthetic families.
+Each case uses its own random stream keyed by seed and index. Both kernels
+build the part independently from dimensions in millimetres. The families
+cover a bore breaking through a side, a bored boss, intersection and union
+of rotated blocks, crossing bores, a fully rounded box, a drilled plate
+with four vertical rounds and a cylinder with both rims rounded.
+
+```sh
+cargo build --locked --release -p openkernel-bench --example part_fuzz
+exe="${CARGO_TARGET_DIR:-target}/release/examples/part_fuzz"
+uv run --offline --no-project --with cadquery-ocp-novtk==8.0.1.1.0 python -B onshape-referee/part_fuzz.py "$exe" --seed 777 --count 256
+uv run --offline --no-project --with cadquery-ocp-novtk==8.0.1.1.0 python -B onshape-referee/part_fuzz.py "$exe" --seed 777 --stress --count 80
+```
+
+The runner writes one JSON record per disagreement and a final tally.
+Any disagreement makes the exit status nonzero. Replay a single index
+with `--start 18 --count 1`, keeping the same seed and stress setting.
+Stress mode draws a gap log-uniformly from 0.0001 to 0.01 mm, using
+gap divided by width in radians for the rotated blocks.
+
+Require a single valid solid in both kernels. Compare volume and surface
+area in SI units to 1e-7 relative or 1e-13 absolute and the centre of
+mass to 1e-8 m Euclidean distance. OpenKernel also checks mesh closure
+and agreement of signed mesh volume to within 1% at a chord tolerance
+of 0.001 times the blank height and a turn limit of 0.16 rad. For
+intersection disagreements, clip the horizontal rectangles independently
+and extrude their overlap to check all five numbers.
+
+Seed 777 at 99bd8bb with the new runner and cadquery-ocp-novtk 8.0.1.1.0
+matched on all 256 ordinary cases. The same 80 stress cases improved
+from 59 to 79 matches. All 18 failed rounds and both failed thin
+bosses now matched. All 336 OpenKernel results passed the validity,
+closure and mesh volume checks.
+
+The stress command still returns 1 for case 18. The boxes differ in
+angle by 4.203 microradians. OCCT and OpenKernel report centres 21.6 nm
+apart and a relative area difference of 1.51e-7. The independent
+polygon calculation agrees with OpenKernel to within 1e-16 m in centre
+and 1e-14 relative in both volume and area. The runner leaves the
+disagreement visible and prints all three results.
