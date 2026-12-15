@@ -12,8 +12,8 @@
 
 use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
 use crate::boolean::{subtract, unite};
-use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
-use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
+use crate::sweep::{extrude, revolve, Profile, ProfileSide};
+use openkernel_geom::{intersect_curve_surface, Curve, Line};
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, VertexId};
 use std::collections::BTreeMap;
@@ -29,16 +29,6 @@ struct Cut {
 }
 
 impl Cut {
-    /// From the edge into each face, square to the edge.
-    fn across_faces(&self) -> Option<[Vec3; 2]> {
-        // Project the other face normal into each tangent plane. A ball
-        // of arbitrary radius may not fit beside a cylindrical wall.
-        let [a, b] = self.held.normals;
-        let sign = if self.held.convex { -1.0 } else { 1.0 };
-        let across = |n: Vec3, other: Vec3| ((other - n * other.dot(n)) * sign).normalized();
-        Some([across(a, b)?, across(b, a)?])
-    }
-
     /// Point and forward tangent a distance along wall k, in section.
     fn setback(&self, point: Point3, k: usize, across: Vec3) -> Result<(Point3, Vec3), BlendError> {
         let d = self.distances[k];
@@ -110,7 +100,7 @@ impl Cut {
     }
 
     fn section(&self, point: Point3, along: Vec3) -> Result<Profile, BlendError> {
-        let across = self.across_faces().ok_or(BlendError::Unsupported(
+        let across = self.held.across_faces().ok_or(BlendError::Unsupported(
             self.held.edge,
             "an edge with no direction across it",
         ))?;
@@ -155,75 +145,6 @@ fn run_on(body: &Body, cut: &Cut, vertex: VertexId, leaving: Vec3) -> f64 {
     1.25 * cut.reach() * steepest + 0.25 * cut.reach()
 }
 
-/// Turn the entire triangular section past the exit plane. A point at
-/// radius r and height h projects onto the plane normal as
-/// r * (a cos(t) + b sin(t)) + h * c. Stop on the increasing branch,
-/// before the tool can enter the body again on the far side.
-fn arc_extension(
-    body: &Body,
-    cut: &Cut,
-    vertex: VertexId,
-    leaving: Vec3,
-) -> Result<f64, BlendError> {
-    if run_on(body, cut, vertex, leaving) == 0. {
-        return Ok(0.);
-    }
-    let held = &cut.held;
-    let unsupported = BlendError::Unsupported(held.edge, "an arc without a planar exit");
-    let Shape::Arc { centre, axis, .. } = held.shape else {
-        unreachable!()
-    };
-    if !held.convex {
-        return Err(unsupported);
-    }
-    let point = body.position(vertex);
-    let radius = point.distance(centre);
-    let radial = (point - centre) / radius;
-    let end = Cut {
-        held: held.at(body, point).ok_or_else(|| unsupported.clone())?,
-        distances: cut.distances,
-    };
-    let across = end.across_faces().ok_or_else(|| unsupported.clone())?;
-    let mut turn: f64 = 0.;
-    let mut limit = std::f64::consts::PI;
-    for edge in body.edges_at(vertex) {
-        for face in body.faces_of_edge(edge) {
-            if held.faces.contains(&face) {
-                continue;
-            }
-            if !matches!(
-                body.face(face)
-                    .surface
-                    .and_then(|s| body.surface(s).def.as_basic()),
-                Some(Surface::Plane(_))
-            ) {
-                return Err(unsupported);
-            }
-            let n = outward(body, face, point).ok_or_else(|| unsupported.clone())?;
-            let (a, b) = (n.dot(radial), n.dot(leaving));
-            let peak = b.atan2(a);
-            limit = limit.min(peak);
-            for delta in [
-                Vec3::ZERO,
-                across[0] * cut.distances[0],
-                across[1] * cut.distances[1],
-            ] {
-                let r = radius + delta.dot(radial);
-                let target = radius * a - delta.dot(axis) * n.dot(axis) + 8. * body.res_linear();
-                let max = r * a.hypot(b);
-                if r <= body.res_linear() || target >= max {
-                    return Err(BlendError::TooLarge(held.edge));
-                }
-                turn = turn.max(peak - (target / max).max(-1.).acos());
-            }
-        }
-    }
-    if turn >= limit {
-        return Err(BlendError::TooLarge(held.edge));
-    }
-    Ok(turn)
-}
-
 fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> {
     let mut tools = BTreeMap::new();
     for cut in cuts.values() {
@@ -237,38 +158,14 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                 let section = cut.section(held.point, across)?;
                 revolve(&section, centre, axis).map_err(|_| BlendError::TooLarge(held.edge))?
             }
-            Shape::Arc {
-                centre,
-                axis,
-                ends,
-                angle,
-            } => {
-                // The section is radial at the first vertex. Its normals
-                // at the midpoint would rotate the cutting plane.
-                let unsupported = |what| BlendError::Unsupported(held.edge, what);
-                let ahead = |v| {
-                    axis.cross(body.position(v) - centre)
-                        .normalized()
-                        .ok_or(unsupported("a circle of no radius"))
-                };
-                let before = arc_extension(body, cut, ends[0], -ahead(ends[0])?)?;
-                let after = arc_extension(body, cut, ends[1], ahead(ends[1])?)?;
-                let radial = body.position(ends[0]) - centre;
-                let (sin, cos) = before.sin_cos();
-                let start = centre + radial * cos - axis.cross(radial) * sin;
-                let tangent = axis
-                    .cross(start - centre)
-                    .normalized()
-                    .ok_or(unsupported("a circle of no radius"))?;
-                let there = Cut {
-                    held: held
-                        .at(body, start)
-                        .ok_or(unsupported("a face with no normal"))?,
-                    distances: cut.distances,
-                };
-                let section = there.section(start, tangent)?;
-                revolve_through(&section, centre, axis, angle + before + after)
-                    .map_err(|_| BlendError::TooLarge(held.edge))?
+            Shape::Arc { .. } => {
+                crate::blend::arc_tool(body, held, cut.distances, |held, start, tangent| {
+                    Cut {
+                        held,
+                        distances: cut.distances,
+                    }
+                    .section(start, tangent)
+                })?
             }
             Shape::Straight { ends } => {
                 let [start, end] = ends.map(|v| body.position(v));
@@ -427,7 +324,7 @@ pub fn chamfer_edges_at_angle(
             held,
             distances: [distance; 2],
         };
-        let [first, second] = cut.across_faces().ok_or(BlendError::Unsupported(
+        let [first, second] = cut.held.across_faces().ok_or(BlendError::Unsupported(
             edge,
             "an edge with no direction across it",
         ))?;

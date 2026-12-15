@@ -280,7 +280,28 @@ fn circular_chamfer_runs_through_the_flat_of_a_d_bar() {
                     weight * area(1. - step * i as f64)
                 })
                 .sum::<f64>();
+        let dt = PI / 2. / n as f64;
+        let fillet = dt / 3.
+            * (0..=n)
+                .map(|i| {
+                    let weight = if i == 0 || i == n {
+                        1.
+                    } else if i % 2 == 0 {
+                        2.
+                    } else {
+                        4.
+                    };
+                    let c = (dt * i as f64).cos();
+                    weight * area(1. - d + d * c) * d * c
+                })
+                .sum::<f64>();
         for count in [1, 2] {
+            let rounded = blend_edges(&bar, &rims[..count], d).unwrap();
+            assert_valid(
+                "clipped fillet",
+                &rounded,
+                (3. - count as f64 * d) * area(1.) + count as f64 * fillet,
+            );
             let cut = chamfer_edges(&bar, &rims[..count], d).unwrap();
             assert_valid(
                 "clipped bevel",

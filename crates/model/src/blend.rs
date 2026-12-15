@@ -116,6 +116,16 @@ pub(crate) enum Shape {
 }
 
 impl Rolled {
+    /// From the edge into each face, square to the edge.
+    pub(crate) fn across_faces(&self) -> Option<[Vec3; 2]> {
+        // Project the other face normal into each tangent plane. A ball
+        // of arbitrary radius may not fit beside a cylindrical wall.
+        let [a, b] = self.normals;
+        let sign = if self.convex { -1.0 } else { 1.0 };
+        let across = |n: Vec3, other: Vec3| ((other - n * other.dot(n)) * sign).normalized();
+        Some([across(a, b)?, across(b, a)?])
+    }
+
     /// From the edge to the centre of the ball: equally far behind both
     /// faces for a convex edge, in front of both for a concave one.
     pub(crate) fn to_centre(&self, radius: f64) -> Vec3 {
@@ -933,42 +943,19 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                 let section = held.section(held.point, across, radius)?;
                 revolve(&section, centre, axis).map_err(|_| BlendError::TooLarge(held.edge))?
             }
-            Shape::Arc {
-                centre,
-                axis,
-                ends,
-                angle,
-            } => {
-                let unsupported = |what| BlendError::Unsupported(held.edge, what);
-                let ahead = |v: VertexId| {
-                    axis.cross(body.position(v) - centre)
-                        .normalized()
-                        .ok_or(unsupported("a circle of no radius"))
-                };
-                // The tool ends square to the arc at each vertex, which is
-                // right where the blend carries on into the next edge's
-                // or stops against a face that faces back.
-                for (k, &vertex) in ends.iter().enumerate() {
-                    let leaving = if k == 0 {
-                        -ahead(vertex)?
-                    } else {
-                        ahead(vertex)?
-                    };
-                    if corners.contains_key(&vertex)
-                        || run_on(body, held, vertex, leaving, radius) != 0.0
-                    {
-                        return Err(unsupported(
-                            "part of a circle whose blend would run on past its end",
-                        ));
-                    }
+            Shape::Arc { ends, .. } => {
+                if ends.iter().any(|v| corners.contains_key(v)) {
+                    return Err(BlendError::Unsupported(
+                        held.edge,
+                        "an arc meeting a blend corner",
+                    ));
                 }
-                let start = body.position(ends[0]);
-                let there = held
-                    .at(body, start)
-                    .ok_or(unsupported("a face with no normal"))?;
-                let section = there.section(start, ahead(ends[0])?, radius)?;
-                revolve_through(&section, centre, axis, angle)
-                    .map_err(|_| BlendError::TooLarge(held.edge))?
+                arc_tool(
+                    body,
+                    held,
+                    [held.reach(radius); 2],
+                    |there, start, tangent| Ok(there.section(start, tangent, radius)?),
+                )?
             }
             Shape::Straight { ends } => {
                 let [start, end] = ends.map(|v| body.position(v));
@@ -1038,6 +1025,124 @@ fn run_on(body: &Body, held: &Rolled, vertex: VertexId, leaving: Vec3, radius: f
         return 0.0;
     }
     1.25 * held.reach(radius) * steepest + 0.25 * radius
+}
+
+/// Sweep a bevel or fillet along a circular edge. The triangle between
+/// the edge and the two contact points bounds either cutting section.
+pub(crate) fn arc_tool(
+    body: &Body,
+    held: &Rolled,
+    distances: [f64; 2],
+    section: impl FnOnce(Rolled, Point3, Vec3) -> Result<Profile, BlendError>,
+) -> Result<Body, BlendError> {
+    let Shape::Arc {
+        centre,
+        axis,
+        ends,
+        angle,
+    } = held.shape
+    else {
+        unreachable!()
+    };
+    let unsupported = |what| BlendError::Unsupported(held.edge, what);
+    let ahead = |v| {
+        axis.cross(body.position(v) - centre)
+            .normalized()
+            .ok_or(unsupported("a circle of no radius"))
+    };
+    let before = arc_extension(body, held, distances, ends[0], -ahead(ends[0])?)?;
+    let after = arc_extension(body, held, distances, ends[1], ahead(ends[1])?)?;
+    let radial = body.position(ends[0]) - centre;
+    let (sin, cos) = before.sin_cos();
+    let start = centre + radial * cos - axis.cross(radial) * sin;
+    let tangent = axis
+        .cross(start - centre)
+        .normalized()
+        .ok_or(unsupported("a circle of no radius"))?;
+    let there = held
+        .at(body, start)
+        .ok_or(unsupported("a face with no normal"))?;
+    let section = section(there, start, tangent)?;
+    revolve_through(&section, centre, axis, angle + before + after)
+        .map_err(|_| BlendError::TooLarge(held.edge))
+}
+
+/// Turn the entire triangular section past the exit plane. A point at
+/// radius r and height h projects onto the plane normal as
+/// r * (a cos(t) + b sin(t)) + h * c. Stop on the increasing branch,
+/// before the tool can enter the body again on the far side.
+fn arc_extension(
+    body: &Body,
+    held: &Rolled,
+    distances: [f64; 2],
+    vertex: VertexId,
+    leaving: Vec3,
+) -> Result<f64, BlendError> {
+    let unsupported = BlendError::Unsupported(held.edge, "an arc without a planar exit");
+    let Shape::Arc { centre, axis, .. } = held.shape else {
+        unreachable!()
+    };
+    let point = body.position(vertex);
+    let mut exits = BTreeMap::new();
+    for edge in body.edges_at(vertex) {
+        for face in body.faces_of_edge(edge) {
+            if held.faces.contains(&face) || exits.contains_key(&face) {
+                continue;
+            }
+            let n = outward(body, face, point).ok_or_else(|| unsupported.clone())?;
+            // A smooth continuation or a face that turns back needs a
+            // radial stop, as does an end already square to the tangent.
+            if n.dot(leaving) <= FLAT {
+                return Ok(0.);
+            }
+            exits.insert(face, n);
+        }
+    }
+    if exits.values().all(|n| n.cross(leaving).norm() <= FLAT) {
+        return Ok(0.);
+    }
+    if !held.convex {
+        return Err(unsupported);
+    }
+    let radius = point.distance(centre);
+    let radial = (point - centre) / radius;
+    let across = held
+        .at(body, point)
+        .and_then(|end| end.across_faces())
+        .ok_or_else(|| unsupported.clone())?;
+    let mut turn: f64 = 0.;
+    let mut limit = std::f64::consts::PI;
+    for (face, n) in exits {
+        if !matches!(
+            body.face(face)
+                .surface
+                .and_then(|s| body.surface(s).def.as_basic()),
+            Some(Surface::Plane(_))
+        ) {
+            return Err(unsupported);
+        }
+
+        let (a, b) = (n.dot(radial), n.dot(leaving));
+        let peak = b.atan2(a);
+        limit = limit.min(peak);
+        for delta in [
+            Vec3::ZERO,
+            across[0] * distances[0],
+            across[1] * distances[1],
+        ] {
+            let r = radius + delta.dot(radial);
+            let target = radius * a - delta.dot(axis) * n.dot(axis) + 8. * body.res_linear();
+            let max = r * a.hypot(b);
+            if r <= body.res_linear() || target >= max {
+                return Err(BlendError::TooLarge(held.edge));
+            }
+            turn = turn.max(peak - (target / max).max(-1.).acos());
+        }
+    }
+    if turn >= limit {
+        return Err(BlendError::TooLarge(held.edge));
+    }
+    Ok(turn)
 }
 
 /// Edges blended together because each carries on smoothly into the next.
