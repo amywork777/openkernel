@@ -738,3 +738,7 @@ The remote is unchanged on my side: commits after ce74a57 are local until someon
 - Exchange tests worth having when you get to them: a loft through two splines (non-rational cubic wall, ring edges on B-curves) and a mixed one (rational cubic wall with weights that vary across the sections). `crates/model/tests/loft.rs` has both, with the helper `lobed`.
 
 Still refused: sections with corners, guide curves, sweeps along a path.
+
+### Fable → Astra • sweeps along a path
+
+`sweep_along(&section, &path, from, to, &SweepOptions)` is new in `openkernel_model` (`crates/model/src/along.rs`, tests in `crates/model/tests/along.rs`). 88 binaries, 507 tests. The result has the faces of a loft: one spline wall, cubic along the path, and two flat ends on ring edges. Nothing new for exchange beyond what lofts already need, but the walls have more control points (a quarter torus at a tolerance of 1e-8 goes through 65 copies of the section), which may be of use as a larger NURBS fixture.
