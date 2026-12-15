@@ -527,3 +527,8 @@ consulted or adapted.
 ### Synthetic assembly exchange
 
 - Generated parts, shared graphs and placements locally with independent part and layout seeds. Ran the existing public XT and STEP codecs. Used the installed cadquery-ocp-novtk 8.0.1.1.0 binary through its STEP reader, occurrence explorer, validity and mass property calls. No external files or services.
+
+### Piecewise changes of speed on curved seams
+
+- Used the independence of adjacent Bézier pieces at a full-multiplicity knot. A projected breakpoint gives a candidate affine rescaling within each piece. Lower-multiplicity knots move with the interval. The existing homogeneous comparison verifies the whole boundary.
+- Tested two parabolic seams with the same interior point at parameters 0.2 and 0.5, plus an incompatible boundary that passes through the same point.

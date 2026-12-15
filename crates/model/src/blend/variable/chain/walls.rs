@@ -166,6 +166,76 @@ fn join(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> {
         })
         .or_else(|| align(&match_rulings(a, true, b, tol)?, b))
         .or_else(|| align(a, &match_rulings(b, false, a, tol)?))
+        .or_else(|| align(a, &retime_spans(b, false, a, tol)?))
+        .or_else(|| align(&retime_spans(a, true, b, tol)?, b))
+}
+
+// At full multiplicity the neighboring spline pieces share just one
+// control row. Rescale their intervals independently, preserving the
+// relative positions of all lower-multiplicity knots inside each piece.
+// Projection proposes the breaks. Stitch still checks the entire seam.
+fn retime_spans(
+    s: &NurbsSurface,
+    high: bool,
+    other: &NurbsSurface,
+    tol: f64,
+) -> Option<NurbsSurface> {
+    let (knots, mult) = s.v_knots().distinct();
+    let breaks: Vec<_> = (0..knots.len())
+        .filter(|&i| mult[i] >= s.v_degree())
+        .collect();
+    if breaks.len() < 3 {
+        return None;
+    }
+    let src = s.iso_curve(false, if high { 1. } else { 0. }).ok()?;
+    let dst = other.iso_curve(false, if high { 0. } else { 1. }).ok()?;
+    let target_knots = other.v_knots().distinct().0;
+    let mut moved = knots.clone();
+    let mut start = 0.;
+    for pair in breaks.windows(2) {
+        let [i, j] = [pair[0], pair[1]];
+        let end = if j + 1 == knots.len() {
+            1.
+        } else {
+            let p = src.point(knots[j]);
+            let mut t = dst.parameter_of(p);
+            // Do not create a sliver when both bases already break here.
+            let near = target_knots.partition_point(|&k| k < t);
+            for &k in &target_knots[near.saturating_sub(1)..(near + 1).min(target_knots.len())] {
+                if (k - t).abs() < 1e-12 {
+                    t = k;
+                    break;
+                }
+            }
+            if dst.point(t).distance(p) > tol {
+                return None;
+            }
+            t
+        };
+        if end <= start {
+            return None;
+        }
+        for k in i + 1..j {
+            moved[k] = start + (end - start) * (knots[k] - knots[i]) / (knots[j] - knots[i]);
+        }
+        moved[j] = end;
+        start = end;
+    }
+    if moved == knots {
+        return None;
+    }
+    let (n, m) = s.counts();
+    let u = NurbsDirection {
+        degree: s.u_degree(),
+        knots: s.u_knots().clone(),
+        count: n,
+    };
+    let v = NurbsDirection {
+        degree: s.v_degree(),
+        knots: KnotVector::from_distinct(&moved, &mult).ok()?,
+        count: m,
+    };
+    NurbsSurface::new(u, v, s.points().to_vec(), s.weights().map(|w| w.to_vec())).ok()
 }
 
 // A ruled patch with a common transverse parameter has the form
@@ -372,6 +442,61 @@ fn stitch(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn curved_seam_with_different_span_lengths() {
+        // Two bowed patches meet on a parabolic edge. A simple knot
+        // within the first piece must travel with its interval.
+        let wall = |x: f64, split: f64, bump: f64| {
+            let u = NurbsDirection {
+                degree: 2,
+                count: 3,
+                knots: KnotVector::bezier(2, 0., 1.).unwrap(),
+            };
+            let v = NurbsDirection {
+                degree: 2,
+                count: 6,
+                knots: KnotVector::from_distinct(&[0., split * 0.5, split, 1.], &[3, 1, 2, 3])
+                    .unwrap(),
+            };
+            let mut pts = vec![];
+            for i in 0..3 {
+                // y is linear in each piece, z=y², with one inserted knot.
+                for (y, z) in [
+                    (0., 0.),
+                    (0.125, 0.),
+                    (0.375, 0.125),
+                    (0.5, 0.25),
+                    (0.75, 0.5 + bump),
+                    (1., 1.),
+                ] {
+                    pts.push(Vec3::new(
+                        x + i as f64 * 0.5,
+                        y,
+                        z + if i == 1 { 0.2 } else { 0. },
+                    ));
+                }
+            }
+            NurbsSurface::new(u, v, pts, None).unwrap()
+        };
+        let a = wall(0., 0.5, 0.);
+        let b = wall(1., 0.2, 0.);
+        let joined = join(&a, &b, 1e-9).unwrap();
+        for i in 0..=30 {
+            let v = i as f64 / 30.;
+            let t = if v < 0.5 {
+                0.4 * v
+            } else {
+                0.2 + 1.6 * (v - 0.5)
+            };
+            for u in [0., 0.4, 1.] {
+                assert!(joined.point(u, v).distance(a.point(u, v)) < 1e-12);
+                assert!(joined.point(1. + u, v).distance(b.point(u, t)) < 1e-12);
+            }
+        }
+        // Even matching break points cannot justify altering an interior pole.
+        assert!(join(&a, &wall(1., 0.2, 0.01), 1e-9).is_none());
+    }
+
     #[test]
     fn transfer_a_rational_speed_only_across_common_rulings() {
         let u = NurbsDirection {
