@@ -86,10 +86,8 @@ fn conical_rim_preserves_longitude_across_the_seam() {
     rim(0.25, true);
 }
 
-#[test]
-fn reversed_sweep_and_spun_line_preserve_the_upper_rim() {
-    let sweep = include_str!("corpus/swept-rim.x_t");
-    let spin = sweep
+fn spun_rim() -> String {
+    include_str!("corpus/swept-rim.x_t")
         .replace("12 1 24 0", "12 1 25 0")
         .replace("31 17 5 0 15 19 30 44 +", "31 17 5 0 15 19 30 0 +")
         .replace(
@@ -100,8 +98,12 @@ fn reversed_sweep_and_spun_line_preserve_the_upper_rim() {
             "67 23 13 0 10 0 22 38 -17 0 0 -1 ?141 44 23 44 44 17",
             "68 23 13 0 10 0 22 38 -45 0 0 0 0 0 1 ????1 0 0 ?141 44 23 44 44 45",
         )
-        .replace("0 -3 6.283185307179586 -3", "3 0 3 6.283185307179586");
-    for file in [sweep, spin.as_str()] {
+        .replace("0 -3 6.283185307179586 -3", "3 0 3 6.283185307179586")
+}
+
+#[test]
+fn reversed_sweep_and_spun_line_preserve_the_upper_rim() {
+    for file in [include_str!("corpus/swept-rim.x_t"), spun_rim().as_str()] {
         let body = openkernel_xt::read_text(file).unwrap().remove(0);
         let saved = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
         openkernel_topo::compare(&body, &openkernel_xt::read_text(&saved).unwrap()[0]).unwrap();
@@ -119,5 +121,37 @@ fn reversed_sweep_and_spun_line_preserve_the_upper_rim() {
                 assert!((p.x.hypot(p.y) - 2.).abs() < 1e-12 && (p.z - 3.).abs() < 1e-12);
             }
         }
+    }
+}
+
+#[test]
+fn spun_frustum_rim_uses_axial_height_from_either_profile_limit() {
+    // Generator (2.6,0,2.2) + t(-.6,0,.8) reaches the rim at t=1
+    // and crosses the axis at t=13/3. The lower radius is 4.25.
+    let file = spun_rim()
+        .replace("0 0 1 1 0 0 2e0\n 30 45", "0 0 1 1 0 0 4.25\n 30 45")
+        .replace("+2 0 0 0 0 1 31", "+2.6 0 2.2 -.6 0 .8 31")
+        .replace(
+            "????1 0 0 ?",
+            "?0 0 5.666666666666667 ?4.333333333333333 1 0 0 ?",
+        )
+        .replace("3 0 3 6.283185307179586", "1 0 1 6.283185307179586");
+    let reversed = file
+        .replace("-45 0 0 0", "+45 0 0 0")
+        .replace(
+            "?0 0 5.666666666666667 ?4.333333333333333 ",
+            "0 0 5.666666666666667 ?-4.333333333333333 ?",
+        )
+        .replace("-.6 0 .8", ".6 0 -.8")
+        .replace("1 0 1 6.283185307179586", "-1 0 -1 6.283185307179586");
+    for text in [file, reversed] {
+        let b = openkernel_xt::read_text(&text).unwrap().remove(0);
+        let volume = mass_properties(&b).unwrap().volume;
+        assert!(
+            (volume - std::f64::consts::PI * (4.25 * 4.25 + 8.5 + 4.)).abs() < 1e-8,
+            "{volume}"
+        );
+        let saved = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+        openkernel_topo::compare(&b, &openkernel_xt::read_text(&saved).unwrap()[0]).unwrap();
     }
 }

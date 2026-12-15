@@ -281,10 +281,14 @@ impl Part {
         };
         let mut net = self.curve_net(nurbs, true)?;
         let support = if matches!(self.node(surface)?, Sweep { .. } | Spin { .. }) {
-            let [u, v] = self.sweep_uv(surface)?;
+            let [origin, u, v] = self.sweep_uv(surface)?;
             // An affine change of coordinates acts on the Euclidean
             // control points without changing their rational weights.
-            let points = net.points().iter().map(|p| u * p.x + v * p.y).collect();
+            let points = net
+                .points()
+                .iter()
+                .map(|p| origin + u * p.x + v * p.y)
+                .collect();
             net = openkernel_geom::NurbsCurve::new(
                 net.degree(),
                 net.knots().clone(),

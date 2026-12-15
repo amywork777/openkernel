@@ -7,9 +7,9 @@ use openkernel_geom::{
 use openkernel_math::{tol, Vec3};
 
 impl Part {
-    /// Images of the profile and sweep parameter directions in the
-    /// analytic surface frame. All supported profiles retain the origin.
-    pub(crate) fn sweep_uv(&self, i: Index) -> Result<[Vec3; 2]> {
+    /// Image of the origin followed by the profile and sweep directions
+    /// in the analytic surface frame.
+    pub(crate) fn sweep_uv(&self, i: Index) -> Result<[Vec3; 3]> {
         let unsupported = Error::Unsupported("non-affine swept UV coordinates");
         match self.node(i)? {
             Sweep {
@@ -23,10 +23,14 @@ impl Part {
                         if sine <= tol::UNIT {
                             return Err(unsupported);
                         }
-                        Ok([Vec3::X, Vec3::new(u.dot(d), sine, 0.)])
+                        Ok([Vec3::ZERO, Vec3::X, Vec3::new(u.dot(d), sine, 0.)])
                     }
                     Circle { normal, .. } if Vec3::from(normal).cross(d).norm() <= tol::UNIT => {
-                        Ok([Vec3::X, Vec3::Y * Vec3::from(normal).dot(d).signum()])
+                        Ok([
+                            Vec3::ZERO,
+                            Vec3::X,
+                            Vec3::Y * Vec3::from(normal).dot(d).signum(),
+                        ])
                     }
                     _ => Err(unsupported),
                 }
@@ -34,18 +38,27 @@ impl Part {
             Spin {
                 profile,
                 axis,
-                start_param: None,
-                end_param: None,
+                start_param,
+                end_param,
                 ..
             } => {
                 let Line { direction, .. } = self.node(profile)? else {
                     return Err(unsupported);
                 };
                 let (d, z) = (Vec3::from(direction), Vec3::from(axis));
-                if z.cross(d).norm() > tol::UNIT {
-                    return Err(unsupported);
+                let axial = z.dot(d);
+                if z.cross(d).norm() <= tol::UNIT {
+                    return Ok([Vec3::ZERO, Vec3::Y * axial.signum(), Vec3::X]);
                 }
-                Ok([Vec3::Y * z.dot(d).signum(), Vec3::X])
+                // Cone height is axial distance from the apex. Reversing
+                // the cone axis also reverses the direction of longitude.
+                let (t, side) = match (start_param, end_param) {
+                    (Some(t), None) => (t, 1.),
+                    (None, Some(t)) => (t, -1.),
+                    _ => return Err(unsupported),
+                };
+                let height = Vec3::Y * (side * axial.abs());
+                Ok([height * -t, height, Vec3::X * (side * axial.signum())])
             }
             _ => Err(unsupported),
         }
