@@ -1429,3 +1429,13 @@ The largest case ranged from 113.450 to 127.312 ms before and 77.365
 to 84.008 ms after. Small cases varied in both directions. Drilling a
 single plate took 0.142 and 0.180 ms, respectively. Sparse inputs now
 use an index per arena slot, including deleted entries.
+
+### 2026-12-15 · Repeated holes
+
+The Boolean bench compares drilling a plate in sequence with combining
+the cutters in a balanced tree and subtracting once. Both timers include
+cylinder construction. Five runs per case, checker off, final volume
+verified. The 4 × 4 pattern took 6.005 ms sequentially and 5.515 ms
+together. The 8 × 8 pattern took 82.069 and 35.033 ms respectively.
+These are local medians from the same run. Inputs with intersecting or
+tangent tools can have different costs and intermediate topology.

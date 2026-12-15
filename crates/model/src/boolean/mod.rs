@@ -175,6 +175,47 @@ pub fn subtract(a: &Body, b: &Body) -> Result<Body, BooleanError> {
     boolean(a, b, BooleanOp::Subtract, &BooleanOptions::default())
 }
 
+/// Apply the same operation to a sequence of tools. The stock is used
+/// once, after combining the tools in a balanced tree. Subtract removes
+/// the union of all tools, so an overlap is removed only once. Intersect
+/// retains the common material of all inputs. An empty list is a no-op.
+///
+/// Intermediate results must be representable solids. Changing grouping
+/// can change tolerance decisions and the order of attribute transfers.
+pub fn boolean_many(
+    stock: &Body,
+    tools: &[Body],
+    op: BooleanOp,
+    options: &BooleanOptions,
+) -> Result<Body, BooleanError> {
+    use std::borrow::Cow;
+    fn reduce<'a>(
+        tools: &'a [Body],
+        op: BooleanOp,
+        options: &BooleanOptions,
+    ) -> Result<Cow<'a, Body>, BooleanError> {
+        if let [one] = tools {
+            return Ok(Cow::Borrowed(one));
+        }
+        let (left, right) = tools.split_at(tools.len() / 2);
+        let a = reduce(left, op, options)?;
+        let b = reduce(right, op, options)?;
+        boolean(&a, &b, op, options).map(Cow::Owned)
+    }
+    if tools.is_empty() {
+        if stock.kind() != BodyKind::Solid || stock.faces().next().is_none() {
+            return Err(BooleanError::NotSolid);
+        }
+        return Ok(stock.clone());
+    }
+    let combine = match op {
+        BooleanOp::Subtract => BooleanOp::Unite,
+        other => other,
+    };
+    let tool = reduce(tools, combine, options)?;
+    boolean(stock, &tool, op, options)
+}
+
 /// Combines two solids into a new one.
 pub fn boolean(
     a: &Body,

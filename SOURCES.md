@@ -299,3 +299,7 @@ consulted or adapted.
 ### Codex · Kerf Boolean identities
 
 - [Amy Zhou, Kerf](https://github.com/amywork777/kerf/tree/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-brep), MIT or Apache-2.0 per the inherited Cargo workspace license. Reviewed planar classification and the robustness suites in `tests/readiness_robustness*.rs`. Adopted the ideas of deterministic pairs, scale variation, translation and inclusion–exclusion. OpenKernel generates its own tilted pairs and also checks first moments after subtraction and operand reversal. No source copied.
+
+### Codex · Multi-tool Booleans
+
+- [Amy's Keel](https://github.com/amywork777/keel/tree/6029910a1bad0b173c75398b6eb46001e545ace7), behavior of batched and sequential tools in `tests/test_keel.py`. Amy's private Datum reference at `8dc0d234`, ideas for checking the measurements of counterbores and cuts. Neither project declares a license. Used only behavior and test concepts with Amy's permission. No code, assets, bindings or usd-brep implementation used. The balanced reduction is original Rust over OpenKernel's pairwise Boolean.

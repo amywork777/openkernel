@@ -4,7 +4,8 @@ use openkernel_bench::Samples;
 use openkernel_corpus::tiled_cube;
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    block, boolean, cylinder, mass_properties, sphere, Body, BooleanOp, BooleanOptions,
+    block, boolean, boolean_many, cylinder, mass_properties, sphere, Body, BooleanOp,
+    BooleanOptions,
 };
 use std::f64::consts::PI;
 use std::hint::black_box;
@@ -123,6 +124,24 @@ fn main() {
             assert!((volume - expected).abs() < 1e-8 * expected);
         }
         let count = (holes * holes) as f64;
-        samples.report(&format!("drill {count} holes in turn"), count, "booleans");
+        samples.report(&format!("drill {count} holes in turn"), count, "holes");
+        let mut batch = Samples::default();
+        for _ in 0..5 {
+            let stock = block(&at(0.5 * side, 0.5 * side, 0.), side, side, 1.).unwrap();
+            let body = batch.time(|| {
+                let mut tools = Vec::with_capacity(holes * holes);
+                for i in 0..holes {
+                    for j in 0..holes {
+                        tools.push(
+                            cylinder(&at(i as f64 + 0.5, j as f64 + 0.5, -1.), 0.3, 3.).unwrap(),
+                        );
+                    }
+                }
+                boolean_many(&stock, &tools, BooleanOp::Subtract, &unchecked).unwrap()
+            });
+            let expected = side * side - count * PI * 0.09;
+            assert!((mass_properties(&body).unwrap().volume - expected).abs() < 1e-8 * expected);
+        }
+        batch.report(&format!("drill {count} holes together"), count, "holes");
     }
 }
