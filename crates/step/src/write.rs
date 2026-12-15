@@ -2,7 +2,7 @@
 mod section;
 mod traces;
 mod trim;
-use crate::{Component, Error, FormKind, FormTolerance, Instance, Result};
+use crate::{Component, Error, FormTolerance, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
@@ -860,10 +860,7 @@ fn write_product(
                     ));
                     id
                 });
-                let kind = match spec.kind {
-                    FormKind::Flatness => "FLATNESS_TOLERANCE",
-                    FormKind::Cylindricity => "CYLINDRICITY_TOLERANCE",
-                };
+                let kind = spec.kind.entity();
                 let value = file.add(format!(
                     "LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE({}),#{length})",
                     number(spec.magnitude)

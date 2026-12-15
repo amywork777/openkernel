@@ -231,7 +231,7 @@ def read_step(raw):
         return reader.OneShape()
 
 
-def check_cylinder_pmi(raw):
+def check_cylinder_pmi(raw, route):
     """Check the imported annotations and the three distinct faces they target."""
     from math import isclose
     from OCP.BRepAdaptor import BRepAdaptor_Surface
@@ -243,6 +243,8 @@ def check_cylinder_pmi(raw):
     from OCP.TDocStd import TDocStd_Document
     from OCP.XCAFDimTolObjects import (
         XCAFDimTolObjects_GeomToleranceType_Flatness as flatness,
+        XCAFDimTolObjects_GeomToleranceType_CircularityOrRoundness as roundness,
+        XCAFDimTolObjects_GeomToleranceType_ProfileOfSurface as profile,
         XCAFDimTolObjects_GeomToleranceType_Cylindricity as cylindricity,
     )
     from OCP.XCAFDoc import (XCAFDoc_DocumentTool, XCAFDoc_DimTolTool,
@@ -261,7 +263,10 @@ def check_cylinder_pmi(raw):
     if labels.Length() != 3:
         raise ValueError(f"expected three tolerances, found {labels.Length()}")
     seen = []
-    expected = {GeomAbs_Plane: (flatness, 0.02), GeomAbs_Cylinder: (cylindricity, 0.04)}
+    expected = {
+        "pmi": {GeomAbs_Plane: (flatness, 0.02), GeomAbs_Cylinder: (cylindricity, 0.04)},
+        "profile": {GeomAbs_Plane: (profile, 0.03), GeomAbs_Cylinder: (roundness, 0.01)},
+    }[route]
     for i in range(1, 4):
         label = labels.Value(i)
         first, second = Sequence_TDF_Label(), Sequence_TDF_Label()
@@ -375,9 +380,10 @@ def run(names, cache, schema="ap214"):
                 raise ValueError("missing AP242 tessellation")
             routes["mesh"] = mesh
         if schema == "ap242" and name == "cylinder":
-            _, pmi = r.fixture(name, "ap242-pmi")
-            check_schema(pmi, schema)
-            routes["pmi"] = pmi
+            for kind in ("pmi", "profile"):
+                _, pmi = r.fixture(name, "ap242-" + kind)
+                check_schema(pmi, schema)
+                routes[kind] = pmi
         for route, data in routes.items():
             key = hashlib.sha256(release.encode() + code + data).hexdigest()
             path = cache / f"{name}-{route}-{key}.json"
@@ -387,8 +393,8 @@ def run(names, cache, schema="ap214"):
                     result = json.loads(path.read_text())
                 else:
                     shape = build(name) if route == "build" else read_step(data)
-                    if route == "pmi":
-                        check_cylinder_pmi(data)
+                    if route in ("pmi", "profile"):
+                        check_cylinder_pmi(data, route)
                     valid, values = measure(shape)
                     if name == "imprint":
                         valid &= imprint_disc(shape)

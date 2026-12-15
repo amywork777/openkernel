@@ -129,6 +129,32 @@ pub struct FormTolerance {
 pub enum FormKind {
     Flatness,
     Cylindricity,
+    /// Circular sections of a cylindrical, conical or spherical face.
+    Roundness,
+    /// Profile of a single surface without a datum reference.
+    SurfaceProfile,
+}
+
+impl FormKind {
+    fn entity(self) -> &'static str {
+        match self {
+            Self::Flatness => "FLATNESS_TOLERANCE",
+            Self::Cylindricity => "CYLINDRICITY_TOLERANCE",
+            Self::Roundness => "ROUNDNESS_TOLERANCE",
+            Self::SurfaceProfile => "SURFACE_PROFILE_TOLERANCE",
+        }
+    }
+
+    fn from_entity(name: &str) -> Option<Self> {
+        [
+            Self::Flatness,
+            Self::Cylindricity,
+            Self::Roundness,
+            Self::SurfaceProfile,
+        ]
+        .into_iter()
+        .find(|kind| kind.entity() == name)
+    }
 }
 
 impl FormTolerance {
@@ -137,6 +163,9 @@ impl FormTolerance {
         if !(body.contains(self.face) && self.magnitude.is_finite() && self.magnitude > 0.) {
             return Err(Error::Invalid(id, "invalid form tolerance"));
         }
+        if self.kind == FormKind::SurfaceProfile && body.face(self.face).surface.is_some() {
+            return Ok(());
+        }
         match (
             self.kind,
             body.face(self.face)
@@ -144,7 +173,11 @@ impl FormTolerance {
                 .and_then(|s| body.surface(s).def.as_basic()),
         ) {
             (FormKind::Flatness, Some(Surface::Plane(_)))
-            | (FormKind::Cylindricity, Some(Surface::Cylinder(_))) => Ok(()),
+            | (FormKind::Cylindricity, Some(Surface::Cylinder(_)))
+            | (
+                FormKind::Roundness,
+                Some(Surface::Cylinder(_) | Surface::Cone(_) | Surface::Sphere(_)),
+            ) => Ok(()),
             _ => Err(Error::Invalid(id, "form tolerance does not match face")),
         }
     }

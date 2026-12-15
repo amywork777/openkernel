@@ -785,3 +785,9 @@ The remaining volume is 11,530.943891 mm³. Both AP214 and AP242 gave
 18 faces, 40 edges and 24 vertices in the independent build and both
 STEP directions. The complete offline suites passed 87/87 and 91/91
 respectively, including the AP242 cylinder tolerance check.
+
+### AP242 roundness and surface profile
+
+The cylinder's `ap242-profile` route checks 0.01 mm roundness on the
+wall and 0.03 mm surface profile on each distinct cap. The offline
+STEPCAF reader checks the three targets, tolerance kinds and magnitudes.

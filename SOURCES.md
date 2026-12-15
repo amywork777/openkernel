@@ -278,3 +278,7 @@ consulted or adapted.
 
 - [CAx-IF Recommended Practices for PMI, 4.0.8](https://www.mbx-if.org/home/wp-content/uploads/2024/06/rec_pracs_pmi_v408.pdf), §§6.1–6.4. Used public entity relationships and tolerance names. Tested a synthetic cylinder via local OCCT XCAF as a black box. No kernel implementation consulted.
 - Ellipse revolution uses the existing public XT spin record and rational conic construction. The projected half-width is the amplitude of the two radial components. Volume and area checks use Pappus with numerical integration of ellipse speed.
+
+### Codex · More AP242 face tolerances
+
+- [CAx-IF Recommended Practices for PMI, 4.0.8](https://www.mbx-if.org/home/wp-content/uploads/2024/06/rec_pracs_pmi_v408.pdf), table 11. Used the entity names and absence of a datum requirement for roundness and surface profile. Checked the cylinder with the local STEPCAF binary.

@@ -3,7 +3,7 @@ use crate::{Error, FormKind, FormTolerance, Result};
 use openkernel_topo::Body;
 use std::collections::BTreeMap;
 
-/// Read a single solid and its face-linked flatness and cylindricity
+/// Read a single solid and its face-linked form
 /// tolerances. Other PMI types and annotation graphics are not imported.
 pub fn read_with_pmi(text: &str) -> Result<(Body, Vec<FormTolerance>)> {
     let doc = part21::parse(text)?;
@@ -35,18 +35,14 @@ pub fn read_with_pmi(text: &str) -> Result<(Body, Vec<FormTolerance>)> {
                         .or_insert_with(Vec::new)
                         .push((r.link(id, 3)?, r.link(id, 4)?));
                 }
-                "FLATNESS_TOLERANCE" | "CYLINDRICITY_TOLERANCE" => {
-                    if records.len() != 1 {
-                        return Err(Error::Unsupported("complex form tolerance".into()));
+                name => {
+                    if let Some(kind) = FormKind::from_entity(name) {
+                        if records.len() != 1 {
+                            return Err(Error::Unsupported("complex form tolerance".into()));
+                        }
+                        specs.push((id, kind, r.link(id, 2)?, r.link(id, 3)?));
                     }
-                    let kind = if r.name == "FLATNESS_TOLERANCE" {
-                        FormKind::Flatness
-                    } else {
-                        FormKind::Cylindricity
-                    };
-                    specs.push((id, kind, r.link(id, 2)?, r.link(id, 3)?));
                 }
-                _ => {}
             }
         }
     }

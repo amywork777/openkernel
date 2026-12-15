@@ -102,6 +102,34 @@ fn form_tolerances_follow_their_faces_and_length_units() {
     assert_eq!(restored.census(), body.census());
     assert_eq!(pmi, [round, flat]);
     assert_eq!(write_with_pmi(&restored, &pmi).unwrap(), file);
+    // Independent specifications on one surface share the shape aspect.
+    let circular = FormTolerance {
+        kind: Roundness,
+        magnitude: 0.00001,
+        ..round
+    };
+    let profile = FormTolerance {
+        kind: SurfaceProfile,
+        magnitude: 0.00003,
+        ..round
+    };
+    let shared = write_with_pmi(&body, &[circular, profile, flat]).unwrap();
+    assert_eq!(shared.matches("GEOMETRIC_ITEM_SPECIFIC_USAGE(").count(), 2);
+    assert!(shared.contains("ROUNDNESS_TOLERANCE("));
+    assert!(shared.contains("SURFACE_PROFILE_TOLERANCE("));
+    let (copy, readings) = read_with_pmi(&shared).unwrap();
+    assert_eq!(readings, [circular, profile, flat]);
+    assert_eq!(write_with_pmi(&copy, &readings).unwrap(), shared);
+    assert!(write_with_pmi(
+        &body,
+        &[FormTolerance {
+            face: cap,
+            ..circular
+        }]
+    )
+    .is_err());
+    assert!(read_with_pmi(&shared.replace("FLATNESS_TOLERANCE", "ROUNDNESS_TOLERANCE")).is_err());
+
     // PMI may use a different length unit than the representation.
     let mm = file
         .replace(
@@ -130,5 +158,35 @@ fn form_tolerances_follow_their_faces_and_length_units() {
     assert!(write_with_pmi(&body, &[FormTolerance { face: wall, ..flat }]).is_err());
     for magnitude in [0., -1., f64::INFINITY, f64::NAN] {
         assert!(write_with_pmi(&body, &[FormTolerance { magnitude, ..flat }]).is_err());
+    }
+}
+
+#[test]
+fn roundness_on_cone_and_sphere() {
+    use openkernel_geom::Surface;
+    use openkernel_model::{cone, sphere};
+    use openkernel_step::{read_with_pmi, write_with_pmi, FormKind, FormTolerance};
+    for body in [
+        cone(&Frame::world(), 0.02, 0.01, 0.03).unwrap(),
+        sphere(&Frame::world(), 0.01).unwrap(),
+    ] {
+        let face = body
+            .faces()
+            .find(|&f| {
+                matches!(
+                    body.surface(body.face(f).surface.unwrap()).def.as_basic(),
+                    Some(Surface::Cone(_) | Surface::Sphere(_))
+                )
+            })
+            .unwrap();
+        let spec = FormTolerance {
+            face,
+            kind: FormKind::Roundness,
+            magnitude: 0.00005,
+        };
+        let text = write_with_pmi(&body, &[spec]).unwrap();
+        let (copy, specs) = read_with_pmi(&text).unwrap();
+        assert_eq!(specs, [spec]);
+        assert_eq!(write_with_pmi(&copy, &specs).unwrap(), text);
     }
 }

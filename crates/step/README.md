@@ -15,8 +15,11 @@ reads the exact shape only. Independent conformance testing is pending.
 ### Semantic AP242 form tolerances
 
 `write_with_pmi(&body, &specs)` writes a single solid with `FormTolerance`
-entries. Each specifies a face, `FormKind::Flatness` on a plane or
-`FormKind::Cylindricity` on a cylinder, and a positive magnitude in metres.
+entries. Each specifies a face and a positive magnitude in metres.
+`FormKind` supports flatness on a plane, cylindricity on a cylinder,
+roundness on a cylinder, cone or sphere, and surface profile on any
+supported face without a datum. Several tolerances on the same face
+share one shape aspect.
 `read_with_pmi(&text)` returns the solid and these face references with
 magnitudes converted to metres. This covers simple tolerances on one
 advanced face with an explicit length measure and product shape link.
