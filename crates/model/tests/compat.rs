@@ -207,3 +207,28 @@ fn rib_imprints_require_two_buried_ends_and_a_near_flush_step() {
         }
     }
 }
+
+#[test]
+fn arbitrary_length_slot_rows_retain_the_original_end_arc_lengths() {
+    let stock = block(&Frame::world(), 0.08, 0.09, 0.01).unwrap();
+    for n in [2, 4, 5, 6] {
+        let mut tools = vec![];
+        for i in 0..n {
+            tools.push(slot((i as f64 - (n - 1) as f64 / 2.) * 0.008004));
+        }
+        let part = BooleanMode::ParasolidCompat
+            .apply_many(&stock, &tools, BooleanOp::Subtract, &Default::default())
+            .unwrap();
+        assert_eq!(part.faces().count(), 8 + 2 * n);
+        let mut count = 0;
+        for edge in part.edges() {
+            if let Some((openkernel_geom::Curve::Circle(c), _)) = part.edge_curve(edge) {
+                let range = part.edge_interval(edge).unwrap();
+                let length = c.radius * (range.end - range.start).abs();
+                assert!((length - std::f64::consts::PI * 0.004).abs() < 1e-12);
+                count += 1;
+            }
+        }
+        assert_eq!(count, 4 * n);
+    }
+}

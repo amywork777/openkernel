@@ -54,10 +54,7 @@ impl Slot {
             match b.edge_curve(e)?.0 {
                 Curve::Line(_)
                     if (u - v).cross(x).norm() <= tol::LINEAR
-                        || (u - v).cross(z).norm() <= tol::LINEAR =>
-                {
-                    ()
-                }
+                        || (u - v).cross(z).norm() <= tol::LINEAR => {}
                 Curve::Circle(c)
                     if c.normal.cross(z).norm() <= tol::ANGULAR
                         && tol::same_length(c.radius, radius) =>
@@ -93,7 +90,29 @@ impl Slot {
     }
 }
 
-// Three equally spaced slots, two webs. Retain the six end arcs,
+// The gap disappears but the measured cylindrical side area is
+// unchanged. Draw a minor arc with the original arc length between
+// the new endpoints. Length decreases monotonically as the centre
+// moves back from the chord. Reject impossible or very shallow arcs.
+fn inset(radius: f64, half_chord: f64) -> Option<f64> {
+    let length = |d: f64| 2. * half_chord.hypot(d) * half_chord.atan2(d);
+    let target = std::f64::consts::PI * radius;
+    let (mut lo, mut hi) = (0., radius);
+    if target < length(hi) || target > length(lo) {
+        return None;
+    }
+    for _ in 0..48 {
+        let d = 0.5 * (lo + hi);
+        if length(d) > target {
+            lo = d
+        } else {
+            hi = d
+        }
+    }
+    Some(hi)
+}
+
+// A row of parallel slots. Retain the rounded ends of every slot,
 // meeting halfway across each suppressed web. Refit their radii so
 // the shared edges are exact and the outside planes stay fixed.
 pub(in crate::boolean) fn slots(
@@ -101,7 +120,7 @@ pub(in crate::boolean) fn slots(
     tools: &[Body],
     options: &BooleanOptions,
 ) -> Option<Body> {
-    if tools.len() != 3 || options.tolerance != tol::LINEAR || !eligible(stock) {
+    if tools.len() < 2 || options.tolerance != tol::LINEAR || !eligible(stock) {
         return None;
     }
     let blank = Block::read(stock)?;
@@ -109,15 +128,21 @@ pub(in crate::boolean) fn slots(
     let (x, z) = (slots[0].x, slots[0].z);
     let y = z.cross(x);
     slots.sort_by(|a, b| a.center.dot(y).total_cmp(&b.center.dot(y)));
-    let s = &slots[1];
+    let s = &slots[0];
     let (a, r, h) = (s.half, s.radius, s.height);
-    let pitch = (slots[2].center - s.center).dot(y);
-    let gap = pitch - 2. * r;
-    if !(tol::LINEAR..7.5e-6).contains(&gap) {
-        return None;
-    }
-    for (slot, i) in slots.iter().zip([-1., 0., 1.]) {
-        if (slot.center - s.center - y * (i * pitch)).norm() > tol::LINEAR
+    let center = (slots.last()?.center + s.center) * 0.5;
+    let span = (center - s.center).dot(y);
+    let mut ends = vec![-span - r];
+    let pitch = (slots[1].center - s.center).dot(y);
+    // Work in physical distances. A wide web or a staggered end
+    // invalidates the single connected opening.
+    for pair in slots.windows(2) {
+        let slot = &pair[1];
+        let offset = slot.center - pair[0].center;
+        let gap = offset.dot(y) - 2. * r;
+        if !tol::same_length(offset.dot(y), pitch)
+            || !(tol::LINEAR..7.5e-6).contains(&gap)
+            || (slot.center - s.center).cross(y).norm() > tol::LINEAR
             || x.cross(slot.x).norm() > tol::ANGULAR
             || z.cross(slot.z).norm() > tol::ANGULAR
             || !tol::same_length(a, slot.half)
@@ -126,9 +151,11 @@ pub(in crate::boolean) fn slots(
         {
             return None;
         }
+        ends.push(((pair[0].center + slot.center) * 0.5 - center).dot(y));
     }
-    let offset = s.center - blank.center;
-    for (axis, reach) in [(x, a + r + gap), (y, pitch + r), (z, h / 2.)] {
+    ends.push(span + r);
+    let offset = center - blank.center;
+    for (axis, reach) in [(x, a + r + BAND), (y, span + r), (z, h / 2.)] {
         if !blank
             .normals
             .iter()
@@ -137,24 +164,29 @@ pub(in crate::boolean) fn slots(
             return None;
         }
         let margin = blank.extent(stock, axis) - reach;
-        if (if axis == z { -margin } else { margin }) <= offset.dot(axis).abs() + BAND {
+        let clearance = if axis == z { -margin } else { margin };
+        if clearance <= offset.dot(axis).abs() + BAND {
             return None;
         }
     }
-    let p = |u: f64, v: f64| s.center + x * u + y * v - z * (h / 2.);
-    let ends = [-pitch - r, -pitch / 2., pitch / 2., pitch + r];
+    let p = |u: f64, v: f64| center + x * u + y * v - z * (h / 2.);
     let mut sides = vec![];
     for sign in [1., -1.] {
         sides.push(Line {
-            to: p(sign * a, sign * ends[0]),
+            to: p(sign * a, ends[0]),
         });
         for pair in ends.windows(2) {
+            let shift = inset(r, (pair[1] - pair[0]).abs() / 2.)?;
+            if shift >= a - tol::LINEAR {
+                return None;
+            }
             sides.push(Arc {
-                to: p(sign * a, sign * pair[1]),
-                centre: p(sign * a, sign * (pair[0] + pair[1]) / 2.),
+                to: p(sign * a, pair[1]),
+                centre: p(sign * (a - shift), (pair[0] + pair[1]) / 2.),
                 anticlockwise: true,
             });
         }
+        ends.reverse();
     }
     let profile = Profile::new(p(-a, ends[0]), z, &sides).ok()?;
     let cutter = extrude(&profile, z * h).ok()?;
