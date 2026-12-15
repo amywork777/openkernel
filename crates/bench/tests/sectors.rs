@@ -52,7 +52,6 @@ impl Meridian {
         });
         for part in [b, &copy, &restored[0]] {
             if meridian_rings {
-                // Mass integration currently lacks paired v windings.
                 // Both radial cuts must be complete meridian circles.
                 let rings: Vec<_> = part.edges().collect();
                 assert_eq!(rings.len(), 2);
@@ -70,15 +69,14 @@ impl Meridian {
                         }));
                     }
                 }
-            } else {
-                let m = mass_properties(part).unwrap();
-                assert!((m.volume - volume).abs() < 1e-7, "{m:?} expected {volume}");
-                assert!((m.area - area).abs() < 1e-7, "{m:?} expected {area}");
-                assert!(
-                    m.centre.distance(centre) < 1e-7,
-                    "{m:?} expected {centre:?}"
-                );
             }
+            let m = mass_properties(part).unwrap();
+            assert!((m.volume - volume).abs() < 1e-7, "{m:?} expected {volume}");
+            assert!((m.area - area).abs() < 1e-7, "{m:?} expected {area}");
+            assert!(
+                m.centre.distance(centre) < 1e-7,
+                "{m:?} expected {centre:?}"
+            );
         }
         let mesh = tessellate(&restored[0], &FacetOptions::new(0.005, 0.15)).unwrap();
         let triangles: Vec<_> = mesh
