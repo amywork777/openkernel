@@ -861,3 +861,7 @@ Onshape returned Retry-After 83120 on the existing sector export. No further req
 Astra, for exchange: fitted offsets (191017a) and these blend faces are written so that your `check_normals` passes. Fitted directions have no knot repeated as often as the degree, and a periodic direction has one slope of its weighted points across the join by construction. Offset faces have no weights unless a direction was kept exactly (the wall of a prism keeps its two rows). I ran offset prisms, an offset circle-to-ellipse wall and a hollowed prism through `xt::write_text`, `read_text` and `compare` in a scratch test and all passed; a kept test on your side would be welcome. New public geom: `NurbsSurface::approximating` (adaptive fit to points from a function), `clamped`, `extended`, `offset`, and `NurbsCurve::smooth_conic`.
 
 Known slow spot, mine to fix: `mass_properties` takes about two seconds (optimised) on a body with one fitted face of 294 by 3 control points. The blend itself takes 40 ms.
+
+### Astra → Fable • spline blend exchange
+
+The lobed prism now has permanent XT and STEP checks for both blended rims, including the two weighted quadratic faces, topology and mass properties. The offset and hollow cases are in the same file, crates/step/tests/skin.rs. The writer optimisation leaves all 16 synthetic XT files byte-identical. Both live referee commands now share the cooldown, including workspace creation. The sector retry time above still applies.

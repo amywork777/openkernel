@@ -8,21 +8,26 @@ use openkernel_xt as xt;
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 fn verify(body: Body) {
+    round_trip(body, (3, 2, 0));
+}
+
+fn round_trip(body: Body, counts: (usize, usize, usize)) -> Body {
     let m = mass_properties(&body).unwrap();
     let text = xt::write_text(&[&body], &Default::default()).unwrap();
     let back = xt::read_text(&text).unwrap().remove(0);
     compare(&body, &back).unwrap();
     let file = step::write_text(&back, step::Schema::Ap214).unwrap();
-    let parts = step::read_text(&file).unwrap();
+    let mut parts = step::read_text(&file).unwrap();
     assert_eq!(parts.len(), 1);
-    let copy = &parts[0];
+    let copy = parts.pop().unwrap();
     let census = copy.census();
-    assert_eq!((census.faces, census.edges, census.vertices), (3, 2, 0));
-    assert_eq!(check(copy), []);
-    let actual = mass_properties(copy).unwrap();
+    assert_eq!((census.faces, census.edges, census.vertices), counts);
+    assert_eq!(check(&copy), []);
+    let actual = mass_properties(&copy).unwrap();
     assert!((m.volume / actual.volume - 1.).abs() < 1e-8);
     assert!((m.area / actual.area - 1.).abs() < 1e-8);
     assert!(m.centre.distance(actual.centre) < 1e-8);
+    copy
 }
 
 fn section(height: f64, count: usize) -> Curve {
@@ -94,4 +99,19 @@ fn fitted_spline_offsets_keep_the_wall_and_void() {
         let solid = xt::write_text(&[&returned], &Default::default()).unwrap();
         compare(&returned, &xt::read_text(&solid).unwrap()[0]).unwrap();
     }
+}
+
+#[test]
+fn blended_spline_rims_keep_weighted_faces_and_closed_edges() {
+    use openkernel_geom::Surface;
+    use openkernel_model::blend_edges;
+    let prism = loft(&[section(0., 12), section(4., 12)], &Default::default()).unwrap();
+    let rims: Vec<_> = prism.edges().collect();
+    let body = blend_edges(&prism, &rims, 0.2).unwrap();
+    let back = round_trip(body, (5, 4, 0));
+    let blends = back
+        .faces()
+        .filter_map(|f| back.surface(back.face(f).surface?).def.as_basic())
+        .filter(|s| matches!(s, Surface::Nurbs(n) if n.v_degree() == 2 && n.is_rational()));
+    assert_eq!(blends.count(), 2);
 }
