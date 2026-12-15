@@ -1,6 +1,6 @@
 //! Variable-radius sphere envelope along a free-form rail.
 use super::super::solve;
-use super::{arc, ellipse::length, stop_on, surface_of, BlendError};
+use super::{arc, boundary, ellipse::length, surface_of, BlendError};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId};
@@ -30,15 +30,19 @@ pub(super) fn roll(
     radii: [f64; 2],
 ) -> Result<Body, BlendError> {
     let bad = || BlendError::TooLarge(edge);
-    let unsupported =
-        || BlendError::Unsupported(edge, "a spline without two regular walls and planar stops");
+    let unsupported = || {
+        BlendError::Unsupported(
+            edge,
+            "a rail without two regular walls and transverse stops",
+        )
+    };
     let &[a, b] = body.edge(edge).fins.as_slice() else {
         return Err(unsupported());
     };
     let faces = [a, b].map(|h| body.fin_face(h));
     let ends = body.edge_ends(edge);
     let stops = if let Some(ends) = ends {
-        let [Some(start), Some(end)] = ends.map(|v| stop_on(body, edge, faces, v)) else {
+        let [Some(start), Some(end)] = ends.map(|v| boundary(body, edge, faces, v)) else {
             return Err(unsupported());
         };
         Some([start, end])
@@ -154,8 +158,7 @@ pub(super) fn roll(
                 let p = body.position(ends[i]);
                 let d = body.position(if a == ends[i] { z } else { a }) - p;
                 let x = b.centre + b.contacts[j] * b.r;
-                if (x - p).dot(d) >= d.norm_squared()
-                    && (x - stop.plane.point).dot(stop.plane.normal).abs() < tol
+                if (x - p).dot(d) >= d.norm_squared() && stop.surface.signed_distance(x).abs() < tol
                 {
                     return Err(bad());
                 }
@@ -248,8 +251,8 @@ pub(super) fn roll(
             return Some((point(u, v)?, u));
         };
         let mut trim = |i: usize| -> Option<f64> {
-            let plane = stops[i].plane;
-            let mut h = |x| Some((point(x, v)? - plane.point).dot(plane.normal));
+            let cap = stops[i].surface;
+            let mut h = |x| Some(cap.signed_distance(point(x, v)?));
             let mut t = i as f64;
             let step = if i == 0 { 1e-6 } else { -1e-6 };
             for _ in 0..15 {
@@ -336,7 +339,28 @@ pub(super) fn roll(
         }
     }
     if let (Some(ends), Some(stops)) = (ends, stops) {
-        arc::insert(body, edge, ends, stops, patch)
+        // Signed distance to a bounded spline can vanish beyond
+        // its edge. Verify the true projection and a transverse cut.
+        for (i, stop) in stops.iter().enumerate() {
+            let mut orientation = 0.;
+            for j in 0..=32 {
+                let d = patch.derivs(i as f64, j as f64 / 32.);
+                let (u, v) = stop.surface.parameters_of(d.point);
+                let slope = stop
+                    .surface
+                    .normal(u, v)
+                    .ok_or_else(bad)?
+                    .dot(d.du.normalized().ok_or_else(bad)?);
+                if stop.surface.point(u, v).distance(d.point) > tol
+                    || slope.abs() < 1e-6
+                    || slope * orientation < 0.
+                {
+                    return Err(bad());
+                }
+                orientation = slope;
+            }
+        }
+        arc::insert(body, edge, ends, stops.map(|s| s.neighbours), patch)
     } else {
         let (x, y) = sa.parameters_of(patch.point(0., 0.));
         let facing = patch

@@ -667,7 +667,7 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
         return Err(BlendError::NotAnEdge(edge));
     }
     if let [edge] = edges {
-        if let Some(result) = variable::open_spline(body, *edge, [radius; 2]) {
+        if let Some(result) = variable::fitted_edge(body, *edge, [radius; 2]) {
             return result;
         }
     }

@@ -423,3 +423,7 @@ consulted or adapted.
 ### Spline chains
 
 - Used the kernel's own knot insertion and degree elevation, scaling homogeneous coordinates to share the join weight. Tests split and reverse edges of the spatial rail and closed loft fixtures.
+
+### Curved blend stops
+
+- Replaced the planar residual for the fitted strip with the support surface's signed distance. Checked the section on a synthetic cylindrical roof and an independently bowed spline end.

@@ -580,3 +580,88 @@ fn one_radius_law_across_subdivided_spline_edges() {
     assert!(blend_variable_chain(&split, &[e, g], radii).is_err());
     assert!(blend_variable_chain(&split, &[e, f, e], radii).is_err());
 }
+
+#[test]
+fn a_cylinder_trims_the_end_of_a_variable_round() {
+    use openkernel_model::{cylinder, intersect};
+    let blank = block(&Frame::world(), 4., 4., 7.).unwrap();
+    let drum = cylinder(
+        &Frame::from_z(Vec3::new(-4., 0., 0.), Vec3::X).unwrap(),
+        5.,
+        8.,
+    )
+    .unwrap();
+    let b = intersect(&blank, &drum).unwrap();
+    let e = vertical(&b, 2., 2.);
+    for r in [[0.25, 0.5], [0.5, 0.25], [0.32; 2]] {
+        let out = blend_variable(&b, e, r).unwrap();
+        assert_eq!(check(&out), []);
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+        let c = out
+            .edges()
+            .find_map(|e| {
+                let (Curve::Nurbs(c), _) = out.edge_curve(e)? else {
+                    return None;
+                };
+                out.faces_of_edge(e)
+                    .iter()
+                    .any(|&f| {
+                        matches!(
+                            out.surface(out.face(f).surface.unwrap()).def.as_basic(),
+                            Some(Surface::Cylinder(_))
+                        )
+                    })
+                    .then_some(c)
+            })
+            .unwrap();
+        for i in 0..=32 {
+            let p = c.point(i as f64 / 32.);
+            assert!((p.y.hypot(p.z) - 5.).abs() < b.res_linear());
+        }
+    }
+}
+
+#[test]
+fn spatial_spline_meets_a_bowed_spline_stop() {
+    use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+    use openkernel_topo::Sense;
+    let (mut body, edge) = spatial_rail();
+    let cap = body
+        .faces()
+        .find(|&f| body.face_normal(f, 0., 0.) == Some(Vec3::X))
+        .unwrap();
+    let dir = NurbsDirection {
+        degree: 2,
+        knots: KnotVector::bezier(2, 0., 1.).unwrap(),
+        count: 3,
+    };
+    let mut points = vec![];
+    for y in [-2., 0., 2.] {
+        for z in [0., 1., 2.] {
+            let x = if y == 0. && z == 1. { 2.6 } else { 3. };
+            points.push(Vec3::new(x, y, z));
+        }
+    }
+    let net = NurbsSurface::new(dir.clone(), dir, points, None).unwrap();
+    let id = body.add_surface(Surface::Nurbs(net.clone()), Sense::Positive);
+    body.set_face_surface(cap, Some(id), Sense::Positive);
+    assert_eq!(check(&body), []);
+    let out = blend_variable(&body, edge, [0.14, 0.21]).unwrap();
+    assert_eq!(check(&out), []);
+    assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+    let section = out
+        .edges()
+        .find_map(|e| {
+            let (Curve::Nurbs(c), _) = out.edge_curve(e)? else {
+                return None;
+            };
+            out.faces_of_edge(e).contains(&cap).then_some(c)
+        })
+        .unwrap();
+    assert!(section.point(0.5).x < 3. - 1e-5);
+    for i in 0..=32 {
+        let p = section.point(i as f64 / 32.);
+        let (u, v) = net.parameters_of(p);
+        assert!(net.point(u, v).distance(p) < body.res_linear());
+    }
+}

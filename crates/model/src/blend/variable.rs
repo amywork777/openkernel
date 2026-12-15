@@ -25,6 +25,27 @@ fn stop_on(
     faces: [openkernel_topo::FaceId; 2],
     vertex: VertexId,
 ) -> Option<End> {
+    let support = boundary(body, edge, faces, vertex)?;
+    let Surface::Plane(plane) = support.surface else {
+        return None;
+    };
+    Some(End {
+        plane: *plane,
+        neighbours: support.neighbours,
+    })
+}
+
+struct Boundary<'a> {
+    surface: &'a Surface,
+    neighbours: [EdgeId; 2],
+}
+
+fn boundary(
+    body: &Body,
+    edge: EdgeId,
+    faces: [openkernel_topo::FaceId; 2],
+    vertex: VertexId,
+) -> Option<Boundary<'_>> {
     let adjacent = body.edges_at(vertex);
     if adjacent.len() != 3 {
         return None;
@@ -40,19 +61,17 @@ fn stop_on(
         .faces_of_edge(neighbours[0])
         .into_iter()
         .find(|f| !faces.contains(f))?;
-    let Surface::Plane(plane) = surface_of(body, cap)? else {
-        return None;
-    };
+    let surface = surface_of(body, cap)?;
     if !body.faces_of_edge(neighbours[1]).contains(&cap) {
         return None;
     }
-    Some(End {
-        plane: *plane,
+    Some(Boundary {
+        surface,
         neighbours,
     })
 }
 
-pub(super) fn open_spline(
+pub(super) fn fitted_edge(
     body: &Body,
     edge: EdgeId,
     radii: [f64; 2],
@@ -60,7 +79,16 @@ pub(super) fn open_spline(
     let [a, b] = body.edge_ends(edge)?;
     body.edge(edge).curve?;
     let (curve, _) = body.edge_curve(edge)?;
-    (a != b && spline::is_spline(curve)).then(|| spline::roll(body, edge, curve, radii))
+    let &[left, right] = body.edge(edge).fins.as_slice() else {
+        return None;
+    };
+    let faces = [left, right].map(|h| body.fin_face(h));
+    let curved = |v| {
+        boundary(body, edge, faces, v)
+            .is_some_and(|stop| !matches!(stop.surface, Surface::Plane(_)))
+    };
+    (a != b && (spline::is_spline(curve) || curved(a) || curved(b)))
+        .then(|| spline::roll(body, edge, curve, radii))
 }
 
 /// Blend an edge with rolling-ball radii at its two stored ends.
@@ -72,8 +100,9 @@ pub(super) fn open_spline(
 /// cylinder cut by an oblique plane use the ellipse arc length. Straight edges must
 /// lie between planes. Oblique stops must cut bounded cone sections.
 /// Regular open spline rails use the intersection of the two offset
-/// supports in the plane normal to the rail. Both ends need planar
-/// stops. Ellipses and splines also use this fit at equal radii. Other
+/// supports in the plane normal to the rail. Curved stops on an
+/// otherwise regular edge use the same fit. The two stops must cut
+/// the strip transversely at trivalent ends. Other
 /// equal-radius requests use the constant-radius operation.
 pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
     if !radii.iter().all(|r| r.is_finite() && *r > 0.) {
@@ -82,13 +111,13 @@ pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body
     if !body.contains(edge) {
         return Err(BlendError::NotAnEdge(edge));
     }
+    if let Some(result) = fitted_edge(body, edge, radii) {
+        return result;
+    }
     if matches!(body.edge_curve(edge), Some((Curve::Ellipse(_), _)))
         && body.edge(edge).curve.is_some()
     {
         return ellipse::roll(body, edge, radii);
-    }
-    if let Some(result) = open_spline(body, edge, radii) {
-        return result;
     }
     if radii[0] == radii[1] {
         return super::blend_edges(body, &[edge], radii[0]);

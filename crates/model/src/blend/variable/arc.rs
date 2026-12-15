@@ -157,7 +157,7 @@ pub(super) fn fit(
             }
         }
     }
-    insert(body, edge, ends, stops, patch)
+    insert(body, edge, ends, stops.map(|s| s.neighbours), patch)
 }
 
 // Keep the old edge as one rail. Split the other wall's two edges at
@@ -166,7 +166,7 @@ pub(super) fn insert(
     body: &Body,
     edge: EdgeId,
     ends: [VertexId; 2],
-    stops: [End; 2],
+    stops: [[EdgeId; 2]; 2],
     patch: NurbsSurface,
 ) -> Result<Body, BlendError> {
     let bad = BlendError::TooLarge(edge);
@@ -180,7 +180,7 @@ pub(super) fn insert(
     for (i, stop) in stops.iter().enumerate() {
         let at = ends[i];
         let u = i as f64;
-        for (j, &e) in stop.neighbours.iter().enumerate() {
+        for (j, &e) in stop.iter().enumerate() {
             let p = patch.point(u, j as f64);
             let (curve, _) = body.edge_curve(e).ok_or(bad.clone())?;
             let span = body.edge_interval(e).ok_or(bad.clone())?;
@@ -196,7 +196,7 @@ pub(super) fn insert(
                 return Err(bad);
             }
         }
-        let e = stop.neighbours[1];
+        let e = stop[1];
         let (_, tail) = out.split_edge(e, patch.point(u, 1.));
         let (section, sense) = if body.edge_ends(e).unwrap()[0] == at {
             (e, Sense::Positive)
