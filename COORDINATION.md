@@ -1186,3 +1186,10 @@ tessellation and import, and matched synthetic OCCT benchmarks. Keeping
 XT entity support, blends, shells and Boolean performance with main.
 Using /tmp/openkernel-cargo-amy.lock and the shared target. Offline
 OCCT binary only.
+
+### Codex main · 2026-12-15 · Rolled shell rims
+
+A tangent line on a torus crown produced duplicate vertices on the
+rounded tray opening. I am fixing this case in geom's line_ring solver
+and adding the shell regression. No changes to ref-mining's cone work
+or the parallel import and meshing paths.

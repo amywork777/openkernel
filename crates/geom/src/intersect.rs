@@ -427,6 +427,25 @@ fn line_ring(line: &Line, torus: &crate::Torus, span: Interval, tolerance: f64) 
             lies_on: false,
         };
     }
+    // In a plane tangent to the top or bottom of the tube, the
+    // section is a single circle. At its tangent the quartic has a
+    // quadruple root. Roundoff in the cubic coefficient can separate
+    // its extrema by sqrt(epsilon) and create several false vertices.
+    let roundoff = 32. * f64::EPSILON * reach;
+    let exact = roundoff.min(tolerance);
+    if slope.abs() * reach <= exact && (z.abs() - small).abs() <= exact {
+        let impact = (q - torus.axis * z).norm();
+        if (impact - big).abs() <= exact {
+            let t = middle / speed;
+            if span.low <= t && t <= span.high {
+                parameters.push(t);
+            }
+            return CurveMeeting {
+                parameters,
+                lies_on: false,
+            };
+        }
+    }
     let a = q.norm_squared() - big * big - small * small + 2. * big * big * slope * slope;
     let b = 2. * big * big * z * slope;
     let derivative = |x: f64| (x * x + a) * x + b;
@@ -457,7 +476,6 @@ fn line_ring(line: &Line, torus: &crate::Torus, span: Interval, tolerance: f64) 
             parameters.push(t);
         }
     };
-    let roundoff = 32. * f64::EPSILON * reach;
     for i in 1..cuts.len() {
         let (f, g) = (values[i - 1], values[i]);
         let crosses = |x: f64, y: f64| {
@@ -1762,6 +1780,30 @@ mod tests {
                 assert!(a.signed_distance(p).abs() < 1e-12, "{curve:?}");
                 assert!(b.signed_distance(p).abs() < 1e-12, "{curve:?}");
             }
+        }
+    }
+
+    #[test]
+    fn a_line_tangent_at_the_tube_crown_has_one_contact() {
+        let ring = Surface::Torus(
+            Torus::new(Vec3::new(2., -1., 0.35), Vec3::Z, 0.65, 0.35, Vec3::X).unwrap(),
+        );
+        for z in [0., 0.7] {
+            for d in [Vec3::X, -Vec3::X] {
+                let line = Curve::Line(Line::new(Vec3::new(2., -1.65, z), d).unwrap());
+                for interval in [Interval::new(0., 4.), Interval::new(-3., 3.)] {
+                    let hit = intersect_curve_surface(&line, interval, &ring, TOL);
+                    assert_eq!(hit.parameters, [0.]);
+                    assert!(!hit.lies_on);
+                }
+            }
+        }
+        // A chord of the same circle has two double roots.
+        let line = Curve::Line(Line::new(Vec3::new(2., -1.64, 0.), Vec3::X).unwrap());
+        let hits = intersect_curve_surface(&line, Interval::new(-1., 1.), &ring, TOL);
+        assert_eq!(hits.parameters.len(), 2);
+        for (t, sign) in hits.parameters.into_iter().zip([-1., 1.]) {
+            assert!((t - sign * (0.65_f64.powi(2) - 0.64_f64.powi(2)).sqrt()).abs() < 1e-10);
         }
     }
 
