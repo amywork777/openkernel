@@ -297,3 +297,44 @@ fn oblique_stops_cut_the_cone_at_the_wall_contacts() {
         );
     }
 }
+
+#[test]
+fn varying_radius_along_both_rims_of_a_conical_sector() {
+    let points = [(0., 0.), (3., 0.), (2., 2.), (0., 2.)].map(|(x, z)| Vec3::new(x, 0., z));
+    let profile = Profile::polygon(-Vec3::Y, &points).unwrap();
+    let b = openkernel_model::revolve_through(&profile, Vec3::ZERO, Vec3::Z, 4.).unwrap();
+    let mut rims = 0;
+    for e in b.edges() {
+        let Some((Curve::Circle(c), _)) = b.edge_curve(e) else {
+            continue;
+        };
+        rims += 1;
+        let out = blend_variable(&b, e, [0.15, 0.45]).unwrap();
+        assert_eq!(check(&out), []);
+        let surface = out
+            .faces()
+            .find_map(
+                |f| match out.surface(out.face(f).surface?).def.as_basic()? {
+                    Surface::Nurbs(p) => Some(p),
+                    _ => None,
+                },
+            )
+            .unwrap();
+        for i in 0..=12 {
+            let u = i as f64 / 12.;
+            for v in [0., 1.] {
+                let p = surface.point(u, v);
+                let n = surface.normal(u, v).unwrap();
+                if (p.z - c.centre.z).abs() < 1e-8 {
+                    assert!(n.cross(Vec3::Z).norm() < 1e-6);
+                } else {
+                    let radial = Vec3::new(p.x, p.y, 0.);
+                    assert!((radial.norm() + 0.5 * p.z - 3.).abs() < 1e-8);
+                    assert!(n.cross(radial.normalized().unwrap() + Vec3::Z * 0.5).norm() < 1e-6);
+                }
+            }
+        }
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+    }
+    assert_eq!(rims, 2);
+}
