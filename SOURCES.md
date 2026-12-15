@@ -500,3 +500,7 @@ consulted or adapted.
 ### Clustered straight trim crossings
 
 - Used the convex hull of weighted Bernstein coefficients and de Casteljau subdivision on crease isocurves. Added a quartic with all four roots inside one interval between the previous probes.
+
+### Narrow planar wedges
+
+- Classic stress seed 9001, case 114. Looked for an interior point towards the wider end of a planar polygon, requiring clearance from every directed side. Verified the overlap against independent clipping and tested the opposite rotation too.

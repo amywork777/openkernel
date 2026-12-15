@@ -538,3 +538,42 @@ fn slicing_a_weighted_waist() {
     let cut = intersect(&part, &lower).unwrap();
     assert_solid("section", &cut, 3.701686162435442e-6, 0.0031068586812677207);
 }
+
+#[test]
+fn classify_a_nearly_parallel_wedge_at_its_wide_end() {
+    // Seed 9001, stress case 114. Clip the horizontal rectangles
+    // and extrude their overlap to get the expected volume and area.
+    let (w, d, h) = (
+        134.98420139519774 * 0.001,
+        47.25174184363598 * 0.001,
+        13.888750060236973 * 0.001,
+    );
+    let blank = block(&Frame::world(), w, d, h).unwrap();
+    for angle in [-1.1069717060222632e-6_f64, 1.1069717060222632e-6] {
+        let frame = Frame::new(
+            Vec3::new(w / 8., d / 10., h * 0.2),
+            Vec3::Z,
+            Vec3::new(angle.cos(), angle.sin(), 0.),
+        )
+        .unwrap();
+        let tool = block(&frame, w * 0.75, d * 0.8, h * 1.2).unwrap();
+        let part = intersect(&blank, &tool).unwrap();
+        if angle < 0. {
+            assert_solid(
+                "thin wedge",
+                &part,
+                4.252114792937078e-5,
+                0.010743619049613854,
+            );
+            let m = mass_properties(&part).unwrap();
+            assert!(
+                m.centre.distance(Vec3::new(
+                    0.01687303506472134,
+                    0.004725166529101592,
+                    0.008333250036142183
+                )) < 1e-12
+            );
+        }
+        assert_eq!(check(&part), []);
+    }
+}

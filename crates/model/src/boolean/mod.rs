@@ -530,6 +530,53 @@ fn classify(
                 }
             }
         }
+        // Almost parallel planes can leave the centre of a long
+        // wedge within the other solid's boundary tolerance. Seek a
+        // second witness towards the wide end, still strictly inside
+        // every directed edge of the planar part.
+        if matches!(location,Containment::On(f) if matches!(other.faces[f].surface,Surface::Plane(_)))
+        {
+            'witness: for &i in group {
+                let part = &parts[i];
+                let data = &bodies[part.body].faces[part.face];
+                let (Surface::Plane(plane), [ring], Some((centre, _))) =
+                    (data.surface, part.loops.as_slice(), part.sample)
+                else {
+                    continue;
+                };
+                let normal = plane.normal * data.orientation.sign();
+                let sides: Option<Vec<_>> = ring
+                    .iter()
+                    .map(|used| {
+                        let piece = &arrangement.pieces[used.piece];
+                        if !matches!(piece.curve.as_ref(), Curve::Line(_)) {
+                            return None;
+                        }
+                        let mut ends = piece.ends?;
+                        if !used.forward {
+                            ends.reverse();
+                        }
+                        let [a, b] = ends.map(|v| arrangement.vertices[v]);
+                        Some((a, normal.cross(b - a).normalized()?))
+                    })
+                    .collect();
+                let Some(sides) = sides else {
+                    continue;
+                };
+                for &(vertex, _) in &sides {
+                    for fraction in [0.5, 0.9, 0.99, 0.999] {
+                        let p = centre.lerp(vertex, fraction);
+                        if !sides.iter().all(|&(a, left)| (p - a).dot(left) > tolerance) {
+                            continue;
+                        }
+                        location = other.contains(p)?;
+                        if !matches!(location, Containment::On(_)) {
+                            break 'witness;
+                        }
+                    }
+                }
+            }
+        }
         let class = match location {
             Containment::Inside => Class::Inside,
             Containment::Outside => Class::Outside,
