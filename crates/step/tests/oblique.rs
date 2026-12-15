@@ -193,3 +193,88 @@ fn oblique_cone_cap_preserves_the_removed_pyramid_moments() {
         }
     }
 }
+
+#[test]
+fn d_bar_bevel_keeps_its_hyperbolic_edges() {
+    use openkernel_model::{block, chamfer_edges, subtract};
+    use openkernel_step::{read_text, write_text, Schema};
+    let rod = cylinder(&Frame::world(), 1., 3.).unwrap();
+    for flat in [0.5, -0.3] {
+        let tool = block(&Frame::at(Vec3::new(flat + 1.5, 0., -1.)), 3., 4., 5.).unwrap();
+        let bar = subtract(&rod, &tool).unwrap();
+        let rims: Vec<_> = bar
+            .edges()
+            .filter(|&e| matches!(bar.edge_curve(e), Some((Curve::Circle(_), _))))
+            .collect();
+        let cut = chamfer_edges(&bar, &rims, 0.2).unwrap();
+        let file = write_text(&cut, Schema::Ap242).unwrap();
+        let copy = read_text(&file).unwrap().remove(0);
+        assert_eq!(openkernel_topo::check(&copy), []);
+        let mut count = 0;
+        for edge in copy.edges() {
+            let Some((Curve::Nurbs(c), _)) = copy.edge_curve(edge) else {
+                continue;
+            };
+            count += 1;
+            assert_eq!(c.degree(), 2);
+            assert!(c.weights().is_some());
+            let span = copy.edge_interval(edge).unwrap();
+            for i in 0..=32 {
+                let p = c.point(span.start + (span.end - span.start) * i as f64 / 32.);
+                assert!((p.x - flat).abs() < 1e-10);
+                let height = p.z.min(3. - p.z);
+                assert!((p.x.hypot(p.y) - 0.8 - height).abs() < 1e-10);
+            }
+        }
+        assert_eq!(count, 4);
+        let before = mass_properties(&cut).unwrap().volume;
+        let after = mass_properties(&copy).unwrap().volume;
+        assert!((before - after).abs() < 1e-8);
+    }
+}
+
+#[test]
+fn one_hyperbola_bounds_two_distinct_edges() {
+    // x² - (y/2)² = 1. Both arcs reference #13 in increasing order,
+    // but they have different endpoints and need separate knot spans.
+    let file = include_str!("corpus/disc.stp")
+        .replace("#9,.F.", "#9,.T.")
+        .replace("(#10)", "(#20,#10,#21)")
+        .replace("#12,#12,#13", "#12,#15,#13")
+        .replace("CIRCLE('',#1,2.)", "HYPERBOLA('',#1,1.,2.)")
+        .replace("(0.,2.,0.)", "(1.25,-1.5,0.)")
+        .replace(
+            "#38=",
+            concat!(
+            "#15=VERTEX_POINT('',#16);\n#16=CARTESIAN_POINT('',(1.,0.,0.));\n",
+            "#17=VERTEX_POINT('',#18);\n#18=CARTESIAN_POINT('',(1.25,1.5,0.));\n",
+            "#20=ORIENTED_EDGE('',*,*,#22,.F.);\n#21=ORIENTED_EDGE('',*,*,#23,.T.);\n",
+            "#22=EDGE_CURVE('',#15,#17,#13,.T.);\n#23=EDGE_CURVE('',#12,#17,#24,.T.);\n",
+            "#24=LINE('',#14,#25);\n#25=VECTOR('',#26,1.);\n#26=DIRECTION('',(0.,1.,0.));\n#38="),
+        );
+    for input in [
+        file.clone(),
+        file.replace("#15,#17,#13,.T.", "#17,#15,#13,.F.")
+            .replace("#22,.F.", "#22,.T."),
+    ] {
+        let sheet = openkernel_step::read_text(&input).unwrap().remove(0);
+        assert!(openkernel_topo::check(&sheet).is_empty());
+        let mut ordinates = Vec::new();
+        for e in sheet.edges() {
+            if let Some((Curve::Nurbs(c), _)) = sheet.edge_curve(e) {
+                let p = c.point(0.5);
+                assert!((p.x * p.x - p.y * p.y / 4. - 1.).abs() < 1e-12);
+                ordinates.push(p.y);
+            }
+        }
+        assert_eq!(ordinates.len(), 2);
+        assert!(ordinates[0] * ordinates[1] < 0.);
+    }
+    for bad in [
+        file.replace("#1,1.,2.", "#1,1.,-2."),
+        file.replace("(1.,0.,0.)", "(-1.,0.,0.)"),
+        file.replace("#15,#17,#13,.T.", "#15,#17,#13,.F."),
+    ] {
+        assert!(openkernel_step::read_text(&bad).is_err());
+    }
+}

@@ -83,12 +83,16 @@ identify an analytic master curve. Supported cases are two planes
 cylinder (line, circle or ellipse according to inclination). A plane
 normal to a ring torus axis gives two circles. A plane through a cone
 axis gives two generators. Bounded regular sections of the positive
-cone sheet give a circle or ellipse. Hyperbolas and parabolas are
-unsupported. The chart selects a
-regular branch and its direction. Import uses the explicit space curve,
+cone sheet give a circle or ellipse. For an offset plane parallel to
+the cone axis, the bounded portion of the hyperbola becomes an exact
+rational quadratic. Other hyperbolic cuts and parabolas remain outside
+the writer's subset. The chart selects a regular branch and its direction. Import uses the explicit space curve,
 so the XT chart parameterisation does not survive this conversion.
 Other intersections fail instead of being approximated from samples.
 
+The reader converts a 3D `HYPERBOLA` bounded by two edge vertices
+to a rational quadratic, using a separate interval for each edge.
+The endpoints must lie on the positive branch in the specified order.
 The reader converts polylines to linear B-splines. A surface of
 revolution with a polyline or spline profile becomes a periodic rational
 B-surface. Spinning a line parallel to its axis yields a cylinder.

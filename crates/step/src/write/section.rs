@@ -111,11 +111,29 @@ pub(super) fn cone(
     let offset = delta.dot(p.normal);
     let eps = 8. * f64::EPSILON;
     if c.abs() <= eps {
+        // A plane parallel to the axis cuts one hyperbola on the
+        // positive sheet. Relative to the projected apex its coordinates
+        // are h sinh(t) across the plane and h cosh(t) / slope along
+        // the axis. The homogeneous middle pole uses the mean parameter
+        // and weight cosh(half span). Recover the span in chart order.
+        if offset.abs() > (eps * delta.norm().max(q.radius)).min(res) {
+            let h = offset.abs();
+            if h <= res {
+                return None;
+            }
+            let across = q.axis.cross(p.normal).normalized()?;
+            let origin = q.point + p.normal * offset
+                - q.axis * (q.radius * q.cos_half_angle / q.sin_half_angle);
+            return crate::hyperbola::span(
+                origin,
+                q.axis * (h * q.cos_half_angle / q.sin_half_angle),
+                across * h,
+                [start.point, branch.chart().last()?.point],
+                res,
+            );
+        }
         // A plane through the axis contains two generators. Each
         // regular branch stays on its own side of the apex.
-        if offset.abs() > (eps * delta.norm().max(q.radius)).min(res) {
-            return None;
-        }
         let cross = q.axis.cross(p.normal).normalized()?;
         let radial = cross * (start.point - q.point).dot(cross).signum();
         let dir = q.axis * q.cos_half_angle + radial * q.sin_half_angle;

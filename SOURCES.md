@@ -282,3 +282,7 @@ consulted or adapted.
 ### Codex · More AP242 face tolerances
 
 - [CAx-IF Recommended Practices for PMI, 4.0.8](https://www.mbx-if.org/home/wp-content/uploads/2024/06/rec_pracs_pmi_v408.pdf), table 11. Used the entity names and absence of a datum requirement for roundness and surface profile. Checked the cylinder with the local STEPCAF binary.
+
+### Codex · Hyperbolas and clipped D-bar rims
+
+- [ISO 10303-42:2021, geometric model schema §4.5.28](https://www.steptools.com/stds/smrl/data/resource_docs/geometric_and_topological_representation/sys/4_schema.htm), hyperbola placement, axes, and parameter direction. The finite quadratic construction follows from the hyperbolic sum identities. The arc exit test uses projection onto the end plane. Synthetic D-bars were measured through the local OCCT binary only.

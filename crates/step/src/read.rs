@@ -557,16 +557,43 @@ impl<'a> Model<'a> {
         }
     }
     // Resolve exactly one level so cyclic or nested wrappers fail.
-    fn edge_geometry(&self, i: u32) -> Result<(Curve, bool)> {
+    fn edge_geometry(&self, i: u32, edge_id: u32) -> Result<(Curve, bool)> {
+        let space_curve = |id| {
+            let Some([r]) = self.data.parts(id) else {
+                return self.space_curve(id);
+            };
+            if r.name != "HYPERBOLA" {
+                return self.space_curve(id);
+            }
+            let (origin, normal, x) = self.axes(r.link(id, 1)?)?;
+            let y = normal.cross(x);
+            let a = r.number(id, 2)? * self.scale;
+            let b = r.number(id, 3)? * self.scale;
+            let edge = self.expect(edge_id, "EDGE_CURVE")?;
+            let mut vertices = [
+                self.vertex_point(edge.link(edge_id, 1)?)?,
+                self.vertex_point(edge.link(edge_id, 2)?)?,
+            ];
+            if !edge.flag(edge_id, 4)? {
+                vertices.reverse();
+            }
+            if !(a > 0. && b > 0.) || (vertices[1] - vertices[0]).dot(y) <= 0. {
+                return Err(invalid(id));
+            }
+            let arc =
+                crate::hyperbola::span(origin, x * a, y * b, vertices, self.body.res_linear())
+                    .ok_or_else(|| invalid(id))?;
+            Ok((arc, true))
+        };
         let Some([wrapper]) = self.data.parts(i) else {
-            return self.space_curve(i);
+            return space_curve(i);
         };
         let name = wrapper.name.as_str();
         if name == "PCURVE" {
             return Ok((self.parameter_master(i)?, true));
         }
         if !matches!(name, "SURFACE_CURVE" | "SEAM_CURVE" | "INTERSECTION_CURVE") {
-            return self.space_curve(i);
+            return space_curve(i);
         }
         let refs = wrapper.links(i, 2)?;
         if refs.is_empty() || refs.len() > 2 || (name != "SURFACE_CURVE" && refs.len() != 2) {
@@ -590,7 +617,7 @@ impl<'a> Model<'a> {
         if name == "SEAM_CURVE" && supports[0] != supports[1] {
             return Err(invalid(i));
         }
-        let space = self.space_curve(wrapper.link(i, 1)?)?;
+        let space = space_curve(wrapper.link(i, 1)?)?;
         match wrapper.value(i, 3)? {
             Value::Enum(v) if v == "CURVE_3D" => Ok(space),
             Value::Enum(v) if v == "PCURVE_S1" => Ok((self.parameter_master(refs[0])?, true)),
@@ -635,11 +662,25 @@ impl<'a> Model<'a> {
             self.edges.insert(i, e);
             return Ok(e);
         }
-        let key = (geometry, forward);
+        // A HYPERBOLA is unbounded. Its rational representation covers
+        // only this edge, even when multiple edges use the same basis.
+        let basis = match self.data.parts(geometry) {
+            Some([r])
+                if matches!(
+                    r.name.as_str(),
+                    "SURFACE_CURVE" | "SEAM_CURVE" | "INTERSECTION_CURVE"
+                ) =>
+            {
+                r.link(geometry, 1)?
+            }
+            _ => geometry,
+        };
+        let bounded_here = matches!(self.data.parts(basis),Some([r]) if r.name=="HYPERBOLA");
+        let key = (if bounded_here { i } else { geometry }, forward);
         let curve = if let Some(&id) = self.curves.get(&key) {
             id
         } else {
-            let (def, same) = self.edge_geometry(geometry)?;
+            let (def, same) = self.edge_geometry(geometry, i)?;
             let id = self.body.add_curve(def, sense(forward == same));
             self.curves.insert(key, id);
             id

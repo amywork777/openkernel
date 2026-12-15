@@ -158,7 +158,7 @@ impl Model<'_> {
             {
                 return Err(invalid(eid));
             }
-            let (curve, same) = self.edge_geometry(g)?;
+            let (curve, same) = self.edge_geometry(g, eid)?;
             for j in [1, 2] {
                 let vertex = edge.link(eid, j)?;
                 let p = self.vertex_point(vertex)?;
