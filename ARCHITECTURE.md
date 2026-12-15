@@ -217,6 +217,16 @@ ellipses in closed form. So do two cylinders of one radius whose axes
 cross: they meet in two ellipses, in the planes through the crossing that
 halve the angles between the axes.
 
+A plane and a cone meet in closed form in the two cases a boolean most
+needs exact. A plane through the apex meets the cone in two straight
+generators, each a line starting at the apex (or in nothing, when the
+plane is flatter than the cone's side). A plane that cuts every generator
+on one side of the apex meets it in one ellipse. A plane parallel to a
+generator or steeper gives a parabola or a hyperbola, which are followed
+as intersection curves. Lines from the apex matter because a curve that
+is followed numerically stops short of the apex, where the cone has no
+normal, and would leave the cut open there.
+
 A plane and a spline surface meet along curves of the surface's own when
 the control net shows it. Each control point has a height above the
 plane, and the height of the surface is the spline of those heights,
@@ -495,6 +505,15 @@ the tessellator and the mass properties all use it.
 - Where a surface closes to a point (the poles of a sphere, the apex of a
   cone) a loop that passes through gets a segment along the edge of the
   parameter range, in the direction that keeps the face on its left.
+  The polyline of an edge has a point exactly where the edge passes
+  through a pole of a face beside it, vertex or no vertex, for the loop
+  to turn at: a great circle through both poles of a sphere is one ring
+  edge with no vertices.
+- `bounds` is the box of the loops and `reach` the box of the face. They
+  differ where the face closes over a pole: the side of a pointed cone
+  and the cap of a ball have one loop and lie wholly to one side of it,
+  as far as the pole. Boxes round faces and the windows surfaces are
+  intersected in go by `reach`.
 - `contains` counts signed crossings of an L-shaped path to a point known
   to be inside, which works on closed and periodic surfaces where there is
   no "outside" to cast a ray to. `validate` is the checker's loop rule.
@@ -797,9 +816,22 @@ What keeps the work down:
   came from. A piece records the one or two edges it comes from in
   place, and only a piece shared by more spills into a list.
 
-Not handled yet: surfaces that cross and touch along the same curve, cuts
-through the pole of a sphere or the apex of a cone, circular edges of the
-two bodies that carry on from each other are not joined into one edge, and
+Cuts through the apex of a cone and the poles of a sphere are handled.
+The apex of a pointed cone is a vertex in a loop of its own, and it is
+put forward as a place where every curve across the cone's face may be
+cut, so the generators a plane through it gives end on it. Round the
+apex the cone has no normal to sort the pieces that meet there by, and
+its axis, which every generator leaves on the same side, stands in for
+one. A face whose new loops pass through the apex gives the vertex up to
+them. A pole of a sphere needs no vertex. An open curve that ends
+inside both faces with nothing there to end on, which is what a curve
+followed numerically into the apex of some other surface would be, fails
+the boolean (`Intersection(Singular)`) and never leaves an open cut.
+
+Not handled yet: surfaces that cross and touch along the same curve,
+circular edges of the two bodies that carry on from each other are not
+joined into one edge, bodies that touch at one point and would be joined
+there (a corner of a block on the apex of a cone), and
 a tolerant edge that is not cut still has its fin curves projected afresh.
 Surfaces that only touch (a plane tangent to a cylinder, a ball resting on
 a face) give no curve, and the faces on either side are sorted by the

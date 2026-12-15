@@ -318,7 +318,7 @@ impl<'a> Prepared<'a> {
             data.surface.v_range().interval,
         ];
         let outline = self.outline(face);
-        let Some(bounds) = outline.bounds() else {
+        let Some(bounds) = outline.reach() else {
             return natural;
         };
         let (low, high) = (
@@ -558,7 +558,7 @@ fn face_bounds(
         const STEPS: usize = 8;
         let natural = [surface.u_range().interval, surface.v_range().interval];
         let outline = outline_of(body, face, edges);
-        let spans = match outline.bounds() {
+        let spans = match outline.reach() {
             Some(bounds) => {
                 let (a, b) = (
                     outline.surface_uv([bounds[0][0], bounds[1][0]]),

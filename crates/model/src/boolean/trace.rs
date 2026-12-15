@@ -89,10 +89,14 @@ pub(crate) fn trace_loops(
     }
     for (&vertex, around) in spokes.iter_mut() {
         let at = arrangement.vertices[vertex];
-        let normal = surface
-            .normal_near(at)
-            .ok_or(BooleanError::Unsupported("a cut through a pole or apex"))?
-            * orientation.sign();
+        // At the apex of a cone there is no normal, and the pieces that
+        // leave it are told apart by how they lie about the axis, seen
+        // from beyond the apex.
+        let normal = match (surface.normal_near(at), surface) {
+            (Some(normal), _) => normal,
+            (None, Surface::Cone(cone)) => -cone.axis,
+            (None, _) => return Err(BooleanError::Unsupported("a cut through a pole")),
+        } * orientation.sign();
         let x = normal
             .any_perpendicular()
             .ok_or(BooleanError::MissingGeometry)?;
@@ -349,6 +353,14 @@ pub(crate) fn group_loops(
     // looked for a little way in from the pole.
     let bounds = outline.bounds().expect("an outline with loops has bounds");
     for &vertex in isolated {
+        // A vertex that the loops now pass through is theirs: a cut
+        // through the apex of a cone leaves the apex a corner of the faces.
+        let on_a_loop = loops.iter().flatten().any(|used| {
+            (arrangement.pieces[used.piece].ends).is_some_and(|ends| ends.contains(&vertex))
+        });
+        if on_a_loop {
+            continue;
+        }
         let (u, v) = surface.parameters_of(arrangement.vertices[vertex]);
         let mut uv = outline.outline_uv(u, v);
         let inwards = 1e-6 * (bounds[1][1] - bounds[1][0]);

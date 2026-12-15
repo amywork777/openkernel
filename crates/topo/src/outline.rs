@@ -159,25 +159,40 @@ impl Body {
         let least = (least as f64).max(if closed { 3.0 } else { 1.0 });
         let n = segments.clamp(least.min(MOST_SEGMENTS), MOST_SEGMENTS) as usize;
         let mut parameters: Vec<f64> = (0..=n).map(|i| interval.at(i as f64 / n as f64)).collect();
-        let (breaks, period) = curve.breaks();
-        if !breaks.is_empty() {
-            // The curve is smooth only between its breaks, so the polyline
-            // stops at each of them: whatever is integrated along a
-            // segment is then smooth.
-            let (low, high) = (
-                interval.start.min(interval.end),
-                interval.start.max(interval.end),
-            );
-            let turns = |t: f64| period.map_or(0.0, |period| ((low - t) / period).ceil());
-            let mut stops: Vec<f64> = breaks
-                .iter()
-                .flat_map(|&t| {
-                    let first = t + turns(t) * period.unwrap_or(0.0);
-                    [Some(first), period.map(|period| first + period)]
-                })
+        let (low, high) = (
+            interval.start.min(interval.end),
+            interval.start.max(interval.end),
+        );
+        // Every copy of a parameter of a periodic curve inside the edge.
+        let within = |t: f64, period: Option<f64>| {
+            let turns = period.map_or(0.0, |period| ((low - t) / period).ceil());
+            let first = t + turns * period.unwrap_or(0.0);
+            [Some(first), period.map(|period| first + period)]
+                .into_iter()
                 .flatten()
-                .filter(|&t| t > low && t < high)
-                .collect();
+                .filter(move |&t| t > low && t < high)
+        };
+        // The curve is smooth only between its breaks, so the polyline
+        // stops at each of them: whatever is integrated along a segment
+        // is then smooth.
+        let (breaks, period) = curve.breaks();
+        let mut stops: Vec<f64> = breaks.iter().flat_map(|&t| within(t, period)).collect();
+        // It stops as well where the edge goes through a pole of a face
+        // beside it, where the parameters of that face's surface jump:
+        // the outline of the face needs a point there to turn at.
+        for &fin in &self.edge(edge).fins {
+            let face = self.loop_(self.fin(fin).loop_id).face;
+            let beside = (self.face(face).surface).and_then(|s| self.surface(s).def.as_basic());
+            let Some(surface) = beside else { continue };
+            for pole in poles(surface).into_iter().flatten() {
+                let at = surface.point(0.0, pole);
+                let t = curve.parameter_of(at);
+                if curve.point(t).distance(at) <= self.res_linear() {
+                    stops.extend(within(t, curve.range().period()));
+                }
+            }
+        }
+        if !stops.is_empty() {
             stops.extend([low, high]);
             stops.sort_by(f64::total_cmp);
             // Breaks all but on an end, or on each other, are left out: the
@@ -710,6 +725,29 @@ impl FaceOutline {
             }
         }
         bounds
+    }
+
+    /// The smallest box of outline coordinates that holds the face: the box
+    /// of its loops, taken on to a pole of the surface and all the way
+    /// round it where the face covers that pole. A cap of a sphere, or the
+    /// pointed end of a cone, has one loop and lies wholly to one side of it.
+    pub fn reach(&self) -> Option<[[f64; 2]; 2]> {
+        let loops = self.bounds()?;
+        let mut held = loops;
+        let across = 0.5 * (loops[0][0] + loops[0][1]);
+        for (end, pole) in self.poles.iter().enumerate() {
+            let Some(pole) = *pole else { continue };
+            let edge = loops[1][end];
+            // No loop comes between the last of them and the pole, so the
+            // face has all of what lies there or none of it.
+            if pole != edge && self.contains([across, 0.5 * (pole + edge)]) {
+                held[1][end] = pole;
+                if let Some(period) = self.periods[0] {
+                    held[0][1] = held[0][1].max(held[0][0] + period);
+                }
+            }
+        }
+        Some(held)
     }
 
     /// Checks that the loops bound one region on their left: each loop has

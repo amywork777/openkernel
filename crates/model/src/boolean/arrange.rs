@@ -10,7 +10,8 @@
 use super::prepare::{EdgeData, Prepared, Where};
 use super::BooleanError;
 use openkernel_geom::{
-    intersect_curve_surface, intersect_surfaces, Curve, SurfaceMeeting, TrimmedCurve,
+    intersect_curve_surface, intersect_surfaces, Curve, IntersectError, SurfaceMeeting,
+    TrimmedCurve,
 };
 use openkernel_math::{Aabb, Interval, Point3, Vec3};
 use openkernel_topo::{EdgeId, VertexId};
@@ -212,6 +213,9 @@ struct Cut {
     radius: f64,
     /// The point the cut was made for, when that is off the curve.
     snap: Option<Point3>,
+    /// Whether nothing made the cut but the curve's own end: it stops
+    /// there because it was followed no further, and neither face does.
+    stop: bool,
 }
 
 /// The pairs of faces, one from each body, whose boxes overlap: a sweep
@@ -299,6 +303,7 @@ fn cuts_on(curve: &Curve, points: &[(Point3, f64)], merge: f64) -> Vec<Cut> {
                 t,
                 radius,
                 snap: (off > merge).then_some(p),
+                stop: false,
             })
         })
         .collect()
@@ -365,17 +370,30 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                     candidates.extend(ends.map(|v| (body.body.position(v), radius)));
                 }
             }
+            // A vertex that is a loop by itself, as the apex of a cone is:
+            // a curve through it ends there or carries on to the far side.
+            let held = body.body.face(body.faces[faces[k]].id);
+            for &loop_id in &held.loops {
+                if let Some(vertex) = body.body.loop_(loop_id).isolated_vertex() {
+                    let radius = merge.max(body.body.vertex(vertex).tolerance.unwrap_or(0.0));
+                    candidates.push((body.body.position(vertex), radius));
+                }
+            }
         }
         for curve in curves {
             let curve = Arc::new(curve);
             let range = curve.range();
             let mut found = cuts_on(&curve, &candidates, merge);
             let period = range.period();
-            if period.is_none() && range.interval.length().is_finite() {
+            // An open curve stops where it was followed to, which is no
+            // boundary of either face.
+            let stops = period.is_none() && range.interval.length().is_finite();
+            if stops {
                 found.extend([range.interval.low, range.interval.high].map(|t| Cut {
                     t,
                     radius: merge,
                     snap: None,
+                    stop: true,
                 }));
             }
             found.sort_by(|a, b| a.t.total_cmp(&b.t));
@@ -390,11 +408,13 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             for cut in found {
                 match cuts.last_mut() {
                     Some(last) if !apart(last, &cut, 0.0) => {
+                        let stop = last.stop && cut.stop;
                         if last.snap.is_none() && cut.snap.is_some() {
                             *last = cut;
                         } else {
                             last.radius = last.radius.max(cut.radius);
                         }
+                        last.stop = stop;
                     }
                     _ => cuts.push(cut),
                 }
@@ -416,6 +436,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                 t,
                 radius: merge,
                 snap: None,
+                stop: false,
             };
             match (period, cuts.first(), cuts.last()) {
                 (Some(period), Some(&first), Some(&last)) => {
@@ -437,6 +458,12 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                 let places = [bodies[0].locate(fa, middle), bodies[1].locate(fb, middle)];
                 if places.contains(&Where::Outside) {
                     continue;
+                }
+                // A stretch inside both faces that stops where the curve
+                // was followed no further: the rest of the cut is missing,
+                // and a body made without it would be wrong.
+                if start.stop || end.stop {
+                    return Err(BooleanError::Intersection(IntersectError::Singular));
                 }
                 segments.push(Segment {
                     curve: curve.clone(),

@@ -42,7 +42,10 @@ impl Meridian {
                 )
             })
         {
-            assert_eq!(step.matches("=INTERSECTION_CURVE(").count(), 2);
+            // A plane through the axis meets a cone in two of its straight
+            // generators, exactly: nothing is left to write as the meeting
+            // of two surfaces.
+            assert_eq!(step.matches("=INTERSECTION_CURVE(").count(), 0);
         }
         let restored = openkernel_step::read_text(&step).unwrap();
         assert_eq!(restored.len(), 1);

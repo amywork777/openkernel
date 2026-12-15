@@ -787,6 +787,63 @@ fn closed_form(a: &Surface, b: &Surface, tolerance: f64) -> Option<SurfaceMeetin
                 return curves(vec![ellipse.ok()?.into()]);
             }
         }
+        (Surface::Plane(plane), Surface::Cone(cone))
+        | (Surface::Cone(cone), Surface::Plane(plane)) => {
+            let cosine = plane.normal.dot(cone.axis);
+            let sine = plane.normal.cross(cone.axis).norm();
+            let slope = cone.sin_half_angle / cone.cos_half_angle;
+            let apex = cone.point + cone.axis * cone.apex_parameter();
+            if (apex - plane.point).dot(plane.normal).abs() <= tolerance {
+                // A plane through the apex holds two of the cone's
+                // generators, or touches the cone along one, or meets it
+                // at the apex alone. A generator leaves the apex along
+                // `A cos a + R sin a` for a radial direction `R`, and is
+                // in the plane when that is square to the normal.
+                if sine <= PARALLEL {
+                    return curves(Vec::new());
+                }
+                let lean = (plane.normal - cone.axis * cosine) / sine;
+                let side = cone.axis.cross(lean);
+                let across = -cosine * cone.cos_half_angle / (sine * cone.sin_half_angle);
+                if across.abs() >= 1.0 - PARALLEL {
+                    return curves(Vec::new());
+                }
+                let along = (1.0 - across * across).sqrt();
+                let generator = |sign: f64| {
+                    let radial = lean * across + side * (sign * along);
+                    let way = cone.axis * cone.cos_half_angle + radial * cone.sin_half_angle;
+                    Line::new(apex, way.normalized()?).ok().map(Curve::from)
+                };
+                return curves(vec![generator(-1.0)?, generator(1.0)?]);
+            }
+            // A plane that crosses every generator cuts the half in use
+            // in an ellipse, or misses it and cuts the other half. With
+            // `x` along the axis's shadow on the plane from where the
+            // axis pierces it, and `y` across, a point of the plane is
+            // `x cos` from the axis and `x sin` further along it, where
+            // the cone's radius is `r + k x sin`:
+            // `(cos² − k² sin²) x² − 2 r k sin x + y² = r²`.
+            let steep = cosine * cosine - slope * slope * sine * sine;
+            if sine > PARALLEL && steep > PARALLEL {
+                let height = (plane.point - cone.point).dot(plane.normal) / cosine;
+                let radius = cone.radius + slope * height;
+                if radius <= 0.0 {
+                    return curves(Vec::new());
+                }
+                let pierced = cone.point + cone.axis * height;
+                let shadow = (cone.axis - plane.normal * cosine) / sine;
+                let centre = pierced + shadow * (radius * slope * sine / steep);
+                let reach = radius * cosine.abs();
+                let ellipse = Ellipse::new(
+                    centre,
+                    plane.normal,
+                    shadow,
+                    reach / steep,
+                    reach / steep.sqrt(),
+                );
+                return curves(vec![ellipse.ok()?.into()]);
+            }
+        }
         (Surface::Cylinder(p), Surface::Cylinder(q)) if p.axis.cross(q.axis).norm() <= PARALLEL => {
             let between = q.point - p.point;
             let between = between - p.axis * between.dot(p.axis);
@@ -1391,6 +1448,77 @@ mod tests {
                 assert!(a.signed_distance(p).abs() < 1e-12, "{curve:?}");
                 assert!(b.signed_distance(p).abs() < 1e-12, "{curve:?}");
             }
+        }
+    }
+
+    #[test]
+    fn planes_cut_cones_in_generators_and_ellipses() {
+        // A cone leaning in space, a quarter as wide as it is long.
+        let axis = Vec3::new(1.0, -2.0, 2.0) / 3.0;
+        let x = axis.any_perpendicular().unwrap();
+        let y = axis.cross(x);
+        let held = Cone::new(Vec3::new(0.5, 1.0, -2.0), axis, 0.75, 0.25f64.atan(), x).unwrap();
+        let apex = held.point + axis * held.apex_parameter();
+        let cone: Surface = held.into();
+        let plane = |point: Point3, normal: Vec3| -> Surface {
+            let normal = normal.normalized().unwrap();
+            Plane::new(point, normal, normal.any_perpendicular().unwrap())
+                .unwrap()
+                .into()
+        };
+
+        // Through the apex and the axis, and through the apex aslant:
+        // two generators, each leaving the apex into the half in use.
+        for normal in [x, y * 0.6 + x * 0.8, x + axis * 0.2, y - axis * 0.24] {
+            let through = plane(apex, normal);
+            for found in [curves(&through, &cone, WIDE), curves(&cone, &through, WIDE)] {
+                assert_eq!(found.len(), 2, "{normal:?}");
+                for curve in &found {
+                    let Curve::Line(line) = curve else {
+                        panic!("expected a line, found {curve:?}");
+                    };
+                    assert!(line.point.distance(apex) < 1e-12);
+                    assert!(line.direction.dot(axis) > 0.0);
+                    for t in [0.5, 1.0, 7.0] {
+                        let p = curve.point(t);
+                        assert!(cone.signed_distance(p).abs() < 1e-12);
+                        assert!(through.signed_distance(p).abs() < 1e-12);
+                    }
+                }
+                let apart = found[0]
+                    .derivs(0.0)
+                    .d1
+                    .cross(found[1].derivs(0.0).d1)
+                    .norm();
+                assert!(apart > 1e-3, "the generators are two");
+            }
+        }
+        // Through the apex but outside the cone, touching it along one
+        // generator, or square to the axis: nothing but the apex or a
+        // touch, so no curve.
+        for normal in [axis, axis + x * 0.5, axis + x * 4.0] {
+            assert_eq!(curves(&plane(apex, normal), &cone, WIDE), [], "{normal:?}");
+        }
+
+        // Across the half in use: one ellipse, longest along the slope.
+        for (along, normal) in [(1.0, axis + x * 0.5), (3.0, axis * 0.8 - y * 0.9 + x * 0.3)] {
+            let across = plane(apex + axis * along, normal);
+            for found in [curves(&across, &cone, WIDE), curves(&cone, &across, WIDE)] {
+                assert_eq!(found.len(), 1);
+                let Curve::Ellipse(ellipse) = &found[0] else {
+                    panic!("expected an ellipse, found {:?}", found[0]);
+                };
+                assert!(ellipse.major_radius > ellipse.minor_radius);
+                for i in 0..64 {
+                    let p = found[0].point(i as f64 * 0.1);
+                    assert!(cone.signed_distance(p).abs() < 1e-12);
+                    assert!(across.signed_distance(p).abs() < 1e-12);
+                    assert!((p - apex).dot(axis) > 0.0, "on the half in use");
+                }
+            }
+            // The same plane beyond the apex cuts only the other half.
+            let beyond = plane(apex - axis * along, normal);
+            assert_eq!(curves(&beyond, &cone, WIDE), []);
         }
     }
 
