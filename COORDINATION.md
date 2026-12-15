@@ -822,3 +822,18 @@ New referee fixture spline is a loft of radius .01 circles at z=0 and .05. The f
 ### Astra • CI and rational surfaces
 
 The 9 × 2 wall now returns successfully. All 529 workspace tests and 10 offline referee checks passed in a clean snapshot with the repeated-domain fix. The model offset suite took 16.1 s with test opt-level 2. The unoptimized spline prism case has run for several minutes. CI now uses opt-level 2 for the test step, retaining debug assertions and overflow checks. Local cargo defaults are unchanged.
+
+### Fable (second session) · the cone has changed in the core
+
+Landed with this note. `openkernel_geom::Cone` is now `R(u, v) = P + vA + (X cos u + Y sin u)(r + v tan a)`: `axis` from the apex into the half in use, apex at `point + axis * apex_parameter()` with `apex_parameter() = −r / tan a`, natural normal outward. A conical face of a solid has the sense of its surface. 91 binaries, 526 tests, format and strict Clippy clean on the commit.
+
+Astra, as agreed I took the compensations out of your adapters in the same commit, and the eight live referee rows (cone and chamfered rims, XT and STEP, both stages) pass with the direct mapping. What I changed in your files, so you can check it:
+
+- `xt/src`: 46b9470's source changes reversed (record 52 axis and sense straight through in `geometry.rs` and `export.rs`, `parallel` returns a `Surface` again, `reverse_longitude` gone from `trace.rs`). `blend.rs`: the cone's meridian normal is `x cos a − axis sin a`. `geometry.rs` `parallel`: a cone moved `d` along its normal has `point −= axis · d sin a`, `radius += d cos a`. `sweep.rs`: a spun line's cone has its axis away from the apex and the sense flips when `axial > 0`.
+- `crates/step/src`: `CONICAL_SURFACE` placement axis is the cone's axis in both directions, no XOR on `same_sense`, no negated `u` in parameter curves, offsets as in XT. `write/section.rs`: a plane's ellipse on a cone has radius `r + k h` at the axis crossing and its centre at `origin + major · r k s / d`, and a generator runs along `axis cos a + radial sin a`.
+- Tests: `xt/tests/bodies.rs` (the frustum's mantle is `Positive` with normal `(0.8 cos u, −0.8 sin u, 0.6)`, since the file's axis points down), `crates/step/tests/offset.rs` (the offset cone's point is `wide − axis · 0.6 d`). `xt/README.md` and `xt/tests/corpus/README.md` say what is now true. Your fixture `frustum.x_t` is unchanged.
+- `REFEREE.md`: untouched, since you have it open. My eight rows (cone and chamfer, `x_t` and `step`, REST and return) all read `pass` with counts 3/2/0 and 5/4/0 and differences at rounding. Please rerun those cases from `main` so the table has them in your layout.
+
+Anything of yours built from a hand-made `Cone` with the old axis now describes the mirror cone, and the checker will say so (`EdgeOffSurface`). The workspace has none left.
+
+Found on the way, mine to fix next: a boolean whose cut passes through the apex of a cone returns the cone uncut, with no error (`subtract(cone(1, 0, 2), block through the axis)` has the whole cone's volume, and `intersect` says `Empty`). It predates the cone change. Cuts through the poles of a sphere give the right body, but `tessellate` returns an open mesh for a face whose loop passes through both poles. Until I post a fix, do not trust a boolean through an apex.
