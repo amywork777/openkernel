@@ -13,7 +13,7 @@
 use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
 use crate::boolean::{subtract, unite};
 use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
-use openkernel_geom::{intersect_curve_surface, Curve, Line};
+use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, VertexId};
 use std::collections::BTreeMap;
@@ -155,6 +155,75 @@ fn run_on(body: &Body, cut: &Cut, vertex: VertexId, leaving: Vec3) -> f64 {
     1.25 * cut.reach() * steepest + 0.25 * cut.reach()
 }
 
+/// Turn the entire triangular section past the exit plane. A point at
+/// radius r and height h projects onto the plane normal as
+/// r * (a cos(t) + b sin(t)) + h * c. Stop on the increasing branch,
+/// before the tool can enter the body again on the far side.
+fn arc_extension(
+    body: &Body,
+    cut: &Cut,
+    vertex: VertexId,
+    leaving: Vec3,
+) -> Result<f64, BlendError> {
+    if run_on(body, cut, vertex, leaving) == 0. {
+        return Ok(0.);
+    }
+    let held = &cut.held;
+    let unsupported = BlendError::Unsupported(held.edge, "an arc without a planar exit");
+    let Shape::Arc { centre, axis, .. } = held.shape else {
+        unreachable!()
+    };
+    if !held.convex {
+        return Err(unsupported);
+    }
+    let point = body.position(vertex);
+    let radius = point.distance(centre);
+    let radial = (point - centre) / radius;
+    let end = Cut {
+        held: held.at(body, point).ok_or_else(|| unsupported.clone())?,
+        distances: cut.distances,
+    };
+    let across = end.across_faces().ok_or_else(|| unsupported.clone())?;
+    let mut turn: f64 = 0.;
+    let mut limit = std::f64::consts::PI;
+    for edge in body.edges_at(vertex) {
+        for face in body.faces_of_edge(edge) {
+            if held.faces.contains(&face) {
+                continue;
+            }
+            if !matches!(
+                body.face(face)
+                    .surface
+                    .and_then(|s| body.surface(s).def.as_basic()),
+                Some(Surface::Plane(_))
+            ) {
+                return Err(unsupported);
+            }
+            let n = outward(body, face, point).ok_or_else(|| unsupported.clone())?;
+            let (a, b) = (n.dot(radial), n.dot(leaving));
+            let peak = b.atan2(a);
+            limit = limit.min(peak);
+            for delta in [
+                Vec3::ZERO,
+                across[0] * cut.distances[0],
+                across[1] * cut.distances[1],
+            ] {
+                let r = radius + delta.dot(radial);
+                let target = radius * a - delta.dot(axis) * n.dot(axis) + 8. * body.res_linear();
+                let max = r * a.hypot(b);
+                if r <= body.res_linear() || target >= max {
+                    return Err(BlendError::TooLarge(held.edge));
+                }
+                turn = turn.max(peak - (target / max).max(-1.).acos());
+            }
+        }
+    }
+    if turn >= limit {
+        return Err(BlendError::TooLarge(held.edge));
+    }
+    Ok(turn)
+}
+
 fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> {
     let mut tools = BTreeMap::new();
     for cut in cuts.values() {
@@ -182,13 +251,15 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                         .normalized()
                         .ok_or(unsupported("a circle of no radius"))
                 };
-                let tangent = ahead(ends[0])?;
-                if run_on(body, cut, ends[0], -tangent) > 0.
-                    || run_on(body, cut, ends[1], ahead(ends[1])?) > 0.
-                {
-                    return Err(unsupported("an arc chamfer that must run past its end"));
-                }
-                let start = body.position(ends[0]);
+                let before = arc_extension(body, cut, ends[0], -ahead(ends[0])?)?;
+                let after = arc_extension(body, cut, ends[1], ahead(ends[1])?)?;
+                let radial = body.position(ends[0]) - centre;
+                let (sin, cos) = before.sin_cos();
+                let start = centre + radial * cos - axis.cross(radial) * sin;
+                let tangent = axis
+                    .cross(start - centre)
+                    .normalized()
+                    .ok_or(unsupported("a circle of no radius"))?;
                 let there = Cut {
                     held: held
                         .at(body, start)
@@ -196,7 +267,7 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                     distances: cut.distances,
                 };
                 let section = there.section(start, tangent)?;
-                revolve_through(&section, centre, axis, angle)
+                revolve_through(&section, centre, axis, angle + before + after)
                     .map_err(|_| BlendError::TooLarge(held.edge))?
             }
             Shape::Straight { ends } => {
@@ -289,7 +360,7 @@ fn ordered(
 /// Straight edges can join two planes or a plane and a cylinder parallel
 /// to the edge. Distances on a cylinder are chord lengths (less than the
 /// diameter). A circle or arc can join planes, cylinders or cones about
-/// its axis. Arc tools stop in the radial plane at each end. A convex edge is
+/// its axis. Convex arcs can run out through planar end faces. A convex edge is
 /// cut off and a concave one filled in. Chamfers that meet at a corner
 /// cut each other, so three on a corner of a block come to a point.
 ///

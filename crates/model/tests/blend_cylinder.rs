@@ -244,3 +244,50 @@ fn unknown_edge_is_refused_before_corner_analysis() {
     let edge = brick.edges().find(|&e| !rod.contains(e)).unwrap();
     assert!(matches!(blend_edges(&rod,&[edge],0.1),Err(BlendError::NotAnEdge(e)) if e==edge));
 }
+
+#[test]
+fn circular_chamfer_runs_through_the_flat_of_a_d_bar() {
+    let rod = cylinder(&Frame::world(), 1., 3.).unwrap();
+    for x in [0.5, -0.3] {
+        let tool = block(&Frame::at(Point3::new(x + 1.5, 0., -1.)), 3., 4., 5.).unwrap();
+        let bar = subtract(&rod, &tool).unwrap();
+        let rims: Vec<_> = bar
+            .edges()
+            .filter(|&e| matches!(bar.edge_curve(e), Some((Curve::Circle(_), _))))
+            .collect();
+        assert_eq!(rims.len(), 2);
+        if x > 0. {
+            assert!(matches!(
+                chamfer_edges(&bar, &rims[..1], 1. - x),
+                Err(BlendError::TooLarge(_))
+            ));
+        }
+        // Integrate the circular segment remaining on each horizontal slice.
+        let area = |r: f64| r * r * (-x / r).acos() + x * (r * r - x * x).sqrt();
+        let d = 0.2;
+        let n = 128;
+        let step = d / n as f64;
+        let bevel = step / 3.
+            * (0..=n)
+                .map(|i| {
+                    let weight = if i == 0 || i == n {
+                        1.
+                    } else if i % 2 == 0 {
+                        2.
+                    } else {
+                        4.
+                    };
+                    weight * area(1. - step * i as f64)
+                })
+                .sum::<f64>();
+        for count in [1, 2] {
+            let cut = chamfer_edges(&bar, &rims[..count], d).unwrap();
+            assert_valid(
+                "clipped bevel",
+                &cut,
+                (3. - count as f64 * d) * area(1.) + count as f64 * bevel,
+            );
+            assert_eq!(cut.faces().count(), 4 + count);
+        }
+    }
+}
