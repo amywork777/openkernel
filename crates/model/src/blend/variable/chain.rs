@@ -1,11 +1,13 @@
-//! Collapse smooth subdivisions between the same two walls for one roll.
+//! Collapse smooth subdivisions along a pair of walls for one roll.
+mod walls;
 use super::{blend_variable, spline, BlendError, ModelError};
 use openkernel_geom::{Curve, KnotVector, NurbsCurve};
 use openkernel_topo::{Body, EdgeId, Sense};
 use std::collections::BTreeSet;
 
 /// Roll once along an ordered chain of spline edges on two common
-/// faces. The radius changes with total arc length, starting at the
+/// supports. Adjacent aligned spline patches and coplanar faces are
+/// joined across their common edge. The radius changes with total arc length, starting at the
 /// free end of the first edge. Internal degree-two vertices disappear.
 /// Closed chains use the periodic law of [blend_variable].
 pub fn blend_variable_chain(
@@ -49,6 +51,7 @@ pub fn blend_variable_chain(
     let start = if second.contains(&b) { a } else { b };
     let mut v = start;
     let mut joins = vec![];
+    let mut changes_wall = false;
     for (i, &e) in edges.iter().enumerate() {
         let pair = out.edge_ends(e).ok_or_else(bad)?;
         if !pair.contains(&v) {
@@ -58,18 +61,25 @@ pub fn blend_variable_chain(
             out.reverse_edge(e);
         }
         if i > 0 {
-            if v == start || out.edges_at(v).len() != 2 {
+            if v == start {
                 return Err(bad());
             }
+            changes_wall |= out.edges_at(v).len() > 2;
+            walls::cross(&mut out, v, edges[i - 1], e).ok_or_else(bad)?;
             joins.push(v);
         }
         v = out.edge_ends(e).ok_or_else(bad)?[1];
     }
     let ring = v == start;
+    if ring {
+        walls::cross(&mut out, start, *edges.last().unwrap(), first).ok_or_else(bad)?;
+    }
     let same = edges
         .iter()
         .all(|&e| out.edge_curve(e) == out.edge_curve(first));
-    if !same {
+    // Retain a knot at a wall change even when the rail is shared.
+    // The two patches can have different higher derivatives.
+    if !same || changes_wall && matches!(out.edge_curve(first), Some((Curve::Nurbs(_), _))) {
         let mut parts = vec![];
         for &e in edges {
             let (Curve::Nurbs(c), _) = out.edge_curve(e).ok_or_else(bad)? else {

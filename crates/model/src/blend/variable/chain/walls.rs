@@ -1,0 +1,182 @@
+//! Remove a subdivision only when its two supports can be represented
+//! by one surface. Keep the original end vertices of all other trims.
+use super::super::surface_of;
+use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface, Surface};
+use openkernel_math::Vec3;
+use openkernel_topo::{Body, EdgeId, Sense, VertexId};
+
+pub(super) fn cross(body: &mut Body, v: VertexId, a: EdgeId, b: EdgeId) -> Option<()> {
+    for e in body.edges_at(v) {
+        if e == a || e == b {
+            continue;
+        }
+        let [x, y] = <[_; 2]>::try_from(body.faces_of_edge(e)).ok()?;
+        let connects =
+            |a, b| body.faces_of_edge(a).contains(&x) && body.faces_of_edge(b).contains(&y);
+        if x == y || !(connects(a, b) || connects(b, a)) {
+            return None;
+        }
+        let (sx, sy) = (surface_of(body, x)?, surface_of(body, y)?);
+        let (ox, oy) = (body.face_orientation(x)?, body.face_orientation(y)?);
+        let (line, _) = body.edge_curve(e)?;
+        let span = body.edge_interval(e)?;
+        let tol = body.res_linear();
+        for i in 0..=16 {
+            let p = line.point(span.at(i as f64 / 16.));
+            if (sx.normal_near(p)? * ox.sign()).distance(sy.normal_near(p)? * oy.sign()) > 1e-8 {
+                return None;
+            }
+        }
+        let merged = match (sx, sy) {
+            _ if sx == sy => None,
+            (Surface::Plane(p), Surface::Plane(q))
+                if (q.point - p.point).dot(p.normal).abs() < tol =>
+            {
+                None
+            }
+            (Surface::Nurbs(l), Surface::Nurbs(r)) => {
+                let [start, end] = body.edge_ends(e)?.map(|id| body.position(id));
+                let (l, sign) = oriented(l, start, end, true, tol)?;
+                let (r, other) = oriented(r, start, end, false, tol)?;
+                if sign * ox != other * oy {
+                    return None;
+                }
+                Some((stitch(&l, &r, tol)?, sign * ox))
+            }
+            _ => return None,
+        };
+        let old = [body.face(x).surface?, body.face(y).surface?];
+        let kept = body.kill_edge_face(e).ok()?;
+        if let Some((net, way)) = merged {
+            let id = body.add_surface(Surface::Nurbs(net), Sense::Positive);
+            body.set_face_surface(kept, Some(id), way);
+        }
+        for id in old {
+            if body.contains(id) {
+                body.discard_if_unused(id);
+            }
+        }
+    }
+    Some(())
+}
+
+// Put the shared boundary at high U on the first patch and low U
+// on the second. Orient V along the dividing edge on both patches.
+fn oriented(
+    net: &NurbsSurface,
+    from: Vec3,
+    to: Vec3,
+    high: bool,
+    tol: f64,
+) -> Option<(NurbsSurface, Sense)> {
+    if net.is_periodic() != (false, false) {
+        return None;
+    }
+    let net = net.clamped().ok()?;
+    let (nu, nv) = net.counts();
+    for swap in [false, true] {
+        let (n, m) = if swap { (nv, nu) } else { (nu, nv) };
+        for flip in [false, true] {
+            for reverse in [false, true] {
+                let index = |i, j| {
+                    let i = if flip { n - 1 - i } else { i };
+                    let j = if reverse { m - 1 - j } else { j };
+                    if swap {
+                        j * nv + i
+                    } else {
+                        i * nv + j
+                    }
+                };
+                let k = if high { n - 1 } else { 0 };
+                if net.points()[index(k, 0)].distance(from) > tol
+                    || net.points()[index(k, m - 1)].distance(to) > tol
+                {
+                    continue;
+                }
+                let dir = |v: bool, rev: bool, count| {
+                    let (degree, knots) = if v {
+                        (net.v_degree(), net.v_knots())
+                    } else {
+                        (net.u_degree(), net.u_knots())
+                    };
+                    let t = knots.as_slice();
+                    let d = t[count] - t[0];
+                    let values = (0..t.len())
+                        .map(|i| {
+                            if rev {
+                                (t[count] - t[t.len() - 1 - i]) / d
+                            } else {
+                                (t[i] - t[0]) / d
+                            }
+                        })
+                        .collect();
+                    Some(NurbsDirection {
+                        degree,
+                        knots: KnotVector::new(values).ok()?,
+                        count,
+                    })
+                };
+                let ids = (0..n).flat_map(|i| (0..m).map(move |j| index(i, j)));
+                let points = ids.clone().map(|i| net.points()[i]).collect();
+                let weights = net.weights().map(|w| ids.map(|i| w[i]).collect());
+                let net = NurbsSurface::new(
+                    dir(swap, flip, n)?,
+                    dir(!swap, reverse, m)?,
+                    points,
+                    weights,
+                )
+                .ok()?;
+                return Some((
+                    net,
+                    if swap ^ flip ^ reverse {
+                        Sense::Negative
+                    } else {
+                        Sense::Positive
+                    },
+                ));
+            }
+        }
+    }
+    None
+}
+
+// Share the complete boundary row in homogeneous coordinates.
+// Identical transverse bases make that an exact knot join.
+fn stitch(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> {
+    let (n, m) = a.counts();
+    let p = a.u_degree();
+    if p != b.u_degree() || a.v_degree() != b.v_degree() || a.v_knots() != b.v_knots() {
+        return None;
+    }
+    let w = |s: &NurbsSurface, i| s.weights().map_or(1., |ws| ws[i]);
+    let start = (n - 1) * m;
+    let scale = w(a, start) / w(b, 0);
+    for j in 0..m {
+        if a.points()[start + j].distance(b.points()[j]) > tol
+            || (w(b, j) * scale / w(a, start + j) - 1.).abs() > 1e-12
+        {
+            return None;
+        }
+    }
+    let mut knots = a.u_knots().as_slice()[..n + p].to_vec();
+    knots.extend(b.u_knots().as_slice()[p + 1..].iter().map(|x| x + 1.));
+    let u = NurbsDirection {
+        degree: p,
+        knots: KnotVector::new(knots).ok()?,
+        count: n + b.counts().0 - 1,
+    };
+    let v = NurbsDirection {
+        degree: a.v_degree(),
+        knots: a.v_knots().clone(),
+        count: m,
+    };
+    let mut points = a.points().to_vec();
+    points.extend_from_slice(&b.points()[m..]);
+    let weights = (a.is_rational() || b.is_rational()).then(|| {
+        (0..n * m)
+            .map(|i| w(a, i))
+            .chain((m..b.points().len()).map(|i| scale * w(b, i)))
+            .collect()
+    });
+    NurbsSurface::new(u, v, points, weights).ok()
+}

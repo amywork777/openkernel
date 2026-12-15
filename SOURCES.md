@@ -439,3 +439,7 @@ consulted or adapted.
 ### Ring continuity through exchange
 
 - Derived the symmetric knot spacing from the mean parameter used by OpenKernel's spline fitter. Checked a three-lobe ring and a cylindrical end through the kernel's own XT and STEP readers and writers.
+
+### Rolling across wall subdivisions
+
+- Joined compatible clamped control nets in homogeneous coordinates along the common boundary. The synthetic test compares a bowed wall tangent to a flat patch with the same pair meeting at a sharp angle.

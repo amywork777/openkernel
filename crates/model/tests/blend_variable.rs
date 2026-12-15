@@ -665,3 +665,101 @@ fn spatial_spline_meets_a_bowed_spline_stop() {
         assert!(net.point(u, v).distance(p) < body.res_linear());
     }
 }
+
+#[test]
+fn a_chain_crosses_independent_spline_walls() {
+    use openkernel_geom::{KnotVector, Line, NurbsCurve, NurbsDirection, NurbsSurface};
+    use openkernel_model::blend_variable_chain;
+    use openkernel_topo::Sense;
+    let mut body = block(&Frame::world(), 6., 4., 2.).unwrap();
+    let top = body
+        .faces()
+        .find(|&f| body.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let across = |y| {
+        body.edges()
+            .find(|&e| {
+                body.edge_ends(e).unwrap().iter().all(|&v| {
+                    let p = body.position(v);
+                    p.y == y && p.z == 2.
+                })
+            })
+            .unwrap()
+    };
+    let (a, far) = (across(-2.), across(2.));
+    let points = body.edge_ends(a).unwrap().map(|v| body.position(v));
+    let rail = NurbsCurve::new(
+        1,
+        KnotVector::bezier(1, 0., 1.).unwrap(),
+        points.to_vec(),
+        None,
+    )
+    .unwrap();
+    let id = body.add_curve(Curve::Nurbs(rail), Sense::Positive);
+    body.set_edge_curve(a, Some(id));
+    let (join, b) = body.split_edge(a, Vec3::new(0., -2., 2.));
+    let b = b.unwrap();
+    let end = body.split_edge(far, Vec3::new(0., 2., 2.)).0;
+    let fins = body.loop_(body.face(top).loops[0]).fins();
+    let at = |v| {
+        *fins
+            .iter()
+            .find(|&&h| body.fin_vertex(h) == Some(v))
+            .unwrap()
+    };
+    let (seam, other) = body.make_edge_face(at(join), at(end)).unwrap();
+    let id = body.add_curve(
+        Curve::Line(Line::new(body.position(join), Vec3::Y).unwrap()),
+        Sense::Positive,
+    );
+    body.set_edge_curve(seam, Some(id));
+    let dir = |degree| NurbsDirection {
+        degree,
+        knots: KnotVector::bezier(degree, 0., 1.).unwrap(),
+        count: degree + 1,
+    };
+    for sharp in [false, true] {
+        let mut part = body.clone();
+        for face in [top, other] {
+            let right = part
+                .loop_(part.face(face).loops[0])
+                .fins()
+                .iter()
+                .any(|&h| part.position(part.fin_vertex(h).unwrap()).x > 0.);
+            // All edges are straight. Only the right patch lifts in
+            // the interior. Changing the first row breaks tangency.
+            let mut net = vec![];
+            for i in 0..=7 {
+                for j in 0..=2 {
+                    let lift = if right && i == if sharp { 1 } else { 4 } && j == 1 {
+                        0.35
+                    } else {
+                        0.
+                    };
+                    net.push(Vec3::new(
+                        i as f64 * 3. / 7. - if right { 0. } else { 3. },
+                        2. * j as f64 - 2.,
+                        2. + lift,
+                    ));
+                }
+            }
+            let s = NurbsSurface::new(dir(7), dir(2), net, None).unwrap();
+            let id = part.add_surface(Surface::Nurbs(s), Sense::Positive);
+            part.set_face_surface(face, Some(id), Sense::Positive);
+        }
+        assert_eq!(check(&part), []);
+        let result = blend_variable_chain(&part, &[a, b], [0.14, 0.19]);
+        if sharp {
+            assert!(result.is_err());
+            continue;
+        }
+        let out = result.unwrap();
+        assert_eq!(check(&out), []);
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+        assert!(out.edges().any(|e| {
+            matches!(out.edge_curve(e), Some((Curve::Nurbs(c), _))
+                if c.point(0.2).z.max(c.point(0.8).z) > 2.001)
+        }));
+        assert!(part.contains(seam));
+    }
+}
