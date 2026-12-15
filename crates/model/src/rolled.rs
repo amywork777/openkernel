@@ -235,10 +235,26 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
         }
     }
 
+    insert_ring(body, edge, blend, body.curve(old_curve).sense, facing)
+}
+
+pub(crate) fn insert_ring(
+    body: &Body,
+    edge: EdgeId,
+    blend: NurbsSurface,
+    curve_sense: Sense,
+    facing: f64,
+) -> Result<Body, BlendError> {
+    let unsupported = |why| BlendError::Unsupported(edge, why);
+    let old_curve = body
+        .edge(edge)
+        .curve
+        .ok_or(unsupported("a tolerant ring"))?;
+    let fin_b = body.edge(edge).fins[1];
+    let build = |_| unsupported("a ring that failed to close");
     // The first face keeps the edge, on the curve where the ball touches
     // it. The second gets a new ring edge where the ball touches it, and
     // the new face lies between the two.
-    let curve_sense = body.curve(old_curve).sense;
     let rim = |s: f64| -> Result<Curve, BlendError> {
         let curve = (blend.iso_curve(true, s))
             .and_then(|curve| curve.with_periodic(true))
@@ -247,7 +263,7 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
     };
     let (first_rim, second_rim) = (rim(0.0)?, rim(1.0)?);
     let mut result = body.clone();
-    let (new_edge, new_face) = result.make_ring_edge_face(faces[1]);
+    let (new_edge, new_face) = result.make_ring_edge_face(body.fin_face(fin_b));
     result
         .move_loop(body.fin(fin_b).loop_id, new_face)
         .map_err(|_| unsupported("a face whose loop could not be moved"))?;

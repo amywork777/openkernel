@@ -415,3 +415,7 @@ consulted or adapted.
 ### Fan grille and vacuum fixture
 
 - Original synthetic patterns and volume calculations. Measured using the same local AP214 stock, tools and offline OCCT binary harness as the housing benchmarks.
+
+### Periodic variable-radius rings
+
+- Applied a cosine law in integrated arc length to the existing rolling sphere equations. The synthetic three-lobe prism checks both orientations, seam derivatives, wall offsets and clearance.

@@ -1,4 +1,4 @@
-//! The envelope of balls of linearly changing radius.
+//! The envelope of balls of varying radius.
 mod arc;
 mod ellipse;
 mod spline;
@@ -62,7 +62,9 @@ pub(super) fn open_spline(
 }
 
 /// Blend an edge with rolling-ball radii at its two stored ends.
-/// Radius varies linearly with distance along the original edge.
+/// On open edges radius varies linearly with distance. On a closed
+/// spline ring the two values apply at the seam and half a lap away.
+/// A cosine of arc length joins them with zero slope at both stations.
 /// Circular arcs between coaxial planes, cylinders and cones have a
 /// fitted surface trimmed to the two end planes. Elliptical arcs on a
 /// cylinder cut by an oblique plane use the ellipse arc length. Straight edges must
@@ -88,6 +90,13 @@ pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body
     }
     if radii[0] == radii[1] {
         return super::blend_edges(body, &[edge], radii[0]);
+    }
+    if crate::rolled::is_ring(body, edge) {
+        if let Some((curve, _)) = body.edge_curve(edge) {
+            if spline::is_spline(curve) {
+                return spline::roll(body, edge, curve, radii);
+            }
+        }
     }
     let held = analyse(body, edge)?;
     let unsupported = |what| BlendError::Unsupported(edge, what);

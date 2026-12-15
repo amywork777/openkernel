@@ -524,3 +524,27 @@ fn a_spline_boss_on_a_plate_gets_a_fillet_round_its_foot() {
         assert!(n.z > 0.5 && n.z < 0.9, "{}", n.z);
     }
 }
+
+#[test]
+fn variable_spline_ring_returns_to_its_seam() {
+    let prism = loft(
+        &[Curve::Nurbs(lobed(0.)), Curve::Nurbs(lobed(3.))],
+        &LoftOptions::default(),
+    )
+    .unwrap();
+    for z in [0., 3.] {
+        let edge = rim_at(&prism, z);
+        let out = openkernel_model::blend_variable(&prism, edge, [0.09, 0.18]).unwrap();
+        assert_eq!(check(&out), []);
+        assert_eq!(out.vertices().count(), 0);
+        assert!(tessellate(&out, &FacetOptions::default())
+            .unwrap()
+            .is_closed());
+        let (Curve::Nurbs(rail),_)=out.edges().filter_map(|e|out.edge_curve(e)).find(|(c,_)|matches!(c,Curve::Nurbs(n) if (n.point(0.).z-z).abs()>0.01 && (n.point(0.).z-z).abs()<0.25)).unwrap() else{panic!()};
+        for (t, r) in [(0., 0.09), (0.5, 0.18), (1., 0.09)] {
+            assert!(((rail.point(t).z - z).abs() - r).abs() < 1e-7);
+        }
+        assert!(rail.derivs(1. - 1e-9).d1.distance(rail.derivs(0.).d1) < 1e-5);
+        assert!(openkernel_model::blend_variable(&prism, edge, [0.1, 3.1]).is_err());
+    }
+}

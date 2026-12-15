@@ -1,4 +1,4 @@
-//! Variable-radius sphere envelope along an open free-form rail.
+//! Variable-radius sphere envelope along a free-form rail.
 use super::super::solve;
 use super::{arc, ellipse::length, stop_on, surface_of, BlendError};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface};
@@ -36,11 +36,16 @@ pub(super) fn roll(
         return Err(unsupported());
     };
     let faces = [a, b].map(|h| body.fin_face(h));
-    let ends = body.edge_ends(edge).ok_or_else(unsupported)?;
-    let [Some(start), Some(end)] = ends.map(|v| stop_on(body, edge, faces, v)) else {
-        return Err(unsupported());
+    let ends = body.edge_ends(edge);
+    let stops = if let Some(ends) = ends {
+        let [Some(start), Some(end)] = ends.map(|v| stop_on(body, edge, faces, v)) else {
+            return Err(unsupported());
+        };
+        Some([start, end])
+    } else {
+        None
     };
-    let stops = [start, end];
+    let ring = ends.is_none();
     let [Some(sa), Some(sb)] = faces.map(|f| surface_of(body, f)) else {
         return Err(unsupported());
     };
@@ -86,7 +91,16 @@ pub(super) fn roll(
 
     let station = |u: f64| -> Option<Ball> {
         let i = breaks.partition_point(|&x| x <= u).saturating_sub(1);
-        let r = radii[0] + rate * (sums[i] + integral(breaks[i], u));
+        let distance = sums[i] + integral(breaks[i], u);
+        let (r, rate) = if ring {
+            let (sin, cos) = (std::f64::consts::TAU * distance / total).sin_cos();
+            (
+                radii[0] + (radii[1] - radii[0]) * 0.5 * (1. - cos),
+                rate * std::f64::consts::PI * sin,
+            )
+        } else {
+            (radii[0] + rate * distance, rate)
+        };
         if r <= tol {
             return None;
         }
@@ -132,17 +146,50 @@ pub(super) fn roll(
         None
     };
     // Check clearance at the stops before spending time on a fit.
-    for (i, stop) in stops.iter().enumerate() {
-        let b = station(i as f64).ok_or_else(bad)?;
-        for (j, &e) in stop.neighbours.iter().enumerate() {
-            let [a, z] = body.edge_ends(e).ok_or_else(unsupported)?;
-            let p = body.position(ends[i]);
-            let d = body.position(if a == ends[i] { z } else { a }) - p;
-            let x = b.centre + b.contacts[j] * b.r;
-            if (x - p).dot(d) >= d.norm_squared()
-                && (x - stop.plane.point).dot(stop.plane.normal).abs() < tol
-            {
-                return Err(bad());
+    if let (Some(stops), Some(ends)) = (&stops, ends) {
+        for (i, stop) in stops.iter().enumerate() {
+            let b = station(i as f64).ok_or_else(bad)?;
+            for (j, &e) in stop.neighbours.iter().enumerate() {
+                let [a, z] = body.edge_ends(e).ok_or_else(unsupported)?;
+                let p = body.position(ends[i]);
+                let d = body.position(if a == ends[i] { z } else { a }) - p;
+                let x = b.centre + b.contacts[j] * b.r;
+                if (x - p).dot(d) >= d.norm_squared()
+                    && (x - stop.plane.point).dot(stop.plane.normal).abs() < tol
+                {
+                    return Err(bad());
+                }
+            }
+        }
+    } else {
+        // The moving ball must stay clear of every other trim.
+        let centres = (0..=96)
+            .map(|i| station(i as f64 / 96.))
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(bad)?;
+        for face in faces {
+            for &l in &body.face(face).loops {
+                for &fin in body.loop_(l).fins() {
+                    let other = body.fin(fin).edge;
+                    if other == edge {
+                        continue;
+                    }
+                    let (c, _) = body.edge_curve(other).ok_or_else(unsupported)?;
+                    let extent = body.edge_interval(other).ok_or_else(unsupported)?;
+                    for i in 0..=32 {
+                        let p = c.point(extent.at(i as f64 / 32.));
+                        if centres.windows(2).any(|w| {
+                            let (a, b) = (w[0], w[1]);
+                            let d = b.centre - a.centre;
+                            let t = ((p - a.centre).dot(d)
+                                / d.norm_squared().max(f64::MIN_POSITIVE))
+                            .clamp(0., 1.);
+                            p.distance(a.centre + d * t) <= a.r + t * (b.r - a.r) + tol
+                        }) {
+                            return Err(bad());
+                        }
+                    }
+                }
             }
         }
     }
@@ -197,6 +244,9 @@ pub(super) fn roll(
     // clamped spline just to confirm a perpendicular stop.
     let mut limits = BTreeMap::new();
     let mut value = |u: f64, v: f64| -> Option<(Vec3, f64)> {
+        let Some(stops) = &stops else {
+            return Some((point(u, v)?, u));
+        };
         let mut trim = |i: usize| -> Option<f64> {
             let plane = stops[i].plane;
             let mut h = |x| Some((point(x, v)? - plane.point).dot(plane.normal));
@@ -228,16 +278,27 @@ pub(super) fn roll(
         let t = lo + (hi - lo) * u;
         Some((point(t, v)?, t))
     };
+    // Across a cubic rail knot the derivative of curvature can jump.
+    // A varying radius carries this jump into the section velocity.
+    // Allow independent parameter speeds on either side of that knot.
     let repeats = breaks
         .iter()
-        .map(|&u| if u == 0. || u == 1. { 7 } else { 5 })
+        .map(|&u| {
+            if u == 0. || u == 1. {
+                7
+            } else if ring {
+                6
+            } else {
+                5
+            }
+        })
         .collect::<Vec<_>>();
     let along = KnotVector::from_distinct(&breaks, &repeats).map_err(|_| bad())?;
     let across = KnotVector::bezier(6, 0., 1.).map_err(|_| bad())?;
     let patch = NurbsSurface::approximating(
         (6, along),
         (6, across),
-        (false, false),
+        (ring, false),
         (true, true),
         tol * 0.1,
         &mut |u, v| Some((value(u, v)?.0, 1.)),
@@ -274,5 +335,15 @@ pub(super) fn roll(
             }
         }
     }
-    arc::insert(body, edge, ends, stops, patch)
+    if let (Some(ends), Some(stops)) = (ends, stops) {
+        arc::insert(body, edge, ends, stops, patch)
+    } else {
+        let (x, y) = sa.parameters_of(patch.point(0., 0.));
+        let facing = patch
+            .normal(0., 0.)
+            .ok_or_else(bad)?
+            .dot(sa.normal(x, y).ok_or_else(bad)?)
+            * wa.sign();
+        crate::rolled::insert_ring(body, edge, patch, openkernel_topo::Sense::Positive, facing)
+    }
 }
