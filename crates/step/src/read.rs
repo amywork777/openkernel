@@ -737,9 +737,13 @@ impl<'a> Model<'a> {
                     .ok_or_else(|| invalid(f))?;
                 let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
                 let periodic = closed || matches!(def, Surface::Cone(_) | Surface::Cylinder(_));
+                // A closed sweep, like a torus, can use a single point-on-surface
+                // bound. Only analytic supports use the seam-pair decoder below.
+                let full_support =
+                    closed || matches!(def, Surface::Nurbs(n) if n.is_periodic() == (true, true));
                 let forward = reverse ^ same;
                 let face = self.body.add_face(Some(s), sense(forward), outside, inside);
-                let whole = closed && bounds.len() == 1;
+                let whole = full_support && bounds.len() == 1;
                 if !closed && bounds.is_empty() {
                     return Err(invalid(f));
                 }

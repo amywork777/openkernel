@@ -115,3 +115,20 @@ fn blended_spline_rims_keep_weighted_faces_and_closed_edges() {
         .filter(|s| matches!(s, Surface::Nurbs(n) if n.v_degree() == 2 && n.is_rational()));
     assert_eq!(blends.count(), 2);
 }
+
+#[test]
+fn closed_sweep_keeps_both_periods_without_a_vertex_loop() {
+    let section = Curve::Circle(Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 1.).unwrap());
+    let path = Curve::Circle(Circle::new(5. * Vec3::X, -Vec3::Y, -Vec3::X, 5.).unwrap());
+    let body = sweep_along(&section, &path, 0., TAU, &SweepOptions { tolerance: 1e-6 }).unwrap();
+    let copy = round_trip(body, (1, 0, 0));
+    let face = copy.face(copy.faces().next().unwrap());
+    assert!(face.loops.is_empty());
+    let Some(openkernel_geom::Surface::Nurbs(wall)) =
+        copy.surface(face.surface.unwrap()).def.as_basic()
+    else {
+        panic!("expected the swept spline surface");
+    };
+    assert_eq!(wall.is_periodic(), (true, true));
+    assert!(wall.is_rational());
+}
