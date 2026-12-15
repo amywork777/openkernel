@@ -124,6 +124,13 @@ multiplicities form used by the XT nodes `KNOT_SET` and `KNOT_MULT`.
 A parameter outside the domain of periodic B-geometry is taken round to
 the same point inside it. Elsewhere it is held at the nearer end.
 
+A B-surface of degree below eight each way is evaluated as the sum of its
+active control points times their basis functions, with the slopes of
+the basis functions for the derivatives, all held on the stack
+(`bspline::basis_and_slopes`). Higher degrees and B-curves go through de
+Boor's algorithm. `NurbsSurface::iso_curve` gives the curve of the
+surface at one value of either parameter as a B-curve.
+
 A trimmed curve says which part of its basis curve is meant. It has no
 direction of its own: the sense of the curve entity that holds it says
 whether an edge runs from `low` to `high` or back. An SP-curve lies exactly
@@ -156,13 +163,39 @@ is the zeros of the signed distance along the curve: crossings by
 bracketing between samples, touches by following each dip that could reach
 zero. B-curves and SP-curves are searched one knot span at a time.
 
+Against a spline surface two things come first. A line, circle, ellipse
+or B-curve whose box is clear of the box of the surface's control points
+does not meet it, since a surface with positive weights is within its
+control points. And a line is not looked along at all when the surface's
+kept samples settle the matter (`NurbsSurface::line_meetings`): the
+samples divide the surface into patches, the search starts from the
+middle of each patch whose corners the line passes among, and it follows
+the nearest approach of the surface to the line from there. It gives up,
+and the line is looked along after all, when the line touches the
+surface or a search does not come to rest near the line.
+
 `intersect_surfaces(a, b, window, tolerance)` gives the curves where two
 surfaces meet, or says that they are the same surface and whether their
 normals agree. Plane with plane, sphere, cylinder and cone, sphere with
 sphere, and coaxial or parallel pairs of quadrics give lines, circles and
 ellipses in closed form. So do two cylinders of one radius whose axes
 cross: they meet in two ellipses, in the planes through the crossing that
-halve the angles between the axes. Every other pair is marched:
+halve the angles between the axes.
+
+A plane and a spline surface meet along curves of the surface's own when
+the control net shows it. Each control point has a height above the
+plane, and the height of the surface is the spline of those heights,
+weighted, over the spline of the weights. When the weighted heights are
+a product, one positive factor for each row one way and one factor for
+each row the other way, the surface is in the plane exactly where the
+spline of the second factors is zero, which is at fixed values of one
+parameter. The curves are then `NurbsSurface::iso_curve` at those
+values: whole rings of a surface of revolution cut square to its axis,
+its meridians cut through the axis, the rulings of a ruled surface. A
+spline that changes sign fewer times than its factors do, or comes to
+zero without crossing, is not decided this way.
+
+Every other pair is marched:
 
 1. the signed distance from `a` to `b` is sampled on a 32 by 32 grid over
    the window, and sign changes along grid lines give points on the curves;
@@ -430,6 +463,10 @@ the tessellator and the mass properties all use it.
 - `contains` counts signed crossings of an L-shaped path to a point known
   to be inside, which works on closed and periodic surfaces where there is
   no "outside" to cast a ray to. `validate` is the checker's loop rule.
+  On a surface that does not close, the side of each segment that the
+  corner of the path is on is found once and both legs go by it, so a
+  corner that is all but on a segment is never counted twice or not at
+  all. Loops that mirror each other put it exactly there.
 - `Body::edge_polyline` samples an edge to a chord and angle tolerance.
   Neighbouring faces share it.
 
@@ -653,6 +690,18 @@ stages:
 
 Errors are typed (`BooleanError`). The operation refuses what it cannot
 do and never returns a body that fails the checker.
+
+What keeps the work down:
+
+- Faces are boxed by their edges and by a grid over their surface, grown
+  by what the surface can bulge between grid points: an eighth of the
+  square of the step times the curvature that way.
+- A pair of faces whose boxes overlap is still passed over when either
+  surface keeps to one side of the other over the part the boxes share
+  (`Surface::distance_range`, exact for planes, spheres and cylinders).
+- Edges are compared for lying along each other only across the two
+  bodies, points are merged through a grid of cells, and a path across
+  an outline is tested only against the loops that reach it.
 
 Not handled yet: surfaces that cross and touch along the same curve, cuts
 through the pole of a sphere or the apex of a cone, circular edges of the

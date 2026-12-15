@@ -920,3 +920,43 @@ the faces the tool touches yet.
 
 No published Parasolid or OCCT timing of a comparable boolean was looked
 for in this pass, so none is set against these.
+
+## Plane cuts of spline walls · 2026-12-14 (Fable)
+
+fac9dce against the commit that adds this section, Apple M4 Max, rustc 1.95.0, release mode, one
+thread, `cargo bench -p openkernel-bench --bench sections` (Astra's
+benchmark): a cylinder of radius 2 and height 4 cut across at half height
+by a block, intersected, subtracted and united, so three booleans to a
+sample. Median of seven samples, the machine under other load.
+
+| Case | Before ms | After ms | XT bytes before | after |
+| --- | ---: | ---: | ---: | ---: |
+| Analytic cylinder | 0.416 | 0.224 | 6,362 | 6,362 |
+| Wall a rational spline surface of revolution | 38.535 | 0.767 | 20,835 | 11,695 |
+| The same with a moving elliptical section | 69.596 | 1.231 | 22,663 | 11,822 |
+
+The analytic case is unchanged code, so its two figures show the spread
+of the machine and nothing else.
+
+What changed, with the rational cylinder after each step:
+
+- 231b407: the plane cuts the wall along a ring of the wall's own, found
+  from the control net and not marched (11.5 ms). The files are smaller
+  because the edge is a rational B-curve of nine control points where it
+  was a chart of marched points.
+- 231b407: an edge whose box is clear of the box of the surface's control
+  points is not searched for where it meets the surface (3.4 ms, from an
+  eight second loop of the same three cuts, not from the benchmark).
+- 4d161ed: the rays that sort the faces are met with the surface from
+  its kept samples and not by projecting 64 points of each ray onto it
+  (1.5 ms).
+- The commit with this section: a spline surface of degree below eight
+  each way is evaluated from its basis functions and their slopes, held
+  on the stack, where each row of control points went through de Boor's
+  algorithm in copies of its own (0.77 ms).
+
+What is left is three and a half times the analytic cylinder. Three
+quarters of it, measured before the last step, was projecting the points
+of each edge onto the spline wall when its outline is drawn, which the
+booleans do more than once for a face.
+
