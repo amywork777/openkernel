@@ -284,16 +284,35 @@ pub fn offset_faces(
 ///
 /// With no open faces the cavity is a void inside the body.
 pub fn hollow(body: &Body, thickness: f64, open: &[FaceId]) -> Result<Body, OffsetError> {
-    if !(thickness.is_finite() && thickness > 0.0) {
+    hollow_by(body, thickness, open, &BTreeMap::new())
+}
+
+/// Hollow a solid with individual wall thicknesses. Faces absent from
+/// `walls` use `thickness`. Open faces have no wall and cannot also have
+/// a thickness override. As for [`offset_faces`], tangent neighbours must
+/// move together.
+pub fn hollow_by(
+    body: &Body,
+    thickness: f64,
+    open: &[FaceId],
+    walls: &BTreeMap<FaceId, f64>,
+) -> Result<Body, OffsetError> {
+    let valid = |t: f64| t.is_finite() && t > 0.0;
+    if !valid(thickness) || !walls.values().copied().all(valid) {
         return Err(OffsetError::BadDistance);
     }
-    if let Some(&face) = open.iter().find(|&&face| !body.contains(face)) {
-        return Err(OffsetError::NotAFace(face));
+    let mut shifts: BTreeMap<_, _> = walls.iter().map(|(&f, &t)| (f, -t)).collect();
+    for &face in open {
+        if !body.contains(face) {
+            return Err(OffsetError::NotAFace(face));
+        }
+        if walls.contains_key(&face) {
+            return Err(OffsetError::Unsupported(face, "a wall on an open face"));
+        }
+        // Carry the cutter past the opening so it breaks through cleanly.
+        shifts.insert(face, thickness);
     }
-    // The cavity: the body moved in by the thickness, and out through the
-    // open faces by as much, so that it cuts cleanly across them.
-    let outwards: BTreeMap<FaceId, f64> = open.iter().map(|&face| (face, thickness)).collect();
-    let cavity = offset_faces(body, -thickness, &outwards)?;
+    let cavity = offset_faces(body, -thickness, &shifts)?;
     Ok(subtract(body, &cavity)?)
 }
 

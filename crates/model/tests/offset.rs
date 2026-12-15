@@ -3,9 +3,9 @@
 use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, cone, cylinder, extrude, hollow, loft, mass_properties, offset_body,
-    offset_faces, sphere, subtract, tessellate, torus, FacetOptions, LoftOptions, OffsetError,
-    Profile,
+    blend_edges, block, cone, cylinder, extrude, hollow, hollow_by, loft, mass_properties,
+    offset_body, offset_faces, sphere, subtract, tessellate, torus, FacetOptions, LoftOptions,
+    OffsetError, Profile,
 };
 use openkernel_topo::{check, compare, Body, FaceId};
 use std::collections::BTreeMap;
@@ -556,4 +556,31 @@ fn prisms_on_splines_are_hollowed() {
     let cup = hollow(&prism, t, &[top]).unwrap();
     assert_volume("open", &cup, 3.0 * area - inner * (3.0 - t), None);
     assert_eq!(counts(&cup), (5, 4, 0));
+}
+
+#[test]
+fn individual_wall_thicknesses_in_an_open_tray() {
+    let brick = block(&Frame::world(), 4., 3., 2.).unwrap();
+    let top = flat_face(&brick, Vec3::Z);
+    let base = flat_face(&brick, -Vec3::Z);
+    let side = flat_face(&brick, Vec3::X);
+    let walls = BTreeMap::from([(base, 0.6), (side, 0.5)]);
+    let tray = hollow_by(&brick, 0.25, &[top], &walls).unwrap();
+    let (w, d, h) = (3.25, 2.5, 1.4);
+    assert_solid(
+        "heavy base and side",
+        &tray,
+        24. - w * d * h,
+        52. + 2. * (w + d) * h,
+    );
+    assert_eq!(counts(&tray), (11, 24, 16));
+    for t in [0., -0.2, f64::NAN, f64::INFINITY] {
+        assert!(matches!(
+            hollow_by(&brick, 0.25, &[], &BTreeMap::from([(side, t)])),
+            Err(OffsetError::BadDistance)
+        ));
+    }
+    assert!(
+        matches!(hollow_by(&brick,0.25,&[base],&walls), Err(OffsetError::Unsupported(f,_)) if f==base)
+    );
 }

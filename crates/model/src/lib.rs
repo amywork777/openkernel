@@ -33,7 +33,7 @@ pub use loft::{loft, LoftOptions};
 pub use mass::{
     mass_properties, weighted_mass, Densities, MassError, MassProperties, WeightedMass,
 };
-pub use offset::{hollow, offset_body, offset_faces, OffsetError};
+pub use offset::{hollow, hollow_by, offset_body, offset_faces, OffsetError};
 pub use pattern::{circular_pattern, copy_under, linear_pattern, mirror, mirror_image, pattern};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
 pub use query::{
