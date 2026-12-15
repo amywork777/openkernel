@@ -960,3 +960,51 @@ quarters of it, measured before the last step, was projecting the points
 of each edge onto the spline wall when its outline is drawn, which the
 booleans do more than once for a face.
 
+## Booleans on large bodies · 2026-12-14 (Fable)
+
+901a429, Apple M4 Max, rustc 1.95.0, release mode, one thread, `cargo
+bench -p openkernel-bench --bench boolean`, `--bench offset` and `--bench
+blends`, one run, medians. The figures before are the second run of
+7bab24d in the section "Booleans after the first performance changes"
+above, measured earlier the same day on the same machine and not run
+again beside these, so differences of a tenth are not to be read into.
+
+| Task | 7bab24d ms | 901a429 ms |
+| --- | ---: | ---: |
+| Bar through a tiled cube of 1,536 faces, unchecked | 9.108 | 2.208 |
+| Bar through a tiled cube of 6,144 faces, unchecked | 35.184 | 8.334 |
+| Bar through a tiled cube of 24,576 faces, unchecked | 144.961 | 33.348 |
+| 16 holes drilled in turn, unchecked | 5.556 | 2.890 |
+| 64 holes drilled in turn, unchecked | 64.389 | 32.820 |
+| Intersect crossed cylinders (marched) | 0.892 | 0.582 |
+| Hollow a block with every edge rounded, closed, 26 faces | 1.326 | 0.863 |
+| Hollow a block, one face open | 0.196 | 0.123 |
+| Offset a plate with 36 holes, 42 faces | 0.586 | 0.366 |
+| Blend, third case of `--bench blends` | 12.940 | 7.364 |
+
+The tiled cube now goes at about 740,000 input faces a second, where it
+went at 170,000.
+
+What changed:
+
+- d6c7105: a face whose rough box, made from the boxes of its edges, is
+  clear of the other body is not drawn: no polylines of its edges, no
+  outline, no accurate box. They are drawn if something asks later, which
+  for such a face is only a ray that happens to pass through it. With a
+  bar through the cube of 6,144 faces this took preparing the two bodies
+  from about 5 ms to 1.8 ms.
+- 901a429: the bookkeeping that goes over every edge and face is in
+  arrays indexed by piece, vertex and edge, where it was in ordered maps
+  and sets with an allocation or several to each entry. In the same case
+  arranging went from 5.5 ms to 2.4 ms, sorting the parts from 1.8 ms to
+  0.45 ms and building the result from 5.1 ms to 1.1 ms.
+
+Where the 8 ms of the 6,144 face case goes now: preparing 1.8, arranging
+2.4 (of which giving every edge its piece 1.1), dividing faces 0.5,
+sorting the parts 0.45, choosing 0.9, building 1.1, freeing 0.5. All of
+it is still proportional to the whole body and not to what the tool
+touches: every edge gets a piece and every face is built again.
+
+No published Parasolid or OCCT timing of a comparable boolean has been
+looked for yet, so none is set against these.
+
