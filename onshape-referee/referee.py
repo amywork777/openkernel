@@ -1,0 +1,187 @@
+"""Public synthetic fixtures only. No arbitrary upload paths or remote hosts."""
+import argparse
+import math
+from datetime import date
+import base64
+import http.client
+import json
+import os
+import secrets
+import time
+import subprocess
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+class RefereeError(ValueError):
+    """Diagnostics safe to include in the public report."""
+
+
+def request(path, data=None, content="application/json", binary=False):
+    host = "cad.onshape.com"
+    path = "/api/v17" + path
+    auth = os.environ["ONSHAPE_ACCESS_KEY"] + ":" + os.environ["ONSHAPE_SECRET_KEY"]
+    headers = {"Authorization": "Basic " + base64.b64encode(auth.encode()).decode(),
+               "Content-Type": content, "Accept": "application/octet-stream" if binary else "application/json"}
+    for attempt in range(4):
+        conn = http.client.HTTPSConnection(host, timeout=60)
+        try:
+            conn.request("GET" if data is None else "POST", path, data, headers)
+            response = conn.getresponse()
+            raw = response.read()
+        finally:
+            conn.close()
+        if response.status == 429 and attempt < 3:
+            retry = response.getheader("Retry-After")
+            delay = int(retry) if retry and retry.isdigit() else 15 * 2**attempt
+            if delay > 120:
+                raise RefereeError("rate limited, retry later")
+            time.sleep(max(delay, 2))
+            continue
+        if binary and response.status == 307:
+            dest = urlsplit(response.getheader("Location"))
+            if dest.scheme != "https" or not dest.hostname or not dest.hostname.endswith(".onshape.com"):
+                raise RefereeError("unexpected export redirect")
+            host = dest.hostname
+            path = dest.path + "?" + dest.query
+            continue
+        if not 200 <= response.status < 300:
+            raise RefereeError(f"Onshape HTTP {response.status}")
+        return raw if binary else json.loads(raw)
+    raise RefereeError("too many redirects")
+
+
+def workspace():
+    doc = request("/documents", json.dumps({
+        "name": "OpenKernel synthetic interchange tests", "isPublic": True
+    }).encode())
+    return "/d/" + doc["id"] + "/w/" + doc["defaultWorkspace"]["id"]
+
+
+def upload(ws, filename, raw):
+    boundary = secrets.token_hex(24)
+    marker = ("--" + boundary).encode()
+    data = bytearray()
+    for key in ("storeInDocument", "translate", "flattenAssemblies", "importWithinDocument"):
+        data.extend(marker + f'\r\nContent-Disposition: form-data; name="{key}"\r\n\r\ntrue\r\n'.encode())
+    data.extend(marker + f'\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode())
+    data.extend(b"Content-Type: application/octet-stream\r\n\r\n" + raw + b"\r\n" + marker + b"--\r\n")
+    job = request("/translations" + ws, data, "multipart/form-data; boundary=" + boundary)
+    for delay in (1, 2, 4, 8, 16, 32, 32):
+        if job["requestState"] != "ACTIVE":
+            break
+        time.sleep(delay)
+        job = request("/translations/" + job["id"])
+    if job["requestState"] != "DONE":
+        raise RefereeError("translation failed or timed out")
+    if len(job.get("resultElementIds") or []) != 1:
+        raise RefereeError("expected one translated element")
+    eid, = job["resultElementIds"]
+    return "/partstudios" + ws + "/e/" + eid
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BIN = ROOT / "target/debug/examples/referee"
+
+
+def fixture(name, fmt):
+    meta, raw = subprocess.check_output([BIN, name, fmt], env={}).split(b"\n", 1)
+    return json.loads(meta), raw
+
+
+def measure(studio):
+    bodies = request(studio + "/bodydetails")["bodies"]
+    if len(bodies) != 1:
+        raise RefereeError("expected one body")
+    body, = bodies
+    if body["type"] != "SOLID":
+        raise RefereeError("expected solid")
+    counts = [len(body[k]) for k in ("faces", "edges", "vertices")]
+    mass = request(studio + "/massproperties")["bodies"]["-all-"]
+    return counts + [mass["volume"][0], mass["periphery"][0]] + (mass["centroid"][:3] if mass["hasMass"] else [])
+
+
+def export(studio):
+    return request(studio + "/parasolid?version=12.0", binary=True)
+
+
+def decode(raw):
+    proc = subprocess.run([BIN, "read"], input=raw, capture_output=True, env={}, timeout=30)
+    if proc.returncode:
+        raise RefereeError("XT read failed")
+    return json.loads(proc.stdout)
+
+
+CASES = ("sphere", "block", "cylinder", "cone", "torus")
+
+
+def compare(expected, actual):
+    """Return signed deltas in SI units, with the largest centre error."""
+    if len(expected) != 8 or len(actual) not in (5, 8):
+        raise RefereeError("incomplete measurements")
+    delta = [a - b for a, b in zip(actual, expected)]
+    ok = actual[:3] == expected[:3]
+    ok &= all(math.isclose(actual[i], expected[i], rel_tol=1e-8) for i in (3, 4))
+    centre = "—"
+    if len(actual) == 8:
+        error = math.dist(expected[5:], actual[5:])
+        ok &= error <= 1e-8
+        centre = f"{error:.3g}"
+    counts = "/".join(map(str, actual[:3]))
+    return ok, f"{counts} | {delta[3]:+.3g} | {delta[4]:+.3g} | {centre} | {'pass' if ok else 'DIFF'}"
+
+
+def report(cases, results):
+    lines = [f"\n## {date.today()} · Live imports and Parasolid 12 returns\n",
+             "F/E/V are observed counts. Differences are observed minus local.",
+             "A dash means no density-based centre was available.\n",
+             "| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Result |",
+             "|---|---|---|---|---:|---:|---:|---|"]
+    passed = True
+    for name, fmt in cases:
+        expected, raw = fixture(name, fmt)
+        prefix = f"| {name} | {fmt} |"
+        stage = "import"
+        try:
+            for stage, actual in results(name, fmt, raw):
+                ok, row = compare(expected, actual)
+                lines.append(f"{prefix} {stage} | {row} |")
+                passed &= ok
+                stage = "return"
+        except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException,
+                subprocess.SubprocessError) as exc:
+            # Never write response bodies, request headers or URLs to the log.
+            reason = str(exc) if isinstance(exc, RefereeError) else type(exc).__name__
+            lines.append(f"{prefix} {stage} | — | — | — | — | ERROR {reason} |")
+            passed = False
+    return passed, "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true", required=True,
+                        help="create a public document and import generated parts")
+    parser.add_argument("--case", choices=CASES, action="append")
+    parser.add_argument("--format", choices=("x_t", "step"), action="append")
+    args = parser.parse_args()
+    cases = [(n, f) for n in args.case or CASES for f in args.format or ("x_t", "step")]
+    if not all(os.getenv(k) for k in ("ONSHAPE_ACCESS_KEY", "ONSHAPE_SECRET_KEY")):
+        parser.error("source the Onshape environment first")
+    if not BIN.is_file():
+        parser.error("build the referee example first")
+    ws = workspace()
+
+    def live(name, fmt, raw):
+        studio = upload(ws, name + "." + fmt, raw)
+        yield "REST", measure(studio)
+        yield "return", decode(export(studio))
+
+    passed, text = report(cases, live)
+    with (ROOT / "REFEREE.md").open("a") as out:
+        out.write(text)
+    print(text)
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

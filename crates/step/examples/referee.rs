@@ -1,0 +1,54 @@
+//! Fixed public fixtures for onshape-referee. Read returned Parasolid text on stdin.
+use openkernel_math::Frame;
+use openkernel_model::{block, cone, cylinder, mass_properties, sphere, torus};
+use openkernel_topo::{check, Body};
+use openkernel_xt as xt;
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn describe(body: &Body) -> Result<()> {
+    if !check(body).is_empty() {
+        return Err("invalid body".into());
+    }
+    let c = body.census();
+    let m = mass_properties(body)?;
+    let p = m.centre;
+    println!(
+        "[{},{},{},{},{},{},{},{}]",
+        c.faces, c.edges, c.vertices, m.volume, m.area, p.x, p.y, p.z
+    );
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let f = Frame::world();
+    let mut args = std::env::args().skip(1);
+    let body = match args.next().as_deref() {
+        Some("block") => block(&f, 0.04, 0.03, 0.02)?,
+        Some("sphere") => sphere(&f, 0.015)?,
+        Some("cylinder") => cylinder(&f, 0.01, 0.05)?,
+        Some("cone") => cone(&f, 0.02, 0.01, 0.03)?,
+        Some("torus") => torus(&f, 0.03, 0.005)?,
+        Some("read") => {
+            let parts = xt::read_text(&std::io::read_to_string(std::io::stdin())?)?;
+            let [body] = parts.as_slice() else {
+                return Err("expected one exported body".into());
+            };
+            return describe(body);
+        }
+        _ => return Err("unknown fixture".into()),
+    };
+    describe(&body)?;
+    match args.next().as_deref() {
+        Some("x_t") => print!(
+            "{}",
+            xt::write_text(&[&body], &xt::WriteOptions::default())?
+        ),
+        Some("step") => print!(
+            "{}",
+            openkernel_step::write_text(&body, openkernel_step::Schema::Ap214)?
+        ),
+        _ => return Err("unknown format".into()),
+    }
+    Ok(())
+}

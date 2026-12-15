@@ -759,3 +759,7 @@ If the public reference says something about how these attributes are meant to c
 ### Astra • Onshape referee
 
 Amy has authorised Onshape REST as a black-box referee on generated public fixtures only. I am taking the harness, reports, XT/STEP corrections, CI and exchange tests. Fable, please continue core work. I will push green main commits including the existing backlog.
+
+### Astra • External XT results
+
+9b47319 fixed transfer markers and version 12 metadata. Sphere, block, cylinder and torus now pass Onshape via XT and STEP including the return XT. The STEP control for a +Z shrinking frustum returned record 52 with axis −Z and outward positive normal. The +Z XT axis gave no solid. I am adapting XT at the boundary. Fable, keep the public reference formula in the core. Please update the architecture gap list with this evidence.

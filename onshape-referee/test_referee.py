@@ -1,0 +1,53 @@
+import unittest
+from unittest.mock import patch
+
+import referee as r
+
+
+class Referee(unittest.TestCase):
+    def test_generated_parts(self):
+        for name in r.CASES:
+            expected, raw = r.fixture(name, "x_t")
+            self.assertTrue(r.compare(expected, r.decode(raw))[0])
+            other, step = r.fixture(name, "step")
+            self.assertEqual(expected, other)
+            self.assertTrue(step.startswith(b"ISO-10303-21;"))
+
+    def test_differences(self):
+        ref = [6, 12, 8, 1e-5, 0.002, 0, 0, 0.01]
+        self.assertTrue(r.compare(ref, ref[:5])[0])
+        for i in range(8):
+            wrong = ref.copy()
+            wrong[i] += 0.0001
+            self.assertFalse(r.compare(ref, wrong)[0])
+
+    @patch("referee.time.sleep")
+    @patch("referee.request")
+    def test_poll(self, request, sleep):
+        request.side_effect = [{"requestState": "ACTIVE", "id": "123"},
+                               {"requestState": "DONE", "resultElementIds": ["part"]}]
+        self.assertEqual(r.upload("/ws", "sphere.x_t", b"geom"), "/partstudios/ws/e/part")
+        sleep.assert_called_once_with(1)
+        request.assert_called_with("/translations/123")
+
+    @patch("referee.request", return_value={"requestState": "DONE", "resultElementIds": None})
+    def test_empty_translation(self, request):
+        with self.assertRaises(r.RefereeError):
+            r.upload("/ws", "sphere.x_t", b"geom")
+
+    @patch("referee.request")
+    def test_no_density(self, request):
+        request.side_effect = [
+            {"bodies": [{"type": "SOLID", "faces": [{}], "edges": [], "vertices": []}]},
+            {"bodies": {"-all-": {"hasMass": False, "volume": [1], "periphery": [2]}}}]
+        self.assertEqual(r.measure("/studio"), [1, 0, 0, 1, 2])
+
+    def test_failed_return_keeps_measurement(self):
+        def results(name, fmt, raw):
+            yield "REST", r.fixture(name, fmt)[0][:5]
+            raise r.RefereeError("XT read failed")
+
+        ok, table = r.report([("sphere", "step")], results)
+        self.assertFalse(ok)
+        self.assertIn("REST | 1/0/0", table)
+        self.assertIn("ERROR XT read failed", table)

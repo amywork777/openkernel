@@ -25,3 +25,58 @@ and no mass. The centroid was zero even for the block centred at
 z = 10 mm and cylinder at z = 25 mm, including a separate per-part
 query on the block. Treat the REST centroid as unavailable when
 hasMass is false. The exported geometry still checks placement.
+
+## 2026-12-14 · Live imports and Parasolid 12 returns
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash means no density-based centre was available.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Result |
+|---|---|---|---|---:|---:|---:|---|
+| sphere | x_t | REST | 1/0/0 | +1.69e-21 | +0 | — | pass |
+| sphere | x_t | return | 1/0/0 | +0 | +0 | 0 | pass |
+| sphere | step | REST | 1/0/0 | +1.69e-21 | +0 | — | pass |
+| sphere | step | return | 1/0/0 | +0 | +0 | 0 | pass |
+| block | x_t | REST | 6/12/8 | -6.78e-21 | +0 | — | pass |
+| block | x_t | return | 6/12/8 | +0 | +0 | 0 | pass |
+| block | step | REST | 6/12/8 | -6.78e-21 | +0 | — | pass |
+| block | step | return | 6/12/8 | +0 | +0 | 0 | pass |
+| cylinder | x_t | REST | 3/2/0 | +3.39e-21 | +0 | — | pass |
+| cylinder | x_t | return | 3/2/0 | +0 | +0 | 0 | pass |
+| cylinder | step | REST | 3/2/0 | +3.39e-21 | +0 | — | pass |
+| cylinder | step | return | 3/2/0 | +0 | +0 | 0 | pass |
+| cone | x_t | import | — | — | — | — | ERROR expected one body |
+| cone | step | REST | 3/2/0 | +3.39e-21 | -1.73e-18 | — | pass |
+| cone | step | return | — | — | — | — | ERROR XT read failed |
+| torus | x_t | REST | 1/0/0 | +0 | +3.47e-18 | — | pass |
+| torus | x_t | return | 1/0/0 | +0 | +0 | 0 | pass |
+| torus | step | REST | 1/0/0 | +0 | +3.47e-18 | — | pass |
+| torus | step | return | 1/0/0 | +0 | +0 | 0 | pass |
+
+## Running the referee
+
+From the repository root, build the helper and run the offline tests.
+CI only does these steps.
+
+```sh
+cargo build --locked -p openkernel-step --example referee
+python3 -B -m unittest discover -s onshape-referee
+```
+
+For a live run use a trusted checkout and rebuild the helper first.
+Each run creates a new **public** Onshape document. Only generated
+primitives from the Rust example are uploaded. The command appends
+rows here and exits nonzero on a mismatch or failed check. Omit both
+filters for the full matrix. Each translation takes several API calls.
+
+```sh
+(set +x; set -a; source ~/.onshape.env && python3 -B onshape-referee/referee.py --live --case sphere --format x_t)
+```
+
+The comparison requires exact face, edge and vertex counts, relative
+volume and area errors at most 1e-8 and centre distance at most 1e-8 m.
+The inputs use metres. Dimensions in mm are sphere R15, block 40×30×20,
+cylinder R10×50, frustum R20 to R10 over 30, and torus R30/r5.
+STEP is a second route from each identical in-memory body. A discrepancy
+in both routes may come from the shared model. No API timings are used
+as kernel benchmarks.
