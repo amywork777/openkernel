@@ -1,0 +1,60 @@
+//! Crossing the exchange boundary must retain the analytic blend surfaces.
+use openkernel_math::{Frame, Vec3};
+use openkernel_model::{blend_edges, blend_variable, blend_vertex, block, hollow, mass_properties};
+use openkernel_step::{read_text, write_text, Schema};
+use openkernel_topo::{check, compare, Body};
+
+fn round_trip(body: &Body, entity: &str) {
+    let input = mass_properties(body).unwrap();
+    let xt = openkernel_xt::write_text(&[body], &Default::default()).unwrap();
+    let copy = openkernel_xt::read_text(&xt).unwrap().remove(0);
+    compare(body, &copy).unwrap();
+    for schema in [Schema::Ap214, Schema::Ap242] {
+        let step = write_text(&copy, schema).unwrap();
+        assert!(step.contains(entity));
+        assert!(!step.contains("B_SPLINE"));
+        let back = read_text(&step).unwrap().remove(0);
+        assert_eq!(check(&back), []);
+        assert_eq!(body.census().faces, back.census().faces);
+        let output = mass_properties(&back).unwrap();
+        assert!((input.volume - output.volume).abs() < 1e-12);
+        assert!((input.area - output.area).abs() < 1e-11);
+        assert!(input.centre.distance(output.centre) < 1e-10);
+    }
+}
+
+#[test]
+fn analytic_blends_through_xt_and_step() {
+    let b = block(&Frame::world(), 0.04, 0.03, 0.02).unwrap();
+    let edge = b
+        .edges()
+        .find(|&e| {
+            let [a, c] = b.edge_ends(e).unwrap().map(|v| b.position(v));
+            (a.z - c.z).abs() > 0.019
+        })
+        .unwrap();
+    let v = b.edge_ends(edge).unwrap()[0];
+    for radii in [[0.003, 0.006], [0.006, 0.003]] {
+        let rolling = blend_variable(&b, edge, radii).unwrap();
+        round_trip(&rolling, "CONICAL_SURFACE(");
+    }
+    let vertex = blend_vertex(&b, v, edge, [0.006, 0.002]).unwrap();
+    round_trip(&vertex, "TOROIDAL_SURFACE(");
+    let rounded = blend_edges(&b, &b.edges().collect::<Vec<_>>(), 0.004).unwrap();
+    let top = rounded
+        .faces()
+        .find(|&f| {
+            matches!(
+                rounded
+                    .surface(rounded.face(f).surface.unwrap())
+                    .def
+                    .as_basic(),
+                Some(openkernel_geom::Surface::Plane(_))
+            ) && rounded.face_normal(f, 0., 0.) == Some(Vec3::Z)
+        })
+        .unwrap();
+    round_trip(
+        &hollow(&rounded, 0.001, &[top]).unwrap(),
+        "SPHERICAL_SURFACE(",
+    );
+}
