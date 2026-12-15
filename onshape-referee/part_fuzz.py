@@ -12,6 +12,7 @@ from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Line
 import occt as o
 import production
 import clearance
+import oblique
 
 KINDS = ("breakout", "boss", "common", "fuse", "cross", "round", "plate", "rim")
 
@@ -21,7 +22,8 @@ EXTRA = ("tray", "cup", "bevel", "hub", "barrel", "slice", "lobed", "pierced")
 
 MACHINED = ("counterbore", "countersink", "flange", "overlap", "socket", "reducer", "slant", "dish")
 SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED,
-          "production": production.KINDS, "contact": ("jaws",), "clearance": clearance.KINDS}
+          "production": production.KINDS, "contact": ("jaws",), "clearance": clearance.KINDS,
+          "oblique": oblique.KINDS}
 
 
 def generate(seed, index, stress, suite="classic"):
@@ -39,6 +41,8 @@ def generate(seed, index, stress, suite="classic"):
         step = 10**u(-4.5, -2) if stress else r*q
         x = w/2+r+(1-index%3)*step
         return kind, [w, d, h, r, x, .05*min(w, d), q]
+    if kind in oblique.KINDS:
+        return kind, oblique.dimensions(kind, w, d, h, q, rng, stress)
     if kind in clearance.KINDS:
         return kind, clearance.dimensions(kind, w, d, h, q, rng, stress)
     if kind in production.KINDS:
@@ -165,6 +169,8 @@ def spline(kind, args):
 
 
 def reference(kind, args):
+    if kind in oblique.KINDS:
+        return oblique.reference(kind, args)
     if kind in clearance.KINDS:
         return clearance.reference(kind, args)
     if kind in production.KINDS:
@@ -370,6 +376,13 @@ def compare(exe, kind, params):
         errors["occt"] = str(exc)
     if errors:
         return errors
+    if kind in oblique.KINDS:
+        analytic = oblique.properties(kind, params)
+        for name, values in (("openkernel", actual), ("occt", expected)):
+            if not agrees(values, analytic):
+                errors[name] = {"measured": values, "analytic": analytic}
+        if errors:
+            return errors
     if kind == "jaws":
         analytic = production.jaw_properties(params)
         for name, values in (("openkernel", actual), ("occt", expected)):

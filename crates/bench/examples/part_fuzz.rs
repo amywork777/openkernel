@@ -13,6 +13,8 @@ use std::env;
 mod clearance;
 #[path = "part_fuzz/exchange.rs"]
 mod exchange;
+#[path = "part_fuzz/oblique.rs"]
+mod oblique;
 #[path = "part_fuzz/production.rs"]
 mod production;
 
@@ -194,6 +196,9 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
         }
         "eccentric" | "miter" | "register" | "gasket" | "link" | "nozzle" | "standpipe"
         | "button" => clearance::build(kind, [w, d, h, r, x, y, q]),
+        "shim" | "seat" | "riser" | "stand" | "splay" | "perfs" | "hood" | "funnel" => {
+            oblique::build(kind, [w, d, h, r, x, y, q])
+        }
         _ => production::build(kind, [w, d, h, r, x, y, q]),
     }
 }

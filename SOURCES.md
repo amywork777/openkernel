@@ -619,3 +619,8 @@ consulted or adapted.
 
 - Derived the chart derivatives from the ellipse point and its first two derivatives. The axial coordinate is a projection. The angle is the unwrapped polar angle in the perpendicular plane. Both coordinates share the piecewise quintic interpolator for cylindrical rings.
 - Tested against x² + y² = (r + s z)² at z = 0.75 x in both directions at three tapers. Checked 2,049 lifted points per trace and rejection on a displaced wall. Local OCCT readback of the exported synthetic assemblies independently checks the result.
+
+### Oblique part families
+
+- Generated synthetic angled plates, drilled seats and cut tapers in millimeters in `onshape-referee/oblique.py`. Built the OpenKernel equivalents in `crates/bench/examples/part_fuzz/oblique.rs` in meters. Local OCP calls only for independent construction, measurement, validity and STEP readback.
+- Independently integrated height and squared height over the projected sections to obtain volume and first moments. For conical walls used the constant axial component of the unit normal to recover area from the projected annulus, then subtracted two pyramidal volumes with the same apex and elliptical or circular bases.

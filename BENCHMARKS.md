@@ -2409,3 +2409,49 @@ bringing the five-seed totals to 800 construction and 800 exchange checks
 for the new families. On seeds 31415 and 65537, indices 0–23 across
 `classic`, `extended`, `machined`, `production` and `contact` passed 240
 ordinary construction checks and the corresponding 240 exchange checks.
+
+### Oblique cuts and tapered walls
+
+Use `--suite oblique --count 64` in the five-seed machined loop above.
+Dimensions are in millimeters. Ordinary cases choose a gap of 2.5–7.5%
+of the smaller stock dimension. Stress cases choose 0.1–10 μm on a
+logarithmic scale. These gaps are measured along the indicated axis.
+
+| Index modulo 8 | Family | Controlled gap |
+| --- | --- | --- |
+| 0 | Solid wedge shim | Minimum vertical distance between two sloping ends |
+| 1 | Annular seat | Same gap with a central bore |
+| 2 | Machined riser | Horizontal wall between drill and stock edge |
+| 3 | Drained pedestal | Minimum boss height above plate |
+| 4 | Splayed drill pair | Web between elliptical openings at the base |
+| 5 | Perforated sheet | Web along a row of four angled drills |
+| 6 | Tapered hood | Height of cutting plane above the low rim at its nearest point |
+| 7 | Bored funnel | Same gap with an axial through bore |
+
+The construction check compares volume, area and center of mass for
+OpenKernel, OCCT and a third result from the dimensions alone. The
+formulas integrate the linear end heights over disks and rectangles,
+translate elliptical drill sections with height, and subtract two cones
+with the same apex for the tapered parts. Each kernel must agree with
+the formulas and with the other kernel. Relative volume and area
+tolerance is 1e-7, absolute tolerance 1e-13 in SI units. Centers must be
+within 1e-8 m.
+
+Two failures have short replays with `--suite oblique --seed 777`.
+
+- `--stress --start 22 --count 1` exposed an incomplete search at a
+  corner of the enclosing triangle during tessellation. Both directions
+  around the corner now participate in the edge lookup.
+- `--start 6 --count 2 --exchange` matched at construction but drifted
+  on external STEP readback. Both solids now carry a parameter curve
+  for their complete elliptical rim on the cone. The STEP master stays
+  an exact ellipse.
+
+All 640 construction cases (320 ordinary and 320 stress) passed both
+the independent formulas and the differential checks. All 640 exchange
+cases passed, including the external STEP assembly readback. The initial
+diagnostic replays overlap these cases and are excluded from the totals.
+
+For regressions, seeds 31415 and 65537 at indices 0–23 across `classic`,
+`extended`, `machined`, `production`, `contact` and `clearance` passed all
+288 ordinary construction checks and all 288 exchange checks.
