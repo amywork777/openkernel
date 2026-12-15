@@ -1,10 +1,12 @@
 //! Opt-in approximations from native synthetic comparisons. The measured
 //! feature threshold is separate from the kernel's linear resolution.
+mod webs;
 use super::{boolean, BooleanError, BooleanOp, BooleanOptions};
 use crate::{copy_under, extrude, Body, Profile};
 use openkernel_geom::{Curve, Surface};
 use openkernel_math::{tol, Transform, Vec3};
 use openkernel_topo::{check, BodyKind, FaceId};
+pub(super) use webs::slots;
 
 /// Boolean policy. Existing boolean entry points keep exact mode.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -36,9 +38,15 @@ impl BooleanMode {
             && eligible(b)
         {
             let adjusted = match op {
-                BooleanOp::Intersect | BooleanOp::Unite => {
-                    corners(a, b, op, options).or_else(|| corners(b, a, op, options))
-                }
+                BooleanOp::Intersect | BooleanOp::Unite => corners(a, b, op, options)
+                    .or_else(|| corners(b, a, op, options))
+                    .or_else(|| {
+                        if op == BooleanOp::Unite {
+                            webs::rib(a, b, options).or_else(|| webs::rib(b, a, options))
+                        } else {
+                            None
+                        }
+                    }),
                 BooleanOp::Subtract => through(a, b)
                     .or_else(|| round_exit(a, b))
                     .or_else(|| drilled_post(a, b))

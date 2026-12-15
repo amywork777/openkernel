@@ -223,6 +223,11 @@ impl BooleanMode {
             }
             return Ok(stock.clone());
         }
+        if self == Self::ParasolidCompat && op == BooleanOp::Subtract {
+            if let Some(body) = compat::slots(stock, tools, options) {
+                return Ok(body);
+            }
+        }
         let combine = match op {
             BooleanOp::Subtract => BooleanOp::Unite,
             other => other,
