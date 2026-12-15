@@ -6,11 +6,11 @@ use openkernel_xt::{read_text, write_text};
 
 #[test]
 fn multipart_order_survives_nested_pool_use() {
-    let parts: Vec<_> = (0..64)
+    let parts: Vec<_> = (0..128)
         .map(|i| block(&Frame::at(Vec3::X * i as f64), 0.7, 0.2, 0.4).unwrap())
         .collect();
     let text = write_text(&parts.iter().collect::<Vec<_>>(), &Default::default()).unwrap();
-    assert!(text.len() > 128 * 1024);
+    assert!(text.len() > 256 * 1024);
     for n in [1, 2, 4] {
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(n)

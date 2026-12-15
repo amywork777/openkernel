@@ -1687,3 +1687,20 @@ cap (the STEP frame) peaked at 0.496181 mm and 0.063007 radians rounded
 up. The transverse frame gave 7,446 triangles and stayed below the same
 limits. OCCT's count is a comparison at the same requested settings.
 The geometric bound was checked on the OpenKernel meshes only.
+
+### XT layouts in a shared Rayon pool
+
+The same release executable ran seven validated loads for each row at
+one and four workers. Use `cargo bench --locked -p openkernel-bench
+--features rayon --bench xt_large` with `RAYON_NUM_THREADS` set to
+1 or 4 and the case settings below.
+
+| Settings | Bytes | One worker ms | Four workers ms |
+|---|---:|---:|---:|
+| XT_PARTS=1024 | 4,704,618 | 64.726 (62.988–67.688) | 29.303 (26.603–33.253) |
+| XT_SPANS=256 XT_CONSTRUCTION=1 | 5,655,696 | 13.630 (13.552–15.033) | 8.697 (8.476–8.829) |
+
+The multipart result includes body decoding as well as record parsing.
+The second case isolates a large rational control net on a solid as
+construction geometry, avoiding projections of edges onto the spline.
+It checks every control, weight and knot after import.

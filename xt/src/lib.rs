@@ -129,14 +129,14 @@ impl Part {
         }
         #[cfg(feature = "rayon")]
         if width == 0 {
-            if let Some(nodes) = parallel::parse(reader.0) {
+            if let Some((nodes, roots)) = parallel::parse(reader.0) {
                 return Ok((
                     Self {
                         nodes,
                         arrays: BTreeMap::new(),
                         tails: BTreeMap::new(),
                     },
-                    None,
+                    roots,
                 ));
             }
         }

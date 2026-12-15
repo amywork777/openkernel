@@ -1,33 +1,43 @@
-//! Parallel fast path for large, densely numbered single bodies.
+//! Parallel fast path for large, densely numbered records.
 //! Physical lines are unrelated to records. Candidate boundaries are
 //! hints only: every worker must land exactly on the next byte AND label.
-use crate::{nodes::Nodes, text::Reader, Index, Node};
+use crate::{multipart, nodes::Nodes, text::Reader, Field, Index, Node};
 use rayon::prelude::*;
 
 const BLOCK: usize = 128 * 1024;
 
 // Use the same field readers as the general parser. Counted payloads,
-// user fields, root arrays and noncanonical body state go through it.
+// user fields and noncanonical body state go through it.
 fn record(r: &mut Reader<'_>) -> Option<(Index, Node)> {
     let tag = r.number::<u32>().ok()?;
     match tag {
-        12..=19 | 29..=32 | 50..=54 | 70 | 133 => (),
+        10..=19
+        | 29..=32
+        | 38
+        | 50..=54
+        | 56
+        | 59
+        | 60
+        | 67
+        | 68
+        | 70
+        | 90
+        | 91
+        | 100
+        | 124..=126
+        | 133..=137
+        | 141
+        | 163
+        | 184 => (),
         74 if r.number::<usize>().ok()? == 20 => (),
         _ => return None,
     }
     let i = r.number().ok()?;
     let node = Node::read(tag, r).ok()?;
-    if tag == 12
-        && !matches!(
-            node,
-            Node::Body {
-                key: 0,
-                state: 1,
-                ..
-            }
-        )
-    {
-        return None;
+    if let Node::Assembly { key, state, .. } | Node::Body { key, state, .. } = &node {
+        if *key != 0 || *state != 1 {
+            return None;
+        }
     }
     Some((i, node))
 }
@@ -50,11 +60,32 @@ fn boundary(text: &str, start: usize) -> Option<(usize, usize)> {
     None
 }
 
-pub(super) fn parse(text: &str) -> Option<Nodes> {
-    if text.len() < 2 * BLOCK || !text.starts_with("12 1 ") || rayon::current_num_threads() < 2 {
+pub(super) fn parse(text: &str) -> Option<(Nodes, Option<Vec<Index>>)> {
+    if text.len() < 2 * BLOCK || rayon::current_num_threads() < 2 {
         return None;
     }
-    let mut cuts = vec![(0, 0)];
+    // Slot 1 of a part array belongs to the root list, never a node.
+    // Continuation blocks need the general reader's removal pass.
+    let mut input = Reader(text);
+    let roots = if text.starts_with("74 ") {
+        input.number::<u32>().ok()?;
+        let len = input.number().ok()?;
+        if input.number::<Index>().ok()? != 1 {
+            return None;
+        }
+        let (roots, 0) = multipart::read_roots(&mut input, len).ok()? else {
+            return None;
+        };
+        Some(roots)
+    } else {
+        None
+    };
+    let skip = usize::from(roots.is_some());
+    let text = input.0;
+    if text.len() < 2 * BLOCK || !matches!(text.split_once(' ')?.0, "12" | "10") {
+        return None;
+    }
+    let mut cuts = vec![(0, skip)];
     for start in (BLOCK..text.len() - BLOCK / 2).step_by(BLOCK) {
         cuts.push(boundary(text, start)?);
     }
@@ -77,7 +108,7 @@ pub(super) fn parse(text: &str) -> Option<Nodes> {
             return None;
         }
     }
-    Nodes::try_dense(count, |mut slots| {
+    let nodes = Nodes::try_dense(count, skip, |mut slots| {
         let mut jobs = Vec::with_capacity(cuts.len() - 1);
         for pair in cuts.windows(2) {
             let (chunk, rest) = slots.split_at_mut(pair[1].1 - pair[0].1);
@@ -93,10 +124,10 @@ pub(super) fn parse(text: &str) -> Option<Nodes> {
                 if *expected != i {
                     return None;
                 }
-                // Consecutive records cover 1..=count, so dangling pointers
+                // Consecutive records cover skip+1..=count, so dangling pointers
                 // can be resolved before publishing the finished table.
                 node.resolve_pointers(|p| {
-                    if *p as usize > count {
+                    if *p as usize > count || (*p as usize) <= skip {
                         *p = 0
                     }
                 });
@@ -104,7 +135,47 @@ pub(super) fn parse(text: &str) -> Option<Nodes> {
             }
             (text.len() - r.0.len() == end).then_some(())
         })
-    })
+    })?;
+    Some((nodes, roots))
+}
+
+// Large pole nets can dominate a file containing only a few dozen
+// records. Count separators before allocating, then decode directly
+// into disjoint ranges. Never commit the reader position on a failed
+// speculation, so the serial decoder still supplies the first error.
+pub(super) fn reals(r: &mut Reader<'_>, len: usize) -> Option<Vec<f64>> {
+    const VALUES: usize = 4096;
+    if len < 4 * VALUES || rayon::current_num_threads() < 2 {
+        return None;
+    }
+    let mut cuts = vec![0];
+    let mut fields = 0;
+    for (i, b) in r.0.bytes().enumerate() {
+        if b == b' ' {
+            fields += 1;
+            if fields % VALUES == 0 || fields == len {
+                cuts.push(i + 1);
+            }
+            if fields == len {
+                break;
+            }
+        }
+    }
+    if fields != len {
+        return None;
+    }
+    let mut out = vec![0.; len];
+    out.par_chunks_mut(VALUES)
+        .enumerate()
+        .try_for_each(|(i, values)| {
+            let mut reader = Reader(&r.0[cuts[i]..cuts[i + 1]]);
+            for x in values {
+                *x = f64::read(&mut reader).ok()?;
+            }
+            reader.0.is_empty().then_some(())
+        })?;
+    r.0 = &r.0[*cuts.last()?..];
+    Some(out)
 }
 
 #[cfg(test)]
@@ -112,6 +183,60 @@ mod tests {
     use super::*;
     use crate::{text, write_text, Part};
     use openkernel_math::{Frame, Vec3};
+
+    fn pool(n: usize) -> rayon::ThreadPool {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(n)
+            .build()
+            .unwrap()
+    }
+
+    #[test]
+    fn dense_part_array_reserves_slot_one_and_preserves_roots() {
+        let b = openkernel_model::block(&Frame::world(), 2., 3., 4.).unwrap();
+        let raw = write_text(&[&b; 128], &Default::default()).unwrap();
+        let unpacked = text::unpack(&raw).unwrap();
+        let (Reader(payload), _) = Reader::start(&unpacked).unwrap();
+        let serial = pool(1);
+        let parallel = pool(4);
+        let (part, roots) = serial.install(|| Part::parse(&raw)).unwrap();
+        assert_eq!(roots.as_ref().unwrap().len(), 128);
+        let decoded = parallel
+            .install(|| parse(payload))
+            .expect("eligible part array");
+        assert_eq!(decoded, (part.nodes, roots));
+        let bad = payload.replacen("74 128 1 128 0 ", "74 128 1 128 1 ", 1);
+        assert!(parallel.install(|| parse(&bad)).is_none());
+    }
+
+    #[test]
+    fn parallel_reals_leave_following_fields_and_preserve_error_order() {
+        use crate::spline::Array;
+        let serial = pool(1);
+        let parallel = pool(4);
+        let n = 20001;
+        let mut data = "-0 0.125 1.25e-22 ".repeat(n / 3);
+        data.push_str("1 0");
+        let mut r = Reader(&data);
+        let direct = parallel.install(|| reals(&mut r, n)).unwrap();
+        assert_eq!(r.0, "1 0");
+        assert_eq!(direct[0].to_bits(), (-0.0f64).to_bits());
+        for tag in [45, 128] {
+            let read = |s: &str| Array::read(tag, n, &mut Reader(s));
+            assert_eq!(
+                parallel.install(|| read(&data)),
+                serial.install(|| read(&data))
+            );
+            for bad in [
+                data.replacen("0.125", "NaN", 1),
+                format!("{}-3.14158e13 bad ", "0 ".repeat(n - 2)),
+                "0 ".repeat(n - 1),
+            ] {
+                let error = || read(&bad).unwrap_err();
+                assert_eq!(parallel.install(error), serial.install(error));
+            }
+        }
+    }
 
     #[test]
     fn dense_single_body_matches_serial_records_and_rejects_false_boundaries() {
@@ -122,19 +247,13 @@ mod tests {
         let raw = write_text(&[&b], &Default::default()).unwrap();
         let unpacked = text::unpack(&raw).unwrap();
         let (Reader(payload), _) = Reader::start(&unpacked).unwrap();
-        let pool = |n| {
-            rayon::ThreadPoolBuilder::new()
-                .num_threads(n)
-                .build()
-                .unwrap()
-        };
         let serial = pool(1);
         let parallel = pool(4);
         let expected = serial.install(|| Part::read(&raw)).unwrap();
         let decoded = parallel
             .install(|| parse(payload))
             .expect("eligible dense body");
-        assert_eq!(decoded, expected.nodes);
+        assert_eq!(decoded, (expected.nodes, None));
         let imported = parallel.install(|| crate::read_text(&raw)).unwrap();
         openkernel_topo::compare(&b, &imported[0]).unwrap();
 

@@ -32,9 +32,16 @@ impl Array {
         if len == 0 || len > r.0.len() / 2 {
             return Err(Error::Syntax("invalid array size"));
         }
+        let reals = |r: &mut Reader<'_>| {
+            #[cfg(feature = "rayon")]
+            if let Some(values) = crate::parallel::reals(r, len) {
+                return Ok(values);
+            }
+            (0..len).map(|_| f64::read(r)).collect::<Result<Vec<_>>>()
+        };
         Ok(match tag {
-            45 => Self::Poles((0..len).map(|_| f64::read(r)).collect::<Result<_>>()?),
-            128 => Self::Knots((0..len).map(|_| f64::read(r)).collect::<Result<_>>()?),
+            45 => Self::Poles(reals(r)?),
+            128 => Self::Knots(reals(r)?),
             127 => Self::Multiplicities(
                 (0..len)
                     .map(|_| r.number::<u16>().map(usize::from))

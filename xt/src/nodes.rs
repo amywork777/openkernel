@@ -25,12 +25,14 @@ impl Nodes {
     #[cfg(feature = "rayon")]
     pub(super) fn try_dense(
         n: usize,
+        skip: usize,
         fill: impl FnOnce(&mut [(Index, Option<Node>)]) -> Option<()>,
     ) -> Option<Self> {
         let mut table = Self::reserved(n);
-        fill(&mut table.slots)?;
-        debug_assert!(table.slots.iter().all(|(_, node)| node.is_some()));
-        table.len = n;
+        let slots = table.slots.get_mut(skip..)?;
+        fill(slots)?;
+        debug_assert!(slots.iter().all(|(_, node)| node.is_some()));
+        table.len = slots.len();
         Some(table)
     }
     pub fn len(&self) -> usize {
