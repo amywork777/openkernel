@@ -646,6 +646,9 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
         return Err(BlendError::BadRadius);
     }
     let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
+    if let Some(&edge) = chosen.iter().find(|&&e| !body.contains(e)) {
+        return Err(BlendError::NotAnEdge(edge));
+    }
     let mixed = mixed_corners(body, &chosen, radius)?;
     if mixed.is_empty() {
         return blend_once(body, edges, radius);
@@ -833,6 +836,11 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         }
         match analyse(body, edge) {
             Ok(held) => {
+                // A plane bisector cannot substitute for a missing
+                // intersection of the offset cylindrical walls.
+                if held.has_round_wall() && held.round_centre(held.point, radius).is_none() {
+                    return Err(BlendError::TooLarge(edge));
+                }
                 rolled.insert(edge, held);
             }
             Err(BlendError::Unsupported(..)) if is_ring(body, edge) => rings.push(edge),

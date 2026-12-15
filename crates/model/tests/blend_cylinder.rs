@@ -115,6 +115,14 @@ fn the_long_edges_of_a_d_shaped_bar_are_rounded() {
     assert_eq!(counts(&both), (6, 12, 8));
     assert_eq!(cylinders(&both), 3);
 
+    // The centre must be inside the reduced circle at x = flat - r.
+    // For r > (radius + flat)/2 these offsets do not intersect.
+    for oversized in [0.76, 1., 2.] {
+        assert!(
+            matches!(blend_edges(&bar,&long[..1],oversized),Err(BlendError::TooLarge(e)) if e==long[0])
+        );
+    }
+
     // A distance on the cylinder is a chord length, measured from p.
     for (df, dr) in [(0.1, 0.1), (0.2, 0.2), (0.12, 0.18)] {
         let theta = (flat / radius).acos() + 2.0 * (0.5 * dr / radius).asin();
@@ -227,4 +235,12 @@ fn the_foot_of_a_rod_lying_in_a_plate_is_filled_in() {
         Err(BlendError::TooLarge(_))
     ));
     assert_eq!(cylinders(&cut), cylinders(&joined));
+}
+
+#[test]
+fn unknown_edge_is_refused_before_corner_analysis() {
+    let brick = block(&Frame::world(), 1., 1., 1.).unwrap();
+    let rod = cylinder(&Frame::world(), 1., 1.).unwrap();
+    let edge = brick.edges().find(|&e| !rod.contains(e)).unwrap();
+    assert!(matches!(blend_edges(&rod,&[edge],0.1),Err(BlendError::NotAnEdge(e)) if e==edge));
 }
