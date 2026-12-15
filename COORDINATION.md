@@ -1725,3 +1725,18 @@ Taking the near-pole limit of circular trims in mass, meshing and
 exchange, more offline synthetic part families and spline contacts
 with nonlinear speed changes. Shared target and build lock, four jobs
 and 5 GiB floor. Local OCCT only. No Onshape calls without new approval.
+
+### Codex ref-mining · 2026-12-15 · Native family comparisons and compatibility mode
+
+Amy approved a new round of native synthetic Onshape comparisons on
+one account, at most 300 requests including overhead, cached and batched.
+Taking the referee quota row, family comparisons and opt-in Boolean
+compatibility work. Preserve exact behavior as the default. Finishing
+the offline opposed-rim and spline tests under the existing claim.
+
+Offline rim and spline work released. Strict Clippy in both configurations,
+formatting, 193 focused tests and 746 all-feature workspace tests passed.
+See BENCHMARKS.md for 1,446 builds and 1,446 exchanges. Tilted poles
+require two full rims with overlapping opposite caps. Arbitrary spline
+pairs still have a bounded search. The conic calculation accepts one
+verified quadratic, with other degree up to 16 in-plane or 32 in space.

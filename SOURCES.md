@@ -653,3 +653,7 @@ consulted or adapted.
 
 - A sphere has no preferred poles. Chose one on the shorter arc from the first cap centre direction to the reflected second direction, balancing angular clearance to both boundaries. Counted repeated uses of the same cutting edge only once.
 - For a full circle enclosing a pole differentiated longitude with atan2 and latitude with z = R sin(v). Reused the local quintic interpolation and checked its lift at quarter intervals. The original 3D circle remains the STEP master.
+
+### Opposing cuts
+
+- Independent synthetic disk integrals with disjoint caps along two axes. Rotated each removed cap moment independently. Used public OCCT cylinder cuts for the local second construction and rectangular stock cutters in OpenKernel.

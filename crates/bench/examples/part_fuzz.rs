@@ -201,9 +201,8 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
         "shim" | "seat" | "riser" | "stand" | "splay" | "perfs" | "hood" | "funnel" => {
             oblique::build(kind, [w, d, h, r, x, y, q])
         }
-        "crown" | "race" | "shade" | "optic" | "scallop" | "dimple" | "coin" | "stud" => {
-            spherical::build(kind, [w, d, h, r, x, y, q])
-        }
+        "crown" | "race" | "shade" | "optic" | "scallop" | "dimple" | "coin" | "stud" | "flats"
+        | "ballseat" | "balljoint" => spherical::build(kind, [w, d, h, r, x, y, q]),
         _ => production::build(kind, [w, d, h, r, x, y, q]),
     }
 }

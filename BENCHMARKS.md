@@ -2499,3 +2499,13 @@ All 640 construction checks passed at indices 0–63 on seeds 1, 42, 777,
 2026 and 9001, half ordinary and half stress. Both kernels agreed with
 the analytic volume, area and centroid. The 640 corresponding XT and
 STEP exchange checks passed, including external STEP assembly readback.
+
+Extending the same five seeds through index 95 brought the spherical
+total to 960 builds and 960 assembly exchanges, all passing. The
+`opposed` suite starts with a ball with one flat and adds a tilted flat,
+a concave seat or a second ball. In the first six cases on seed 777,
+all stress builds failed and all ordinary STEP comparisons failed.
+With a common frame and tilted circle traces, indices 0–14 on the
+same five seeds in both modes passed all 150 builds and 150 exchanges.
+Seven earlier suites also passed 336 builds and 336 exchanges at
+indices 0–23 on seeds 31415 and 65537 in ordinary mode.

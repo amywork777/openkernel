@@ -4,13 +4,23 @@ import occt as o
 
 SECTIONS = ("crown", "race", "shade", "optic", "scallop")
 KINDS = (*SECTIONS, "dimple", "coin", "stud")
+OPPOSED = ("flats", "ballseat", "balljoint")
+ALL = KINDS + OPPOSED
 
 
 def dimensions(kind, w, d, h, q, rng, stress):
     u = rng.uniform
     angle = u(0., tau)
     radius = w/2
-    if kind in SECTIONS:
+    if kind in OPPOSED:
+        # The opposite plane crosses the south pole at h = R*(1-q).
+        q = u(.76, .87)
+        offset = 10**u(-4, -2) if stress else radius*u(.025, .075)
+        h = radius*(1-q)+rng.choice([-1, 1])*offset
+        t = radius*sqrt(1-q*q)
+        r = radius*u(.90, 1.08)
+        x, y = t*cos(angle), t*sin(angle)
+    elif kind in SECTIONS:
         # The plane through the original north pole is n.p = R*q.
         q = u(.32, .66)
         offset = 10**u(-4, -2) if stress else radius*u(.04, .12)
@@ -47,6 +57,25 @@ def reference(kind, args):
             raise ValueError("Boolean failed")
         return result.Shape()
 
+    if kind in OPPOSED:
+        # Start from a different pole. Oversize circular cutters put the
+        # same two planes on the ball as the rectangular stock cutters.
+        stock = o.gp_Ax2(origin, o.gp_Dir(-x, -y, radius*(1+q)))
+        part = o.BRepPrimAPI_MakeSphere(stock, radius).Shape()
+
+        def flat(n, d):
+            p = o.gp_Pnt(*(v*d for v in n.Coord()))
+            return o.BRepPrimAPI_MakeCylinder(o.gp_Ax2(p, n), w, w).Shape()
+
+        part = apply(part, flat(o.gp_Dir(0, 0, 1), .8*radius))
+        axis = o.gp_Dir(x, y, -radius*q)
+        b = radius-h
+        if kind == "flats":
+            return apply(part, flat(axis, b))
+        distance = b+sqrt(r*r-radius**2+b*b)
+        p = o.gp_Pnt(*(v*distance for v in axis.Coord()))
+        tool = o.BRepPrimAPI_MakeSphere(o.gp_Ax2(p, axis), r).Shape()
+        return apply(part, tool, o.BRepAlgoAPI_Cut if kind == "ballseat" else o.BRepAlgoAPI_Fuse)
     if kind in SECTIONS:
         axis = o.gp_Dir(x, y, radius*q)
         frame = o.gp_Ax2(origin, axis)
@@ -86,7 +115,29 @@ def properties(kind, args):
         m = pi*(hi**2-lo**2)*(s*s/2-(hi**2+lo**2)/4)
         return v, tau*s*(hi-lo), m
 
-    if kind in SECTIONS:
+    if kind in OPPOSED:
+        a, b = .8*radius, radius-h
+        # Both removed caps are disjoint. Their volumes and areas can
+        # be integrated along one axis, their moments must be rotated.
+        volume, area, _ = zone(radius, -b, a)
+        area += pi*(radius**2-a*a)
+        _, _, top = zone(radius, a, radius)
+        _, _, bottom = zone(radius, b, radius)
+        m = -bottom
+        if kind == "flats":
+            area += pi*(radius**2-b*b)
+        else:
+            c = sqrt(r*r-radius**2+b*b)
+            if kind == "ballseat":
+                v, s, z = zone(r, -r, -c)
+                v, z = -v, -z
+            else:
+                v, s, z = zone(r, -c, r)
+            volume += v
+            area += s
+            m += z+(b+c)*v
+        moments = [m*x/radius, m*y/radius, -top-m*q]
+    elif kind in SECTIONS:
         a = radius-h
         if kind in ("race", "shade"):
             lo = -.28*radius

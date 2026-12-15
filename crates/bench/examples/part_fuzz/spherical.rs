@@ -26,6 +26,30 @@ pub(super) fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
             )
             .unwrap()
         }
+        "flats" | "ballseat" | "balljoint" => {
+            let clip = |normal: Vec3, height| {
+                block(
+                    &Frame::from_z(normal * height, normal).unwrap(),
+                    2. * w,
+                    2. * w,
+                    w,
+                )
+                .unwrap()
+            };
+            let first = subtract(&ball(Vec3::ZERO, radius), &clip(Vec3::Z, 0.8 * radius)).unwrap();
+            let n = Vec3::new(x, y, -radius * q).normalized().unwrap();
+            let b = radius - h;
+            if kind == "flats" {
+                return subtract(&first, &clip(n, b)).unwrap();
+            }
+            let distance = b + (r * r - radius * radius + b * b).sqrt();
+            let second = ball(n * distance, r);
+            if kind == "ballseat" {
+                subtract(&first, &second).unwrap()
+            } else {
+                unite(&first, &second).unwrap()
+            }
+        }
         "crown" | "race" | "shade" | "optic" | "scallop" => {
             let n = Vec3::new(x, y, radius * q).normalized().unwrap();
             let a = radius - h;

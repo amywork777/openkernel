@@ -24,7 +24,8 @@ EXTRA = ("tray", "cup", "bevel", "hub", "barrel", "slice", "lobed", "pierced")
 MACHINED = ("counterbore", "countersink", "flange", "overlap", "socket", "reducer", "slant", "dish")
 SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED,
           "production": production.KINDS, "contact": ("jaws",), "clearance": clearance.KINDS,
-          "oblique": oblique.KINDS, "spherical": spherical.KINDS}
+          "oblique": oblique.KINDS, "spherical": spherical.KINDS,
+          "opposed": spherical.OPPOSED}
 
 
 def generate(seed, index, stress, suite="classic"):
@@ -42,7 +43,7 @@ def generate(seed, index, stress, suite="classic"):
         step = 10**u(-4.5, -2) if stress else r*q
         x = w/2+r+(1-index%3)*step
         return kind, [w, d, h, r, x, .05*min(w, d), q]
-    if kind in spherical.KINDS:
+    if kind in spherical.ALL:
         return kind, spherical.dimensions(kind, w, d, h, q, rng, stress)
     if kind in oblique.KINDS:
         return kind, oblique.dimensions(kind, w, d, h, q, rng, stress)
@@ -172,7 +173,7 @@ def spline(kind, args):
 
 
 def reference(kind, args):
-    if kind in spherical.KINDS:
+    if kind in spherical.ALL:
         return spherical.reference(kind, args)
     if kind in oblique.KINDS:
         return oblique.reference(kind, args)
@@ -381,8 +382,8 @@ def compare(exe, kind, params):
         errors["occt"] = str(exc)
     if errors:
         return errors
-    if kind in oblique.KINDS or kind in spherical.KINDS:
-        family = spherical if kind in spherical.KINDS else oblique
+    if kind in oblique.KINDS or kind in spherical.ALL:
+        family = spherical if kind in spherical.ALL else oblique
         analytic = family.properties(kind, params)
         for name, values in (("openkernel", actual), ("occt", expected)):
             if not agrees(values, analytic):
