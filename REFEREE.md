@@ -756,3 +756,12 @@ named `tessellation` preserves one exact solid in all three readbacks.
 AP242 passed 87/87, AP214 84/84. This checks the exact shape in a file
 containing both representations. The Rust Part 21 test checks the
 coordinate and triangle records separately.
+
+## 2026-12-15 · Semantic AP242 form tolerances
+
+`referee cylinder ap242-pmi` emits the cylinder with three face tolerances
+after the usual measurement line. In an independent local readback using
+cadquery-ocp 7.9.3.1, STEPCAF with GDT mode enabled reported two flatness
+values of 0.02 mm and one cylindricity value of 0.04 mm. This was a manual
+black-box check. The Rust tests cover face targeting, unit conversion,
+invalid associations and read/write stability.

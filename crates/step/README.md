@@ -10,7 +10,18 @@ application protocol. AP242 selects the managed model-based 3D engineering schem
 geometry and product structure. `write_with_tessellation(&body, &mesh.points, &mesh.triangles)`
 adds an AP242 triangulated surface set linked to the exact shape. Pass the
 mesh from `openkernel_model::tessellate` in the same coordinates. Import
-reads the exact shape only. PMI is outside this subset. Independent conformance testing is pending.
+reads the exact shape only. Independent conformance testing is pending.
+
+### Semantic AP242 form tolerances
+
+`write_with_pmi(&body, &specs)` writes a single solid with `FormTolerance`
+entries. Each specifies a face, `FormKind::Flatness` on a plane or
+`FormKind::Cylindricity` on a cylinder, and a positive magnitude in metres.
+`read_with_pmi(&text)` returns the solid and these face references with
+magnitudes converted to metres. This covers simple tolerances on one
+advanced face with an explicit length measure and product shape link.
+Dimensions, datum systems, modifiers, presentation graphics and assembly
+PMI are outside the subset. Ordinary `read_text` reads geometry only.
 
 - Each material region exports as its own solid with optional enclosed
   cavities. Material islands inside voids become separate solids on

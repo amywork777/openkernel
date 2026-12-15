@@ -23,7 +23,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 mod write;
 pub use write::{
-    write_assembly, write_graph, write_parts, write_text, write_with_tessellation,
+    write_assembly, write_graph, write_parts, write_text, write_with_pmi, write_with_tessellation,
     write_with_traces, Schema,
 };
 /// Flat product structure. Definitions are shared by occurrences.
@@ -46,7 +46,7 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
     }
 }
 mod read;
-pub use read::{read_assembly, read_graph, read_text, read_with_traces};
+pub use read::{read_assembly, read_graph, read_text, read_with_pmi, read_with_traces};
 
 /// Local occurrences by assembly. Index zero is the root.
 pub struct AssemblyGraph {
@@ -115,4 +115,37 @@ fn check_uv(s: &openkernel_geom::Surface, c: &openkernel_geom::NurbsCurve) -> Re
         return Err(Error::Unsupported("UV hull outside surface domain".into()));
     }
     Ok(())
+}
+
+/// A semantic AP242 form tolerance attached to one face. Values are in metres.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FormTolerance {
+    pub face: openkernel_topo::FaceId,
+    pub kind: FormKind,
+    pub magnitude: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormKind {
+    Flatness,
+    Cylindricity,
+}
+
+impl FormTolerance {
+    fn validate(self, body: &openkernel_topo::Body, id: u32) -> Result<()> {
+        use openkernel_geom::Surface;
+        if !(body.contains(self.face) && self.magnitude.is_finite() && self.magnitude > 0.) {
+            return Err(Error::Invalid(id, "invalid form tolerance"));
+        }
+        match (
+            self.kind,
+            body.face(self.face)
+                .surface
+                .and_then(|s| body.surface(s).def.as_basic()),
+        ) {
+            (FormKind::Flatness, Some(Surface::Plane(_)))
+            | (FormKind::Cylindricity, Some(Surface::Cylinder(_))) => Ok(()),
+            _ => Err(Error::Invalid(id, "form tolerance does not match face")),
+        }
+    }
 }

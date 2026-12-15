@@ -273,3 +273,8 @@ consulted or adapted.
 
 - Original geometry and tests using the local rolling-ball, offset and XT models. The setback on a cylinder comes from the elementary chord formula. Compared the D-bar's volume at two setbacks with local OCCT via cadquery-ocp 7.9.3.1 as a black box. No kernel source or Onshape access.
 - The polynomial continuation uses the same end-span construction as the rational reader, with three Cartesian components. No new XT reference material.
+
+### Codex · AP242 form tolerances and XT elliptical revolutions
+
+- [CAx-IF Recommended Practices for PMI, 4.0.8](https://www.mbx-if.org/home/wp-content/uploads/2024/06/rec_pracs_pmi_v408.pdf), §§6.1–6.4. Used public entity relationships and tolerance names. Tested a synthetic cylinder via local OCCT XCAF as a black box. No kernel implementation consulted.
+- Ellipse revolution uses the existing public XT spin record and rational conic construction. The projected half-width is the amplitude of the two radial components. Volume and area checks use Pappus with numerical integration of ellipse speed.

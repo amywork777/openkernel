@@ -2,7 +2,7 @@
 mod section;
 mod traces;
 mod trim;
-use crate::{Component, Error, Instance, Result};
+use crate::{Component, Error, FormKind, FormTolerance, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
@@ -197,6 +197,7 @@ fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
 struct File {
     text: String,
     last: usize,
+    pmi_faces: Option<HashMap<openkernel_topo::FaceId, usize>>,
 }
 impl File {
     fn add(&mut self, item: String) -> usize {
@@ -472,6 +473,9 @@ impl File {
                 refs(&bounds),
                 flag(forward ^ inner)
             )));
+            if let Some(map) = &mut self.pmi_faces {
+                map.insert(f, self.last);
+            }
         }
         if sheet {
             let faces = groups
@@ -561,7 +565,7 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
 /// Write independent components of one product in a common metre context.
 /// Identical body-local node IDs across components are allowed.
 pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
-    write_product(bodies, None, schema, None, None)
+    write_product(bodies, None, schema, None, None, &[])
 }
 
 /// A root product with one body per child and one rigid placement per occurrence.
@@ -580,6 +584,7 @@ pub fn write_assembly(a: &crate::Assembly, schema: Schema) -> Result<String> {
         schema,
         None,
         None,
+        &[],
     )
 }
 
@@ -591,6 +596,7 @@ pub fn write_graph(a: &crate::AssemblyGraph, schema: Schema) -> Result<String> {
         schema,
         None,
         None,
+        &[],
     )
 }
 
@@ -606,7 +612,7 @@ pub fn write_with_traces(body: &Body, schema: Schema) -> Result<String> {
     if !linear.is_finite() {
         return Err(Error::Invalid(0, "excessive uncertainty"));
     }
-    write_product(&[body], None, schema, Some(linear), None)
+    write_product(&[body], None, schema, Some(linear), None, &[])
 }
 
 /// Write an exact AP242 body with an associated triangulated surface set.
@@ -638,6 +644,7 @@ pub fn write_with_tessellation(
         Schema::Ap242,
         None,
         Some(Tessellation { points, triangles }),
+        &[],
     )
 }
 
@@ -693,12 +700,30 @@ impl File {
     }
 }
 
+/// Attach semantic form tolerances to a single AP242 product. No
+/// graphical presentation is generated.
+pub fn write_with_pmi(body: &Body, pmi: &[FormTolerance]) -> Result<String> {
+    if !pmi.is_empty()
+        && (body.kind() != BodyKind::Solid
+            || body.regions().filter(|&r| body.region(r).solid).count() != 1)
+    {
+        return Err(Error::Unsupported(
+            "form tolerances require one solid".into(),
+        ));
+    }
+    for spec in pmi {
+        spec.validate(body, 0)?;
+    }
+    write_product(&[body], None, Schema::Ap242, None, None, pmi)
+}
+
 fn write_product(
     bodies: &[&Body],
     instances: Option<&[Vec<Instance<Component>>]>,
     schema: Schema,
     accuracy: Option<f64>,
     mesh: Option<Tessellation<'_>>,
+    pmi: &[FormTolerance],
 ) -> Result<String> {
     if let Some(graph) = instances {
         crate::validate_graph(graph, bodies.len())?;
@@ -719,6 +744,9 @@ fn write_product(
         ),
     };
     let mut file = File::default();
+    if !pmi.is_empty() {
+        file.pmi_faces = Some(HashMap::new());
+    }
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
     let mut items = Vec::with_capacity(bodies.len() + 1);
     for part in bodies {
@@ -765,7 +793,7 @@ fn write_product(
         };
         let repr = file.add(format!("{kind}('',{},#{ctx})", refs(items)));
         file.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{repr})"));
-        (def, repr)
+        (def, repr, shape)
     };
     if let Some(graph) = instances {
         let mut parents = Vec::new();
@@ -791,10 +819,10 @@ fn write_product(
             })
             .collect::<Vec<_>>();
         let mut number = 0;
-        for (occurrences, &((parent, root), ref locations)) in graph.iter().zip(&parents) {
+        for (occurrences, &((parent, root, _), ref locations)) in graph.iter().zip(&parents) {
             for (i, inst) in occurrences.iter().enumerate() {
                 number += 1;
-                let (child, repr) = match inst.part {
+                let (child, repr, _) = match inst.part {
                     Component::Body(j) => children[j],
                     Component::Assembly(j) => parents[j].0,
                 };
@@ -815,12 +843,34 @@ fn write_product(
         }
     } else {
         items.insert(0, placement);
-        let (_, exact) = product(
+        let (_, exact, shape) = product(
             &mut file,
             1,
             &items,
             bodies.iter().all(|b| b.kind() == BodyKind::Solid),
         );
+        if let Some(faces) = file.pmi_faces.take() {
+            let mut aspects = HashMap::new();
+            for spec in pmi {
+                let aspect = *aspects.entry(spec.face).or_insert_with(|| {
+                    let id = file.add(format!("SHAPE_ASPECT('',$,#{shape},.T.)"));
+                    let face = faces[&spec.face];
+                    file.add(format!(
+                        "GEOMETRIC_ITEM_SPECIFIC_USAGE('','',#{id},#{exact},#{face})"
+                    ));
+                    id
+                });
+                let kind = match spec.kind {
+                    FormKind::Flatness => "FLATNESS_TOLERANCE",
+                    FormKind::Cylindricity => "CYLINDRICITY_TOLERANCE",
+                };
+                let value = file.add(format!(
+                    "LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE({}),#{length})",
+                    number(spec.magnitude)
+                ));
+                file.add(format!("{kind}('',$,#{value},#{aspect})"));
+            }
+        }
         if let Some(mesh) = mesh {
             file.tessellation(mesh, ctx, exact);
         }

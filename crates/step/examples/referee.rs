@@ -256,6 +256,33 @@ fn main() -> Result<()> {
             "{}",
             xt::write_text(&[&body], &xt::WriteOptions::default())?
         ),
+        Some("ap242-pmi") if name.as_deref() == Some("cylinder") => {
+            use openkernel_step::{FormKind, FormTolerance};
+            let specs = body
+                .faces()
+                .map(|face| {
+                    let surface = body.surface(body.face(face).surface.unwrap());
+                    let kind = if matches!(
+                        surface.def.as_basic(),
+                        Some(openkernel_geom::Surface::Cylinder(_))
+                    ) {
+                        FormKind::Cylindricity
+                    } else {
+                        FormKind::Flatness
+                    };
+                    FormTolerance {
+                        face,
+                        kind,
+                        magnitude: if kind == FormKind::Flatness {
+                            0.00002
+                        } else {
+                            0.00004
+                        },
+                    }
+                })
+                .collect::<Vec<_>>();
+            print!("{}", openkernel_step::write_with_pmi(&body, &specs)?);
+        }
         Some("ap242-mesh") => {
             let mesh = openkernel_model::tessellate(&body, &Default::default())?;
             print!(

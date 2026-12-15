@@ -676,7 +676,16 @@ impl<'a> Model<'a> {
         self.edges.insert(i, e);
         Ok(e)
     }
-    fn load(mut self, i: u32, linear: f64, traces: bool) -> Result<Body> {
+    fn load(self, i: u32, linear: f64, traces: bool) -> Result<Body> {
+        self.load_faces(i, linear, traces, None)
+    }
+    fn load_faces(
+        mut self,
+        i: u32,
+        linear: f64,
+        traces: bool,
+        mut ids: Option<&mut BTreeMap<u32, openkernel_topo::FaceId>>,
+    ) -> Result<Body> {
         self.body
             .set_resolution(self.body.res_size(), linear)
             .map_err(|_| invalid(i))?;
@@ -743,6 +752,9 @@ impl<'a> Model<'a> {
                     closed || matches!(def, Surface::Nurbs(n) if n.is_periodic() == (true, true));
                 let forward = reverse ^ same;
                 let face = self.body.add_face(Some(s), sense(forward), outside, inside);
+                if let Some(map) = &mut ids {
+                    map.insert(f, face);
+                }
                 let whole = full_support && bounds.len() == 1;
                 if !closed && bounds.is_empty() {
                     return Err(invalid(f));
@@ -810,6 +822,8 @@ impl<'a> Model<'a> {
     }
 }
 
+mod pmi;
+pub use pmi::read_with_pmi;
 mod units;
 use units::units;
 

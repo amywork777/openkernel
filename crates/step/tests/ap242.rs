@@ -69,3 +69,66 @@ fn tessellation_uses_the_exact_shapes_context_and_one_based_indices() {
         assert!(write_with_tessellation(&body, &mesh.points, &bad).is_err());
     }
 }
+
+#[test]
+fn form_tolerances_follow_their_faces_and_length_units() {
+    use openkernel_geom::Surface;
+    use openkernel_step::{read_with_pmi, write_with_pmi, FormKind::*, FormTolerance};
+    let body = cylinder(&Frame::world(), 0.02, 0.03).unwrap();
+    let wall = body
+        .faces()
+        .find(|&f| {
+            matches!(
+                body.surface(body.face(f).surface.unwrap()).def.as_basic(),
+                Some(Surface::Cylinder(_))
+            )
+        })
+        .unwrap();
+    let cap = body.faces().find(|&f| f != wall).unwrap();
+    let flat = FormTolerance {
+        face: cap,
+        kind: Flatness,
+        magnitude: 0.00002,
+    };
+    let round = FormTolerance {
+        face: wall,
+        kind: Cylindricity,
+        magnitude: 0.00004,
+    };
+    let file = write_with_pmi(&body, &[round, flat]).unwrap();
+    assert_eq!(file.matches("GEOMETRIC_ITEM_SPECIFIC_USAGE(").count(), 2);
+    assert!(file.contains("CYLINDRICITY_TOLERANCE(") && file.contains("FLATNESS_TOLERANCE("));
+    let (restored, pmi) = read_with_pmi(&file).unwrap();
+    assert_eq!(restored.census(), body.census());
+    assert_eq!(pmi, [round, flat]);
+    assert_eq!(write_with_pmi(&restored, &pmi).unwrap(), file);
+    // PMI may use a different length unit than the representation.
+    let mm = file
+        .replace(
+            "DATA;",
+            "DATA;\n#99999=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));",
+        )
+        .lines()
+        .map(|l| {
+            if l.contains("=LENGTH_MEASURE_WITH_UNIT(") {
+                format!(
+                    "{}=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(0.025),#99999);",
+                    l.split('=').next().unwrap()
+                )
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let (_, pmi) = read_with_pmi(&mm).unwrap();
+    assert_eq!(pmi.len(), 2);
+    assert!(pmi.iter().all(|t| (t.magnitude - 0.000025).abs() < 1e-15));
+    assert!(read_with_pmi(&mm.replace("LENGTH_MEASURE(0.025)", "LENGTH_MEASURE(-1.)")).is_err());
+    assert!(read_with_pmi(&file.replace("CYLINDRICITY_TOLERANCE", "FLATNESS_TOLERANCE")).is_err());
+    assert!(read_with_pmi(&file.replace("GEOMETRIC_ITEM_SPECIFIC_USAGE", "MISSING")).is_err());
+    assert!(write_with_pmi(&body, &[FormTolerance { face: wall, ..flat }]).is_err());
+    for magnitude in [0., -1., f64::INFINITY, f64::NAN] {
+        assert!(write_with_pmi(&body, &[FormTolerance { magnitude, ..flat }]).is_err());
+    }
+}

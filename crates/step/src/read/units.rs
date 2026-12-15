@@ -173,6 +173,10 @@ fn resolve(
 }
 
 pub(super) fn units(d: &Document) -> Result<(f64, f64, f64)> {
+    Ok(with_lengths(d)?.0)
+}
+type Context = ((f64, f64, f64), BTreeMap<u32, f64>);
+pub(super) fn with_lengths(d: &Document) -> Result<Context> {
     let mut assignments = BTreeSet::new();
     let mut contexts = Vec::new();
     let mut lengths = Vec::new();
@@ -213,5 +217,14 @@ pub(super) fn units(d: &Document) -> Result<(f64, f64, f64)> {
         }
         linear = Some(value);
     }
-    Ok((scale, radians, linear.unwrap_or(tol::LINEAR)))
+    Ok(((scale, radians, linear.unwrap_or(tol::LINEAR)), factors))
+}
+
+pub(super) fn magnitude(d: &Document, id: u32, lengths: &BTreeMap<u32, f64>) -> Result<f64> {
+    let r = single(d, id)?;
+    if r.name != "LENGTH_MEASURE_WITH_UNIT" {
+        return Err(invalid(id));
+    }
+    let (n, unit) = measure(r, id, Dimension::Length)?;
+    Ok(n * lengths.get(&unit).ok_or_else(|| invalid(id))?)
 }
