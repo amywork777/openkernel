@@ -207,6 +207,62 @@ pub(super) fn cone_trace(
     None
 }
 
+// A tilted ring winds once when its smaller cap contains a pole.
+// Differentiate longitude via atan2, and latitude via z = R sin(v).
+// Keep the circle as master. Leave constant latitudes and curves
+// near a pole to the exact 3D representation alone.
+pub(super) fn sphere_trace(
+    rim: &openkernel_geom::Circle,
+    sphere: &openkernel_geom::Sphere,
+    tol: f64,
+) -> Option<NurbsCurve> {
+    let axis = sphere.axis;
+    let cosine = rim.normal.dot(axis);
+    let offset = (rim.centre - sphere.centre).dot(rim.normal).abs();
+    if rim.normal.cross(axis).norm() <= 1e-12 || sphere.radius * cosine.abs() <= offset + tol {
+        return None;
+    }
+    let direction = cosine.signum();
+    let (mut start, _) = sphere.parameters_of(rim.point(0.));
+    if direction < 0. && start < TAU * 0.5 {
+        start += TAU;
+    }
+    let jet = |t| {
+        let d = rim.derivs(t);
+        let (angle, v) = sphere.parameters_of(d.point);
+        let u = angle + TAU * ((start + direction * t - angle) / TAU).round();
+        let p = d.point - sphere.centre;
+        let z = axis.dot(p);
+        let radial = p - axis * z;
+        let r2 = radial.norm_squared();
+        if r2 <= tol * tol {
+            return None;
+        }
+        let du = axis.dot(radial.cross(d.d1)) / r2;
+        let ddu = (axis.dot(radial.cross(d.d2)) - 2. * du * radial.dot(d.d1)) / r2;
+        let dv = axis.dot(d.d1) / r2.sqrt();
+        let ddv = (axis.dot(d.d2) + z * dv * dv) / r2.sqrt();
+        Some([
+            Vec3::new(u, v, 0.),
+            Vec3::new(du, dv, 0.),
+            Vec3::new(ddu, ddv, 0.),
+        ])
+    };
+    for n in [8, 16, 32, 64, 128, 256] {
+        let trace = quintic(n, jet)?;
+        if trace.points().iter().all(|p| p.y.abs() < TAU / 4.)
+            && (0..=4 * n).all(|i| {
+                let t = TAU * i as f64 / (4 * n) as f64;
+                let uv = trace.point(t);
+                sphere.derivs(uv.x, uv.y).point.distance(rim.point(t)) <= tol * 0.05
+            })
+        {
+            return Some(trace);
+        }
+    }
+    None
+}
+
 fn quintic(n: usize, jet: impl Fn(f64) -> Option<[Vec3; 3]>) -> Option<NurbsCurve> {
     let h = TAU / n as f64;
     let mut points = Vec::with_capacity(5 * n + 1);

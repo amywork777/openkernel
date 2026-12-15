@@ -648,3 +648,8 @@ consulted or adapted.
 
 - Derived a conic equation directly from the three quadratic Bézier basis functions. Dividing a point’s barycentric coordinates in the control triangle by the pole weights gives a multiple of ((1−u)², 2u(1−u), u²). The square of the middle term equals four times the product of the others. Off the plane, the signed plane distance gives a lower degree equation.
 - Reused the local Bernstein product and root routines. Verified degree elevation against every homogeneous pole and checked candidate pairs on the original curves in space. The synthetic quarter circle uses (1−u², 2u, 0)/(1+u²) with a fourth-order displacement after substituting u = t².
+
+### Two tilted spherical rims
+
+- A sphere has no preferred poles. Chose one on the shorter arc from the first cap centre direction to the reflected second direction, balancing angular clearance to both boundaries. Counted repeated uses of the same cutting edge only once.
+- For a full circle enclosing a pole differentiated longitude with atan2 and latitude with z = R sin(v). Reused the local quintic interpolation and checked its lift at quarter intervals. The original 3D circle remains the STEP master.

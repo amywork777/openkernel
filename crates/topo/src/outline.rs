@@ -273,10 +273,9 @@ impl Body {
         self.face_outline_from(face, |edge| polylines.get(&edge))
     }
 
-    /// Equivalent sphere frame in which every loop is a latitude.
-    /// Only full circular edges with a common axis qualify. A caller
+    /// A sphere frame adapted to complete circular trims. A caller
     /// using the stored UV coordinates must retain the original frame.
-    pub fn latitude_sphere(&self, face: FaceId) -> Option<openkernel_geom::Sphere> {
+    pub fn ring_sphere(&self, face: FaceId) -> Option<openkernel_geom::Sphere> {
         let face = self.face(face);
         let Surface::Sphere(s) = self.surface(face.surface?).def.as_basic()? else {
             return None;
@@ -291,17 +290,13 @@ impl Body {
                 _ => None,
             }
         };
-        let (&first, rest) = face.loops.split_first()?;
-        let rim = circle(first)?;
-        if s.axis.cross(rim.normal).norm() <= 1e-12 {
-            return None;
-        }
-        for &id in rest {
-            if rim.normal.cross(circle(id)?.normal).norm() > 1e-12 {
-                return None;
-            }
-        }
-        openkernel_geom::Sphere::new(s.centre, s.radius, rim.normal, rim.x_axis).ok()
+        let rims: Vec<_> = face
+            .loops
+            .iter()
+            .copied()
+            .map(circle)
+            .collect::<Option<_>>()?;
+        s.frame_for_rims(&rims)
     }
 
     /// Trace a face for measurement or meshing. Keep the parameter
@@ -314,7 +309,7 @@ impl Body {
     ) -> Option<(std::borrow::Cow<'_, Surface>, FaceOutline)> {
         use std::borrow::Cow;
         let stored = self.surface(self.face(face).surface?).def.as_basic()?;
-        let surface = match self.latitude_sphere(face) {
+        let surface = match self.ring_sphere(face) {
             Some(s) => Cow::Owned(Surface::Sphere(s)),
             None => Cow::Borrowed(stored),
         };

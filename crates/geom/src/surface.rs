@@ -269,6 +269,44 @@ impl Sphere {
         check_positive(self.radius, "sphere radius")
     }
 
+    /// Choose a pole away from complete circular trims. Parallel rims
+    /// become latitudes. For two tilted rims, try placing opposite
+    /// poles inside the two small caps, independent of edge sense.
+    /// Return None when retaining the existing frame.
+    pub fn frame_for_rims(&self, rims: &[&crate::Circle]) -> Option<Self> {
+        let (&first, rest) = rims.split_first()?;
+        let (axis, x) = if rest
+            .iter()
+            .all(|c| first.normal.cross(c.normal).norm() <= 1e-12)
+        {
+            (first.normal, first.x_axis)
+        } else {
+            let &[other] = rest else { return None };
+            let cap = |c: &crate::Circle| {
+                let h = (c.centre - self.centre).dot(c.normal);
+                (c.normal * h.signum(), c.radius.atan2(h.abs()))
+            };
+            let (a, alpha) = cap(first);
+            let (b, beta) = cap(other);
+            // Walk from a towards -b to equalize the angular clearances
+            // alpha-t and beta-(angle-t). Stop at the smaller cap centre
+            // when one cap lies inside the reflection of the other.
+            let cross = a.cross(-b);
+            let angle = cross.norm().atan2(a.dot(-b));
+            if angle >= alpha + beta {
+                return None;
+            }
+            let x = cross.normalized()?;
+            let t = (0.5 * (angle + alpha - beta)).clamp(0., angle);
+            let axis = (a * t.cos() + x.cross(a) * t.sin()).normalized()?;
+            (axis, x)
+        };
+        if self.axis.cross(axis).norm() <= 1e-12 {
+            return None;
+        }
+        Self::new(self.centre, self.radius, axis, x).ok()
+    }
+
     pub fn derivs(&self, u: f64, v: f64) -> SurfaceDerivs {
         let (radial, tangential) = radial_frame(self.axis, self.x_axis, u);
         let (sv, cv) = v.sin_cos();

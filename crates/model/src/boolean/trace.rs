@@ -302,8 +302,7 @@ pub(super) fn circular_sample(
     (room > tolerance).then_some((point, room))
 }
 
-/// A sphere has no preferred pole. When all boundaries are parallel
-/// complete circles, choose their axis so every rim is a latitude.
+/// Keep the sphere poles clear of complete circular boundaries.
 /// A rim passing very close to the original pole can turn by nearly
 /// half a longitude period in one chord and change the loop winding.
 pub(super) fn ring_frame(
@@ -314,27 +313,21 @@ pub(super) fn ring_frame(
     let Surface::Sphere(s) = surface else {
         return None;
     };
-    let circle = |ring: &[Use]| {
-        let [used] = ring else { return None };
-        let piece = &arrangement.pieces[used.piece];
-        match piece.curve.as_ref() {
-            Curve::Circle(c) if piece.ends.is_none() => Some(c),
-            _ => None,
-        }
-    };
-    let rim = circle(loops.first()?)?;
-    let axis = rim.normal;
-    if s.axis.cross(axis).norm() <= 1e-12 {
-        return None;
-    }
-    for ring in &loops[1..] {
-        if axis.cross(circle(ring)?.normal).norm() > 1e-12 {
-            return None;
+    // At grouping time the same cutting ring can appear once
+    // for each side of the cut. Count that piece only once.
+    let mut pieces = std::collections::BTreeSet::new();
+    let mut rims = Vec::new();
+    for ring in loops {
+        let [used] = ring.as_slice() else { return None };
+        if pieces.insert(used.piece) {
+            let piece = &arrangement.pieces[used.piece];
+            match piece.curve.as_ref() {
+                Curve::Circle(c) if piece.ends.is_none() => rims.push(c),
+                _ => return None,
+            }
         }
     }
-    Some(Surface::Sphere(
-        openkernel_geom::Sphere::new(s.centre, s.radius, axis, rim.x_axis).ok()?,
-    ))
+    s.frame_for_rims(&rims).map(Surface::Sphere)
 }
 
 /// Sorts loops on a surface into the faces they bound, and finds a point

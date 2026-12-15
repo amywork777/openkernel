@@ -72,7 +72,7 @@ fn cap_frame(b: &Body, id: openkernel_topo::FaceId, surface: &Surface) -> Option
     let Surface::Sphere(sphere) = surface else {
         return None;
     };
-    if let Some(s) = b.latitude_sphere(id) {
+    if let Some(s) = b.ring_sphere(id) {
         return Some(Surface::Sphere(s));
     }
     let [boundary] = b.face(id).loops.as_slice() else {
@@ -437,17 +437,23 @@ impl File {
                     crate::check_uv(sp.surface(), sp.uv_curve())?;
                     let basis = adjacent(sp.surface())?;
                     self.parameter_curve(basis, sp.uv_curve(), sp.surface())
-                } else if let Curve::Ellipse(ellipse) = c {
+                } else if matches!(c, Curve::Ellipse(_) | Curve::Circle(_)) {
                     let trace = b.edge(e).fins.iter().find_map(|&fin| {
                         if b.edge_ends(e).is_some() {
                             return None;
                         }
                         let surface = b.surface(b.face(b.fin_face(fin)).surface?).def.as_basic()?;
-                        let uv = match surface {
-                            Surface::Cylinder(cyl) => {
+                        let uv = match (c, surface) {
+                            (Curve::Circle(rim), Surface::Sphere(s))
+                                if b.face(b.fin_face(fin)).loops.len() == 2
+                                    && b.ring_sphere(b.fin_face(fin)).is_none() =>
+                            {
+                                traces::sphere_trace(rim, s, b.res_linear())
+                            }
+                            (Curve::Ellipse(ellipse), Surface::Cylinder(cyl)) => {
                                 traces::ellipse_trace(ellipse, cyl, b.res_linear())
                             }
-                            Surface::Cone(cone) => {
+                            (Curve::Ellipse(ellipse), Surface::Cone(cone)) => {
                                 traces::cone_trace(ellipse, cone, b.res_linear())
                             }
                             _ => None,
