@@ -1806,3 +1806,8 @@ analytic and estimated measurements. Verified 208 focused tests,
 761 all-feature tests and 46 Python tests. Continuing with inclined
 trim measurements, nearest points on secondary curves, and fresh
 holdout preparation. No calls during the rate hold.
+
+Registered trial 01 with all 262 predictions frozen before the first
+request. The four batches are queued locally for the next window.
+No new calls during offline work. The new query regression covers
+secondary surface curves, including a trim missed by 1.28 µm.

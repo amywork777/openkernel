@@ -129,3 +129,10 @@ Use `--csv PATH` for individual results. An empty reverse distance means
 the scorer has no archived points for that input. The original numbers
 in the CSV are from the archived first measurements, before subsequent
 replay fixes.
+
+As a separate pose check on these same 42 inclined sections, all
+42 estimates have smaller centroid residuals than the analytic values
+against the transformed readings. Using those readings as targets,
+39 estimates and three analytic readings pass the calibrated test.
+Native original versus transformed passes on 40. Both readings of a
+given part remain development data. See [fresh trials](TRIALS.md).
