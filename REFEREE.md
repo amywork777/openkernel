@@ -765,3 +765,12 @@ cadquery-ocp 7.9.3.1, STEPCAF with GDT mode enabled reported two flatness
 values of 0.02 mm and one cylindricity value of 0.04 mm. This was a manual
 black-box check. The Rust tests cover face targeting, unit conversion,
 invalid associations and read/write stability.
+
+The offline AP242 suite now checks the same cylinder through STEPCAF
+in cadquery-ocp 8.0.1.1. Follow the three labels to distinct faces and
+check the type and magnitude against each target surface. The usual
+shape measurements run on the same file. Run
+`python onshape-referee/occt.py --schema ap242 --case cylinder` after
+building the referee example. As negative controls, changing the wall
+value to 0.08 mm or sending both flatness records to the same cap each
+failed the check.

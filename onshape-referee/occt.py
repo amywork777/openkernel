@@ -231,6 +231,58 @@ def read_step(raw):
         return reader.OneShape()
 
 
+def check_cylinder_pmi(raw):
+    """Check the imported annotations and the three distinct faces they target."""
+    from math import isclose
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.collections import Sequence_TDF_Label
+    from OCP.GeomAbs import GeomAbs_Plane, GeomAbs_Cylinder
+    from OCP.STEPCAFControl import STEPCAFControl_Reader
+    from OCP.TCollection import TCollection_ExtendedString
+    from OCP.TDF import TDF_AttributeIterator
+    from OCP.TDocStd import TDocStd_Document
+    from OCP.XCAFDimTolObjects import (
+        XCAFDimTolObjects_GeomToleranceType_Flatness as flatness,
+        XCAFDimTolObjects_GeomToleranceType_Cylindricity as cylindricity,
+    )
+    from OCP.XCAFDoc import (XCAFDoc_DocumentTool, XCAFDoc_DimTolTool,
+                             XCAFDoc_GeomTolerance, XCAFDoc_ShapeTool)
+
+    doc = TDocStd_Document(TCollection_ExtendedString("BinXCAF"))
+    with TemporaryDirectory() as tmp:
+        file = Path(tmp) / "cylinder.step"
+        file.write_bytes(raw)
+        reader = STEPCAFControl_Reader()
+        reader.SetGDTMode(True)
+        if reader.ReadFile(str(file)) != IFSelect_RetDone or not reader.Transfer(doc):
+            raise ValueError("STEPCAF transfer failed")
+    labels = Sequence_TDF_Label()
+    XCAFDoc_DocumentTool.DimTolTool_s(doc.Main()).GetGeomToleranceLabels(labels)
+    if labels.Length() != 3:
+        raise ValueError(f"expected three tolerances, found {labels.Length()}")
+    seen = []
+    expected = {GeomAbs_Plane: (flatness, 0.02), GeomAbs_Cylinder: (cylindricity, 0.04)}
+    for i in range(1, 4):
+        label = labels.Value(i)
+        first, second = Sequence_TDF_Label(), Sequence_TDF_Label()
+        if (not XCAFDoc_DimTolTool.GetRefShapeLabel_s(label, first, second)
+                or first.Length() != 1 or second.Length()):
+            raise ValueError("expected a single PMI target")
+        face = XCAFDoc_ShapeTool.GetShape_s(first.Value(1))
+        if face.ShapeType() != TopAbs_FACE or any(face.IsSame(f) for f in seen):
+            raise ValueError("missing or repeated PMI face")
+        seen.append(face)
+        kind, mm = expected[BRepAdaptor_Surface(TopoDS.Face(face)).GetType()]
+        attrs = TDF_AttributeIterator(label)
+        while attrs.More() and not isinstance(attrs.Value(), XCAFDoc_GeomTolerance):
+            attrs.Next()
+        if not attrs.More():
+            raise ValueError("missing geometric tolerance attribute")
+        spec = attrs.Value().GetObject()
+        if spec.GetType() != kind or not isclose(spec.GetValue(), mm, abs_tol=1e-10):
+            raise ValueError(f"unexpected tolerance {spec.GetType()} {spec.GetValue()} mm")
+
+
 def imprint_disc(shape):
     # The imprint does not change the solid's mass. Check the new
     # circular region itself, including its off-centre position.
@@ -321,6 +373,10 @@ def run(names, cache, schema="ap214"):
             if b"TRIANGULATED_SURFACE_SET(" not in mesh:
                 raise ValueError("missing AP242 tessellation")
             routes["mesh"] = mesh
+        if schema == "ap242" and name == "cylinder":
+            _, pmi = r.fixture(name, "ap242-pmi")
+            check_schema(pmi, schema)
+            routes["pmi"] = pmi
         for route, data in routes.items():
             key = hashlib.sha256(release.encode() + code + data).hexdigest()
             path = cache / f"{name}-{route}-{key}.json"
@@ -330,6 +386,8 @@ def run(names, cache, schema="ap214"):
                     result = json.loads(path.read_text())
                 else:
                     shape = build(name) if route == "build" else read_step(data)
+                    if route == "pmi":
+                        check_cylinder_pmi(data)
                     valid, values = measure(shape)
                     if name == "imprint":
                         valid &= imprint_disc(shape)
