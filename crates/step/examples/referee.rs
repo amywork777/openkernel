@@ -39,6 +39,11 @@ fn main() -> Result<()> {
             openkernel_model::loft(&sections, &Default::default())?
         }
         Some("cone") => cone(&f, 0.02, 0.01, 0.03)?,
+        Some("tilted") => {
+            let tilted = Frame::from_z(Vec3::new(-0.01, 0.02, 0.005), Vec3::new(3., -4., 12.))
+                .ok_or("invalid axis")?;
+            cone(&tilted, 0.011, 0., 0.039)?
+        }
         Some("torus") => torus(&f, 0.03, 0.005)?,
         Some("chamfer") => {
             let blank = cylinder(&f, 0.02, 0.03)?;

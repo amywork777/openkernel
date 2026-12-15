@@ -304,3 +304,22 @@ the published response intervals [1.56991147e-5, 1.57159330e-5] m³
 and [0.0037674197, 0.0037721390] m². The two planar cap areas match
 πr². The difference is on the wall. The strict comparison retains
 the discrepancy. The native and STEP controls use analytic cylinders.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| tilted | native | build | 2/1/1 | -7.62e-21 | -1.3e-18 | 5.28e-18 | 2.26e-15 | pass |
+| tilted | x_t | import | — | — | — | — | — | ERROR expected one body |
+| tilted | step | REST | 2/1/1 | +2.54e-21 | +1.52e-18 | — | — | pass |
+| tilted | step | return | — | — | — | — | — | ERROR XT read failed |
+
+The pointed cone runs from (−10, 20, 5) mm to (−1, 8, 41) mm with
+an 11 mm base radius. All products of inertia are nonzero. Changing
+just the sense on its isolated apex fin from + to ? produced one solid
+with counts 2/1/1, ΔV −1.69e−21 m³ and ΔA +2.17e−19 m². The direct
+XT return now decodes. Its STEP return additionally carries metadata
+on the isolated fin, which has no handle in the core.

@@ -21,6 +21,11 @@ BUILD = {
         fCone(context, id, {"bottomCenter": origin, "bottomRadius": 20 * mm,
             "topCenter": vector(0, 0, 30) * mm, "topRadius": 10 * mm});
     """,
+    "tilted": """
+        fCone(context, id, {"bottomCenter": vector(-10, 20, 5) * mm,
+            "bottomRadius": 11 * mm, "topCenter": vector(-1, 8, 41) * mm,
+            "topRadius": 0 * mm});
+    """,
     "bore": """
         fCuboid(context, id, {"corner1": vector(-30, -20, 0) * mm,
             "corner2": vector(30, 20, 10) * mm});

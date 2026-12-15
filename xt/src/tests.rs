@@ -318,3 +318,15 @@ fn common_numeric_fields_are_compact_and_exact() {
         assert_eq!(out, format!("{value} "));
     }
 }
+
+#[test]
+fn only_an_isolated_fin_has_null_sense() {
+    use crate::text::Reader;
+    let parse = |s: &str| Node::read(17, &mut Reader(s));
+    let isolated = parse("0 12 21 21 14 0 0 0 0 ?").unwrap();
+    assert_eq!(isolated, parse("0 12 21 21 14 0 0 0 0 +").unwrap());
+    let mut record = String::new();
+    isolated.emit(21, None, &mut record).unwrap();
+    assert_eq!(record, "17 21 0 12 21 21 14 0 0 0 0 ?");
+    assert!(parse("0 12 21 21 14 22 13 0 0 ?").is_err());
+}

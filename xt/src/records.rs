@@ -306,25 +306,47 @@ macro_rules! resolve_field {
 // The worked 12006 stream (p. 12) goes straight from actions to owner
 // flags. Accept the catalogue's field-name link (p. 103) as well.
 macro_rules! read_field {
-    (fields, Index, $r:ident) => {
+    (edge, Index, $r:ident, $isolated:ident) => {{
+        let edge = Index::read($r)?;
+        $isolated = edge == 0;
+        edge
+    }};
+    (sense, Sense, $r:ident, $isolated:ident) => {
+        if $isolated && $r.0.starts_with('?') {
+            // A vertex loop has no directed edge. The in-memory placeholder
+            // is never used for traversal and older files spelled it '+'.
+            $r.take(1)?;
+            Sense::Positive
+        } else {
+            Sense::read($r)?
+        }
+    };
+    (fields, Index, $r:ident, $isolated:ident) => {
         if $r.0.starts_with(['T', 'F']) {
             0
         } else {
             Index::read($r)?
         }
     };
-    ($name:ident, $ty:ident, $r:ident) => {
+    ($name:ident, $ty:ident, $r:ident, $isolated:ident) => {
         <$ty>::read($r)?
     };
 }
 
 macro_rules! emit_field {
-    (fields, $out:ident, $value:ident) => {
+    (sense, $out:ident, $value:ident, $node:ident) => {
+        if matches!($node, Node::Fin { edge: 0, .. }) {
+            $out.push('?')
+        } else {
+            $value.emit($out)?
+        }
+    };
+    (fields, $out:ident, $value:ident, $node:ident) => {
         if *$value != 0 {
             $value.emit($out)?;
         }
     };
-    ($name:ident, $out:ident, $value:ident) => {
+    ($name:ident, $out:ident, $value:ident, $node:ident) => {
         $value.emit($out)?
     };
 }
@@ -338,8 +360,9 @@ macro_rules! records {
         }
         impl Node {
             pub(crate) fn read(tag: u32, input: &mut Reader<'_>) -> Result<Self> {
+                let mut isolated = false;
                 match tag {
-                    $($tag => Ok(Self::$kind { $($name: read_field!($name, $ty, input)),* })),+,
+                    $($tag => Ok(Self::$kind { $($name: read_field!($name, $ty, input, isolated)),* })),+,
                     _ => Err(Error::Unsupported("node type")),
                 }
             }
@@ -356,7 +379,7 @@ macro_rules! records {
                         out.push_str(concat!(stringify!($tag)," "));
                         if $tag==74 {out.push_str("20 ");}else if let Some(payload)=tail{write!(out,"{} ",payload.len()).unwrap();}
                         index.emit(out)?;
-                        $(emit_field!($name, out, $name);)*
+                        $(emit_field!($name, out, $name, self);)*
                         if let Some(payload)=tail{payload.emit(out)?;}
                     }),+
                 }
