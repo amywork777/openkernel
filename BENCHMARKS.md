@@ -1031,3 +1031,38 @@ found, so no figure of another kernel is set against ours:
 A fair comparison needs the same bodies run through both, which for OCCT
 could be done in the open. That has not been done.
 
+## Tessellation on all threads · 2026-12-14 (Fable)
+
+3026e25 against a0a7d16, Apple M4 Max (14 cores), rustc 1.95.0, release
+mode, `cargo bench -p openkernel-bench --bench tessellate`, medians of 7,
+both run one after the other. The second column of 3026e25 is a second
+run.
+
+| Task | Triangles | a0a7d16 ms | 3026e25 ms | again ms |
+| --- | ---: | ---: | ---: | ---: |
+| Sphere, chord 0.001 | 22,052 | 10.754 | 10.203 | 10.219 |
+| Torus, chord 0.001 | 38,796 | 22.089 | 21.051 | 21.116 |
+| Sphere, chord 0.0001 | 222,312 | 145.034 | 137.123 | 136.728 |
+| Torus, chord 0.0001 | 384,282 | 284.038 | 270.411 | 271.563 |
+| Tiled cube of 1,536 faces | 3,072 | 4.113 | 2.248 | 2.193 |
+| Tiled cube of 24,576 faces | 49,152 | 60.701 | 13.443 | 13.762 |
+| Plate with 36 holes, chord 0.01 | 2,892 | 1.557 | 0.526 | 0.535 |
+| Plate with 36 holes, chord 0.001 | 5,772 | 3.557 | 1.121 | 1.101 |
+
+The cube of 24,576 faces goes at 3.6 million triangles a second, where it
+went at 0.8 million. A sphere and a torus are one face each, and one face
+is still one thread's work, so they gain only the few percent that
+reusing the triangulator's working lists gives.
+
+On one thread the same cube takes 28 ms (measured in a loop of 8 s with
+the thread count forced to one, not through the bench): 60 ms became
+46 ms by keeping edge data in arrays and finding polylines of straight
+edges without probing them for curvature, and 28 ms by reusing the
+storage of the triangulation from face to face. The threads take it from
+28 ms to 13 ms. That is far from 14 times: the points of the edges are
+numbered and the faces put back in order on one thread, and what is left
+on each thread is mostly small allocations, which the system allocator
+serves slowly from many threads at once.
+
+The mesh is the same for any number of threads, point for point; a test
+holds that for 1, 2, 3 and 8.

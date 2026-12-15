@@ -598,6 +598,19 @@ face, with the face normal at each corner and the face of each triangle.
    corners on one curved edge gets a point inside it, because the face
    across the edge would make the same triangle facing the other way.
 
+The work is spread over the threads the machine has
+(`std::thread::scope`, no pool and no dependency), and the mesh does not
+depend on how many there are. The polylines of the edges are found on all
+threads and their points numbered on one, in the order of the edges.
+Faces are then handed out a few at a time from a shared counter. Each
+thread numbers the points it adds inside faces after the points of the
+edges, as if it worked alone, and notes which points belong to which
+face; afterwards the faces are put in their order in the body, each with
+its points behind those of the faces before it. A body with few faces and
+few edge points is done on the calling thread. Per-edge data sits in
+arrays indexed by `EdgeId::index`, and each thread keeps one
+triangulation whose storage every face reuses.
+
 Not handled yet, reported as `FacetError::Unsupported`: loops that wind
 round both parameters of a torus, holes that leave no gap all the way round
 a closed surface, tolerant edges, and closed NURBS surfaces that are not
@@ -702,6 +715,19 @@ What keeps the work down:
 - Edges are compared for lying along each other only across the two
   bodies, points are merged through a grid of cells, and a path across
   an outline is tested only against the loops that reach it.
+- Preparation is lazy (`Prepared::pair`). Every face first gets a rough
+  box from the boxes of its edges (`Curve::box_over`), widened by what
+  its kind of surface can stand out beyond its edges: nothing but slack
+  for a plane, the diameter for a cylinder or sphere, twice both radii
+  for a torus. Only faces whose rough box reaches the box of the other
+  body get the accurate box above, and the polyline of an edge and the
+  outline of a face are drawn the first time something asks for them.
+  A face far from the other body costs a box and nothing else.
+- The bookkeeping is in arrays indexed by `EdgeId::index`,
+  `VertexId::index` and piece numbers, not in ordered maps: which pieces
+  an edge was cut into, which pieces meet at a point, which body a piece
+  came from. A piece records the one or two edges it comes from in
+  place, and only a piece shared by more spills into a list.
 
 Not handled yet: surfaces that cross and touch along the same curve, cuts
 through the pole of a sphere or the apex of a cone, circular edges of the
