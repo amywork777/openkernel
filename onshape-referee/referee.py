@@ -136,7 +136,7 @@ def translated(ws, job):
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = ROOT / "target/debug/examples/referee"
+BIN = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "debug/examples/referee"
 
 
 def fixture(name, fmt):
