@@ -931,9 +931,22 @@ wall is compared half way between every two copies with the section
 carried there exactly, and the number of copies is doubled, from five,
 until the two agree to `SweepOptions::tolerance` (a millionth by
 default). A loft through too few copies may fold where a finer one does
-not, so a refusal counts only at the last try. Paths with corners and
-paths that close are refused, and a bend tighter than the section
-reaches into it is refused as a fold. Along a line or an arc `extrude`
+not, so a refusal counts only at the last try. Paths with corners are
+refused, and a bend tighter than the section reaches into it is refused
+as a fold.
+
+A path that comes back to its start going the way it left gives a ring:
+a solid of one face and no edges, on a B-surface that closes both ways.
+The carried frame does not in general come back as it left when the path
+leaves its plane. The angle it is out by, about the path's direction, is
+taken out in proportion to the path's parameter, so the section meets
+itself where the ring closes. The surface is not skinned through copies:
+round the section it has the section's own degree, knots and weights,
+since every copy of the section is the section moved, and along the path
+`NurbsSurface::approximating` (§4) fits it at degree five to the section
+carried exactly, with the frame at any parameter found by one double
+reflection from the nearest of the 2,048 steps before it. A circle
+carried round a circle is a torus to the tolerance asked. Along a line or an arc `extrude`
 and `revolve_through` give exact analytic faces and are the ones to use
 for sections they take.
 
@@ -1111,7 +1124,7 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
 | 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
 | 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori; offset and hollow also for spline faces, by fitting, and blends of ring edges between faces of any kind, by fitting the surface the ball sweeps. Blends of spline edges that end at vertices are not done |
-| 5 | Sweeps (extrude, revolve) and lofts | Done: extrude, whole and part revolves of profiles of lines, arcs and splines, lofts through circles, ellipses and closed smooth flat splines, and sweeps of such sections along smooth open paths. Sections with corners, guide curves and closed paths are not done |
+| 5 | Sweeps (extrude, revolve) and lofts | Done: extrude, whole and part revolves of profiles of lines, arcs and splines, lofts through circles, ellipses and closed smooth flat splines, and sweeps of such sections along smooth paths, open or closed. Sections with corners and guide curves are not done |
 | 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | In progress: booleans reject far faces early and prepare lazily, plane cuts of spline walls are exact, tessellation runs on all threads. Numbers in `BENCHMARKS.md` |
 
 Known gaps and open questions:

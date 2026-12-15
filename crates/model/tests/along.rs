@@ -1,6 +1,8 @@
 //! Solids swept by a closed section along a path.
 
-use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, Line, NurbsCurve, Surface};
+use openkernel_geom::{
+    Circle, Curve, Ellipse, KnotVector, Line, NurbsCurve, NurbsSurface, Surface,
+};
 use openkernel_math::{Point3, Vec3};
 use openkernel_model::{
     mass_properties, sweep_along, tessellate, FacetOptions, ModelError, SweepOptions,
@@ -171,6 +173,150 @@ fn sections_carried_square_to_a_wandering_path_sweep_area_times_length() {
     }
 }
 
+/// A valid solid of one face with no edges whose facets close up, and
+/// the spline surface of that face.
+#[track_caller]
+fn assert_ring(name: &str, body: &Body) -> (f64, f64, NurbsSurface) {
+    assert_eq!(check(body), [], "{name}");
+    let census = body.census();
+    assert_eq!(
+        (census.faces, census.edges, census.vertices),
+        (1, 0, 0),
+        "{name}"
+    );
+    let mass = mass_properties(body).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    let mesh = tessellate(body, &FacetOptions::default()).unwrap_or_else(|e| panic!("{name}: {e}"));
+    assert!(mesh.is_closed(), "{name}: the mesh has gaps");
+    let face = body.faces().next().unwrap();
+    let surface = body.surface(body.face(face).surface.unwrap());
+    let Some(Surface::Nurbs(wall)) = surface.def.as_basic() else {
+        panic!("{name}: the wall is not a spline surface");
+    };
+    // It closes both ways, with one normal across both joins.
+    assert_eq!(wall.is_periodic(), (true, true), "{name}");
+    let (round, along) = (wall.u_domain(), wall.v_domain());
+    for i in 0..24 {
+        let (u, v) = (round.at(i as f64 / 24.0), along.at(i as f64 / 24.0));
+        let across =
+            (wall.normal(u, along.low).unwrap()).distance(wall.normal(u, along.high).unwrap());
+        let about =
+            (wall.normal(round.low, v).unwrap()).distance(wall.normal(round.high, v).unwrap());
+        assert!(across < 1e-9 && about < 1e-9, "{name}: {across} {about}");
+        assert!(wall.point(u, along.low).distance(wall.point(u, along.high)) < 1e-12);
+    }
+    (mass.volume, mass.area, wall.clone())
+}
+
+#[test]
+fn a_circle_carried_round_a_circle_is_a_torus() {
+    // The path starts at the origin, where the section is, and goes
+    // round the point (5, 0, 0) in the plane of x and z.
+    let ring = Curve::Circle(Circle::new(Point3::new(5.0, 0.0, 0.0), -Y, -X, 5.0).unwrap());
+    let section = Curve::Circle(Circle::new(Point3::ZERO, Z, X, 1.0).unwrap());
+    for (name, from, to, tolerance) in [
+        ("forwards", 0.0, 2.0 * PI, 1e-6),
+        ("backwards", 2.0 * PI, 0.0, 1e-6),
+        ("fine", 0.0, 2.0 * PI, 1e-9),
+    ] {
+        let body = sweep_along(&section, &ring, from, to, &SweepOptions { tolerance }).unwrap();
+        let (volume, area, wall) = assert_ring(name, &body);
+        let (exact_volume, exact_area) = (2.0 * PI * PI * 5.0, 4.0 * PI * PI * 5.0);
+        assert!(
+            (volume - exact_volume).abs() < 4.0 * tolerance * exact_volume,
+            "{name}: {volume}"
+        );
+        assert!(
+            (area - exact_area).abs() < 4.0 * tolerance * exact_area,
+            "{name}: {area}"
+        );
+        // Every point of the wall is the section's radius from the path.
+        let (round, along) = (wall.u_domain(), wall.v_domain());
+        let mut worst: f64 = 0.0;
+        for i in 0..90 {
+            for j in 0..40 {
+                let p = wall.point(round.at(j as f64 / 40.0), along.at(i as f64 / 90.0));
+                let from_path = ((p.x - 5.0).hypot(p.z) - 5.0).hypot(p.y);
+                worst = worst.max((from_path - 1.0).abs());
+            }
+        }
+        assert!(worst <= 1.5 * tolerance, "{name}: {worst}");
+        // Round the section the wall is the circle as it was given.
+        assert_eq!(wall.u_degree(), 2);
+        assert!(wall.is_rational());
+    }
+}
+
+#[test]
+fn sections_carried_round_a_path_that_leaves_its_plane_come_back_as_they_left() {
+    // A closed path that rises and falls twice as it goes round, so that
+    // a frame carried round it comes back turned about it.
+    let count = 16;
+    let on_path = |i: usize| {
+        let a = 2.0 * PI * (i % count) as f64 / count as f64;
+        Point3::new(
+            4.0 * a.cos(),
+            4.0 * a.sin(),
+            0.8 * (2.0 * a).sin() + 0.5 * a.cos(),
+        )
+    };
+    let knots = (0..count + 7).map(|i| i as f64 - 3.0).collect();
+    let points: Vec<Point3> = (0..count + 3).map(on_path).collect();
+    let path = NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap();
+    let (from, to) = (path.domain().low, path.domain().high);
+    let path = Curve::Nurbs(path);
+    let travelled = length(&path, from, to);
+    let start = path.point(from);
+    let along = heading(&path, from);
+    let aside = (Z - along * along.dot(Z)).normalized().unwrap();
+    let other = along.cross(aside);
+    let ellipse = Curve::Ellipse(Ellipse::new(start, along, aside, 0.6, 0.35).unwrap());
+    let lobes = 12;
+    let around = |i: usize| {
+        let t = 2.0 * PI * ((i + lobes - 1) % lobes) as f64 / lobes as f64;
+        let r = 0.4 + 0.08 * (3.0 * t).cos();
+        start + aside * (r * t.cos()) + other * (r * t.sin())
+    };
+    let knots = (0..lobes + 7).map(|i| i as f64 - 3.0).collect();
+    let points: Vec<Point3> = (0..lobes + 3).map(around).collect();
+    let lobed = NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap();
+    let lobed_area = {
+        let domain = lobed.domain();
+        let with = |n: usize| {
+            let at = |i: usize| lobed.point(domain.at((i % n) as f64 / n as f64)) - start;
+            (0..n)
+                .map(|i| 0.5 * at(i).cross(at(i + 1)).dot(along))
+                .sum::<f64>()
+        };
+        (4.0 * with(40_000) - with(20_000)) / 3.0
+    };
+    let options = SweepOptions { tolerance: 1e-7 };
+    for (name, section, area) in [
+        ("ellipse", ellipse, PI * 0.6 * 0.35),
+        ("lobed", Curve::Nurbs(lobed), lobed_area),
+    ] {
+        let body = sweep_along(&section, &path, from, to, &options).unwrap();
+        let (volume, _, wall) = assert_ring(name, &body);
+        // Area times the length of the path, as for a path that ends.
+        let expected = area * travelled;
+        assert!(
+            (volume - expected).abs() < 1e-6 * expected,
+            "{name}: {volume} not {expected}"
+        );
+        // The section where the sweep starts is the wall's own curve.
+        let (round, at) = (wall.u_domain(), wall.v_domain().low);
+        for j in 0..40 {
+            let p = wall.point(round.at(j as f64 / 40.0), at);
+            assert!((p - start).dot(along).abs() < 1e-9, "{name}");
+        }
+    }
+    // A section wider than the path's bends are round folds the wall.
+    let fat = Curve::Circle(Circle::new(start, along, aside, 4.5).unwrap());
+    assert!(matches!(
+        sweep_along(&fat, &path, from, to, &options).unwrap_err(),
+        ModelError::BadProfile(_) | ModelError::Unsupported(_)
+    ));
+}
+
 #[test]
 fn sweeps_that_cannot_be_made_are_refused() {
     let options = SweepOptions::default();
@@ -185,11 +331,18 @@ fn sweeps_that_cannot_be_made_are_refused() {
         sweep_along(&section, &line, 2.0, 2.0, &options).unwrap_err(),
         ModelError::BadDimension("length of the path of a sweep")
     );
-    // A path that closes on itself.
-    let ring = Curve::Circle(Circle::new(Point3::new(5.0, 0.0, 0.0), -Y, -X, 5.0).unwrap());
+    // A path that comes back to its start going another way.
+    let square = [
+        Point3::ZERO,
+        Point3::new(0.0, 0.0, 3.0),
+        Point3::new(3.0, 0.0, 3.0),
+        Point3::new(3.0, 0.0, 0.0),
+        Point3::ZERO,
+    ];
+    let square = Curve::Nurbs(NurbsCurve::interpolate(&square, 1).unwrap());
     assert_eq!(
-        sweep_along(&section, &ring, 0.0, 2.0 * PI, &options).unwrap_err(),
-        ModelError::Unsupported("sweeps along closed paths")
+        sweep_along(&section, &square, 0.0, 1.0, &options).unwrap_err(),
+        ModelError::Unsupported("sweeps along paths with corners")
     );
     // A path with a corner.
     let bent = [

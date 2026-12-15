@@ -4,9 +4,9 @@
 //! than the path makes it, and a wall is skinned through copies of it.
 //! The wall follows the true sweep to within a tolerance that is checked.
 
-use crate::loft::{loft, LoftOptions};
-use crate::primitives::ModelError;
-use openkernel_geom::{Curve, NurbsSurface, Surface};
+use crate::loft::{loft, LoftOptions, Section, Shape};
+use crate::primitives::{ModelError, Solid};
+use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
 use openkernel_math::{Point3, Transform, Vec3};
 use openkernel_topo::Body;
 
@@ -53,15 +53,25 @@ struct Station {
 /// than the path makes it (a rotation-minimising frame). It need not be
 /// centred on the path or square to it, but must not be edge on to it.
 ///
-/// The path must be smooth and must not close on itself or come back
-/// through the solid, and it must not bend more tightly than the section
-/// reaches towards the inside of the bend.
+/// The path must be smooth and must not come back through the solid, and
+/// it must not bend more tightly than the section reaches towards the
+/// inside of the bend.
 ///
-/// The result has the faces of a loft: one wall on a spline surface
-/// through copies of the section, of degree three along the path, and
-/// two flat ends on the section and its last copy. Copies are added until
-/// the wall is within [`SweepOptions::tolerance`] of the section carried
-/// exactly, as measured half way between every two copies.
+/// Along a path that does not close, the result has the faces of a loft:
+/// one wall on a spline surface through copies of the section, of degree
+/// three along the path, and two flat ends on the section and its last
+/// copy. Copies are added until the wall is within
+/// [`SweepOptions::tolerance`] of the section carried exactly, as
+/// measured half way between every two copies.
+///
+/// Where the path comes back to its start with the direction it left in,
+/// the result is a ring: one face with no edges, on a spline surface that
+/// closes both ways. The frame that turns no more than the path makes it
+/// does not in general come back as it left, so what it is out by after
+/// the whole circuit is taken out evenly along the path. Round the
+/// section the surface is the section itself, and along the path it is
+/// of degree five, fitted to the section carried exactly on knots halved
+/// until it is within the tolerance half way between them.
 pub fn sweep_along(
     section: &Curve,
     path: &Curve,
@@ -76,7 +86,10 @@ pub fn sweep_along(
         return Err(ModelError::BadDimension("length of the path of a sweep"));
     }
     path.validate()?;
-    let stations = follow(path, from, to)?;
+    let (stations, closed) = follow(path, from, to)?;
+    if closed {
+        return ring(section, path, from, to, &stations, options);
+    }
     let first = &stations[0];
     // The motion that takes the section from the start to a station.
     let carried = |station: &Station| {
@@ -131,7 +144,8 @@ pub fn sweep_along(
 /// reflection (Wang, Jüttler, Zheng and Liu, 2008): the frame at one step
 /// is mirrored in the plane half way to the next, and again in the plane
 /// that brings its first direction onto the path's direction there.
-fn follow(path: &Curve, from: f64, to: f64) -> Result<Vec<Station>, ModelError> {
+/// Also whether the path comes back to its start going the way it left.
+fn follow(path: &Curve, from: f64, to: f64) -> Result<(Vec<Station>, bool), ModelError> {
     let stalls = ModelError::BadProfile("the path of a sweep stops or turns back on itself");
     let way = (to - from).signum();
     let at_step = |i: usize| {
@@ -162,19 +176,7 @@ fn follow(path: &Curve, from: f64, to: f64) -> Result<Vec<Station>, ModelError> 
         if along.dot(last.frame[0]) < 0.9 {
             return Err(ModelError::Unsupported("sweeps along paths with corners"));
         }
-        let mirrored = |v: Vec3| v - moved * (2.0 * moved.dot(v) / length);
-        let (was_along, was_aside) = (mirrored(last.frame[0]), mirrored(last.frame[1]));
-        let onto = along - was_along;
-        let turn = onto.norm_squared();
-        let aside = if turn > 0.0 {
-            was_aside - onto * (2.0 * onto.dot(was_aside) / turn)
-        } else {
-            was_aside
-        };
-        // Kept square to the path and of unit length against drift.
-        let aside = (aside - along * aside.dot(along))
-            .normalized()
-            .ok_or(stalls)?;
+        let aside = reflected(last, at, along).ok_or(stalls)?;
         stations.push(Station {
             at,
             frame: [along, aside, along.cross(aside)],
@@ -182,10 +184,143 @@ fn follow(path: &Curve, from: f64, to: f64) -> Result<Vec<Station>, ModelError> 
         });
     }
     let reach = stations[STEPS].travelled;
-    if stations[STEPS].at.distance(start) <= 1e-9 * reach {
-        return Err(ModelError::Unsupported("sweeps along closed paths"));
+    let closed = stations[STEPS].at.distance(start) <= 1e-9 * reach;
+    if closed && stations[STEPS].frame[0].dot(along) < 1.0 - 1e-12 {
+        return Err(ModelError::Unsupported("sweeps along paths with corners"));
     }
-    Ok(stations)
+    Ok((stations, closed))
+}
+
+/// The second direction of the frame at a point further along the path,
+/// by double reflection from the frame at `last`.
+fn reflected(last: &Station, at: Point3, along: Vec3) -> Option<Vec3> {
+    let moved = at - last.at;
+    let length = moved.norm_squared();
+    if length <= 0.0 {
+        return Some(last.frame[1]);
+    }
+    let mirrored = |v: Vec3| v - moved * (2.0 * moved.dot(v) / length);
+    let (was_along, was_aside) = (mirrored(last.frame[0]), mirrored(last.frame[1]));
+    let onto = along - was_along;
+    let turn = onto.norm_squared();
+    let aside = if turn > 0.0 {
+        was_aside - onto * (2.0 * onto.dot(was_aside) / turn)
+    } else {
+        was_aside
+    };
+    // Kept square to the path and of unit length against drift.
+    (aside - along * aside.dot(along)).normalized()
+}
+
+/// The degree of a ring along its path.
+const DEGREE: usize = 5;
+
+/// A point of the path and the frame carried to it.
+type Placed = (Point3, [Vec3; 3]);
+
+/// The solid ring swept by a section carried once round a closed path.
+fn ring(
+    section: &Curve,
+    path: &Curve,
+    from: f64,
+    to: f64,
+    stations: &[Station],
+    options: &SweepOptions,
+) -> Result<Body, ModelError> {
+    let stalls = ModelError::BadProfile("the path of a sweep stops or turns back on itself");
+    let geometry = |e| ModelError::Geometry(e);
+    let (first, last) = (&stations[0], &stations[STEPS]);
+    let held = Section::of(section)?;
+    let facing = held.normal.dot(first.frame[0]);
+    if facing.abs() <= 1e-6 {
+        return Err(ModelError::BadProfile(
+            "the section of a sweep is edge on to its path",
+        ));
+    }
+    // The section as a spline that goes anticlockwise seen from behind,
+    // so that the wall it sweeps faces outwards.
+    let outline = match &held.shape {
+        Shape::Conic { a, b } => NurbsCurve::conic(held.centre, *a, *b),
+        Shape::Spline(spline) => spline.clamped(),
+    }
+    .map_err(geometry)?;
+    let outline = if facing > 0.0 {
+        outline
+    } else {
+        outline.reversed()
+    };
+    // What the carried frame is out by when it comes back: an angle about
+    // the path's direction, taken out in proportion to the parameter.
+    let [along, aside, _] = first.frame;
+    let twist = (aside.cross(last.frame[1]).dot(along)).atan2(aside.dot(last.frame[1]));
+    let (span, way) = ((to - from).abs(), (to - from).signum());
+    let frame_at = |v: f64| -> Option<Placed> {
+        let fraction = (v / span).clamp(0.0, 1.0);
+        let d = path.derivs(from + way * span * fraction);
+        let along = (d.d1 * way).normalized()?;
+        let before = &stations[((fraction * STEPS as f64) as usize).min(STEPS - 1)];
+        let aside = reflected(before, d.point, along)?;
+        let (sin, cos) = (-twist * fraction).sin_cos();
+        let aside = aside * cos + along.cross(aside) * sin;
+        Some((d.point, [along, aside, along.cross(aside)]))
+    };
+    let mut held_at: Option<(f64, Option<Placed>)> = None;
+    let mut carried = |u: f64, v: f64| -> Option<(Point3, f64)> {
+        if held_at.as_ref().map(|held| held.0) != Some(v) {
+            held_at = Some((v, frame_at(v)));
+        }
+        let (at, frame) = held_at.as_ref()?.1?;
+        let from_start = outline.point(u) - first.at;
+        let turned = (0..3).fold(Vec3::ZERO, |sum, k| {
+            sum + frame[k] * first.frame[k].dot(from_start)
+        });
+        Some((at + turned, outline.weight(u)))
+    };
+
+    // Knots along the path: where its curve changes, with one slope
+    // across each, and enough others to start from.
+    let (low, high) = (from.min(to), from.max(to));
+    let mut knots: Vec<(f64, usize)> = vec![(0.0, DEGREE + 1), (span, DEGREE + 1)];
+    for t in path.breaks_within(low, high) {
+        knots.push(((t - from).abs(), DEGREE - 1));
+    }
+    for k in 1..8 {
+        let v = span * k as f64 / 8.0;
+        if (knots.iter()).all(|&(held, _)| (held - v).abs() > 1e-3 * span) {
+            knots.push((v, 1));
+        }
+    }
+    knots.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (values, repeats): (Vec<f64>, Vec<usize>) = knots.into_iter().unzip();
+    let round = KnotVector::from_distinct(&values, &repeats).map_err(geometry)?;
+    let wall = NurbsSurface::approximating(
+        (outline.degree(), outline.knots().clone()),
+        (DEGREE, round),
+        (true, true),
+        (false, true),
+        options.tolerance,
+        &mut carried,
+    )
+    .map_err(|_| ModelError::Unsupported("sweeps that do not come within their tolerance"))?;
+
+    // Every point of the section has to go forwards all the way round.
+    let (round, across) = (wall.u_domain(), wall.v_domain());
+    for i in 0..64 {
+        let v = across.at(i as f64 / 64.0);
+        let (_, frame) = frame_at(v).ok_or(stalls)?;
+        for j in 0..32 {
+            let u = round.at(j as f64 / 32.0);
+            if wall.derivs(u, v).dv.dot(frame[0]) <= 0.0 {
+                return Err(ModelError::BadProfile(
+                    "the path of a sweep bends more tightly than its section reaches",
+                ));
+            }
+        }
+    }
+    let extremes = wall.points().to_vec();
+    let mut solid = Solid::new();
+    solid.outward_face(wall);
+    solid.finish(&extremes)
 }
 
 /// The spline wall of a loft.

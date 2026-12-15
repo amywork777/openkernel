@@ -174,6 +174,16 @@ impl NurbsCurve {
     /// Homogeneous value and derivatives up to `order`, two at most, at
     /// `t`, which is wrapped into the domain of a periodic curve and
     /// clamped to it otherwise.
+    /// The weight the curve gives its point at `t`: the sum of the
+    /// weights of its control points times their basis functions there,
+    /// and one for a curve without weights.
+    pub fn weight(&self, t: f64) -> f64 {
+        if self.weights.is_none() {
+            return 1.0;
+        }
+        self.homogeneous_derivs(t, 0)[0][3]
+    }
+
     fn homogeneous_derivs(&self, t: f64, order: usize) -> [Homogeneous; 3] {
         let domain = self.domain();
         let t = bspline::settle(t, domain.low, domain.high, self.periodic);

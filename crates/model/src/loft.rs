@@ -33,20 +33,20 @@ impl Default for LoftOptions {
 }
 
 /// A closed flat section.
-struct Section {
+pub(crate) struct Section {
     /// The centre of a circle or ellipse, and the mean of points along a
     /// spline.
-    centre: Point3,
+    pub(crate) centre: Point3,
     /// The normal of the plane of the curve, which the curve as it was
     /// given runs anticlockwise about.
-    normal: Vec3,
+    pub(crate) normal: Vec3,
     /// A direction in the plane: the x axis of a circle or ellipse, and
     /// from the centre to the start of a spline.
     x_axis: Vec3,
-    shape: Shape,
+    pub(crate) shape: Shape,
 }
 
-enum Shape {
+pub(crate) enum Shape {
     /// `centre + a cos t + b sin t`.
     Conic { a: Vec3, b: Vec3 },
     /// A closed smooth spline, marked periodic.
@@ -57,7 +57,7 @@ enum Shape {
 const PER_SPAN: usize = 8;
 
 impl Section {
-    fn of(curve: &Curve) -> Result<Section, ModelError> {
+    pub(crate) fn of(curve: &Curve) -> Result<Section, ModelError> {
         curve.validate()?;
         match curve {
             Curve::Circle(circle) => Ok(Section {
