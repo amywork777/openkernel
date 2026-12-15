@@ -62,7 +62,7 @@ impl std::error::Error for MassError {}
 
 /// Eight-point Gauss–Legendre abscissae and weights on [-1, 1], exact for
 /// polynomials up to degree 15.
-const GAUSS: [(f64, f64); 8] = [
+pub(crate) const GAUSS: [(f64, f64); 8] = [
     (-0.960_289_856_497_536_3, 0.101_228_536_290_376_26),
     (-0.796_666_477_413_626_7, 0.222_381_034_453_374_48),
     (-0.525_532_409_916_329, 0.313_706_645_877_887_3),
@@ -91,8 +91,10 @@ enum Panels {
     Whole,
     /// Panels no wider than this.
     Width(f64),
-    /// Panels that end at these values, where the integrand is not smooth.
-    Breaks(Vec<f64>),
+    /// Panels that end at these values, where the integrand is not smooth,
+    /// and at the same values every period on either side when the
+    /// parameter has one.
+    Breaks(Vec<f64>, Option<f64>),
 }
 
 /// Integrates `f` from `from` to `to`.
@@ -109,8 +111,20 @@ fn integrate(from: f64, to: f64, panels: &Panels, mut f: impl FnMut(f64) -> Term
             let n = ((high - low) / width).ceil().max(1.0) as usize;
             cuts.extend((1..n).map(|i| low + (high - low) * i as f64 / n as f64));
         }
-        Panels::Breaks(breaks) => {
+        Panels::Breaks(breaks, None) => {
             cuts.extend(breaks.iter().copied().filter(|&b| b > low && b < high))
+        }
+        Panels::Breaks(breaks, Some(period)) => {
+            for &b in breaks {
+                let first = ((low - b) / period).floor() as i64;
+                let last = ((high - b) / period).ceil() as i64;
+                cuts.extend(
+                    (first..=last)
+                        .map(|turns| b + turns as f64 * period)
+                        .filter(|&b| b > low && b < high),
+                );
+            }
+            cuts.sort_by(f64::total_cmp);
         }
     }
     cuts.push(high);
@@ -135,7 +149,13 @@ fn panels(surface: &Surface, u_negated: bool) -> [Panels; 2] {
             let sign = if u_negated { -1.0 } else { 1.0 };
             let mut u: Vec<f64> = s.u_knots().distinct().0.iter().map(|k| k * sign).collect();
             u.sort_by(f64::total_cmp);
-            [Panels::Breaks(u), Panels::Breaks(s.v_knots().distinct().0)]
+            let (u_periodic, v_periodic) = s.is_periodic();
+            let u_period = u_periodic.then(|| s.u_domain().length());
+            let v_period = v_periodic.then(|| s.v_domain().length());
+            [
+                Panels::Breaks(u, u_period),
+                Panels::Breaks(s.v_knots().distinct().0, v_period),
+            ]
         }
         _ => [Panels::Width(PI / 16.0), Panels::Width(PI / 16.0)],
     }
@@ -456,7 +476,7 @@ mod tests {
         for panels in [
             Panels::Whole,
             Panels::Width(0.3),
-            Panels::Breaks(vec![-5.0, 0.5, 1.5, 9.0]),
+            Panels::Breaks(vec![-5.0, 0.5, 1.5, 9.0], None),
         ] {
             assert!((integrate(0.0, 2.0, &panels, cube)[0] - 4.0).abs() < 1e-14);
             assert!((integrate(2.0, 0.0, &panels, cube)[0] + 4.0).abs() < 1e-14);
@@ -467,5 +487,17 @@ mod tests {
             terms
         };
         assert!((integrate(0.0, PI, &Panels::Width(FRAC_PI_4), wave)[0] - 2.0).abs() < 1e-14);
+
+        // Breaks that come round every period are kept wherever the
+        // range lies: the square of the part of `x` past a whole number.
+        let saw = |x: f64| {
+            let mut terms = [0.0; TERMS];
+            terms[0] = (x - x.floor()).powi(2);
+            terms
+        };
+        let every = Panels::Breaks(vec![7.0], Some(1.0));
+        let expected = (1.0 - 0.125) / 3.0 + 5.0 / 3.0 + 0.25_f64.powi(3) / 3.0;
+        assert!((integrate(-2.5, 3.25, &every, saw)[0] - expected).abs() < 1e-14);
+        assert!((integrate(3.25, -2.5, &every, saw)[0] + expected).abs() < 1e-14);
     }
 }

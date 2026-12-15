@@ -415,3 +415,35 @@ fn bands_of_a_torus_between_circles_that_go_round_both_ways() {
     );
     assert!(mass.centre.distance(Point3::ZERO) < 1e-9);
 }
+
+#[test]
+fn a_closed_spline_wall_is_measured_whichever_way_it_faces() {
+    use openkernel_geom::{NurbsCurve, NurbsSurface};
+    use Sense::{Negative as N, Positive as P};
+    // A rod of radius 1.5 and height 4 whose wall is a rational surface
+    // through two rings. Rings that run clockwise about the axis make a
+    // surface whose own normal points in, so the face is against it, and
+    // its outline runs through parameters below the surface's own range.
+    let (radius, height) = (1.5, 4.0);
+    let cap = |z: f64| Plane::new(Vec3::Z * z, Vec3::Z, Vec3::X).unwrap();
+    for (clockwise, sense) in [(false, P), (true, N)] {
+        let turn = if clockwise { -1.0 } else { 1.0 };
+        let ring = |z: f64| {
+            NurbsCurve::conic(Vec3::Z * z, Vec3::X * radius, Vec3::Y * (radius * turn)).unwrap()
+        };
+        let wall = NurbsSurface::skin(&[ring(0.0), ring(height)], None, 1).unwrap();
+        let mut rod = Turned::new();
+        let low = rod.ring(radius, 0.0);
+        let high = rod.ring(radius, height);
+        rod.face(cap(0.0), N, &[(low, N)]);
+        rod.face(wall, sense, &[(low, P), (high, N)]);
+        rod.face(cap(height), P, &[(high, P)]);
+        assert_eq!(check(&rod.body), []);
+        let mass = mass_properties(&rod.body).unwrap();
+        let volume = PI * radius * radius * height;
+        assert!(close(mass.volume, volume), "{} {volume}", mass.volume);
+        let area = 2.0 * PI * radius * (radius + height);
+        assert!(close(mass.area, area), "{} {area}", mass.area);
+        assert!(mass.centre.distance(Point3::new(0.0, 0.0, 2.0)) < 1e-9);
+    }
+}
