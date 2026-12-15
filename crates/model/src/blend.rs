@@ -73,19 +73,19 @@ impl From<BooleanError> for BlendError {
 }
 
 /// An edge to blend, with what the ball needs to know about it.
-struct Rolled {
-    edge: EdgeId,
-    faces: [FaceId; 2],
+pub(crate) struct Rolled {
+    pub(crate) edge: EdgeId,
+    pub(crate) faces: [FaceId; 2],
     /// A point of the edge, and the way out of the material through each
     /// face there.
-    point: Point3,
-    normals: [Vec3; 2],
+    pub(crate) point: Point3,
+    pub(crate) normals: [Vec3; 2],
     /// Whether the ball rolls inside the material and removes the edge.
-    convex: bool,
-    shape: Shape,
+    pub(crate) convex: bool,
+    pub(crate) shape: Shape,
 }
 
-enum Shape {
+pub(crate) enum Shape {
     /// A straight edge between two planes, from one vertex to the other.
     Straight { ends: [VertexId; 2] },
     /// A whole circle between two surfaces turned about its axis.
@@ -95,7 +95,7 @@ enum Shape {
 impl Rolled {
     /// From the edge to the centre of the ball: equally far behind both
     /// faces for a convex edge, in front of both for a concave one.
-    fn to_centre(&self, radius: f64) -> Vec3 {
+    pub(crate) fn to_centre(&self, radius: f64) -> Vec3 {
         let [a, b] = self.normals;
         let reach = (a + b) * (radius / (1.0 + a.dot(b)));
         if self.convex {
@@ -137,7 +137,7 @@ impl Rolled {
 }
 
 /// The way out of the material through a face at a point of it.
-fn outward(body: &Body, face: FaceId, point: Point3) -> Option<Vec3> {
+pub(crate) fn outward(body: &Body, face: FaceId, point: Point3) -> Option<Vec3> {
     let orientation = body.face_orientation(face)?;
     let surface = body.surface(body.face(face).surface?).def.as_basic()?;
     Some(surface.normal_near(point)? * orientation.sign())
@@ -160,7 +160,7 @@ fn turned_straight(surface: &Surface, centre: Point3, axis: Vec3) -> bool {
     }
 }
 
-fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
+pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
     let unsupported = |what| BlendError::Unsupported(edge, what);
     let held = body.edge(edge);
     let &[fin, other] = &held.fins[..] else {

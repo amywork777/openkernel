@@ -885,6 +885,21 @@ or whole circles, faces other than planes beside a straight edge, and
 vertices where blended edges of different convexity or more than three
 edges meet. A radius too large for the faces is `BlendError::TooLarge`.
 
+`chamfer_edges(&body, &edges, distance)` cuts the same kinds of edge off
+with a flat instead (`crates/model/src/chamfer.rs`). The flat joins a
+line on each face, each the distance from the edge measured across it,
+so the tool's section is a triangle and its new face is a plane along a
+straight edge and a cone round a circular one. `chamfer_edges_by` takes
+a distance for each face, named by the face that the first is measured
+across, and `chamfer_edges_at_angle` a distance across the named face
+and the angle at which the flat leaves it, which gives the other
+distance by the sines of the triangle. There are no corner tools:
+chamfers that meet cut each other, so three on the corner of a block
+come to a point where their flats cross, and a block with every edge
+chamfered has 18 faces, 48 edges and 32 vertices. A tool runs on past a
+slanted end as a blend's does. A distance larger than the faces is not
+looked for.
+
 ### 6.7 Offset and hollow
 
 `offset_body(&body, distance)` moves every face of a solid outwards along
