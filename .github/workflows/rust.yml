@@ -26,6 +26,20 @@ jobs:
           cargo +stable build --locked -p openkernel-step --example referee
           python3 -B -m unittest discover -s onshape-referee
 
+  rayon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RAYON_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked -p openkernel-step -p openkernel-xt --features rayon --test parallel
+      - run: cargo test --locked -p openkernel-step --features rayon --lib parallel_records
+      - run: cargo test --locked -p openkernel-model --features rayon --lib any_number_of_threads
+
   geometry:
     runs-on: ubuntu-latest
     timeout-minutes: 10

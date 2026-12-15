@@ -43,3 +43,12 @@ jobs:
             echo '|---|---:|---:|---:|---:|'
             python -B onshape-referee/perf.py
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare in-memory exchange and cold meshes
+        shell: bash
+        env:
+          RAYON_NUM_THREADS: "4"
+        run: |
+          set -euo pipefail
+          cargo build --locked --release -p openkernel-bench --features rayon --example exchange_perf
+          echo >> "$GITHUB_STEP_SUMMARY"
+          python -B onshape-referee/exchange_perf.py target/release/examples/exchange_perf --parallel | tee -a "$GITHUB_STEP_SUMMARY"
