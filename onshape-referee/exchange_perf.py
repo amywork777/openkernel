@@ -35,10 +35,10 @@ def save(shape):
     return out.getvalue()
 
 
-def cold_mesh(body, parallel):
+def cold_mesh(body, parallel, chord_mm=0.5):
     BRepTools.Clean_s(body)
     start = perf_counter_ns()
-    mesh = BRepMesh_IncrementalMesh(body, 0.5, False, 0.2, parallel)
+    mesh = BRepMesh_IncrementalMesh(body, chord_mm, False, 0.2, parallel)
     elapsed = perf_counter_ns() - start
     index = occt.entities(body, occt.TopAbs_FACE)
     if not mesh.IsDone():

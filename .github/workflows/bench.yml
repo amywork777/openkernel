@@ -68,3 +68,12 @@ jobs:
           cargo build --locked --release -p openkernel-bench --features rayon --example boolean_perf
           echo >> "$GITHUB_STEP_SUMMARY"
           python -B onshape-referee/boolean_perf.py target/release/examples/boolean_perf --parallel | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare fillets, open shells and rational panels
+        shell: bash
+        env:
+          RAYON_NUM_THREADS: "4"
+        run: |
+          set -euo pipefail
+          cargo build --locked --release -p openkernel-bench --features rayon --example curved_perf
+          echo >> "$GITHUB_STEP_SUMMARY"
+          python -B onshape-referee/curved_perf.py target/release/examples/curved_perf --parallel | tee -a "$GITHUB_STEP_SUMMARY"

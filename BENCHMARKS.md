@@ -1704,3 +1704,51 @@ The multipart result includes body decoding as well as record parsing.
 The second case isolates a large rational control net on a solid as
 construction geometry, avoiding projections of edges onto the spline.
 It checks every control, weight and knot after import.
+
+### Enclosure features and rational panels
+
+```sh
+cargo build --locked --release -p openkernel-bench --features rayon --example curved_perf
+python3 -m pip install -r onshape-referee/requirements-occt.txt
+RAYON_NUM_THREADS=4 python3 -B onshape-referee/curved_perf.py \
+  "${CARGO_TARGET_DIR:-target}/release/examples/curved_perf" fillet tray 16 48 --parallel
+```
+
+- **Fillet** rounds all 12 edges of a 120 × 80 × 30 mm enclosure blank
+  at 6 mm radius in one call. Eight spherical corners meet the cylinders.
+- **Tray** starts with only the four vertical edges rounded at 6 mm.
+  Remove the top and shell inward by 2 mm. The shell operation includes
+  the floor and the four smaller inside radii.
+- **16 and 48** use a solid with a rational free-form roof on a 2 m
+  square base. The grid size gives the spans per direction. Degrees 3
+  and 2 give 342 and 2,550 weighted poles respectively. The surface
+  supports the face and participates in meshing and mass checks.
+
+Feature timing uses the same AP214 blanks with edge or lid selection
+outside the timer. OCCT includes builder setup, adding edges, execution
+and result retrieval. OpenKernel checks analytic volumes for the rounded
+box and hollow tray. The read and mesh tasks use identical AP214 result
+bytes in both kernels. Reads include transfer and exclude filesystem I/O.
+Both readers verify topology, face count, volume, area and centre. Mass
+checks are outside all timers. Each cold mesh requests 0.2 radians and
+0.05 mm on the enclosure or 0.5 mm on the panels. Every mesh must
+reproduce the solid volume within 1%. OpenKernel checks watertightness
+and OCCT checks every face for triangles.
+
+Local release medians (range) over five calls after warm-up with four
+Rayon workers and OCCT's native parallel mesher using its own budget.
+The Python binding overhead is included. The panels show why reporting
+mesh size alongside time matters even at the same nominal settings.
+
+| Case | Faces | Task | OK ms | OCCT ms | Triangles OK/OCCT |
+|---|---:|---|---:|---:|---:|
+| fillet | 26 | feature | 10.033 (9.724–10.131) | 11.657 (11.525–12.375) | — |
+| fillet | 26 | read | 0.370 (0.369–0.387) | 6.724 (6.566–6.970) | — |
+| fillet | 26 | mesh | 0.767 (0.759–0.835) | 2.522 (2.222–2.756) | 2316/2804 |
+| tray | 19 | feature | 0.539 (0.529–0.562) | 4.267 (3.771–5.381) | — |
+| tray | 19 | read | 0.324 (0.320–0.335) | 6.621 (6.490–6.829) | — |
+| tray | 19 | mesh | 0.196 (0.187–0.250) | 2.035 (1.994–2.182) | 284/540 |
+| 16 | 6 | read | 0.466 (0.440–0.479) | 3.555 (3.509–3.629) | — |
+| 16 | 6 | mesh | 5.993 (5.823–6.024) | 20.327 (20.045–21.651) | 7332/3884 |
+| 48 | 6 | read | 2.649 (2.564–2.861) | 9.360 (9.305–9.405) | — |
+| 48 | 6 | mesh | 6.040 (5.918–6.085) | 31.672 (31.181–32.246) | 7460/4126 |

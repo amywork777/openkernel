@@ -2,10 +2,11 @@
 use openkernel_corpus::tiled_cube;
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    block, boolean, cylinder, mass_properties, sphere, tessellate, Body, BooleanOp, FacetOptions,
+    block, boolean, cylinder, sphere, tessellate, Body, BooleanOp, FacetOptions,
 };
-use openkernel_step as step;
-use std::{env, f64::consts::PI, fs, hint::black_box, path::Path, time::Instant};
+mod common;
+use common::{properties, reload, verify};
+use std::{env, f64::consts::PI, hint::black_box, path::Path, time::Instant};
 
 fn fixture(case: &str) -> (Body, Body, BooleanOp, f64) {
     let at = |x, y, z| Frame::at(Vec3::new(x, y, z));
@@ -36,31 +37,6 @@ fn fixture(case: &str) -> (Body, Body, BooleanOp, f64) {
             1. - 0.263 * 0.263,
         ),
     }
-}
-
-fn properties(b: &Body) -> [f64; 5] {
-    assert!(openkernel_topo::check(b).is_empty());
-    let m = mass_properties(b).unwrap();
-    [m.volume, m.area, m.centre.x, m.centre.y, m.centre.z]
-}
-
-fn verify(b: &Body, expected: [f64; 5]) {
-    for (a, e) in properties(b).into_iter().zip(expected) {
-        assert!((a - e).abs() < 1e-8);
-    }
-}
-
-fn reload(b: &Body, dir: &Path, name: &str) -> Body {
-    let text = step::write_text(b, step::Schema::Ap214).unwrap();
-    fs::write(dir.join(name), &text).unwrap();
-    let mut parts = step::read_text(&text).unwrap();
-    assert_eq!(parts.len(), 1);
-    let part = parts.pop().unwrap();
-    let expected = properties(b);
-    verify(&part, expected);
-    let [v, a, x, y, z] = expected;
-    println!("{name} {v} {a} {x} {y} {z}");
-    part
 }
 
 fn main() {

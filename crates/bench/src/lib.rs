@@ -1,4 +1,5 @@
 //! Single-thread elapsed time, excluding the verification and destruction of outputs.
+pub mod panel;
 use std::hint::black_box;
 use std::time::Instant;
 
