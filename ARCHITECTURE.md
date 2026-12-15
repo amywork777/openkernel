@@ -1112,8 +1112,28 @@ one for a single question.
   line or a circle is closed form; any other edge is closed in on by
   golden section from the nearest points of its polyline.
 
-Not done yet: the distance between two bodies, and whether two bodies
-clash.
+- `Probe::distance_to(&other)` and `distance_between(a, b)` give the
+  nearest points of two bodies, what each is on, and how far apart they
+  are: of their boundaries, so a body inside another is as far from it
+  as their faces are. A search starts half way between the boxes of
+  each pair of faces, nearest boxes first, and stops when the next pair
+  of boxes is further apart than the best found. Each goes down in two
+  ways by turns. To and fro, taking the nearest point of one body to
+  the point of the other, follows the points from face to edge to
+  vertex as they need, but creeps where the bodies are nearly parallel
+  and never arrives where they touch. So the two points are also moved
+  together on what they are on, by Gauss–Newton steps on the two, three
+  or four parameters of a face or an edge each side, cut short until
+  they bring the points nearer, and kept only if both points are still
+  on their face or edge.
+- `clash(a, b)` says how two solids lie: `Apart`, `Touching`,
+  `Overlapping`, `FirstInside` or `SecondInside`. Boundaries further
+  apart than the resolution mean apart, or one inside the other if a
+  point of one is inside the other. Boundaries that meet overlap when
+  `intersect` finds volume in common and touch when it finds none.
+
+The search for the least distance is from starts, and does not prove
+that no pair of points it was not led to is nearer.
 
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
