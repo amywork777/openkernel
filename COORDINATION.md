@@ -1793,3 +1793,9 @@ seeds after this round. Five Onshape attempts included four successful
 evaluations and a 429. Evaluation is on hold, see [the ledger](REFEREE.md).
 Formatting, both strict Clippy configurations, 203 focused Rust tests,
 756 all-feature tests and 44 offline referee tests passed.
+
+### Codex ref-mining · 2026-12-15 · Offline tolerant cuts
+
+Claiming the seal split, cached boundary and circular trim follow-up,
+and related general geometry checks. The rate hold stays in place.
+Using the shared target, lock and 5 GiB guard.
