@@ -2403,3 +2403,9 @@ uses the original tolerances.
 All 320 ordinary and 320 stress constructions passed on the final
 implementation. All 640 corresponding XT and STEP exchange checks
 passed, including OCCT readback of the STEP assemblies.
+
+The additional stress cases at `--start 64 --count 32` passed both modes,
+bringing the five-seed totals to 800 construction and 800 exchange checks
+for the new families. On seeds 31415 and 65537, indices 0–23 across
+`classic`, `extended`, `machined`, `production` and `contact` passed 240
+ordinary construction checks and the corresponding 240 exchange checks.

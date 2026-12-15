@@ -1648,3 +1648,22 @@ offline OCCT only. Onshape remains on hold.
 This includes the planar outline samples used in Boolean grouping
 and validation, plus STEP export of complete elliptical rings on
 cylinders exposed by the mitered sleeve. No XT coverage changes.
+
+### Codex ref-mining · Curved boundary work released
+
+- Same-degree rational spans with compatible weights and a shared
+  monotone projection now have a direct calculation for contacts with
+  matching curvature. Tested cubic and quartic contact, reversed senses
+  and fractional linear parameter changes. Arbitrary unmatched knot
+  partitions and speed laws still depend on bounded spatial search.
+- On planar triangulation failure the retry splits conflicting chords
+  on shared edges. It has limits of 16 rounds, four million comparisons
+  and 65,536 conflicts. It does not guarantee separation on curved
+  supports or detect every error in a mesh that triangulates successfully.
+- Planar loop samples now favor clearance. STEP cylinder traces cover
+  complete elliptical rings within the interpolation bound. Partial
+  arcs and other supports keep their existing representation.
+- All 180 focused and 734 all-feature workspace tests passed, along
+  with formatting and strict Clippy in both feature configurations.
+  See BENCHMARKS.md for the offline runs. No Onshape calls. The 23
+  historical near-parallel block disputes remain open.
