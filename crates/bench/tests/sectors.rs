@@ -23,7 +23,7 @@ fn ray(angle: f64) -> Vec3 {
 }
 
 impl Meridian {
-    fn verify(&self, b: &Body, angle: f64, mid: f64) {
+    fn verify(&self, b: &Body, angle: f64, mid: f64, cut: bool) {
         let f = angle / (2. * PI);
         let volume = f * self.volume;
         let area = f * self.area + 2. * self.section;
@@ -34,22 +34,25 @@ impl Meridian {
         let copy = openkernel_xt::read_text(&file).unwrap().remove(0);
         compare(b, &copy).unwrap();
         let step = openkernel_step::write_text(&copy, openkernel_step::Schema::Ap214).unwrap();
-        if self.whole.surfaces().any(|id| {
-            matches!(
-                self.whole.surface(id).def.as_basic(),
-                Some(openkernel_geom::Surface::Cone(_))
-            )
-        }) {
+        if cut
+            && self.whole.surfaces().any(|id| {
+                matches!(
+                    self.whole.surface(id).def.as_basic(),
+                    Some(openkernel_geom::Surface::Cone(_))
+                )
+            })
+        {
             assert_eq!(step.matches("=INTERSECTION_CURVE(").count(), 2);
         }
         let restored = openkernel_step::read_text(&step).unwrap();
         assert_eq!(restored.len(), 1);
-        let meridian_rings = self.whole.surfaces().any(|id| {
-            matches!(
-                self.whole.surface(id).def.as_basic(),
-                Some(openkernel_geom::Surface::Torus(_))
-            )
-        });
+        let meridian_rings = cut
+            && self.whole.surfaces().any(|id| {
+                matches!(
+                    self.whole.surface(id).def.as_basic(),
+                    Some(openkernel_geom::Surface::Torus(_))
+                )
+            });
         for part in [b, &copy, &restored[0]] {
             if meridian_rings {
                 // Both radial cuts must be complete meridian circles.
@@ -96,6 +99,16 @@ impl Meridian {
         assert!((m.signed_volume / volume - 1.).abs() < 0.01, "{m:?}");
     }
 
+    fn turn(&self, profile: Profile) {
+        for angle in [PI / 2., -4. * PI / 3.] {
+            for axis in [Vec3::Z, -Vec3::Z] {
+                let b = openkernel_model::revolve_through(&profile, Vec3::Z * 0.25, axis, angle)
+                    .unwrap();
+                self.verify(&b, angle.abs(), 0.3 + axis.z * angle / 2., false);
+            }
+        }
+    }
+
     fn cut(&self) {
         for angle in [PI / 2., 2. * PI / 3.] {
             let mid = 0.3;
@@ -110,66 +123,102 @@ impl Meridian {
             )
             .unwrap();
             let tool = extrude(&profile, Vec3::Z * 16.).unwrap();
-            self.verify(&intersect(&self.whole, &tool).unwrap(), angle, mid);
+            self.verify(&intersect(&self.whole, &tool).unwrap(), angle, mid, true);
             self.verify(
                 &subtract(&self.whole, &tool).unwrap(),
                 2. * PI - angle,
                 mid + PI,
+                true,
             );
         }
     }
 }
 
+fn xz(radius: f64, height: f64) -> Vec3 {
+    ray(0.3) * radius + Vec3::Z * height
+}
+fn normal() -> Vec3 {
+    ray(0.3).cross(Vec3::Z)
+}
+
 #[test]
 fn collar() {
     let t = turned::tube();
-    Meridian {
+    let section = Meridian {
         whole: t.body,
         volume: 20. * PI,
         area: 50. * PI,
         section: 4.,
         radial: 38. / 15.,
         height: 2.,
-    }
-    .cut();
+    };
+    section.cut();
+    section.turn(
+        Profile::polygon(normal(), &[xz(2., 0.), xz(3., 0.), xz(3., 4.), xz(2., 4.)]).unwrap(),
+    );
 }
 #[test]
 fn circular_meridian() {
-    Meridian {
+    let section = Meridian {
         whole: torus(&Frame::world(), 3., 1.).unwrap(),
         volume: 6. * PI * PI,
         area: 12. * PI * PI,
         section: PI,
         radial: 37. / 12.,
         height: 0.,
-    }
-    .cut();
+    };
+    section.cut();
+    let arc = |radius| openkernel_model::ProfileSide::Arc {
+        to: xz(radius, 0.),
+        centre: xz(3., 0.),
+        anticlockwise: true,
+    };
+    section.turn(Profile::new(xz(4., 0.), normal(), &[arc(2.), arc(4.)]).unwrap());
 }
 #[test]
 fn semicircle_meeting_axis() {
-    Meridian {
+    let section = Meridian {
         whole: sphere(&Frame::world(), 2.).unwrap(),
         volume: 32. * PI / 3.,
         area: 16. * PI,
         section: 2. * PI,
         radial: 3. * PI / 8.,
         height: 0.,
-    }
-    .cut();
+    };
+    section.cut();
+    use openkernel_model::ProfileSide::{Arc, Line};
+    section.turn(
+        Profile::new(
+            xz(0., -2.),
+            normal(),
+            &[
+                Arc {
+                    to: xz(0., 2.),
+                    centre: Vec3::ZERO,
+                    anticlockwise: true,
+                },
+                Line { to: xz(0., -2.) },
+            ],
+        )
+        .unwrap(),
+    );
 }
 
 #[test]
 fn generators_of_a_frustum() {
     for inverted in [false, true] {
         let (a, b) = if inverted { (1., 3.) } else { (3., 1.) };
-        Meridian {
+        let section = Meridian {
             whole: openkernel_model::cone(&Frame::world(), a, b, 4.).unwrap(),
             volume: 52. * PI / 3.,
             area: (10. + 8. * 5f64.sqrt()) * PI,
             section: 8.,
             radial: 20. / 13.,
             height: if inverted { 34. / 13. } else { 18. / 13. },
-        }
-        .cut();
+        };
+        section.cut();
+        section.turn(
+            Profile::polygon(normal(), &[xz(0., 0.), xz(a, 0.), xz(b, 4.), xz(0., 4.)]).unwrap(),
+        );
     }
 }
