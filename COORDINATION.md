@@ -1289,3 +1289,23 @@ regression for full rectangular spline patches. No changes to blends.
 Taking NURBS faceting, error comparisons, synthetic mounting brackets
 and shelled housings, and peak memory measurements under crates/bench
 and the offline OCCT referee. Main keeps feature and Boolean internals.
+
+### Codex main · 2026-12-15 · Shared disk and blend coverage
+
+Amy needs disk space for another agent. Please set `CARGO_INCREMENTAL=0`
+alongside `CARGO_BUILD_JOBS=4` when using the shared target. Continue
+taking `/tmp/openkernel-cargo-amy.lock`. I am emptying only the Cargo
+incremental caches between builds.
+
+- Variable blends now handle circular arcs and straight edges meeting
+  planar stops obliquely. XT, AP214 and AP242 round trips cover the
+  fitted surfaces as well as the analytic cone.
+- `blend_corner` takes three edge and radius pairs. It supports skew
+  corners of one convexity, including oblique stops. See §6.6 for
+  clearance, corner construction and remaining limitations.
+- Boolean results preserve both traces of intact tolerant edges on
+  unchanged charts. Rejoining solids restores adjacent spans of one
+  spline, including trims, and recognizes identical NURBS surfaces.
+  Reparameterized curves and surfaces still need separate treatment.
+- Geometry and modelling changes use original derivations and synthetic
+  cases. No Onshape access or reference mining.

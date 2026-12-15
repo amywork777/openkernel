@@ -804,14 +804,18 @@ stages:
 6. **Build.** The chosen parts become faces, loops, edges and vertices of
    a new body. Vertices that now only join two pieces of one curve are
    removed, and so is one between edges of the two bodies that carry on
-   from each other: along one line, or round one circle or ellipse,
-   whichever way each runs. Two arcs that close a ring become a ring
-   edge with no vertex, so the halves of a cylinder united again are the
-   cylinder, with three faces and two ring edges. A vertex of a body
-   between pieces of that body's own edges stays. Then each edge is given geometry: an accurate edge its curve,
-   trimmed again to what it now covers if the curve was a trimmed one. An
-   edge that comes from a tolerant edge stays tolerant, with a trimmed
-   SP-curve projected into the surface of each fin's face. Vertices take
+   from each other along one line, circle or ellipse, or along contiguous
+   spans of an identical spline basis. A spline join must use the same
+   parameter at the shared vertex. Identical NURBS surfaces also share
+   a chart, so adjacent trims can rejoin without contouring. Two arcs
+   that close a ring become a ring edge with no vertex, so the halves
+   of a cylinder united again have three faces and two ring edges.
+   A vertex between pieces of the same body's own edges stays. Each
+   accurate edge gets its curve, trimmed again to its new extent if
+   it had a trim. Tolerant edges stay tolerant. A whole edge of
+   one body keeps its fin curves when its endpoints survive unchanged
+   and both surface charts match uniquely. A reversed fin flips its curve sense.
+   Other pieces get a trimmed SP-curve projected into each face. Vertices take
    the tolerance of the loosest thing that meets there.
 7. **Nest.** If the faces fall into more than one connected set, each set
    is placed inside or outside the others, so that a void or a separate
@@ -882,12 +886,10 @@ faces, four edges and two vertices, and a volume of `16 r³ / (3 sin t)`
 for an angle `t` between the axes. One rod less the other is pinched to
 nothing at the two points and is refused as `Invalid`.
 
-Not handled yet: curves of intersection other than circles and ellipses
-that cross each other, surfaces that cross and touch along the same curve,
-spline edges of the two bodies that carry on from each other are not
-joined into one edge, bodies that touch at one point and would be joined
-there (a corner of a block on the apex of a cone), and
-a tolerant edge that is not cut still has its fin curves projected afresh.
+Crossings between intersection curves are limited to circles and
+ellipses. Remaining gaps include surfaces that cross and touch along
+the same curve, joining spline edges with different bases and joining
+bodies at an isolated point such as a cone apex against a block corner.
 Surfaces that only touch (a plane tangent to a cylinder, a ball resting on
 a face) give no curve, and the faces on either side are sorted by the
 faces that share a surface.
@@ -1071,12 +1073,23 @@ and general curved stops are still limited.
 
 `blend_variable(&body, edge, [start, end])` uses the vertex order of
 `body.edge_ends(edge)`. The rolling radius changes linearly with distance
-along a straight edge between planes. Both end planes must be square to
-the edge and the absolute rate of change must be below one. The ball
-centres follow a straight line, so their envelope is a cone. Its half
-angle has sine equal to the change in radius divided by the distance
-between the centres. The end planes cut the cone in ellipses. Equal
-radii use the ordinary constant-radius path.
+along a straight edge between planes or along a circular arc on coaxial
+supports with straight meridians. Equal radii use the constant-radius path.
+Both ends must meet planar stops. A closed ring has no two distinct ends.
+
+On a straight edge, the centres follow a line and the envelope is a cone.
+The sine of its half angle is the change in radius divided by the distance
+between centres. Intersect the two wall contact lines independently with
+each stop and keep the short arc of its bounded cone section. For square
+stops this requires an absolute rate of change below one.
+
+For a circular edge, let V be the centre velocity per radian. Each
+envelope normal N satisfies `N · V = -dr/dθ`. The two wall normals
+bound an arc of that small circle. Solve for its stop angles separately
+at each transverse parameter, extending the radius law locally if the
+stop is oblique. The strip is fitted as a NURBS surface and bounded by
+its four isoparametric curves. This requires a simple strip with
+trivalent ends, a positive centre radius and room on both walls.
 
 `blend_vertex(&body, vertex, primary, [first, side])` rounds the three
 full edges of a trivalent planar corner. For unequal radii the primary
@@ -1086,6 +1099,26 @@ blend. Its centre turns on a radius of `first - side` when all three
 edges have the same convexity, so `first` must exceed `side`. If the
 primary edge alone differs in convexity, the radius is `first + side`.
 Equal radii retain the spherical and mixed corners of `blend_edges`.
+
+`blend_corner(&body, vertex, [(a, ra), (b, rb), (c, rc)])` assigns a separate
+radius to each incident edge. Equal radii use the ordinary corner.
+Otherwise the three straight edges must be all convex or all concave,
+with planar walls, planar stops and clearance for the largest radius.
+A constant-radius corner at that size establishes the topology. Each
+intact cylindrical strip shrinks to its assigned radius. Scaling its far
+section about the old endpoint keeps even an oblique ellipse on its plane.
+
+The transition uses a spherical triangle of wall normals directed
+toward the rolling centre. Write
+`d` for a normalized positive combination of the normals. The distance
+to wall i is `(1 - n_i · d)` times a weighted mean of the other two
+radii. The weights use the squared lengths of the two contributions
+perpendicular to normal i, with each weight applied to the opposite
+edge radius. Along a boundary the two wall distances become those of
+the same cylinder. The weights have zero transverse slope there, so
+the tangent planes agree. Three fitted NURBS patches cover the triangle.
+The construction rejects interrupted strips and sampled folds. It does
+not blend a mixture of convex and concave edges at three distinct radii.
 
 Unsupported wall combinations and higher-valence corners can return
 `BlendError::Unsupported`. A radius too large for the walls can return

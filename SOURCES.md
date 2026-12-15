@@ -359,3 +359,9 @@ consulted or adapted.
 - Derived the spherical facet bound from the distance of the sphere centre to a triangle and its circumcircle. Original geometry and tests on OpenKernel solids.
 - Reused OpenKernel's existing schema readers and synthetic rational panel for parallel array decoding. The fillet, shell and spline comparisons use the local OCCT binary through its public Python API only.
 - The panel mass regression uses the elementary integral and centroid of two piecewise-linear hat functions. The correction evaluates the existing Gauss rule over both sets of knot spans. OCCT provided independent measurements of the rational panels.
+
+### Variable blends, setback corners and surviving Boolean traces
+
+- Original rolling envelope derivation from differentiating the moving sphere equation. Straight generators, axial conic contacts and plane stops use elementary analytic geometry.
+- The three-way transition uses wall distances and squared weights in a spherical triangle. Tests use synthetic OpenKernel profiles, tangent normals, volume bounds and local XT and STEP round trips.
+- Surviving fin curves and spline spans are matched using OpenKernel's own topology, support definitions and knot parameters. No vendor code or external kernel data used.
