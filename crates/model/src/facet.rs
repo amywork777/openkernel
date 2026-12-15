@@ -395,6 +395,37 @@ fn spread<T: Send>(threads: usize, count: usize, each: impl Fn(usize) -> T + Syn
     })
 }
 
+/// The crossings of a grid of so many cells each way that are not on its
+/// rim, every other one of every other row first, at the widest spacing
+/// that fits, then those between them at half the spacing each time. A
+/// triangulation given its points in this order is never much finer in
+/// one place than another, so each point disturbs few triangles; given
+/// them row by row, each undoes long thin triangles left by the row
+/// before. Rows are walked back and forth so that each point is near the
+/// one before it.
+fn coarse_to_fine(cells_u: usize, cells_v: usize) -> impl Iterator<Item = (usize, usize)> {
+    let mut stride = 1;
+    while 2 * stride < cells_u.max(cells_v) {
+        stride *= 2;
+    }
+    let top = stride;
+    std::iter::successors(Some(top), |&stride| (stride > 1).then_some(stride / 2)).flat_map(
+        move |stride| {
+            (1..cells_u.div_ceil(stride)).flat_map(move |a| {
+                let i = a * stride;
+                let row = 1..cells_v.div_ceil(stride);
+                let back = a % 2 == 0;
+                let turned = row.clone().rev().filter(move |_| back);
+                (row.filter(move |_| !back).chain(turned))
+                    .map(move |b| (i, b * stride))
+                    .filter(move |&(i, j)| {
+                        stride == top || i % (2 * stride) != 0 || j % (2 * stride) != 0
+                    })
+            })
+        },
+    )
+}
+
 /// How many segments an edge's polyline needs for the normals of the
 /// curved faces beside it to turn by no more than the options allow from
 /// one point to the next, going by how far they turn over the segments it
@@ -554,8 +585,8 @@ impl Faceter<'_> {
         if count[0] > 1.0 && count[1] > 1.0 {
             let spacing = [0, 1].map(|axis| extent[axis] / count[axis] * metric[axis]);
             let clear = 0.3 * spacing[0].min(spacing[1]);
-            for i in 1..count[0] as usize {
-                for j in 1..count[1] as usize {
+            for (i, j) in coarse_to_fine(count[0] as usize, count[1] as usize) {
+                {
                     let uv = [
                         low[0] + extent[0] * i as f64 / count[0],
                         low[1] + extent[1] * j as f64 / count[1],

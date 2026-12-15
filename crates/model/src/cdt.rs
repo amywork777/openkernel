@@ -45,38 +45,61 @@ fn two_sum(a: f64, b: f64) -> (f64, f64) {
     (sum, (a - (sum - b_virtual)) + (b - b_virtual))
 }
 
-/// The orientation determinant as a sum of six exact products, added up as
-/// a non-overlapping expansion. Returns its most significant part, which has
-/// the sign of the whole.
-fn orient_exact(a: Point, b: Point, c: Point) -> f64 {
-    let terms = [
-        (a[0], b[1]),
-        (-a[0], c[1]),
-        (-c[0], b[1]),
-        (-a[1], b[0]),
-        (a[1], c[0]),
-        (c[1], b[0]),
-    ];
-    let mut expansion: Vec<f64> = Vec::with_capacity(12);
-    let mut grow = |mut carry: f64| {
-        for part in expansion.iter_mut() {
+/// The rounding error of `a - b`, given the rounded difference.
+fn diff_error(a: f64, b: f64, diff: f64) -> f64 {
+    let b_virtual = a - diff;
+    let a_virtual = diff + b_virtual;
+    (a - a_virtual) + (b_virtual - b)
+}
+
+/// Adds numbers up as a non-overlapping expansion and returns its most
+/// significant part, which has the sign of the exact sum.
+fn leading_part<const N: usize>(terms: [f64; N]) -> f64 {
+    let mut expansion = [0.0; N];
+    for (held, mut carry) in terms.into_iter().enumerate() {
+        for part in &mut expansion[..held] {
             let (sum, error) = two_sum(carry, *part);
             *part = error;
             carry = sum;
         }
-        expansion.push(carry);
-    };
-    for (x, y) in terms {
-        let product = x * y;
-        grow(x.mul_add(y, -product));
-        grow(product);
+        expansion[held] = carry;
     }
-    expansion
-        .iter()
-        .rev()
-        .copied()
+    (expansion.into_iter().rev())
         .find(|&part| part != 0.0)
         .unwrap_or(0.0)
+}
+
+/// A product and its rounding error.
+fn two_product(x: f64, y: f64) -> [f64; 2] {
+    let product = x * y;
+    [x.mul_add(y, -product), product]
+}
+
+/// The orientation determinant worked out exactly. Returns a number with
+/// the sign of the whole.
+fn orient_exact(a: Point, b: Point, c: Point) -> f64 {
+    // Points close together, as three in a row on a grid are, mostly have
+    // differences that are exact, and the determinant is then two exact
+    // products.
+    let (acx, bcy) = (a[0] - c[0], b[1] - c[1]);
+    let (acy, bcx) = (a[1] - c[1], b[0] - c[0]);
+    let exact = diff_error(a[0], c[0], acx) == 0.0
+        && diff_error(b[1], c[1], bcy) == 0.0
+        && diff_error(a[1], c[1], acy) == 0.0
+        && diff_error(b[0], c[0], bcx) == 0.0;
+    if exact {
+        let [left_error, left] = two_product(acx, bcy);
+        let [right_error, right] = two_product(-acy, bcx);
+        return leading_part([left_error, left, right_error, right]);
+    }
+    // Otherwise it is the sum of six exact products of coordinates.
+    let [p0, p1] = two_product(a[0], b[1]);
+    let [p2, p3] = two_product(-a[0], c[1]);
+    let [p4, p5] = two_product(-c[0], b[1]);
+    let [p6, p7] = two_product(-a[1], b[0]);
+    let [p8, p9] = two_product(a[1], c[0]);
+    let [p10, p11] = two_product(c[1], b[0]);
+    leading_part([p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11])
 }
 
 /// Positive when `d` is inside the circle through `a`, `b`, `c`, which run
@@ -110,6 +133,10 @@ pub(crate) struct Cdt {
     /// How many times each constrained edge is a constraint, keyed by its
     /// ends in increasing order.
     constraints: BTreeMap<(u32, u32), u32>,
+    /// Whether each point is an end of a constrained edge, for as many
+    /// points as there were when the last constraint was made. Most edges
+    /// are between points that are not, and need no looking up.
+    bound: Vec<bool>,
     /// Whether each triangle is inside the constrained loops.
     inside: Vec<bool>,
     last: u32,
@@ -144,6 +171,7 @@ impl Cdt {
             neighbours: vec![[NONE; 3]],
             at_point: vec![0, 0, 0],
             constraints: BTreeMap::new(),
+            bound: Vec::new(),
             inside: vec![false],
             last: 0,
             pending: Vec::new(),
@@ -166,6 +194,7 @@ impl Cdt {
         self.at_point.clear();
         self.at_point.extend_from_slice(&[0, 0, 0]);
         self.constraints.clear();
+        self.bound.clear();
         self.inside.clear();
         self.inside.push(false);
         self.last = 0;
@@ -182,7 +211,11 @@ impl Cdt {
 
     /// Whether the edge between two points is constrained.
     pub(crate) fn is_constrained(&self, a: u32, b: u32) -> bool {
-        self.constraints.contains_key(&(a.min(b), a.max(b)))
+        self.is_bound(a) && self.is_bound(b) && self.constraints.contains_key(&(a.min(b), a.max(b)))
+    }
+
+    fn is_bound(&self, point: u32) -> bool {
+        self.bound.get(point as usize).copied().unwrap_or(false)
     }
 
     /// The position in `triangle` of the edge it shares with `other`.
@@ -442,6 +475,11 @@ impl Cdt {
             }
             if self.edge_triangle(a, b).is_some() || self.edge_triangle(b, a).is_some() {
                 *self.constraints.entry((a.min(b), a.max(b))).or_insert(0) += 1;
+                if self.bound.len() < self.points.len() {
+                    self.bound.resize(self.points.len(), false);
+                }
+                self.bound[a as usize] = true;
+                self.bound[b as usize] = true;
                 continue;
             }
             match self.crossed_by(a, b)? {
@@ -668,6 +706,54 @@ mod tests {
             cdt.constrain(ids[i], ids[(i + 1) % ids.len()]).unwrap();
         }
         ids
+    }
+
+    #[test]
+    fn exact_orientation_agrees_with_whole_number_arithmetic() {
+        // Whole coordinates, some small and some far too large for their
+        // differences to be exact, on or a step away from a line.
+        let mut state: u64 = 0x2545_f491_4f6c_dd1d;
+        let mut next = |below: i128| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as i128
+        };
+        let mut short = 0;
+        for round in 0..4000 {
+            let big = round % 2 == 0;
+            // Far points are whole multiples of a large number, so that
+            // they are floats, and the near point is not.
+            let (shift, from) = if big { (1_i128 << 34, 0) } else { (1, 1) };
+            let c = [next(1 << 10) * 2 + 1, next(1 << 10) * 2 + 1];
+            let step = [next(1 << 16) + 1, next(1 << 16) + 1];
+            let (m, n) = (next(1 << 12) + 1, next(1 << 12) + 1);
+            let nudge = [next(3) - 1, next(3) - 1];
+            let a = [0, 1].map(|k| from * c[k] + m * step[k] * shift);
+            let b = [0, 1].map(|k| from * c[k] + (n * step[k] + nudge[k]) * shift);
+            let det = (a[0] - c[0]) * (b[1] - c[1]) - (a[1] - c[1]) * (b[0] - c[0]);
+            let as_floats = |p: [i128; 2]| {
+                let q = p.map(|x| x as f64);
+                assert_eq!(q.map(|x| x as i128), p, "coordinates must be exact");
+                q
+            };
+            let (fa, fb, fc) = (as_floats(a), as_floats(b), as_floats(c));
+            if diff_error(fa[0], fc[0], fa[0] - fc[0]) == 0.0 {
+                short += 1;
+            }
+            for found in [orient_exact(fa, fb, fc), orient(fa, fb, fc)] {
+                let sign = if found > 0.0 {
+                    1
+                } else if found < 0.0 {
+                    -1
+                } else {
+                    0
+                };
+                assert_eq!(sign, det.signum(), "round {round}: {a:?} {b:?} {c:?}");
+            }
+        }
+        // Both ways of working it out were tried.
+        assert!(short > 1000 && short < 3500, "{short}");
     }
 
     #[test]
