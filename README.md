@@ -92,8 +92,10 @@ body order and which import error is returned follow serial order.
 
 Single bodies, part arrays with a single root block and dense assemblies
 can use the pool from 256 KiB of unpacked XT records with consecutive
-labels and supported fixed layouts. Workers verify byte boundaries and
-labels. Sparse, interleaved and variable records use the general reader.
+labels and supported fixed layouts. This includes flat assemblies that
+interleave one transform with each instance and number them in separate
+runs. Workers verify byte boundaries and destination labels. Sparse,
+irregularly ordered and variable records use the general reader.
 Within that reader, real pole and knot arrays of at least 16,384 values
 can be decoded in parallel independently of record layout. Failed checks
 replay serially. Validation and topology construction for one body still

@@ -1699,11 +1699,16 @@ one and four workers. Use `cargo bench --locked -p openkernel-bench
 |---|---:|---:|---:|
 | XT_PARTS=1024 | 4,704,618 | 64.726 (62.988–67.688) | 29.303 (26.603–33.253) |
 | XT_SPANS=256 XT_CONSTRUCTION=1 | 5,655,696 | 13.630 (13.552–15.033) | 8.697 (8.476–8.829) |
+| XT_INSTANCES=100000 | 12,554,297 | 103.298 (97.141–116.961) | 53.781 (46.124–61.973) |
 
 The multipart result includes body decoding as well as record parsing.
 The second case isolates a large rational control net on a solid as
 construction geometry, avoiding projections of edges onto the spline.
-It checks every control, weight and knot after import.
+It checks every control, weight and knot after import. The assembly row
+uses a later build supporting interleaved transforms. It checks the
+shared definition, placement and instance IDs after each read. The
+serial writer varied from 55.293 to 63.265 ms between these runs, so
+small timing differences should be treated with caution.
 
 ### Enclosure features and rational panels
 
