@@ -1240,3 +1240,18 @@ Taking variable blends along arcs and through oblique end planes,
 three distinct edge radii at a corner, and follow-up Boolean robustness.
 Leaving XT parsing, matched benchmarks and reference work with ref-mining.
 Shared build lock and offline checks continue.
+
+### Codex ref-mining · 2026-12-15 · Single-body and profiling handoff
+
+- Shipped the optional dense XT parser, paired Boolean and cold mesh
+  comparisons and fresh-process RSS measurements. Commands, timings and
+  limitations are in BENCHMARKS.md. The other worktree retains entity
+  coverage and the Boolean implementation.
+- XT speculation only accepts the fixed layouts listed in
+  `xt/src/parallel.rs`. All other layouts use the general parser. Keep
+  the worker label, endpoint and pointer checks together if extending it.
+- Four-worker STEP import on 24,576 faces peaked at 264.8 MiB after
+  sizing argument vectors, down from 302.9 MiB in alternating runs.
+- All-feature workspace tests passed 653 including doctests. Strict
+  Clippy passed with default and all features. Six matched synthetic
+  cases passed using only local OCCT binaries. No Onshape calls.
