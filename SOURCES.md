@@ -224,3 +224,5 @@ response codes and the account usage display.
 - Astra · Plane splits, rejoining and spherical caps. The four generated fixtures use our split and boolean APIs. Compared them with binary cadquery-ocp using only public runtime calls. The change of sphere frame follows from the fact that every planar cut of a sphere is a latitude about the plane normal. Confirmed by changing only the sphere placement in a synthetic test file. No new external source.
 
 - Astra · Mirror, linear pattern and imprint. Independent constructions using the same binary cadquery-ocp wheel. The expected disc area and centre follow from the intersection of a plane and a sphere. No kernel source read.
+
+- Astra · Reverse STEP. Used the installed binary cadquery-ocp 8.0.1.1.0 STEP writer as a black box on the 23 generated test solids and inspected only the resulting Part 21 data. Derived the latitude and meridian lifts, seam removal and orientation from our existing surface derivatives and topology rules. The band in crates/step/tests/periodic.rs is hand-written. No OCCT source consulted or copied.

@@ -100,6 +100,7 @@ struct Model<'a> {
 mod assembly;
 mod bounded;
 mod extrusion;
+mod periodic;
 mod traces;
 pub use assembly::{read_assembly, read_graph};
 impl<'a> Model<'a> {
@@ -474,10 +475,11 @@ impl<'a> Model<'a> {
                 }
             }
             ("SPHERICAL_SURFACE" | "TOROIDAL_SURFACE" | "CONICAL_SURFACE", surface) => {
-                let fields = self
-                    .spline(curve, "CURVE", 5, 3)?
-                    .ok_or_else(|| Error::Unsupported("expected angular spline".into()))?;
-                self.parameter_spline(curve, surface, fields)
+                if let Some(fields) = self.spline(curve, "CURVE", 5, 3)? {
+                    self.parameter_spline(curve, surface, fields)
+                } else {
+                    self.angular_line(curve, &surface)
+                }
             }
             _ => Err(Error::Unsupported("parameter curve support".into())),
         }
@@ -496,6 +498,25 @@ impl<'a> Model<'a> {
                     Surface::Sphere(_) | Surface::Torus(_) => (u * self.radians, v * self.radians),
                     Surface::Nurbs(_) => (u, v),
                     _ => return Err(Error::Unsupported("parameter coordinates".into())),
+                };
+                // Rounded angular limits and cone semi-angles can put
+                // a pole just beyond the singular end of its chart.
+                let v = match &surface {
+                    Surface::Cone(c)
+                        if v < c.apex_parameter()
+                            && (c.apex_parameter() - v) / c.cos_half_angle
+                                <= self.body.res_linear() =>
+                    {
+                        c.apex_parameter()
+                    }
+                    Surface::Sphere(s)
+                        if v.abs() > std::f64::consts::FRAC_PI_2
+                            && (v.abs() - std::f64::consts::FRAC_PI_2) * s.radius
+                                <= self.body.res_linear() =>
+                    {
+                        std::f64::consts::FRAC_PI_2.copysign(v)
+                    }
+                    _ => v,
                 };
                 Ok(Vec3::new(u, v, 0.))
             })
@@ -691,6 +712,7 @@ impl<'a> Model<'a> {
             };
             let outside = self.body.add_shell(void);
             let inside = region.map_or(outside, |r| self.body.add_shell(r));
+            let single_face = faces.len() == 1;
             for f in faces {
                 let r = self.get(f)?;
                 if !matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE") || !seen.insert(f) {
@@ -714,6 +736,7 @@ impl<'a> Model<'a> {
                     .as_basic()
                     .ok_or_else(|| invalid(f))?;
                 let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
+                let periodic = closed || matches!(def, Surface::Cone(_) | Surface::Cylinder(_));
                 let forward = reverse ^ same;
                 let face = self.body.add_face(Some(s), sense(forward), outside, inside);
                 let whole = closed && bounds.len() == 1;
@@ -737,6 +760,16 @@ impl<'a> Model<'a> {
                         {
                             continue;
                         }
+                        if single_face && whole && self.get(p)?.name == "CARTESIAN_POINT" {
+                            let point = self.vertex_point(v)?;
+                            if let Some(Surface::Sphere(sphere)) =
+                                self.body.surface(s).def.as_basic()
+                            {
+                                if (point.distance(sphere.centre) - sphere.radius).abs() <= linear {
+                                    continue;
+                                }
+                            }
+                        }
                         let vertex = self.vertex(v)?;
                         self.body.add_vertex_loop(face, vertex);
                         continue;
@@ -744,6 +777,12 @@ impl<'a> Model<'a> {
                     let mut refs = self.expect(l, "EDGE_LOOP")?.links(l, 1)?;
                     if !direction {
                         refs.reverse()
+                    }
+                    if periodic
+                        && refs.len() >= 3
+                        && self.periodic_bound(face, surface, &refs, direction, traces)?
+                    {
+                        continue;
                     }
                     let mut uses = Vec::new();
                     for u in refs {

@@ -201,3 +201,25 @@ trim simpler to recover in a reader. The STEP frame may differ from
 the original, without moving any 3D geometry. A basis already emitted
 for parameter curves or intersections keeps its original frame.
 See the [oblique cap measurements](../../REFEREE.md#plane-splits-and-rejoining).
+
+## Periodic STEP input
+
+The importer can remove explicit paired SEAM_CURVE uses on analytic
+surfaces. It requires opposite uses of the same edge on one closed
+walk, two distinct parameter curves on that face and seam endpoints
+on the support and master curve. A band gets two vertex-free ring
+loops. A spherical cap gets one. A cone reaching the apex also gets
+a vertex loop. A whole torus can have two seam pairs. More complex
+cuts, including open arcs remaining after seam removal, are unsupported.
+For a toroidal band, the inward seam tangent and the face normal fix
+the two ring directions. If correction is necessary, it must agree
+on both rims. A solitary Cartesian vertex loop on a whole spherical
+shell is treated as a placement marker if on the sphere.
+
+A parameter line of constant longitude or latitude on a sphere, ring
+torus or cone becomes a circle or a straight generator. On a cone the
+second coordinate is axial distance. Spline poles just outside a sphere
+pole or cone apex are brought onto the limit only within the body's
+linear resolution, measured along the surface. Existing UV hull checks
+then apply. The reader preserves explicit half-circle edges meeting at
+the poles of a hemisphere.
