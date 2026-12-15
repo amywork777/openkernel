@@ -223,7 +223,7 @@ impl Rolled {
 
     /// A point of a cylinder's axis brought into the plane across the edge
     /// at `point`.
-    fn across(&self, point: Point3, axis: Point3) -> Point3 {
+    pub(crate) fn across(&self, point: Point3, axis: Point3) -> Point3 {
         match self.along() {
             Some(along) => axis + along * (point - axis).dot(along),
             None => axis,
@@ -251,8 +251,27 @@ impl Rolled {
         let centre = point + self.to_centre(radius);
         let [first, second] = [0, 1].map(|k| self.touch(k, point, centre));
         let anticlockwise = (first - centre).cross(second - centre).dot(along) > 0.0;
-        // Along a face from `from` to `to`: straight, or the short way
-        // round the cylinder.
+        self.tool_profile(
+            point,
+            along,
+            first,
+            ProfileSide::Arc {
+                to: second,
+                centre,
+                anticlockwise,
+            },
+        )
+    }
+
+    /// Close the blend arc or chamfer line along the two original walls.
+    pub(crate) fn tool_profile(
+        &self,
+        point: Point3,
+        along: Vec3,
+        first: Point3,
+        join: ProfileSide,
+    ) -> Result<Profile, ModelError> {
+        let (ProfileSide::Line { to: second } | ProfileSide::Arc { to: second, .. }) = join;
         let side = |k: usize, from: Point3, to: Point3| match self.walls[k] {
             Wall::Flat => ProfileSide::Line { to },
             Wall::Round { axis, .. } => {
@@ -267,15 +286,7 @@ impl Rolled {
         Profile::new(
             point,
             along,
-            &[
-                side(0, point, first),
-                ProfileSide::Arc {
-                    to: second,
-                    centre,
-                    anticlockwise,
-                },
-                side(1, second, point),
-            ],
+            &[side(0, point, first), join, side(1, second, point)],
         )
     }
 

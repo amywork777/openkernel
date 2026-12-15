@@ -5,8 +5,8 @@
 use openkernel_geom::{Curve, Surface};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, chamfer_edges, cylinder, mass_properties, subtract, tessellate, unite,
-    BlendError, FacetOptions,
+    blend_edges, block, chamfer_edges, chamfer_edges_by, cylinder, mass_properties, subtract,
+    tessellate, unite, BlendError, FacetOptions,
 };
 use openkernel_topo::{check, Body, EdgeId};
 use std::f64::consts::PI;
@@ -115,10 +115,34 @@ fn the_long_edges_of_a_d_shaped_bar_are_rounded() {
     assert_eq!(counts(&both), (6, 12, 8));
     assert_eq!(cylinders(&both), 3);
 
-    // Chamfers of such edges are not made yet.
+    // A distance on the cylinder is an arc length, measured from p.
+    for (df, dr) in [(0.1, 0.1), (0.12, 0.18)] {
+        let theta = (flat / radius).acos() + dr / radius;
+        let a = (flat, p.1 - df);
+        let b = (radius * theta.cos(), radius * theta.sin());
+        let removed = triangle(p, a, b) + segment(b, p, radius);
+        let cut = if df == dr {
+            chamfer_edges(&bar, &long, df).unwrap()
+        } else {
+            let flat = bar
+                .faces()
+                .find(|&f| {
+                    long.iter().all(|&e| bar.faces_of_edge(e).contains(&f))
+                        && matches!(
+                            bar.surface(bar.face(f).surface.unwrap()).def.as_basic(),
+                            Some(Surface::Plane(_))
+                        )
+                })
+                .unwrap();
+            chamfer_edges_by(&bar, &[(long[0], flat), (long[1], flat)], df, dr).unwrap()
+        };
+        assert_valid("chamfer", &cut, height * (d_area - 2.0 * removed));
+        assert_eq!(counts(&cut), (6, 12, 8));
+        assert_eq!(cylinders(&cut), 1);
+    }
     assert!(matches!(
-        chamfer_edges(&bar, &long[..1], 0.1),
-        Err(BlendError::Unsupported(..))
+        chamfer_edges(&bar, &long, PI * radius),
+        Err(BlendError::TooLarge(_))
     ));
 }
 
@@ -160,4 +184,13 @@ fn the_foot_of_a_rod_lying_in_a_plate_is_filled_in() {
     assert_valid("filled", &filled, before + 2.0 * 4.0 * added);
     assert_eq!(filled.faces().count(), joined.faces().count() + 2);
     assert_eq!(cylinders(&filled), cylinders(&joined) + 2);
+
+    let d = 0.15;
+    let angle = d / radius - (sunk / radius).asin();
+    let a = (p.0 + d, 0.0);
+    let b = (radius * angle.cos(), sunk + radius * angle.sin());
+    let fill = triangle(p, a, b) - segment(p, b, radius);
+    let cut = chamfer_edges(&joined, &feet, d).unwrap();
+    assert_valid("foot chamfer", &cut, before + 8.0 * fill);
+    assert_eq!(cylinders(&cut), cylinders(&joined));
 }

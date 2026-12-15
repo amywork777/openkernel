@@ -10,9 +10,9 @@
 //! ordinary booleans, so chamfers that meet at a corner cut each other
 //! there and the corner comes to a point where their flats cross.
 
-use crate::blend::{analyse, outward, BlendError, Rolled, Shape};
+use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
 use crate::boolean::{subtract, unite};
-use crate::sweep::{extrude, revolve, Profile};
+use crate::sweep::{extrude, revolve, Profile, ProfileSide};
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, VertexId};
 use std::collections::BTreeMap;
@@ -30,26 +30,38 @@ struct Cut {
 impl Cut {
     /// From the edge into each face, square to the edge.
     fn across_faces(&self) -> Option<[Vec3; 2]> {
-        // The ball of a blend touches each face straight across from the
-        // edge, whatever its radius.
-        let offset = self.held.to_centre(1.0);
+        // Project the other face normal into each tangent plane. A ball
+        // of arbitrary radius may not fit beside a cylindrical wall.
         let [a, b] = self.held.normals;
-        let across = |n: Vec3| (offset - n * offset.dot(n)).normalized();
-        Some([across(a)?, across(b)?])
+        let sign = if self.held.convex { -1.0 } else { 1.0 };
+        let across = |n: Vec3, other: Vec3| ((other - n * other.dot(n)) * sign).normalized();
+        Some([across(a, b)?, across(b, a)?])
     }
 
-    /// The triangle of the tool in the plane across the edge at `point`.
     fn section(&self, point: Point3, along: Vec3) -> Result<Profile, BlendError> {
-        let [first, second] = self.across_faces().ok_or(BlendError::Unsupported(
+        let across = self.across_faces().ok_or(BlendError::Unsupported(
             self.held.edge,
             "an edge with no direction across it",
         ))?;
-        let corners = [
-            point,
-            point + first * self.distances[0],
-            point + second * self.distances[1],
-        ];
-        Ok(Profile::polygon(along, &corners)?)
+        let end = |k: usize| {
+            let d = self.distances[k];
+            match self.held.walls[k] {
+                Wall::Flat => Ok(point + across[k] * d),
+                Wall::Round { axis, radius } => {
+                    let angle = d / radius;
+                    if angle >= std::f64::consts::PI {
+                        return Err(BlendError::TooLarge(self.held.edge));
+                    }
+                    let centre = self.held.across(point, axis);
+                    let (sin, cos) = angle.sin_cos();
+                    Ok(centre + (point - centre) * cos + across[k] * (radius * sin))
+                }
+            }
+        };
+        let (first, second) = (end(0)?, end(1)?);
+        Ok(self
+            .held
+            .tool_profile(point, along, first, ProfileSide::Line { to: second })?)
     }
 
     fn reach(&self) -> f64 {
@@ -138,10 +150,10 @@ fn analysed(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
         return Err(BlendError::NotAnEdge(edge));
     }
     let held = analyse(body, edge)?;
-    if held.has_round_wall() {
+    if matches!(held.walls, [Wall::Round { .. }, Wall::Round { .. }]) {
         return Err(BlendError::Unsupported(
             edge,
-            "a straight edge beside a cylinder",
+            "an edge between two cylinders",
         ));
     }
     Ok(held)
@@ -168,8 +180,9 @@ fn ordered(
 /// Cuts edges of a solid off with flats that reach the same distance
 /// across both faces of each edge.
 ///
-/// Each edge must be a straight edge between two planar faces, or a
-/// whole circle between faces that are planes, cylinders or cones about
+/// Straight edges can join two planes or a plane and a cylinder parallel
+/// to the edge. Distances on a cylinder are arc lengths (less than half
+/// a turn). A whole circle can join planes, cylinders or cones about
 /// its axis, as for [`blend_edges`](crate::blend_edges). A convex edge is
 /// cut off and a concave one filled in. Chamfers that meet at a corner
 /// cut each other, so three on a corner of a block come to a point.
@@ -215,6 +228,7 @@ pub fn chamfer_edges_by(
 /// face given with each edge and leave that face at `angle`, in radians:
 /// the angle between the face carried on past the flat and the flat.
 ///
+/// A straight edge must be between two planes.
 /// The angle must be more than nothing and less than the angle the two
 /// faces turn through at the edge, or the flat would never reach the
 /// other face, and the edge is then refused as `BlendError::TooLarge`.
@@ -231,6 +245,12 @@ pub fn chamfer_edges_at_angle(
     let mut cuts = BTreeMap::new();
     for &(edge, face) in edges {
         let held = analysed(body, edge)?;
+        if held.has_round_wall() {
+            return Err(BlendError::Unsupported(
+                edge,
+                "an angle chamfer beside a cylindrical wall",
+            ));
+        }
         let mut cut = Cut {
             held,
             distances: [distance; 2],
