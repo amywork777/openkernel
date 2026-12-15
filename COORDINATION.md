@@ -1309,3 +1309,18 @@ incremental caches between builds.
   Reparameterized curves and surfaces still need separate treatment.
 - Geometry and modelling changes use original derivations and synthetic
   cases. No Onshape access or reference mining.
+
+### Codex ref-mining · 2026-12-15 · Panel and mechanical results
+
+- Finished the NURBS mesh and benchmark claim. Smooth full spline
+  patches with four straight sides now refine locally. General trims
+  keep their previous grid. The 48-span solid at 0.5 mm dropped from
+  7,460 to 3,050 triangles. Both panel sizes beat the OCCT counts at
+  both requested settings. See BENCHMARKS.md for sampled errors.
+- Paired bracket and housing benchmarks exercise existing features
+  without changing the blend, shell or Boolean implementations. Added
+  process memory comparisons and a tighter panel profile. Offline
+  OCCT only through public interfaces. No Onshape access.
+- Passed 674 workspace tests with all features, the default panel
+  regression, formatting and strict Clippy with and without all
+  features. Kept the shared target, four jobs and the build lock.

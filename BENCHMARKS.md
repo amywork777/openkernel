@@ -1757,3 +1757,123 @@ mesh size alongside time matters even at the same nominal settings.
 | 16 | 6 | mesh | 5.993 (5.823–6.024) | 20.327 (20.045–21.651) | 7332/3884 |
 | 48 | 6 | read | 2.649 (2.564–2.861) | 9.360 (9.305–9.405) | — |
 | 48 | 6 | mesh | 6.040 (5.918–6.085) | 31.672 (31.181–32.246) | 7460/4126 |
+
+## Rational panel mesh accuracy
+
+The previous table records the original mesher. The comparison below
+uses the same panels and reloaded AP214 bytes. Use the offline OCCT
+environment above and a release build with Rayon.
+
+```sh
+export RAYON_NUM_THREADS=4
+cargo build --locked --release -p openkernel-bench --features rayon --example panel_perf --example mechanical_perf
+bin="${CARGO_TARGET_DIR:-target}/release/examples"
+python -B onshape-referee/panel_perf.py "$bin/panel_perf" --parallel
+python -B crates/bench/panel_memory.py "$bin/panel_perf" --chord 0.05
+python -B onshape-referee/mechanical_perf.py "$bin/mechanical_perf" --parallel --memory 3
+```
+
+Each kernel receives the same absolute chord request and 0.2 radian
+angle setting. Total counts cover the closed solid. Roof counts cover
+just the rational face. The Rust scorer projects 28 points per roof
+triangle onto the same reloaded spline for both meshes. A triangular
+lattice of sixths includes vertices, edge midpoints and the centroid.
+Gap is the maximum sampled distance. Turn is the largest angle between
+the projected surface normals at the ends of a triangle edge. These
+diagnostics describe the last mesh and run outside the timer. They
+sample the achieved accuracy, with no guarantee of finding the true
+maximum. OCCT's controls have their own semantics.
+
+| Spans | Request mm | Kernel | Total | Roof | Gap mm | Turn rad | Mesh ms |
+|---:|---:|---|---:|---:|---:|---:|---:|
+| 16 | 0.5 | OK | 3034 | 2988 | 0.449777 | 0.17270 | 2.749 (2.707–2.812) |
+| 16 | 0.5 | OCCT | 3884 | 3874 | 0.672103 | 0.43995 | 22.463 (20.203–24.568) |
+| 16 | 0.25 | OK | 6120 | 6074 | 0.225028 | 0.17270 | 6.222 (6.136–6.401) |
+| 16 | 0.25 | OCCT | 6662 | 6652 | 0.331159 | 0.37724 | 36.963 (36.921–38.645) |
+| 48 | 0.5 | OK | 3050 | 3004 | 0.450203 | 0.17668 | 2.987 (2.898–3.330) |
+| 48 | 0.5 | OCCT | 4126 | 4116 | 0.498471 | 0.38697 | 34.449 (32.477–35.415) |
+| 48 | 0.25 | OK | 6144 | 6098 | 0.224901 | 0.17668 | 6.053 (5.995–6.606) |
+| 48 | 0.25 | OCCT | 7846 | 7836 | 0.440988 | 0.45972 | 61.749 (61.046–64.203) |
+
+On the 48-span roof at 0.5 mm the original mesh had 7,460 triangles
+across the solid and a maximum endpoint turn of 0.415 rad. A straight
+rim with identical endpoint normals hid the turn between them. The
+mesher now probes along straight spline edges. On full smooth patches
+with four straight boundaries it seeds for axial bend and refines for
+local twist and interior error. The other patch layouts retain the
+previous grid rule.
+
+### Memory at tighter panel tolerances
+
+Pass multiple release executables to `panel_memory.py` for a paired
+run. It alternates their order and checks identical STEP hashes.
+The baseline used the same driver with the original faceter. Each
+peak covers panel generation, exchange, six meshes (one live at a
+time) and the final accuracy check. Values are median peak resident
+MiB of three fresh processes per binary on macOS, four Rayon workers.
+
+| 48 spans | Original triangles | Current triangles | Original MiB | Current MiB |
+|---|---:|---:|---:|---:|
+| 0.1 mm | 34,238 | 15,440 | 25.7 | 15.0 |
+| 0.05 mm | 67,608 | 30,862 | 41.2 | 20.0 |
+
+The tighter meshes reached sampled gaps of 0.090055 mm and
+0.045002 mm respectively, with maximum endpoint turn 0.17668 rad
+for both. Additional 4, 8, 32 and 64 span checks at 0.5 and 0.25 mm
+stayed below the requested gap and angle.
+
+## Mounting bracket and shelled housings
+
+- The L bracket is a 90 × 60 mm section in 8 mm stock, 50 mm wide.
+  Round six extrusion edges at R3, including the inside root. Drill
+  four 7 mm holes through the foot and two through the upright.
+- Start both housings from the same 120 × 80 × 30 mm blank with R6
+  vertical corners. Remove the lid and shell inward 2 mm. Join four
+  10 mm diameter screw bosses, drill 3.2 mm through each boss and
+  the floor and cut an 8 mm side port. The vented version adds an
+  8 × 4 array of 4 mm holes through the base.
+
+Build starts with reloaded AP214 stock and tools, with feature selection
+outside the timer. Both kernels apply the same ordered features. The
+resulting solids are checked for validity and compared by volume, area
+and centroid. The generator checks volume against the dimensions
+independently. Read and cold mesh use the same AP214 result from
+OpenKernel. The readers must agree on face count. Mesh requests are
+0.05 mm and 0.2 radians with a 1% volume check. All timing tables in these
+two sections report local release medians (range) for five samples
+after one warm-up. OCCT uses cadquery-ocp-novtk 8.0.1.1.0 with native
+parallel meshing. Binding overhead is included. Thread budgets can differ.
+
+| Case | Faces | Task | OK ms | OCCT ms | Triangles OK/OCCT |
+|---|---:|---|---:|---:|---:|
+| bracket | 20 | build | 4.046 (3.799–4.654) | 25.703 (24.865–28.192) | — |
+| bracket | 20 | read | 0.457 (0.406–0.493) | 8.398 (8.297–8.505) | — |
+| bracket | 20 | mesh | 0.596 (0.492–0.720) | 5.100 (4.797–5.478) | 1004/1940 |
+| housing | 32 | build | 4.827 (4.674–5.096) | 33.111 (32.534–36.067) | — |
+| housing | 32 | read | 0.758 (0.722–0.873) | 10.425 (10.165–10.608) | — |
+| housing | 32 | mesh | 1.012 (0.899–1.085) | 5.718 (5.618–6.192) | 1456/2828 |
+| vented | 64 | build | 40.906 (39.811–41.750) | 217.688 (214.951–220.964) | — |
+| vented | 64 | read | 1.452 (1.405–1.607) | 24.771 (24.472–26.152) | — |
+| vented | 64 | mesh | 1.904 (1.672–1.954) | 38.656 (36.809–42.514) | 5680/11020 |
+
+### Mechanical peak memory
+
+`--memory 3` takes the median high-water mark from three fresh
+processes per cell via `wait4`. Idle loads the executable or the
+Python interpreter and its imports. Read adds STEP loading and
+property checks. Mesh includes read plus one cold validated mesh.
+These process peaks include different runtime costs, notably OCP
+and Python for OCCT. Compare growth with workload within each
+column. The differences between peaks cannot isolate allocations.
+
+| Case | Child | OK MiB | OCCT MiB |
+|---|---|---:|---:|
+| bracket | idle | 1.6 | 252.4 |
+| bracket | read | 3.1 | 262.1 |
+| bracket | mesh | 4.1 | 268.0 |
+| housing | idle | 1.6 | 252.2 |
+| housing | read | 3.3 | 262.4 |
+| housing | mesh | 4.5 | 270.7 |
+| vented | idle | 1.6 | 252.1 |
+| vented | read | 3.9 | 264.2 |
+| vented | mesh | 6.6 | 299.8 |
