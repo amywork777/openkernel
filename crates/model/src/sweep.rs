@@ -1,16 +1,20 @@
 //! Solids swept from a flat profile: pushed along a vector, or turned
 //! about an axis.
 //!
-//! A [`Profile`] is a closed outline of straight sides and circular arcs
-//! in a plane. [`extrude`] gives every side a face: a plane for a straight
-//! side and a cylinder for an arc. [`revolve`] gives every side a face of
-//! revolution: a plane, cylinder or cone for a straight side, a sphere or
-//! torus for an arc. The faces are exact analytic surfaces, never
-//! approximations. [`revolve_through`] turns a profile through part of a
+//! A [`Profile`] is a closed outline of straight sides, circular arcs and
+//! splines in a plane. [`extrude`] gives every side a face: a plane for a
+//! straight side, a cylinder for an arc and a ruled spline surface for a
+//! spline. [`revolve`] gives every side a face of revolution: a plane,
+//! cylinder or cone for a straight side, a sphere or torus for an arc and
+//! a rational spline surface for a spline. The faces are exact surfaces,
+//! never approximations. [`revolve_through`] turns a profile through part of a
 //! turn, and closes the two ends with flat faces.
 
+use crate::mass::GAUSS;
 use crate::primitives::{ModelError, Solid};
-use openkernel_geom::{Circle, Cone, Cylinder, Line, Plane, Sphere, Surface, Torus};
+use openkernel_geom::{
+    Circle, Cone, Cylinder, Line, NurbsCurve, NurbsSurface, Plane, Sphere, Surface, Torus,
+};
 use openkernel_math::{Point3, Transform, Vec3};
 use openkernel_topo::{Body, EdgeId, Sense, VertexId};
 use std::f64::consts::TAU;
@@ -33,23 +37,67 @@ pub enum ProfileSide {
     },
 }
 
-impl ProfileSide {
+/// One side of a profile that may have spline sides.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ProfileCurve {
+    /// A straight side or an arc.
+    Side(ProfileSide),
+    /// Along a spline in the profile's plane to its other end, from
+    /// whichever of its ends is at the corner before. A closed spline is a
+    /// whole outline by itself.
+    Spline(NurbsCurve),
+}
+
+impl From<ProfileSide> for ProfileCurve {
+    fn from(side: ProfileSide) -> ProfileCurve {
+        ProfileCurve::Side(side)
+    }
+}
+
+impl From<NurbsCurve> for ProfileCurve {
+    fn from(curve: NurbsCurve) -> ProfileCurve {
+        ProfileCurve::Spline(curve)
+    }
+}
+
+/// A side as a profile holds it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Side {
+    Line {
+        to: Point3,
+    },
+    /// Anticlockwise about the profile's own normal, or clockwise.
+    Arc {
+        to: Point3,
+        centre: Point3,
+        anticlockwise: bool,
+    },
+    /// Along the profile's spline of this index, from its start to its end.
+    Spline {
+        to: Point3,
+        index: usize,
+    },
+}
+
+impl Side {
     fn to(&self) -> Point3 {
         match *self {
-            ProfileSide::Line { to } | ProfileSide::Arc { to, .. } => to,
+            Side::Line { to } | Side::Arc { to, .. } | Side::Spline { to, .. } => to,
         }
     }
 }
 
 /// A closed outline in a plane that does not cross itself, made of
-/// straight sides and circular arcs.
+/// straight sides, circular arcs and splines.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Profile {
     /// The normal the outline runs anticlockwise about.
     normal: Vec3,
-    /// Each side with the corner it starts from. An arc's flag has been
-    /// turned to mean anticlockwise about `normal`.
-    sides: Vec<(Point3, ProfileSide)>,
+    /// Each side with the corner it starts from.
+    sides: Vec<(Point3, Side)>,
+    /// The splines of the spline sides, each running the way the outline
+    /// does. A closed one is marked periodic.
+    splines: Vec<NurbsCurve>,
 }
 
 impl Profile {
@@ -60,24 +108,89 @@ impl Profile {
     /// of no length, or an arc whose ends are not equally far from its
     /// centre. Whether the outline crosses itself is not checked.
     pub fn new(start: Point3, normal: Vec3, sides: &[ProfileSide]) -> Result<Profile, ModelError> {
+        let curves: Vec<ProfileCurve> = sides.iter().map(|&side| side.into()).collect();
+        Profile::with_curves(start, normal, &curves)
+    }
+
+    /// As [`Profile::new`], for an outline that may have spline sides.
+    ///
+    /// A spline must lie in the plane and have one end at the corner
+    /// before it, and is followed to its other end. A closed spline with
+    /// no corner where its ends join is a whole outline by itself, and
+    /// starts at `start`.
+    pub fn with_curves(
+        start: Point3,
+        normal: Vec3,
+        curves: &[ProfileCurve],
+    ) -> Result<Profile, ModelError> {
         let bad = ModelError::BadProfile;
         let normal = normal.normalized().ok_or(bad("the normal has no length"))?;
         let in_plane = |p: Point3| (p - start).dot(normal).abs() <= NEAR;
-        let mut held = Vec::with_capacity(sides.len());
+        let mut held = Vec::with_capacity(curves.len());
+        let mut splines = Vec::new();
         let mut from = start;
-        for &side in sides {
+        for curve in curves {
+            let side = match curve {
+                ProfileCurve::Side(ProfileSide::Line { to }) => Side::Line { to: *to },
+                &ProfileCurve::Side(ProfileSide::Arc {
+                    to,
+                    centre,
+                    anticlockwise,
+                }) => {
+                    let (a, b) = (from.distance(centre), to.distance(centre));
+                    if !in_plane(centre) || (a - b).abs() > NEAR || a <= NEAR {
+                        return Err(bad("an arc's ends are not equally far from its centre"));
+                    }
+                    Side::Arc {
+                        to,
+                        centre,
+                        anticlockwise,
+                    }
+                }
+                ProfileCurve::Spline(spline) => {
+                    if !spline.points().iter().all(|&p| in_plane(p)) {
+                        return Err(bad("a spline is off the plane"));
+                    }
+                    let domain = spline.domain();
+                    let (first, last) = (spline.point(domain.low), spline.point(domain.high));
+                    let (spline, to) = if first.distance(from) <= NEAR {
+                        (spline.clone(), last)
+                    } else if last.distance(from) <= NEAR {
+                        (spline.reversed(), first)
+                    } else {
+                        return Err(bad("a spline has no end at the corner before it"));
+                    };
+                    let spline = if first.distance(last) <= NEAR {
+                        // A ring: it must be the whole outline, and smooth
+                        // where its ends join.
+                        let leaving = spline.derivs(domain.low).d1.normalized();
+                        let arriving = spline.derivs(domain.high).d1.normalized();
+                        let smooth = match (leaving, arriving) {
+                            (Some(a), Some(b)) => a.distance(b) <= 1e-9,
+                            _ => false,
+                        };
+                        if curves.len() != 1 || !smooth {
+                            return Err(bad(
+                                "a closed spline is not a whole smooth outline by itself",
+                            ));
+                        }
+                        spline.with_periodic(true)?
+                    } else {
+                        spline
+                    };
+                    splines.push(spline);
+                    Side::Spline {
+                        to,
+                        index: splines.len() - 1,
+                    }
+                }
+            };
             let to = side.to();
             if !in_plane(to) {
                 return Err(bad("a corner is off the plane"));
             }
-            if from.distance(to) <= NEAR {
+            if from.distance(to) <= NEAR && !matches!(side, Side::Spline { .. }) {
                 return Err(bad("a side has no length"));
-            }
-            if let ProfileSide::Arc { centre, .. } = side {
-                let (a, b) = (from.distance(centre), to.distance(centre));
-                if !in_plane(centre) || (a - b).abs() > NEAR || a <= NEAR {
-                    return Err(bad("an arc's ends are not equally far from its centre"));
-                }
             }
             held.push((from, side));
             from = to;
@@ -85,11 +198,10 @@ impl Profile {
         if held.is_empty() || from.distance(start) > NEAR {
             return Err(bad("the outline does not close"));
         }
+        let curved = (held.iter()).any(|(_, side)| !matches!(side, Side::Line { .. }));
         let enough = match held.len() {
-            1 => false,
-            2 => held
-                .iter()
-                .any(|(_, s)| matches!(s, ProfileSide::Arc { .. })),
+            1 => matches!(held[0].1, Side::Spline { .. }),
+            2 => curved,
             _ => true,
         };
         if !enough {
@@ -98,6 +210,7 @@ impl Profile {
         let mut profile = Profile {
             normal,
             sides: held,
+            splines,
         };
         let area = profile.signed_area();
         if area.abs() <= NEAR * NEAR {
@@ -107,7 +220,7 @@ impl Profile {
             // The same outline is anticlockwise about the opposite normal.
             profile.normal = -normal;
             for (_, side) in &mut profile.sides {
-                if let ProfileSide::Arc { anticlockwise, .. } = side {
+                if let Side::Arc { anticlockwise, .. } = side {
                     *anticlockwise = !*anticlockwise;
                 }
             }
@@ -133,15 +246,45 @@ impl Profile {
         self.normal
     }
 
+    /// The spline that is the whole outline, if one is.
+    fn ring(&self) -> Option<&NurbsCurve> {
+        match self.sides[..] {
+            [(_, Side::Spline { index, .. })] => Some(&self.splines[index]),
+            _ => None,
+        }
+    }
+
+    /// The control points of every spline side, which hold the splines
+    /// between them.
+    fn spline_points(&self) -> impl Iterator<Item = Point3> + '_ {
+        self.splines
+            .iter()
+            .flat_map(|spline| spline.points().iter().copied())
+    }
+
     /// The area inside the outline, positive when it runs anticlockwise
     /// about the normal.
     fn signed_area(&self) -> f64 {
         let origin = self.sides[0].0;
         let mut twice = 0.0;
         for &(from, side) in &self.sides {
+            if let Side::Spline { index, .. } = side {
+                // What the line from the origin sweeps as it follows the
+                // spline, span by span.
+                let spline = &self.splines[index];
+                let (knots, _) = spline.knots().distinct();
+                for span in knots.windows(2) {
+                    let (half, middle) = (0.5 * (span[1] - span[0]), 0.5 * (span[0] + span[1]));
+                    for (x, w) in GAUSS {
+                        let at = spline.derivs(middle + half * x);
+                        twice += (at.point - origin).cross(at.d1).dot(self.normal) * w * half;
+                    }
+                }
+                continue;
+            }
             let to = side.to();
             twice += (from - origin).cross(to - origin).dot(self.normal);
-            if let ProfileSide::Arc {
+            if let Side::Arc {
                 centre,
                 anticlockwise,
                 ..
@@ -158,8 +301,8 @@ impl Profile {
     }
 
     /// The angle an arc turns through, between zero and a whole turn.
-    fn arc_angle(&self, from: Point3, side: ProfileSide) -> f64 {
-        let ProfileSide::Arc {
+    fn arc_angle(&self, from: Point3, side: Side) -> f64 {
+        let Side::Arc {
             to,
             centre,
             anticlockwise,
@@ -174,10 +317,15 @@ impl Profile {
     }
 
     /// The direction of travel along a side, part of the way along it.
-    fn tangent(&self, from: Point3, side: ProfileSide, fraction: f64) -> Vec3 {
+    fn tangent(&self, from: Point3, side: Side, fraction: f64) -> Vec3 {
         match side {
-            ProfileSide::Line { to } => (to - from).normalized().unwrap_or(Vec3::ZERO),
-            ProfileSide::Arc {
+            Side::Spline { index, .. } => {
+                let (spline, domain) = (&self.splines[index], self.splines[index].domain());
+                let at = spline.derivs(domain.low + domain.length() * fraction);
+                at.d1.normalized().unwrap_or(Vec3::ZERO)
+            }
+            Side::Line { to } => (to - from).normalized().unwrap_or(Vec3::ZERO),
+            Side::Arc {
                 centre,
                 anticlockwise,
                 ..
@@ -194,10 +342,14 @@ impl Profile {
     }
 
     /// A point part of the way along a side.
-    fn point_on(&self, from: Point3, side: ProfileSide, fraction: f64) -> Point3 {
+    fn point_on(&self, from: Point3, side: Side, fraction: f64) -> Point3 {
         match side {
-            ProfileSide::Line { to } => from.lerp(to, fraction),
-            ProfileSide::Arc {
+            Side::Spline { index, .. } => {
+                let (spline, domain) = (&self.splines[index], self.splines[index].domain());
+                spline.point(domain.low + domain.length() * fraction)
+            }
+            Side::Line { to } => from.lerp(to, fraction),
+            Side::Arc {
                 centre,
                 anticlockwise,
                 ..
@@ -223,7 +375,10 @@ fn facing(surface: &Surface, point: Point3, outward: Vec3) -> Sense {
 /// The solid swept by pushing a profile along a vector.
 ///
 /// The vector must leave the profile's plane. Arcs need it square to the
-/// plane, since a slanted push would make their faces elliptical.
+/// plane, since a slanted push would make their faces elliptical. A spline
+/// side makes a ruled spline face, whichever way it is pushed, and a
+/// profile that is one closed spline makes one such face between two ring
+/// edges, with no vertices.
 pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
     let rise = along.dot(profile.normal);
     let length = along.norm();
@@ -231,7 +386,7 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
         return Err(ModelError::BadDimension("extrusion vector"));
     }
     let square = along.cross(profile.normal).norm() <= 1e-12 * length;
-    let has_arc = (profile.sides.iter()).any(|(_, s)| matches!(s, ProfileSide::Arc { .. }));
+    let has_arc = (profile.sides.iter()).any(|(_, s)| matches!(s, Side::Arc { .. }));
     if has_arc && !square {
         return Err(ModelError::Unsupported("an arc pushed aslant to its plane"));
     }
@@ -245,7 +400,37 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
     let direction = up / length;
     let count = profile.sides.len();
     let mut solid = Solid::new();
-    let mut extremes = Vec::with_capacity(2 * count);
+    let mut extremes: Vec<Point3> = (profile.spline_points())
+        .flat_map(|p| [p + base, p + base + up])
+        .collect();
+    // The surface a spline sweeps: along the spline in `u`, which is the
+    // way the profile runs, and along the push in `v`.
+    let ruled = |spline: &NurbsCurve| {
+        let low = spline.transformed(&Transform::translation(base));
+        let high = spline.transformed(&Transform::translation(base + up));
+        NurbsSurface::skin(&[low, high], None, 1)
+    };
+    let x_axis = n
+        .any_perpendicular()
+        .ok_or(ModelError::BadProfile("the normal has no length"))?;
+    if let Some(ring) = profile.ring() {
+        // One closed spline: a ring below, a ring above and no corners.
+        let start = profile.sides[0].0 + base;
+        let mut rim = |lift: Vec3| {
+            let curve = ring.transformed(&Transform::translation(lift));
+            let curve = solid.body.add_curve(curve, Sense::Positive);
+            solid.body.add_edge(None, Some(curve))
+        };
+        let (low, high) = (rim(base), rim(base + up));
+        let bottom = solid.outward_face(Plane::new(start, -n, x_axis)?);
+        solid.add_loop(bottom, &[(low, Sense::Negative)])?;
+        let top = solid.outward_face(Plane::new(start + up, n, x_axis)?);
+        solid.add_loop(top, &[(high, Sense::Positive)])?;
+        let side = solid.outward_face(ruled(ring)?);
+        solid.add_loop(side, &[(low, Sense::Positive)])?;
+        solid.add_loop(side, &[(high, Sense::Negative)])?;
+        return solid.finish(&extremes);
+    }
 
     let mut vertex = |solid: &mut Solid, p: Point3| -> VertexId {
         extremes.push(p);
@@ -263,11 +448,11 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
     let rim = |solid: &mut Solid, i: usize, lift: Vec3, ends: [VertexId; 2]| {
         let (from, side) = profile.sides[i];
         let curve = match side {
-            ProfileSide::Line { to } => {
+            Side::Line { to } => {
                 let line = Line::new(from + lift, (to - from) / from.distance(to))?;
                 solid.body.add_curve(line, Sense::Positive)
             }
-            ProfileSide::Arc {
+            Side::Arc {
                 centre,
                 anticlockwise,
                 ..
@@ -277,6 +462,10 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
                 let radius = from.distance(centre);
                 let circle = Circle::new(centre + lift, about, (from - centre) / radius, radius)?;
                 solid.body.add_curve(circle, Sense::Positive)
+            }
+            Side::Spline { index, .. } => {
+                let spline = profile.splines[index].transformed(&Transform::translation(lift));
+                solid.body.add_curve(spline, Sense::Positive)
             }
         };
         Ok::<EdgeId, ModelError>(solid.body.add_edge(Some(ends), Some(curve)))
@@ -295,9 +484,6 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
 
     // The ends.
     let start = profile.sides[0].0 + base;
-    let x_axis = n
-        .any_perpendicular()
-        .ok_or(ModelError::BadProfile("the normal has no length"))?;
     let bottom = solid.outward_face(Plane::new(start, -n, x_axis)?);
     let uses: Vec<(EdgeId, Sense)> = (bottoms.iter().rev())
         .map(|&edge| (edge, Sense::Negative))
@@ -314,7 +500,8 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
         let (from, side) = profile.sides[i];
         let middle = profile.point_on(from, side, 0.5) + base;
         let surface: Surface = match side {
-            ProfileSide::Line { to } => {
+            Side::Spline { index, .. } => ruled(&profile.splines[index])?.into(),
+            Side::Line { to } => {
                 let travel = to - from;
                 let outward = travel
                     .cross(up)
@@ -322,7 +509,7 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
                     .ok_or(ModelError::BadDimension("extrusion vector"))?;
                 Plane::new(from + base, outward, travel.normalized().unwrap_or(x_axis))?.into()
             }
-            ProfileSide::Arc { centre, .. } => {
+            Side::Arc { centre, .. } => {
                 let radius = from.distance(centre);
                 Cylinder::new(centre + base, n, radius, (from - centre) / radius)?.into()
             }
@@ -368,8 +555,13 @@ impl Turning {
             out: Vec3::ZERO,
         };
         for &(from, side) in &profile.sides {
-            for fraction in [0.0, 0.5] {
-                let p = profile.point_on(from, side, fraction);
+            // A spline may wander: it is looked at all the way along.
+            let looks = match side {
+                Side::Spline { .. } => 32,
+                _ => 2,
+            };
+            for look in 0..looks {
+                let p = profile.point_on(from, side, look as f64 / looks as f64);
                 let radial = p - turning.foot(p);
                 if radial.norm() > NEAR {
                     if turning.out == Vec3::ZERO {
@@ -418,13 +610,26 @@ impl Turning {
     /// axis if it is a cone that reaches its apex.
     fn surface(
         &self,
+        profile: &Profile,
         from: Point3,
-        side: ProfileSide,
+        side: Side,
     ) -> Result<(Surface, Option<Point3>), ModelError> {
         let (axis, out) = (self.axis, self.out);
         let mut apex = None;
         let surface: Surface = match side {
-            ProfileSide::Line { to } => {
+            Side::Spline { index, .. } => {
+                // The angle round the axis in `u`, from where the profile
+                // is, and the spline's own parameter in `v`.
+                let reaches = (0..=32)
+                    .any(|look| self.on_axis(profile.point_on(from, side, look as f64 / 32.0)));
+                if reaches {
+                    return Err(ModelError::Unsupported(
+                        "a spline turned about an axis that it reaches",
+                    ));
+                }
+                NurbsSurface::revolve(&profile.splines[index], self.origin, axis)?.into()
+            }
+            Side::Line { to } => {
                 let dr = self.radius(to) - self.radius(from);
                 let dh = self.height(to) - self.height(from);
                 if dh.abs() <= NEAR {
@@ -447,7 +652,7 @@ impl Turning {
                     Cone::new(self.foot(wide), own, self.radius(wide), slope, out)?.into()
                 }
             }
-            ProfileSide::Arc { centre, .. } => {
+            Side::Arc { centre, .. } => {
                 let minor = from.distance(centre);
                 if self.on_axis(centre) {
                     Sphere::new(centre, minor, axis, out)?.into()
@@ -468,13 +673,25 @@ impl Turning {
 ///
 /// The profile's plane must contain the axis, and the profile must lie to
 /// one side of it. A corner may be on the axis, and so may a straight
-/// side, which then makes no face.
+/// side, which then makes no face. A spline side must keep off the axis.
+/// A profile that is one closed spline makes one face with no edges, as a
+/// torus has.
 pub fn revolve(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Body, ModelError> {
     let turning = Turning::of(profile, origin, axis)?;
     let n = profile.normal;
     let count = profile.sides.len();
     let mut solid = Solid::new();
-    let mut extremes = Vec::new();
+    let mut extremes: Vec<Point3> = (profile.spline_points())
+        .flat_map(|p| turning.reach(p))
+        .collect();
+    if profile.ring().is_some() {
+        let (from, side) = profile.sides[0];
+        let (surface, _) = turning.surface(profile, from, side)?;
+        let travel = profile.tangent(from, side, 0.0);
+        let sense = facing(&surface, from, travel.cross(n));
+        solid.face(surface, sense);
+        return solid.finish(&extremes);
+    }
 
     // A ring where each corner goes round, anticlockwise about the axis.
     let mut rings: Vec<Option<EdgeId>> = Vec::with_capacity(count);
@@ -497,11 +714,11 @@ pub fn revolve(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Body, Mo
         if turning.on_axis(from) && turning.on_axis(to) {
             match side {
                 // A side along the axis sweeps nothing.
-                ProfileSide::Line { .. } => continue,
-                ProfileSide::Arc { .. } => {}
+                Side::Line { .. } => continue,
+                Side::Arc { .. } | Side::Spline { .. } => {}
             }
         }
-        let (surface, apex) = turning.surface(from, side)?;
+        let (surface, apex) = turning.surface(profile, from, side)?;
         let middle = profile.point_on(from, side, 0.5);
         let travel = profile.tangent(from, side, 0.5);
         let sense = facing(&surface, middle, travel.cross(n));
@@ -537,8 +754,9 @@ pub fn revolve(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Body, Mo
 /// The profile is as for [`revolve`]. Every side off the axis sweeps one
 /// face, between the side where it starts, the side where it stops and the
 /// arcs its two corners go along; a corner on the axis is one vertex. The
-/// two ends are flat faces of the profile's shape. A whole turn, either
-/// way, gives what [`revolve`] gives.
+/// two ends are flat faces of the profile's shape. A profile that is one
+/// closed spline sweeps one face between two ring edges. A whole turn,
+/// either way, gives what [`revolve`] gives.
 pub fn revolve_through(
     profile: &Profile,
     origin: Point3,
@@ -567,7 +785,46 @@ pub fn revolve_through(
     // Whether the profile runs anticlockwise about the way it is swept.
     let with = n.dot(turning.round()) > 0.0;
     let mut solid = Solid::new();
-    let mut extremes = Vec::new();
+    let mut extremes: Vec<Point3> = (profile.spline_points())
+        .flat_map(|p| turning.reach(p))
+        .collect();
+    // The flat face at the start or the end, which looks back along the
+    // sweep at the start and on along it at the end.
+    let cap = |solid: &mut Solid, end: usize, edges: &[EdgeId]| -> Result<(), ModelError> {
+        let last = end == 1;
+        let onward = ends[end].vector(turning.round());
+        let out = if last { onward } else { -onward };
+        let cap = solid.outward_face(Plane::new(origin, out, turning.axis)?);
+        let uses: Vec<(EdgeId, Sense)> = if with == last {
+            edges.iter().map(|&edge| (edge, Positive)).collect()
+        } else {
+            (edges.iter().rev()).map(|&edge| (edge, Negative)).collect()
+        };
+        solid.add_loop(cap, &uses)
+    };
+    if let Some(ring) = profile.ring() {
+        // One closed spline: a ring at the start, a ring at the end and
+        // no corners.
+        let (from, side) = profile.sides[0];
+        let (surface, _) = turning.surface(profile, from, side)?;
+        let travel = profile.tangent(from, side, 0.0);
+        let sense = facing(&surface, from, travel.cross(n));
+        let face = solid.face(surface, sense);
+        for (end, placed) in ends.iter().enumerate() {
+            let curve = (solid.body).add_curve(ring.transformed(placed), Positive);
+            let rim = solid.body.add_edge(None, Some(curve));
+            // The face is on the left of the ring at the start when the
+            // profile runs anticlockwise about the sweep.
+            let on_face = if with == (end == 0) {
+                Positive
+            } else {
+                Negative
+            };
+            solid.add_loop(face, &[(rim, on_face)])?;
+            cap(&mut solid, end, &[rim])?;
+        }
+        return solid.finish(&extremes);
+    }
 
     // Each corner at the start and at the end, and the arc between.
     let mut corners: Vec<[VertexId; 2]> = Vec::with_capacity(count);
@@ -600,11 +857,15 @@ pub fn revolve_through(
         let (from, side) = profile.sides[i];
         let mut copy = |end: usize| -> Result<EdgeId, ModelError> {
             let curve = match side {
-                ProfileSide::Line { to } => {
+                Side::Spline { index, .. } => {
+                    let spline = profile.splines[index].transformed(&ends[end]);
+                    solid.body.add_curve(spline, Positive)
+                }
+                Side::Line { to } => {
                     let line = Line::new(from, (to - from) / from.distance(to))?;
                     solid.body.add_curve(line.transformed(&ends[end]), Positive)
                 }
-                ProfileSide::Arc {
+                Side::Arc {
                     centre,
                     anticlockwise,
                     ..
@@ -618,7 +879,7 @@ pub fn revolve_through(
             let between = [corners[i][end], corners[next][end]];
             Ok(solid.body.add_edge(Some(between), Some(curve)))
         };
-        let along_axis = matches!(side, ProfileSide::Line { .. })
+        let along_axis = matches!(side, Side::Line { .. })
             && turning.on_axis(from)
             && turning.on_axis(side.to());
         let first = copy(0)?;
@@ -636,7 +897,7 @@ pub fn revolve_through(
         if copies[i][0] == copies[i][1] {
             continue;
         }
-        let (surface, _) = turning.surface(from, side)?;
+        let (surface, _) = turning.surface(profile, from, side)?;
         let middle = profile.point_on(from, side, 0.5);
         let travel = profile.tangent(from, side, 0.5);
         let sense = facing(&surface, middle, travel.cross(n));
@@ -654,19 +915,9 @@ pub fn revolve_through(
         solid.add_loop(face, &uses)?;
     }
 
-    // The ends: the start looks back along the sweep and the end looks on.
-    for (end, last) in [(0, false), (1, true)] {
-        let onward = ends[end].vector(turning.round());
-        let out = if last { onward } else { -onward };
-        let cap = solid.outward_face(Plane::new(origin, out, turning.axis)?);
-        let uses: Vec<(EdgeId, Sense)> = if with == last {
-            copies.iter().map(|copy| (copy[end], Positive)).collect()
-        } else {
-            (copies.iter().rev())
-                .map(|copy| (copy[end], Negative))
-                .collect()
-        };
-        solid.add_loop(cap, &uses)?;
+    for end in 0..2 {
+        let edges: Vec<EdgeId> = copies.iter().map(|copy| copy[end]).collect();
+        cap(&mut solid, end, &edges)?;
     }
     solid.finish(&extremes)
 }

@@ -1,9 +1,10 @@
 //! Solids swept from flat profiles of lines and arcs.
 
+use openkernel_geom::{Circle, NurbsCurve};
 use openkernel_math::{Point3, Vec3};
 use openkernel_model::{
     extrude, mass_properties, revolve, revolve_through, tessellate, FacetOptions, ModelError,
-    Profile, ProfileSide,
+    Profile, ProfileCurve, ProfileSide,
 };
 use openkernel_topo::{check, Body};
 use std::f64::consts::PI;
@@ -342,6 +343,186 @@ fn profiles_turned_through_part_of_a_turn() {
         revolve_through(&profile, Point3::ZERO, Vec3::Y, 1.0).unwrap_err(),
         ModelError::BadProfile(_)
     ));
+}
+
+/// The arc of a circle about `centre` in the plane y = 0, from the angle
+/// `from` to the angle `to` measured from x towards z, as a spline.
+fn spline_arc(centre: Point3, radius: f64, from: f64, to: f64) -> NurbsCurve {
+    let circle = Circle::new(centre, -Vec3::Y, Vec3::X, radius).unwrap();
+    NurbsCurve::arc(&circle, from, to).unwrap()
+}
+
+#[test]
+fn spline_sides_sweep_spline_faces() {
+    // The slot of the test above with its rounded ends given as splines,
+    // one of them backwards: every measure is what the arcs gave.
+    let low = spline_arc(p(2.5, 0.0, 0.0), 0.5, PI, 2.0 * PI);
+    let high = spline_arc(p(2.5, 0.0, 2.0), 0.5, 0.0, PI);
+    let curves: [ProfileCurve; 4] = [
+        low.into(),
+        line(3.0, 0.0, 2.0).into(),
+        high.reversed().into(),
+        line(2.0, 0.0, 0.0).into(),
+    ];
+    let section = 2.0 + 0.25 * PI;
+    let around = 4.0 + PI;
+    for normal in [Vec3::Y, -Vec3::Y] {
+        let slot = Profile::with_curves(p(2.0, 0.0, 0.0), normal, &curves).unwrap();
+        for push in [Vec3::Y * 3.0, Vec3::Y * -3.0] {
+            let body = extrude(&slot, push).unwrap();
+            let area = 2.0 * section + 3.0 * around;
+            assert_solid("a slot pushed", &body, (6, 12, 8), 3.0 * section, area);
+        }
+        let body = revolve(&slot, Point3::ZERO, Vec3::Z).unwrap();
+        let (volume, area) = (2.0 * PI * 2.5 * section, 2.0 * PI * 2.5 * around);
+        assert_solid("a slot turned", &body, (4, 4, 0), volume, area);
+        for angle in [1.2, -2.0, 5.5] {
+            let body = revolve_through(&slot, Point3::ZERO, Vec3::Z, angle).unwrap();
+            let turn = angle.abs();
+            let (volume, area) = (turn * 2.5 * section, turn * 2.5 * around + 2.0 * section);
+            let name = format!("a slot turned through {angle}");
+            assert_solid(&name, &body, (6, 12, 8), volume, area);
+        }
+    }
+
+    // A wavy side through given points, which is a polynomial spline: the
+    // area under it is found here from a fine polygon.
+    let wave: Vec<Point3> = (0..=8)
+        .map(|i| {
+            let x = 1.0 + 0.5 * i as f64;
+            p(x, 0.0, 2.0 + 0.4 * (1.3 * x).sin())
+        })
+        .collect();
+    let wavy = NurbsCurve::interpolate(&wave, 3).unwrap();
+    let (first, last) = (wave[0], wave[8]);
+    let domain = wavy.domain();
+    let steps = 200_000;
+    let under: f64 = (0..steps)
+        .map(|i| {
+            let at = |k: usize| wavy.point(domain.low + domain.length() * k as f64 / steps as f64);
+            let (a, b) = (at(i), at(i + 1));
+            0.5 * (a.z + b.z) * (b.x - a.x)
+        })
+        .sum();
+    let curves: [ProfileCurve; 4] = [
+        line(last.x, 0.0, 0.0).into(),
+        line(last.x, last.y, last.z).into(),
+        wavy.clone().into(),
+        line(first.x, 0.0, 0.0).into(),
+    ];
+    let panel = Profile::with_curves(p(first.x, 0.0, 0.0), Vec3::Y, &curves).unwrap();
+    let body = extrude(&panel, Vec3::new(0.5, 2.0, 0.25)).unwrap();
+    assert_eq!(check(&body), []);
+    let mass = mass_properties(&body).unwrap();
+    assert!(
+        (mass.volume - 2.0 * under).abs() < 1e-8,
+        "{} {}",
+        mass.volume,
+        2.0 * under
+    );
+    assert!(tessellate(&body, &FacetOptions::default())
+        .unwrap()
+        .is_closed());
+    let body = revolve_through(&panel, Point3::ZERO, Vec3::Z, 2.0).unwrap();
+    assert_eq!(check(&body), []);
+    assert_eq!((body.faces().count(), body.edges().count()), (6, 12));
+    assert!(tessellate(&body, &FacetOptions::default())
+        .unwrap()
+        .is_closed());
+}
+
+#[test]
+fn a_closed_spline_is_a_whole_profile() {
+    // A circle of radius 1 about (4, 0, 0) in the plane y = 0, either way
+    // round, as a rational spline.
+    for about in [Vec3::Y, -Vec3::Y] {
+        let circle = Circle::new(p(4.0, 0.0, 0.0), about, Vec3::X, 1.0).unwrap();
+        let ring = NurbsCurve::circle(&circle).unwrap();
+        let disc = Profile::with_curves(p(5.0, 0.0, 0.0), Vec3::Y, &[ring.into()]).unwrap();
+
+        // Pushed square to its plane it is a cylinder, and aslant it keeps
+        // its volume, with a wall measured here by its rulings.
+        let body = extrude(&disc, Vec3::Y * -3.0).unwrap();
+        assert_solid("a rod", &body, (3, 2, 0), 3.0 * PI, 8.0 * PI);
+        let steps = 4096;
+        let wall: f64 = (0..steps)
+            .map(|i| {
+                let angle = 2.0 * PI * (i as f64 + 0.5) / steps as f64;
+                (1.0 + 9.0 - angle.sin().powi(2)).sqrt() * 2.0 * PI / steps as f64
+            })
+            .sum();
+        let body = extrude(&disc, Vec3::new(1.0, 3.0, 0.0)).unwrap();
+        assert_solid("a leaning rod", &body, (3, 2, 0), 3.0 * PI, 2.0 * PI + wall);
+
+        // Turned about the z axis it is a torus with no edges, and part
+        // of one between two rings.
+        let body = revolve(&disc, Point3::ZERO, Vec3::Z).unwrap();
+        assert_solid("a ring", &body, (1, 0, 0), 8.0 * PI * PI, 16.0 * PI * PI);
+        for angle in [1.2, -1.2, 4.0] {
+            let body = revolve_through(&disc, Point3::ZERO, Vec3::Z, angle).unwrap();
+            let turn = angle.abs();
+            let (volume, area) = (turn * 4.0 * PI, turn * 8.0 * PI + 2.0 * PI);
+            let name = format!("part of a ring through {angle}");
+            assert_solid(&name, &body, (3, 2, 0), volume, area);
+        }
+    }
+
+    // An ellipse on conjugate half-diameters, pushed along its normal.
+    let oval = NurbsCurve::conic(p(0.0, 0.0, 1.0), Vec3::X * 3.0, Vec3::Y * 2.0).unwrap();
+    let start = oval.point(0.0);
+    let profile = Profile::with_curves(start, Vec3::Z, &[oval.into()]).unwrap();
+    let body = extrude(&profile, Vec3::Z * 2.0).unwrap();
+    assert_eq!(check(&body), []);
+    let mass = mass_properties(&body).unwrap();
+    assert!((mass.volume - 12.0 * PI).abs() < 1e-9, "{}", mass.volume);
+}
+
+#[test]
+fn spline_sides_that_do_not_fit_are_refused() {
+    let bad = |curves: &[ProfileCurve]| {
+        Profile::with_curves(p(2.0, 0.0, 0.0), Vec3::Y, curves).unwrap_err()
+    };
+    let low = spline_arc(p(2.5, 0.0, 0.0), 0.5, PI, 2.0 * PI);
+    // Not at the corner before it.
+    let away = spline_arc(p(7.5, 0.0, 0.0), 0.5, PI, 2.0 * PI);
+    assert_eq!(
+        bad(&[away.into(), line(2.0, 0.0, 0.0).into()]),
+        ModelError::BadProfile("a spline has no end at the corner before it")
+    );
+    // Out of the plane.
+    let tipped = NurbsCurve::segment(p(2.0, 0.0, 0.0), p(3.0, 1.0, 0.0)).unwrap();
+    assert_eq!(
+        bad(&[tipped.into(), line(2.0, 0.0, 0.0).into()]),
+        ModelError::BadProfile("a spline is off the plane")
+    );
+    // Closed with a corner, and closed but not alone.
+    let corners = [
+        p(2.0, 0.0, 0.0),
+        p(3.0, 0.0, 0.0),
+        p(3.0, 0.0, 1.0),
+        p(2.0, 0.0, 0.0),
+    ];
+    let cornered = NurbsCurve::interpolate(&corners, 2).unwrap();
+    let alone = ModelError::BadProfile("a closed spline is not a whole smooth outline by itself");
+    assert_eq!(bad(&[cornered.into()]), alone);
+    let circle = Circle::new(p(3.0, 0.0, 0.0), Vec3::Y, -Vec3::X, 1.0).unwrap();
+    let ring = NurbsCurve::circle(&circle).unwrap();
+    assert_eq!(bad(&[ring.into(), line(2.0, 0.0, 0.0).into()]), alone);
+    // One open spline closes nothing.
+    assert_eq!(
+        bad(&[low.clone().into()]),
+        ModelError::BadProfile("the outline does not close")
+    );
+
+    // A spline that comes to the axis it is turned about.
+    let half = spline_arc(Point3::ZERO, 2.0, -PI / 2.0, PI / 2.0);
+    let curves: [ProfileCurve; 2] = [half.into(), line(0.0, 0.0, -2.0).into()];
+    let bowl = Profile::with_curves(p(0.0, 0.0, -2.0), Vec3::Y, &curves).unwrap();
+    assert_eq!(
+        revolve(&bowl, Point3::ZERO, Vec3::Z).unwrap_err(),
+        ModelError::Unsupported("a spline turned about an axis that it reaches")
+    );
+    assert!(extrude(&bowl, Vec3::Y).is_ok());
 }
 
 #[test]

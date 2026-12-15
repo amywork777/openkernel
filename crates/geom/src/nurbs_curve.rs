@@ -90,6 +90,28 @@ impl NurbsCurve {
         Ok(self)
     }
 
+    /// The same curve run the other way over the same range: its point at
+    /// `t` is this curve's point at `low + high − t`.
+    pub fn reversed(&self) -> NurbsCurve {
+        let knots = self.knots.as_slice();
+        let (low, high) = (knots[0], knots[knots.len() - 1]);
+        // The ends change places exactly, so the range stays what it was.
+        let turned = |k: f64| match k {
+            k if k == low => high,
+            k if k == high => low,
+            k => low + high - k,
+        };
+        let knots: Vec<f64> = knots.iter().rev().map(|&k| turned(k)).collect();
+        NurbsCurve {
+            degree: self.degree,
+            knots: KnotVector::new(knots).expect("knots turned about are still in order"),
+            points: self.points.iter().rev().copied().collect(),
+            weights: (self.weights.as_ref()).map(|w| w.iter().rev().copied().collect()),
+            periodic: self.periodic,
+            samples: Lazy::default(),
+        }
+    }
+
     /// The image of the curve, with the image of each point at the same parameter.
     pub fn transformed(&self, t: &Transform) -> NurbsCurve {
         NurbsCurve {
@@ -491,6 +513,39 @@ pub(crate) fn join_vertices(points: &[Point3], weights: Option<&[f64]>) -> (usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reversed_curve_runs_back_over_the_same_points() {
+        let points: Vec<Point3> = (0..9)
+            .map(|i| {
+                let t = i as f64;
+                Point3::new(t, (0.7 * t).sin() * 2.0, 0.1 * t * t)
+            })
+            .collect();
+        let plain = NurbsCurve::interpolate(&points, 3).unwrap();
+        let arc = Circle::new(Point3::ZERO, Vec3::Z, Vec3::X, 2.0).unwrap();
+        let rational = NurbsCurve::arc(&arc, 0.3, 4.0).unwrap();
+        let ring = NurbsCurve::conic(Point3::ZERO, Vec3::X * 2.0, Vec3::Y).unwrap();
+        for curve in [plain, rational, ring] {
+            let back = curve.reversed();
+            assert_eq!(back.domain(), curve.domain());
+            assert_eq!(back.is_periodic(), curve.is_periodic());
+            let domain = curve.domain();
+            for i in 0..=50 {
+                let t = domain.low + domain.length() * i as f64 / 50.0;
+                let mirrored = domain.low + domain.high - t;
+                assert!(back.point(t).distance(curve.point(mirrored)) < 1e-13);
+                let (there, here) = (back.derivs(t).d1, curve.derivs(mirrored).d1);
+                assert!((there + here).norm() < 1e-12 * here.norm().max(1.0));
+            }
+            assert!(
+                back.reversed()
+                    .point(domain.low)
+                    .distance(curve.point(domain.low))
+                    < 1e-14
+            );
+        }
+    }
 
     #[test]
     fn a_conic_is_the_ellipse_on_its_half_diameters() {
