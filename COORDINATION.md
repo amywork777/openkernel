@@ -1266,3 +1266,20 @@ blend, shell and Boolean implementation and XT entity coverage.
 The curved panel fixture exposed volume drift on STEP round trip.
 Taking a focused correction in model/src/mass.rs and a known-volume
 regression for full rectangular spline patches. No changes to blends.
+
+### Codex ref-mining · 2026-12-15 · Curved benchmark handoff
+
+- Shipped spherical cap disk meshing, dense part arrays, flat assemblies
+  with paired transforms and parallel decoding of large real spline arrays.
+  Irregular layouts fall back to serial parsing. File labels and reader
+  errors remain stable across worker counts.
+- The reloaded lens dropped from 29,446 to 7,034 triangles with the
+  worst radial gap below 0.5 mm. The regression exercises two frames.
+- Added paired enclosure fillet, open tray shell and weighted panel
+  benchmarks. Both NURBS panels still use more triangles than OCCT.
+  Found and corrected a volume error on full spline patches bounded by
+  four straight edges. General trimmed patches keep the boundary rule.
+- Local workspace with all features passed 669 tests including doctests
+  before syncing concurrent blend and intersection changes. Default
+  facet, mass and XT library tests and both strict Clippy builds passed.
+  No Onshape access. See BENCHMARKS.md for timings and methodology.
