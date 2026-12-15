@@ -8,6 +8,36 @@ use crate::surface::SurfaceDerivs;
 use openkernel_math::{tol, Interval, Point3, Transform, Vec3};
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, SQRT_2};
 
+/// Position and partial derivatives through order two.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SurfaceDerivs2 {
+    pub first: SurfaceDerivs,
+    pub duu: Vec3,
+    pub duv: Vec3,
+    pub dvv: Vec3,
+}
+
+impl SurfaceDerivs2 {
+    /// Signed normal curvature along a parameter direction (u', v').
+    /// Positive bends toward the natural normal. Undefined at a singular
+    /// parametrisation or for a zero direction.
+    pub fn normal_curvature(&self, u: f64, v: f64) -> Option<f64> {
+        let SurfaceDerivs { du, dv, .. } = self.first;
+        let normal = unit_normal(du, dv)?;
+        let tangent = du * u + dv * v;
+        let bend = self.duu * (u * u) + self.duv * (2. * u * v) + self.dvv * (v * v);
+        let k = normal.dot(bend) / tangent.norm_squared();
+        k.is_finite().then_some(k)
+    }
+}
+
+fn unit_normal(du: Vec3, dv: Vec3) -> Option<Vec3> {
+    let n = du.cross(dv);
+    (n.norm() > tol::ANGULAR * du.norm().max(dv.norm()).max(1.0))
+        .then(|| n.normalized())
+        .flatten()
+}
+
 /// A tensor-product non-uniform B-spline surface, rational when it has weights.
 ///
 /// Control points are stored with `v` varying fastest: the point with
@@ -212,12 +242,8 @@ impl NurbsSurface {
     /// wrapped into its domain where the surface is periodic and clamped
     /// to it otherwise.
     fn homogeneous_derivs(&self, u: f64, v: f64) -> [Homogeneous; 3] {
-        let (du, dv) = (self.u_domain(), self.v_domain());
-        let u = bspline::settle(u, du.low, du.high, self.u_periodic);
-        let v = bspline::settle(v, dv.low, dv.high, self.v_periodic);
+        let (u, v, su, sv) = self.active_spans(u, v);
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
-        let su = bspline::find_span(uk, self.u_degree, self.n_u, u);
-        let sv = bspline::find_span(vk, self.v_degree, self.n_v, v);
         if self.u_degree < Row::INLINE && self.v_degree < Row::INLINE {
             // Each active control point times its basis function each
             // way, or the slope of one of them.
@@ -248,28 +274,55 @@ impl NurbsSurface {
 
     /// The same by de Boor's algorithm, for any degree.
     fn homogeneous_derivs_by_rows(&self, u: f64, v: f64, su: usize, sv: usize) -> [Homogeneous; 3] {
+        let [value, du] = self.partial_rows::<2>(u, v, su, sv);
+        [value[0], du[0], value[1]]
+    }
+
+    fn active_spans(&self, u: f64, v: f64) -> (f64, f64, usize, usize) {
+        let (du, dv) = (self.u_domain(), self.v_domain());
+        let u = bspline::settle(u, du.low, du.high, self.u_periodic);
+        let v = bspline::settle(v, dv.low, dv.high, self.v_periodic);
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
-        // Evaluate each active row in u, then treat the results as the
-        // control points of a curve in v.
-        let (mut value_row, mut du_row) = (Row::new(), Row::new());
+        let su = bspline::find_span(uk, self.u_degree, self.n_u, u);
+        let sv = bspline::find_span(vk, self.v_degree, self.n_v, v);
+        (u, v, su, sv)
+    }
+
+    // Entry [i][j] has i derivatives in u and j in v. Only fill i+j < N.
+    fn partial_rows<const N: usize>(
+        &self,
+        u: f64,
+        v: f64,
+        su: usize,
+        sv: usize,
+    ) -> [[Homogeneous; N]; N] {
+        let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
+        let mut rows: [Row; N] = std::array::from_fn(|_| Row::new());
         for j in sv - self.v_degree..=sv {
             let mut active = Row::new();
             for i in su - self.u_degree..=su {
                 active.push(self.control(i, j));
             }
-            let mut d = [[0.0; 4]; 2];
+            let mut d = [[0.0; 4]; N];
             bspline::derivs(uk, self.u_degree, su, u, active.as_slice(), &mut d);
-            value_row.push(d[0]);
-            du_row.push(d[1]);
+            for (row, value) in rows.iter_mut().zip(d) {
+                row.push(value);
+            }
         }
-        let mut along_v = [[0.0; 4]; 2];
-        bspline::derivs(vk, self.v_degree, sv, v, value_row.as_slice(), &mut along_v);
-        let mut du = [[0.0; 4]; 1];
-        bspline::derivs(vk, self.v_degree, sv, v, du_row.as_slice(), &mut du);
-        [along_v[0], du[0], along_v[1]]
+        std::array::from_fn(|i| {
+            let mut d = [[0.0; 4]; N];
+            bspline::derivs(
+                vk,
+                self.v_degree,
+                sv,
+                v,
+                rows[i].as_slice(),
+                &mut d[..N - i],
+            );
+            d
+        })
     }
 
-    /// The point at `(u, v)`. Parameters outside the domain are clamped to it.
     pub fn point(&self, u: f64, v: f64) -> Point3 {
         let a = self.homogeneous_derivs(u, v)[0];
         xyz(a) / a[3]
@@ -362,7 +415,10 @@ impl NurbsSurface {
 
     /// The point and first partial derivatives at `(u, v)`.
     pub fn derivs(&self, u: f64, v: f64) -> SurfaceDerivs {
-        let [a, au, av] = self.homogeneous_derivs(u, v);
+        Self::first_partials(self.homogeneous_derivs(u, v))
+    }
+
+    fn first_partials([a, au, av]: [Homogeneous; 3]) -> SurfaceDerivs {
         let w = a[3];
         let point = xyz(a) / w;
         SurfaceDerivs {
@@ -372,14 +428,27 @@ impl NurbsSurface {
         }
     }
 
+    /// Analytic partials, taken from the right at interior knots and
+    /// from the left at the high end of each parameter range.
+    pub fn derivs2(&self, u: f64, v: f64) -> SurfaceDerivs2 {
+        let (u, v, su, sv) = self.active_spans(u, v);
+        let [[a, av, avv], [au, auv, _], [auu, _, _]] = self.partial_rows::<3>(u, v, su, sv);
+        let first = Self::first_partials([a, au, av]);
+        let SurfaceDerivs { point, du, dv } = first;
+        // Differentiate A = w S twice, then isolate w S_ij.
+        SurfaceDerivs2 {
+            first,
+            duu: (xyz(auu) - point * auu[3] - du * (2. * au[3])) / a[3],
+            duv: (xyz(auv) - point * auv[3] - du * av[3] - dv * au[3]) / a[3],
+            dvv: (xyz(avv) - point * avv[3] - dv * (2. * av[3])) / a[3],
+        }
+    }
+
     /// The natural unit normal, or `None` where the parametrisation is
     /// degenerate, for example at a pole.
     pub fn normal(&self, u: f64, v: f64) -> Option<Vec3> {
         let d = self.derivs(u, v);
-        let n = d.du.cross(d.dv);
-        (n.norm() > tol::ANGULAR * d.du.norm().max(d.dv.norm()).max(1.0))
-            .then(|| n.normalized())
-            .flatten()
+        unit_normal(d.du, d.dv)
     }
 
     /// The parameters that searches start from: several to each knot
@@ -2150,6 +2219,21 @@ mod tests {
     }
 
     #[test]
+    fn rational_second_partials_agree_in_both_orders() {
+        let s = patch();
+        let h = 1e-6;
+        for (u, v) in [(0.2, -0.5), (0.99, 0.01), (1.5, 1.), (2.9, 1.9)] {
+            let d = s.derivs2(u, v);
+            let (a, b) = (s.derivs(u - h, v), s.derivs(u + h, v));
+            let (c, e) = (s.derivs(u, v - h), s.derivs(u, v + h));
+            assert!(d.duu.distance((b.du - a.du) / (2. * h)) < 1e-7);
+            assert!(d.duv.distance((b.dv - a.dv) / (2. * h)) < 1e-7);
+            assert!(d.duv.distance((e.du - c.du) / (2. * h)) < 1e-7);
+            assert!(d.dvv.distance((e.dv - c.dv) / (2. * h)) < 1e-7);
+        }
+    }
+
+    #[test]
     fn inversion_recovers_points_on_the_patch() {
         let s = patch();
         for i in 0..=6 {
@@ -2185,6 +2269,11 @@ mod tests {
                 let p = s.point(u, v);
                 assert!((p.distance(Vec3::new(1.0, 1.0, 1.0)) - 2.0).abs() < 1e-14);
                 if let Some(n) = s.normal(u, v) {
+                    let d = s.derivs2(u, v);
+                    for (a, b) in [(1., 0.), (0., 1.), (-2., 3.)] {
+                        assert!((d.normal_curvature(a, b).unwrap() + 0.5).abs() < 1e-12);
+                    }
+                    assert_eq!(d.normal_curvature(0., 0.), None);
                     // Outward, like the analytic sphere's natural normal.
                     assert!(n.distance((p - Vec3::new(1.0, 1.0, 1.0)) / 2.0) < 1e-9);
                 }
@@ -2192,6 +2281,7 @@ mod tests {
         }
         // Degenerate at the poles, where the parametrisation collapses.
         assert_eq!(s.normal(1.0, FRAC_PI_2), None);
+        assert_eq!(s.derivs2(1., FRAC_PI_2).normal_curvature(0., 1.), None);
     }
 
     #[test]

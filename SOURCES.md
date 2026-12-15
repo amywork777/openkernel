@@ -315,3 +315,7 @@ consulted or adapted.
 ### Codex · NURBS seam measurements
 
 - The same [TRELLIS boundary and continuity modules](https://github.com/amywork777/trellis-nurbs-share/tree/afbdbe5fa1194a01495e6a3715ed9557169ecefd/trellis/modules/nurbs) inspired sampled seam diagnostics. The Rust implementation checks both directions, samples the combined knot partition, compares unoriented tangent planes and reports worst sampled errors. No curvature claim or control-point projection.
+
+### Ref-mining · NURBS second derivatives and curvature
+
+- [TRELLIS NURBS](https://github.com/amywork777/trellis-nurbs-share/tree/afbdbe5fa1194a01495e6a3715ed9557169ecefd/trellis/modules/nurbs), MIT, Microsoft. The curvature outputs in `surface.py` and `continuity.py` are placeholders. Used the diagnostic goal only. The implementation differentiates OpenKernel's own homogeneous tensor product and applies the product rule to weight times position. No code copied.

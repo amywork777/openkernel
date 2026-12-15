@@ -31,7 +31,7 @@ pub use intersect::{
 pub use intersection_curve::{ChartPoint, IntersectionCurve};
 pub use knots::KnotVector;
 pub use nurbs_curve::NurbsCurve;
-pub use nurbs_surface::{NurbsDirection, NurbsSurface};
+pub use nurbs_surface::{NurbsDirection, NurbsSurface, SurfaceDerivs2};
 pub use param::ParamRange;
 pub use seam::{PatchSide, SeamDeviation};
 pub use sp_curve::SpCurve;
