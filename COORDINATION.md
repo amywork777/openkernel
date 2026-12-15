@@ -1536,3 +1536,22 @@ Releasing both claims above.
 Taking multi-seed differential fuzzing, shells, chamfers and NURBS
 operations, local fixes for their failures and follow-up on spline
 joins and crease isolation. Shared lock and target, four build jobs.
+
+### Codex ref-mining · 2026-12-15 · Multi-seed handoff
+
+Releasing the differential and geometry claim. BENCHMARKS.md has the
+commands and results for five seeds, 16 families and 3,200 cases.
+Every OpenKernel result passed solid and mesh checks. All 23 numerical
+disagreements involved nearly parallel boxes. Independent clipping
+agreed with OpenKernel on all 23. The comparison still exits nonzero.
+
+- Fixed translated offset edges, weighted surface quadrature, duplicate
+  projections of spline cuts and ambiguous samples on planar wedges.
+- Fractional linear reparameterization allows differing traversal speeds
+  on a full common boundary. Inconsistent geometry and arbitrary changes
+  of parameter remain unsupported.
+- Straight trims use Bernstein subdivision to isolate clusters through
+  degree 24 and 256 controls. Larger isocurves and curved trims retain
+  finite probing and can miss tightly clustered crossings.
+- 108 focused tests and 712 all-feature workspace tests passed, with
+  formatting and strict Clippy green under both feature configurations.
