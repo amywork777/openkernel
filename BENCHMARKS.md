@@ -1569,3 +1569,42 @@ reads took 100.549–118.038 ms with one worker and 83.832–94.390 ms
 with four. Mesh times were 10.734–13.747 and 5.284–6.473 ms. Single-body
 XT imports remained serial (84.309 and 86.578 ms medians). The first
 run illustrates why thread counts alone cannot predict elapsed time.
+
+### Peak memory of a single tiled solid
+
+```sh
+cargo build --locked --release -p openkernel-bench --features rayon --example large_model
+python3 crates/bench/peak_memory.py "${CARGO_TARGET_DIR:-target}/release/examples/large_model" 32 64
+```
+
+On macOS and Linux, each cell reports the median of three fresh processes
+per worker budget. Times cover the Rust operation only, including any
+pool initialization it triggers. MiB is peak resident memory from
+`wait4` over the whole child, including inputs, fixture construction
+for writes, cuts and meshes, file I/O and validation. The build row
+gives context for those costs. Peaks cannot be subtracted to isolate
+allocations. Reads start from disk without constructing a second cube.
+Each format's files must have identical hashes across repeats and worker
+counts. Reads check topology, face count, volume and area. Meshes check
+closure and volume. The square cut checks topology and analytic volume.
+
+Local release sample at 34b49cb with the shared build lock held. Each
+cube has six grids of n × n planar faces. The Rayon budget applies to
+eligible reads and meshing. Construction, writes and cuts are controls.
+
+| Faces | Task | 1T ms | 1T MiB | 4T ms | 4T MiB |
+|---:|---|---:|---:|---:|---:|
+| 6144 | build | 57.58 | 17.2 | 57.77 | 17.2 |
+| 6144 | xt_write | 71.12 | 51.6 | 70.88 | 51.6 |
+| 6144 | step_write | 61.50 | 23.7 | 61.28 | 23.0 |
+| 6144 | xt_read | 75.81 | 40.0 | 67.95 | 40.1 |
+| 6144 | step_read | 110.76 | 74.2 | 83.73 | 77.6 |
+| 6144 | mesh | 11.37 | 21.9 | 8.55 | 22.8 |
+| 6144 | cut | 54.46 | 35.7 | 55.53 | 36.6 |
+| 24576 | build | 239.57 | 62.1 | 237.68 | 60.7 |
+| 24576 | xt_write | 306.04 | 195.3 | 304.64 | 196.0 |
+| 24576 | step_write | 255.37 | 82.8 | 255.42 | 81.1 |
+| 24576 | xt_read | 339.89 | 161.5 | 296.74 | 161.5 |
+| 24576 | step_read | 451.00 | 289.0 | 345.54 | 303.8 |
+| 24576 | mesh | 45.06 | 82.5 | 22.75 | 85.1 |
+| 24576 | cut | 230.45 | 128.1 | 227.14 | 127.4 |
