@@ -12,7 +12,7 @@
 
 use crate::body::Body;
 use crate::entity::{EdgeId, FaceId, FinId, LoopId, Sense};
-use openkernel_geom::Surface;
+use openkernel_geom::{Curve, Surface};
 use openkernel_math::Point3;
 
 /// A polyline that stands in for an edge, from its start to its end.
@@ -131,7 +131,13 @@ impl Body {
         // A chord of parameter length h strays about |C″| h² / 8 from the
         // curve, and the tangent turns by about |C′ × C″| / |C′|² · h.
         let mut segments: f64 = 1.0;
-        for i in 0..PROBES {
+        // A straight line needs one segment whatever is asked of it.
+        let probes = if matches!(curve, Curve::Line(_)) {
+            0
+        } else {
+            PROBES
+        };
+        for i in 0..probes {
             let d = curve.derivs(interval.at(i as f64 / (PROBES - 1) as f64));
             let for_chord = span * (d.d2.norm() / (8.0 * chord)).sqrt();
             let speed_squared = d.d1.norm_squared();

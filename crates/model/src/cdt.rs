@@ -113,30 +113,63 @@ pub(crate) struct Cdt {
     /// Whether each triangle is inside the constrained loops.
     inside: Vec<bool>,
     last: u32,
+    /// Lists that are empty between calls and kept for their storage.
+    pending: Vec<(u32, u32)>,
+    work: Vec<(u32, u32)>,
+    seen: Vec<bool>,
+    stack: Vec<u32>,
 }
 
 impl Cdt {
-    /// An empty triangulation that can hold points in the box from `low` to `high`.
-    pub(crate) fn new(low: Point, high: Point) -> Cdt {
+    /// The corners of a triangle far around the box from `low` to `high`.
+    fn corners_around(low: Point, high: Point) -> [Point; 3] {
         let centre = [0.5 * (low[0] + high[0]), 0.5 * (low[1] + high[1])];
         let reach = 20.0
             * (high[0] - low[0])
                 .max(high[1] - low[1])
                 .max(f64::MIN_POSITIVE)
             + 1.0;
+        [
+            [centre[0] - 2.0 * reach, centre[1] - reach],
+            [centre[0] + 2.0 * reach, centre[1] - reach],
+            [centre[0], centre[1] + 2.0 * reach],
+        ]
+    }
+
+    /// An empty triangulation that can hold points in the box from `low` to `high`.
+    pub(crate) fn new(low: Point, high: Point) -> Cdt {
         Cdt {
-            points: vec![
-                [centre[0] - 2.0 * reach, centre[1] - reach],
-                [centre[0] + 2.0 * reach, centre[1] - reach],
-                [centre[0], centre[1] + 2.0 * reach],
-            ],
+            points: Cdt::corners_around(low, high).to_vec(),
             triangles: vec![[0, 1, 2]],
             neighbours: vec![[NONE; 3]],
             at_point: vec![0, 0, 0],
             constraints: BTreeMap::new(),
             inside: vec![false],
             last: 0,
+            pending: Vec::new(),
+            work: Vec::new(),
+            seen: Vec::new(),
+            stack: Vec::new(),
         }
+    }
+
+    /// An empty triangulation as by [`Cdt::new`] that takes over the
+    /// storage of one that is done with.
+    pub(crate) fn again(mut self, low: Point, high: Point) -> Cdt {
+        self.points.clear();
+        self.points
+            .extend_from_slice(&Cdt::corners_around(low, high));
+        self.triangles.clear();
+        self.triangles.push([0, 1, 2]);
+        self.neighbours.clear();
+        self.neighbours.push([NONE; 3]);
+        self.at_point.clear();
+        self.at_point.extend_from_slice(&[0, 0, 0]);
+        self.constraints.clear();
+        self.inside.clear();
+        self.inside.push(false);
+        self.last = 0;
+        self
     }
 
     pub(crate) fn point(&self, index: u32) -> Point {
@@ -238,10 +271,11 @@ impl Cdt {
     pub(crate) fn insert(&mut self, p: Point) -> Option<u32> {
         let (triangle, place) = self.locate(p)?;
         let new = self.points.len() as u32;
-        let mut pending: Vec<(u32, u32)> = Vec::with_capacity(8);
+        let mut pending = std::mem::take(&mut self.pending);
         match place {
             Place::OnVertex(i) => {
                 self.last = triangle;
+                self.pending = pending;
                 return Some(self.corner(triangle, i));
             }
             Place::Inside => {
@@ -306,6 +340,12 @@ impl Cdt {
     /// Flips edges opposite a newly added point while the triangle beyond
     /// has that point inside its circumcircle.
     fn legalise(&mut self, mut pending: Vec<(u32, u32)>) {
+        self.flip_while_needed(&mut pending);
+        pending.clear();
+        self.pending = pending;
+    }
+
+    fn flip_while_needed(&mut self, pending: &mut Vec<(u32, u32)>) {
         while let Some((triangle, apex)) = pending.pop() {
             let corners = self.triangles[triangle as usize];
             let Some(at) = corners.iter().position(|&c| c == apex) else {
@@ -382,7 +422,15 @@ impl Cdt {
     /// Forces the edge from `a` to `b` into the triangulation and marks it
     /// as a constraint. An edge constrained twice counts twice.
     pub(crate) fn constrain(&mut self, a: u32, b: u32) -> Result<(), CdtError> {
-        let mut work = vec![(a, b)];
+        let mut work = std::mem::take(&mut self.work);
+        work.clear();
+        work.push((a, b));
+        let done = self.constrain_all(&mut work);
+        self.work = work;
+        done
+    }
+
+    fn constrain_all(&mut self, work: &mut Vec<(u32, u32)>) -> Result<(), CdtError> {
         let mut guard = 0;
         while let Some((a, b)) = work.pop() {
             guard += 1;
@@ -539,10 +587,15 @@ impl Cdt {
     /// number of times.
     pub(crate) fn classify(&mut self) {
         let count = self.triangles.len();
-        let mut seen = vec![false; count];
-        self.inside = vec![false; count];
+        let mut seen = std::mem::take(&mut self.seen);
+        seen.clear();
+        seen.resize(count, false);
+        self.inside.clear();
+        self.inside.resize(count, false);
         let start = self.at_point[0];
-        let mut stack = vec![start];
+        let mut stack = std::mem::take(&mut self.stack);
+        stack.clear();
+        stack.push(start);
         seen[start as usize] = true;
         while let Some(triangle) = stack.pop() {
             for i in 0..3 {
@@ -561,6 +614,7 @@ impl Cdt {
                 stack.push(next);
             }
         }
+        (self.seen, self.stack) = (seen, stack);
     }
 
     /// The triangles inside the constrained loops, anticlockwise.

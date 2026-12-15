@@ -12,6 +12,8 @@ use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, EdgePolyline, FaceId, FaceOutline, OutlineLoop, VertexId};
 use std::collections::BTreeMap;
 use std::fmt;
+use std::ops::Range;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// How closely a mesh follows the body.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -171,14 +173,33 @@ struct Steps {
     scale: [f64; 2],
 }
 
+/// Triangulates faces between edges that are already drawn. It reads the
+/// edges and adds points of its own inside faces, so several can work on
+/// different faces of one body at once.
 struct Faceter<'a> {
     body: &'a Body,
     options: FacetOptions,
+    /// The points of the edges, then the points this faceter has added.
     points: Vec<Point3>,
-    at_vertex: BTreeMap<VertexId, u32>,
-    lines: BTreeMap<EdgeId, EdgePolyline>,
-    along_edge: BTreeMap<EdgeId, Vec<u32>>,
+    /// The polyline of each edge that has a curve, by the index of the
+    /// edge, and the mesh points along it.
+    lines: &'a [Option<EdgePolyline>],
+    along_edge: &'a [Vec<u32>],
+    /// The triangulation of the face before, whose storage the next uses.
+    spare: Option<Cdt>,
 }
+
+/// The triangles of a face, or why it has none.
+type Made = Result<FaceTriangles, FacetError>;
+
+/// What one thread hands back: its points, and for each face it took the
+/// place of the face in the body, which points were added for it, and its
+/// triangles.
+type Part = (Vec<Point3>, Vec<(usize, Range<usize>, Made)>);
+
+/// How many edge points and faces a body has for each thread that works
+/// on it. Smaller bodies are done before more threads could start.
+const WORK_A_THREAD: usize = 256;
 
 /// The most segments a seam, a pole or a row of inside points is cut into.
 const MOST_STEPS: f64 = 4096.0;
@@ -190,6 +211,10 @@ pub fn tessellate(body: &Body, options: &FacetOptions) -> Result<Mesh, FacetErro
         points,
         ..Mesh::default()
     };
+    let count = faces.iter().map(|face| face.triangles.len()).sum();
+    mesh.triangles.reserve_exact(count);
+    mesh.normals.reserve_exact(count);
+    mesh.faces.reserve_exact(count);
     for face in faces {
         for triangle in &face.triangles {
             let corners = triangle.map(|i| face.points[i as usize]);
@@ -213,108 +238,225 @@ pub(crate) fn triangulate(
     if !(options.chord > 0.0 && options.angle > 0.0) {
         return Err(FacetError::BadOptions);
     }
-    let mut faceter = Faceter {
-        body,
-        options: *options,
-        points: Vec::new(),
-        at_vertex: BTreeMap::new(),
-        lines: BTreeMap::new(),
-        along_edge: BTreeMap::new(),
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    triangulate_on(body, options, threads)
+}
+
+/// Triangulates every face of a body with at most so many threads. The
+/// result does not depend on how many there are.
+fn triangulate_on(
+    body: &Body,
+    options: &FacetOptions,
+    threads: usize,
+) -> Result<(Vec<Point3>, Vec<FaceTriangles>), FacetError> {
+    // The polylines of the edges are found on all threads and their
+    // points numbered on one, in the order of the edges, the ends of an
+    // edge being the points of its vertices.
+    let edges: Vec<EdgeId> = body.edges().collect();
+    let found = spread(threads, edges.len(), |i| edge_line(body, options, edges[i]));
+    let slots = edges.iter().map(|e| e.index() + 1).max().unwrap_or(0);
+    let mut points: Vec<Point3> = Vec::new();
+    let mut at_vertex: Vec<u32> = Vec::new();
+    let mut lines: Vec<Option<EdgePolyline>> = (0..slots).map(|_| None).collect();
+    let mut along_edge: Vec<Vec<u32>> = vec![Vec::new(); slots];
+    let mut vertex = |points: &mut Vec<Point3>, vertex: VertexId| {
+        if at_vertex.len() <= vertex.index() {
+            at_vertex.resize(vertex.index() + 1, u32::MAX);
+        }
+        let held = &mut at_vertex[vertex.index()];
+        if *held == u32::MAX {
+            points.push(body.position(vertex));
+            *held = points.len() as u32 - 1;
+        }
+        *held
     };
-    for edge in body.edges() {
-        faceter.edge(edge);
+    for (&edge, line) in edges.iter().zip(found) {
+        let Some(line) = line else {
+            continue;
+        };
+        let last = line.points.len() - 1;
+        let ends = body.edge(edge).ends;
+        let mut along = Vec::with_capacity(last + 1);
+        for (i, &point) in line.points.iter().enumerate() {
+            let id = match ends {
+                Some([start, _]) if i == 0 => vertex(&mut points, start),
+                Some([_, end]) if i == last => vertex(&mut points, end),
+                None if i == last => along[0],
+                _ => {
+                    points.push(point);
+                    points.len() as u32 - 1
+                }
+            };
+            along.push(id);
+        }
+        lines[edge.index()] = Some(line);
+        along_edge[edge.index()] = along;
     }
-    let faces = body
-        .faces()
-        .map(|face| faceter.face(face))
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok((faceter.points, faces))
+    let (lines, along_edge) = (&lines[..], &along_edge[..]);
+    let ids: Vec<FaceId> = body.faces().collect();
+    let work = points.len() + ids.len();
+    let threads = threads.min(ids.len()).min(work / WORK_A_THREAD).max(1);
+    // Every thread numbers the points it adds after the points of the
+    // edges, as if it worked alone, and notes which it added for each face.
+    let turn = AtomicUsize::new(0);
+    let batch = (ids.len() / (16 * threads)).max(1);
+    let run = || {
+        let mut faceter = Faceter {
+            body,
+            options: *options,
+            points: points.clone(),
+            lines,
+            along_edge,
+            spare: None,
+        };
+        let mut done = Vec::new();
+        loop {
+            let from = turn.fetch_add(batch, Ordering::Relaxed);
+            if from >= ids.len() {
+                break;
+            }
+            for (at, &face) in ids.iter().enumerate().skip(from).take(batch) {
+                let first = faceter.points.len();
+                let made = faceter.face(face);
+                done.push((at, first..faceter.points.len(), made));
+            }
+        }
+        (faceter.points, done)
+    };
+    let parts: Vec<Part> = if threads == 1 {
+        vec![run()]
+    } else {
+        std::thread::scope(|scope| {
+            let running: Vec<_> = (0..threads).map(|_| scope.spawn(run)).collect();
+            running
+                .into_iter()
+                .map(|thread| match thread.join() {
+                    Ok(part) => part,
+                    Err(panic) => std::panic::resume_unwind(panic),
+                })
+                .collect()
+        })
+    };
+    // The faces are put together in their order in the body, each with the
+    // points added for it behind those of the faces before it, which is
+    // what one thread alone would have made.
+    let shared = points.len();
+    let mut found: Vec<Option<(usize, Range<usize>, Made)>> =
+        (0..ids.len()).map(|_| None).collect();
+    let mut added = Vec::with_capacity(parts.len());
+    for (part, (own, done)) in parts.into_iter().enumerate() {
+        added.push(own);
+        for (at, own, face) in done {
+            found[at] = Some((part, own, face));
+        }
+    }
+    let mut faces = Vec::with_capacity(ids.len());
+    for (&id, found) in ids.iter().zip(found) {
+        let (part, own, face) = found.ok_or(FacetError::Triangulation(id))?;
+        let mut face = face?;
+        let (first, now) = (own.start, points.len());
+        points.extend_from_slice(&added[part][own]);
+        if now != first {
+            for point in &mut face.points {
+                if *point as usize >= shared {
+                    *point = (*point as usize - first + now) as u32;
+                }
+            }
+        }
+        faces.push(face);
+    }
+    Ok((points, faces))
+}
+
+/// Does `each` for every number below `count` on up to so many threads
+/// and gives the results in order.
+fn spread<T: Send>(threads: usize, count: usize, each: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let threads = threads.min(count / WORK_A_THREAD).max(1);
+    if threads == 1 {
+        return (0..count).map(each).collect();
+    }
+    let share = count.div_ceil(threads);
+    let each = &each;
+    std::thread::scope(|scope| {
+        let running: Vec<_> = (0..threads)
+            .map(|k| {
+                let run = (k * share).min(count)..((k + 1) * share).min(count);
+                scope.spawn(move || run.map(each).collect::<Vec<T>>())
+            })
+            .collect();
+        let mut all = Vec::with_capacity(count);
+        for thread in running {
+            match thread.join() {
+                Ok(part) => all.extend(part),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        }
+        all
+    })
+}
+
+/// How many segments an edge's polyline needs for the normals of the
+/// curved faces beside it to turn by no more than the options allow from
+/// one point to the next, going by how far they turn over the segments it
+/// has.
+fn segments_for_faces(
+    body: &Body,
+    options: &FacetOptions,
+    edge: EdgeId,
+    line: &EdgePolyline,
+) -> usize {
+    let segments = line.points.len() - 1;
+    let mut worst: f64 = 0.0;
+    let mut seen: [Option<FaceId>; 2] = [None; 2];
+    for &fin in &body.edge(edge).fins {
+        let face = body.loop_(body.fin(fin).loop_id).face;
+        if seen.contains(&Some(face)) {
+            continue;
+        }
+        seen = [seen[1], Some(face)];
+        let surface = (body.face(face).surface).and_then(|s| body.surface(s).def.as_basic());
+        let Some(surface) = surface.filter(|s| !matches!(s, Surface::Plane(_))) else {
+            continue;
+        };
+        let mut before: Option<Vec3> = None;
+        for &p in &line.points {
+            let normal = surface.normal_near(p);
+            if let (Some(a), Some(b)) = (before, normal) {
+                worst = worst.max(a.cross(b).norm().atan2(a.dot(b)));
+            }
+            before = normal;
+        }
+    }
+    if worst > options.angle {
+        // A little over, since the turning is not even.
+        ((1.1 * segments as f64 * worst / options.angle).ceil() as usize).min(100_000)
+    } else {
+        0
+    }
+}
+
+/// The polyline of an edge, as fine as its curve and the faces beside it
+/// need.
+fn edge_line(body: &Body, options: &FacetOptions, edge: EdgeId) -> Option<EdgePolyline> {
+    let (chord, angle) = (options.chord, options.angle);
+    let mut line = body.edge_polyline(edge, chord, angle)?;
+    // The faces beside the edge may turn along it faster than its own
+    // curve does, as a twisted face does along a straight edge. Its
+    // points are then set as close as those faces need them.
+    for _ in 0..4 {
+        let needed = segments_for_faces(body, options, edge, &line);
+        if needed < line.points.len() {
+            break;
+        }
+        line = body.edge_polyline_of(edge, chord, angle, needed)?;
+    }
+    Some(line)
 }
 
 impl Faceter<'_> {
     fn add_point(&mut self, point: Point3) -> u32 {
         self.points.push(point);
         self.points.len() as u32 - 1
-    }
-
-    fn vertex(&mut self, vertex: VertexId) -> u32 {
-        if let Some(&point) = self.at_vertex.get(&vertex) {
-            return point;
-        }
-        let point = self.add_point(self.body.position(vertex));
-        self.at_vertex.insert(vertex, point);
-        point
-    }
-
-    /// How many segments an edge's polyline needs for the normals of the
-    /// curved faces beside it to turn by no more than the options allow
-    /// from one point to the next, going by how far they turn over the
-    /// segments it has.
-    fn segments_for_faces(&self, edge: EdgeId, line: &EdgePolyline) -> usize {
-        let body = self.body;
-        let segments = line.points.len() - 1;
-        let mut worst: f64 = 0.0;
-        let mut seen: Vec<FaceId> = Vec::new();
-        for &fin in &body.edge(edge).fins {
-            let face = body.loop_(body.fin(fin).loop_id).face;
-            if seen.contains(&face) {
-                continue;
-            }
-            seen.push(face);
-            let surface = (body.face(face).surface).and_then(|s| body.surface(s).def.as_basic());
-            let Some(surface) = surface.filter(|s| !matches!(s, Surface::Plane(_))) else {
-                continue;
-            };
-            let normals: Vec<Option<Vec3>> =
-                (line.points.iter().map(|&p| surface.normal_near(p))).collect();
-            for pair in normals.windows(2) {
-                if let [Some(a), Some(b)] = pair {
-                    worst = worst.max(a.cross(*b).norm().atan2(a.dot(*b)));
-                }
-            }
-        }
-        if worst > self.options.angle {
-            // A little over, since the turning is not even.
-            ((1.1 * segments as f64 * worst / self.options.angle).ceil() as usize).min(100_000)
-        } else {
-            0
-        }
-    }
-
-    /// Gives an edge its polyline and its mesh points, the ends being the
-    /// points of its vertices.
-    fn edge(&mut self, edge: EdgeId) {
-        let (chord, angle) = (self.options.chord, self.options.angle);
-        let Some(mut line) = self.body.edge_polyline(edge, chord, angle) else {
-            return;
-        };
-        // The faces beside the edge may turn along it faster than its own
-        // curve does, as a twisted face does along a straight edge. Its
-        // points are then set as close as those faces need them.
-        for _ in 0..4 {
-            let needed = self.segments_for_faces(edge, &line);
-            if needed < line.points.len() {
-                break;
-            }
-            match self.body.edge_polyline_of(edge, chord, angle, needed) {
-                Some(finer) => line = finer,
-                None => return,
-            }
-        }
-        let last = line.points.len() - 1;
-        let ends = self.body.edge(edge).ends;
-        let mut along = Vec::with_capacity(last + 1);
-        for (i, &point) in line.points.iter().enumerate() {
-            let id = match ends {
-                Some([start, _]) if i == 0 => self.vertex(start),
-                Some([_, end]) if i == last => self.vertex(end),
-                None if i == last => along[0],
-                _ => self.add_point(point),
-            };
-            along.push(id);
-        }
-        self.lines.insert(edge, line);
-        self.along_edge.insert(edge, along);
     }
 
     fn face(&mut self, face: FaceId) -> Result<FaceTriangles, FacetError> {
@@ -326,7 +468,7 @@ impl Faceter<'_> {
             .and_then(|s| body.surface(s).def.as_basic())
             .ok_or(missing)?;
         let outline = body
-            .face_outline_from(face, |edge| self.lines.get(&edge))
+            .face_outline_from(face, |edge| self.lines[edge.index()].as_ref())
             .ok_or(missing)?;
         let steps = measure(surface, &outline, &self.options);
         let rings = self.rings(face, surface, &outline, &steps)?;
@@ -380,7 +522,11 @@ impl Faceter<'_> {
             }
         });
         let scaled = |uv: [f64; 2]| [uv[0] * metric[0], uv[1] * metric[1]];
-        let mut cdt = Cdt::new(scaled(low), scaled(high));
+        let (low_corner, high_corner) = (scaled(low), scaled(high));
+        let mut cdt = match self.spare.take() {
+            Some(done) => done.again(low_corner, high_corner),
+            None => Cdt::new(low_corner, high_corner),
+        };
         // The triangulation numbers its points from 3, after its enclosing triangle.
         let mut node_of: Vec<u32> = vec![u32::MAX; 3];
         let mut in_cdt: Vec<u32> = Vec::with_capacity(nodes.len());
@@ -489,7 +635,7 @@ impl Faceter<'_> {
         for &ring in body.face(face).loops.iter().filter(|_| !flat) {
             for &fin in body.loop_(ring).fins() {
                 let edge = body.fin(fin).edge;
-                let along = self.along_edge.get(&edge).filter(|along| along.len() > 2);
+                let along = Some(&self.along_edge[edge.index()]).filter(|along| along.len() > 2);
                 for &point in along.into_iter().flatten() {
                     let held = edges_at.entry(point).or_default();
                     if !held.contains(&edge) {
@@ -604,6 +750,7 @@ impl Faceter<'_> {
                 a != b && b != c && c != a
             })
             .collect();
+        self.spare = Some(cdt);
         normal_at.resize(nodes.len(), None);
         Ok(FaceTriangles {
             face,
@@ -627,7 +774,7 @@ impl Faceter<'_> {
             .iter()
             .map(|p| Node {
                 uv: p.uv,
-                point: self.along_edge[&p.edge][p.index],
+                point: self.along_edge[p.edge.index()][p.index],
             })
             .collect()
     }
@@ -1220,4 +1367,50 @@ fn measure(surface: &Surface, outline: &FaceOutline, options: &FacetOptions) -> 
     };
     let scale = speed.map(|total| if total > 0.0 { total / samples } else { 1.0 });
     Steps { h, scale }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{block, boolean, cylinder, sphere, BooleanOp, BooleanOptions};
+    use openkernel_math::Frame;
+
+    /// A plate with holes through it and a ball standing in its top: flat
+    /// faces with inner loops and curved faces with points of their own.
+    fn drilled() -> Body {
+        let options = BooleanOptions::default();
+        let mut body = block(&Frame::at(Vec3::new(2.0, 2.0, 0.0)), 4.0, 4.0, 1.0).unwrap();
+        for i in 0..4 {
+            for j in 0..4 {
+                if (i, j) == (1, 1) {
+                    continue;
+                }
+                let at = Frame::at(Vec3::new(i as f64 + 0.5, j as f64 + 0.5, -1.0));
+                let tool = cylinder(&at, 0.3, 3.0).unwrap();
+                body = boolean(&body, &tool, BooleanOp::Subtract, &options).unwrap();
+            }
+        }
+        let ball = sphere(&Frame::at(Vec3::new(1.5, 1.5, 1.0)), 0.4).unwrap();
+        boolean(&body, &ball, BooleanOp::Unite, &options).unwrap()
+    }
+
+    #[test]
+    fn any_number_of_threads_makes_the_same_mesh() {
+        let body = drilled();
+        let options = FacetOptions::new(1e-4, 10.0_f64.to_radians());
+        let (points, faces) = triangulate_on(&body, &options, 1).unwrap();
+        assert!(points.len() > 8 * WORK_A_THREAD && faces.len() > 8);
+        assert!(faces.iter().any(|face| face.points.len() > 1000));
+        for threads in [2, 3, 8] {
+            let (others, other_faces) = triangulate_on(&body, &options, threads).unwrap();
+            assert!(others == points, "{threads} threads");
+            assert_eq!(other_faces.len(), faces.len());
+            for (a, b) in faces.iter().zip(&other_faces) {
+                assert_eq!(a.face, b.face);
+                assert!(a.points == b.points, "{threads} threads, {:?}", a.face);
+                assert!(a.triangles == b.triangles);
+                assert!(a.normals == b.normals);
+            }
+        }
+    }
 }
