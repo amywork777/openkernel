@@ -164,7 +164,10 @@ At record level the codec also retains offset, swept and spun surfaces
 profiles, unit directions, paired axis degeneracies and offset sense,
 distance and exclusive basis ownership. Body import converts regular
 analytic offsets of planes, cylinders, cones, spheres and ring tori
-to their exact parallel surfaces. Cone offsets move both the reference
+to their exact parallel surfaces. A sweep or revolution that reduces
+to one of these analytic surfaces may itself be the basis of a single
+offset without UV dependants. Its converted sense determines the signed
+displacement, including when the profile and spin axes swap. Cone offsets move both the reference
 circle and its centre because the natural normal points inward and down
 the axis. Explicitly invalid offsets and collapsed radii are rejected.
 Body export preserves the resulting surface and the original basis as

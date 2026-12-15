@@ -161,9 +161,9 @@ pub(crate) fn surface(node: Node) -> Option<(u32, Surface, crate::Sense)> {
 }
 
 impl crate::Part {
-    /// Analytic parallel surfaces with the original parameterization.
+    /// Analytic parallel surfaces with the converted basis orientation.
     /// The offset uses the sensed normal (public XT pp. 65–66).
-    pub(crate) fn parallel(&self, i: crate::Index) -> crate::Result<Surface> {
+    pub(crate) fn parallel(&self, i: crate::Index) -> crate::Result<(Surface, crate::Sense)> {
         use crate::{Error, Status};
         let Node::Offset {
             basis,
@@ -175,9 +175,18 @@ impl crate::Part {
         else {
             return Err(Error::InvalidNode(i, "expected offset surface"));
         };
-        let (_, mut s, base) =
-            surface(self.node(basis)?).ok_or(Error::Unsupported("non-analytic offset basis"))?;
-        if base != sense || check == Status::Invalid {
+        let (mut s, base, original) = match self.node(basis)? {
+            Node::Sweep { sense, .. } | Node::Spin { sense, .. } => {
+                let (_, s, converted) = self.swept(basis)?;
+                (s, converted, sense)
+            }
+            node => {
+                let (_, s, base) =
+                    surface(node).ok_or(Error::Unsupported("non-analytic offset basis"))?;
+                (s, base, base)
+            }
+        };
+        if original != sense || check == Status::Invalid {
             return Err(Error::InvalidNode(
                 i,
                 "invalid offset sense or check status",
@@ -202,6 +211,6 @@ impl crate::Part {
         }
         s.validate()
             .map_err(|_| Error::InvalidNode(i, "degenerate parallel surface"))?;
-        Ok(s)
+        Ok((s, base))
     }
 }

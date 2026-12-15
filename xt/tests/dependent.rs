@@ -271,6 +271,20 @@ fn spun_circles_give_a_sphere_between_poles_or_a_complete_ring_torus() {
             .replace("1 -2 5.5 1 -2 .5", "1 -2 .5 1 -2 5.5");
         assert_ne!(flipped, *file);
         check_body(&flipped, v, a);
+        // The spin uses the opposite parameter order. Its signed offset
+        // must follow the converted surface normal on the whole shell.
+        let smaller = flipped
+            .replace("12 1 7 ", "12 1 8 ")
+            .replace(
+                "68 8 6 0 7 0 0 0 -11",
+                "60 8 6 0 7 13 0 0 -UF13 -.5 ?141 14 8 14 14 13 68 13 8 0 1 0 8 14 -11",
+            )
+            .replace("141 12 8 12 12 11", "141 12 13 12 12 11");
+        if file == &torus {
+            check_body(&smaller, 40. * PI * PI, 40. * PI * PI);
+        } else {
+            check_body(&smaller, 32. * PI / 3., 16. * PI);
+        }
         for bad in [
             file.replace("1 0 0 ?31", "-1 0 0 ?31"),
             file.replace("0 0 +11 1", "0 0 -11 1"),
@@ -397,4 +411,32 @@ fn check_rulings(file: &str, b: f64, dx: f64, h: f64, sign: f64) -> openkernel_t
         }
     }
     part
+}
+
+#[test]
+fn offsets_of_sweeps_and_spins_use_the_converted_normal() {
+    use std::f64::consts::PI;
+    let nested = |basis: &str, profile: &str| {
+        offset()
+            .replace("12 1 19 ", "12 1 20 ")
+            .replace("51 41 19 0 1 0 11 40 +0 0 0 0 0 1 1 1 0 0 ", basis)
+            .replace(
+                "31 23 18 0 21 0 22 0 +",
+                &format!("{profile} 141 43 41 43 43 42 31 23 18 0 21 42 22 0 +"),
+            )
+    };
+    let sweep = nested(
+        "67 41 19 0 1 0 11 40 +42 0 0 1 ?",
+        "31 42 20 0 1 0 23 43 +0 0 0 0 0 1 1 0 0 1",
+    );
+    let spin = nested(
+        "68 41 19 0 1 0 11 40 -42 0 0 0 0 0 1 ????1 0 0 ?",
+        "30 42 20 0 1 0 23 43 +1 0 0 0 0 1",
+    )
+    .replace("+UF41", "-UF41");
+    for text in [sweep, spin] {
+        check_body(&text, 20. * PI, 28. * PI);
+        assert!(read_text(&text.replace("UF41 1", "UF41 -1")).is_err());
+        assert!(rewrite_text(&text.replace("43 43 42", "43 43 41")).is_err());
+    }
 }

@@ -10,6 +10,18 @@ impl Part {
     pub(crate) fn swept(&self, i: Index) -> Result<(u32, Surface, Sense)> {
         let invalid = Error::InvalidNode(i, "degenerate swept or spun surface");
         let signed = |s: Sense, flip: bool| if flip { s.flipped() } else { s };
+        // Converting the profile can change UV coordinates. An independent
+        // offset needs only the sensed normal and no original parameters.
+        let safe = |dep| {
+            if dep == 0 {
+                return true;
+            }
+            let Ok(GeometricOwner { owner, next, .. }) = self.node(dep) else {
+                return false;
+            };
+            next == dep
+                && matches!(self.node(owner), Ok(Offset {basis, dependent: 0, ..}) if basis == i)
+        };
         match self.node(i)? {
             Sweep {
                 id,
@@ -17,9 +29,9 @@ impl Part {
                 profile,
                 direction,
                 sense,
-                dependent: 0,
+                dependent,
                 ..
-            } => {
+            } if safe(dependent) => {
                 let d = Vec3::from(direction);
                 match self.node(profile)? {
                     Line {
@@ -60,9 +72,9 @@ impl Part {
                 end_param,
                 x_axis,
                 sense,
-                dependent: 0,
+                dependent,
                 ..
-            } => {
+            } if safe(dependent) => {
                 let origin = Vec3::from(base);
                 let axis = Vec3::from(axis);
                 match self.node(profile)? {

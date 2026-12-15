@@ -537,10 +537,18 @@ impl Part {
                         let closed = match self.node(surface)? {
                             Offset {
                                 basis, sense: s, ..
-                            } => {
-                                matches!(self.node(basis)?, Sphere { .. } | Torus { .. })
-                                    && allowed(s)
-                            }
+                            } => match self.node(basis)? {
+                                Sphere { .. } | Torus { .. } => allowed(s),
+                                Spin { .. } => {
+                                    let (shape, converted) = self.parallel(surface)?;
+                                    matches!(
+                                        shape,
+                                        openkernel_geom::Surface::Sphere(_)
+                                            | openkernel_geom::Surface::Torus(_)
+                                    ) && allowed(converted)
+                                }
+                                _ => false,
+                            },
                             Sphere { sense: s, .. } | Torus { sense: s, .. } => allowed(s),
                             BSurface { nurbs, .. } => matches!(
                                 self.node(nurbs)?,

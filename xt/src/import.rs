@@ -228,7 +228,10 @@ fn decode_part(
         if let Some((id, def, sense)) = match node {
             Node::Blend { .. } => Some(part.rolling_surface(index, resolution)?),
             Node::Sweep { .. } | Node::Spin { .. } => Some(part.swept(index)?),
-            Node::Offset { id, sense, .. } => Some((id, part.parallel(index)?, sense)),
+            Node::Offset { id, .. } => {
+                let (s, sense) = part.parallel(index)?;
+                Some((id, s, sense))
+            }
             Node::BSurface {
                 id,
                 nurbs,
