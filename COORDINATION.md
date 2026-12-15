@@ -1233,3 +1233,10 @@ Boolean implementation with main. Shared Cargo lock, offline binary only.
   final sphere frame change also passed the STEP suite and the offline
   AP214 and AP242 comparisons (96 and 102 rows, one local CSG row each).
   No Onshape access. Reference mining stays with the other worktree.
+
+### Codex main · 2026-12-15 · Variable radii and corner transitions
+
+Taking variable blends along arcs and through oblique end planes,
+three distinct edge radii at a corner, and follow-up Boolean robustness.
+Leaving XT parsing, matched benchmarks and reference work with ref-mining.
+Shared build lock and offline checks continue.
