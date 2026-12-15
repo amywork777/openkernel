@@ -309,6 +309,21 @@ impl Surface {
         }
     }
 
+    /// The parameters of `p` as by [`Surface::parameters_of`], for a point
+    /// near one whose parameters are known, as the next point along a
+    /// curve in the surface is. A NURBS surface is searched from the guess
+    /// first, which is quicker than from its samples, and where `p` is at
+    /// a place the surface passes twice, such as a seam, the answer is the
+    /// one on the side of the guess.
+    pub fn parameters_near(&self, p: Point3, guess: (f64, f64)) -> (f64, f64) {
+        match self {
+            Surface::Nurbs(s) => {
+                (s.parameters_near(p, guess)).unwrap_or_else(|| s.parameters_of(p))
+            }
+            _ => self.parameters_of(p),
+        }
+    }
+
     /// The image of the surface under a similarity transformation.
     ///
     /// The natural normal of the image is the image of the natural normal,

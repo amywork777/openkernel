@@ -496,7 +496,39 @@ impl NurbsSurface {
             }
             best
         };
-        let (mut u, mut v) = (best.1, best.2);
+        let (u, v, _) = self.settle_on(p, best.1, best.2, 0.01 * tol::LINEAR);
+        if self.point(u, v).distance(p) <= best.0 {
+            (u, v)
+        } else {
+            (best.1, best.2)
+        }
+    }
+
+    /// The parameters of `p`, a point of the surface, searched for from a
+    /// guess that is close, such as the parameters of a neighbouring point
+    /// of a curve in the surface. `None` if the search does not end on
+    /// `p`: the guess was not close enough, or `p` is off the surface, and
+    /// [`NurbsSurface::parameters_of`] is the one to ask.
+    pub fn parameters_near(&self, p: Point3, guess: (f64, f64)) -> Option<(f64, f64)> {
+        let (ud, vd) = (self.u_domain(), self.v_domain());
+        let u = bspline::settle(guess.0, ud.low, ud.high, self.u_periodic);
+        let v = bspline::settle(guess.1, vd.low, vd.high, self.v_periodic);
+        // The last step is taken without looking at where it lands. The
+        // steps close in on a point of the surface as the square of their
+        // length, so one this short lands far nearer than the resolution,
+        // and what it leaves of the way to `p` is how far `p` is from the
+        // surface.
+        let (u, v, left) = self.settle_on(p, u, v, 100.0 * tol::LINEAR);
+        (left <= tol::LINEAR).then_some((u, v))
+    }
+
+    /// Gauss–Newton steps from a start towards the point of the surface
+    /// nearest `p`, until one is no longer than `stop`. Returns where the
+    /// last step went and how far from `p` the surface was reckoned to be
+    /// there when it was taken, which is infinite if the steps never
+    /// became that short.
+    fn settle_on(&self, p: Point3, mut u: f64, mut v: f64, stop: f64) -> (f64, f64, f64) {
+        let (ud, vd) = (self.u_domain(), self.v_domain());
         for _ in 0..50 {
             let d = self.derivs(u, v);
             let offset = d.point - p;
@@ -527,17 +559,23 @@ impl NurbsSurface {
             };
             let moved = gone(u, next_u, step_u, self.u_periodic) * a.sqrt()
                 + gone(v, next_v, step_v, self.v_periodic) * c.sqrt();
+            let went = |from: f64, to: f64, step: f64, periodic: bool| {
+                if periodic {
+                    step
+                } else {
+                    to - from
+                }
+            };
+            let left = offset
+                + d.du * went(u, next_u, step_u, self.u_periodic)
+                + d.dv * went(v, next_v, step_v, self.v_periodic);
             u = next_u;
             v = next_v;
-            if moved <= 0.01 * tol::LINEAR {
-                break;
+            if moved <= stop {
+                return (u, v, left.norm());
             }
         }
-        if self.point(u, v).distance(p) <= best.0 {
-            (u, v)
-        } else {
-            (best.1, best.2)
-        }
+        (u, v, f64::INFINITY)
     }
 
     /// The curve of the surface at one value of `v`, which runs along `u`,
@@ -791,6 +829,52 @@ impl NurbsSurface {
 mod tests {
     use super::*;
     use crate::curve::Circle;
+
+    #[test]
+    fn a_search_from_nearby_finds_what_the_whole_search_finds() {
+        // Part of a torus, turned the whole way round its axis.
+        let arc = Circle::new(Point3::new(3.0, 0.0, 0.0), Vec3::Y, Vec3::X, 1.0).unwrap();
+        let turned = NurbsSurface::revolve(
+            &NurbsCurve::arc(&arc, -1.0, 2.0).unwrap(),
+            Point3::ZERO,
+            Vec3::Z,
+        )
+        .unwrap();
+        let (ud, vd) = (turned.u_domain(), turned.v_domain());
+        // Along a slanted path over the surface, each point from the one
+        // before, far enough round to pass the seam.
+        let at = |k: usize| {
+            let t = k as f64 / 200.0;
+            (
+                ud.low + (ud.high - ud.low) * (0.2 + 1.3 * t),
+                vd.low + (vd.high - vd.low) * (0.1 + 0.8 * t),
+            )
+        };
+        let mut before: Option<(f64, f64)> = None;
+        for k in 0..=200 {
+            let (u, v) = at(k);
+            let p = turned.point(u, v);
+            let whole = turned.parameters_of(p);
+            assert!(turned.point(whole.0, whole.1).distance(p) < 1e-9);
+            if let Some(guess) = before {
+                let near = turned.parameters_near(p, guess).expect("close enough");
+                assert!(turned.point(near.0, near.1).distance(p) < 1e-9, "{k}");
+                let round = (near.0 - whole.0).abs();
+                let round = round.min((round - (ud.high - ud.low)).abs());
+                assert!(round < 1e-8 && (near.1 - whole.1).abs() < 1e-8, "{k}");
+                assert!(ud.contains(near.0, 0.0) && vd.contains(near.1, 0.0));
+            }
+            before = Some(whole);
+        }
+        // A point off the surface is not found this way, and neither is
+        // one that lies beyond an edge the search runs into.
+        let (u, v) = at(40);
+        let d = turned.derivs(u, v);
+        let off = d.point + d.du.cross(d.dv).normalized().unwrap() * 1e-4;
+        assert!(turned.parameters_near(off, (u, v)).is_none());
+        let past = turned.point(u, vd.high) + turned.derivs(u, vd.high).dv * 0.05;
+        assert!(turned.parameters_near(past, (u, vd.high - 0.01)).is_none());
+    }
 
     #[test]
     fn both_ways_of_evaluating_agree() {

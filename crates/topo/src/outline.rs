@@ -251,7 +251,7 @@ impl Body {
             reference: None,
         };
         for &loop_id in &self.face(face).loops {
-            let mut samples = Vec::new();
+            let mut samples: Vec<Sample> = Vec::new();
             for &fin_id in self.loop_(loop_id).fins() {
                 let fin = self.fin(fin_id);
                 let line = polyline(fin.edge)?;
@@ -264,8 +264,35 @@ impl Body {
                         last - step
                     };
                     let point = line.points[index];
+                    // The points before this one on the same edge say
+                    // roughly where it is: on the parabola through the
+                    // last three, the line through the last two, or at
+                    // the last, unless they step over a seam.
+                    let before = samples.len() - step.min(3).min(samples.len());
+                    let known = &samples[before..];
+                    let over_seam = known.windows(2).any(|pair| {
+                        let steps = [pair[1].uv.0 - pair[0].uv.0, pair[1].uv.1 - pair[0].uv.1];
+                        (steps.iter().zip(&periods))
+                            .any(|(step, period)| period.is_some_and(|p| step.abs() > 0.25 * p))
+                    });
+                    let uv = match known {
+                        [a, b, c] if !over_seam => {
+                            let (a, b, c) = (a.uv, b.uv, c.uv);
+                            surface.parameters_near(
+                                point,
+                                (a.0 - 3.0 * b.0 + 3.0 * c.0, a.1 - 3.0 * b.1 + 3.0 * c.1),
+                            )
+                        }
+                        [.., b, c] if !over_seam => surface
+                            .parameters_near(point, (2.0 * c.uv.0 - b.uv.0, 2.0 * c.uv.1 - b.uv.1)),
+                        [.., c] => surface.parameters_near(point, c.uv),
+                        [] => match samples.last() {
+                            Some(last) => surface.parameters_near(point, last.uv),
+                            None => surface.parameters_of(point),
+                        },
+                    };
                     samples.push(Sample {
-                        uv: surface.parameters_of(point),
+                        uv,
                         pole: pole_at(surface, poles, point, self.res_linear()),
                         fin: fin_id,
                         edge: fin.edge,
