@@ -179,8 +179,10 @@ struct Steps {
 struct Faceter<'a> {
     body: &'a Body,
     options: FacetOptions,
-    /// The points of the edges, then the points this faceter has added.
-    points: Vec<Point3>,
+    /// The same edge points for all workers. Local point ids start
+    /// immediately after this slice, regardless of the worker.
+    shared: &'a [Point3],
+    added: Vec<Point3>,
     /// The polyline of each edge that has a curve, by the index of the
     /// edge, and the mesh points along it.
     lines: &'a [Option<EdgePolyline>],
@@ -300,15 +302,31 @@ fn triangulate_on(
     // edges, as if it worked alone, and notes which it added for each face.
     let turn = AtomicUsize::new(0);
     let batch = (ids.len() / (16 * threads)).max(1);
+    let worker = || Faceter {
+        body,
+        options: *options,
+        shared: &points,
+        added: Vec::new(),
+        lines,
+        along_edge,
+        spare: None,
+    };
+    // A single worker already emits faces and point ids in final order.
+    if threads == 1 {
+        let mut faceter = worker();
+        let faces = ids
+            .into_iter()
+            .map(|id| faceter.face(id))
+            .collect::<Result<_, _>>()?;
+        let added = faceter.added;
+        if points.is_empty() {
+            return Ok((added, faces));
+        }
+        points.extend(added);
+        return Ok((points, faces));
+    }
     let run = || {
-        let mut faceter = Faceter {
-            body,
-            options: *options,
-            points: points.clone(),
-            lines,
-            along_edge,
-            spare: None,
-        };
+        let mut faceter = worker();
         let mut done = Vec::new();
         loop {
             let from = turn.fetch_add(batch, Ordering::Relaxed);
@@ -316,27 +334,23 @@ fn triangulate_on(
                 break;
             }
             for (at, &face) in ids.iter().enumerate().skip(from).take(batch) {
-                let first = faceter.points.len();
+                let first = faceter.added.len();
                 let made = faceter.face(face);
-                done.push((at, first..faceter.points.len(), made));
+                done.push((at, first..faceter.added.len(), made));
             }
         }
-        (faceter.points, done)
+        (faceter.added, done)
     };
-    let parts: Vec<Part> = if threads == 1 {
-        vec![run()]
-    } else {
-        std::thread::scope(|scope| {
-            let running: Vec<_> = (0..threads).map(|_| scope.spawn(run)).collect();
-            running
-                .into_iter()
-                .map(|thread| match thread.join() {
-                    Ok(part) => part,
-                    Err(panic) => std::panic::resume_unwind(panic),
-                })
-                .collect()
-        })
-    };
+    let parts: Vec<Part> = std::thread::scope(|scope| {
+        let running: Vec<_> = (0..threads).map(|_| scope.spawn(run)).collect();
+        running
+            .into_iter()
+            .map(|thread| match thread.join() {
+                Ok(part) => part,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
     // The faces are put together in their order in the body, each with the
     // points added for it behind those of the faces before it, which is
     // what one thread alone would have made.
@@ -354,7 +368,7 @@ fn triangulate_on(
     for (&id, found) in ids.iter().zip(found) {
         let (part, own, face) = found.ok_or(FacetError::Triangulation(id))?;
         let mut face = face?;
-        let (first, now) = (own.start, points.len());
+        let (first, now) = (shared + own.start, points.len());
         points.extend_from_slice(&added[part][own]);
         if now != first {
             for point in &mut face.points {
@@ -486,8 +500,17 @@ fn edge_line(body: &Body, options: &FacetOptions, edge: EdgeId) -> Option<EdgePo
 
 impl Faceter<'_> {
     fn add_point(&mut self, point: Point3) -> u32 {
-        self.points.push(point);
-        self.points.len() as u32 - 1
+        self.added.push(point);
+        (self.shared.len() + self.added.len() - 1) as u32
+    }
+
+    fn point(&self, id: u32) -> Point3 {
+        let i = id as usize;
+        if i < self.shared.len() {
+            self.shared[i]
+        } else {
+            self.added[i - self.shared.len()]
+        }
     }
 
     fn face(&mut self, face: FaceId) -> Result<FaceTriangles, FacetError> {
@@ -743,7 +766,7 @@ impl Faceter<'_> {
                     };
                     let turn = n.cross(m).norm().atan2(n.dot(m));
                     let (from, to) = (nodes[i as usize], nodes[j as usize]);
-                    let along = self.points[to.point as usize] - self.points[from.point as usize];
+                    let along = self.point(to.point) - self.point(from.point);
                     if turn > self.options.angle
                         || along.dot(m - n).abs() > 8.0 * self.options.chord
                     {

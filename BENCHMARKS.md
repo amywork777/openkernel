@@ -1327,3 +1327,30 @@ cover trimmed bicubic patches and millions of thickness rays. Our
 213,000–221,000 rays/s on the largest cube count complete CPU queries
 returning all hits on planar faces. The workloads do not give a
 cross-kernel speed ratio. No matched published Parasolid timing was found.
+
+## Sharing tessellation boundary points · 2026-12-14
+
+Every worker used to copy all the points on the body's edges and hold
+its copy until final assembly. Workers now borrow one slice and store
+only the points they add. For the 64 × 64 tiled cube this eliminates
+24,578 × 24 bytes per worker, or 7.88 MiB of copied coordinates with
+14 workers. This is payload arithmetic, independent of allocator overhead.
+Single-worker jobs skip reordering and a face with no edge points can
+return its point buffer directly.
+
+`cargo bench --locked -p openkernel-bench --bench tessellate`, Apple
+silicon, Rust 1.95.0, release mode. The control preceded the rebase
+over the crossing-ellipse fix and the changed build includes that fix.
+All ten meshes were closed with unchanged triangle counts. Seven-sample
+elapsed medians on the large cube were 46.368 ms before (18.024–64.785)
+and 43.965 ms after (21.447–76.741). The fine torus moved from 228.232
+to 725.548 ms under heavy load. These runs do not establish a speedup.
+
+A separate release check meshed a unit sphere, a torus of radii 2 and
+0.5, a unit-radius cylinder of height 3 and the large cube at chord
+0.0005 and angle 0.25 radians. Hashes of the triangle and face indices
+and all point and normal coordinate bits agreed on every body. In order
+before, after, after, before, process user CPU seconds were 0.435,
+0.405, 0.406, 0.408 and peak resident MiB were 77.55, 57.67, 80.27,
+91.58 (wait4, including construction and checks). Peak memory varies
+more than the size of the copies removed.
