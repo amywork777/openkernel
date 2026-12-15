@@ -348,3 +348,8 @@ consulted or adapted.
 - The new STEP fixtures were measured using the existing local binary
   OCCT referee. Compared individual spherical face areas with πr²/2.
   No OCCT source, Onshape requests or external design files.
+
+### Single-body parsing and operation profiles
+
+- Original parallel segmentation and verification using this repository's XT text reader and record layouts. No vendor implementation consulted.
+- The Boolean and mesh comparisons use OpenKernel's synthetic Boolean cases and the same offline OCCT binary through public APIs. Peak memory comes from the OS child resource usage counters.

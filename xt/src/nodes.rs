@@ -20,6 +20,19 @@ impl Nodes {
             ..Default::default()
         }
     }
+    // Only for the dense parser. It discards the entire table if
+    // any worker fails to initialize its complete slice.
+    #[cfg(feature = "rayon")]
+    pub(super) fn try_dense(
+        n: usize,
+        fill: impl FnOnce(&mut [(Index, Option<Node>)]) -> Option<()>,
+    ) -> Option<Self> {
+        let mut table = Self::reserved(n);
+        fill(&mut table.slots)?;
+        debug_assert!(table.slots.iter().all(|(_, node)| node.is_some()));
+        table.len = n;
+        Some(table)
+    }
     pub fn len(&self) -> usize {
         self.len
     }

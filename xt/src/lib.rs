@@ -34,6 +34,8 @@ mod intersection;
 mod links;
 mod multipart;
 mod nodes;
+#[cfg(feature = "rayon")]
+mod parallel;
 mod radial;
 mod records;
 mod ruled;
@@ -124,6 +126,19 @@ impl Part {
             return Err(Error::Unsupported(
                 "user words require read_with_user_fields, read_graph_with_user_fields or rewrite_text",
             ));
+        }
+        #[cfg(feature = "rayon")]
+        if width == 0 {
+            if let Some(nodes) = parallel::parse(reader.0) {
+                return Ok((
+                    Self {
+                        nodes,
+                        arrays: BTreeMap::new(),
+                        tails: BTreeMap::new(),
+                    },
+                    None,
+                ));
+            }
         }
         // A part array keeps its root block separately. Leave slot 1
         // available so consecutive records starting at 2 stay dense.

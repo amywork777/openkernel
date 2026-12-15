@@ -89,3 +89,10 @@ With this feature, tessellation and decoding independent bodies in large
 files use the current Rayon pool. Call from `ThreadPool::install` to set
 a per-application budget. Workers share immutable input. Mesh numbering,
 body order and which import error is returned follow serial order.
+
+Large single-body XT files can also use the pool for record parsing.
+The fast path starts at 256 KiB of unpacked records with consecutive
+labels and supported fixed layouts. Workers verify every byte boundary
+and label. Other layouts, user words, spline arrays and failed boundary
+checks use the general reader. Validation and topology construction for
+one body still run serially.

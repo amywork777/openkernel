@@ -38,6 +38,7 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --locked -p openkernel-step -p openkernel-xt --features rayon --test parallel
       - run: cargo test --locked -p openkernel-step --features rayon --lib parallel_records
+      - run: cargo test --locked -p openkernel-xt --features rayon --lib dense_single
       - run: cargo test --locked -p openkernel-model --features rayon --lib any_number_of_threads
 
   geometry:
