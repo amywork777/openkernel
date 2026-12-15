@@ -1,7 +1,7 @@
 //! Remove a subdivision only when its two supports can be represented
 //! by one surface. Keep the original end vertices of all other trims.
 use super::super::surface_of;
-use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface, Surface};
+use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, Sense, VertexId};
 
@@ -41,6 +41,14 @@ pub(super) fn cross(body: &mut Body, v: VertexId, a: EdgeId, b: EdgeId) -> Optio
                 if sign * ox != other * oy {
                     return None;
                 }
+                let (l, r) = if l.u_degree() == r.u_degree()
+                    && l.v_degree() == r.v_degree()
+                    && l.v_knots() == r.v_knots()
+                {
+                    (l, r)
+                } else {
+                    compatible(&l, &r)?
+                };
                 Some((stitch(&l, &r, tol)?, sign * ox))
             }
             _ => return None,
@@ -138,6 +146,64 @@ fn oriented(
         }
     }
     None
+}
+
+// A tensor-product patch changes basis one control polygon at a time.
+// Elevate along the roll independently. Across it, every row must use
+// the same degree and knots so the two boundary rows can be compared.
+fn compatible(a: &NurbsSurface, b: &NurbsSurface) -> Option<(NurbsSurface, NurbsSurface)> {
+    let p = a.u_degree().max(b.u_degree());
+    let mut rows = Vec::new();
+    let mut directions = Vec::new();
+    for s in [a, b] {
+        let (n, m) = s.counts();
+        let mut columns = Vec::with_capacity(m);
+        for j in 0..m {
+            let ids = (0..n).map(|i| i * m + j);
+            let points = ids.clone().map(|i| s.points()[i]).collect();
+            let weights = s.weights().map(|w| ids.map(|i| w[i]).collect());
+            let c = NurbsCurve::new(s.u_degree(), s.u_knots().clone(), points, weights).ok()?;
+            columns.push(c.elevated(p).ok()?);
+        }
+        let count = columns[0].points().len();
+        directions.push(NurbsDirection {
+            degree: p,
+            knots: columns[0].knots().clone(),
+            count,
+        });
+        for i in 0..count {
+            let points = columns.iter().map(|c| c.points()[i]).collect();
+            let weights = s.weights().map(|_| {
+                columns
+                    .iter()
+                    .map(|c| c.weights().map_or(1., |w| w[i]))
+                    .collect()
+            });
+            rows.push(NurbsCurve::new(s.v_degree(), s.v_knots().clone(), points, weights).ok()?);
+        }
+    }
+    let rows = NurbsCurve::made_alike(&rows).ok()?;
+    let v = NurbsDirection {
+        degree: rows[0].degree(),
+        knots: rows[0].knots().clone(),
+        count: rows[0].points().len(),
+    };
+    let patch = |u, curves: &[NurbsCurve]| {
+        let points = curves
+            .iter()
+            .flat_map(|c| c.points().iter().copied())
+            .collect();
+        let weights = curves.iter().any(|c| c.weights().is_some()).then(|| {
+            curves
+                .iter()
+                .flat_map(|c| (0..v.count).map(move |i| c.weights().map_or(1., |w| w[i])))
+                .collect()
+        });
+        NurbsSurface::new(u, v.clone(), points, weights).ok()
+    };
+    let (left, right) = rows.split_at(directions[0].count);
+    let [u, w] = directions.try_into().ok()?;
+    Some((patch(u, left)?, patch(w, right)?))
 }
 
 // Share the complete boundary row in homogeneous coordinates.

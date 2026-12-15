@@ -459,3 +459,7 @@ consulted or adapted.
 ### Grazing curve samples
 
 - Located stationary trim parameters by projecting the edge tangent into the two surface directions. The circular opening touches the crease between two original chord samples.
+
+### Unlike spline bases
+
+- Applied the kernel's degree elevation and common knot refinement to control polygons in each direction. The chain regression joins a bilinear wall with an interior knot to a transposed rational patch of degree (2, 7).

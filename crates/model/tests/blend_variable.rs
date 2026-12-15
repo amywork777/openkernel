@@ -718,7 +718,12 @@ fn a_chain_crosses_independent_spline_walls() {
         knots: KnotVector::bezier(degree, 0., 1.).unwrap(),
         count: degree + 1,
     };
-    for (sharp, both) in [(false, false), (true, false), (false, true)] {
+    for (sharp, both, unlike) in [
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (false, true, true),
+    ] {
         let mut part = body.clone();
         for face in [top, other] {
             let right = part
@@ -745,7 +750,23 @@ fn a_chain_crosses_independent_spline_walls() {
             }
             // Swap parameters and rescale homogeneous coordinates on
             // one patch when the opposite wall also changes face.
-            let (s, sense) = if both && right {
+            let (s, sense) = if unlike && !right {
+                // A bilinear wall with a nonuniform transverse break
+                // adjoins the degree (7, 2) bowed patch.
+                let v = NurbsDirection {
+                    degree: 1,
+                    knots: KnotVector::new(vec![0., 0., 0.3, 1., 1.]).unwrap(),
+                    count: 3,
+                };
+                let points = [-3., 0.]
+                    .into_iter()
+                    .flat_map(|x| [-2., -0.8, 2.].map(|y| Vec3::new(x, y, 2.)))
+                    .collect();
+                (
+                    NurbsSurface::new(dir(1), v, points, None).unwrap(),
+                    Sense::Positive,
+                )
+            } else if both && right {
                 let transposed = (0..24).map(|i| net[(i % 8) * 3 + i / 8]).collect();
                 (
                     NurbsSurface::new(dir(2), dir(7), transposed, Some(vec![2.; 24])).unwrap(),
