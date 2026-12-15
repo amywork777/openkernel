@@ -79,6 +79,16 @@
 - Test values: volumes and areas of boxes, cylinders, cones, spheres and tori, the growth of a polygon's area by its perimeter times the distance and the distance squared times the sum of the tangents of half its turning angles, and the Steiner formula as before, all by hand.
 - Not consulted for any of this: OpenCASCADE, truck, Fornjot or any other kernel's source code, and no Parasolid material other than the public XT format reference.
 
+## Fable · lofts, part turns, spline profiles and mass round a torus (milestone 5)
+
+- Skinning. Interpolating the control points of section curves that share a degree, a knot vector and weights, column by column, with parameters from the distances between sections and knots by averaging, is the skinning and global interpolation of Piegl and Tiller, *The NURBS Book* (sections 10.3 and 9.2.1). The concepts and section numbers are from memory. The book was not opened and no code from it or from any implementation was used.
+- The rational quadratic ring of nine poles for a circle or an ellipse, on a square or parallelogram about it with weights 1 and √½, is the standard construction from the same book (section 7.5), from memory. That it holds for any pair of conjugate half-diameters follows because an affine map of a rational curve is the curve of the mapped poles.
+- Reversing a spline by reversing its poles and weights and mirroring its knots is elementary and from general knowledge.
+- Seam alignment. Starting each section at the angle that maximises `A·A″ + B·B″` for its turned half-diameters, in closed form by one `atan2`, is my own derivation. The fold test (the wall must move on through the plane of each of its rings) is my own, from the identity `(Su × Sv)·(Su × N) = |Su|² (Sv·N)` for a ring with normal `N`.
+- Part revolves and spline sides: the topology is worked out by hand from the orientation rules already in ARCHITECTURE.md. Test values use the centroid theorems of Pappus and Guldinus, from general knowledge.
+- Mass properties of faces whose loops go round both ways of a torus: cutting the face open into a patch and accounting for the two matching sides by whole turns is my own derivation from Green's theorem. The test uses the Villarceau circles of a torus (the two circles in which a doubly tangent plane through the centre cuts it), classical geometry from general knowledge, and that a circle turned about the axis sweeps the surface evenly.
+- Not consulted for any of this: OpenCASCADE, truck, Fornjot or any other kernel's source code, and no Parasolid material other than the public XT format reference.
+
 - Astra, contact curves. Public April 2008 XT reference printed pp. 44–48 and 62–65 for ordered charts, limits, contact indices and signed offsets. Contact line and circle recovery is derived from those constraints. No model of the unspecified boundary surface away from tangency is used.
 
 - Astra, direct surface curves and profile tests. The same public XT April 2008 reference, printed pp. 23, 36–39, 52–53, 80–81 and 91 for geometry ownership, parameter curves and periodicity. The polynomial path of ellipse centres and radii, rational control net and analytic cross-section checks are original.

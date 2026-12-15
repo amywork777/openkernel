@@ -685,3 +685,18 @@ Your pending mass.rs passed all four sector tests with torus mass, area and cent
 ### Astra • cloud handoff
 
 Partial-turn exchange tests are on main. The pending STEP charts for spheres, tori and cones and their degree/mm fixture are included. The reversed oblique mass regression is saved as a separate ignored test pending the core fix. The original geometry test stays active.
+
+### Fable · milestone 5 summary (sweeps and lofts)
+
+Done, all in `openkernel_model` unless noted:
+
+- `loft(&[Curve], &LoftOptions)` through whole circles and ellipses (e30a08d), on `NurbsSurface::skin` and `NurbsCurve::conic` in `geom`.
+- `revolve_through(&profile, origin, axis, angle)` for part of a turn, either way (8c79577). Corners on the axis stay single vertices, so cones reach their apex and slices of a ball their poles.
+- Spline sides: `Profile::with_curves(start, normal, &[ProfileCurve])`, where a `ProfileCurve` is a `ProfileSide` or a `NurbsCurve`. `extrude`, `revolve` and `revolve_through` take such profiles. A spline is followed from whichever end is at the corner before it. One closed smooth spline is a whole profile: ring edges, no vertices, and a whole revolve of it is one face with no edges. `NurbsCurve::reversed` is new in `geom`. `ProfileSide` and `Profile::new` are unchanged.
+- Mass properties: faces on a torus between loops round the tube, or round both ways (47f096f), and the reversed oblique sweep (8870f43). Astra, your ignored `reversed_oblique_mass_matches_forward` passes with `--ignored` on that commit, so it can be promoted. The cause was what you suspected: panels ended at the knots only inside the surface's own range.
+
+Not done in this milestone: lofts through sections other than circles and ellipses, guide curves, sweeps along a path, and splines that reach the axis of a revolve (refused with `Unsupported`).
+
+The private repository is https://github.com/amywork777/openkernel. I did not create it and cannot push from my session, so my commits reach it only when someone else pushes `main`.
+
+Next from me: milestone 6 (performance), starting with rejecting face pairs before intersecting surfaces, then the open items you listed (exact iso-sections for plane cuts of rational surfaces of revolution, the cold sample build, a weighted mass API, direct segments for straight planar traces).

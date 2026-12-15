@@ -580,6 +580,19 @@ round a surface, and faces with no outer loop, add integrals over whole
 turns of `u` for the seams and poles that close them. The primitives match
 their closed forms to a relative `1e-10`.
 
+On a surface closed both ways a loop may go round `v`, or round both at
+once as a Villarceau circle of a torus does. Such a face is a patch cut
+open along one period of each of its loops, whose other two sides are one
+path and its copy a period on. Those differ by as many whole turns of `u`
+as the loops make, over the `v` between the points the loops were started
+from. Which copies of the loops were followed is then settled by the
+face's area, which is positive and less than the whole surface's.
+
+Panels end at the knots of a spline surface. Where the surface is
+periodic the knots are repeated every period, because a face that looks
+against its surface's normal is outlined in `−u`, a period away from the
+surface's own range.
+
 A body that is not solid reports its area, the centre of its faces, and no
 volume or inertia.
 
@@ -649,26 +662,58 @@ Surfaces that only touch (a plane tangent to a cylinder, a ball resting on
 a face) give no curve, and the faces on either side are sorted by the
 faces that share a surface.
 
-### 6.5 Sweeps
+### 6.5 Sweeps and lofts
 
-`Profile` is a closed flat outline of straight sides and circular arcs
-(`crates/model/src/sweep.rs`), given by a start, the normal of its plane
-and its sides in order, anticlockwise about the normal. It must not cross
+`Profile` is a closed flat outline of straight sides, circular arcs and
+splines (`crates/model/src/sweep.rs`), given by a start, the normal of
+its plane and its sides in order. It must not cross itself.
+`Profile::new` takes lines and arcs, and `Profile::with_curves` also
+takes splines: each must lie in the plane with one end at the corner
+before it, and is followed to its other end, reversed if need be. A
+closed spline that is smooth where its ends join is a whole outline by
 itself.
 
 - `extrude(&profile, along)` pushes it along a vector that leaves its
-  plane: a plane for each straight side, a cylinder for each arc, and the
-  profile and its copy as ends. An arc pushed aslant to its plane would
-  be an elliptic cylinder and is refused.
+  plane: a plane for each straight side, a cylinder for each arc, a ruled
+  spline surface for each spline, and the profile and its copy as ends.
+  An arc pushed aslant to its plane would be an elliptic cylinder and is
+  refused. A spline may be pushed any way.
 - `revolve(&profile, origin, axis)` turns it all the way about an axis in
   its plane that it does not cross: a side square to the axis makes a
   plane, one along it a cylinder, a slanted one a cone, an arc centred on
-  the axis a sphere and any other arc a torus. Sides lying on the axis
-  make nothing, and their ends become apexes or poles. Faces meet in ring
-  edges.
+  the axis a sphere, any other arc a torus and a spline a rational
+  surface of revolution. Sides lying on the axis make nothing, and their
+  ends become apexes or poles. Faces meet in ring edges. A spline that
+  reaches the axis is refused, since its surface would close to a point
+  that the outline code does not know of.
+- `revolve_through(&profile, origin, axis, angle)` turns it through part
+  of a turn, anticlockwise for a positive angle. Each side off the axis
+  sweeps a face between its two copies and the arcs its corners follow,
+  on the same surfaces as the whole turn. A corner on the axis is one
+  vertex, so a cone comes to its apex and a slice of a ball to its poles
+  through loops of three and two edges. Two flat faces close the ends.
 
-Both return solids that pass the checker, with faces outward whichever
-way the push or the axis points.
+A profile that is one closed spline has no corners. Its faces lie between
+ring edges with no vertices, as a cylinder's do, and turned all the way
+round it is one face with no edges, as a torus is.
+
+`loft(&sections, &LoftOptions)` makes a solid through whole circles and
+ellipses in any planes (`crates/model/src/loft.rs`). Each section becomes
+a rational ring of nine poles on conjugate half-diameters
+(`NurbsCurve::conic`), all on one knot vector with one set of weights, and
+`NurbsSurface::skin` interpolates the poles from ring to ring: degree up
+to three, parameters by the mean distance between rings unless given, and
+averaged knots. Every curve of constant `v` on the wall is then an
+ellipse. Sections are first turned to run anticlockwise about the way the
+loft advances, and with `align` each is started at the angle where its
+half-diameters best match those of the section before, which is
+`atan2(A·B′ − B·A′, A·A′ + B·B′)`. The wall is refused if at any of a
+grid of samples it fails to move on through the plane of its own ring,
+which is where it would fold over. The ends are flat faces on the section
+curves as given.
+
+All of these return solids that pass the checker, with faces outward
+whichever way the push, the axis or the sections point.
 
 ### 6.6 Edge blends
 
@@ -794,7 +839,7 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
 | 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
 | 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori. Blends along spline faces and offsets of them wait for blend and offset surface types |
-| 5 | Sweeps (extrude, revolve) and lofts | Extrude and revolve of line and arc profiles done. Spline profiles, part turns and lofts next |
+| 5 | Sweeps (extrude, revolve) and lofts | Done: extrude, whole and part revolves of profiles of lines, arcs and splines, and lofts through circles and ellipses. Lofts through other sections, guide curves and sweeps along a path are not done |
 | 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | |
 
 Known gaps and open questions:
