@@ -132,10 +132,20 @@ impl Body {
         // curve, and the tangent turns by about |C′ × C″| / |C′|² · h.
         let mut segments: f64 = 1.0;
         // A straight line needs one segment whatever is asked of it.
-        let probes = if matches!(curve, Curve::Line(_)) {
-            0
-        } else {
-            PROBES
+        let probes = match curve {
+            Curve::Line(_) => 0,
+            // The turning rate of a circle in radians is exactly one.
+            // Derivative roundoff at an integer segment count can give
+            // concentric rings different grids, crossing on thin walls.
+            Curve::Circle(c) => {
+                for needed in [span / max_angle, span * (c.radius / (8.0 * chord)).sqrt()] {
+                    if needed.is_finite() {
+                        segments = segments.max(needed.ceil());
+                    }
+                }
+                0
+            }
+            _ => PROBES,
         };
         for i in 0..probes {
             let d = curve.derivs(interval.at(i as f64 / (PROBES - 1) as f64));
@@ -161,7 +171,7 @@ impl Body {
         // even when the whole arc fits the requested angular tolerance.
         let lens = !closed
             && segments == 1.
-            && probes != 0
+            && !matches!(curve, Curve::Line(_))
             && self
                 .edge(edge)
                 .fins

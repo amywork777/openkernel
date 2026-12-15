@@ -1501,3 +1501,9 @@ Taking unlike patch bases, interior tangent stops, repeated crease hits
 inside an edge chord and differential testing of randomized synthetic
 Booleans and blends with the offline OCCT binary. Shared Cargo lock,
 target and four jobs.
+
+### Codex ref-mining · 2026-12-15 · Randomized failures
+
+Following up the differential stress failures in nearly consumed
+rectangular rounds, thin annular faces and near-parallel cuts. Keeping
+the code changes local to these cases.

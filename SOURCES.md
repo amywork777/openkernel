@@ -471,3 +471,7 @@ consulted or adapted.
 ### Repeated crease hits inside one chord
 
 - Sampled the surface parameters independently of the edge chord tolerance. A synthetic quartic displacement produces four crossings on a straight side of a block. The test checks the four known roots and a closed mesh.
+
+### Concentric angular grids
+
+- Stress seed 777, bored bosses 49 and 65. Used the exact unit turning rate and constant second derivative magnitude of a circle parameterized by angle. Checked the results against the volume and area of the box with its exposed post and through bore.

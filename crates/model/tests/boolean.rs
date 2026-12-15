@@ -464,3 +464,44 @@ fn planes_cut_spline_walls_along_their_own_curves() {
     );
     assert_eq!(spline_edges(&frustum).1, 0);
 }
+
+#[test]
+fn thin_wall_boss_retains_the_annular_top() {
+    // Stress seed 777, cases 49 and 65. The inner and outer circles
+    // previously rounded their angular segment counts differently.
+    for (w, d, h, r, x, y, q) in [
+        (
+            90.95086672328941,
+            83.3888292509835,
+            18.909401174036045,
+            19.960718419291585,
+            -17.520605597769876,
+            16.77969771650962,
+            0.9997016018938131,
+        ),
+        (
+            82.4647731742248,
+            91.96862758760841,
+            15.762561674546669,
+            12.706877331739664,
+            15.912155434170485,
+            16.345239037450334,
+            0.9999539820947777,
+        ),
+    ] {
+        let [w, d, h, r, x, y] = [w, d, h, r, x, y].map(|v| v * 0.001);
+        let blank = block(&Frame::world(), w, d, h).unwrap();
+        let post = cylinder(&at(x, y, h * 0.9), r, h).unwrap();
+        let inner = r * q;
+        let bore = cylinder(&at(x, y, -h), inner, 4. * h).unwrap();
+        let body = subtract(&unite(&blank, &post).unwrap(), &bore).unwrap();
+        let volume = w * d * h + PI * h * (0.9 * r * r - 1.9 * inner * inner);
+        let area =
+            2. * (w * d + (w + d) * h - PI * inner * inner + PI * h * (0.9 * r + 1.9 * inner));
+        assert_solid("thin boss", &body, volume, area);
+        assert!((mass_properties(&body).unwrap().volume / volume - 1.).abs() < 1e-10);
+        assert!(tessellate(&body, &FacetOptions::new(h * 0.001, 0.16))
+            .unwrap()
+            .is_closed());
+    }
+}
