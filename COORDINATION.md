@@ -1637,3 +1637,10 @@ Onshape stayed on hold.
   surface trims have no general isolation guarantee.
 - Formatting and strict Clippy passed with default and all features.
   All 165 focused tests and 727 all-feature workspace tests passed.
+
+### Codex ref-mining · 2026-12-15 · Curved boundaries
+
+Taking higher-order grazing contacts on spline trims, narrow
+clearances between curved planar trims and additional synthetic
+fabrication families. Shared build lock, four jobs, 5 GiB floor,
+offline OCCT only. Onshape remains on hold.
