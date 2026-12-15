@@ -1069,9 +1069,27 @@ rim the additive tool is first clipped to the stop planes, so the
 extended tool cannot add material beyond the flats. Extended chains
 and general curved stops are still limited.
 
-`BlendError::Unsupported` covers unsupported face combinations and
-vertices where blended edges of different convexity or more than three
-edges meet. A radius too large for the faces is `BlendError::TooLarge`.
+`blend_variable(&body, edge, [start, end])` uses the vertex order of
+`body.edge_ends(edge)`. The rolling radius changes linearly with distance
+along a straight edge between planes. Both end planes must be square to
+the edge and the absolute rate of change must be below one. The ball
+centres follow a straight line, so their envelope is a cone. Its half
+angle has sine equal to the change in radius divided by the distance
+between the centres. The end planes cut the cone in ellipses. Equal
+radii use the ordinary constant-radius path.
+
+`blend_vertex(&body, vertex, primary, [first, side])` rounds the three
+full edges of a trivalent planar corner. For unequal radii the primary
+edge must be perpendicular to the plane of the other two. The second
+ball runs along both side edges and around the arc left by the first
+blend. Its centre turns on a radius of `first - side` when all three
+edges have the same convexity, so `first` must exceed `side`. If the
+primary edge alone differs in convexity, the radius is `first + side`.
+Equal radii retain the spherical and mixed corners of `blend_edges`.
+
+Unsupported wall combinations and higher-valence corners can return
+`BlendError::Unsupported`. A radius too large for the walls can return
+`BlendError::TooLarge`.
 
 `chamfer_edges(&body, &edges, distance)` cuts the same kinds of edge off
 with a flat instead (`crates/model/src/chamfer.rs`). The flat joins a
@@ -1126,6 +1144,13 @@ for yet.
 moved inwards by the thickness, and outwards by as much through the faces
 to be left open, so that the cavity cuts cleanly across them. With no open
 faces the cavity is a void region inside the body.
+
+A planar lid tangent to all its neighbours moves inward with them.
+A second cut along its normal connects the inner and outer outlines,
+leaving the rolled lip intact. This supports a disc or one closed loop
+of straight sides and circular arcs, including a rounded rectangle.
+The inner lip must survive the offset. A wall as thick as its rounding
+can collapse that face.
 
 The offset of a spline face is therefore an approximation held as a
 plain B-surface, not an offset surface entity: the body it is in is exact

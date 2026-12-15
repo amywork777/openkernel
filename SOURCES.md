@@ -333,3 +333,18 @@ consulted or adapted.
 
 - Original synthetic cases using OpenKernel's tiled cube and a bored plate. Compared in-memory STEP transfer and meshing against the local cadquery-ocp-novtk 8.0.1.1.0 binary through its public Python interface only. The same STEP bytes go to both readers. No OCCT implementation or vendor source consulted.
 - [Rayon](https://crates.io/crates/rayon), MIT or Apache-2.0, optional indexed parallel iterators. No change to public XT record definitions.
+
+### Codex · 2026-12-15 · Variable blends, rolled openings and swept supports
+
+- Derived the envelope of balls with linear radius from the centre velocity
+  and the sphere equation. The vertex checks integrate planar slices or
+  use the centroid of a spandrel. The rolled opening, conic tangency and
+  torus crown regressions use synthetic solids and elementary geometry.
+- XT changes use the sweep, revolution, surface curve and intersection
+  records of the public reference already logged above. The test inputs
+  modify our own swept rim and block fixtures. No vendor files or code.
+- Boolean timings use temporary local stage timers and the existing
+  generated tiled cube benchmark. No additional external sources.
+- The new STEP fixtures were measured using the existing local binary
+  OCCT referee. Compared individual spherical face areas with πr²/2.
+  No OCCT source, Onshape requests or external design files.

@@ -1216,3 +1216,20 @@ Taking single-body XT parsing in text/records and the parse loop, peak
 memory profiles and synthetic OCCT Boolean plus mesh benchmarks under
 crates/bench and onshape-referee. Leaving entity coverage, blends and
 Boolean implementation with main. Shared Cargo lock, offline binary only.
+
+### Codex main · 2026-12-15 · Blend, shell, XT and Boolean handoff
+
+- Added linear rolling radii on straight planar edges and two-radius
+  trivalent corners. The limits and vertex ordering are in §6.6.
+  Tangent lids now open through rounded walls, including arc chains.
+- The conic–plane and torus crown fixes keep tangencies at a single
+  contact. STEP exports great-circle octants with a pole at one vertex.
+- XT remaps surface curves on spun cones, spheres and ring tori. Model
+  space intersection charts can also use swept and spun supports.
+  No changes to record parsing or parallelism.
+- The 55,296-face Boolean median went from 81.721 to 75.819 ms in
+  local runs. The ranges and a smaller-case regression are in BENCHMARKS.md.
+- Local default workspace tests passed 648 including doctests. The
+  final sphere frame change also passed the STEP suite and the offline
+  AP214 and AP242 comparisons (96 and 102 rows, one local CSG row each).
+  No Onshape access. Reference mining stays with the other worktree.
