@@ -328,3 +328,8 @@ consulted or adapted.
 
 - Behavior only from [Keel](https://github.com/amywork777/keel/tree/6029910a1bad0b173c75398b6eb46001e545ace7/tests) (patterns, batch vs sequential cuts) and Datum `8dc0d23403c40934982b2decbcf6606588d5c798` (`src/rebuild/hole.test.ts` and `pattern.test.ts`, included angle and pattern count). Neither declares a permissive license. No usd-brep code, bindings or fixtures reused.
 - [Kerf robustness tests](https://github.com/amywork777/kerf/tree/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-brep/tests), MIT or Apache-2.0, suggested varying aspect ratio and checking chains. Independent geometry and analytic measurements.
+
+### Exchange performance and shared pools
+
+- Original synthetic cases using OpenKernel's tiled cube and a bored plate. Compared in-memory STEP transfer and meshing against the local cadquery-ocp-novtk 8.0.1.1.0 binary through its public Python interface only. The same STEP bytes go to both readers. No OCCT implementation or vendor source consulted.
+- [Rayon](https://crates.io/crates/rayon), MIT or Apache-2.0, optional indexed parallel iterators. No change to public XT record definitions.
