@@ -255,10 +255,17 @@ pub(super) fn roll(
             let step = -outward * 1e-6;
             for _ in 0..15 {
                 let d = h(t)?;
-                if d.abs() <= tol * 0.001 {
+                // A small distance residual can still put the trace
+                // far from a grazing root. Bound the correction along
+                // the rail as well. At an exact wall contact the two
+                // branches coincide and the derivative can vanish.
+                if d == 0. || (t == origin && (v == 0. || v == 1.) && d.abs() <= tol * 0.001) {
                     return Some(t);
                 }
                 let slope = (h(t + step)? - d) / step;
+                if d.abs() <= tol * 0.001 * (slope.abs() / total).min(1.) {
+                    return Some(t);
+                }
                 if slope * outward < total * 1e-7 {
                     break;
                 }
@@ -362,7 +369,7 @@ pub(super) fn roll(
     }
     if let (Some(ends), Some(stops)) = (ends, stops) {
         // Signed distance to a bounded spline can vanish beyond
-        // its edge. Verify the true projection and a transverse cut.
+        // its edge. Verify the true projection and the branch of the cut.
         for (i, stop) in stops.iter().enumerate() {
             let outward = if i == 0 { -1. } else { 1. };
             for j in 0..=32 {

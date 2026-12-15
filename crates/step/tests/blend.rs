@@ -194,3 +194,40 @@ fn curved_blend_stop_through_xt_and_step() {
     let rounded = blend_variable(&body, edge, [0.0025, 0.005]).unwrap();
     round_trip(&rounded, "B_SPLINE_SURFACE_WITH_KNOTS");
 }
+
+#[test]
+fn tangent_stop_through_xt_and_step() {
+    use openkernel_model::{
+        extrude, Profile,
+        ProfileSide::{Arc, Line},
+    };
+    let p = |x, y| Vec3::new(x, y, 0.) * 0.001;
+    let profile = Profile::new(
+        p(0., 0.),
+        Vec3::Z,
+        &[
+            Line { to: p(80., 0.) },
+            Arc {
+                to: p(100., 20.),
+                centre: p(80., 20.),
+                anticlockwise: true,
+            },
+            Line { to: p(100., 50.) },
+            Line { to: p(0., 50.) },
+            Line { to: p(0., 0.) },
+        ],
+    )
+    .unwrap();
+    let stock = extrude(&profile, Vec3::Z * 0.03).unwrap();
+    let edge = stock
+        .edges()
+        .find(|&e| {
+            stock.edge_ends(e).unwrap().iter().all(|&v| {
+                let q = stock.position(v);
+                q.y.abs() < 1e-10 && q.z.abs() < 1e-10
+            })
+        })
+        .unwrap();
+    let rounded = blend_variable(&stock, edge, [0.002, 0.0032]).unwrap();
+    round_trip(&rounded, "B_SPLINE_SURFACE_WITH_KNOTS");
+}
