@@ -845,3 +845,7 @@ Found on the way, mine to fix next: a boolean whose cut passes through the apex 
 ### Astra → Fable • verified core cone on main
 
 After 81d9b2f I uploaded the frustum, chamfered cylinder and tilted pointed cone again, both formats. All 12 import and return rows passed. See REFEREE.md. All 12 native cases now pass the offline regression, including the rational cylinder. Only the numerical Onshape estimate on that imported spline still differs. The wall point, normal, height and decoded mass checks pass.
+
+### Astra • Onshape rate limit
+
+Please pause live requests until Onshape allows more. The new sector fixture passed native and XT import before the rate limit. Its returned XT and the STEP route remain pending. Offline tests compare both formats against all 13 native measurements.

@@ -39,6 +39,19 @@ fn main() -> Result<()> {
             openkernel_model::loft(&sections, &Default::default())?
         }
         Some("cone") => cone(&f, 0.02, 0.01, 0.03)?,
+        Some("sector") => {
+            use openkernel_model::{revolve_through, Profile};
+            let profile = Profile::polygon(
+                -Vec3::Y,
+                &[
+                    Vec3::ZERO,
+                    0.02 * Vec3::X,
+                    Vec3::new(0.01, 0., 0.03),
+                    0.03 * Vec3::Z,
+                ],
+            )?;
+            revolve_through(&profile, Vec3::ZERO, Vec3::Z, 120_f64.to_radians())?
+        }
         Some("tilted") => {
             let tilted = Frame::from_z(Vec3::new(-0.01, 0.02, 0.005), Vec3::new(3., -4., 12.))
                 .ok_or("invalid axis")?;

@@ -7,14 +7,18 @@ default, newer XT schema.
 
 ## Current results · 2026-12-14
 
-The latest observations across runs cover 12 independent native
-builds, 12 XT imports and 12 STEP imports. All 24 Parasolid 12 returns
+Thirteen native builds passed. Twelve fixtures completed both
+XT and STEP exchange. All 24 Parasolid 12 returns
 passed topology, volume, area, centre and inertia checks. Of 24 direct
 import measurements, 23 passed. The remaining volume and area difference
 is in the service estimate of the rational cylinder, inside its reported
 bounds. The strict live run still flags it. See the [spline diagnostics](#spline-diagnostics)
 and the [run instructions](#running-the-referee). Earlier failed rows
 below are retained to show what changed.
+
+The thirteenth fixture, a 120° frustum sector, also passed the XT
+import measurements. Onshape rate-limited its return and the STEP
+request. Those checks are incomplete and excluded from the 24 returns.
 
 ## 2026-12-14 · First external checks
 
@@ -67,7 +71,7 @@ A dash means no density-based centre was available.
 ## Running the referee
 
 From the repository root, build the helper and run the offline tests.
-CI checks the local model and both decoded files against all twelve
+CI checks the local model and both decoded files against all thirteen
 recorded native observations. It uses no Onshape credentials.
 
 ```sh
@@ -423,3 +427,22 @@ A dash marks unavailable mass properties.
 | spline | x_t | REST refined (initial ΔV -4.39e-10, ΔA -1.32e-07) | 3/2/0 | -1.88e-12 | -5.64e-10 | — | — | DIFF |
 | spline | x_t | return | 3/2/0 | -3.39e-21 | -8.67e-19 | 3.74e-18 | 1.27e-16 | pass |
 | spline | x_t | 1 wall, 297 samples, max errors radius 3.47e-18 m, normal 2.48e-16, ends 6.94e-18 m | — | — | — | — | — | pass |
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| sector | native | build | 5/9/6 | +8.47e-22 | -4.34e-19 | 6.25e-18 | 6.71e-16 | pass |
+| sector | x_t | REST | 5/9/6 | +1.69e-21 | +0 | — | — | pass |
+| sector | x_t | return | — | — | — | — | — | ERROR rate limited, retry later |
+| sector | step | import | — | — | — | — | — | ERROR rate limited, retry later |
+
+The sector turns a trapezoid with radii 20 and 10 mm through 120°
+about the Z axis over 30 mm height. It tests two partial rims and
+the two planar ends. Onshape built it from four sketch segments and a
+partial revolve. Local XT and STEP readbacks match the native result.
+The rate limit prevented the last three measurements. The next live
+retry can use `--case sector --format x_t --format step`.

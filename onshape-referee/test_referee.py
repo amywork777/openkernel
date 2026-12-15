@@ -130,3 +130,13 @@ class Referee(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("DIFF", table)
         self.assertIn("297 samples", table)
+
+    def test_sector_against_frustum_and_two_cut_faces(self):
+        from math import hypot, pi
+        base, top, height = 0.02, 0.01, 0.03
+        slant = hypot(height, base - top)
+        volume = pi * height * (base**2 + base*top + top**2) / 9
+        area = pi * (base**2 + top**2 + (base+top)*slant) / 3 + (base+top)*height
+        values, _ = r.fixture("sector", "native")
+        passed, row = r.compare(values, [5, 9, 6, volume, area])
+        self.assertTrue(passed, row)

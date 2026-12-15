@@ -61,7 +61,10 @@ The [Onshape referee](REFEREE.md) compares independently built solids,
 XT and STEP imports and Parasolid version 12 text exports. Eleven
 synthetic fixtures passed the live comparisons, including an off-centre
 bore, two chamfered rims and a tilted pointed cone. A twelfth case
-exercises a rational spline wall and records numerical differences. This covers a subset of schema 12006.
+exercises a rational spline wall and records numerical differences.
+A thirteenth passed its native and XT import measurements before a
+rate limit interrupted the remaining checks. These tests cover a subset
+of schema 12006.
 Newer schemas and general interoperability remain unverified.
 
 CI replays numerical measurements offline. Live tests create public

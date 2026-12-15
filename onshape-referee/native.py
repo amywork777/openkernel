@@ -21,6 +21,19 @@ BUILD = {
         fCone(context, id, {"bottomCenter": origin, "bottomRadius": 20 * mm,
             "topCenter": vector(0, 0, 30) * mm, "topRadius": 10 * mm});
     """,
+    "sector": """
+        const profile = newId() + "trapezoid";
+        const sketch = newSketchOnPlane(context, profile, {
+            "sketchPlane": plane(origin, vector(0, -1, 0), vector(1, 0, 0))});
+        const corners = [vector(0,0), vector(20,0), vector(10,30), vector(0,30)];
+        for (var k = 0; k < 4; k += 1) {
+            skLineSegment(sketch, "edge" ~ k, {"start": corners[k] * mm,
+                "end": corners[(k+1)%4] * mm});
+        }
+        skSolve(sketch);
+        opRevolve(context, id, {"entities": qSketchRegion(profile),
+            "axis": line(origin, vector(0, 0, 1)), "angleForward": 120 * degree});
+    """,
     "tilted": """
         fCone(context, id, {"bottomCenter": vector(-10, 20, 5) * mm,
             "bottomRadius": 11 * mm, "topCenter": vector(-1, 8, 41) * mm,
