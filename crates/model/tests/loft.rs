@@ -1,8 +1,11 @@
-//! Solids lofted through circles and ellipses.
+//! Solids lofted through circles, ellipses and closed splines.
 
-use openkernel_geom::{Circle, Curve, Ellipse, Surface};
-use openkernel_math::{Point3, Vec3};
-use openkernel_model::{loft, mass_properties, tessellate, FacetOptions, LoftOptions, ModelError};
+use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, NurbsCurve, Surface};
+use openkernel_math::{Frame, Point3, Vec3};
+use openkernel_model::{
+    block, boolean, loft, mass_properties, tessellate, BooleanOp, BooleanOptions, FacetOptions,
+    LoftOptions, ModelError,
+};
 use openkernel_topo::{check, Body};
 use std::f64::consts::PI;
 
@@ -200,6 +203,185 @@ fn sections_in_tilted_planes() {
     assert_close("elbow turned", "area", again_area, area);
 }
 
+/// A closed smooth outline with three lobes in the plane through `centre`
+/// with normal `Z`, `size` times as large as the first, anticlockwise
+/// about `Z` or the other way: a cubic with evenly spaced knots that run
+/// on past its range, its first control points repeated at its end. It
+/// starts on the x axis from its centre, between its first and third
+/// control points.
+fn lobed(centre: Point3, size: f64, anticlockwise: bool) -> NurbsCurve {
+    let count = 12;
+    let around = |i: usize| {
+        let turn = 2.0 * PI * ((i + count - 1) % count) as f64 / count as f64;
+        let t = if anticlockwise { turn } else { -turn };
+        let r = size * (2.0 + 0.5 * (3.0 * t).cos());
+        centre + X * (r * t.cos()) + Y * (r * t.sin())
+    };
+    let points: Vec<Point3> = (0..count + 3).map(around).collect();
+    let knots = (0..count + 7).map(|i| i as f64 - 3.0).collect();
+    NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap()
+}
+
+/// The area inside a flat closed curve about `Z` and its length, from
+/// many short chords, with the error of the chords taken off by doing it
+/// again with twice as many (Richardson).
+fn area_and_length(curve: &NurbsCurve) -> (f64, f64) {
+    let domain = curve.domain();
+    let with = |n: usize| {
+        let at = |i: usize| curve.point(domain.at((i % n) as f64 / n as f64));
+        (0..n).fold((0.0, 0.0), |(area, length), i| {
+            let (a, b) = (at(i), at(i + 1));
+            (area + 0.5 * (a.x * b.y - b.x * a.y), length + a.distance(b))
+        })
+    };
+    let (coarse, fine) = (with(20_000), with(40_000));
+    (
+        (4.0 * fine.0 - coarse.0).abs() / 3.0,
+        (4.0 * fine.1 - coarse.1) / 3.0,
+    )
+}
+
+#[test]
+fn splines_of_one_shape_make_prisms_and_tapers() {
+    let low = lobed(at(0.0), 1.0, true);
+    let (area, length) = area_and_length(&low);
+    // The same outline twice is a prism on it, whichever way each goes round.
+    for (name, first, second) in [
+        ("both anticlockwise", true, true),
+        ("both clockwise", false, false),
+        ("one each way", false, true),
+    ] {
+        let sections = [
+            Curve::Nurbs(lobed(at(0.0), 1.0, first)),
+            Curve::Nurbs(lobed(at(3.0), 1.0, second)),
+        ];
+        let body = loft(&sections, &LoftOptions::default()).unwrap();
+        let (volume, surface) = assert_loft(name, &body);
+        assert!(
+            (volume - 3.0 * area).abs() < 1e-7 * volume,
+            "{name}: {volume}"
+        );
+        let expected = 2.0 * area + 3.0 * length;
+        assert!(
+            (surface - expected).abs() < 1e-7 * surface,
+            "{name}: {surface}"
+        );
+    }
+    // The outline and a copy half its size, joined by straight lines, is
+    // a frustum on it: a third of the height times the two areas and
+    // their geometric mean.
+    let sections = [
+        Curve::Nurbs(low.clone()),
+        Curve::Nurbs(lobed(at(2.0), 0.5, true)),
+    ];
+    let body = loft(&sections, &LoftOptions::default()).unwrap();
+    let (volume, _) = assert_loft("taper", &body);
+    let expected = 2.0 / 3.0 * area * (1.0 + 0.25 + 0.5);
+    assert!(
+        (volume - expected).abs() < 1e-7 * volume,
+        "{volume} not {expected}"
+    );
+    // The wall is cubic round the outline, turns with it, and its ends
+    // are the outlines as they were given.
+    let wall = (body.faces())
+        .find_map(
+            |face| match body.surface(body.face(face).surface?).def.as_basic()? {
+                Surface::Nurbs(spline) => Some(spline.clone()),
+                _ => None,
+            },
+        )
+        .unwrap();
+    assert_eq!((wall.u_degree(), wall.v_degree()), (3, 1));
+    assert_eq!(wall.is_periodic(), (true, false));
+    assert!(!wall.is_rational());
+    let (round, own) = (wall.u_domain(), low.domain());
+    for i in 0..60 {
+        let s = i as f64 / 60.0;
+        let apart = wall
+            .point(round.at(s), wall.v_domain().low)
+            .distance(low.point(own.at(s)));
+        assert!(apart < 1e-11, "{apart}");
+    }
+}
+
+#[test]
+fn a_loft_through_splines_can_be_cut() {
+    let low = lobed(at(0.0), 1.0, true);
+    let (area, _) = area_and_length(&low);
+    let sections = [Curve::Nurbs(low), Curve::Nurbs(lobed(at(3.0), 1.0, true))];
+    let prism = loft(&sections, &LoftOptions::default()).unwrap();
+    // Everything above z = 1.25 taken away, then a slab through the middle.
+    let top = block(&Frame::at(at(1.25)), 10.0, 10.0, 5.0).unwrap();
+    let options = BooleanOptions::default();
+    let cut = boolean(&prism, &top, BooleanOp::Subtract, &options).unwrap();
+    assert_eq!(check(&cut), []);
+    let volume = mass_properties(&cut).unwrap().volume;
+    assert!((volume - 1.25 * area).abs() < 1e-7 * volume, "{volume}");
+    let slab = block(&Frame::at(at(1.0)), 10.0, 10.0, 0.5).unwrap();
+    let slice = boolean(&prism, &slab, BooleanOp::Intersect, &options).unwrap();
+    assert_eq!(check(&slice), []);
+    let volume = mass_properties(&slice).unwrap().volume;
+    assert!((volume - 0.5 * area).abs() < 1e-7 * volume, "{volume}");
+    assert!(tessellate(&slice, &FacetOptions::default())
+        .unwrap()
+        .is_closed());
+}
+
+#[test]
+fn circles_and_splines_in_one_loft() {
+    // A circle, the lobed outline, an ellipse: the wall has to carry the
+    // weights of the circle and the knots of the spline at once.
+    let sections = [
+        circle(at(0.0), Z, Y, 2.5),
+        Curve::Nurbs(lobed(at(2.0), 1.0, false)),
+        ellipse(at(4.5), -Z, Y, 2.0, 1.5),
+    ];
+    let body = loft(&sections, &LoftOptions::default()).unwrap();
+    let (volume, _) = assert_loft("mixed", &body);
+    let wall = (body.faces())
+        .find_map(
+            |face| match body.surface(body.face(face).surface?).def.as_basic()? {
+                Surface::Nurbs(spline) => Some(spline.clone()),
+                _ => None,
+            },
+        )
+        .unwrap();
+    assert_eq!((wall.u_degree(), wall.v_degree()), (3, 2));
+    assert!(wall.is_rational());
+    // The facets enclose what the exact integrals say.
+    let fine = FacetOptions::new(1e-4, 0.05);
+    let mesh = tessellate(&body, &fine).unwrap();
+    assert!(mesh.is_closed());
+    assert!(
+        (mesh.volume() - volume).abs() < 2e-4 * volume,
+        "{} {volume}",
+        mesh.volume()
+    );
+    // Every section is the wall's own curve at its parameter, and the
+    // circle and the ellipse were turned to start where the spline
+    // starts: on the x axis from their centres, though they were given
+    // with their own axes along y.
+    let across = wall.v_domain();
+    let starts: Vec<Point3> = (wall.v_knots().distinct().0.iter())
+        .map(|&v| wall.point(wall.u_domain().low, v))
+        .chain([wall.point(wall.u_domain().low, across.high)])
+        .collect();
+    let first = starts[0];
+    assert!(
+        first.distance(Point3::new(2.5, 0.0, 0.0)) < 1e-9,
+        "{first:?}"
+    );
+    let last = starts[starts.len() - 1];
+    assert!(last.distance(Point3::new(1.5, 0.0, 4.5)) < 1e-9, "{last:?}");
+    // Without turning, each starts where it was given.
+    let as_given = LoftOptions {
+        align: false,
+        ..LoftOptions::default()
+    };
+    let body = loft(&sections, &as_given).unwrap();
+    assert_loft("mixed, as given", &body);
+}
+
 #[test]
 fn lofts_that_cannot_be_made_are_refused() {
     let options = LoftOptions::default();
@@ -224,6 +406,28 @@ fn lofts_that_cannot_be_made_are_refused() {
     assert_eq!(
         loft(&[circle(at(0.0), Z, X, 3.0), tipped], &options).unwrap_err(),
         ModelError::BadProfile("the sections fold the wall of the loft over itself")
+    );
+    // Splines that are open, cornered, or not flat.
+    let high_spline = Curve::Nurbs(lobed(at(2.0), 1.0, true));
+    let open = NurbsCurve::interpolate(&[at(0.0), at(0.0) + X, at(0.0) + X + Y], 2).unwrap();
+    assert_eq!(
+        loft(&[Curve::Nurbs(open), high_spline.clone()], &options).unwrap_err(),
+        ModelError::BadProfile("a section of a loft is not closed")
+    );
+    let square = [X, X + Y, Y, Vec3::ZERO, X].map(|p| at(0.0) + p);
+    let square = NurbsCurve::interpolate(&square, 1).unwrap();
+    assert_eq!(
+        loft(&[Curve::Nurbs(square), high_spline.clone()], &options).unwrap_err(),
+        ModelError::Unsupported("lofts through spline sections with corners")
+    );
+    let flat = lobed(at(0.0), 1.0, true);
+    let bent: Vec<Point3> = (flat.points().iter().enumerate())
+        .map(|(i, &p)| p + Z * (0.05 * ((i % 12) as f64).sin()))
+        .collect();
+    let bent = NurbsCurve::new(3, flat.knots().clone(), bent, None).unwrap();
+    assert_eq!(
+        loft(&[Curve::Nurbs(bent), high_spline], &options).unwrap_err(),
+        ModelError::Unsupported("lofts through sections that are not flat")
     );
     let line = Curve::Line(openkernel_geom::Line::new(at(0.0), X).unwrap());
     assert!(matches!(
