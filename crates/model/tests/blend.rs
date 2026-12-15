@@ -569,6 +569,9 @@ fn subdivided_ring_shares_the_seam_law() {
     let span = b.edge_interval(e).unwrap();
     let p = [0., 0.37, 0.83].map(|s| b.edge_curve(e).unwrap().0.point(span.at(s)));
     b.split_edge(e, p[0]);
+    let marked = openkernel_model::blend_variable(&b, e, [0.1, 0.15]).unwrap();
+    assert_eq!(marked.vertices().count(), 0);
+    assert_eq!(check(&marked), []);
     let f = b.split_edge(e, p[1]).1.unwrap();
     let g = b.split_edge(f, p[2]).1.unwrap();
     let out = openkernel_model::blend_variable_chain(&b, &[e, f, g], [0.1, 0.15]).unwrap();

@@ -82,6 +82,13 @@ pub(super) fn fitted_edge(
     let &[left, right] = body.edge(edge).fins.as_slice() else {
         return None;
     };
+    // A single vertex may mark a closed curve without stopping the
+    // roll. Euler removal fails if any other edge needs that vertex.
+    if a == b && spline::is_spline(curve) {
+        let mut ring = body.clone();
+        ring.join_edges(a).ok()?;
+        return Some(blend_variable(&ring, edge, radii));
+    }
     let faces = [left, right].map(|h| body.fin_face(h));
     let curved = |v| {
         boundary(body, edge, faces, v)
@@ -93,7 +100,7 @@ pub(super) fn fitted_edge(
 
 /// Blend an edge with rolling-ball radii at its two stored ends.
 /// On open edges radius varies linearly with distance. On a closed
-/// spline ring the two values apply at the seam and half a lap away.
+/// spline ring the two values apply at the curve seam and half a lap away.
 /// A cosine of arc length joins them with zero slope at both stations.
 /// Circular arcs between coaxial planes, cylinders and cones have a
 /// fitted surface trimmed to the two end planes. Elliptical arcs on a
