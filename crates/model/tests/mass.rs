@@ -307,3 +307,111 @@ fn bands_of_a_torus_are_measured_whichever_way_round_they_lie() {
             .is_closed());
     }
 }
+
+#[test]
+fn parts_of_a_torus_between_loops_round_its_tube() {
+    use openkernel_model::{intersect, subtract};
+    // A quarter of a torus, cut out by a block over one quadrant, and the
+    // three quarters left: each has two loops round the tube.
+    let ring = torus(&Frame::world(), 3.0, 1.0).unwrap();
+    let corner = Frame::at(Point3::new(4.0, 4.0, -2.0));
+    let quadrant = block(&corner, 8.0, 8.0, 4.0).unwrap();
+    let whole = 2.0 * PI * PI * 3.0;
+    let skin = 4.0 * PI * PI * 3.0;
+    let quarter = intersect(&ring, &quadrant).unwrap();
+    assert_eq!(check(&quarter), []);
+    let mass = mass_properties(&quarter).unwrap();
+    assert!(close(mass.volume, whole / 4.0), "{}", mass.volume);
+    assert!(close(mass.area, skin / 4.0 + 2.0 * PI), "{}", mass.area);
+    // The centre is on the diagonal, at the distance of the centre of a
+    // quarter arc, moved out by the tube's own spread: (R² + r²/4)/R.
+    let out = (9.0 + 0.25) / 3.0 * (2.0 * 2.0_f64.sqrt() / PI);
+    let centre = Vec3::new(1.0, 1.0, 0.0) * (out / 2.0_f64.sqrt());
+    assert!(mass.centre.distance(centre) < 1e-9, "{:?}", mass.centre);
+
+    let rest = subtract(&ring, &quadrant).unwrap();
+    assert_eq!(check(&rest), []);
+    let mass = mass_properties(&rest).unwrap();
+    assert!(close(mass.volume, whole * 0.75), "{}", mass.volume);
+    assert!(close(mass.area, skin * 0.75 + 2.0 * PI), "{}", mass.area);
+    assert!(
+        mass.centre.distance(-centre / 3.0) < 1e-9,
+        "{:?}",
+        mass.centre
+    );
+}
+
+#[test]
+fn bands_of_a_torus_between_circles_that_go_round_both_ways() {
+    // A plane through the centre of a torus that touches it on both sides
+    // cuts it in two circles of the major radius, each of which goes once
+    // round the axis and once round the tube. Turned about the axis, such
+    // a circle sweeps the whole torus evenly.
+    let (major, minor) = (3.0_f64, 1.0_f64);
+    let roll = Torus::new(Vec3::ZERO, Vec3::Z, major, minor, Vec3::X).unwrap();
+    let tilt = (minor / major).asin();
+    let normal = Vec3::new(-tilt.sin(), 0.0, tilt.cos());
+    let along = Vec3::new(tilt.cos(), 0.0, tilt.sin());
+    let circle = |turn: f64| {
+        let about = Transform::rotation(Vec3::ZERO, Vec3::Z, turn).unwrap();
+        Circle::new(Vec3::Y * minor, normal, along, major)
+            .unwrap()
+            .transformed(&about)
+    };
+    let skin = 4.0 * PI * PI * major * minor;
+    let turn = 1.0;
+    // As it is given, the circle climbs round the axis and comes down
+    // over the outside of the tube, so what is further round the axis is
+    // on its left.
+    for (senses, share) in [
+        ([Sense::Positive, Sense::Negative], turn / (2.0 * PI)),
+        ([Sense::Negative, Sense::Positive], 1.0 - turn / (2.0 * PI)),
+    ] {
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let surface = body.add_surface(roll, Sense::Positive);
+        let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+        for (at, sense) in [0.0, turn].into_iter().zip(senses) {
+            let curve = body.add_curve(circle(at), Sense::Positive);
+            let edge = body.add_edge(None, Some(curve));
+            body.add_loop(face, &[(edge, sense)]).unwrap();
+        }
+        assert_eq!(check(&body), []);
+        let mass = mass_properties(&body).unwrap();
+        assert!(
+            close(mass.area, skin * share),
+            "{} {}",
+            mass.area,
+            skin * share
+        );
+    }
+
+    // Both bands on one solid torus.
+    let mut solid = Turned::new();
+    let rims: Vec<EdgeId> = [0.0, turn]
+        .into_iter()
+        .map(|at| {
+            let curve = solid.body.add_curve(circle(at), Sense::Positive);
+            solid.body.add_edge(None, Some(curve))
+        })
+        .collect();
+    solid.face(
+        roll,
+        Sense::Positive,
+        &[(rims[0], Sense::Positive), (rims[1], Sense::Negative)],
+    );
+    solid.face(
+        roll,
+        Sense::Positive,
+        &[(rims[0], Sense::Negative), (rims[1], Sense::Positive)],
+    );
+    assert_eq!(check(&solid.body), []);
+    let mass = mass_properties(&solid.body).unwrap();
+    assert!(close(mass.area, skin), "{}", mass.area);
+    assert!(
+        close(mass.volume, 2.0 * PI * PI * major * minor * minor),
+        "{}",
+        mass.volume
+    );
+    assert!(mass.centre.distance(Point3::ZERO) < 1e-9);
+}

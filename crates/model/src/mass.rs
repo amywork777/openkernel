@@ -337,16 +337,50 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
             integrate(u_from, u_from + period, &u_panels, |s| g([s, v]))
         }))
     };
+    if (outline.loops.iter()).any(|traced| traced.winding[1] != 0 || traced.winding[0].abs() > 1) {
+        // Loops that go round `v`, or more than once round `u`, are found
+        // only where the surface closes both ways. Cut open along one
+        // period of each of its loops, the face is a patch whose two other
+        // sides are one path and the same path a period on. Those two
+        // sides differ by whole turns of `u`, as many as their loops make,
+        // over the `v` between where the loops were started. What is then
+        // still unknown is which copies of the loops were followed, and
+        // each choice differs from the next by the whole surface.
+        let Some(v_period) = outline.periods[1].filter(|_| outline.periods[0].is_some()) else {
+            return Err(unsupported(
+                "a loop that winds round a surface that does not close that way",
+            ));
+        };
+        let winders = || {
+            outline
+                .loops
+                .iter()
+                .filter(|traced| traced.winding != [0, 0])
+        };
+        let net = winders().fold([0, 0], |sum, traced| {
+            [sum[0] + traced.winding[0], sum[1] + traced.winding[1]]
+        });
+        if net != [0, 0] {
+            return Err(unsupported("loops round the surface that do not pair up"));
+        }
+        let from = winders()
+            .next()
+            .map_or(base[1], |traced| traced.points[0].uv[1]);
+        for traced in winders().filter(|traced| traced.winding[0] != 0) {
+            let turns = whole_turns(from, traced.points[0].uv[1])?;
+            add(&mut total, &turns, -traced.winding[0] as f64);
+        }
+        // The face has some area, and less than the whole surface has.
+        let whole = whole_turns(base[1], base[1] + v_period)?;
+        let copies = -(total[0] / whole[0]).floor();
+        add(&mut total, &whole, copies);
+        return Ok(total);
+    }
     let mut winders = Vec::new();
     for traced in &outline.loops {
         match traced.winding {
-            [0, 0] => {}
-            [w, 0] if w.abs() == 1 => winders.push((w, traced.points[0].uv[1])),
-            _ => {
-                return Err(unsupported(
-                    "a loop that winds round v or more than once round u",
-                ))
-            }
+            [w, 0] if w != 0 => winders.push((w, traced.points[0].uv[1])),
+            _ => {}
         }
     }
     if winders.is_empty() {
