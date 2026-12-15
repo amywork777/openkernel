@@ -309,6 +309,23 @@ impl<'a> Probe<'a> {
                 }
                 let held = &prepared.edges[&edge];
                 let body = prepared.body;
+                // At a tolerant vertex neither trim need pass through
+                // the stored point. It is itself a boundary candidate.
+                if let Some(ends) = held.ends {
+                    for v in ends {
+                        if body.vertex(v).tolerance.is_some() {
+                            let point = body.position(v);
+                            let distance = point.distance(p);
+                            if closer(&best, distance) {
+                                best = Some(Nearest {
+                                    point,
+                                    distance,
+                                    on: v.into(),
+                                });
+                            }
+                        }
+                    }
+                }
                 if body.edge(edge).tolerance.is_some() {
                     for &fin in body.edge(edge).fins.iter().skip(1) {
                         let Some((curve @ (Curve::Circle(_) | Curve::Line(_)), _)) =

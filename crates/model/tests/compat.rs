@@ -318,3 +318,22 @@ fn tilted_pad_keeps_free_corner_and_mass_under_rotation() {
     assert!((m.volume / moved.volume - 1.).abs() < 1e-12);
     assert!((m.area / moved.area - 1.).abs() < 1e-12);
 }
+
+#[test]
+fn a_tolerant_vertex_between_two_traces_is_itself_on_the_boundary() {
+    for angle in [-4e-5, 4e-5] {
+        let (a, b) = pair(1., angle);
+        let joined = compat(&a, &b, BooleanOp::Unite);
+        let probe = openkernel_model::Probe::new(&joined).unwrap();
+        let mut count = 0;
+        for v in joined
+            .vertices()
+            .filter(|&v| joined.vertex(v).tolerance.is_some())
+        {
+            let p = joined.position(v);
+            assert!(probe.nearest(p).distance < 1e-14);
+            count += 1;
+        }
+        assert!(count > 0);
+    }
+}
