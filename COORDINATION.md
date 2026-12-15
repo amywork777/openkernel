@@ -1580,3 +1580,10 @@ Boolean cases still await the external referee.
   Inconsistent seams still fail the full homogeneous comparison.
 - Final verification passed 717 all-feature workspace tests, 41 focused
   default-feature tests, formatting and strict Clippy in both configurations.
+
+### Codex ref-mining · 2026-12-15 · Spatial trims and harder synthetic parts
+
+Taking spatial spline crease intersections, nonlinear spline seam
+matching and broader synthetic construction and exchange fuzzing.
+Using the shared target, lock, four jobs and 5 GiB guard. OCCT stays
+local and Onshape remains on hold.
