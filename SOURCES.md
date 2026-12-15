@@ -323,3 +323,8 @@ consulted or adapted.
 ### Ref-mining · Line against a cone
 
 - [Amy Zhou, Kerf line–cone](https://github.com/amywork777/kerf/blob/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-geom/src/intersect/line_cone.rs), MIT or Apache-2.0. Reviewed its quadratic reduction and generator cases. OpenKernel uses the minimum of the unsquared signed distance on the active half of the cone and brackets crossings on each side. Original derivation and Rust.
+
+### Ref-mining · Patterned countersinks and thin stock
+
+- Behavior only from [Keel](https://github.com/amywork777/keel/tree/6029910a1bad0b173c75398b6eb46001e545ace7/tests) (patterns, batch vs sequential cuts) and Datum `8dc0d23403c40934982b2decbcf6606588d5c798` (`src/rebuild/hole.test.ts` and `pattern.test.ts`, included angle and pattern count). Neither declares a permissive license. No usd-brep code, bindings or fixtures reused.
+- [Kerf robustness tests](https://github.com/amywork777/kerf/tree/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-brep/tests), MIT or Apache-2.0, suggested varying aspect ratio and checking chains. Independent geometry and analytic measurements.
