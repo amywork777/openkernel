@@ -91,6 +91,32 @@ pub fn intersect_curve_surface(
             };
         }
     }
+    // On a torus, distance to a tangent coaxial cylinder has a double
+    // zero. The two surfaces meet precisely in the equatorial plane.
+    // Use its signed height to avoid splitting a tangent endpoint into
+    // two distinct vertices through roundoff in the radial distance.
+    if let (Curve::Intersection(branch), Surface::Cylinder(c)) = (curve, surface) {
+        for support in branch.surfaces() {
+            let Surface::Torus(ring) = support else {
+                continue;
+            };
+            let eps = (32. * f64::EPSILON * ring.major_radius).min(tolerance);
+            if ring.major_radius > ring.minor_radius
+                && ring.axis.cross(c.axis).norm() <= 8. * f64::EPSILON
+                && (ring.centre - c.point).cross(c.axis).norm() <= eps
+                && ((ring.major_radius - c.radius).abs() - ring.minor_radius).abs() <= eps
+            {
+                let height = |t| (curve.point(t) - ring.centre).dot(ring.axis);
+                let reach = |a, b| 2. * curve.point(a).distance(curve.point(b));
+                let mut hit = roots(&height, &reach, span, 64, tolerance);
+                // Only one of the two equatorial circles is on this cylinder.
+                hit.parameters
+                    .retain(|&t| surface.signed_distance(curve.point(t)).abs() <= tolerance);
+                hit.lies_on &= surface.signed_distance(curve.point(span.low)).abs() <= tolerance;
+                return hit;
+            }
+        }
+    }
     let f = |t: f64| surface.signed_distance(curve.point(t));
     // The distance to a surface changes by no more than the way gone, and
     // between two samples the curve goes little further than the chord.
@@ -258,6 +284,17 @@ fn line_surface(
                 across(d),
                 cylinder.radius,
             ))
+        }
+        Surface::Torus(t)
+            if d.cross(t.axis).norm() <= 8. * f64::EPSILON && t.major_radius > t.minor_radius =>
+        {
+            // The line stays in one meridian. Use the tube circle so
+            // a double root lands at the equator even when the signed
+            // distance rounds to zero across a short interval.
+            let delta = p - t.centre;
+            let radial = delta - t.axis * delta.dot(t.axis);
+            let unit = radial.normalized()?;
+            Some(round(delta - unit * t.major_radius, d, t.minor_radius))
         }
         Surface::Nurbs(spline) => {
             let parameters = spline.line_meetings(p, d, span, tolerance)?;

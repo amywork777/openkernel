@@ -22,6 +22,20 @@ pub struct Halves {
 /// that misses the solid leaves all of it on one side. The solid itself
 /// is not changed.
 pub fn split_by_plane(body: &Body, point: Point3, normal: Vec3) -> Result<Halves, BooleanError> {
+    let tool = above_plane(body, point, normal)?;
+    let side = |found: Result<Body, BooleanError>| match found {
+        Ok(part) => Ok(Some(part)),
+        Err(BooleanError::Empty) => Ok(None),
+        Err(error) => Err(error),
+    };
+    Ok(Halves {
+        above: side(intersect(body, &tool))?,
+        below: side(subtract(body, &tool))?,
+    })
+}
+
+/// A finite half-space cutter enclosing the positive side of this body.
+pub(crate) fn above_plane(body: &Body, point: Point3, normal: Vec3) -> Result<Body, BooleanError> {
     let normal = normal
         .normalized()
         .ok_or(BooleanError::Unsupported("a plane with no normal"))?;
@@ -34,15 +48,6 @@ pub fn split_by_plane(body: &Body, point: Point3, normal: Vec3) -> Result<Halves
     let foot = middle - normal * (middle - point).dot(normal);
     let reach = across + (middle - point).dot(normal).abs();
     let frame = Frame::from_z(foot, normal).ok_or(BooleanError::MissingGeometry)?;
-    let tool = block(&frame, 4.0 * reach, 4.0 * reach, 2.0 * reach)
-        .map_err(|_| BooleanError::Unsupported("a solid with no size"))?;
-    let side = |found: Result<Body, BooleanError>| match found {
-        Ok(part) => Ok(Some(part)),
-        Err(BooleanError::Empty) => Ok(None),
-        Err(error) => Err(error),
-    };
-    Ok(Halves {
-        above: side(intersect(body, &tool))?,
-        below: side(subtract(body, &tool))?,
-    })
+    block(&frame, 4.0 * reach, 4.0 * reach, 2.0 * reach)
+        .map_err(|_| BooleanError::Unsupported("a solid with no size"))
 }

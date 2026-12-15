@@ -312,3 +312,49 @@ fn circular_chamfer_runs_through_the_flat_of_a_d_bar() {
         }
     }
 }
+
+#[test]
+fn concave_boss_rim_stops_at_the_flat() {
+    let plate = block(&Frame::at(-Vec3::Z), 6., 6., 1.).unwrap();
+    let boss = cylinder(&Frame::world(), 1., 2.).unwrap();
+    let blank = unite(&plate, &boss).unwrap();
+    let d = 0.2;
+    for x in [0.5, -0.3] {
+        let bar = openkernel_model::split_by_plane(&blank, Vec3::X * x, Vec3::X)
+            .unwrap()
+            .below
+            .unwrap();
+        let foot = bar.edges().find(|&e| matches!(bar.edge_curve(e),Some((Curve::Circle(c),_)) if c.centre.z.abs()<1e-9)).unwrap();
+        let area = |r: f64| r * r * (-x / r).acos() + x * (r * r - x * x).sqrt();
+        let before = 6. * (3. + x) + 2. * area(1.);
+        let n = 256;
+        for round in [false, true] {
+            let mut fill = 0.;
+            for i in 0..=n {
+                let u = i as f64 / n as f64;
+                let weight = if i == 0 || i == n {
+                    1.
+                } else if i % 2 == 0 {
+                    2.
+                } else {
+                    4.
+                };
+                let (radius, dz) = if round {
+                    let theta = u * PI / 2.;
+                    (1. + d - d * theta.sin(), d * PI / 2. * theta.sin())
+                } else {
+                    (1. + d * u, d)
+                };
+                fill += weight * (area(radius) - area(1.)) * dz / (3. * n as f64);
+            }
+            let result = if round {
+                blend_edges(&bar, &[foot], d)
+            } else {
+                chamfer_edges(&bar, &[foot], d)
+            }
+            .unwrap();
+            assert_valid("clipped foot", &result, before + fill);
+            assert!(result.vertices().all(|v| result.position(v).x <= x + 1e-8));
+        }
+    }
+}

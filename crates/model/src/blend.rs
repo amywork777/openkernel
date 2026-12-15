@@ -1050,8 +1050,9 @@ pub(crate) fn arc_tool(
             .normalized()
             .ok_or(unsupported("a circle of no radius"))
     };
-    let before = arc_extension(body, held, distances, ends[0], -ahead(ends[0])?)?;
-    let after = arc_extension(body, held, distances, ends[1], ahead(ends[1])?)?;
+    let mut stops = BTreeMap::new();
+    let before = arc_extension(body, held, distances, ends[0], -ahead(ends[0])?, &mut stops)?;
+    let after = arc_extension(body, held, distances, ends[1], ahead(ends[1])?, &mut stops)?;
     let radial = body.position(ends[0]) - centre;
     let (sin, cos) = before.sin_cos();
     let start = centre + radial * cos - axis.cross(radial) * sin;
@@ -1063,8 +1064,15 @@ pub(crate) fn arc_tool(
         .at(body, start)
         .ok_or(unsupported("a face with no normal"))?;
     let section = section(there, start, tangent)?;
-    revolve_through(&section, centre, axis, angle + before + after)
-        .map_err(|_| BlendError::TooLarge(held.edge))
+    let mut tool = revolve_through(&section, centre, axis, angle + before + after)
+        .map_err(|_| BlendError::TooLarge(held.edge))?;
+    // A cutting tool may overhang its end planes. An additive tool
+    // must be trimmed there before it becomes part of the solid.
+    for (point, normal) in stops.into_values() {
+        let excess = crate::split::above_plane(&tool, point, normal)?;
+        tool = subtract(&tool, &excess)?;
+    }
+    Ok(tool)
 }
 
 /// Turn the entire triangular section past the exit plane. A point at
@@ -1077,6 +1085,7 @@ fn arc_extension(
     distances: [f64; 2],
     vertex: VertexId,
     leaving: Vec3,
+    stops: &mut BTreeMap<FaceId, (Point3, Vec3)>,
 ) -> Result<f64, BlendError> {
     let unsupported = BlendError::Unsupported(held.edge, "an arc without a planar exit");
     let Shape::Arc { centre, axis, .. } = held.shape else {
@@ -1101,9 +1110,6 @@ fn arc_extension(
     if exits.values().all(|n| n.cross(leaving).norm() <= FLAT) {
         return Ok(0.);
     }
-    if !held.convex {
-        return Err(unsupported);
-    }
     let radius = point.distance(centre);
     let radial = (point - centre) / radius;
     let across = held
@@ -1122,6 +1128,9 @@ fn arc_extension(
             return Err(unsupported);
         }
 
+        if !held.convex {
+            stops.insert(face, (point, n));
+        }
         let (a, b) = (n.dot(radial), n.dot(leaving));
         let peak = b.atan2(a);
         limit = limit.min(peak);
