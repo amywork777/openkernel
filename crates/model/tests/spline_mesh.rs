@@ -477,6 +477,15 @@ fn holes_touch_or_follow_a_crease() {
 // active above v=1 and the lower half is a flat continuation.
 #[test]
 fn four_crease_hits_on_a_single_straight_chord() {
+    repeated_crossings([0.1, 0.3, 0.55, 0.8], 0.04);
+}
+
+#[test]
+fn four_crease_hits_between_two_adjacent_probes() {
+    repeated_crossings([0.451, 0.465, 0.479, 0.493], 3.);
+}
+
+fn repeated_crossings(roots: [f64; 4], scale: f64) {
     use openkernel_model::block;
     let mut b = block(&Frame::at(Vec3::new(0.5, 1., 0.)), 1., 2., 1.).unwrap();
     let top = b
@@ -493,7 +502,7 @@ fn four_crease_hits_on_a_single_straight_chord() {
         })
         .unwrap();
     assert_eq!(b.edge_polyline(side, 0.003, 0.2).unwrap().points.len(), 2);
-    let roots = [0.1, 0.3, 0.55, 0.8];
+
     let net = NurbsSurface::approximating(
         (
             2,
@@ -507,7 +516,11 @@ fn four_crease_hits_on_a_single_straight_chord() {
         (false, false),
         1e-10,
         &mut |u, v| {
-            let offset = 0.04 * roots.iter().map(|r| v - r).product::<f64>();
+            let offset = scale
+                * roots
+                    .iter()
+                    .map(|r| (if scale > 1. { v.min(1.) } else { v }) - r)
+                    .product::<f64>();
             let z = 1. + u.max(0.) * (1. - u) * (v - 1.).max(0.) * (2. - v);
             Some((Vec3::new(u + (1. - u * u) * offset, v, z), 1.))
         },

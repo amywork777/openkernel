@@ -6,6 +6,8 @@
 //! closed rings of constraint edges, points are added inside where the
 //! surface curves, and a constrained Delaunay triangulation joins them up.
 
+mod line_crease;
+
 use crate::cdt::Cdt;
 use openkernel_geom::Surface;
 use openkernel_math::{Point3, Vec3};
@@ -619,6 +621,14 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
                 s.counts().0
             };
             let degree = curve.spline().map_or(1, |c| c.degree());
+            let mut isolated = Vec::new();
+            if let openkernel_geom::Curve::Line(edge_line) = curve {
+                for &cut in &cuts {
+                    if let Ok(iso) = s.iso_curve(axis == 1, cut) {
+                        line_crease::hits(edge_line, &iso, tol, &mut isolated);
+                    }
+                }
+            }
             let budget = (4 * across.max(degree + 1)).min(4096);
             let span = (line.parameters.last().unwrap() - line.parameters[0]).abs();
             for chord in line.parameters.windows(2) {
@@ -626,6 +636,12 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
                     (((chord[1] - chord[0]).abs() / span * budget as f64).ceil() as usize).max(1);
                 let mut left = chord[0];
                 let first = stops.len();
+                stops.extend(
+                    isolated
+                        .iter()
+                        .copied()
+                        .filter(|&t| t > chord[0].min(chord[1]) && t < chord[0].max(chord[1])),
+                );
                 for j in 1..=n {
                     let right = if j == n {
                         chord[1]

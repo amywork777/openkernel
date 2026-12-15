@@ -496,3 +496,7 @@ consulted or adapted.
 ### Shared parameters for cuts
 
 - Seed 777, extended stress case 45. Both traversals of one ring produced different surface coordinates. Shared the inversion results and checked the sliced volume and area against integration along the original quadratic profile.
+
+### Clustered straight trim crossings
+
+- Used the convex hull of weighted Bernstein coefficients and de Casteljau subdivision on crease isocurves. Added a quartic with all four roots inside one interval between the previous probes.
