@@ -24,7 +24,9 @@ mod sweep;
 
 pub use along::{sweep_along, SweepOptions};
 pub use blend::{blend_edges, BlendError};
-pub use boolean::{boolean, intersect, subtract, unite, BooleanError, BooleanOp, BooleanOptions};
+pub use boolean::{
+    boolean, imprint, intersect, subtract, unite, BooleanError, BooleanOp, BooleanOptions,
+};
 pub use chamfer::{chamfer_edges, chamfer_edges_at_angle, chamfer_edges_by};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
 pub use loft::{loft, LoftOptions};

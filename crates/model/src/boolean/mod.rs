@@ -200,7 +200,51 @@ pub fn boolean(
     if faces.is_empty() {
         return Err(BooleanError::Empty);
     }
+    assemble(&arrangement, bodies, &faces, tolerance, options.check)
+}
 
+/// A copy of the first solid with its faces cut along the curves in which
+/// the faces of the second cross them, and along the edges of the second
+/// that lie in them. The shape does not change: a face that the second
+/// body passes through becomes two or more faces on the same surface,
+/// and one it only reaches the edge of, or misses, stays as it was.
+///
+/// The second body is a tool and nothing of it is in the result. Where
+/// one of its faces lies on a face of the first, the outline of the one
+/// is drawn on the other.
+pub fn imprint(a: &Body, b: &Body) -> Result<Body, BooleanError> {
+    let options = BooleanOptions::default();
+    let tolerance = options.tolerance;
+    if a.kind() != BodyKind::Solid || b.kind() != BodyKind::Solid {
+        return Err(BooleanError::NotSolid);
+    }
+    let prepared = Prepared::pair(a, b, tolerance)?;
+    let bodies = [&prepared[0], &prepared[1]];
+    let arrangement = arrange(bodies, tolerance)?;
+    // Every part of every face of the first body, as it faces now.
+    let faces: Vec<NewFace> = split(&arrangement, bodies, tolerance)?
+        .into_iter()
+        .filter(|part| part.body == 0)
+        .map(|part| NewFace {
+            body: 0,
+            face: part.face,
+            flip: false,
+            loops: part.loops,
+            isolated: part.isolated,
+        })
+        .collect();
+    assemble(&arrangement, bodies, &faces, tolerance, options.check)
+}
+
+/// Makes a body of chosen faces: builds it, puts each connected set of
+/// faces round the right region, carries attributes over and checks it.
+fn assemble(
+    arrangement: &Arrangement,
+    bodies: [&Prepared; 2],
+    faces: &[NewFace],
+    tolerance: f64,
+    checked: bool,
+) -> Result<Body, BooleanError> {
     // Faces that share a piece of edge bound the same lump or hollow.
     let mut sets = Sets::new(faces.len());
     let mut owner = vec![usize::MAX; arrangement.pieces.len()];
@@ -217,21 +261,13 @@ pub fn boolean(
         regions: vec![false, true],
         sides: vec![(0, 1); count],
     };
-    let (mut body, mut built) = build(&arrangement, bodies, &faces, &set_of, &simple)?;
+    let (mut body, mut built) = build(arrangement, bodies, faces, &set_of, &simple)?;
     if count > 1 {
-        let plan = nest(
-            &arrangement,
-            bodies,
-            &faces,
-            &set_of,
-            count,
-            &body,
-            tolerance,
-        )?;
-        (body, built) = build(&arrangement, bodies, &faces, &set_of, &plan)?;
+        let plan = nest(arrangement, bodies, faces, &set_of, count, &body, tolerance)?;
+        (body, built) = build(arrangement, bodies, faces, &set_of, &plan)?;
     }
-    annotate(&mut body, &arrangement, bodies, &faces, &built);
-    if options.check {
+    annotate(&mut body, arrangement, bodies, faces, &built);
+    if checked {
         let faults = check(&body).len();
         if faults > 0 {
             return Err(BooleanError::Invalid(faults));
