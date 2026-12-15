@@ -649,6 +649,24 @@ surface's own range.
 A body that is not solid reports its area, the centre of its faces, and no
 volume or inertia.
 
+`weighted_mass(&body, &Densities)` gives mass, centre of gravity and
+inertia where the parts of a body weigh differently. `Densities` holds a
+density for the body, densities for single regions, for faces (mass to a
+unit of area), for edges (mass to a unit of length) and point masses at
+vertices; `Densities::of(&body)` reads them from the attributes that XT
+files name `SDL/TYSA_DENSITY`, `…_REGION_DENSITY`, `…_FACE_DENSITY`,
+`…_EDGE_DENSITY` and `…_VERTEX_DENSITY`, taking the first real field as
+the number and leaving the unit name beside it unread. How they combine
+is our own rule, since the public format reference gives the layout of
+these attributes and not their arithmetic: a solid region has its own
+density, else the body's, else one, and whatever is given for a face, an
+edge or a vertex is added on top. The volume integrals of a region come
+from the faces of its shells, each face counted with the density of the
+region behind it less that of the region in front, so one pass over the
+faces serves any number of regions and a face between two solid regions
+serves both. Faces carry second moments of area and edges are integrated
+along their curves for the same sums.
+
 ### 6.4 Booleans
 
 `unite`, `intersect` and `subtract` take two solids and return a new one

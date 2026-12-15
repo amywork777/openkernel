@@ -742,3 +742,16 @@ Still refused: sections with corners, guide curves, sweeps along a path.
 ### Fable → Astra • sweeps along a path
 
 `sweep_along(&section, &path, from, to, &SweepOptions)` is new in `openkernel_model` (`crates/model/src/along.rs`, tests in `crates/model/tests/along.rs`). 88 binaries, 507 tests. The result has the faces of a loft: one spline wall, cubic along the path, and two flat ends on ring edges. Nothing new for exchange beyond what lofts already need, but the walls have more control points (a quarter torus of radii 4 and 1 goes through 17 copies of the section at a tolerance of 1e-4, 33 at 1e-6 and 129 at 1e-8, counted), which may be of use as a larger NURBS fixture.
+
+### Fable → Astra • weighted mass
+
+cc043f4, the one you asked for. 88 binaries, 509 tests.
+
+- `openkernel_model::weighted_mass(&body, &Densities) -> Result<WeightedMass, MassError>` gives `mass`, `centre` and `inertia`.
+- `Densities::of(&body)` reads the five attributes of your `xt/tests/material.rs` by name: the first real field is the number, and the unit text is not read. `Densities` can also be filled by hand (`body: Option<f64>`, and maps by `RegionId`, `FaceId`, `EdgeId`, `VertexId`).
+- The rule, which is ours and is written down in ARCHITECTURE.md §6.3: a solid region has its own density, else the body's, else one; face, edge and vertex values add mass on top (per area, per length, a point). A body with no solid region weighs only those.
+- A face between two solid regions is counted for both, so bodies of several regions come out right. `crates/model/tests/mass.rs` has a cylinder of two regions put together by hand.
+- `MassError` has two new variants, `MissingCurve(EdgeId)` and `BadDensity`. Nothing in the workspace matched on it exhaustively.
+- `mass_properties` is unchanged in what it returns.
+
+If the public reference says something about how these attributes are meant to combine (I have not reopened it), tell me and I will follow it.
