@@ -502,6 +502,23 @@ fn segments_for_faces(
             }
             continue;
         }
+        // Breaks on spline rails are already vertices. Measure each
+        // segment from its own side so a crease cannot trigger repeated
+        // uniform subdivision of the entire rail.
+        if let (Surface::Nurbs(_), Some((curve @ openkernel_geom::Curve::Nurbs(_), _))) =
+            (surface, body.edge_curve(edge))
+        {
+            if !curve.breaks().0.is_empty() {
+                for pair in line.parameters.windows(2) {
+                    let h = (pair[1] - pair[0]) * 1e-7;
+                    let normal = |t| surface.normal_near(curve.point(t));
+                    if let (Some(a), Some(b)) = (normal(pair[0] + h), normal(pair[1] - h)) {
+                        worst = worst.max(a.cross(b).norm().atan2(a.dot(b)));
+                    }
+                }
+                continue;
+            }
+        }
         let mut before: Option<Vec3> = None;
         for &p in &line.points {
             let normal = surface.normal_near(p);
@@ -537,7 +554,140 @@ fn edge_line(body: &Body, options: &FacetOptions, edge: EdgeId) -> Option<EdgePo
     Some(line)
 }
 
+// A full-multiplicity interior knot allows a jump in the tangent plane.
+// Rational circles also have repeated knots at the quadrants, where
+// the two limiting normals agree. Leave these joins alone.
+fn creases(s: &openkernel_geom::NurbsSurface, axis: usize) -> Vec<f64> {
+    let (degree, knots, across) = if axis == 0 {
+        (s.u_degree(), s.u_knots(), s.v_domain())
+    } else {
+        (s.v_degree(), s.v_knots(), s.u_domain())
+    };
+    let (ts, mult) = knots.distinct();
+    let mut cuts = vec![];
+    for i in 1..ts.len() - 1 {
+        if mult[i] < degree {
+            continue;
+        }
+        let t = ts[i];
+        let h = (t - ts[i - 1]).min(ts[i + 1] - t) * 1e-8;
+        if (0..=8).any(|k| {
+            let a = across.at(k as f64 / 8.);
+            let normal = |b| {
+                if axis == 0 {
+                    s.normal(b, a)
+                } else {
+                    s.normal(a, b)
+                }
+            };
+            match (normal(t - h), normal(t + h)) {
+                (Some(n), Some(m)) => n.distance(m) > 1e-5,
+                _ => true,
+            }
+        }) {
+            cuts.push(t);
+        }
+    }
+    cuts
+}
+
+#[derive(Clone, Copy)]
+struct Band {
+    axis: usize,
+    low: f64,
+    high: f64,
+}
+
+impl Band {
+    // Evaluate only the normal and curvature on the open side of
+    // each knot. Point positions stay exactly on the shared curve.
+    fn inside(self, mut uv: [f64; 2]) -> [f64; 2] {
+        let h = (self.high - self.low) * 1e-10;
+        uv[self.axis] = uv[self.axis].clamp(self.low + h, self.high - h);
+        uv
+    }
+}
+
 impl Faceter<'_> {
+    // Split a single contour at knot lines that run from rim to rim.
+    // Each side has its own local normal indices and the same position
+    // indices along the split. An artificial periodic seam counts twice.
+    fn bands(
+        &mut self,
+        surface: &Surface,
+        outline: &FaceOutline,
+        ring: &[Node],
+        axis: usize,
+        cuts: &[f64],
+    ) -> Option<Vec<(Band, Steps, Vec<Node>)>> {
+        let mut rim = ring.to_vec();
+        let mut bounds = vec![rim.iter().map(|n| n.uv[axis]).fold(f64::INFINITY, f64::min)];
+        let high = rim
+            .iter()
+            .map(|n| n.uv[axis])
+            .fold(f64::NEG_INFINITY, f64::max);
+        let eps = (high - bounds[0]) * 1e-9;
+        bounds.extend(
+            cuts.iter()
+                .copied()
+                .filter(|&x| x > bounds[0] + eps && x < high - eps)
+                .collect::<Vec<_>>(),
+        );
+        if bounds.len() < 2 || bounds.len() > 1024 {
+            return None;
+        }
+        bounds.push(high);
+        let mut charts = Vec::new();
+
+        for ab in bounds.windows(2) {
+            let band = Band {
+                axis,
+                low: ab[0],
+                high: ab[1],
+            };
+            let steps = measure(surface, outline, &self.options, true, Some(band));
+            let contour;
+            if band.high < high {
+                let value = band.high;
+                let mut hits = vec![];
+                for (i, n) in rim.iter_mut().enumerate() {
+                    if (n.uv[axis] - value).abs() <= eps {
+                        hits.push(i);
+                        n.uv[axis] = value;
+                    }
+                }
+                let [i, j] = *hits.as_slice() else {
+                    return None;
+                };
+                let mut left = rim[i..=j].to_vec();
+                let mut right = rim[j..]
+                    .iter()
+                    .chain(&rim[..=i])
+                    .copied()
+                    .collect::<Vec<_>>();
+                if left.iter().any(|n| n.uv[axis] > value) {
+                    std::mem::swap(&mut left, &mut right);
+                }
+                if left.len() < 3
+                    || right.len() < 3
+                    || left.iter().any(|n| n.uv[axis] > value)
+                    || right.iter().any(|n| n.uv[axis] < value)
+                {
+                    return None;
+                }
+                let cut = self.between(surface, outline, &steps, left.last()?.uv, left.first()?.uv);
+                left.extend(cut.iter().copied());
+                right.extend(cut.into_iter().rev());
+                contour = left;
+                rim = right;
+            } else {
+                contour = std::mem::take(&mut rim);
+            }
+            charts.push((band, steps, contour));
+        }
+        Some(charts)
+    }
+
     fn add_point(&mut self, point: Point3) -> u32 {
         self.added.push(point);
         (self.shared.len() + self.added.len() - 1) as u32
@@ -563,34 +713,18 @@ impl Faceter<'_> {
         let outline = body
             .face_outline_from(face, |edge| self.lines[edge.index()].as_ref())
             .ok_or(missing)?;
-        // On smooth spline patches the diagonal twist varies
-        // locally. Seed the grid for the two axial bends and refine
-        // diagonals where the mixed term actually contributes.
-        let adaptive = match surface {
-            Surface::Nurbs(s) => {
-                let smooth = |degree, knots: &openkernel_geom::KnotVector| {
-                    let (_, mult) = knots.distinct();
-                    degree >= 2 && mult[1..mult.len() - 1].iter().all(|&n| n < degree)
-                };
-                smooth(s.u_degree(), s.u_knots())
-                    && smooth(s.v_degree(), s.v_knots())
-                    // In a single regular chart the constrained triangulation
-                    // already clips both the seed grid and refinement to the
-                    // trimmed domain, including any holes. Keep the denser
-                    // rule for seams, poles and discontinuous normals.
-                    && s.is_periodic() == (false, false)
-                    && outline.poles == [None, None]
-                    && !outline.loops.is_empty()
+        let mut cuts = [vec![], vec![]];
+        let regular = matches!(surface, Surface::Nurbs(_))
+            && outline.poles == [None, None]
+            && !outline.loops.is_empty();
+        if let Surface::Nurbs(s) = surface {
+            cuts = [creases(s, 0), creases(s, 1)];
+            if outline.u_negated {
+                cuts[0] = cuts[0].iter().rev().map(|x| -x).collect();
             }
-            _ => false,
-        };
-        let steps = measure(surface, &outline, &self.options, adaptive);
-        // Leave room for curvature variation beyond the quadratic model.
-        let edge_chord = if adaptive {
-            0.9 * self.options.chord
-        } else {
-            self.options.chord
-        };
+        }
+        let adaptive = regular && cuts.iter().all(Vec::is_empty);
+        let steps = measure(surface, &outline, &self.options, adaptive, None);
         // A circular cap through a pole has a regular disk chart.
         // Radius is angular distance from the pole. A longitude grid
         // would crowd points towards its centre and add a false seam.
@@ -615,8 +749,75 @@ impl Faceter<'_> {
         } else {
             self.rings(face, surface, &outline, &steps)?
         };
+        if regular && rings.len() == 1 {
+            for axis in 0..2 {
+                if cuts[axis].is_empty()
+                    || !cuts[1 - axis].is_empty()
+                    || outline.periods[axis].is_some()
+                {
+                    continue;
+                }
+                let mark = self.added.len();
+                if let Some(bands) = self.bands(surface, &outline, &rings[0], axis, &cuts[axis]) {
+                    let mut result = FaceTriangles {
+                        face,
+                        points: vec![],
+                        normals: vec![],
+                        triangles: vec![],
+                    };
+                    for (band, steps, rim) in bands {
+                        let chart = self.chart(
+                            surface,
+                            &outline,
+                            &steps,
+                            vec![rim],
+                            true,
+                            None,
+                            Some(band),
+                        )?;
+                        let base = result.points.len() as u32;
+                        result.points.extend(chart.points);
+                        result.normals.extend(chart.normals);
+                        result
+                            .triangles
+                            .extend(chart.triangles.into_iter().map(|t| t.map(|i| i + base)));
+                    }
+                    return Ok(result);
+                }
+                self.added.truncate(mark);
+            }
+        }
+        self.chart(
+            surface,
+            &outline,
+            &steps,
+            rings,
+            adaptive,
+            cap.map(|(_, sign)| sign),
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn chart(
+        &mut self,
+        surface: &Surface,
+        outline: &FaceOutline,
+        steps: &Steps,
+        rings: Vec<Vec<Node>>,
+        adaptive: bool,
+        cap: Option<f64>,
+        band: Option<Band>,
+    ) -> Made {
+        let body = self.body;
+        let face = outline.face;
+        let edge_chord = if adaptive {
+            0.9 * self.options.chord
+        } else {
+            self.options.chord
+        };
         let surface_uv = |[x, y]: [f64; 2]| {
-            let uv = if let Some((_, sign)) = cap {
+            let uv = if let Some(sign) = cap {
                 [
                     sign * y.atan2(x),
                     sign * (std::f64::consts::FRAC_PI_2 - x.hypot(y)),
@@ -627,6 +828,7 @@ impl Faceter<'_> {
             outline.surface_uv(uv)
         };
 
+        let normal_uv = |uv| surface_uv(band.map_or(uv, |b| b.inside(uv)));
         // Number the distinct points of the rings and join them with constraints.
         let mut nodes: Vec<Node> = Vec::new();
         let mut numbered: BTreeMap<[u64; 2], u32> = BTreeMap::new();
@@ -848,7 +1050,7 @@ impl Faceter<'_> {
             normal_at.resize(nodes.len(), None);
             let mut normal = |i: u32| {
                 *normal_at[i as usize].get_or_insert_with(|| {
-                    let (u, v) = surface_uv(nodes[i as usize].uv);
+                    let (u, v) = normal_uv(nodes[i as usize].uv);
                     surface.normal(u, v)
                 })
             };
@@ -928,7 +1130,7 @@ impl Faceter<'_> {
             normals: (nodes.iter().zip(normal_at))
                 .map(|(node, known)| {
                     let normal = known.unwrap_or_else(|| {
-                        let (u, v) = surface_uv(node.uv);
+                        let (u, v) = normal_uv(node.uv);
                         surface.normal(u, v)
                     });
                     normal.map(|normal| normal * side)
@@ -1188,7 +1390,28 @@ impl Faceter<'_> {
         let lower = unrolled(&plus, i, 1.0, [0.0, 0.0]);
         let upper = unrolled(&minus, j, -1.0, shift);
         let (a, b) = (lower[0], upper[0]);
-        let cut = self.between(surface, outline, steps, a.uv, b.uv);
+        let mut cut = self.between(surface, outline, steps, a.uv, b.uv);
+        if let Surface::Nurbs(s) = surface {
+            let span = b.uv[other] - a.uv[other];
+            for knot in creases(s, other) {
+                let value = if other == 0 && outline.u_negated {
+                    -knot
+                } else {
+                    knot
+                };
+                let t = (value - a.uv[other]) / span;
+                if t > 0.
+                    && t < 1.
+                    && !cut
+                        .iter()
+                        .any(|p| (p.uv[other] - value).abs() < span.abs() * 1e-10)
+                {
+                    let uv = [0, 1].map(|k| a.uv[k] + t * (b.uv[k] - a.uv[k]));
+                    cut.push(self.surface_node(surface, outline, uv));
+                }
+            }
+            cut.sort_by(|p, q| (p.uv[other] * span).total_cmp(&(q.uv[other] * span)));
+        }
         let mut ring = lower;
         ring.push(a.shifted(axis, period));
         ring.extend(cut.iter().map(|node| node.shifted(axis, period)));
@@ -1470,6 +1693,7 @@ fn measure(
     outline: &FaceOutline,
     options: &FacetOptions,
     adaptive: bool,
+    band: Option<Band>,
 ) -> Steps {
     if let Surface::Plane(_) = surface {
         return Steps {
@@ -1496,6 +1720,14 @@ fn measure(
     let ranges = [surface.u_range(), surface.v_range()];
     let bounds = outline.bounds();
     let window: [[f64; 2]; 2] = [0, 1].map(|axis| {
+        if let Some(b) = band.filter(|b| b.axis == axis) {
+            let h = (b.high - b.low) * 1e-10;
+            return if axis == 0 && outline.u_negated {
+                [-b.high + h, -b.low - h]
+            } else {
+                [b.low + h, b.high - h]
+            };
+        }
         let natural = [ranges[axis].interval.low, ranges[axis].interval.high];
         let whole = ranges[axis].periodic || (axis == 1 && outline.poles != [None, None]);
         let around = bounds.map(|b| {

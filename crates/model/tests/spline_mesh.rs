@@ -1,0 +1,135 @@
+use openkernel_geom::{KnotVector, NurbsCurve, NurbsSurface, Surface};
+use openkernel_math::{Frame, Vec3};
+use openkernel_model::{cylinder, tessellate, Body, FacetOptions};
+use openkernel_topo::{check, Sense};
+
+fn drum(crease: bool) -> Body {
+    let mut b = cylinder(&Frame::world(), 1., 2.).unwrap();
+    let knots = if crease {
+        KnotVector::from_distinct(&[0., 0.37, 1.], &[2, 1, 2]).unwrap()
+    } else {
+        KnotVector::bezier(2, 0., 1.).unwrap()
+    };
+    let profile = NurbsCurve::new(
+        if crease { 1 } else { 2 },
+        knots,
+        vec![Vec3::X, Vec3::new(1.25, 0., 0.8), Vec3::new(1., 0., 2.)],
+        None,
+    )
+    .unwrap();
+    let net = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+    let wall = b.faces().find(|&f| b.face(f).loops.len() == 2).unwrap();
+    let surface = b.add_surface(Surface::Nurbs(net), Sense::Positive);
+    b.set_face_surface(wall, Some(surface), Sense::Positive);
+    assert_eq!(check(&b), []);
+    b
+}
+
+#[test]
+fn closed_spline_band() {
+    for crease in [false, true] {
+        let b = drum(crease);
+        let mesh = tessellate(&b, &FacetOptions::new(0.005, 0.2)).unwrap();
+        let crosses = mesh
+            .triangles
+            .iter()
+            .filter(|t| {
+                let pts = t.map(|i| mesh.points[i as usize]);
+                pts.iter().any(|p| p.z < 0.8 - 1e-8) && pts.iter().any(|p| p.z > 0.8 + 1e-8)
+            })
+            .count();
+        assert!(mesh.triangles.len() < 1100);
+        let mut ridge = 0;
+        for (i, triangle) in mesh.triangles.iter().enumerate() {
+            let Some(Surface::Nurbs(s)) = b
+                .surface(b.face(mesh.faces[i]).surface.unwrap())
+                .def
+                .as_basic()
+            else {
+                continue;
+            };
+            let pts = triangle.map(|j| mesh.points[j as usize]);
+            let [a, b, c] = pts;
+            let centre = (a + b + c) / 3.;
+            for k in 0..3 {
+                let j = (k + 1) % 3;
+                let midpoint = (pts[k] + pts[j]) * 0.5;
+                for p in [centre, midpoint] {
+                    let (u, v) = s.parameters_of(p);
+                    let gap = s.point(u, v).distance(p);
+                    assert!(gap <= 0.005, "gap {gap} on creased={crease}");
+                }
+                if crease && (pts[k].z - 0.8).abs() < 1e-8 {
+                    let n = mesh.normals[i][k];
+                    assert!(n.z * (centre.z - 0.8) > 0.);
+                    ridge += 1;
+                }
+            }
+        }
+        if crease {
+            assert!(ridge > 20);
+        }
+        assert!(mesh.is_closed());
+        if crease {
+            assert_eq!(crosses, 0);
+        }
+    }
+}
+
+#[test]
+fn folded_panel_separates_shading_at_a_shared_ridge() {
+    use openkernel_geom::{Curve, NurbsDirection};
+    let mut b = openkernel_model::block(&Frame::world(), 2., 2., 1.).unwrap();
+    let u = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::from_distinct(&[0., 0.37, 1.], &[2, 1, 2]).unwrap(),
+        count: 3,
+    };
+    let v = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        count: 2,
+    };
+    let points = [(-1., 1.), (-0.26, 1.25), (1., 1.)]
+        .into_iter()
+        .flat_map(|(x, z)| [-1., 1.].map(|y| Vec3::new(x, y, z)))
+        .collect();
+    let net = NurbsSurface::new(u, v, points, None).unwrap();
+    for e in b.edges().collect::<Vec<_>>() {
+        let [p, q] = b.edge_ends(e).unwrap().map(|v| b.position(v));
+        if p.z == 1. && q.z == 1. && p.x != q.x {
+            let rail = net.iso_curve(true, if p.y < 0. { 0. } else { 1. }).unwrap();
+            let id = b.add_curve(
+                Curve::Nurbs(rail),
+                if p.x < q.x {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                },
+            );
+            b.set_edge_curve(e, Some(id));
+        }
+    }
+    let top = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let id = b.add_surface(Surface::Nurbs(net), Sense::Positive);
+    b.set_face_surface(top, Some(id), Sense::Positive);
+    assert_eq!(check(&b), []);
+    let mesh = tessellate(&b, &FacetOptions::new(0.005, 0.2)).unwrap();
+    assert!(mesh.is_closed());
+    let mut sides = [0; 2];
+    for (i, t) in mesh.triangles.iter().enumerate() {
+        if mesh.faces[i] != top {
+            continue;
+        }
+        let [a, b, c] = t.map(|j| mesh.points[j as usize]);
+        let n = (b - a).cross(c - a).normalized().unwrap();
+        for m in mesh.normals[i] {
+            assert!(n.distance(m) < 1e-7);
+        }
+        sides[usize::from(n.x > 0.)] += 1;
+    }
+    assert_eq!(sides, [2, 2]);
+}

@@ -383,3 +383,7 @@ consulted or adapted.
 ### Flanged adapter and heat sink
 
 - Original dimensions, extrusion profile, bolt pattern, seal recess and volume calculations. Paired measurements use synthetic AP214 blanks and tools in the existing offline OCCT harness.
+
+### Periodic spline bands
+
+- Derived the ridge split and one-sided normal tests from OpenKernel's knot vectors, unwrapped face outlines and shared edge samples. Synthetic revolved and folded profiles use original geometry.
