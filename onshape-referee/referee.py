@@ -8,7 +8,9 @@ import os
 import secrets
 import subprocess
 import time
-from datetime import date
+from contextlib import contextmanager
+from datetime import date, datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -27,6 +29,38 @@ class RateLimited(RefereeError):
         self.delay = delay
 
 
+def retry_seconds(value):
+    if value.isascii() and value.isdigit() and len(value) <= 10:
+        return int(value)
+    try:
+        when = parsedate_to_datetime(value)
+        if when.tzinfo is not None:
+            return max(0, math.ceil(when.timestamp() - time.time()))
+    except (ValueError, TypeError, OverflowError, OSError):
+        pass
+    raise RateLimited("rate limited, retry later")
+
+
+def check_deadline(root):
+    deadline = root / "target/onshape-retry-utc"
+    if deadline.exists():
+        earliest = datetime.fromisoformat(deadline.read_text().strip())
+        if datetime.now(timezone.utc) < earliest:
+            raise RateLimited("deferred until " + earliest.isoformat())
+
+
+@contextmanager
+def backoff(root):
+    # Check outside the handler so checking too soon never moves a deadline.
+    check_deadline(root)
+    try:
+        yield
+    except RateLimited as exc:
+        retry = datetime.fromtimestamp(time.time() + exc.delay + 5, timezone.utc)
+        (root / "target/onshape-retry-utc").write_text(retry.isoformat())
+        raise
+
+
 def request(path, data=None, content="application/json", binary=False):
     host = "cad.onshape.com"
     path = "/api/v17" + path
@@ -43,9 +77,7 @@ def request(path, data=None, content="application/json", binary=False):
             conn.close()
         if response.status == 429:
             retry = response.getheader("Retry-After")
-            if retry and not (retry.isascii() and retry.isdigit() and len(retry) <= 10):
-                raise RateLimited("rate limited, retry later")
-            delay = int(retry) if retry else 15 * 2**attempt
+            delay = retry_seconds(retry) if retry else 15 * 2**attempt
             if delay > 120 or attempt == 3:
                 detail = f"wait at least {delay} s" if retry else "retry later"
                 raise RateLimited(f"rate limited, {detail}", delay if retry else 3600)
@@ -250,11 +282,12 @@ def main():
     if not BIN.is_file():
         parser.error("build the referee example first")
     try:
-        ws = workspace()
-        if any(f == "native" for _, f in cases):
-            elements = request("/documents" + ws + "/elements")
-            template, = [e["id"] for e in elements if e["elementType"] == "PARTSTUDIO"]
-            empty = "/partstudios" + ws + "/e/" + template
+        with backoff(ROOT):
+            ws = workspace()
+            if any(f == "native" for _, f in cases):
+                elements = request("/documents" + ws + "/elements")
+                template, = [e["id"] for e in elements if e["elementType"] == "PARTSTUDIO"]
+                empty = "/partstudios" + ws + "/e/" + template
     except RefereeError as exc:
         parser.error(f"workspace setup failed: {exc}")
 
@@ -268,7 +301,11 @@ def main():
         if name == "spline" and fmt == "x_t":
             yield "wall", evaluate(studio, native.WALL)
 
-    passed, text = report(cases, live)
+    def guarded(*args):
+        with backoff(ROOT):
+            yield from live(*args)
+
+    passed, text = report(cases, guarded)
     with (ROOT / "REFEREE.md").open("a") as out:
         out.write(text)
     print(text)

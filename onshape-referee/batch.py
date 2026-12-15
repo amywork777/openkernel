@@ -1,6 +1,5 @@
 """Resume a small set of synthetic operations in the original public workspace."""
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -41,11 +40,7 @@ def run(name, root, pause=time.sleep):
     ws = workspace(old)
     cache = base / "referee-batch" / hashlib.sha256(ws.encode()).hexdigest()[:16]
     cache.mkdir(parents=True, exist_ok=True)
-    deadline = base / "onshape-retry-utc"
-    if deadline.exists():
-        earliest = datetime.fromisoformat(deadline.read_text().strip())
-        if datetime.now(timezone.utc) < earliest:
-            raise r.RateLimited("deferred until " + earliest.isoformat())
+    r.check_deadline(root)
     formats = ("x_t", "step") if name == "sector" else r.FORMATS
 
     def checkpoint(fmt):
@@ -101,13 +96,8 @@ def run(name, root, pause=time.sleep):
         yield "return", r.decode(file.read_bytes())
 
     def guarded(*args):
-        try:
+        with r.backoff(root):
             yield from results(*args)
-        except r.RateLimited as exc:
-            # Persist the service's delay even when the caller exits.
-            retry = datetime.fromtimestamp(time.time() + exc.delay + 5, timezone.utc)
-            deadline.write_text(retry.isoformat())
-            raise
 
     for fmt in formats:
         expected, raw, state, path = checkpoint(fmt)

@@ -473,8 +473,9 @@ Use `onshape-referee/batch.py --live --case sector` with the same Python
 and scoped environment as the live command above. This path reuses
 the translated XT recorded in the ignored `target/sector-x_t.studio`.
 Run one case at a time, then `union`, `rims` and `offset`. Each invocation
-waits ten seconds between input formats. A pending Retry-After in
-`target/onshape-retry-utc` prevents requests. Keep `target/` until the
+waits ten seconds between input formats. Both live commands share
+`target/onshape-retry-utc` and respect Retry-After in seconds or as
+an HTTP date, including during workspace setup. Keep `target/` until the
 batches finish.
 
 Job IDs, translated elements, measurements and return files are cached

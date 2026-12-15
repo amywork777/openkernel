@@ -30,6 +30,30 @@ class Resume(TestCase):
         request.assert_not_called()
         self.assertFalse(self.log.exists())
 
+    @patch.dict(r.os.environ, {"ONSHAPE_ACCESS_KEY": "test", "ONSHAPE_SECRET_KEY": "test"})
+    @patch("sys.argv", ["referee.py", "--live", "--case", "sector"])
+    @patch("sys.stderr")
+    @patch("referee.request")
+    def test_workspace_setup_shares_the_batch_deadline(self, request, stderr):
+        request.side_effect = r.RateLimited("wait", 83120)
+        with patch("referee.ROOT", self.root):
+            with self.assertRaises(SystemExit):
+                r.main()
+            limit = self.deadline.read_text()
+            with self.assertRaises(r.RateLimited):
+                batch.run("sector", self.root)
+            with self.assertRaises(SystemExit):
+                r.main()
+            self.assertEqual(limit, self.deadline.read_text())
+            request.assert_called_once()
+            self.assertFalse(self.log.exists())
+
+    @patch("referee.time.time", return_value=0.25)
+    def test_http_date_rounds_up_and_bad_headers_stop(self, now):
+        self.assertEqual(r.retry_seconds("Thu, 01 Jan 1970 02:00:00 GMT"), 7200)
+        with self.assertRaises(r.RateLimited):
+            r.retry_seconds("unknown")
+
     @patch("referee.request")
     def test_cached_sector_and_resumable_translation(self, request):
         values, xt = r.fixture("sector", "x_t")
