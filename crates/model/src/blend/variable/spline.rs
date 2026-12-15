@@ -30,12 +30,8 @@ pub(super) fn roll(
     radii: [f64; 2],
 ) -> Result<Body, BlendError> {
     let bad = || BlendError::TooLarge(edge);
-    let unsupported = || {
-        BlendError::Unsupported(
-            edge,
-            "a rail without two regular walls and transverse stops",
-        )
-    };
+    let unsupported =
+        || BlendError::Unsupported(edge, "a rail without two regular walls and usable stops");
     let &[a, b] = body.edge(edge).fins.as_slice() else {
         return Err(unsupported());
     };
@@ -252,22 +248,45 @@ pub(super) fn roll(
         };
         let mut trim = |i: usize| -> Option<f64> {
             let cap = stops[i].surface;
-            let mut h = |x| Some(cap.signed_distance(point(x, v)?));
-            let mut t = i as f64;
-            let step = if i == 0 { 1e-6 } else { -1e-6 };
+            let outward = if i == 0 { -1. } else { 1. };
+            let mut h = |x| Some(stops[i].orientation.sign() * cap.signed_distance(point(x, v)?));
+            let origin = i as f64;
+            let mut t = origin;
+            let step = -outward * 1e-6;
             for _ in 0..15 {
                 let d = h(t)?;
                 if d.abs() <= tol * 0.001 {
                     return Some(t);
                 }
                 let slope = (h(t + step)? - d) / step;
-                if slope.abs() < total * 1e-7 {
-                    return None;
+                if slope * outward < total * 1e-7 {
+                    break;
                 }
                 t -= d / slope;
-                if (t - i as f64).abs() > 0.25 {
-                    return None;
+                if (t - origin).abs() > 0.25 {
+                    break;
                 }
+            }
+            // Near a tangent stop there can be two roots equally
+            // close to the vertex. Search towards the outside from a
+            // point inside the end face (and vice versa), then bisect.
+            let d = h(origin)?;
+            let dir = -outward * d.signum();
+            let mut a = origin;
+            for k in 0..=18 {
+                let mut b = origin + dir * 2f64.powi(k - 20);
+                if h(b)?.signum() != d.signum() {
+                    for _ in 0..48 {
+                        let m = (a + b) * 0.5;
+                        if h(m)?.signum() == d.signum() {
+                            a = m;
+                        } else {
+                            b = m;
+                        }
+                    }
+                    return Some((a + b) * 0.5);
+                }
+                a = b;
             }
             None
         };
@@ -345,7 +364,7 @@ pub(super) fn roll(
         // Signed distance to a bounded spline can vanish beyond
         // its edge. Verify the true projection and a transverse cut.
         for (i, stop) in stops.iter().enumerate() {
-            let mut orientation = 0.;
+            let outward = if i == 0 { -1. } else { 1. };
             for j in 0..=32 {
                 let d = patch.derivs(i as f64, j as f64 / 32.);
                 let (u, v) = stop.surface.parameters_of(d.point);
@@ -354,13 +373,25 @@ pub(super) fn roll(
                     .normal(u, v)
                     .ok_or_else(bad)?
                     .dot(d.du.normalized().ok_or_else(bad)?);
-                if stop.surface.point(u, v).distance(d.point) > tol
-                    || slope.abs() < 1e-6
-                    || slope * orientation < 0.
-                {
+                let crossing = slope * outward * stop.orientation.sign();
+                if stop.surface.point(u, v).distance(d.point) > tol || crossing < -1e-6 {
                     return Err(bad());
                 }
-                orientation = slope;
+                if crossing < 1e-6 {
+                    // Only allow a limiting contact with the end of
+                    // the section. The wall and stop must be tangent.
+                    if j != 0 && j != 32 {
+                        return Err(bad());
+                    }
+                    let wall = walls[j / 32].normal_near(d.point).ok_or_else(bad)?;
+                    if wall
+                        .cross(stop.surface.normal(u, v).ok_or_else(bad)?)
+                        .norm()
+                        > 1e-6
+                    {
+                        return Err(bad());
+                    }
+                }
             }
         }
         arc::insert(body, edge, ends, stops.map(|s| s.neighbours), patch)

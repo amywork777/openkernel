@@ -443,3 +443,7 @@ consulted or adapted.
 ### Rolling across wall subdivisions
 
 - Joined compatible clamped control nets in homogeneous coordinates along the common boundary. The synthetic test compares a bowed wall tangent to a flat patch with the same pair meeting at a sharp angle.
+
+### Tangent end contacts
+
+- Bracketed the signed distance root using the outward orientation of the stop. An extruded quarter-circle corner exercises the two roots on the same cylinder and the limiting contact on its tangent line.

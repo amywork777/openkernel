@@ -37,6 +37,7 @@ fn stop_on(
 
 struct Boundary<'a> {
     surface: &'a Surface,
+    orientation: Sense,
     neighbours: [EdgeId; 2],
 }
 
@@ -67,6 +68,7 @@ fn boundary(
     }
     Some(Boundary {
         surface,
+        orientation: body.face_orientation(cap)?,
         neighbours,
     })
 }
@@ -109,7 +111,8 @@ pub(super) fn fitted_edge(
 /// Regular open spline rails use the intersection of the two offset
 /// supports in the plane normal to the rail. Curved stops on an
 /// otherwise regular edge use the same fit. The two stops must cut
-/// the strip transversely at trivalent ends. Other
+/// the strip at trivalent ends. The cut may approach tangency at
+/// a wall contact if the rest of the section crosses cleanly. Other
 /// equal-radius requests use the constant-radius operation.
 pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
     if !radii.iter().all(|r| r.is_finite() && *r > 0.) {

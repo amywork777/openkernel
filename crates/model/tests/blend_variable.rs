@@ -763,3 +763,67 @@ fn a_chain_crosses_independent_spline_walls() {
         assert!(part.contains(seam));
     }
 }
+
+// The long top edge meets a quarter cylinder tangent to the flat.
+// The limiting end section must turn onto the arc, away from the rail.
+#[test]
+fn a_round_stops_on_a_tangent_quarter_cylinder() {
+    use openkernel_model::ProfileSide::{Arc, Line};
+    let p = |x, y| Vec3::new(x, y, 0.);
+    let profile = Profile::new(
+        p(0., 0.),
+        Vec3::Z,
+        &[
+            Line { to: p(8., 0.) },
+            Arc {
+                to: p(10., 2.),
+                centre: p(8., 2.),
+                anticlockwise: true,
+            },
+            Line { to: p(10., 5.) },
+            Line { to: p(0., 5.) },
+            Line { to: p(0., 0.) },
+        ],
+    )
+    .unwrap();
+    let b = extrude(&profile, Vec3::Z * 3.).unwrap();
+    for z in [0., 3.] {
+        let edge = b
+            .edges()
+            .find(|&e| {
+                b.edge_ends(e).unwrap().iter().all(|&v| {
+                    let q = b.position(v);
+                    q.y.abs() < 1e-9 && (q.z - z).abs() < 1e-9
+                })
+            })
+            .unwrap();
+        for radii in [[0.2, 0.32], [0.25; 2]] {
+            let out = blend_variable(&b, edge, radii).unwrap();
+            assert_eq!(check(&out), []);
+            assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+            let stop = out
+                .edges()
+                .find_map(|e| {
+                    let (Curve::Nurbs(c), _) = out.edge_curve(e)? else {
+                        return None;
+                    };
+                    out.faces_of_edge(e)
+                        .iter()
+                        .any(|&f| {
+                            matches!(
+                                out.surface(out.face(f).surface.unwrap()).def.as_basic(),
+                                Some(Surface::Cylinder(_))
+                            )
+                        })
+                        .then_some(c)
+                })
+                .unwrap();
+            for i in 0..=32 {
+                let q = stop.point(i as f64 / 32.);
+                assert!(q.x >= 8. - 1e-8);
+                assert!(((q.x - 8.).hypot(q.y - 2.) - 2.).abs() < b.res_linear());
+            }
+            assert!(stop.point(0.5).x > 8.1);
+        }
+    }
+}
