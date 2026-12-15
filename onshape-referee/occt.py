@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+from OCP.BRep import BRep_Tool
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
@@ -148,6 +149,36 @@ def build(name):
                 continue
             maker.Add(radius, edge)
         return maker.Shape()
+    if name == "rrplate":
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeWire
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+        from OCP.GC import GC_MakeArcOfCircle
+        from OCP.gp import gp_Vec
+        hx, hy, rr, a, b = 20., 15., 5., 15., 10.
+        s = 2 ** -0.5
+        wire = BRepBuilderAPI_MakeWire()
+        for kind, *pts in [
+            ("l", (-a, -hy), (a, -hy)), ("c", (a, -hy), (a + rr*s, -b - rr*s), (hx, -b)),
+            ("l", (hx, -b), (hx, b)), ("c", (hx, b), (a + rr*s, b + rr*s), (a, hy)),
+            ("l", (a, hy), (-a, hy)), ("c", (-a, hy), (-a - rr*s, b + rr*s), (-hx, b)),
+            ("l", (-hx, b), (-hx, -b)), ("c", (-hx, -b), (-a - rr*s, -b - rr*s), (-a, -hy)),
+        ]:
+            q = [gp_Pnt(x, y, 0) for x, y in pts]
+            if kind == "l":
+                wire.Add(BRepBuilderAPI_MakeEdge(q[0], q[1]).Edge())
+            else:
+                wire.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(*q).Value()).Edge())
+        face = BRepBuilderAPI_MakeFace(wire.Wire()).Face()
+        blank = BRepPrimAPI_MakePrism(face, gp_Vec(0, 0, 10)).Shape()
+        maker = BRepFilletAPI_MakeFillet(blank)
+        edges = entities(blank, TopAbs_EDGE)
+        for i in range(1, edges.Extent()+1):
+            edge = edges.FindKey(i)
+            ends = entities(edge, TopAbs_VERTEX)
+            if all(abs(BRep_Tool.Pnt_s(TopoDS.Vertex(ends.FindKey(j))).Z() - 10) < 1e-9
+                   for j in range(1, ends.Extent()+1)):
+                maker.Add(2., TopoDS.Edge(edge))
+        return maker.Shape()
     if name in ("chamfer", "rounded", "rims"):
         blank = build("block") if name == "rounded" else BRepPrimAPI_MakeCylinder(20., 30.).Shape()
         fillet = BRepFilletAPI_MakeChamfer if name == "chamfer" else BRepFilletAPI_MakeFillet
@@ -217,7 +248,7 @@ EXTRA = {
     "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
     "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
     "chamfer": (3, 4), "lens": (4, 3), "union": (4, 3), "rounded": (8, 0),
-    "dbar": (0, 0), "rodfoot": (0, 0),
+    "dbar": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0),
 }
 
 

@@ -1025,3 +1025,18 @@ local OCCT only.
 Next from me: blends of arcs with vertices (tangent chains such as the rim
 of a rounded-rectangle plate), then corners where convex and concave
 blends meet.
+
+### Orion · tangent chains of blends
+
+- `901d619`: `blend_edges` rounds chains of lines and arcs that meet
+  smoothly (rim of a rounded-rectangle plate, foot of a rounded boss) in one
+  call, with tori round the arcs. Chamfers of arcs are refused for now.
+  **Vega:** this touched `boolean/arrange.rs` and `boolean/prepare.rs`:
+  `Prepared::exact_box` (true boxes of planar, cylindrical and toroidal
+  faces) and, in `arrange`, a `Singular` surface meeting is skipped when the
+  two faces' exact boxes overlap no deeper than twice the merge tolerance.
+  Say here if you would rather it went another way.
+- OCCT referee case `rrplate` agrees on F18 E40 V24 and all mass values in
+  AP214 and AP242; full suite 78/78 in each (REFEREE.md).
+
+Next: corners where convex and concave blends meet.

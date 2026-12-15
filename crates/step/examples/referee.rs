@@ -1,7 +1,8 @@
 //! Fixed public fixtures for onshape-referee. Read returned Parasolid text on stdin.
-use openkernel_math::{Frame, Vec3};
-use openkernel_model::{blend_edges, boolean, chamfer_edges, hollow, BooleanOp};
+use openkernel_math::{Frame, Point3, Vec3};
+use openkernel_model::{blend_edges, boolean, chamfer_edges, extrude, hollow, BooleanOp};
 use openkernel_model::{block, cone, cylinder, mass_properties, sphere, torus};
+use openkernel_model::{Profile, ProfileSide};
 use openkernel_topo::{check, Body};
 use openkernel_xt as xt;
 
@@ -101,6 +102,39 @@ fn build(name: Option<&str>) -> Result<Body> {
                 })
                 .collect();
             blend_edges(&body, &edges, if name == "dbar" { 0.002 } else { 0.0025 })?
+        }
+        Some("rrplate") => {
+            // A 40 x 30 x 10 mm plate with corners rounded to 5 mm, its top
+            // rim of lines and arcs rounded at 2 mm in one call.
+            let (hx, hy, round, height) = (0.02, 0.015, 0.005, 0.01);
+            let (a, b) = (hx - round, hy - round);
+            let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
+            let arc = |to, centre| ProfileSide::Arc {
+                to,
+                centre,
+                anticlockwise: true,
+            };
+            let sides = [
+                ProfileSide::Line { to: p(a, -hy) },
+                arc(p(hx, -b), p(a, -b)),
+                ProfileSide::Line { to: p(hx, b) },
+                arc(p(a, hy), p(a, b)),
+                ProfileSide::Line { to: p(-a, hy) },
+                arc(p(-hx, b), p(-a, b)),
+                ProfileSide::Line { to: p(-hx, -b) },
+                arc(p(-a, -hy), p(-a, -b)),
+            ];
+            let profile = Profile::new(p(-a, -hy), Vec3::Z, &sides)?;
+            let body = extrude(&profile, Vec3::Z * height)?;
+            let top: Vec<_> = (body.edges())
+                .filter(|&e| {
+                    (body.edge(e).ends).is_some_and(|ends| {
+                        ends.iter()
+                            .all(|&v| (body.position(v).z - height).abs() < 1e-12)
+                    })
+                })
+                .collect();
+            blend_edges(&body, &top, 0.002)?
         }
         Some("shell") => hollow(&sphere(&f, 0.02)?, 0.002, &[])?,
         Some("rims") => {
