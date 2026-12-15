@@ -1,10 +1,11 @@
 //! Bodies grown, shrunk and hollowed by moving their faces.
 
-use openkernel_geom::Surface;
+use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, cone, cylinder, extrude, hollow, mass_properties, offset_body,
-    offset_faces, sphere, subtract, tessellate, torus, FacetOptions, OffsetError, Profile,
+    blend_edges, block, cone, cylinder, extrude, hollow, loft, mass_properties, offset_body,
+    offset_faces, sphere, subtract, tessellate, torus, FacetOptions, LoftOptions, OffsetError,
+    Profile,
 };
 use openkernel_topo::{check, compare, Body, FaceId};
 use std::collections::BTreeMap;
@@ -395,4 +396,144 @@ fn rounded_bodies_are_hollowed() {
         hollow(&outside, round, &[mouth]),
         Err(OffsetError::FaceCollapsed(_))
     ));
+}
+
+/// A closed smooth outline of three lobes about the z axis at the height
+/// `z`: a cubic spline on evenly spaced knots that run on past its range.
+fn lobed(z: f64, size: f64) -> NurbsCurve {
+    let count = 12;
+    let around = |i: usize| {
+        let t = 2.0 * PI * ((i + count - 1) % count) as f64 / count as f64;
+        let r = size * (2.0 + 0.5 * (3.0 * t).cos());
+        Point3::new(r * t.cos(), r * t.sin(), z)
+    };
+    let points: Vec<Point3> = (0..count + 3).map(around).collect();
+    let knots = (0..count + 7).map(|i| i as f64 - 3.0).collect();
+    NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap()
+}
+
+/// The area inside a flat closed curve about `Z` and its length, from
+/// many short chords, with the error of the chords taken off by doing it
+/// again with twice as many (Richardson).
+fn area_and_length(curve: &NurbsCurve) -> (f64, f64) {
+    let domain = curve.domain();
+    let with = |n: usize| {
+        let at = |i: usize| curve.point(domain.at((i % n) as f64 / n as f64));
+        (0..n).fold((0.0, 0.0), |(area, length), i| {
+            let (a, b) = (at(i), at(i + 1));
+            (area + 0.5 * (a.x * b.y - b.x * a.y), length + a.distance(b))
+        })
+    };
+    let (coarse, fine) = (with(20_000), with(40_000));
+    (
+        (4.0 * fine.0 - coarse.0).abs() / 3.0,
+        (4.0 * fine.1 - coarse.1) / 3.0,
+    )
+}
+
+/// The spline surface of the one face of a body that has one.
+fn spline_wall(body: &Body) -> (FaceId, NurbsSurface) {
+    (body.faces())
+        .find_map(
+            |face| match body.surface(body.face(face).surface?).def.as_basic()? {
+                Surface::Nurbs(spline) => Some((face, spline.clone())),
+                _ => None,
+            },
+        )
+        .unwrap()
+}
+
+/// A valid closed solid with the given volume, less exactly than
+/// [`assert_solid`] asks: an offset spline is as near the true offset as
+/// the body is precise, and no nearer.
+#[track_caller]
+fn assert_volume(name: &str, body: &Body, volume: f64, area: Option<f64>) {
+    assert_eq!(check(body), [], "{name}");
+    let mass = mass_properties(body).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-7 * b.abs();
+    assert!(
+        close(mass.volume, volume),
+        "{name}: volume {} not {volume}",
+        mass.volume
+    );
+    if let Some(area) = area {
+        assert!(
+            close(mass.area, area),
+            "{name}: area {} not {area}",
+            mass.area
+        );
+    }
+    let mesh = tessellate(body, &FacetOptions::default()).unwrap_or_else(|e| panic!("{name}: {e}"));
+    assert!(mesh.is_closed(), "{name}: the mesh has gaps");
+}
+
+#[test]
+fn prisms_on_splines_grow_and_shrink() {
+    let outline = lobed(0.0, 1.0);
+    let (area, length) = area_and_length(&outline);
+    let sections = [Curve::Nurbs(outline), Curve::Nurbs(lobed(3.0, 1.0))];
+    let prism = loft(&sections, &LoftOptions::default()).unwrap();
+    for d in [0.1, -0.1] {
+        let moved = offset_body(&prism, d).unwrap();
+        assert_eq!(counts(&moved), counts(&prism));
+        // A smooth outline moved off by d holds A + L d + pi d squared and
+        // is L + 2 pi d long (Steiner), and the prism is 2 d taller.
+        let flat = area + length * d + PI * d * d;
+        let (round, height) = (length + 2.0 * PI * d, 3.0 + 2.0 * d);
+        assert_volume(
+            &format!("prism by {d}"),
+            &moved,
+            flat * height,
+            Some(2.0 * flat + round * height),
+        );
+        // Straight up and down the wall is as it was, and it still goes
+        // all the way round.
+        let (_, wall) = spline_wall(&moved);
+        assert_eq!(wall.v_degree(), 1);
+        assert_eq!(wall.counts().1, 2);
+        assert_eq!(wall.is_periodic(), (true, false));
+    }
+    // The lobes curve more tightly than this on the inside.
+    assert!(matches!(
+        offset_body(&prism, -1.0),
+        Err(OffsetError::FaceCollapsed(_))
+    ));
+}
+
+#[test]
+fn a_tapered_wall_moves_off_by_the_distance_everywhere() {
+    let sections = [Curve::Nurbs(lobed(0.0, 1.0)), Curve::Nurbs(lobed(2.0, 0.5))];
+    let taper = loft(&sections, &LoftOptions::default()).unwrap();
+    let (face, old) = spline_wall(&taper);
+    let outward = taper.face_orientation(face).unwrap().sign();
+    let whole = mass_properties(&taper).unwrap();
+    for d in [0.05, -0.05] {
+        let moved = offset_body(&taper, d).unwrap();
+        assert_eq!(check(&moved), [], "{d}");
+        assert_eq!(counts(&moved), counts(&taper));
+        // Every point of the new wall is the distance from the old one,
+        // on the side it was sent to.
+        let (_, new) = spline_wall(&moved);
+        let (ud, vd) = (old.u_domain(), old.v_domain());
+        for i in 0..40 {
+            for j in 0..=8 {
+                let (u, v) = (ud.at(i as f64 / 40.0), vd.at(j as f64 / 8.0));
+                let from = old.point(u, v) + old.normal(u, v).unwrap() * (d * outward);
+                let (nu, nv) = new.parameters_of(from);
+                let apart = new.point(nu, nv).distance(from);
+                assert!(apart < 1e-7, "{d} at {u} {v}: {apart}");
+            }
+        }
+        // The ends are flat and the distance further out.
+        let mesh = tessellate(&moved, &FacetOptions::default()).unwrap();
+        assert!(mesh.is_closed());
+        let (low, high) = (mesh.points.iter()).fold((f64::MAX, f64::MIN), |(low, high), p| {
+            (low.min(p.z), high.max(p.z))
+        });
+        assert!((low + d).abs() < 1e-9 && (high - 2.0 - d).abs() < 1e-9);
+        // And it holds more, or less, by about its area times the distance.
+        let volume = mass_properties(&moved).unwrap().volume;
+        let gained = (volume - whole.volume) / (whole.area * d);
+        assert!((gained - 1.0).abs() < 0.1, "{d}: {gained}");
+    }
 }

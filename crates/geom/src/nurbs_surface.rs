@@ -667,6 +667,48 @@ impl NurbsSurface {
         .with_periodic(closes.0, closes.1)
     }
 
+    /// Whether the first and last knots each way are repeated once more
+    /// than the degree.
+    fn is_clamped(&self) -> bool {
+        let clamped = |knots: &KnotVector, degree: usize, count: usize| {
+            let held = knots.as_slice();
+            held[0] == held[degree] && held[count] == held[count + degree]
+        };
+        clamped(&self.u_knots, self.u_degree, self.n_u)
+            && clamped(&self.v_knots, self.v_degree, self.n_v)
+    }
+
+    /// The same surface over its valid range, with the first and last
+    /// knots each way repeated once more than the degree. A surface whose
+    /// knots run on beyond its range, as those of one that closes smoothly
+    /// on itself may, loses the knots and control points beyond.
+    pub fn clamped(&self) -> Result<NurbsSurface> {
+        let clamp = |knots: &KnotVector, degree: usize, count: usize| {
+            let held = knots.as_slice();
+            let (low, high) = (held[degree], held[count]);
+            if held[0] == low && held[count + degree] == high {
+                return Ok((knots.clone(), true));
+            }
+            let mut kept = vec![low; degree + 1];
+            kept.extend(held.iter().copied().filter(|&k| k > low && k < high));
+            kept.extend(std::iter::repeat(high).take(degree + 1));
+            KnotVector::new(kept).map(|knots| (knots, false))
+        };
+        let (u_knots, u_was) = clamp(&self.u_knots, self.u_degree, self.n_u)?;
+        let (v_knots, v_was) = clamp(&self.v_knots, self.v_degree, self.n_v)?;
+        if u_was && v_was {
+            return Ok(self.clone());
+        }
+        // The surface is one of those on the new knots: the one that
+        // agrees with it at as many places as it has control points.
+        NurbsSurface::fitted(
+            (self.u_degree, u_knots),
+            (self.v_degree, v_knots),
+            (self.u_periodic, self.v_periodic),
+            |u, v| Ok(self.homogeneous_derivs(u, v)[0]),
+        )
+    }
+
     /// The same surface carried on beyond its edges to cover the ranges
     /// `u` and `v`, which must hold the ranges it has. Its first and last
     /// spans go on as the polynomials they are, so every point keeps its
@@ -674,6 +716,9 @@ impl NurbsSurface {
     /// carried on, and a rational surface cannot be carried further than
     /// its weights stay positive.
     pub fn extended(&self, u: Interval, v: Interval) -> Result<NurbsSurface> {
+        if !self.is_clamped() {
+            return self.clamped()?.extended(u, v);
+        }
         let stretch = |knots: &KnotVector, degree: usize, count: usize, to: Interval, periodic| {
             let held = knots.as_slice();
             let (low, high) = (held[degree], held[count]);
@@ -721,6 +766,9 @@ impl NurbsSurface {
     pub fn offset(&self, distance: f64, tolerance: f64) -> Result<NurbsSurface> {
         if !(distance.is_finite() && tolerance > 0.0) {
             return Err(GeomError::OutOfRange("distance or tolerance of an offset"));
+        }
+        if !self.is_clamped() {
+            return self.clamped()?.offset(distance, tolerance);
         }
         let (ud, vd) = (self.u_domain(), self.v_domain());
         // The point of the true offset, the normal there and the weight
@@ -796,17 +844,6 @@ impl NurbsSurface {
         };
 
         // On this surface's own knots, with its own weights.
-        let clamped = |knots: &KnotVector, degree: usize, count: usize| {
-            let held = knots.as_slice();
-            held[0] == held[degree] && held[count] == held[count + degree]
-        };
-        if !clamped(&self.u_knots, self.u_degree, self.n_u)
-            || !clamped(&self.v_knots, self.v_degree, self.n_v)
-        {
-            return Err(GeomError::BadKnots(
-                "knots of a surface to offset, which must be repeated at their ends",
-            ));
-        }
         let mut u = (self.u_degree, self.u_knots.clone());
         let mut v = (self.v_degree, self.v_knots.clone());
         let mut keep = (false, false);
@@ -1230,6 +1267,61 @@ mod tests {
             .collect();
         let weights = rational.then(|| (0..36).map(|k| 1.0 + 0.3 * (k as f64).sin()).collect());
         NurbsSurface::new(direction(), direction(), points, weights).unwrap()
+    }
+
+    #[test]
+    fn a_clamped_surface_is_the_same_surface_and_can_be_offset() {
+        // A tube whose knots run on round it past where it closes.
+        let count = 9;
+        let direction = |degree: usize, knots: Vec<f64>, count: usize| NurbsDirection {
+            degree,
+            knots: KnotVector::new(knots).unwrap(),
+            count,
+        };
+        let round = direction(
+            3,
+            (0..count + 7).map(|i| i as f64 - 3.0).collect(),
+            count + 3,
+        );
+        let up = direction(2, vec![-1.0, -0.5, 0.0, 1.0, 2.0, 2.5, 3.0], 4);
+        let points: Vec<Point3> = (0..count + 3)
+            .flat_map(|i| {
+                let t = std::f64::consts::TAU * (i % count) as f64 / count as f64;
+                (0..4).map(move |j| {
+                    let r = 2.0 + 0.3 * (2.0 * t).cos() + 0.1 * j as f64;
+                    Point3::new(r * t.cos(), r * t.sin(), j as f64)
+                })
+            })
+            .collect();
+        let tube = NurbsSurface::new(round, up, points, None)
+            .unwrap()
+            .with_periodic(true, false)
+            .unwrap();
+        let clamped = tube.clamped().unwrap();
+        let (ud, vd) = (tube.u_domain(), tube.v_domain());
+        assert_eq!((clamped.u_domain(), clamped.v_domain()), (ud, vd));
+        assert_eq!(clamped.counts(), (count + 3, 4));
+        assert_eq!(clamped.is_periodic(), (true, false));
+        assert!(clamped.is_clamped() && !tube.is_clamped());
+        for i in 0..=60 {
+            for j in 0..=12 {
+                let (u, v) = (ud.at(i as f64 / 60.0), vd.at(j as f64 / 12.0));
+                assert!(clamped.point(u, v).distance(tube.point(u, v)) < 1e-13);
+            }
+        }
+        // Offsetting and carrying on clamp it first.
+        let moved = tube.offset(0.2, 1e-6).unwrap();
+        let taller = tube
+            .extended(ud, Interval::new(vd.low - 0.5, vd.high + 0.5))
+            .unwrap();
+        for i in 0..=60 {
+            for j in 0..=12 {
+                let (u, v) = (ud.at(i as f64 / 60.0), vd.at(j as f64 / 12.0));
+                let exact = tube.point(u, v) + tube.normal(u, v).unwrap() * 0.2;
+                assert!(moved.point(u, v).distance(exact) < 1.5e-6);
+                assert!(taller.point(u, v).distance(tube.point(u, v)) < 1e-13);
+            }
+        }
     }
 
     #[test]

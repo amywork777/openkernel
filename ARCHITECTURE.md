@@ -151,6 +151,24 @@ in blocks with bounding boxes (`crates/geom/src/samples.rs`), so a search
 measures to few of them. They are no part of the value: equality ignores
 them and a copy shares them.
 
+A B-surface can be made over again in three ways that keep every point
+at its parameters, all by one fit: the surface on given knots that has
+given values at the means of successive knots (the Greville sites), solved
+along one direction and then the other with banded elimination.
+`NurbsSurface::clamped` repeats the end knots of a surface whose knots run
+on past its range. `NurbsSurface::extended` carries a surface on beyond
+its edges as the polynomials its first and last spans are, which is exact.
+`NurbsSurface::offset(distance, tolerance)` gives a B-surface along the
+normals of this one. It first tries this surface's own knots and weights,
+which holds the offsets of planes, cylinders, cones, spheres and tori
+written as splines exactly. Otherwise it fits a surface of degree three or
+more, one step less smooth at the knots than this one, to points of the
+true offset, halving the knot spans in whichever direction is still out
+until the fit is within the tolerance half way between its sites. A
+direction along which the offset is already exact, as up the wall of a
+prism, keeps its degree and knots. A distance greater than the radius the
+surface curves with on that side turns the fit inside out and is refused.
+
 Still to come as variants: foreign geometry, offset, swept, spun and blend
 surfaces. The enums are `#[non_exhaustive]` for that reason.
 
@@ -911,6 +929,11 @@ edges and vertices and their order:
 1. Each face gets the surface that distance from its own: a plane moves,
    a cylinder, sphere or torus changes radius, and a cone keeps its angle
    and changes radius by the distance over the cosine of the half angle.
+   A spline surface gets a spline surface fitted to its offset to the
+   linear precision of the body (`NurbsSurface::offset`, §4). It is first
+   carried on past each open edge by three times the greatest distance
+   any face moves, so that neighbours that have moved away still reach
+   it; an edge it closes across or that is one point stays as it is.
 2. Each vertex goes to the point near it on the new surfaces of all the
    faces round it, found by Newton steps that are each the least move
    onto all the tangent planes. Surfaces that touch there count once, so
@@ -934,8 +957,16 @@ moved inwards by the thickness, and outwards by as much through the faces
 to be left open, so that the cavity cuts cleanly across them. With no open
 faces the cavity is a void region inside the body.
 
-Not handled yet: faces on NURBS surfaces (their offsets need an offset
-surface type), tolerant edges, and offsets that change the topology.
+The offset of a spline face is therefore an approximation held as a
+plain B-surface, not an offset surface entity: the body it is in is exact
+about itself, since its edges are where its new surfaces meet, and it is
+within the body's precision of the true offset. The wall of a prism on a
+spline outline keeps two control points up and down, and its new rims are
+curves of constant parameter of the new wall.
+
+Not handled yet: tolerant edges, offsets that change the topology, and
+spline faces whose neighbours move further away than the surface can be
+carried on to reach.
 
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
@@ -991,7 +1022,7 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | 1 | Data model, analytic and NURBS geometry, block, cylinder and sphere, checker, XT text round trip of a simple solid | Done |
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
 | 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
-| 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori. Blends along spline faces and offsets of them wait for blend and offset surface types |
+| 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori; offset and hollow also for spline faces, by fitting. Blends along spline faces wait for a blend surface type |
 | 5 | Sweeps (extrude, revolve) and lofts | Done: extrude, whole and part revolves of profiles of lines, arcs and splines, lofts through circles, ellipses and closed smooth flat splines, and sweeps of such sections along smooth open paths. Sections with corners, guide curves and closed paths are not done |
 | 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | In progress: booleans reject far faces early and prepare lazily, plane cuts of spline walls are exact, tessellation runs on all threads. Numbers in `BENCHMARKS.md` |
 

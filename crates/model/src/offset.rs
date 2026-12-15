@@ -2,8 +2,11 @@
 //! normals.
 //!
 //! Each face's surface is replaced by the surface a fixed distance from
-//! it: a plane moves, and a cylinder, cone, sphere or torus grows or
-//! shrinks about its axis or centre. The body keeps its faces, edges and
+//! it: a plane moves, a cylinder, cone, sphere or torus grows or shrinks
+//! about its axis or centre, and a spline surface is replaced by a spline
+//! surface fitted to its offset to the precision of the body, carried on
+//! a little beyond its edges first so that its neighbours still reach it.
+//! The body keeps its faces, edges and
 //! vertices. Each vertex goes to where the new surfaces of the faces round
 //! it meet, and each edge gets the curve in which its two faces' new
 //! surfaces meet. Nothing is added or taken away, so an offset that would
@@ -15,8 +18,8 @@
 
 use crate::boolean::{subtract, BooleanError};
 use openkernel_geom::{
-    intersect_surfaces, Circle, Cone, Curve, Cylinder, IntersectionCurve, Line, Plane, Sphere,
-    Surface, SurfaceMeeting, Torus,
+    intersect_surfaces, Circle, Cone, Curve, Cylinder, IntersectionCurve, Line, NurbsSurface,
+    Plane, Sphere, Surface, SurfaceMeeting, Torus,
 };
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{check, Body, BodyKind, EdgeId, FaceId, Fault, Sense, VertexId};
@@ -41,7 +44,9 @@ pub enum OffsetError {
     /// that is not offset yet.
     Unsupported(FaceId, &'static str),
     /// The face would shrink to nothing: its cylinder, sphere or torus
-    /// has no radius left.
+    /// has no radius left, or its spline surface would fold over where it
+    /// curves more tightly than the distance, or could not be offset to
+    /// the precision of the body.
     FaceCollapsed(FaceId),
     /// The edge would shrink to nothing or turn round.
     EdgeCollapsed(EdgeId),
@@ -115,6 +120,10 @@ pub fn offset_faces(
         .map(|v| body.position(v).norm())
         .fold(1.0, f64::max);
     let tolerance = body.res_linear().max(1e-11 * size);
+    // How far past its edges a spline surface may be needed once its
+    // neighbours have moved.
+    let furthest = (distances.values()).fold(distance.abs(), |most, d| most.max(d.abs()));
+    let reach = 3.0 * furthest;
 
     // The new surface of every face.
     let mut moved: BTreeMap<FaceId, Surface> = BTreeMap::new();
@@ -127,7 +136,7 @@ pub fn offset_faces(
             .face_orientation(face)
             .ok_or(unsupported("a face with no surface"))?;
         let by = distances.get(&face).copied().unwrap_or(distance) * outward.sign();
-        moved.insert(face, offset_surface(surface, by, face)?);
+        moved.insert(face, offset_surface(surface, by, face, reach, tolerance)?);
     }
 
     let mut result = body.clone();
@@ -289,8 +298,15 @@ pub fn hollow(body: &Body, thickness: f64, open: &[FaceId]) -> Result<Body, Offs
 }
 
 /// The surface a signed distance `by` from `surface` along its own
-/// normal.
-fn offset_surface(surface: &Surface, by: f64, face: FaceId) -> Result<Surface, OffsetError> {
+/// normal. A spline surface is carried on by about `reach` past its edges
+/// first, and its offset is within `tolerance` of the true one.
+fn offset_surface(
+    surface: &Surface,
+    by: f64,
+    face: FaceId,
+    reach: f64,
+    tolerance: f64,
+) -> Result<Surface, OffsetError> {
     let collapsed = |_| OffsetError::FaceCollapsed(face);
     Ok(match surface {
         Surface::Plane(s) => Plane::new(s.point + s.normal * by, s.normal, s.x_axis)
@@ -339,13 +355,62 @@ fn offset_surface(surface: &Surface, by: f64, face: FaceId) -> Result<Surface, O
                 .map_err(collapsed)?
                 .into()
         }
+        Surface::Nurbs(s) => {
+            // Carried on where that can be done and the offset of it can
+            // be made, and otherwise as it is.
+            let wider = carried_on(s, reach).and_then(|wider| wider.offset(by, tolerance).ok());
+            match wider {
+                Some(moved) => moved.into(),
+                None => s.offset(by, tolerance).map_err(collapsed)?.into(),
+            }
+        }
         _ => {
             return Err(OffsetError::Unsupported(
                 face,
-                "a face on a surface that is not a plane, cylinder, cone, sphere or torus",
+                "a face on a surface of a kind that is not offset yet",
             ))
         }
     })
+}
+
+/// A spline surface carried on past each of its edges far enough to cover
+/// the distance `reach` there, but no further than as far again as it
+/// runs. An edge it closes on itself across, or that is a single point,
+/// stays where it is.
+fn carried_on(surface: &NurbsSurface, reach: f64) -> Option<NurbsSurface> {
+    const PLACES: usize = 32;
+    let ranges = [surface.u_domain(), surface.v_domain()];
+    let (closed, periodic) = (surface.is_closed(), surface.is_periodic());
+    let closed = [closed.0 || periodic.0, closed.1 || periodic.1];
+    // How far in its parameter the surface must go on across an edge.
+    let further = |k: usize, at: f64| {
+        if closed[k] || reach <= 0.0 {
+            return 0.0;
+        }
+        let slowest = (0..=PLACES)
+            .map(|i| {
+                let other = ranges[1 - k].at(i as f64 / PLACES as f64);
+                if k == 0 {
+                    surface.derivs(at, other).du.norm()
+                } else {
+                    surface.derivs(other, at).dv.norm()
+                }
+            })
+            .fold(f64::INFINITY, f64::min);
+        let length = ranges[k].length();
+        if slowest * length <= 1e-6 * reach {
+            0.0
+        } else {
+            (reach / slowest).min(length)
+        }
+    };
+    let wider = |k: usize| {
+        Interval::new(
+            ranges[k].low - further(k, ranges[k].low),
+            ranges[k].high + further(k, ranges[k].high),
+        )
+    };
+    surface.extended(wider(0), wider(1)).ok()
 }
 
 /// The faces that meet at a vertex, each once.
