@@ -1,0 +1,69 @@
+//! Smooth sections with unequal knots and weights, and a path sweep.
+use openkernel_geom::{Circle, Curve, KnotVector, NurbsCurve};
+use openkernel_math::Vec3;
+use openkernel_model::{loft, mass_properties, sweep_along, SweepOptions};
+use openkernel_step as step;
+use openkernel_topo::{check, compare, Body};
+use openkernel_xt as xt;
+use std::f64::consts::{FRAC_PI_2, TAU};
+
+fn verify(body: Body) {
+    let m = mass_properties(&body).unwrap();
+    let text = xt::write_text(&[&body], &Default::default()).unwrap();
+    let back = xt::read_text(&text).unwrap().remove(0);
+    compare(&body, &back).unwrap();
+    let file = step::write_text(&back, step::Schema::Ap214).unwrap();
+    let parts = step::read_text(&file).unwrap();
+    assert_eq!(parts.len(), 1);
+    let copy = &parts[0];
+    let census = copy.census();
+    assert_eq!((census.faces, census.edges, census.vertices), (3, 2, 0));
+    assert_eq!(check(copy), []);
+    let actual = mass_properties(copy).unwrap();
+    assert!((m.volume / actual.volume - 1.).abs() < 1e-8);
+    assert!((m.area / actual.area - 1.).abs() < 1e-8);
+    assert!(m.centre.distance(actual.centre) < 1e-8);
+}
+
+fn section(height: f64, count: usize) -> Curve {
+    let poles = (0..count + 3)
+        .map(|i| {
+            let angle = TAU * ((i + count - 1) % count) as f64 / count as f64;
+            let r = 2. + 0.25 * (3. * angle).cos();
+            Vec3::new(r * angle.cos(), r * angle.sin(), height)
+        })
+        .collect();
+    let knots = KnotVector::new((0..count + 7).map(|i| i as f64 - 3.).collect()).unwrap();
+    let weights = (height == 2.).then(|| {
+        (0..count + 3)
+            .map(|i| 1. + 0.1 * (TAU * (i % count) as f64 / count as f64).cos())
+            .collect()
+    });
+    Curve::Nurbs(NurbsCurve::new(3, knots, poles, weights).unwrap())
+}
+
+#[test]
+fn unequal_spline_sections_and_a_rational_middle_section() {
+    for sections in [
+        vec![section(0., 9), section(4., 12)],
+        vec![section(0., 9), section(2., 12), section(4., 12)],
+    ] {
+        verify(loft(&sections, &Default::default()).unwrap());
+    }
+}
+
+#[test]
+fn round_section_on_a_curved_path() {
+    let path = Curve::Circle(Circle::new(Vec3::ZERO, -Vec3::Y, Vec3::X, 4.).unwrap());
+    let disk = Curve::Circle(Circle::new(4. * Vec3::X, Vec3::Z, Vec3::Y, 1.).unwrap());
+    verify(
+        sweep_along(
+            &disk,
+            &path,
+            0.,
+            FRAC_PI_2,
+            &SweepOptions { tolerance: 1e-6 },
+        )
+        .unwrap(),
+    );
+}

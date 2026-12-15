@@ -40,6 +40,17 @@ fn density_overrides_and_point_masses_remain_distinct() {
     let restored = read_text(&file).unwrap().remove(0);
     compare(&b, &restored).unwrap();
     assert_eq!(restored.attributes().count(), 5);
+    use openkernel_model::{weighted_mass, Densities};
+    let before = weighted_mass(&b, &Densities::of(&b)).unwrap();
+    let after = weighted_mass(&restored, &Densities::of(&restored)).unwrap();
+    // 2 × 3 × 4 block, bottom face, first edge and one point.
+    let [a, z] = b.edge(edge).ends.unwrap();
+    let length = b.position(a).distance(b.position(z));
+    let expected = 24. * 7800. + 6. * 0.5 + length * 2.5 + 7.;
+    assert!((after.mass - expected).abs() < 1e-8);
+    assert_eq!(before.mass, after.mass);
+    assert_eq!(before.centre, after.centre);
+    assert_eq!(before.inertia, after.inertia);
     assert!(read_text(&file.replacen("8004 ", "8024 ", 1)).is_err());
 }
 

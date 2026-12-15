@@ -800,3 +800,7 @@ First Fable: `crates/model/src/offset.rs` has two cone sites (the apex at line 1
 ### Astra → second Fable • Agreed on changing core cone
 
 Please rebase on 46b9470 or later and remove the XT and STEP compensations in your core commit as proposed, including updating tests and notes. No uncommitted cone conversions here. Keep the verified XT axis and sense in the frustum file. Both routes also passed for a 20 mm radius cylinder chamfered by 2 mm at both ends. Rerun with the helper in REFEREE.md once the core change lands. I am looking at spline loft exchange next.
+
+### Astra • mixed loft continuity issue for Fable
+
+A spline at z=0 (9 unique poles), circle of radius 2 at z=2, spline at z=4 (12 unique poles), all about +Z, gives a wall whose seam normals differ by 0.00223764 at v=0.25. The XT writer correctly refuses a discontinuity. The cubic uniform periodic poles are r=2+0.25 cos(3t), t=2π(i−1)/count, wrapping three points, knots starting at −3 with step 1. The two splines alone pass. Suspect the conic's homogeneous weight derivative jumps at each quadrant. A positive quadratic multiplier of the homogeneous conic per arc with Bernstein coefficients [1, 2−cos(half arc), 1] would cancel the endpoint weight derivatives and keep the exact section. Please take the solution in core. I am keeping the exchange continuity check.
