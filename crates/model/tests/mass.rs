@@ -708,3 +708,35 @@ fn a_face_between_two_regions_serves_both() {
         together(&[rod(8.0, 0.0, 1.0), rod(0.5, 1.0, 4.0)]),
     );
 }
+
+#[test]
+fn off_centre_spline_peak_integrates_across_both_knot_lines() {
+    use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface, Surface};
+    // A tensor product of two linear hats. Each has integral one
+    // on [-1,1], and its centroid is one third of its peak coordinate.
+    let dir = |t| NurbsDirection {
+        degree: 1,
+        count: 3,
+        knots: KnotVector::new(vec![-1., -1., t, 1., 1.]).unwrap(),
+    };
+    let (x, y) = (0.3, -0.25);
+    let mut points = vec![];
+    for u in [-1., x, 1.] {
+        for v in [-1., y, 1.] {
+            points.push(Vec3::new(u, v, if u == x && v == y { 3. } else { 2. }));
+        }
+    }
+    let patch = NurbsSurface::new(dir(x), dir(y), points, None).unwrap();
+    let mut b = block(&Frame::world(), 2., 2., 2.).unwrap();
+    let top = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let s = b.add_surface(Surface::Nurbs(patch), Sense::Positive);
+    b.set_face_surface(top, Some(s), Sense::Positive);
+    assert!(check(&b).is_empty());
+    let m = mass_properties(&b).unwrap();
+    assert!(close(m.volume, 9.), "{m:?}");
+    assert!(close(m.centre.x, x / 27.));
+    assert!(close(m.centre.y, y / 27.));
+}

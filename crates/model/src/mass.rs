@@ -12,7 +12,7 @@
 //! and surfaces, so no facets are involved and the result is as accurate as
 //! the quadrature, which for analytic geometry is close to rounding error.
 
-use openkernel_geom::Surface;
+use openkernel_geom::{Curve, NurbsSurface, Surface};
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{
     Body, BodyKind, EdgeId, EntityRef, FaceId, FieldValue, Owner, RegionId, VertexId,
@@ -455,6 +455,62 @@ fn add_point(sums: &mut [f64; 10], p: Vec3, mass: f64) {
     }
 }
 
+// Recognize a full patch only when its four isoparametric sides
+// actually follow the four straight edges. Matching just the corners
+// would also accept a trim that cuts across a curved boundary.
+fn full_patch(body: &Body, face: FaceId, s: &NurbsSurface) -> bool {
+    let [rim] = body.face(face).loops.as_slice() else {
+        return false;
+    };
+    let fins = body.loop_(*rim).fins();
+    if fins.len() != 4 || s.is_periodic() != (false, false) {
+        return false;
+    }
+    let (u, v) = (s.u_domain(), s.v_domain());
+    let mut used = [false; 4];
+    for (along, at) in [
+        (true, v.low),
+        (true, v.high),
+        (false, u.low),
+        (false, u.high),
+    ] {
+        let Ok(iso) = s.iso_curve(along, at) else {
+            return false;
+        };
+        let a = iso.point(iso.domain().low);
+        let b = iso.point(iso.domain().high);
+        let Some(dir) = (b - a).normalized() else {
+            return false;
+        };
+        let eps = (128. * f64::EPSILON * a.norm().max(b.norm()).max(a.distance(b)))
+            .min(body.res_linear());
+        if iso
+            .points()
+            .iter()
+            .any(|&p| (p - a).cross(dir).norm() > eps)
+            || iso.points().windows(2).any(|p| (p[1] - p[0]).dot(dir) < 0.)
+        {
+            return false;
+        }
+        let Some(i) = fins.iter().enumerate().position(|(i, &fin)| {
+            let edge = body.fin(fin).edge;
+            if used[i] || !matches!(body.edge_curve(edge), Some((Curve::Line(_), _))) {
+                return false;
+            }
+            let Some([x, y]) = body.edge_ends(edge) else {
+                return false;
+            };
+            let (x, y) = (body.position(x), body.position(y));
+            (x.distance(a) <= eps && y.distance(b) <= eps)
+                || (x.distance(b) <= eps && y.distance(a) <= eps)
+        }) else {
+            return false;
+        };
+        used[i] = true;
+    }
+    true
+}
+
 /// The integrals over one face.
 fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassError> {
     let missing = MassError::MissingGeometry(face);
@@ -514,6 +570,19 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
             p.z * p.x * size,
         ]
     };
+    // A single straight trim can span many knots. The boundary rule
+    // below splits its inner integral at knots but samples the whole
+    // edge with one Gauss rule. On a full patch integrate span by span
+    // in both directions, independent of the starting edge or anchor.
+    if let Surface::Nurbs(s) = surface {
+        if full_patch(body, face, s) {
+            let (u, v) = (s.u_domain(), s.v_domain());
+            let (a, b) = (side * u.low, side * u.high);
+            return Ok(integrate(v.low, v.high, &v_panels, |t| {
+                integrate(a.min(b), a.max(b), &u_panels, |x| g([x, t]))
+            }));
+        }
+    }
     let base = outline.outline_uv(
         surface.u_range().interval.low,
         surface.v_range().interval.low,

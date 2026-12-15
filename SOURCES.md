@@ -358,3 +358,4 @@ consulted or adapted.
 
 - Derived the spherical facet bound from the distance of the sphere centre to a triangle and its circumcircle. Original geometry and tests on OpenKernel solids.
 - Reused OpenKernel's existing schema readers and synthetic rational panel for parallel array decoding. The fillet, shell and spline comparisons use the local OCCT binary through its public Python API only.
+- The panel mass regression uses the elementary integral and centroid of two piecewise-linear hat functions. The correction evaluates the existing Gauss rule over both sets of knot spans. OCCT provided independent measurements of the rational panels.
