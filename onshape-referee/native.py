@@ -1,0 +1,74 @@
+"""Independent constructions for a fresh, empty Onshape Part Studio.
+
+REST evaluates each function in a temporary context. No geometry, topology
+or dimensions from OpenKernel's serializers are used as inputs.
+"""
+
+BUILD = {
+    "sphere": """
+        fEllipsoid(context, id, {"center": origin,
+            "radius": vector(15, 15, 15) * mm});
+    """,
+    "block": """
+        fCuboid(context, id, {"corner1": vector(-20, -15, 0) * mm,
+            "corner2": vector(20, 15, 20) * mm});
+    """,
+    "cylinder": """
+        fCylinder(context, id, {"bottomCenter": origin,
+            "topCenter": vector(0, 0, 50) * mm, "radius": 10 * mm});
+    """,
+    "cone": """
+        fCone(context, id, {"bottomCenter": origin, "bottomRadius": 20 * mm,
+            "topCenter": vector(0, 0, 30) * mm, "topRadius": 10 * mm});
+    """,
+    "bore": """
+        fCuboid(context, id, {"corner1": vector(-30, -20, 0) * mm,
+            "corner2": vector(30, 20, 10) * mm});
+        const drill = newId() + "drill";
+        fCylinder(context, drill, {"bottomCenter": vector(10, 5, -5) * mm,
+            "topCenter": vector(10, 5, 15) * mm, "radius": 5 * mm});
+        opBoolean(context, newId() + "cut", {
+            "targets": qCreatedBy(id, EntityType.BODY),
+            "tools": qCreatedBy(drill, EntityType.BODY),
+            "operationType": BooleanOperationType.SUBTRACTION});
+    """,
+    "chamfer": """
+        fCylinder(context, id, {"bottomCenter": origin,
+            "topCenter": vector(0, 0, 30) * mm, "radius": 20 * mm});
+        opChamfer(context, newId() + "bevel", {
+            "entities": qCreatedBy(id, EntityType.EDGE),
+            "chamferType": ChamferType.EQUAL_OFFSETS, "width": 2 * mm});
+    """,
+    "torus": """
+        const profile = newId() + "profile";
+        const sketch = newSketchOnPlane(context, profile, {
+            "sketchPlane": plane(origin, vector(0, -1, 0), vector(1, 0, 0))});
+        skCircle(sketch, "disk", {"center": vector(30, 0) * mm, "radius": 5 * mm});
+        skSolve(sketch);
+        opRevolve(context, id, {"entities": qSketchRegion(profile),
+            "axis": line(origin, vector(0, 0, 1)), "angleForward": 360 * degree});
+    """,
+}
+
+
+def script(name):
+    return """
+    function(context is Context, queries is map) {
+        const mm = millimeter;
+        const origin = vector(0, 0, 0) * mm;
+        const id = newId() + "part";
+    """ + BUILD[name] + """
+        const solid = qBodyType(qEverything(EntityType.BODY), BodyType.SOLID);
+        const faces = qOwnedByBody(solid, EntityType.FACE);
+        const props = evApproximateMassProperties(context, {
+            "entities": solid, "density": 1 * kilogram / meter^3});
+        return [evaluateQueryCount(context, solid),
+                evaluateQueryCount(context, faces),
+                evaluateQueryCount(context, qOwnedByBody(solid, EntityType.EDGE)),
+                evaluateQueryCount(context, qOwnedByBody(solid, EntityType.VERTEX)),
+                evVolume(context, {"entities": solid}) / meter^3,
+                evArea(context, {"entities": faces}) / meter^2,
+                props.centroid[0] / meter, props.centroid[1] / meter,
+                props.centroid[2] / meter];
+    }
+    """

@@ -1,16 +1,18 @@
 """Public synthetic fixtures only. No arbitrary upload paths or remote hosts."""
 import argparse
-import math
-from datetime import date
 import base64
 import http.client
 import json
+import math
 import os
 import secrets
-import time
 import subprocess
+import time
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
+
+import native
 
 
 class RefereeError(ValueError):
@@ -112,11 +114,23 @@ def decode(raw):
     return json.loads(proc.stdout)
 
 
-CASES = ("sphere", "block", "cylinder", "cone", "torus", "chamfer", "bore")
+CASES = tuple(native.BUILD)
+FORMATS = ("native", "x_t", "step")
+
+
+def construct(studio, name):
+    data = json.dumps({"script": native.script(name)}).encode()
+    result = request(studio + "/featurescript", data).get("result")
+    if not result:
+        raise RefereeError("construction failed")
+    values = [item["value"] for item in result["value"]]
+    if len(values) != 9 or values[0] != 1:
+        raise RefereeError("expected one native solid")
+    return values[1:]
 
 
 def compare(expected, actual):
-    """Return signed deltas in SI units, with the largest centre error."""
+    """Return signed deltas in SI units, with Euclidean centre error."""
     if len(expected) != 8 or len(actual) not in (5, 8):
         raise RefereeError("incomplete measurements")
     delta = [a - b for a, b in zip(actual, expected)]
@@ -127,22 +141,23 @@ def compare(expected, actual):
         error = math.dist(expected[5:], actual[5:])
         ok &= error <= 1e-8
         centre = f"{error:.3g}"
-    counts = "/".join(map(str, actual[:3]))
+    counts = "/".join(f"{n:g}" for n in actual[:3])
     return ok, f"{counts} | {delta[3]:+.3g} | {delta[4]:+.3g} | {centre} | {'pass' if ok else 'DIFF'}"
 
 
 def report(cases, results):
-    lines = [f"\n## {date.today()} · Live imports and Parasolid 12 returns\n",
+    lines = [f"\n## {date.today()} · Live Onshape comparisons\n",
              "F/E/V are observed counts. Differences are observed minus local.",
              "A dash means no density-based centre was available.\n",
              "| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Result |",
              "|---|---|---|---|---:|---:|---:|---|"]
     passed = True
     for name, fmt in cases:
-        expected, raw = fixture(name, fmt)
         prefix = f"| {name} | {fmt} |"
-        stage = "import"
+        stage = "fixture"
         try:
+            expected, raw = fixture(name, fmt)
+            stage = "build" if fmt == "native" else "import"
             for stage, actual in results(name, fmt, raw):
                 ok, row = compare(expected, actual)
                 lines.append(f"{prefix} {stage} | {row} |")
@@ -162,16 +177,23 @@ def main():
     parser.add_argument("--live", action="store_true", required=True,
                         help="create a public document and import generated parts")
     parser.add_argument("--case", choices=CASES, action="append")
-    parser.add_argument("--format", choices=("x_t", "step"), action="append")
+    parser.add_argument("--format", choices=FORMATS, action="append")
     args = parser.parse_args()
-    cases = [(n, f) for n in args.case or CASES for f in args.format or ("x_t", "step")]
+    cases = [(n, f) for n in args.case or CASES for f in args.format or FORMATS]
     if not all(os.getenv(k) for k in ("ONSHAPE_ACCESS_KEY", "ONSHAPE_SECRET_KEY")):
         parser.error("source the Onshape environment first")
     if not BIN.is_file():
         parser.error("build the referee example first")
     ws = workspace()
+    if any(f == "native" for _, f in cases):
+        elements = request("/documents" + ws + "/elements")
+        template, = [e["id"] for e in elements if e["elementType"] == "PARTSTUDIO"]
+        empty = "/partstudios" + ws + "/e/" + template
 
     def live(name, fmt, raw):
+        if fmt == "native":
+            yield "build", construct(empty, name)
+            return
         studio = upload(ws, name + "." + fmt, raw)
         yield "REST", measure(studio)
         yield "return", decode(export(studio))

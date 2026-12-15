@@ -50,6 +50,7 @@ fn main() -> Result<()> {
     };
     describe(&body)?;
     match args.next().as_deref() {
+        Some("native") => (),
         Some("x_t") => print!(
             "{}",
             xt::write_text(&[&body], &xt::WriteOptions::default())?

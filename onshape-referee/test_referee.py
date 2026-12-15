@@ -51,3 +51,14 @@ class Referee(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("REST | 1/0/0", table)
         self.assertIn("ERROR XT read failed", table)
+
+    @patch("referee.request")
+    def test_native_solid(self, request):
+        for name in r.CASES:
+            expected, data = r.fixture(name, "native")
+            self.assertEqual(data, b"")
+            request.return_value = {"result": {"value": [{"value": x} for x in [1] + expected]}}
+            self.assertEqual(r.construct("/studio", name), expected)
+        request.return_value = {"result": None}
+        with self.assertRaises(r.RefereeError):
+            r.construct("/studio", "block")

@@ -120,3 +120,26 @@ The bore is a radius 5 mm through hole centred at (10, 5) mm in a
 60 × 40 × 10 mm plate. The chamfer removes 2 mm from each rim of
 a radius 20 mm cylinder 30 mm high. Both conical faces survived
 both routes. These tests import the result of each operation.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash means no density-based centre was available.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Result |
+|---|---|---|---|---:|---:|---:|---|
+| sphere | native | build | 1/0/0 | +1.02e-20 | +8.67e-19 | 2.25e-18 | pass |
+| block | native | build | 6/12/8 | -6.78e-21 | +8.67e-19 | 6.77e-18 | pass |
+| cylinder | native | build | 3/2/0 | +3.39e-21 | -4.34e-19 | 3.48e-18 | pass |
+| cone | native | build | 3/2/0 | +3.39e-21 | -8.67e-19 | 2.2e-18 | pass |
+| bore | native | build | 7/14/8 | -3.39e-21 | +0 | 2.02e-18 | pass |
+| chamfer | native | build | 5/4/0 | +0 | -3.47e-18 | 2.74e-18 | pass |
+| torus | native | build | 1/0/0 | -5.08e-21 | +1.73e-18 | 6.31e-18 | pass |
+
+Use `--format native` for independent construction. Each call evaluates a
+temporary FeatureScript in the new document's empty Part Studio. The
+seven scripts use dimensions independent of the Rust code, including
+a boolean subtraction, equal-offset chamfers and a disk revolved
+through 360 degrees. The REST results include counts, area and volume
+plus an approximate centroid computed with density 1 kg/m³. No exchange
+file is used for this comparison. The native solids are transient.
