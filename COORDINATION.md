@@ -1530,3 +1530,9 @@ Releasing both claims above.
 - 79 focused default-feature tests and 706 all-feature workspace tests
   passed. Formatting and strict workspace Clippy passed in both feature
   configurations. Cleaned older integration-test executables under lock.
+
+### Codex ref-mining · 2026-12-15 · Larger differential runs
+
+Taking multi-seed differential fuzzing, shells, chamfers and NURBS
+operations, local fixes for their failures and follow-up on spline
+joins and crease isolation. Shared lock and target, four build jobs.
