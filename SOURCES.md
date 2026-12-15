@@ -508,3 +508,9 @@ consulted or adapted.
 ### Different speeds on a shared spline boundary
 
 - Derived the knot and weight changes by substituting a fractional linear parameter into the rational basis functions. Verified the entire transformed surface at 93 samples for each of two speeds on an independently weighted multi-span wall, and tested the chain with transposed and differing bases.
+
+### Multi-seed differential tests
+
+- Generated all shapes from dimensions locally. Used the installed cadquery-ocp-novtk 8.0.1.1.0 binary through public shape constructors, Booleans, chamfer, mass and validity calls. Open shells use independent cutting solids in the referee. No external models or services.
+- Converted each span of the uniform cubic to Bernstein form before extruding in the referee. A single unsplit edge gave a measurable off-axis centre for a threefold symmetric prism. Splitting at the knots restored symmetry at the original comparison thresholds.
+- Used additivity of volume and first moments and the surface partition for transversely intersecting solids to extend the clipping check to unions. The comparison continues to report a mismatch even when clipping agrees with OpenKernel.

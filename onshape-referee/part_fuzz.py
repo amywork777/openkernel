@@ -14,13 +14,35 @@ import occt as o
 KINDS = ("breakout", "boss", "common", "fuse", "cross", "round", "plate", "rim")
 
 
-def generate(seed, index, stress):
-    kind = KINDS[index % len(KINDS)]
+EXTRA = ("tray", "cup", "bevel", "hub", "barrel", "slice", "lobed", "pierced")
+
+
+def generate(seed, index, stress, suite="classic"):
+    kinds = KINDS if suite == "classic" else EXTRA
+    kind = kinds[index % len(kinds)]
     rng = Random(f"{seed}/{index}")
     u = rng.uniform
     w, d, h = u(50, 140), u(38, 95), u(7, 28)
     x, y = u(-.22, .22)*w, u(-.22, .22)*d
     q = u(.25, .8)
+    if kind in EXTRA:
+        gap = 10**u(-4, -2)
+        if kind in ("tray", "cup"):
+            # A deep open recess or one just shy of a solid blank.
+            limit = min(h, w/2, d/2 if kind == "tray" else h)
+            r = limit-gap if stress else limit*u(.04, .75)
+        elif kind in ("bevel", "hub"):
+            limit = min(w, d)/2 if kind == "bevel" else h/2
+            r = limit-gap if stress else limit*u(.05, .92)
+        elif kind in ("barrel", "slice"):
+            r = w*.22
+            x, y = r*u(-.55, .65), h*u(-.42, .42)
+            q = 10**u(-.8, .8) if stress else u(.6, 1.5)
+        else:
+            r = min(w, d)*.35
+            q = u(.32, .52) if stress else u(.02, .3)
+            x, y = u(-.15, .15)*r, u(-.15, .15)*r
+        return kind, [w, d, h, r, x, y, q]
     if kind == "breakout":
         r = u(.05, .19)*min(w, d)
         # Straddle the transition from a bore to an open scallop.
@@ -56,6 +78,50 @@ def generate(seed, index, stress):
     return kind, [w, d, h, r, x, y, q]
 
 
+def spline(kind, args):
+    from math import tau
+    from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakeEdge as Edge,
+                                    BRepBuilderAPI_MakeFace as Face,
+                                    BRepBuilderAPI_MakeWire as Wire)
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism, BRepPrimAPI_MakeRevol
+    from OCP.collections import Array1_gp_Pnt, Array1_double
+    from OCP.Geom import Geom_BezierCurve
+    from OCP.gp import gp_Ax1, gp_Vec
+
+    def array(cls, values):
+        result = cls(1, len(values))
+        for i, value in enumerate(values, 1):
+            result.SetValue(i, value)
+        return result
+
+    _, _, h, r, x, y, q = args
+    if kind in ("barrel", "slice"):
+        a, b = o.gp_Pnt(r, 0, 0), o.gp_Pnt(r, 0, h)
+        start, end = o.gp_Pnt(), o.gp_Pnt(0, 0, h)
+        poles = array(Array1_gp_Pnt, [a, o.gp_Pnt(r+x, 0, h/2+y), b])
+        profile = Geom_BezierCurve(poles, array(Array1_double, [1., q, 1.]))
+        wire = Wire(Edge(start, a).Edge(), Edge(profile).Edge(),
+                    Edge(b, end).Edge(), Edge(end, start).Edge()).Wire()
+        axis = gp_Ax1(start, o.gp_Dir(0, 0, 1))
+        return BRepPrimAPI_MakeRevol(Face(wire).Face(), axis).Shape()
+    poles = []
+    for i in range(15):
+        angle = tau*(i % 12)/12
+        radius = r*(1+q*cos(3*angle))
+        poles.append((radius*cos(angle), radius*sin(angle)))
+    # Express each uniform cubic span as a separate Bezier. Integrating
+    # a single periodic edge in the referee can miss the knot breaks.
+    wire = Wire()
+    for i in range(12):
+        def point(weights):
+            return o.gp_Pnt(*(sum(w*p[j] for w, p in zip(weights, poles[i:i+4]))/6
+                              for j in (0, 1)), 0.)
+        controls = [point(w) for w in [(1, 4, 1, 0), (0, 4, 2, 0), (0, 2, 4, 0), (0, 1, 4, 1)]]
+        wire.Add(Edge(Geom_BezierCurve(array(Array1_gp_Pnt, controls))).Edge())
+    base = Face(wire.Wire()).Face()
+    return BRepPrimAPI_MakePrism(base, gp_Vec(0, 0, h)).Shape()
+
+
 def reference(kind, args):
     w, d, h, r, x, y, q = args
     blank = o.BRepPrimAPI_MakeBox(o.gp_Pnt(-w/2, -d/2, 0), w, d, h).Shape()
@@ -89,29 +155,44 @@ def reference(kind, args):
         a = cylinder((-w, y, h/2), (1, 0, 0), r, 2*w)
         b = cylinder((x, -d, h/2), (0, 1, 0), r, 2*d)
         return apply(cut, apply(cut, blank, a), b)
-    if kind == "rim":
+    if kind == "tray":
+        pocket = o.BRepPrimAPI_MakeBox(o.gp_Pnt(r-w/2, r-d/2, r), w-2*r, d-2*r, h).Shape()
+        return apply(cut, blank, pocket)
+    if kind == "cup":
+        outer = o.BRepPrimAPI_MakeCylinder(w/2, h).Shape()
+        return apply(cut, outer, cylinder((0, 0, r), (0, 0, 1), w/2-r, h))
+    if kind in ("barrel", "slice", "lobed", "pierced"):
+        part = spline(kind, args)
+        if kind == "pierced":
+            return apply(cut, part, bore(r*.25))
+        if kind == "slice":
+            lower = o.BRepPrimAPI_MakeBox(o.gp_Pnt(-2*r, -2*r, -h), 4*r, 4*r, 1.5*h).Shape()
+            return apply(o.BRepAlgoAPI_Common, part, lower)
+        return part
+    if kind in ("rim", "hub"):
         blank = o.BRepPrimAPI_MakeCylinder(w/2, h).Shape()
-    maker = o.BRepFilletAPI_MakeFillet(blank)
+    maker = (o.BRepFilletAPI_MakeChamfer if kind in ("bevel", "hub")
+             else o.BRepFilletAPI_MakeFillet)(blank)
     edges = o.entities(blank, o.TopAbs_EDGE)
     selected = 0
     for i in range(1, edges.Extent()+1):
         edge = o.TopoDS.Edge(edges.FindKey(i))
         c = BRepAdaptor_Curve(edge)
         upright = c.GetType() == GeomAbs_Line and abs(c.Line().Direction().Z()) > 1-1e-10
-        if (kind == "round" or (kind == "plate" and upright)
-                or (kind == "rim" and c.GetType() == GeomAbs_Circle)):
+        if (kind == "round" or (kind in ("plate", "bevel") and upright)
+                or (kind in ("rim", "hub") and c.GetType() == GeomAbs_Circle)):
             maker.Add(r, edge)
             selected += 1
-    if selected != {"round": 12, "plate": 4, "rim": 2}[kind]:
+    if selected != {"round": 12, "plate": 4, "rim": 2, "bevel": 4, "hub": 2}[kind]:
         raise ValueError("unexpected fillet selection")
     maker.Build()
     if not maker.IsDone():
-        raise ValueError("fillet failed")
+        raise ValueError("edge treatment failed")
     result = maker.Shape()
     return apply(cut, result, bore(h*q)) if kind == "plate" else result
 
 
-def clipped(params):
+def clipped(params, union=False):
     """Check a disputed intersection independently as an extruded polygon."""
     w, d, h, _, x, y, q = params
     a, b = w*.375, d*.4
@@ -134,8 +215,18 @@ def clipped(params):
         mx += (p[0]+r[0])*cross
         my += (p[1]+r[1])*cross
         perim += dist(p, r)
-    return [twice*.4*h*1e-9, (twice+perim*.8*h)*1e-6,
-            mx/(3*twice)*1e-3, my/(3*twice)*1e-3, .0006*h]
+    volume, area = twice*.4*h, twice+perim*.8*h
+    centre = [mx/(3*twice), my/(3*twice), .6*h]
+    if union:
+        # Additive volume and moments. The two boundaries partition
+        # into those of the union and intersection for transverse cuts.
+        first, second = w*d*h, 4*a*b*1.2*h
+        total = first+second-volume
+        centre = [(u*first+v*second-z*volume)/total
+                  for u, v, z in zip((0, 0, .5*h), (x, y, .8*h), centre)]
+        volume = total
+        area = 2*(w*d+(w+d)*h)+8*a*b+4*(a+b)*1.2*h-area
+    return [volume*1e-9, area*1e-6, *(v*1e-3 for v in centre)]
 
 
 def compare(exe, kind, params):
@@ -162,8 +253,8 @@ def compare(exe, kind, params):
                 for a, b in zip(actual[:2], expected[:2]))
             or not dist(actual[2:], expected[2:]) <= 1e-8):
         mismatch = {"openkernel": actual, "occt": expected}
-        if kind == "common":
-            mismatch["polygon"] = clipped(params)
+        if kind in ("common", "fuse"):
+            mismatch["polygon"] = clipped(params, kind == "fuse")
         return {"mismatch": mismatch}
     return {}
 
@@ -171,26 +262,30 @@ def compare(exe, kind, params):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", type=Path)
-    parser.add_argument("--seed", type=int, default=777)
+    parser.add_argument("--seed", type=int, action="append", help="repeat for multiple streams")
+    parser.add_argument("--suite", choices=("classic", "extended"), default="classic")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=128)
     parser.add_argument("--stress", action="store_true", help="sample near feature limits")
     args = parser.parse_args()
     if args.start < 0 or args.count < 1 or not args.exe.is_file():
         parser.error("expected an executable, nonnegative start and positive count")
-    passed, failed = Counter(), Counter()
-    for i in range(args.start, args.start+args.count):
-        kind, params = generate(args.seed, i, args.stress)
-        errors = compare(args.exe.resolve(), kind, params)
-        if errors:
-            failed[kind] += 1
-            print(json.dumps(dict(seed=args.seed, stress=args.stress, index=i, kind=kind, params=params,
-                                  errors=errors)), flush=True)
-        else:
-            passed[kind] += 1
-    print(json.dumps(dict(seed=args.seed, stress=args.stress, start=args.start, count=args.count,
-                          passed=passed, failed=failed)))
-    raise SystemExit(int(bool(failed)))
+    bad = False
+    for seed in args.seed or [777]:
+        passed, failed = Counter(), Counter()
+        for i in range(args.start, args.start+args.count):
+            kind, params = generate(seed, i, args.stress, args.suite)
+            errors = compare(args.exe.resolve(), kind, params)
+            if errors:
+                bad = True
+                failed[kind] += 1
+                print(json.dumps(dict(seed=seed, suite=args.suite, stress=args.stress, index=i,
+                                      kind=kind, params=params, errors=errors)), flush=True)
+            else:
+                passed[kind] += 1
+        print(json.dumps(dict(seed=seed, suite=args.suite, stress=args.stress, start=args.start,
+                              count=args.count, passed=passed, failed=failed)), flush=True)
+    raise SystemExit(int(bad))
 
 
 if __name__ == "__main__":

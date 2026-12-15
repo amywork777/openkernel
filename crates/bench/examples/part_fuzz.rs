@@ -1,11 +1,12 @@
 //! One replayable synthetic part per process. See the offline part_fuzz.py.
 //! Inputs are millimetres, except for the last dimensionless parameter.
+use openkernel_geom::{Curve, KnotVector, NurbsCurve, NurbsSurface, Surface};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    blend_edges, block, cylinder, intersect, mass_properties, subtract, tessellate, unite, Body,
-    FacetOptions,
+    blend_edges, block, chamfer_edges, cylinder, hollow, intersect, loft, mass_properties,
+    subtract, tessellate, unite, Body, FacetOptions, LoftOptions,
 };
-use openkernel_topo::check;
+use openkernel_topo::{check, Sense};
 use std::env;
 
 fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
@@ -22,6 +23,72 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
             .collect::<Vec<_>>()
     };
     match kind {
+        "tray" | "cup" => {
+            let outside = if kind == "tray" {
+                blank.clone()
+            } else {
+                cylinder(&origin, w / 2., h).unwrap()
+            };
+            let top = outside
+                .faces()
+                .find(|&f| outside.face_normal(f, 0., 0.).unwrap().z > 0.999)
+                .unwrap();
+            hollow(&outside, r, &[top]).unwrap()
+        }
+        "bevel" => chamfer_edges(&blank, &upright(), r).unwrap(),
+        "hub" => {
+            let hub = cylinder(&origin, w / 2., h).unwrap();
+            chamfer_edges(&hub, &hub.edges().collect::<Vec<_>>(), r).unwrap()
+        }
+        "barrel" | "slice" => {
+            // Revolve a weighted quadratic meridian between circular caps.
+            let mut part = cylinder(&origin, r, h).unwrap();
+            let profile = NurbsCurve::new(
+                2,
+                KnotVector::bezier(2, 0., 1.).unwrap(),
+                vec![
+                    Vec3::X * r,
+                    Vec3::new(r + x, 0., h * 0.5 + y),
+                    Vec3::new(r, 0., h),
+                ],
+                Some(vec![1., q, 1.]),
+            )
+            .unwrap();
+            let wall = part
+                .faces()
+                .find(|&f| part.face(f).loops.len() == 2)
+                .unwrap();
+            let surface = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+            let id = part.add_surface(Surface::Nurbs(surface), Sense::Positive);
+            part.set_face_surface(wall, Some(id), Sense::Positive);
+            assert_eq!(check(&part), []);
+            if kind == "barrel" {
+                part
+            } else {
+                let lower = block(&Frame::at(-Vec3::Z * h), 4. * r, 4. * r, 1.5 * h).unwrap();
+                intersect(&part, &lower).unwrap()
+            }
+        }
+        "lobed" | "pierced" => {
+            // Uniform periodic cubic, three repeated poles at the seam.
+            let section = |z| {
+                let poles = (0..15)
+                    .map(|i| {
+                        let t = std::f64::consts::TAU * (i % 12) as f64 / 12.;
+                        let radius = r * (1. + q * (3. * t).cos());
+                        Vec3::new(radius * t.cos(), radius * t.sin(), z)
+                    })
+                    .collect();
+                let knots = KnotVector::new((0..19).map(|i| i as f64 - 3.).collect()).unwrap();
+                Curve::Nurbs(NurbsCurve::new(3, knots, poles, None).unwrap())
+            };
+            let part = loft(&[section(0.), section(h)], &LoftOptions::default()).unwrap();
+            if kind == "lobed" {
+                part
+            } else {
+                subtract(&part, &bore(r * 0.25)).unwrap()
+            }
+        }
         "breakout" => subtract(&blank, &bore(r)).unwrap(),
         "boss" => {
             let post = cylinder(&Frame::at(Vec3::new(x, y, h * 0.9)), r, h).unwrap();

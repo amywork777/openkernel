@@ -2155,3 +2155,58 @@ apart and a relative area difference of 1.51e-7. The independent
 polygon calculation agrees with OpenKernel to within 1e-16 m in centre
 and 1e-14 relative in both volume and area. The runner leaves the
 disagreement visible and prints all three results.
+
+### Multi-seed comparison · 2026-12-15
+
+The default `classic` suite retains the original index mapping. The
+`extended` suite adds eight more families. Repeat `--seed` to run more
+streams. To replay a failure, keep the suite and stress setting and pass
+the single seed with `--start INDEX --count 1`. All checks and tolerances
+above apply to both suites. Each run prints a separate tally per seed.
+
+| Extended family | OpenKernel operation | Independent OCCT construction |
+| --- | --- | --- |
+| tray, cup | Hollow through the top of a box or cylinder | Subtract a box or cylinder with the specified wall and floor thickness |
+| bevel, hub | Chamfer four parallel edges or both circular rims | Select vertical edges or circles and chamfer at the same setback |
+| barrel, slice | Revolve a weighted quadratic profile, optionally intersect with a block at half height | Revolve a closed planar section containing a rational Bézier and apply the same cut |
+| lobed, pierced | Loft a periodic cubic between two heights, optionally drill an eccentric bore | Convert each uniform span to its four Bézier controls, extrude the closed wire and apply the bore |
+
+Shell and chamfer stress cases leave 0.0001–0.01 mm before the limiting
+setback or cavity collapse. Revolved profiles vary the middle weight
+logarithmically from 10^−0.8 to 10^0.8. The last pair increases the
+three-lobed modulation to 32–52% of the control polygon radius.
+The independent clipping check now covers unions too. For transverse
+blocks, subtract the intersection volume, first moments and area from
+the corresponding sums for the two boxes.
+
+```sh
+cargo build --locked --release -p openkernel-bench --example part_fuzz
+exe="${CARGO_TARGET_DIR:-target}/release/examples/part_fuzz"
+status=0
+for suite in classic extended; do
+    for mode in ordinary stress; do
+        flag=""
+        if [ "$mode" = stress ]; then flag="--stress"; fi
+        uv run --offline --no-project --with cadquery-ocp-novtk==8.0.1.1.0 python -B \
+            onshape-referee/part_fuzz.py "$exe" --suite "$suite" \
+            --seed 1 --seed 42 --seed 777 --seed 2026 --seed 9001 --count 160 $flag || status=1
+    done
+done
+test "$status" -eq 0
+```
+
+With kernel revision e421422, seed 9001 stress case 114 now passes.
+Across all five streams, the extended suite matched 800/800 ordinary
+and 800/800 stress cases. The classic suite matched 800/800 ordinary
+and 777/800 stress cases. All 3,200 OpenKernel solids passed validity,
+mesh closure and mesh volume checks.
+The remaining 18 intersections and five unions are nearly parallel
+boxes. For all 23, the largest differences from independent clipping
+were as follows.
+
+| Kernel | Relative volume | Relative area | Centre distance (m) |
+| --- | ---: | ---: | ---: |
+| OpenKernel | 6.67e-16 | 6.67e-16 | 1.77e-17 |
+| OCCT | 2.04e-7 | 8.46e-7 | 1.10e-7 |
+
+The stress comparison retains its nonzero exit for these disagreements.
