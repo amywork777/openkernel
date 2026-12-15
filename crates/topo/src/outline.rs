@@ -50,6 +50,8 @@ pub struct OutlineLoop {
     pub points: Vec<OutlinePoint>,
     /// How many periods of `u` and of `v` the loop advances in one circuit.
     pub winding: [i32; 2],
+    /// The least and the greatest `u` and `v` of the points.
+    extent: [[f64; 2]; 2],
 }
 
 /// The loops of a face in the parameter space of its surface.
@@ -456,10 +458,18 @@ impl FaceOutline {
             }
             previous = uv;
         }
+        let over = |pick: fn(f64, f64) -> f64, from: f64| {
+            [0, 1].map(|axis| points.iter().map(|point| point.uv[axis]).fold(from, pick))
+        };
+        let extent = [
+            over(f64::min, f64::INFINITY),
+            over(f64::max, f64::NEG_INFINITY),
+        ];
         Some(OutlineLoop {
             loop_id,
             points,
             winding,
+            extent,
         })
     }
 
@@ -551,10 +561,21 @@ impl FaceOutline {
     fn crossings_of(&self, traced: &OutlineLoop, from: [f64; 2], to: [f64; 2]) -> i32 {
         let mut net = 0;
         let direction = [0, 1].map(|axis| if to[axis] >= from[axis] { 1 } else { -1 });
+        // Where the surface does not close, a leg can only cross a loop
+        // that reaches as far as the leg is, which most loops of a face
+        // with many holes do not.
+        let [low, high] = traced.extent;
+        let reaches = |axis: usize, at: f64| {
+            self.periods[axis].is_some() || (low[axis] <= at && at <= high[axis])
+        };
+        let legs = [reaches(0, from[0]), reaches(1, to[1])];
+        if legs == [false, false] {
+            return 0;
+        }
         for (a, base, shift) in Self::segments_of(traced) {
             let b = self.shifted(base, shift);
             // The leg along v, at u = from[0].
-            if a[0] != b[0] {
+            if legs[0] && a[0] != b[0] {
                 let towards = if b[0] > a[0] { 1 } else { -1 };
                 for u in Self::copies(from[0], self.periods[0], (a[0], 0), (base[0], shift[0])) {
                     let v = a[1] + (u - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
@@ -563,7 +584,7 @@ impl FaceOutline {
                 }
             }
             // The leg along u, at v = to[1].
-            if a[1] != b[1] {
+            if legs[1] && a[1] != b[1] {
                 let towards = if b[1] > a[1] { 1 } else { -1 };
                 for v in Self::copies(to[1], self.periods[1], (a[1], 0), (base[1], shift[1])) {
                     let u = a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);

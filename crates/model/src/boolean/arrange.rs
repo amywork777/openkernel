@@ -476,11 +476,14 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             for mut piece in pieces {
                 piece.sources.push((k, edge));
                 // An edge of one body lying along an edge of the other is
-                // one piece.
-                let twin = by_ends.get(&key(piece.ends)).and_then(|held| {
-                    held.iter()
-                        .copied()
-                        .find(|&id| same_piece(&arrangement.pieces[id], &piece, merge))
+                // one piece. The edges of one body are never along each
+                // other, so only the second body's are compared, and only
+                // with the first body's.
+                let twin = (by_ends.get(&key(piece.ends)).filter(|_| k == 1)).and_then(|held| {
+                    held.iter().copied().find(|&id| {
+                        let other = &arrangement.pieces[id];
+                        other.sources[0].0 == 0 && same_piece(other, &piece, merge)
+                    })
                 });
                 let used = match twin {
                     Some(id) => {
@@ -621,6 +624,47 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
     Ok(arrangement)
 }
 
+/// A quick hash for the cells of a grid, whose three numbers are mixed by
+/// multiplying and folding. The cells are not chosen by anyone, so the
+/// hash need not be hard to guess.
+#[derive(Clone, Copy, Default)]
+struct Mixed;
+
+struct Mixer(u64);
+
+impl std::hash::BuildHasher for Mixed {
+    type Hasher = Mixer;
+    fn build_hasher(&self) -> Mixer {
+        Mixer(0)
+    }
+}
+
+impl std::hash::Hasher for Mixer {
+    fn finish(&self) -> u64 {
+        self.0 ^ (self.0 >> 29)
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for chunk in bytes.chunks(8) {
+            let mut word = [0; 8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            self.write_u64(u64::from_le_bytes(word));
+        }
+    }
+
+    fn write_u64(&mut self, word: u64) {
+        self.0 = (self.0.rotate_left(23) ^ word).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
+
+    fn write_i64(&mut self, word: i64) {
+        self.write_u64(word as u64);
+    }
+
+    fn write_usize(&mut self, word: usize) {
+        self.write_u64(word as u64);
+    }
+}
+
 /// Merges points closer together than `radius` into vertices, the earliest
 /// point of each group giving the position. Returns the vertex of each
 /// point.
@@ -633,30 +677,38 @@ fn merge_points(points: &[Point3], radius: f64, arrangement: &mut Arrangement) -
         }
         i
     }
-    // Points are sorted into cells as wide as the radius, so that a point
-    // is only measured against those in its own cell and the cells round
-    // it, however many points share a coordinate.
-    let cell = |p: Point3| [p.x, p.y, p.z].map(|x| (x / radius).floor() as i64);
-    let mut cells: HashMap<[i64; 3], Vec<usize>> = HashMap::with_capacity(points.len());
+    // Points are sorted into cells twice as wide as the radius, so that a
+    // point is only measured against those in its own cell and the cells
+    // that touch the half of it the point is in, however many points
+    // share a coordinate.
+    let width = 2.0 * radius;
+    let mut cells: HashMap<[i64; 3], Vec<usize>, Mixed> =
+        HashMap::with_capacity_and_hasher(points.len(), Mixed);
     for (i, &p) in points.iter().enumerate() {
-        let [x, y, z] = cell(p);
-        for dx in -1..=1 {
-            for dy in -1..=1 {
-                for dz in -1..=1 {
-                    let Some(near) = cells.get(&[x + dx, y + dy, z + dz]) else {
-                        continue;
-                    };
-                    for &j in near {
-                        if points[i].distance(points[j]) <= radius {
-                            let (a, b) = (root(&mut parent, i), root(&mut parent, j));
-                            // The earliest point leads its group.
-                            parent[a.max(b)] = a.min(b);
-                        }
-                    }
+        let scaled = [p.x, p.y, p.z].map(|x| x / width);
+        let home = scaled.map(|x| x.floor() as i64);
+        // The neighbour on the nearer side, each way.
+        let side = [0, 1, 2].map(|d| {
+            if scaled[d] - scaled[d].floor() < 0.5 {
+                -1
+            } else {
+                1
+            }
+        });
+        for corner in 0..8 {
+            let at = [0, 1, 2].map(|d| home[d] + if corner >> d & 1 == 1 { side[d] } else { 0 });
+            let Some(near) = cells.get(&at) else {
+                continue;
+            };
+            for &j in near {
+                if points[i].distance(points[j]) <= radius {
+                    let (a, b) = (root(&mut parent, i), root(&mut parent, j));
+                    // The earliest point leads its group.
+                    parent[a.max(b)] = a.min(b);
                 }
             }
         }
-        cells.entry([x, y, z]).or_default().push(i);
+        cells.entry(home).or_default().push(i);
     }
     let mut vertex: Vec<Option<usize>> = vec![None; points.len()];
     let mut cluster = Vec::with_capacity(points.len());

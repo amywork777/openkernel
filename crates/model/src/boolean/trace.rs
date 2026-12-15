@@ -170,13 +170,17 @@ pub(crate) fn trace_loops(
     Ok(loops)
 }
 
-/// The distance from a point to the nearest of some pieces.
-fn clearance(arrangement: &Arrangement, loops: &[&Vec<Use>], p: Point3) -> f64 {
-    loops
-        .iter()
-        .flat_map(|ring| ring.iter())
-        .map(|used| arrangement.pieces[used.piece].nearest(p).1)
-        .fold(f64::INFINITY, f64::min)
+/// The distance from a point to the nearest of some pieces, or any
+/// distance no more than `enough` once a piece is found that near.
+fn clearance(arrangement: &Arrangement, loops: &[&Vec<Use>], p: Point3, enough: f64) -> f64 {
+    let mut room = f64::INFINITY;
+    for used in loops.iter().flat_map(|ring| ring.iter()) {
+        room = room.min(arrangement.pieces[used.piece].nearest(p).1);
+        if room <= enough {
+            break;
+        }
+    }
+    room
 }
 
 /// A face on `surface` in a body of its own, bounded by the given loops.
@@ -382,21 +386,31 @@ pub(crate) fn group_loops(
             const ALONG: f64 = 0.419_821_271_948_366;
             let middle = [a[0] + ALONG * (b[0] - a[0]), a[1] + ALONG * (b[1] - a[1])];
             let left = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+            let foot = {
+                let (u, v) = outline.surface_uv(middle);
+                surface.point(u, v)
+            };
             // Halving all the way down finds the middle of a sliver.
             for step in (0..40).map(|halvings| 0.5_f64.powi(halvings)) {
                 let uv = [
                     middle[0] + left[0] * step * length,
                     middle[1] + left[1] * step * length,
                 ];
+                let (u, v) = outline.surface_uv(uv);
+                let point = surface.point(u, v);
+                // A point nearer the boundary than this cannot be told
+                // from one on it.
+                let least = best.map_or(2.5 * tolerance, |(_, held)| held);
+                // The point has no more room than its distance from where
+                // it was stepped in from, and those to come have less.
+                if best.is_some() && point.distance(foot) <= least {
+                    break;
+                }
                 if !same_side(&outline.crossings_by_loop(reference, uv), &signatures[g]) {
                     continue;
                 }
-                let (u, v) = outline.surface_uv(uv);
-                let point = surface.point(u, v);
-                let room = clearance(arrangement, &rings, point);
-                // A point nearer the boundary than this cannot be told
-                // from one on it.
-                if room > best.map_or(2.5 * tolerance, |(_, held)| held) {
+                let room = clearance(arrangement, &rings, point, least);
+                if room > least {
                     best = Some((point, room));
                     // Roomy enough: a good part of a segment from
                     // everything.
