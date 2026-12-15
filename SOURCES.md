@@ -492,3 +492,7 @@ consulted or adapted.
 ### Weighted meridian integration
 
 - Stress seed 777, cases 12 and 52. Independently integrated the disks and rings swept by the meridian with composite Simpson quadrature. The regression compares volume, surface area and first moments to this separate one-dimensional calculation.
+
+### Shared parameters for cuts
+
+- Seed 777, extended stress case 45. Both traversals of one ring produced different surface coordinates. Shared the inversion results and checked the sliced volume and area against integration along the original quadratic profile.

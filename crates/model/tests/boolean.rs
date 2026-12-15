@@ -505,3 +505,36 @@ fn thin_wall_boss_retains_the_annular_top() {
             .is_closed());
     }
 }
+
+#[test]
+fn slicing_a_weighted_waist() {
+    let (r, h, x, y, q) = (
+        20.637517004861582 * 0.001,
+        9.288635163106846 * 0.001,
+        -8.488736000393981 * 0.001,
+        -3.048233670187117 * 0.001,
+        2.323732693928222,
+    );
+    let mut part = cylinder(&Frame::world(), r, h).unwrap();
+    let profile = NurbsCurve::new(
+        2,
+        openkernel_geom::KnotVector::bezier(2, 0., 1.).unwrap(),
+        vec![
+            Vec3::X * r,
+            Vec3::new(r + x, 0., h * 0.5 + y),
+            Vec3::new(r, 0., h),
+        ],
+        Some(vec![1., q, 1.]),
+    )
+    .unwrap();
+    let wall = part
+        .faces()
+        .find(|&f| part.face(f).loops.len() == 2)
+        .unwrap();
+    let surface = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+    let id = part.add_surface(Surface::Nurbs(surface), Sense::Positive);
+    part.set_face_surface(wall, Some(id), Sense::Positive);
+    let lower = block(&Frame::at(-Vec3::Z * h), 4. * r, 4. * r, 1.5 * h).unwrap();
+    let cut = intersect(&part, &lower).unwrap();
+    assert_solid("section", &cut, 3.701686162435442e-6, 0.0031068586812677207);
+}

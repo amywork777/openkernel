@@ -292,12 +292,28 @@ impl Body {
             open_ends: open_ends(surface, poles),
             reference: None,
         };
+        // A cut can occur twice on this face, once in each direction.
+        // Inverting a spline independently from opposite starting guesses
+        // can move the two traces past the left-point nudge. Share their
+        // raw parameters and let each loop unwrap them in its own order.
+        let mut shared = std::collections::BTreeMap::new();
         for &loop_id in &self.face(face).loops {
             let mut samples: Vec<Sample> = Vec::new();
             for &fin_id in self.loop_(loop_id).fins() {
                 let fin = self.fin(fin_id);
                 let line = polyline(fin.edge)?;
                 let last = line.points.len() - 1;
+                let repeated = matches!(surface, Surface::Nurbs(_))
+                    && self
+                        .edge(fin.edge)
+                        .fins
+                        .iter()
+                        .any(|&other| other != fin_id && self.fin_face(other) == face);
+                let mut cache = repeated.then(|| {
+                    shared
+                        .entry(fin.edge)
+                        .or_insert_with(|| vec![None; last + 1])
+                });
                 // Leave out each fin's last point: it is the next fin's first.
                 for step in 0..last {
                     let index = if fin.sense.is_positive() {
@@ -317,7 +333,7 @@ impl Body {
                         (steps.iter().zip(&periods))
                             .any(|(step, period)| period.is_some_and(|p| step.abs() > 0.25 * p))
                     });
-                    let uv = match known {
+                    let invert = || match known {
                         [a, b, c] if !over_seam => {
                             let (a, b, c) = (a.uv, b.uv, c.uv);
                             surface.parameters_near(
@@ -332,6 +348,16 @@ impl Body {
                             Some(last) => surface.parameters_near(point, last.uv),
                             None => surface.parameters_of(point),
                         },
+                    };
+                    let uv = if let Some(entries) = &mut cache {
+                        let key = if index == last && self.edge(fin.edge).ends.is_none() {
+                            0
+                        } else {
+                            index
+                        };
+                        *entries[key].get_or_insert_with(invert)
+                    } else {
+                        invert()
                     };
                     samples.push(Sample {
                         uv,
