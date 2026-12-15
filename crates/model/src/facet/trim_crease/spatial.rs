@@ -1,0 +1,236 @@
+//! Localize intersections of two spatial rational splines by subdividing
+//! positive-weight Bezier hulls. Keep the trim parameter, even for a
+//! folded surface whose inverse projection has more than one answer.
+use super::{near, spans};
+use openkernel_geom::NurbsCurve;
+use openkernel_math::{Aabb, Interval, Vec3};
+
+struct Arc {
+    poles: Vec<(Vec3, f64)>,
+    span: Interval,
+    bounds: Aabb,
+}
+
+impl Arc {
+    fn new(poles: Vec<(Vec3, f64)>, span: Interval) -> Self {
+        let bounds = Aabb::from_points(poles.iter().map(|p| p.0)).unwrap();
+        Self {
+            poles,
+            span,
+            bounds,
+        }
+    }
+
+    fn pieces(curve: &NurbsCurve) -> Vec<Self> {
+        let mut arcs = vec![];
+        spans(curve, |p, w, a, b| {
+            arcs.push(Self::new(
+                p.iter().copied().zip(w.iter().copied()).collect(),
+                Interval::new(a, b),
+            ));
+        });
+        arcs
+    }
+
+    fn diameter(&self) -> f64 {
+        self.bounds.min.distance(self.bounds.max)
+    }
+
+    fn halves(&self) -> [Self; 2] {
+        let mut a = self.poles.clone();
+        let mut b = a.clone();
+        let n = a.len();
+        for k in 1..n {
+            for i in (k..n).rev() {
+                let (x, w) = a[i - 1];
+                let (y, v) = a[i];
+                a[i] = (x.lerp(y, v / (v + w)), 0.5 * (v + w));
+            }
+            b[n - k - 1] = a[n - 1];
+        }
+        let mid = self.span.at(0.5);
+        [
+            Self::new(a, Interval::new(self.span.low, mid)),
+            Self::new(b, Interval::new(mid, self.span.high)),
+        ]
+    }
+
+    // Test an additional separating plane perpendicular to the offset
+    // from this chord. Axis-aligned boxes alone lose nearly all pruning
+    // on two long, nearly parallel diagonals.
+    fn separated(&self, other: &Self, eps: f64) -> bool {
+        let p = self.poles[0].0;
+        let d = self.poles.last().unwrap().0 - p;
+        let q = other.poles[0].0.lerp(other.poles.last().unwrap().0, 0.5);
+        let Some(n) = d.cross(q - p).cross(d).normalized() else {
+            return false;
+        };
+        let height = |(x, _): &(Vec3, f64)| (*x - p).dot(n);
+        let high = self.poles.iter().map(height).fold(0., f64::max);
+        other.poles.iter().all(|x| height(x) > high + eps)
+    }
+}
+
+fn intersect(
+    a: &Arc,
+    b: &Arc,
+    eps: f64,
+    size: f64,
+    depth: usize,
+    budget: &mut usize,
+    out: &mut Vec<(f64, f64)>,
+) {
+    if *budget == 0 {
+        return;
+    }
+    *budget -= 1;
+    if (0..3)
+        .any(|i| a.bounds.min[i] > b.bounds.max[i] + eps || b.bounds.min[i] > a.bounds.max[i] + eps)
+        || a.separated(b, eps)
+        || b.separated(a, eps)
+    {
+        return;
+    }
+    let (la, lb) = (a.diameter(), b.diameter());
+    if la.max(lb) <= size {
+        out.push((a.span.at(0.5), b.span.at(0.5)));
+        return;
+    }
+    if depth >= 100 {
+        return;
+    }
+    if la >= lb {
+        for half in a.halves() {
+            intersect(&half, b, eps, size, depth + 1, budget, out);
+        }
+    } else {
+        for half in b.halves() {
+            intersect(a, &half, eps, size, depth + 1, budget, out);
+        }
+    }
+}
+
+// Solve A'(u) du - B'(v) dv = B(v)-A(u) in the tangent plane.
+// In particular, don't emit every close pair on shallow crossings.
+fn refine(a: &NurbsCurve, b: &NurbsCurve, mut u: f64, mut v: f64, eps: f64) -> Option<f64> {
+    for _ in 0..24 {
+        let (p, q) = (a.derivs(u), b.derivs(v));
+        let d = q.point - p.point;
+        let normal = p.d1.cross(q.d1);
+        let denom = normal.norm_squared();
+        if denom <= f64::MIN_POSITIVE {
+            break;
+        }
+        let x = a.domain().clamp(u + d.cross(q.d1).dot(normal) / denom);
+        let y = b.domain().clamp(v + d.cross(p.d1).dot(normal) / denom);
+        if x == u && y == v {
+            break;
+        }
+        (u, v) = (x, y);
+    }
+    (a.point(u).distance(b.point(v)) <= eps).then_some(u)
+}
+
+pub(in crate::facet) fn hits(
+    trim: &NurbsCurve,
+    iso: &NurbsCurve,
+    middle: f64,
+    tol: f64,
+    out: &mut Vec<f64>,
+) {
+    if trim == iso {
+        return;
+    }
+    let (a, b) = (Arc::pieces(trim), Arc::pieces(iso));
+    let mut candidates = vec![];
+    let eps = (tol * 1e-5)
+        .max(64. * f64::EPSILON * trim.points().iter().map(|p| p.norm()).fold(1., f64::max))
+        .min(tol / 8.);
+    let mut remaining = 131072;
+    'pairs: for x in &a {
+        for y in &b {
+            // Coincident spans have no isolated contacts. Do not emit
+            // a partial run of arbitrary vertices on exhausting the cap.
+            let limit = 4096.min(remaining);
+            let mut budget = limit;
+            let first = candidates.len();
+            intersect(x, y, eps, tol / 8., 0, &mut budget, &mut candidates);
+            remaining -= limit - budget;
+            if budget == 0 {
+                candidates.truncate(first);
+            }
+            if remaining == 0 {
+                break 'pairs;
+            }
+        }
+    }
+    let mut found: Vec<_> = candidates
+        .into_iter()
+        .filter_map(|(u, v)| refine(trim, iso, u, v, eps))
+        .collect();
+    found.sort_by(f64::total_cmp);
+    found.dedup_by(|a, b| trim.point(*a).distance(trim.point(*b)) <= tol);
+    out.extend(
+        found
+            .into_iter()
+            .map(|t| near(t, middle, trim.range().period())),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::KnotVector;
+
+    #[test]
+    fn clustered_spatial_crossings_preserve_both_parameter_directions() {
+        // Distinct space curves with a common rational denominator.
+        // Perturb one numerator in a fixed direction by a quartic.
+        let roots = [0.451, 0.465, 0.479, 0.493];
+        let mut c = vec![400.];
+        for r in roots {
+            let n = c.len();
+            let mut next = vec![0.; n + 1];
+            for (i, v) in c.into_iter().enumerate() {
+                next[i] -= v * r * (n - i) as f64 / n as f64;
+                next[i + 1] += v * (1. - r) * (i + 1) as f64 / n as f64;
+            }
+            c = next;
+        }
+        let arc = |alter: bool, reverse: bool, shift: f64| {
+            let mut w = vec![1., 0.9, 1.1, 0.8, 1.];
+            let mut pts: Vec<_> = c
+                .iter()
+                .enumerate()
+                .map(|(i, &t)| {
+                    let y = i as f64 / 4.;
+                    let x = if alter { t / w[i] } else { 0. };
+                    Vec3::new(y * y + x, y, y * y * y + shift)
+                })
+                .collect();
+            if reverse {
+                pts.reverse();
+                w.reverse();
+            }
+            NurbsCurve::new(4, KnotVector::bezier(4, 0., 1.).unwrap(), pts, Some(w)).unwrap()
+        };
+        let iso = arc(false, false, 0.);
+        for backwards in [false, true] {
+            let trim = arc(true, backwards, 0.);
+            let mut out = vec![];
+            hits(&trim, &iso, 0.5, 1e-8, &mut out);
+            assert_eq!(out.len(), 4, "{out:?}");
+            for r in roots {
+                assert!(out
+                    .iter()
+                    .any(|&t| trim.point(t).distance(iso.point(r)) < 1e-8));
+            }
+            out.clear();
+            hits(&trim, &arc(false, false, 1e-5), 0.5, 1e-8, &mut out);
+            assert!(out.is_empty());
+        }
+        let mut out = vec![];
+        hits(&iso, &arc(false, true, 0.), 0.5, 1e-8, &mut out);
+        assert!(out.is_empty());
+    }
+}

@@ -541,3 +541,8 @@ consulted or adapted.
 
 - Found with machined seed 777, case 1. Reproduced with a 22 mm drill setup and an 8 mm countersink mouth radius. Derived the tool volume from a cylinder plus an annular frustum and checked both operand orders at three scales.
 - Both circular intersections were present before classification. An angular step along a circular edge had carried the sample beyond the apex in the axial parameter. The existing surface domains determine whether to keep halving.
+
+### Spatial crease intersections
+
+- Derived local rational Bézier controls by evaluating the spline blossom at repeated endpoints of each knot span. Checked all 397 spans of a nonuniform, unclamped weighted cubic at seven points per span.
+- Used the positive-weight convex hull property, de Casteljau subdivision and a two-tangent Newton solve on the original curves. Tested four known contacts of two weighted space curves in both directions, a displaced near miss, a reversed coincidence and a periodic rational trim on a perforated panel. No external fixtures.

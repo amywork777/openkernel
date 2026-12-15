@@ -1,34 +1,50 @@
 //! Isolate closely spaced hits on analytic and surface trims. A rational Bezier
 //! span cuts a plane at the zeros of its weighted control heights in
 //! Bernstein form. Their convex hull can exclude whole subintervals.
+pub(super) mod spatial;
 use openkernel_geom::{Curve, Ellipse, NurbsCurve};
 use openkernel_math::Vec3;
 
 fn spans(iso: &NurbsCurve, mut visit: impl FnMut(&[Vec3], &[f64], f64, f64)) {
-    // Bound the extra knot insertion work. General UV probing still runs.
-    let degree = iso.degree();
-    if degree > 24 || iso.points().len() > 256 {
+    // Each Bezier pole is the spline blossom evaluated with p-j
+    // copies of the left knot and j of the right knot. Work only on
+    // the p+1 active controls, including at unclamped periodic ends.
+    let p = iso.degree();
+    let n = iso.points().len();
+    let knots = iso.knots().as_slice();
+    // Bound both the number of spans and the local de Boor work.
+    // General UV probing still runs on larger inputs.
+    if p > 32 || n > 4096 || (n - p) * p.pow(3) > 4_000_000 {
         return;
     }
-    let Ok(mut curve) = iso.clamped() else {
-        return;
-    };
-    let (knots, counts) = curve.knots().distinct();
-    for (&k, &count) in knots.iter().zip(&counts).skip(1).take(knots.len() - 2) {
-        for _ in count..degree {
-            let Ok(next) = curve.insert_knot(k) else {
-                return;
-            };
-            curve = next;
+    let mut work = vec![(Vec3::ZERO, 0.); p + 1];
+    let mut points = vec![Vec3::ZERO; p + 1];
+    let mut weights = vec![1.; p + 1];
+    for i in p..n {
+        let (a, b) = (knots[i], knots[i + 1]);
+        if a == b {
+            continue;
         }
-    }
-    for (i, span) in knots.windows(2).enumerate() {
-        let offset = i * degree;
-        let points = &curve.points()[offset..=offset + degree];
-        let weights: Vec<_> = (offset..=offset + degree)
-            .map(|j| curve.weights().map_or(1., |w| w[j]))
-            .collect();
-        visit(points, &weights, span[0], span[1]);
+        for j in 0..=p {
+            for (k, pole) in work.iter_mut().enumerate() {
+                let index = i - p + k;
+                *pole = (iso.points()[index], iso.weights().map_or(1., |w| w[index]));
+            }
+            for r in 1..=p {
+                let t = if r <= p - j { a } else { b };
+                for k in (r..=p).rev() {
+                    let low = knots[i - p + k];
+                    let high = knots[i + 1 + k - r];
+                    let f = (t - low) / (high - low);
+                    let (x, w) = work[k - 1];
+                    let (y, v) = work[k];
+                    let weight = (1. - f) * w + f * v;
+                    work[k] = (x.lerp(y, f * v / weight), weight);
+                }
+            }
+            (points[j], weights[j]) = work[p];
+        }
+        visit(&points, &weights, a, b);
     }
 }
 
@@ -214,6 +230,33 @@ mod tests {
     use super::*;
     use openkernel_geom::KnotVector;
     use std::f64::consts::{PI, TAU};
+
+    #[test]
+    fn long_unclamped_rational_spline_has_exact_local_spans() {
+        let n = 400;
+        let knots = KnotVector::new((0..n + 4).map(|i| (i as f64).powi(2)).collect()).unwrap();
+        let points = (0..n)
+            .map(|i| Vec3::new((i as f64).sin(), i as f64 * 0.01, (i as f64 * 0.6).cos()))
+            .collect();
+        let weights = (0..n).map(|i| 1. + (i % 7) as f64).collect();
+        let curve = NurbsCurve::new(3, knots, points, Some(weights)).unwrap();
+        let mut count = 0;
+        spans(&curve, |p, w, a, b| {
+            let segment = NurbsCurve::new(
+                3,
+                KnotVector::bezier(3, a, b).unwrap(),
+                p.to_vec(),
+                Some(w.to_vec()),
+            )
+            .unwrap();
+            for i in 0..=6 {
+                let t = a + (b - a) * i as f64 / 6.;
+                assert!(segment.point(t).distance(curve.point(t)) < 1e-12);
+            }
+            count += 1;
+        });
+        assert_eq!(count, n - 3);
+    }
 
     #[test]
     fn rational_surface_trim_crosses_a_shifted_crease_four_times() {

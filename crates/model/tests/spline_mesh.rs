@@ -546,6 +546,16 @@ fn repeated_crossings(roots: [f64; 4], scale: f64) {
 // portion of a face with a fold at the far end.
 #[test]
 fn clustered_crease_hits_on_a_round_hole() {
+    round_hole(false);
+}
+
+#[test]
+fn clustered_crease_hits_on_a_periodic_rational_trim() {
+    round_hole(true);
+}
+
+fn round_hole(spline: bool) {
+    use openkernel_geom::Curve;
     use openkernel_model::{block, subtract};
     let slab = block(&Frame::world(), 2., 2., 1.).unwrap();
     let tool = cylinder(&Frame::at(Vec3::new(0.4, 0., -1.)), 0.25, 3.).unwrap();
@@ -554,6 +564,19 @@ fn clustered_crease_hits_on_a_round_hole() {
         .faces()
         .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
         .unwrap();
+    if spline {
+        let (edge, circle, sense) = b
+            .edges()
+            .find_map(|e| {
+                let (Curve::Circle(c), sense) = b.edge_curve(e)? else {
+                    return None;
+                };
+                (c.centre.z > 0.5).then_some((e, *c, sense))
+            })
+            .unwrap();
+        let curve = b.add_curve(Curve::Nurbs(NurbsCurve::circle(&circle).unwrap()), sense);
+        b.set_edge_curve(edge, Some(curve));
+    }
     let hits = [0.004, 0.011, 0.018, 0.025];
     let left = |v: f64| 0.4 - (0.25_f64.powi(2) - v * v).sqrt();
     let net = NurbsSurface::approximating(

@@ -639,10 +639,17 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
                         &mut isolated,
                     );
                 }
-            } else if matches!(basis, Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_)) {
+            } else if matches!(
+                basis,
+                Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_) | Curve::Nurbs(_)
+            ) {
                 for &cut in &cuts {
                     if let Ok(iso) = s.iso_curve(axis == 1, cut) {
-                        trim_crease::hits(basis, &iso, middle, tol, &mut isolated);
+                        if let Curve::Nurbs(spline) = basis {
+                            trim_crease::spatial::hits(spline, &iso, middle, tol, &mut isolated);
+                        } else {
+                            trim_crease::hits(basis, &iso, middle, tol, &mut isolated);
+                        }
                     }
                 }
             }
