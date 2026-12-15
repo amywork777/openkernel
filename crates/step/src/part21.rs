@@ -123,24 +123,32 @@ impl Parser<'_> {
         self.err()
     }
     fn record(&mut self, depth: u32) -> Result<Record> {
-        Ok(Record {
-            name: self.word()?,
-            args: self.list(depth)?,
-        })
+        let name = self.word()?;
+        // Vec's usual 4 then 8 slots waste three Values per oriented
+        // edge. Use common entity arities only as allocation hints.
+        // Part 21 still accepts arbitrary argument lists and extensions.
+        let capacity = match name.as_str() {
+            "CARTESIAN_POINT" | "DIRECTION" | "VERTEX_POINT" | "PLANE" | "EDGE_LOOP" => 2,
+            "LINE" | "VECTOR" | "FACE_BOUND" | "FACE_OUTER_BOUND" => 3,
+            "EDGE_CURVE" | "ORIENTED_EDGE" => 5,
+            _ => 0,
+        };
+        let args = self.list(depth, capacity)?;
+        Ok(Record { name, args })
     }
-    fn list(&mut self, depth: u32) -> Result<Vec<Value>> {
+    fn list(&mut self, depth: u32, capacity: usize) -> Result<Vec<Value>> {
         if depth > 64 {
             return self.err();
         }
         self.expect(b'(')?;
-        let mut args = vec![];
+        let mut args = Vec::with_capacity(capacity);
         if self.eat(b')')? {
             return Ok(args);
         }
         loop {
             let item = match self.peek()? {
                 b'#' => Value::Ref(self.reference()?),
-                b'(' => Value::List(self.list(depth + 1)?),
+                b'(' => Value::List(self.list(depth + 1, 0)?),
                 39 => Value::Text(self.string()?),
                 b'$' => {
                     self.i += 1;
@@ -282,7 +290,7 @@ pub fn parse(input: &str) -> Result<Document> {
         }
         header.push(Record {
             name,
-            args: p.list(0)?,
+            args: p.list(0, 0)?,
         });
         p.expect(b';')?;
     }
@@ -348,6 +356,14 @@ mod tests {
                 serial.install(|| parse(&s)).unwrap().data
             );
         }
+    }
+
+    #[test]
+    fn capacity_hints_leave_complex_and_extended_records_intact() {
+        let d = parse("ISO-10303-21;HEADER;ENDSEC;DATA;#1=(DIRECTION() PLANE(#2,#3,#4));#2=ORIENTED_EDGE(*);ENDSEC;END-ISO-10303-21;").unwrap();
+        assert!(d.data[&1][0].args.is_empty());
+        assert_eq!(d.data[&1][1].args[2], Value::Ref(4));
+        assert_eq!(d.data[&2][0].args, [Value::Derived]);
     }
 
     #[test]

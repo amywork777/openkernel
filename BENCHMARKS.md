@@ -1648,3 +1648,26 @@ in API overhead matter on small inputs.
 | 8 | 386/386 | 804/804 | 3.418 (3.123–3.736) | 26.633 (25.924–26.982) | 0.638 (0.598–0.698) | 15.558 (15.470–15.840) |
 | 16 | 1522/1522 | 3092/3092 | 13.428 (13.239–13.536) | 97.082 (94.720–98.776) | 1.329 (1.131–1.675) | 59.930 (58.415–62.269) |
 | 32 | 6050/6050 | 12180/12180 | 52.751 (52.485–53.873) | 398.744 (391.687–407.462) | 4.074 (3.916–4.319) | 228.919 (228.048–248.149) |
+
+### STEP allocation follow-up
+
+The initial peak memory table predates a change to reserve space for
+common Part 21 argument counts. For instance, each oriented edge has
+five fields and previously grew a vector from four slots to eight.
+These sizes are hints only. The parser still accepts other field counts.
+
+A follow-up used the same STEP bytes for both builds, with SHA-256
+checked after every run. The order was before, after, after, before,
+before, after. Each entry is a median over three fresh processes with
+four Rayon workers and the same build lock.
+
+| Faces | Before MiB | After MiB | Before ms | After ms |
+|---:|---:|---:|---:|---:|
+| 6,144 | 77.1 | 67.5 | 84.01 | 82.33 |
+| 24,576 | 302.9 | 264.8 | 349.33 | 334.15 |
+
+The memory decrease also held across the full profiling run (303.8 to
+264.5 MiB on the larger model). Time varied more across runs (345.54 to
+350.52 ms there). An independent trial of dropping the XT record table
+early during export showed no comparable decrease (194.8 to 195.5 MiB)
+and was discarded.
