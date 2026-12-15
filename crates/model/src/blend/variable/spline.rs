@@ -1,0 +1,278 @@
+//! Variable-radius sphere envelope along an open free-form rail.
+use super::super::solve;
+use super::{arc, ellipse::length, stop_on, surface_of, BlendError};
+use openkernel_geom::{Curve, KnotVector, NurbsSurface};
+use openkernel_math::Vec3;
+use openkernel_topo::{Body, EdgeId};
+use std::collections::BTreeMap;
+
+pub(super) fn is_spline(c: &Curve) -> bool {
+    match c {
+        Curve::Trimmed(t) => is_spline(t.basis()),
+        Curve::Nurbs(_) | Curve::Sp(_) | Curve::Intersection(_) => true,
+        _ => false,
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Ball {
+    centre: Vec3,
+    velocity: Vec3,
+    contacts: [Vec3; 2],
+    r: f64,
+    dr: f64,
+}
+
+pub(super) fn roll(
+    body: &Body,
+    edge: EdgeId,
+    curve: &Curve,
+    radii: [f64; 2],
+) -> Result<Body, BlendError> {
+    let bad = || BlendError::TooLarge(edge);
+    let unsupported =
+        || BlendError::Unsupported(edge, "a spline without two regular walls and planar stops");
+    let &[a, b] = body.edge(edge).fins.as_slice() else {
+        return Err(unsupported());
+    };
+    let faces = [a, b].map(|h| body.fin_face(h));
+    let ends = body.edge_ends(edge).ok_or_else(unsupported)?;
+    let [Some(start), Some(end)] = ends.map(|v| stop_on(body, edge, faces, v)) else {
+        return Err(unsupported());
+    };
+    let stops = [start, end];
+    let [Some(sa), Some(sb)] = faces.map(|f| surface_of(body, f)) else {
+        return Err(unsupported());
+    };
+    let walls = [sa, sb];
+    let [Some(wa), Some(wb)] = faces.map(|f| body.face_orientation(f)) else {
+        return Err(unsupported());
+    };
+    let span = body.edge_interval(edge).ok_or_else(unsupported)?;
+    let delta = span.end - span.start;
+    let tol = body.res_linear();
+    let mid = curve.derivs(span.at(0.5));
+    let tangent = (mid.d1 * delta).normalized().ok_or_else(unsupported)?;
+    let na = sa.normal_near(mid.point).ok_or_else(unsupported)? * wa.sign();
+    let nb = sb.normal_near(mid.point).ok_or_else(unsupported)? * wb.sign();
+    let rise = nb.dot(na.cross(tangent * body.fin(a).sense.sign()));
+    if rise.abs() < 1e-6 {
+        return Err(BlendError::Smooth(edge));
+    }
+    let signs = [wa.sign(), wb.sign()].map(|s| -rise.signum() * s);
+
+    // Integrate each knot span once. Partial spans retain the sign of
+    // the extension when a plane cuts beyond the original vertex.
+    let mut breaks = vec![0., 1.];
+    for t in curve.breaks_within(span.start.min(span.end), span.start.max(span.end)) {
+        breaks.push((t - span.start) / delta);
+    }
+    breaks.sort_by(f64::total_cmp);
+    let integral = |u: f64, v: f64| {
+        length(
+            |s| curve.derivs(span.at(u + s)).d1.norm() * delta.abs(),
+            v - u,
+        )
+    };
+    let mut sums = vec![0.];
+    for w in breaks.windows(2) {
+        sums.push(sums.last().copied().unwrap() + integral(w[0], w[1]));
+    }
+    let total = *sums.last().unwrap();
+    if !total.is_finite() || total <= tol {
+        return Err(bad());
+    }
+    let rate = (radii[1] - radii[0]) / total;
+
+    let station = |u: f64| -> Option<Ball> {
+        let i = breaks.partition_point(|&x| x <= u).saturating_sub(1);
+        let r = radii[0] + rate * (sums[i] + integral(breaks[i], u));
+        if r <= tol {
+            return None;
+        }
+        let at = curve.derivs(span.at(u));
+        let speed = at.d1.norm() * delta.abs();
+        let tangent = (at.d1 * delta).normalized()?;
+        let normal = |k: usize, p| Some(walls[k].normal_near(p)? * signs[k]);
+        let normals = [normal(0, at.point)?, normal(1, at.point)?];
+        let mut centre = at.point + solve([normals[0], normals[1], tangent], [-r, -r, 0.])?;
+        // Solve both offset distances with a third equation fixing the
+        // section plane. Differentiate all three for the centre velocity.
+        for _ in 0..24 {
+            let contact = |k: usize| {
+                let (x, y) = walls[k].parameters_of(centre);
+                let n = walls[k].normal(x, y)? * signs[k];
+                Some((n, (walls[k].point(x, y) - centre).dot(n) - r))
+            };
+            let (na, da) = contact(0)?;
+            let (nb, db) = contact(1)?;
+            let contacts = [na, nb];
+            let rows = [na, nb, tangent];
+            let step = solve(rows, [da, db, (at.point - centre).dot(tangent)])?;
+            if !step.is_finite() {
+                return None;
+            }
+            if step.norm() <= tol * 0.001 {
+                let dr = rate * speed;
+                let advance = speed - (centre - at.point).dot(at.d2) * delta.powi(2) / speed;
+                if advance <= 0. {
+                    return None;
+                }
+                let velocity = solve(rows, [-dr, -dr, advance])?;
+                return Some(Ball {
+                    centre,
+                    velocity,
+                    contacts,
+                    r,
+                    dr,
+                });
+            }
+            centre += step;
+        }
+        None
+    };
+    // Check clearance at the stops before spending time on a fit.
+    for (i, stop) in stops.iter().enumerate() {
+        let b = station(i as f64).ok_or_else(bad)?;
+        for (j, &e) in stop.neighbours.iter().enumerate() {
+            let [a, z] = body.edge_ends(e).ok_or_else(unsupported)?;
+            let p = body.position(ends[i]);
+            let d = body.position(if a == ends[i] { z } else { a }) - p;
+            let x = b.centre + b.contacts[j] * b.r;
+            if (x - p).dot(d) >= d.norm_squared()
+                && (x - stop.plane.point).dot(stop.plane.normal).abs() < tol
+            {
+                return Err(bad());
+            }
+        }
+    }
+    // Repeated trial grids share stations. Bound the scratch space
+    // for fits that fail to converge (for example at a cusp).
+    let mut cache = BTreeMap::new();
+    let mut section = |u: f64, v: f64| -> Option<Vec3> {
+        if cache.len() >= 65_536 && !cache.contains_key(&u.to_bits()) {
+            return None;
+        }
+        let b = (*cache.entry(u.to_bits()).or_insert_with(|| station(u)))?;
+        Some(b.centre + arc::envelope(b.velocity, b.dr, b.contacts, v)? * b.r)
+    };
+    // A varying radius tips the sphere envelope even at a square
+    // stop. Its middle can fall just outside the rail domain while
+    // both contacts are inside. Continue that trace from the last
+    // smooth span. Limit extrapolation to two sample spacings and
+    // check agreement at two spacings before accepting it.
+    let mut point = |u: f64, v: f64| -> Option<Vec3> {
+        let range = curve.range();
+        if range.periodic || range.interval.contains(span.at(u), 0.) {
+            return section(u, v);
+        }
+        let (end, width) = if u < 0. {
+            (0., breaks[1])
+        } else {
+            (1., breaks[breaks.len() - 2] - 1.)
+        };
+        let step = width.signum() * (width.abs() / 8.).min(0.003);
+        if (u - end).abs() > 1.5 * step.abs() {
+            return None;
+        }
+        let mut extend = |h: f64| -> Option<Vec3> {
+            let mut p = [Vec3::ZERO; 7];
+            for (i, x) in p.iter_mut().enumerate() {
+                *x = section(end + h * i as f64, v)?;
+            }
+            // Neville interpolation of the seven section samples.
+            for n in 1..7 {
+                for i in 0..7 - n {
+                    p[i] = p[i].lerp(p[i + 1], ((u - end) / h - i as f64) / n as f64);
+                }
+            }
+            Some(p[0])
+        };
+        let x = extend(step)?;
+        let y = extend(0.75 * step)?;
+        (x.distance(y) < tol * 0.05).then_some(y)
+    };
+    // Each trace across the moving section meets a stop at its own
+    // parameter. A one-sided derivative avoids probing outside a
+    // clamped spline just to confirm a perpendicular stop.
+    let mut limits = BTreeMap::new();
+    let mut value = |u: f64, v: f64| -> Option<(Vec3, f64)> {
+        let mut trim = |i: usize| -> Option<f64> {
+            let plane = stops[i].plane;
+            let mut h = |x| Some((point(x, v)? - plane.point).dot(plane.normal));
+            let mut t = i as f64;
+            let step = if i == 0 { 1e-6 } else { -1e-6 };
+            for _ in 0..15 {
+                let d = h(t)?;
+                if d.abs() <= tol * 0.001 {
+                    return Some(t);
+                }
+                let slope = (h(t + step)? - d) / step;
+                if slope.abs() < total * 1e-7 {
+                    return None;
+                }
+                t -= d / slope;
+                if (t - i as f64).abs() > 0.25 {
+                    return None;
+                }
+            }
+            None
+        };
+        let (lo, hi) = *limits
+            .entry(v.to_bits())
+            .or_insert_with(|| (trim(0), trim(1)));
+        let (lo, hi) = (lo?, hi?);
+        if hi <= lo {
+            return None;
+        }
+        let t = lo + (hi - lo) * u;
+        Some((point(t, v)?, t))
+    };
+    let repeats = breaks
+        .iter()
+        .map(|&u| if u == 0. || u == 1. { 7 } else { 5 })
+        .collect::<Vec<_>>();
+    let along = KnotVector::from_distinct(&breaks, &repeats).map_err(|_| bad())?;
+    let across = KnotVector::bezier(6, 0., 1.).map_err(|_| bad())?;
+    let patch = NurbsSurface::approximating(
+        (6, along),
+        (6, across),
+        (false, false),
+        (true, true),
+        tol * 0.1,
+        &mut |u, v| Some((value(u, v)?.0, 1.)),
+    )
+    .map_err(|_| bad())?;
+    // Reject folds and contacts outside a bounded surface. Its signed
+    // distance alone only measures the normal component at a boundary.
+    for pair in breaks.windows(2) {
+        for i in 0..=32 {
+            let u = pair[0] + (pair[1] - pair[0]) * i as f64 / 32.;
+            for j in 0..=8 {
+                let v = j as f64 / 8.;
+                let (p, t) = value(u, v).ok_or_else(bad)?;
+                let at = patch.derivs(u, v);
+                if p.distance(at.point) > tol
+                    || at.du.dot(curve.derivs(span.at(t)).d1 * delta) <= 0.
+                {
+                    return Err(bad());
+                }
+                if j == 0 || j == 8 {
+                    let wall = walls[j / 8];
+                    let (x, y) = wall.parameters_of(at.point);
+                    if wall.point(x, y).distance(at.point) > tol
+                        || patch
+                            .normal(u, v)
+                            .ok_or_else(bad)?
+                            .cross(wall.normal(x, y).ok_or_else(bad)?)
+                            .norm()
+                            > 1e-5
+                    {
+                        return Err(bad());
+                    }
+                }
+            }
+        }
+    }
+    arc::insert(body, edge, ends, stops, patch)
+}

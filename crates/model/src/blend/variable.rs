@@ -1,6 +1,7 @@
 //! The envelope of balls of linearly changing radius.
 mod arc;
 mod ellipse;
+mod spline;
 use super::{analyse, surface_of, BlendError, Rolled, Sewing, Shape};
 use crate::{subtract, unite, ModelError};
 use openkernel_geom::{intersect_surfaces, Cone, Curve, Plane, Surface, SurfaceMeeting};
@@ -49,13 +50,26 @@ fn stop_on(
     })
 }
 
+pub(super) fn open_spline(
+    body: &Body,
+    edge: EdgeId,
+    radii: [f64; 2],
+) -> Option<Result<Body, BlendError>> {
+    let [a, b] = body.edge_ends(edge)?;
+    body.edge(edge).curve?;
+    let (curve, _) = body.edge_curve(edge)?;
+    (a != b && spline::is_spline(curve)).then(|| spline::roll(body, edge, curve, radii))
+}
+
 /// Blend an edge with rolling-ball radii at its two stored ends.
 /// Radius varies linearly with distance along the original edge.
 /// Circular arcs between coaxial planes, cylinders and cones have a
 /// fitted surface trimmed to the two end planes. Elliptical arcs on a
 /// cylinder cut by an oblique plane use the ellipse arc length. Straight edges must
 /// lie between planes. Oblique stops must cut bounded cone sections.
-/// Elliptical arcs also use the fitted strip at equal radii. Other
+/// Regular open spline rails use the intersection of the two offset
+/// supports in the plane normal to the rail. Both ends need planar
+/// stops. Ellipses and splines also use this fit at equal radii. Other
 /// equal-radius requests use the constant-radius operation.
 pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
     if !radii.iter().all(|r| r.is_finite() && *r > 0.) {
@@ -68,6 +82,9 @@ pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body
         && body.edge(edge).curve.is_some()
     {
         return ellipse::roll(body, edge, radii);
+    }
+    if let Some(result) = open_spline(body, edge, radii) {
+        return result;
     }
     if radii[0] == radii[1] {
         return super::blend_edges(body, &[edge], radii[0]);

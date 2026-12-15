@@ -162,7 +162,7 @@ pub(super) fn fit(
 
 // Keep the old edge as one rail. Split the other wall's two edges at
 // the opposite rail, then cut the strip out of that wall with one MEF.
-fn insert(
+pub(super) fn insert(
     body: &Body,
     edge: EdgeId,
     ends: [VertexId; 2],

@@ -403,3 +403,7 @@ consulted or adapted.
 ### Oblique mixed corners
 
 - Derived the centre path from an offset cylinder and translated end plane. Intersected the three cylinders with their far planes using the kernel's existing analytic sections. The L extrusion and its cavity are synthetic.
+
+### Open spline rails
+
+- Extended the kernel's ring solver to solve the two offset equations and their derivatives in a moving section plane. The end continuation uses Neville interpolation. Independent chord sums on a synthetic spatial spline check the radius law from both walls.

@@ -644,7 +644,8 @@ impl Sewing {
 /// solid lofted through splines, say. A convex edge is rounded off and a
 /// concave one filled in. The blend of a ring edge between faces of other
 /// kinds is a spline surface fitted to the surface the ball sweeps, to
-/// within the precision of the body.
+/// within the precision of the body. A single regular open spline rail
+/// with two planar stops also accepts the fitted rolling surface.
 /// Where three of the edges meet at a corner of three planes, all convex
 /// or all concave, the corner becomes part of a sphere. Elsewhere a blend
 /// runs on to the end of its edge and out through the faces there.
@@ -663,6 +664,11 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
     let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
     if let Some(&edge) = chosen.iter().find(|&&e| !body.contains(e)) {
         return Err(BlendError::NotAnEdge(edge));
+    }
+    if let [edge] = edges {
+        if let Some(result) = variable::open_spline(body, *edge, [radius; 2]) {
+            return result;
+        }
     }
     let mixed = mixed_corners(body, &chosen, radius)?;
     if mixed.is_empty() {

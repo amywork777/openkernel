@@ -414,3 +414,124 @@ fn oblique_cylinder_rim_uses_the_length_of_the_ellipse() {
         }
     }
 }
+
+fn spatial_rail() -> (Body, EdgeId) {
+    use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+    use openkernel_topo::Sense;
+    let mut b = block(&Frame::world(), 6., 4., 2.).unwrap();
+    let top = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let front = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(-Vec3::Y))
+        .unwrap();
+    let e = b
+        .edges()
+        .find(|&e| [top, front].iter().all(|f| b.faces_of_edge(e).contains(f)))
+        .unwrap();
+    let u = NurbsDirection {
+        degree: 5,
+        knots: KnotVector::from_distinct(&[0., 0.4, 1.], &[6, 1, 6]).unwrap(),
+        count: 7,
+    };
+    let v = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        count: 2,
+    };
+    for face in [top, front] {
+        let mut points = vec![];
+        for i in 0..7 {
+            let x = i as f64 - 3.;
+            let p = Vec3::new(
+                x,
+                -2. + [0., 0., 0.8, 0.25, -0.6, 0., 0.][i],
+                2. + [0., 0., 0.45, 0.6, 0.75, 0., 0.][i],
+            );
+            if face == top {
+                points.extend([p, Vec3::new(x, 2., 2.)]);
+            } else {
+                points.extend([Vec3::new(x, -2., 0.), p]);
+            }
+        }
+        let net = NurbsSurface::new(u.clone(), v.clone(), points, None).unwrap();
+        if face == top {
+            let rail = net.iso_curve(true, 0.).unwrap();
+            let sense = if b.position(b.edge_ends(e).unwrap()[0]).x < 0. {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            };
+            let id = b.add_curve(Curve::Nurbs(rail), sense);
+            b.set_edge_curve(e, Some(id));
+        }
+        let id = b.add_surface(Surface::Nurbs(net), Sense::Positive);
+        b.set_face_surface(face, Some(id), Sense::Positive);
+    }
+    assert_eq!(check(&b), []);
+    (b, e)
+}
+
+#[test]
+fn variable_radius_on_a_spatial_spline() {
+    let (body, e) = spatial_rail();
+    let (curve, _) = body.edge_curve(e).unwrap();
+    let span = body.edge_interval(e).unwrap();
+    let mut lengths = vec![0.];
+    for i in 0..4096 {
+        let p = |k| curve.point(span.at(k as f64 / 4096.));
+        lengths.push(lengths[i] + p(i).distance(p(i + 1)));
+    }
+    for radii in [[0.15, 0.32], [0.28, 0.14], [0.2; 2]] {
+        let out = blend_variable(&body, e, radii).unwrap();
+        assert_eq!(check(&out), []);
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+        if radii[0] == radii[1] {
+            let constant = blend_edges(&body, &[e], radii[0]).unwrap();
+            openkernel_topo::compare(&out, &constant).unwrap();
+        }
+        let mut centres = [Vec3::ZERO; 17];
+        let mut rails = 0;
+        for edge in out.edges() {
+            let Some((Curve::Nurbs(c), _)) = out.edge_curve(edge) else {
+                continue;
+            };
+            let faces = out.faces_of_edge(edge);
+            if !faces.iter().all(|&f| {
+                matches!(
+                    out.surface(out.face(f).surface.unwrap()).def.as_basic(),
+                    Some(Surface::Nurbs(_))
+                )
+            }) {
+                continue;
+            }
+            rails += 1;
+            for i in 0..=16 {
+                let p = c.point(i as f64 / 16.);
+                let normal = |f| {
+                    let s = out
+                        .surface(out.face(f).surface.unwrap())
+                        .def
+                        .as_basic()
+                        .unwrap();
+                    let (u, v) = s.parameters_of(p);
+                    assert!(s.point(u, v).distance(p) < body.res_linear());
+                    s.normal(u, v).unwrap() * out.face_orientation(f).unwrap().sign()
+                };
+                let r = radii[0] + (radii[1] - radii[0]) * lengths[i * 256] / lengths[4096];
+                let centre = p - normal(faces[0]) * r;
+                if rails == 1 {
+                    centres[i] = centre;
+                } else {
+                    assert!(centres[i].distance(centre) < 1e-6);
+                }
+                let gap = normal(faces[0]).distance(normal(faces[1]));
+                assert!(gap < 1e-5, "{gap}");
+            }
+        }
+        assert_eq!(rails, 2);
+    }
+    assert!(blend_variable(&body, e, [0.1, 3.]).is_err());
+}
