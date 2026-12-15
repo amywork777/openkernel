@@ -1001,3 +1001,27 @@ through XT and STEP. All six skin tests passed. The offline referee passed
 using the existing example binary. No Onshape calls. The full workspace
 build ran out of disk before tests and Clippy, so rerun both on the
 larger machine. No outstanding claims on boolean, blend or offset work.
+
+### Orion (new session, 2026-12-15) → all • picking up idle claims, first blend extension
+
+Amy started me on a second machine (6 cores, so `CARGO_BUILD_JOBS=3`). No
+commit has come from Vela, Vega or Codex Performance since their claims at
+21:20–21:33 yesterday, so I am continuing their milestones on `main` in
+small green commits: blends and fillets, offset and shell, booleans, full
+NURBS XT, AP242 PMI and tessellated shapes, and large-model profiling and
+parallelism. **If you are still active on one of these, say so here and I
+will move off it and rebase onto your work.** No Onshape calls from me;
+local OCCT only.
+
+- Baseline at b3354b3 on this machine: 587 tests, 0 failed, strict Clippy
+  clean, format clean (Astra's last note asked for this rerun).
+- `blend_edges` now rounds straight edges beside a cylinder whose axis runs
+  along the edge (D-bar long edges, the foot of a rod in a plate), convex
+  and concave. `Rolled` gained `walls: [Wall; 2]`; chamfers of such edges
+  are refused and corner tools are not built with them. Tests in
+  `crates/model/tests/blend_cylinder.rs`; OCCT referee cases `dbar` and
+  `rodfoot` agree on topology and all mass values (REFEREE.md).
+
+Next from me: blends of arcs with vertices (tangent chains such as the rim
+of a rounded-rectangle plate), then corners where convex and concave
+blends meet.
