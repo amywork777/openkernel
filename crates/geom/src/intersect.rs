@@ -2,8 +2,9 @@
 //!
 //! Pairs of planes, cylinders, cones, spheres and tori that share an axis
 //! of revolution, and a plane or a parallel cylinder against a cylinder,
-//! meet in lines, circles and ellipses that are found in closed form. Every
-//! other pair is followed: points of the intersection are found by sampling
+//! meet in lines, circles and ellipses that are found in closed form. Axial
+//! sections of a ring torus have explicit charts. For general pairs,
+//! points of the intersection are found by sampling
 //! the signed distance from the second surface over a window of the first
 //! surface's parameters, each curve is marched from one of its points, and
 //! the points are handed to an [`IntersectionCurve`], which is exact
@@ -459,7 +460,92 @@ pub fn intersect_surfaces(
             return Ok(SurfaceMeeting::Curves(curves));
         }
     }
+    if let Some(curves) = axial_torus_sections(a, b, tolerance) {
+        return Ok(SurfaceMeeting::Curves(curves));
+    }
     contour(a, b, window).map(SurfaceMeeting::Curves)
+}
+
+/// A plane parallel to the axis cuts a ring torus in two ovals or one.
+/// Generate complete charts, independent of where a trimmed face wraps.
+/// The chart only selects the branch. Evaluation uses both exact supports.
+fn axial_torus_sections(a: &Surface, b: &Surface, tolerance: f64) -> Option<Vec<Curve>> {
+    let (p, t) = match (a, b) {
+        (Surface::Plane(p), Surface::Torus(t)) | (Surface::Torus(t), Surface::Plane(p)) => (p, t),
+        _ => return None,
+    };
+    let (major, r) = (t.major_radius, t.minor_radius);
+    if major <= r || p.normal.dot(t.axis).abs() > 8. * f64::EPSILON {
+        return None;
+    }
+    let offset = (p.point - t.centre).dot(p.normal);
+    let d = offset.abs();
+    let outer = major + r;
+    if d >= outer {
+        return Some(Vec::new());
+    }
+    if (d - (major - r)).abs() <= tolerance || outer - d <= tolerance {
+        return None;
+    }
+    let origin = t.centre + p.normal * offset;
+    let across = t.axis.cross(p.normal);
+    let two = d < major - r;
+    let point = |v: f64, side: f64| {
+        let (s, c) = v.sin_cos();
+        let (y, z) = if two {
+            let rho = major + r * c;
+            (side * ((rho - d) * (rho + d)).sqrt(), r * s)
+        } else {
+            // Substitute sin(meridian/2) = sqrt((outer-d)/(2r)) sin v.
+            // The signed cosine joins both halves smoothly at y=0.
+            let reach = outer - d;
+            let rho = outer - reach * s * s;
+            (
+                c * (reach * (rho + d)).sqrt(),
+                s * (reach * (2. * r - reach * s * s)).sqrt(),
+            )
+        };
+        origin + across * y + t.axis * z
+    };
+    let torus = if matches!(a, Surface::Torus(_)) { a } else { b };
+    let tangent = |q| torus.normal_near(q)?.cross(p.normal).normalized();
+    let branch = |side| {
+        // Subdivide at tight turns near the inner tangency.
+        let mut chart = vec![point(0., side)];
+        // Dyadic fractions of a turn close without a tiny extra chord.
+        let mut v: f64 = 0.;
+        while v < 1. {
+            let mut end = (v + 1. / 64.).min(1.);
+            let start = *chart.last()?;
+            loop {
+                let next = if end == 1. {
+                    chart[0]
+                } else {
+                    point(end * std::f64::consts::TAU, side)
+                };
+                let chord = (next - start).normalized()?;
+                let first = tangent(start)?.dot(chord);
+                let last = tangent(next)?.dot(chord);
+                if first.abs() > 0.998 && last * first.signum() > 0.998 {
+                    chart.push(next);
+                    v = end;
+                    break;
+                }
+                end = (v + end) * 0.5;
+                if end - v < 1e-12 {
+                    return None;
+                }
+            }
+        }
+        IntersectionCurve::new(a.clone(), b.clone(), chart, true)
+            .ok()
+            .map(Curve::Intersection)
+    };
+    let mut curves = vec![branch(1.)?];
+    if two {
+        curves.push(branch(-1.)?);
+    }
+    Some(curves)
 }
 
 /// Where a plane cuts a spline surface along curves of constant `u` or of
@@ -1504,6 +1590,26 @@ mod tests {
                 let p = curve.point(span.at(i as f64 / 50.0));
                 assert!(a.signed_distance(p).abs() < 1e-12, "{curve:?}");
                 assert!(b.signed_distance(p).abs() < 1e-12, "{curve:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn axial_torus_sections_close_across_trim_windows() {
+        let ring = Surface::Torus(Torus::new(Vec3::Y, Vec3::X, 0.008, 0.002, Vec3::Z).unwrap());
+        for (offset, count) in [
+            (-0.005, 2),
+            (0.005999, 2),
+            (0.006001, 1),
+            (0.009, 1),
+            (0.011, 0),
+        ] {
+            let plane = Surface::Plane(Plane::new(Vec3::Z * offset, Vec3::Z, Vec3::X).unwrap());
+            for (a, b) in [(&ring, &plane), (&plane, &ring)] {
+                let sections = curves(a, b, [Interval::new(0., 0.1); 2]);
+                assert_eq!(sections.len(), count);
+                assert!(sections.iter().all(|c| c.range().period().is_some()));
+                assert_on_both(&sections, a, b);
             }
         }
     }
