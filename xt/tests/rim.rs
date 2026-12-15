@@ -1,12 +1,16 @@
-//! A cylindrical rim is closed in model space despite an open UV segment.
+//! A circular rim is closed in model space despite an open UV segment.
 use openkernel_geom::{Circle, Curve, NurbsCurve, SpCurve, Surface, TrimmedCurve};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{cylinder, mass_properties};
 use openkernel_topo::Sense;
 use std::f64::consts::TAU;
 
-fn rim(shift: f64) {
-    let mut b = cylinder(&Frame::world(), 2., 3.).unwrap();
+fn rim(shift: f64, tapered: bool) {
+    let mut b = if tapered {
+        openkernel_model::cone(&Frame::world(), 3., 2., 3.).unwrap()
+    } else {
+        cylinder(&Frame::world(), 2., 3.).unwrap()
+    };
     let e = b
         .edges()
         .find(|&e| b.edge_curve(e).unwrap().0.point(0.).z == 3.)
@@ -24,6 +28,10 @@ fn rim(shift: f64) {
         let (uv, sense) = match surface {
             Surface::Cylinder(_) => (
                 NurbsCurve::segment(Vec3::new(0., 3., 0.), Vec3::new(TAU, 3., 0.)).unwrap(),
+                Sense::Negative,
+            ),
+            Surface::Cone(_) => (
+                NurbsCurve::segment(Vec3::new(0., -3., 0.), Vec3::new(TAU, -3., 0.)).unwrap(),
                 Sense::Negative,
             ),
             Surface::Plane(_) => (
@@ -60,11 +68,20 @@ fn rim(shift: f64) {
     let m = mass_properties(&copy).unwrap();
     assert!((before.volume - m.volume).abs() < 1e-10);
     assert!((before.area - m.area).abs() < 1e-10);
+    if tapered {
+        assert!((m.volume - 9.5 * TAU).abs() < 1e-8);
+        return;
+    }
     assert!((m.volume - 6. * TAU).abs() < 1e-8, "volume {}", m.volume);
     assert!((m.area - 10. * TAU).abs() < 1e-8, "area {}", m.area);
 }
 #[test]
 fn full_tolerant_rim_across_the_cylinder_seam() {
-    rim(0.);
-    rim(0.25);
+    rim(0., false);
+    rim(0.25, false);
+}
+
+#[test]
+fn conical_rim_preserves_longitude_across_the_seam() {
+    rim(0.25, true);
 }

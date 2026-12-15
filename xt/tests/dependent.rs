@@ -120,12 +120,12 @@ fn cone_offset_moves_the_reference_circle_outward_and_up() {
     let file = include_str!("corpus/frustum.x_t")
         .replace("12 1 18 ", "12 1 19 ")
         .replace(
-            "52 9 8 0 6 10 0 0 -0 0 0 0 0 1 6 0.6 0.8 1 0 0",
-            "60 9 8 0 6 10 0 0 -VF41 1 ?141 40 9 40 40 41",
+            "52 9 8 0 6 10 0 0 +0 0 0 0 0 -1 6 0.6 0.8 1 0 0",
+            "60 9 8 0 6 10 0 0 +VF41 1 ?141 40 9 40 40 41",
         )
         .replace(
             "50 11 10 0 8 0 10 0 +",
-            "52 41 19 0 1 0 11 40 -0 0 -.6 0 0 1 5.2 .6 .8 1 0 0 50 11 10 0 8 41 10 0 +",
+            "52 41 19 0 1 0 11 40 +0 0 -.6 0 0 -1 5.2 .6 .8 1 0 0 50 11 10 0 8 41 10 0 +",
         );
     let r = 2.25;
     check_body(
@@ -170,7 +170,7 @@ fn spun_frustum_uses_the_correct_side_of_the_apex() {
     let file = include_str!("corpus/frustum.x_t")
         .replace("12 1 18 ", "12 1 19 ")
         .replace(
-            "52 9 8 0 6 10 0 0 -0 0 0 0 0 1 6 0.6 0.8 1 0 0",
+            "52 9 8 0 6 10 0 0 +0 0 0 0 0 -1 6 0.6 0.8 1 0 0",
             "68 9 8 0 6 10 0 0 -41 0 0 0 0 0 1 ?0 0 8 ?10 1 0 0 ?141 40 9 40 40 41",
         )
         .replace(
@@ -317,7 +317,6 @@ fn reversed_oblique_rulings_have_negative_v() {
 }
 
 #[test]
-#[ignore = "Known periodic mass integration discrepancy on reversed oblique sweeps, see COORDINATION.md"]
 fn reversed_oblique_mass_matches_forward() {
     let file = include_str!("corpus/oblique-sweep.x_t");
     let reverse = check_rulings(file, 2., 3., 4., -1.);

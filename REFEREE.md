@@ -80,3 +80,22 @@ cylinder R10×50, frustum R20 to R10 over 30, and torus R30/r5.
 STEP is a second route from each identical in-memory body. A discrepancy
 in both routes may come from the shared model. No API timings are used
 as kernel benchmarks.
+
+## 2026-12-14 · Live imports and Parasolid 12 returns
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash means no density-based centre was available.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Result |
+|---|---|---|---|---:|---:|---:|---|
+| cone | x_t | REST | 3/2/0 | +0 | -1.73e-18 | — | pass |
+| cone | x_t | return | 3/2/0 | +0 | +0 | 1.18e-19 | pass |
+| cone | step | REST | 3/2/0 | +3.39e-21 | -1.73e-18 | — | pass |
+| cone | step | return | 3/2/0 | +6.78e-21 | +0 | 1.2e-18 | pass |
+
+The second run followed the record 52 correction. With the axis pointing
+towards increasing radius and the surface sense reversed, both routes
+returned the expected three faces, two edges and no vertices. The
+largest centre difference was 1.2e-18 m. The first table combines the
+successful imports after the marker fix with the two original cone
+failures. The second table uses fresh uploads.

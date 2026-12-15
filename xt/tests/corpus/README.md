@@ -15,9 +15,9 @@ Its six outward quadrilaterals were enumerated from the corner coordinates
 independently of the Rust codec. Each straight line goes from the lower to
 the higher vertex index. Three fins end at each vertex.
 
-`frustum.x_t` tapers from radius 6 to 2.25 over height 5. Its negative
-surface sign and positive face sign turn the inward natural cone normal
-outwards. `torus.x_t` has major and minor radii 5 and 2.5. Both are
+`frustum.x_t` tapers from radius 6 to 2.25 over height 5. Its XT axis
+points down. Both signs are positive. The adapter converts this to an
+upward core axis with negative surface sense. `torus.x_t` has major and minor radii 5 and 2.5. Both are
 original analytic cases derived from the public reference.
 
 `trimmed-wire.x_t` has a two-unit segment of a line. The first vertex

@@ -362,3 +362,11 @@ layout and have not been verified externally. Both documented nominal
 geometry states are accepted. The writer retains state 1. Definitions
 8038 and 8040 are preserved as ordinary Unicode and real fields with
 their declared owner flags. No special modelling behaviour is inferred.
+
+The Onshape version 12 frustum uses a cone axis towards the widening
+end. The core retains the public formula on p. 57 with the opposite
+axis. Record 52 therefore reverses the axis and surface sense in both
+directions. Face sense is unchanged. Negating u in the surface curve
+preserves the point because Y = A × X also changes sign. Only the
+analytic frustum was verified externally. Older OpenKernel cone files
+used the core convention directly and need regeneration.

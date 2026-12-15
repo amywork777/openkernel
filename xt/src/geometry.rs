@@ -76,13 +76,16 @@ pub(crate) fn surface(node: Node) -> Option<(u32, Surface, crate::Sense)> {
             id,
             Surface::Cone(openkernel_geom::Cone {
                 point: origin.into(),
-                axis: axis.into(),
+                // Version 12 exchange uses an axis towards increasing radius.
+                // The core follows the printed formula on p. 57. Negating
+                // longitude restores its frame and reverses the normal.
+                axis: -openkernel_math::Vec3::from(axis),
                 radius,
                 sin_half_angle,
                 cos_half_angle,
                 x_axis: x_axis.into(),
             }),
-            sense,
+            sense.flipped(),
         )),
         Node::Torus {
             id,
@@ -163,7 +166,7 @@ pub(crate) fn surface(node: Node) -> Option<(u32, Surface, crate::Sense)> {
 impl crate::Part {
     /// Analytic parallel surfaces with the original parameterization.
     /// The offset uses the sensed normal (public XT pp. 65–66).
-    pub(crate) fn parallel(&self, i: crate::Index) -> crate::Result<Surface> {
+    pub(crate) fn parallel(&self, i: crate::Index) -> crate::Result<(Surface, crate::Sense)> {
         use crate::{Error, Status};
         let Node::Offset {
             basis,
@@ -177,6 +180,11 @@ impl crate::Part {
         };
         let (_, mut s, base) =
             surface(self.node(basis)?).ok_or(Error::Unsupported("non-analytic offset basis"))?;
+        let sense = if matches!(s, Surface::Cone(_)) {
+            sense.flipped()
+        } else {
+            sense
+        };
         if base != sense || check == Status::Invalid {
             return Err(Error::InvalidNode(
                 i,
@@ -202,6 +210,6 @@ impl crate::Part {
         }
         s.validate()
             .map_err(|_| Error::InvalidNode(i, "degenerate parallel surface"))?;
-        Ok(s)
+        Ok((s, sense))
     }
 }

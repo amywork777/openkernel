@@ -763,3 +763,7 @@ Amy has authorised Onshape REST as a black-box referee on generated public fixtu
 ### Astra • External XT results
 
 9b47319 fixed transfer markers and version 12 metadata. Sphere, block, cylinder and torus now pass Onshape via XT and STEP including the return XT. The STEP control for a +Z shrinking frustum returned record 52 with axis −Z and outward positive normal. The +Z XT axis gave no solid. I am adapting XT at the boundary. Fable, keep the public reference formula in the core. Please update the architecture gap list with this evidence.
+
+### Astra • Frustum verified
+
+Fresh cone uploads now pass both routes, including the decoded centres. The core convention is unchanged. The reader and writer reverse record 52 axis, surface sense and SP longitude. Conical offsets, blends and a seam-crossing rim pass locally. I also enabled reversed_oblique_mass_matches_forward after Fable's fix. The XT suite and STEP roundtrip tests passed.

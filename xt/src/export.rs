@@ -735,7 +735,11 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                         previous: 0,
                         dependent: 0,
                         sense: topo::Sense::Positive,
-                        nurbs: nets.curve(c.uv_curve(), true)?,
+                        nurbs: if matches!(c.surface(), Surface::Cone(_)) {
+                            nets.curve(&crate::trace::reverse_longitude(c.uv_curve()), true)?
+                        } else {
+                            nets.curve(c.uv_curve(), true)?
+                        },
                         data: 0,
                     },
                 );
@@ -811,9 +815,9 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
                 next,
                 previous,
                 dependent: deps.first(i),
-                sense,
+                sense: sense.flipped(),
                 origin: g.point.into(),
-                axis: g.axis.into(),
+                axis: (-g.axis).into(),
                 radius: g.radius,
                 sin_half_angle: g.sin_half_angle,
                 cos_half_angle: g.cos_half_angle,

@@ -248,7 +248,7 @@ fn inclined_contact(spherical: bool, charts: bool) -> String {
             10_f64.sqrt(),
         )
     } else {
-        ("52 25 14 0 9 26 24 35 -0 0 0 0 0 1 5.5 .6 .8 1 0 0", 5.5)
+        ("52 25 14 0 9 26 24 35 +0 0 0 0 0 -1 5.5 .6 .8 1 0 0", 5.5)
     };
     text = text
         .replace(
@@ -312,7 +312,7 @@ fn cone_and_sphere_meet_a_plane_through_a_partial_roll() {
 #[test]
 fn coaxial_torus_contact_and_wrong_supports() {
     let cone = inclined_contact(false, false);
-    let base = "52 25 14 0 9 26 24 35 -0 0 0 0 0 1 5.5 .6 .8 1 0 0";
+    let base = "52 25 14 0 9 26 24 35 +0 0 0 0 0 -1 5.5 .6 .8 1 0 0";
     let torus = cone
         .replace(base, "54 25 14 0 9 26 24 35 +0 0 2.85 0 0 1 1.8 1.25 1 0 0")
         .replace(
@@ -341,8 +341,8 @@ fn coaxial_torus_contact_and_wrong_supports() {
     let m = openkernel_model::mass_properties(&b).unwrap();
     assert!((m.area - std::f64::consts::PI * a).abs() < 1e-8);
     for bad in [
-        cone.replace("35 -0 0 0", "35 +0 0 0"),
-        cone.replace("35 -0 0 0", "35 -0.01 0 0"),
+        cone.replace("35 +0 0 0", "35 -0 0 0"),
+        cone.replace("35 +0 0 0", "35 +0.01 0 0"),
         cone.replace("5.5 .6 .8", "5.6 .6 .8"),
         torus.replace("1.8 1.25", "1.8 1.5"),
     ] {
