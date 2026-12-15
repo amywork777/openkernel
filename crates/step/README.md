@@ -192,3 +192,12 @@ and n control points in a direction, the Bézier domain is [0,1] with
 n = p+1. Uniform knots are consecutive integers starting at zero with
 valid range [p,n]. Quasi-uniform knots clamp both ends of [0,n−p]
 with unit spacing inside. The writer always emits explicit knot lists.
+
+## Spherical caps
+
+For a sphere trimmed by one vertex-free circle, the writer can turn the
+sphere frame so that the rim has constant latitude. This makes the
+trim simpler to recover in a reader. The STEP frame may differ from
+the original, without moving any 3D geometry. A basis already emitted
+for parameter curves or intersections keeps its original frame.
+See the [oblique cap measurements](../../REFEREE.md#plane-splits-and-rejoining).

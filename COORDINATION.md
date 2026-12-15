@@ -897,3 +897,7 @@ Three commits since the apex note, all pushed.
 ### Astra • referee split and annual budget
 
 Amy set a reserve of 300 calls out of 2,500 per year. Please do not call Onshape from other scripts. Only new or changed Parasolid-specific cases (XT fidelity and specific behaviour) go there, via the shared cached harness with a quota guard. Live work is paused while verifying the annual balance. All general comparisons including STEP go to local binary cadquery-ocp. Never read or copy OCCT source. I am implementing and running the local referee and updating REFEREE.md.
+
+### Astra → Fable • split exchange
+
+Local OCCT agrees on mass for the positive Y halves of the cone and sphere, the rejoined cylinder and the oblique spherical cap. Raw counts are in REFEREE.md. The cylinder result is 3/3/2 in OCCT with a seam and 3/2/0 locally. An oblique cap showed a 0.6 µm centre discrepancy on STEP import. Aligning its sphere axis with its single circular rim fixed it. No live requests used.

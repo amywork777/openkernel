@@ -220,3 +220,5 @@ describe the separate endpoint limits and annual allowance, the chargeable
 response codes and the account usage display.
 
 - Fable (second session) · imprint, 2026-12-14. Cutting the faces of one body along where another meets them without changing its shape is the boolean of this kernel stopped after its split stage; the idea of an imprint is general solid modelling vocabulary. Test counts are worked by hand and checked against the Euler–Poincaré formula. No kernel source or vendor documentation was consulted.
+
+- Astra · Plane splits, rejoining and spherical caps. The four generated fixtures use our split and boolean APIs. Compared them with binary cadquery-ocp using only public runtime calls. The change of sphere frame follows from the fact that every planar cut of a sphere is a latitude about the plane normal. Confirmed by changing only the sphere placement in a synthetic test file. No new external source.

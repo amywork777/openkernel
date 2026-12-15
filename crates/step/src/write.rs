@@ -62,6 +62,32 @@ fn refs(ids: &[usize]) -> String {
     result
 }
 
+// A circular cap has no preferred sphere frame. Align its latitude
+// with the rim so a reader can recover a constant-v trim without
+// projecting an oblique curve across a seam or one of the poles.
+// Surfaces referenced by parameter curves are emitted before this pass.
+fn cap_frame(b: &Body, face: &openkernel_topo::Face, surface: &Surface) -> Option<Surface> {
+    let Surface::Sphere(sphere) = surface else {
+        return None;
+    };
+    let [boundary] = face.loops.as_slice() else {
+        return None;
+    };
+    let [fin] = b.loop_(*boundary).fins() else {
+        return None;
+    };
+    let edge = b.fin(*fin).edge;
+    let (Curve::Circle(rim), _) = b.edge_curve(edge)? else {
+        return None;
+    };
+    if b.edge_ends(edge).is_some() || sphere.axis.cross(rim.normal).norm() <= f64::EPSILON {
+        return None;
+    }
+    Some(Surface::Sphere(
+        openkernel_geom::Sphere::new(sphere.centre, sphere.radius, rim.normal, rim.x_axis).ok()?,
+    ))
+}
+
 // STEP requires an explicit space curve. Only reduce branches whose
 // supports establish the analytic type, never fit a polyline to the chart.
 fn analytic_master(branch: &IntersectionCurve, res: f64) -> Option<Curve> {
@@ -408,7 +434,8 @@ impl File {
             let surface = if let Some(&value) = surfaces.get(&sid) {
                 value
             } else {
-                let value = self.surface(s)?;
+                let cap = cap_frame(b, face, s);
+                let value = self.surface(cap.as_ref().unwrap_or(s))?;
                 surfaces.insert(sid, value);
                 value
             };

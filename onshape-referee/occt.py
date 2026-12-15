@@ -36,6 +36,21 @@ def entities(shape, kind):
 
 def build(name):
     # Independent constructions in millimetres.
+    if name in ("halfcone", "hemisphere"):
+        blank = BRepPrimAPI_MakeCone(10., 0., 20.).Shape() if name == "halfcone" else build("sphere")
+        half = BRepPrimAPI_MakeBox(gp_Pnt(-30, 0, -30), 60., 30., 60.).Shape()
+        return BRepAlgoAPI_Common(blank, half).Shape()
+    if name == "cap":
+        axis = gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(1, 2, 2))
+        return BRepPrimAPI_MakeSphere(axis, 20., pi/6, pi/2).Shape()
+    if name == "rejoined":
+        blank = build("cylinder")
+        box = BRepPrimAPI_MakeBox(gp_Pnt(0, -20, -5), 20., 40., 60.).Shape()
+        a = BRepAlgoAPI_Common(blank, box).Shape()
+        b = BRepAlgoAPI_Cut(blank, box).Shape()
+        union = BRepAlgoAPI_Fuse(a, b)
+        union.SimplifyResult()
+        return union.Shape()
     if name == "sphere":
         return BRepPrimAPI_MakeSphere(15.).Shape()
     if name == "block":
@@ -108,6 +123,7 @@ def measure(shape):
 # Extra raw edges and vertices relative to OpenKernel's seam-free B-rep.
 # Count them explicitly so an unexpected split still fails the comparison.
 EXTRA = {
+    "halfcone": (1, 0), "hemisphere": (3, 2), "cap": (2, 2), "rejoined": (1, 2),
     "block": (0, 0), "sector": (0, 0), "sphere": (3, 2), "torus": (2, 1),
     "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
     "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
@@ -119,6 +135,8 @@ def compare(name, route, expected, valid, actual):
     de, dv = EXTRA[name]
     if name == "rounded" and route == "step":
         de = 0  # OCCT's native fillet has eight extra degenerate edges.
+    if name == "hemisphere" and route == "step":
+        de = 2  # a single latitude instead of two meridians
     reference = expected.copy()
     reference[1] += de
     reference[2] += dv
@@ -158,6 +176,6 @@ def run(names, cache):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", choices=r.CASES, action="append")
+    parser.add_argument("--case", choices=EXTRA, action="append")
     args = parser.parse_args()
-    raise SystemExit(0 if run(args.case or r.CASES, r.ROOT / ".referee/occt") else 1)
+    raise SystemExit(0 if run(args.case or EXTRA, r.ROOT / ".referee/occt") else 1)

@@ -87,6 +87,25 @@ fn main() -> Result<()> {
             };
             boolean(&a, &b, op, &Default::default())?
         }
+        Some(name @ ("halfcone" | "hemisphere" | "rejoined" | "cap")) => {
+            use openkernel_model::{split_by_plane, unite};
+            let (blank, point, normal) = match name {
+                "halfcone" => (cone(&f, 0.01, 0., 0.02)?, Vec3::ZERO, Vec3::Y),
+                "rejoined" => (cylinder(&f, 0.01, 0.05)?, Vec3::ZERO, Vec3::X),
+                "cap" => {
+                    let normal = Vec3::new(1., 2., 2.) / 3.;
+                    (sphere(&f, 0.02)?, 0.01 * normal, normal)
+                }
+                _ => (sphere(&f, 0.015)?, Vec3::ZERO, Vec3::Y),
+            };
+            let cut = split_by_plane(&blank, point, normal)?;
+            let above = cut.above.ok_or("missing upper part")?;
+            if name == "rejoined" {
+                unite(&above, &cut.below.ok_or("missing lower part")?)?
+            } else {
+                above
+            }
+        }
         Some("read-step") => {
             let parts = openkernel_step::read_text(&std::io::read_to_string(std::io::stdin())?)?;
             let [body] = parts.as_slice() else {

@@ -58,7 +58,7 @@ is 1e-14. At 1e-11, the two rounded and chamfered cylinder readbacks
 showed about 1.5e-7 relative inertia error. Tighter integration brought
 both below 7e-11 without changing the acceptance threshold of 1e-8.
 
-All 32 checks passed with cadquery-ocp 8.0.1.1.0. Raw OCCT counts
+All 40 checks passed with cadquery-ocp 8.0.1.1.0. Raw OCCT counts
 include seams and degenerate edges. Face counts must match exactly.
 The expected extra edges and vertices are explicit per case in
 `occt.py`. The native rounded block has eight degenerate edges, confirmed
@@ -100,6 +100,34 @@ file digest. Every run compares with the current local model.
 | torus | step | 1/2/1 | -2.88e-20 | -8.67e-19 | 2.51e-17 | 1.41e-13 | pass |
 | spline | build | 3/3/2 | -3.39e-21 | +1.73e-18 | 5.75e-18 | 3.02e-14 | pass |
 | spline | step | 3/3/2 | +3.86e-18 | +7.36e-13 | 3.08e-16 | 1.65e-13 | pass |
+
+### Plane splits and rejoining
+
+The half cone and hemisphere are intersections with the positive Y
+half-space, crossing the apex and both poles respectively. The cylinder
+is split through its axis and reunited. OCCT independently cuts and
+fuses the halves and simplifies its result. Its seam adds an edge and
+two vertices to the local 3/2/0. The hemisphere's native cut runs along
+two meridians. The STEP import uses a single equatorial circle.
+
+The oblique cap cuts a 20 mm sphere 10 mm from its centre along
+(1, 2, 2)/3. With a world-aligned sphere OCCT accepted the file, but
+measured ΔV +1.19e-10 m³, ΔA +2.79e-8 m², centre error 5.99e-7 m and
+relative inertia error 8.58e-5. Changing only the exported sphere frame
+to make the rim a latitude reduced those errors as shown below.
+The underlying sphere and rim geometry are unchanged. No tolerances
+were relaxed. Surfaces used by parameter curves retain their frames.
+
+| Fixture | Route | OCCT F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---:|---:|---:|---:|---|
+| halfcone | build | 3/5/3 | +2.12e-22 | +0 | 1.91e-17 | 2.98e-14 | pass |
+| halfcone | step | 3/5/3 | +2.12e-22 | -4.34e-19 | 2.1e-17 | 2.96e-14 | pass |
+| hemisphere | build | 2/4/2 | -8.47e-22 | +0 | 4.71e-17 | 4.47e-14 | pass |
+| hemisphere | step | 2/3/2 | +5.08e-21 | -4.34e-19 | 4.54e-17 | 1.39e-13 | pass |
+| cap | build | 2/3/2 | -1.85e-16 | +8.43e-15 | 3.44e-12 | 3.67e-09 | pass |
+| cap | step | 2/3/2 | -1.85e-16 | +8.44e-15 | 3.44e-12 | 3.67e-09 | pass |
+| rejoined | build | 3/3/2 | +0 | +2.17e-18 | 5.71e-18 | 3.06e-14 | pass |
+| rejoined | step | 3/3/2 | +3.39e-21 | +2.17e-18 | 6.01e-18 | 3.06e-14 | pass |
 
 ## Onshape exchange history
 
