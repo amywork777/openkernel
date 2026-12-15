@@ -67,24 +67,44 @@ impl Part {
     pub(crate) fn swept(&self, i: Index) -> Result<(u32, Surface, Sense)> {
         let invalid = Error::InvalidNode(i, "degenerate swept or spun surface");
         let signed = |s: Sense, flip: bool| if flip { s.flipped() } else { s };
-        // Converting the profile can change UV coordinates. An independent
-        // offset needs only the sensed normal and no original parameters.
+        // Check every use. Only surface curves require a change of UV
+        // coordinates. Intersection charts use positions in model space.
         let safe = |dep| {
             if dep == 0 {
                 return true;
             }
-            let Ok(GeometricOwner { owner, next, .. }) = self.node(dep) else {
-                return false;
-            };
-            if next == dep
-                && matches!(self.node(owner), Ok(Offset {basis, dependent:0,..}) if basis==i)
-            {
-                return true;
+            let mut link = dep;
+            // Conversion may run before owner ring validation.
+            for _ in 0..self.nodes.len() {
+                let Ok(GeometricOwner {
+                    owner,
+                    next,
+                    shared,
+                    ..
+                }) = self.node(link)
+                else {
+                    return false;
+                };
+                if shared != i {
+                    return false;
+                }
+                match self.node(owner) {
+                    Ok(Offset {
+                        basis,
+                        dependent: 0,
+                        ..
+                    }) if basis == i => {}
+                    Ok(Intersection { first, second, .. }) if first == i || second == i => {}
+                    Ok(SurfaceCurve { surface, .. })
+                        if surface == i && self.sweep_uv(i).is_ok() => {}
+                    _ => return false,
+                }
+                if next == dep {
+                    return true;
+                }
+                link = next;
             }
-            // Geometric owner rings are validated independently. Each
-            // surface curve converts its own UV net before evaluation.
-            matches!(self.node(owner), Ok(SurfaceCurve {surface,..}) if surface==i)
-                && self.sweep_uv(i).is_ok()
+            false
         };
         match self.node(i)? {
             Sweep {

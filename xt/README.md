@@ -325,7 +325,7 @@ uses the core's rational surface of revolution. These conversions retain
 surface orientation and can change UV coordinates. Surface curves on line
 and normal circle sweeps and on cylindrical and conical line revolutions
 are remapped by transforming their UV control points, including shear,
-sign reversal, axis exchange and translation to the cone apex. Other UV-dependent conversions are
+sign reversal, axis exchange and translation to the cone apex. Intersection charts can use converted swept or spun supports because their samples are in model space. Other UV-dependent conversions are
 rejected. Record rewrites preserve
 the generating curves, optional reference direction and limits.
 

@@ -144,3 +144,23 @@ fn duplicate_planes_use_the_surface_incident_to_the_intersection_edge() {
     let xt = write_text(&[&b], &Default::default()).unwrap();
     compare(&b, &read_text(&xt).unwrap()[0]).unwrap();
 }
+
+#[test]
+fn intersection_chart_on_swept_plane_checks_position_and_sense() {
+    use openkernel_xt::{read_text, write_text};
+    // A line on the bottom face along +X swept along -Y gives -Z.
+    let file = block()
+        .replace(
+            "50 12 11 0 6 13 0 103 +0 0 0 0 0 -1 0 1 0",
+            "67 12 11 0 6 13 0 103 +40 0 -1 0 ?141 105 12 105 105 40",
+        )
+        .replace("30 40 39 0 28 41 39 0 +", "30 40 39 0 28 41 39 105 +");
+    for input in [&file, &file.replace("+40 0 -1 0", "-40 0 1 0")] {
+        let rewritten = rewrite_text(input).unwrap();
+        let b = read_text(&rewritten).unwrap().remove(0);
+        let out = write_text(&[&b], &Default::default()).unwrap();
+        openkernel_topo::compare(&b, &read_text(&out).unwrap()[0]).unwrap();
+    }
+    assert!(read_text(&file.replace("+40 0 -1 0", "-40 0 -1 0")).is_err());
+    assert!(read_text(&file.replace("+40 0 -1 0", "+40 0 -.8 .6")).is_err());
+}
