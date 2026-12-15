@@ -127,40 +127,42 @@ pub fn intersect_curve_surface(
     }
 }
 
-/// A box that holds `curve` over `span`, for the kinds of curve that have
-/// one at no cost: a bounded line by its ends, a circle or an ellipse by
-/// its whole round, and a B-curve by its control points.
-fn curve_box(curve: &Curve, span: Interval) -> Option<Aabb> {
-    let about = |centre: Point3, reach: [f64; 3]| {
-        let reach = Vec3::new(reach[0], reach[1], reach[2]);
-        Aabb {
-            min: centre - reach,
-            max: centre + reach,
+impl Curve {
+    /// A box that holds the curve over `span`, for the kinds of curve that
+    /// have one at no cost: a bounded line by its ends, a circle or an
+    /// ellipse by its whole round, and a B-curve by its control points.
+    pub fn box_over(&self, span: Interval) -> Option<Aabb> {
+        let about = |centre: Point3, reach: [f64; 3]| {
+            let reach = Vec3::new(reach[0], reach[1], reach[2]);
+            Aabb {
+                min: centre - reach,
+                max: centre + reach,
+            }
+        };
+        let parts = |v: Vec3| [v.x, v.y, v.z];
+        match self {
+            Curve::Line(_) if span.length().is_finite() => {
+                Aabb::from_points([self.point(span.low), self.point(span.high)])
+            }
+            Curve::Circle(circle) => {
+                // Along an axis a circle reaches its radius times the sine
+                // of the angle between the axis and its normal.
+                let normal = parts(circle.normal);
+                let reach = normal.map(|n| circle.radius * (1.0 - n * n).max(0.0).sqrt());
+                Some(about(circle.centre, reach))
+            }
+            Curve::Ellipse(ellipse) => {
+                let (x, y) = (ellipse.x_axis, ellipse.normal.cross(ellipse.x_axis));
+                let (x, y) = (
+                    parts(x * ellipse.major_radius),
+                    parts(y * ellipse.minor_radius),
+                );
+                Some(about(ellipse.centre, [0, 1, 2].map(|k| x[k].hypot(y[k]))))
+            }
+            Curve::Nurbs(spline) => Aabb::from_points(spline.points().iter().copied()),
+            Curve::Trimmed(trimmed) => trimmed.basis().box_over(span),
+            _ => None,
         }
-    };
-    let parts = |v: Vec3| [v.x, v.y, v.z];
-    match curve {
-        Curve::Line(_) if span.length().is_finite() => {
-            Aabb::from_points([curve.point(span.low), curve.point(span.high)])
-        }
-        Curve::Circle(circle) => {
-            // Along an axis a circle reaches its radius times the sine of
-            // the angle between the axis and its normal.
-            let normal = parts(circle.normal);
-            let reach = normal.map(|n| circle.radius * (1.0 - n * n).max(0.0).sqrt());
-            Some(about(circle.centre, reach))
-        }
-        Curve::Ellipse(ellipse) => {
-            let (x, y) = (ellipse.x_axis, ellipse.normal.cross(ellipse.x_axis));
-            let (x, y) = (
-                parts(x * ellipse.major_radius),
-                parts(y * ellipse.minor_radius),
-            );
-            Some(about(ellipse.centre, [0, 1, 2].map(|k| x[k].hypot(y[k]))))
-        }
-        Curve::Nurbs(spline) => Aabb::from_points(spline.points().iter().copied()),
-        Curve::Trimmed(trimmed) => curve_box(trimmed.basis(), span),
-        _ => None,
     }
 }
 
@@ -169,7 +171,7 @@ fn curve_box(curve: &Curve, span: Interval) -> Option<Aabb> {
 /// spline surface is within the box of its control points.
 fn clear_of_net(curve: &Curve, span: Interval, surface: &NurbsSurface, tolerance: f64) -> bool {
     let (Some(held), Some(net)) = (
-        curve_box(curve, span),
+        curve.box_over(span),
         Aabb::from_points(surface.points().iter().copied()),
     ) else {
         return false;
@@ -1601,7 +1603,7 @@ mod tests {
             (&line, Interval::new(-3.0, 4.5)),
             (&spline, spline.range().interval),
         ] {
-            let held = curve_box(curve, span).unwrap();
+            let held = curve.box_over(span).unwrap();
             let mut touched = [false; 6];
             for i in 0..=2000 {
                 let p = curve.point(span.at(i as f64 / 2000.0));
@@ -1623,7 +1625,7 @@ mod tests {
                 assert_eq!(touched, [true; 6], "{curve:?}");
             }
         }
-        assert!(curve_box(&line, Interval::new(0.0, f64::INFINITY)).is_none());
+        assert!(line.box_over(Interval::new(0.0, f64::INFINITY)).is_none());
 
         // A curve whose box is clear of a spline surface's does not meet
         // it, and one that goes through it is still found.

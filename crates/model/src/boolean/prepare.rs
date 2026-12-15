@@ -5,6 +5,7 @@ use super::BooleanError;
 use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
 use openkernel_math::{Aabb, Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, EdgePolyline, FaceId, FaceOutline, Sense, VertexId};
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
@@ -17,10 +18,13 @@ pub(crate) struct EdgeData<'a> {
     /// The parameter at the start vertex and at the end vertex.
     pub span: (f64, f64),
     pub ends: Option<[VertexId; 2]>,
-    pub line: EdgePolyline,
-    /// How far the polyline strays from the curve.
-    pub sag: f64,
     pub tolerance: f64,
+    body: &'a Body,
+    id: EdgeId,
+    /// The edge as a polyline and how far the polyline strays from the
+    /// curve, drawn when first asked for: most edges of a large body are
+    /// far from where the other body is, and are never looked at.
+    drawn: OnceCell<(EdgePolyline, f64)>,
 }
 
 /// The point of an edge nearest to some point.
@@ -38,8 +42,13 @@ pub(crate) struct FaceData<'a> {
     pub surface: &'a Surface,
     /// Whether the face normal is along the surface's natural normal.
     pub orientation: Sense,
-    pub outline: FaceOutline,
+    /// The boundary in parameter space, drawn when first asked for.
+    outline: OnceCell<FaceOutline>,
+    /// A box that holds the face.
     pub bounds: Aabb,
+    /// Whether the box is the rough one, made from the boxes of the
+    /// edges without drawing anything.
+    rough: bool,
     /// Every fin of every loop, as its edge and its sense.
     pub fins: Vec<(EdgeId, Sense)>,
 }
@@ -70,6 +79,48 @@ pub(crate) struct Prepared<'a> {
 }
 
 impl EdgeData<'_> {
+    fn drawn(&self) -> &(EdgePolyline, f64) {
+        self.drawn.get_or_init(|| {
+            let line = (self.body)
+                .edge_polyline(self.id, f64::INFINITY, OUTLINE_ANGLE)
+                .expect("an edge with a curve and bounded ends can be drawn");
+            let sag = line
+                .parameters
+                .windows(2)
+                .zip(line.points.windows(2))
+                .map(|(t, p)| {
+                    self.curve
+                        .point(0.5 * (t[0] + t[1]))
+                        .distance(p[0].lerp(p[1], 0.5))
+                })
+                .fold(0.0, f64::max);
+            (line, sag)
+        })
+    }
+
+    /// The edge as a polyline.
+    pub fn line(&self) -> &EdgePolyline {
+        &self.drawn().0
+    }
+
+    /// How far the polyline strays from the curve.
+    pub fn sag(&self) -> f64 {
+        if matches!(self.curve, Curve::Line(_)) {
+            return 0.0;
+        }
+        self.drawn().1
+    }
+
+    /// Points of the edge, and how far the edge can be from the box
+    /// round them.
+    fn hull(&self) -> (Vec<Point3>, f64) {
+        if matches!(self.curve, Curve::Line(_)) {
+            let ends = vec![self.curve.point(self.span.0), self.curve.point(self.span.1)];
+            return (ends, self.tolerance);
+        }
+        (self.line().points.clone(), self.sag() + self.tolerance)
+    }
+
     /// The parameter interval of the edge, low end first.
     pub fn interval(&self) -> Interval {
         Interval::new(self.span.0.min(self.span.1), self.span.0.max(self.span.1))
@@ -117,35 +168,52 @@ impl EdgeData<'_> {
 }
 
 impl<'a> Prepared<'a> {
+    /// A body with a box drawn accurately round every face.
     pub fn new(body: &'a Body, tolerance: f64) -> Result<Prepared<'a>, BooleanError> {
+        let mut made = Prepared::rough(body, tolerance)?;
+        made.refine(None)?;
+        Ok(made)
+    }
+
+    /// Two bodies that are to be set against each other. A face whose
+    /// rough box is clear of everything of the other body keeps that box:
+    /// nothing of it is drawn unless something asks for it later.
+    pub fn pair(
+        a: &'a Body,
+        b: &'a Body,
+        tolerance: f64,
+    ) -> Result<[Prepared<'a>; 2], BooleanError> {
+        let mut made = [
+            Prepared::rough(a, tolerance)?,
+            Prepared::rough(b, tolerance)?,
+        ];
+        let boxes = [made[0].bounds, made[1].bounds];
+        made[0].refine(Some(&boxes[1]))?;
+        made[1].refine(Some(&boxes[0]))?;
+        Ok(made)
+    }
+
+    /// The body with rough boxes round the faces that have them.
+    fn rough(body: &'a Body, tolerance: f64) -> Result<Prepared<'a>, BooleanError> {
         let mut edges = BTreeMap::new();
         for id in body.edges() {
             let (curve, _) = body.edge_curve(id).ok_or(BooleanError::MissingGeometry)?;
             let interval = body
                 .edge_interval(id)
                 .ok_or(BooleanError::MissingGeometry)?;
-            let line = body
-                .edge_polyline(id, f64::INFINITY, OUTLINE_ANGLE)
-                .ok_or(BooleanError::MissingGeometry)?;
-            let sag = line
-                .parameters
-                .windows(2)
-                .zip(line.points.windows(2))
-                .map(|(t, p)| {
-                    curve
-                        .point(0.5 * (t[0] + t[1]))
-                        .distance(p[0].lerp(p[1], 0.5))
-                })
-                .fold(0.0, f64::max);
+            if !(interval.end - interval.start).is_finite() {
+                return Err(BooleanError::MissingGeometry);
+            }
             edges.insert(
                 id,
                 EdgeData {
                     curve,
                     span: (interval.start, interval.end),
                     ends: body.edge_ends(id),
-                    line,
-                    sag,
                     tolerance: body.edge_tolerance(id).max(tolerance),
+                    body,
+                    id,
+                    drawn: OnceCell::new(),
                 },
             );
         }
@@ -159,41 +227,87 @@ impl<'a> Prepared<'a> {
             let orientation = body
                 .face_orientation(id)
                 .ok_or(BooleanError::MissingGeometry)?;
-            let outline = body
-                .face_outline_from(id, |edge| edges.get(&edge).map(|e| &e.line))
-                .ok_or(BooleanError::MissingGeometry)?;
             let fins: Vec<(EdgeId, Sense)> = face
                 .loops
                 .iter()
                 .flat_map(|&l| body.loop_(l).fins())
                 .map(|&fin| (body.fin(fin).edge, body.fin(fin).sense))
                 .collect();
-            let bounds = face_bounds(surface, &outline, &fins, &edges, tolerance)?;
-            faces.push(FaceData {
+            let mut data = FaceData {
                 id,
                 surface,
                 orientation,
-                outline,
-                bounds,
+                outline: OnceCell::new(),
+                bounds: Aabb {
+                    min: Point3::ZERO,
+                    max: Point3::ZERO,
+                },
+                rough: true,
                 fins,
-            });
+            };
+            match rough_bounds(&data, &edges, tolerance) {
+                Some(bounds) => data.bounds = bounds,
+                None => {
+                    data.bounds = face_bounds(body, &data, &edges, tolerance)?;
+                    data.rough = false;
+                }
+            }
+            faces.push(data);
         }
-        let mut corners = faces.iter().flat_map(|f| [f.bounds.min, f.bounds.max]);
+        let mut made = Prepared {
+            body,
+            faces,
+            edges,
+            bounds: Aabb {
+                min: Point3::ZERO,
+                max: Point3::ZERO,
+            },
+            tolerance,
+        };
+        made.bounds = made.whole()?;
+        Ok(made)
+    }
+
+    /// The box round every face's box.
+    fn whole(&self) -> Result<Aabb, BooleanError> {
+        let mut corners = (self.faces.iter()).flat_map(|f| [f.bounds.min, f.bounds.max]);
         let first = corners.next().ok_or(BooleanError::NotSolid)?;
-        let bounds = corners.fold(
+        Ok(corners.fold(
             Aabb {
                 min: first,
                 max: first,
             },
             Aabb::including,
-        );
-        Ok(Prepared {
-            body,
-            faces,
-            edges,
-            bounds,
-            tolerance,
-        })
+        ))
+    }
+
+    /// Draws an accurate box round every face that has only a rough one
+    /// and whose rough one comes within reach of `other`, or round every
+    /// such face when there is no `other`.
+    fn refine(&mut self, other: Option<&Aabb>) -> Result<(), BooleanError> {
+        let margin = self.tolerance;
+        let reaches = |held: &Aabb| {
+            other.map_or(true, |other| {
+                (0..3).all(|d| {
+                    held.min[d] <= other.max[d] + margin && other.min[d] <= held.max[d] + margin
+                })
+            })
+        };
+        for index in 0..self.faces.len() {
+            if self.faces[index].rough && reaches(&self.faces[index].bounds) {
+                let bounds =
+                    face_bounds(self.body, &self.faces[index], &self.edges, self.tolerance)?;
+                let face = &mut self.faces[index];
+                (face.bounds, face.rough) = (bounds, false);
+            }
+        }
+        self.bounds = self.whole()?;
+        Ok(())
+    }
+
+    /// The boundary of a face in the parameter space of its surface.
+    pub fn outline(&self, face: usize) -> &FaceOutline {
+        outline_of(self.body, &self.faces[face], &self.edges)
     }
 
     /// The part of a face's surface parameters that holds the face.
@@ -203,12 +317,13 @@ impl<'a> Prepared<'a> {
             data.surface.u_range().interval,
             data.surface.v_range().interval,
         ];
-        let Some(bounds) = data.outline.bounds() else {
+        let outline = self.outline(face);
+        let Some(bounds) = outline.bounds() else {
             return natural;
         };
         let (low, high) = (
-            data.outline.surface_uv([bounds[0][0], bounds[1][0]]),
-            data.outline.surface_uv([bounds[0][1], bounds[1][1]]),
+            outline.surface_uv([bounds[0][0], bounds[1][0]]),
+            outline.surface_uv([bounds[0][1], bounds[1][1]]),
         );
         let widened = |a: f64, b: f64| {
             let margin = 0.02 * (b - a).abs() + 1e-9;
@@ -238,7 +353,7 @@ impl<'a> Prepared<'a> {
             // Close to a curved edge the polyline cannot be trusted. The
             // nearest point of the boundary settles it: the face is on
             // the left of its fins.
-            if nearest.distance <= 4.0 * held.sag && !nearest.at_end {
+            if nearest.distance <= 4.0 * held.sag() && !nearest.at_end {
                 let uses = data.fins.iter().filter(|(e, _)| *e == edge).count();
                 if uses > 1 {
                     return Where::Inside;
@@ -255,7 +370,7 @@ impl<'a> Prepared<'a> {
             }
         }
         let (u, v) = data.surface.parameters_of(p);
-        if data.outline.contains_surface_point(u, v) {
+        if self.outline(face).contains_surface_point(u, v) {
             Where::Inside
         } else {
             Where::Outside
@@ -365,15 +480,63 @@ fn ray_meets_box(p: Point3, direction: Vec3, bounds: &Aabb, margin: f64) -> bool
     enter <= leave
 }
 
+/// The boundary of a face in the parameter space of its surface, drawn
+/// the first time it is asked for.
+fn outline_of<'f>(
+    body: &Body,
+    face: &'f FaceData,
+    edges: &BTreeMap<EdgeId, EdgeData>,
+) -> &'f FaceOutline {
+    face.outline.get_or_init(|| {
+        body.face_outline_from(face.id, |edge| edges.get(&edge).map(EdgeData::line))
+            .expect("a face with a surface and edges with curves has an outline")
+    })
+}
+
+/// A box that holds a face, from the boxes of its edges alone, for the
+/// faces that have one: a planar face is within the box of its edges, and
+/// no point of a cylinder, a sphere or a torus is further from the edges
+/// of its face than the surface is wide. On a cylinder that takes edges at
+/// both ends of the face.
+fn rough_bounds(
+    face: &FaceData,
+    edges: &BTreeMap<EdgeId, EdgeData>,
+    tolerance: f64,
+) -> Option<Aabb> {
+    let reach = match face.surface {
+        Surface::Plane(_) => 0.0,
+        Surface::Cylinder(s) if face.fins.len() >= 2 => 2.0 * s.radius,
+        Surface::Sphere(s) => 2.0 * s.radius,
+        Surface::Torus(s) => 2.0 * (s.major_radius + s.minor_radius),
+        _ => return None,
+    };
+    let mut held: Option<Aabb> = None;
+    let mut slack = tolerance;
+    for (edge, _) in &face.fins {
+        let edge = &edges[edge];
+        let around = edge.curve.box_over(edge.interval())?;
+        slack = slack.max(edge.tolerance);
+        held = Some(match held {
+            Some(held) => held.including(around.min).including(around.max),
+            None => around,
+        });
+    }
+    let grow = Vec3::new(reach + slack, reach + slack, reach + slack);
+    held.map(|held| Aabb {
+        min: held.min - grow,
+        max: held.max + grow,
+    })
+}
+
 /// A box that holds a face: its edges, and for a curved surface a grid of
 /// points across it, each grown by how far the face can be from them.
 fn face_bounds(
-    surface: &Surface,
-    outline: &FaceOutline,
-    fins: &[(EdgeId, Sense)],
+    body: &Body,
+    face: &FaceData,
     edges: &BTreeMap<EdgeId, EdgeData>,
     tolerance: f64,
 ) -> Result<Aabb, BooleanError> {
+    let surface = face.surface;
     let grown = |points: &[Point3], by: f64| {
         let tight = Aabb::from_points(points.iter().copied())?;
         let grow = Vec3::new(by, by, by);
@@ -385,15 +548,16 @@ fn face_bounds(
     // The edges are within their sag and tolerance of their polylines.
     let mut points: Vec<Point3> = Vec::new();
     let mut slack = tolerance;
-    for (edge, _) in fins {
-        let edge = &edges[edge];
-        points.extend(edge.line.points.iter().copied());
-        slack = slack.max(edge.sag + edge.tolerance);
+    for (edge, _) in &face.fins {
+        let (held, by) = edges[edge].hull();
+        points.extend(held);
+        slack = slack.max(by);
     }
     let mut bounds = grown(&points, slack);
     if !matches!(surface, Surface::Plane(_)) {
         const STEPS: usize = 8;
         let natural = [surface.u_range().interval, surface.v_range().interval];
+        let outline = outline_of(body, face, edges);
         let spans = match outline.bounds() {
             Some(bounds) => {
                 let (a, b) = (

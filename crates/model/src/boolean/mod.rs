@@ -190,7 +190,7 @@ pub fn boolean(
     if a.kind() != BodyKind::Solid || b.kind() != BodyKind::Solid {
         return Err(BooleanError::NotSolid);
     }
-    let prepared = [Prepared::new(a, tolerance)?, Prepared::new(b, tolerance)?];
+    let prepared = Prepared::pair(a, b, tolerance)?;
     let bodies = [&prepared[0], &prepared[1]];
     let arrangement = arrange(bodies, tolerance)?;
 
