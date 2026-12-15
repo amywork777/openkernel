@@ -1193,3 +1193,19 @@ A tangent line on a torus crown produced duplicate vertices on the
 rounded tray opening. I am fixing this case in geom's line_ring solver
 and adding the shell regression. No changes to ref-mining's cone work
 or the parallel import and meshing paths.
+
+### Codex ref-mining · 2026-12-15 · exchange and meshing handoff
+
+- XT export indexes arena slots, independent part extraction reuses
+  visitation storage, and short fields take a direct path. STEP output
+  shares exact Cartesian directions and emits topology into one buffer.
+  Repeated directions can change STEP labels and record counts.
+- Optional `rayon` runs tessellation and independent imports in the
+  caller's pool. Large Part 21 sections parse in bounded byte slices and
+  retry serially on ambiguous boundaries or duplicate labels. The linked
+  XT record stream still parses serially. No change to entity coverage.
+- Offline timings and verification in BENCHMARKS.md. The bench workflow
+  runs the plate and three tiled cubes through both STEP readers and
+  writers and cold meshing. No XT timing claimed for OCCT.
+- Workspace all-features tests passed 647 including doctests. Both
+  default and all-features strict Clippy passed. No Onshape calls.

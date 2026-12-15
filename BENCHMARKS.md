@@ -1469,3 +1469,103 @@ The largest cut improved by 7.2% overall. Its ranges overlapped
 case got slightly slower. The grid now stores one previous index per
 point, including isolated points, and visits collisions in reverse order.
 Transitive merging still selects the earliest point as representative.
+
+### 2026-12-15 · Matched STEP exchange and cold tessellation
+
+The benchmark uses a one-metre square plate with nine through holes and
+unit cubes with 8, 16 or 32 subdivisions per side. Both readers receive
+the same OpenKernel AP214 bytes. Each writer and mesher starts with its
+own kernel's import. OpenKernel measures XT separately because the local
+OCCT binary has no matching XT reader or writer.
+
+```sh
+cargo build --release --locked -p openkernel-bench --features rayon --example exchange_perf
+RAYON_NUM_THREADS=4 python3 -B onshape-referee/exchange_perf.py \
+  "${CARGO_TARGET_DIR:-target}/release/examples/exchange_perf" --parallel
+```
+
+Use the Python environment from `onshape-referee/requirements-occt.txt`.
+Optional positional arguments after the executable select cases, for
+example `plate 16`. The manual benchmark workflow also runs the suite.
+
+Local run on macOS arm64 at `5f38446`, Rust 1.93.1 release, four Rayon
+workers and cadquery-ocp-novtk 8.0.1.1.0 with OCCT parallel meshing
+enabled. OCCT chooses its own thread count. Values are elapsed milliseconds,
+median (minimum–maximum) of five runs after one warmup. Excludes process
+startup, filesystem I/O and separate verification. The Python binding,
+in-memory stream and transfer setup are inside the OCCT times. These are
+end-to-end API measurements on synthetic inputs. They do not isolate
+native algorithm costs or predict speed on arbitrary customer files.
+
+| Model | Faces | Task | OpenKernel ms | OCCT ms |
+|---|---:|---|---:|---:|
+| plate | 15 | step_read | 0.338 (0.336–0.349) | 6.282 (5.827–6.631) |
+| plate | 15 | step_write | 0.189 (0.186–0.194) | 3.190 (3.010–3.281) |
+| plate | 15 | mesh | 0.670 (0.640–0.796) | 7.739 (6.918–8.128) |
+| plate | 15 | xt_read | 0.217 (0.206–0.230) | — |
+| plate | 15 | xt_write | 0.195 (0.191–0.219) | — |
+| 8 | 384 | step_read | 4.900 (4.670–4.999) | 72.601 (72.383–77.092) |
+| 8 | 384 | step_write | 3.040 (2.963–3.173) | 35.831 (35.124–36.702) |
+| 8 | 384 | mesh | 0.557 (0.539–0.566) | 15.798 (15.423–17.217) |
+| 8 | 384 | xt_read | 3.783 (3.702–4.185) | — |
+| 8 | 384 | xt_write | 3.354 (3.284–3.422) | — |
+| 16 | 1536 | step_read | 18.843 (18.614–21.393) | 332.499 (299.453–347.187) |
+| 16 | 1536 | step_write | 16.007 (14.698–16.381) | 163.391 (148.088–181.645) |
+| 16 | 1536 | mesh | 1.721 (1.479–2.640) | 66.919 (63.191–75.832) |
+| 16 | 1536 | xt_read | 17.627 (17.390–22.626) | — |
+| 16 | 1536 | xt_write | 16.243 (15.811–18.139) | — |
+| 32 | 6144 | step_read | 86.677 (82.925–89.751) | 1244.917 (1240.164–1292.476) |
+| 32 | 6144 | step_write | 62.306 (60.070–77.553) | 639.676 (624.655–648.034) |
+| 32 | 6144 | mesh | 6.717 (6.255–7.246) | 240.948 (234.064–247.027) |
+| 32 | 6144 | xt_read | 92.396 (75.650–99.626) | — |
+| 32 | 6144 | xt_write | 79.460 (75.227–80.791) | — |
+
+Both readers check one valid solid, face count, area and volume. We
+verify the OCCT writer by reimporting each output locally and sending
+the warmup result to OpenKernel. Rust checks each write against a
+validated reference string. The mesh chord setting is 0.5 mm in each
+kernel and the angle is 0.2 radians. OCCT triangulations are cleared
+before timing. The harness checks triangle coverage on every OCCT face
+and closure in OpenKernel. The two meshers can produce different
+triangles with those settings.
+
+#### Isolated changes
+
+Seven-sample release medians on the same 6,144-face cube, using the
+existing `xt_large` and `step_large` benches before and after the writer
+changes. Each bench reads the file its own writer produced.
+
+| Format | Bytes before → after | Write ms | Read ms |
+|---|---:|---:|---:|
+| XT | 4,314,185 → 4,314,185 | 81.671 → 68.889 | 75.232 → 73.082 |
+| STEP | 5,993,894 → 5,049,921 | 68.081 → 59.902 | 118.684 → 100.245 |
+
+The XT writer indexes internal handles by arena slot. STEP writes
+topology directly and shares the six axis directions. The smaller STEP
+file accounts for part of the read improvement. Separate runs show host
+load variation, especially in single-body XT import.
+
+With `XT_PARTS=512`, median import was 31.471 ms initially, 22.029 ms
+with four Rayon workers and 21.247 ms after reusing the visited-record
+table. The two parallel ranges overlap. The reader still parses the
+transmit and validates links before parallel body conversion.
+
+#### Thread-count check on fixed input
+
+Ran the same `exchange_perf 32 fixed.step` executable four times with
+`RAYON_NUM_THREADS` set to 1, 4, 4 and 1. All four generated inputs
+had the same SHA-256 digest. Each entry below pools ten measured calls.
+The first sequence overlapped other work. For example, the serial STEP
+writer took 63.419 ms in the one-worker runs and 80.493 ms in the
+four-worker runs even though that writer uses no parallel code.
+
+| Run | STEP read, 1 worker | STEP read, 4 workers | Mesh, 1 worker | Mesh, 4 workers |
+|---|---:|---:|---:|---:|
+| Shared host | 103.368 | 105.913 | 11.720 | 7.611 |
+| Shared build lock held | 109.525 | 87.926 | 11.537 | 5.683 |
+
+Holding the shared Cargo lock excluded other cooperating builds. STEP
+reads took 100.549–118.038 ms with one worker and 83.832–94.390 ms
+with four. Mesh times were 10.734–13.747 and 5.284–6.473 ms. Single-body
+XT imports remained serial (84.309 and 86.578 ms medians). The first
+run illustrates why thread counts alone cannot predict elapsed time.
