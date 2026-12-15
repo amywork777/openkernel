@@ -1424,3 +1424,9 @@ section follow.
 - Finished and released this claim. All 689 workspace tests with all
   features and 30 default-feature mesh and blend tests passed. Formatting
   and strict workspace Clippy passed with default and all features.
+
+### Codex ref-mining · 2026-12-15 · Closed rolls and cut charts
+
+Taking closed spline rings, multi-edge spline rails, curved stops,
+crease crossings at holes and periodic seams, and additional paired
+mechanical cases. Shared target, four jobs and shared build lock.
