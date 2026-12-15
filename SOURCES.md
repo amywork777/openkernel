@@ -137,3 +137,5 @@ volumes independently. Uses the existing OpenKernel analytic surfaces.
 - Astra, tolerant STEP traces. The public Apache-2.0 Truck input module logged above supplies surface curve and associated PCURVE record conventions. XT tolerance and trace semantics use the same public reference, pp. 23–24, 48–49 and 52–53. The mapping to one STEP uncertainty is an OpenKernel policy. The test cases adapt our own tolerant block, displaced quadratic and cylinder rim tests.
 
 - Astra, implicit STEP knot families. Reused the public Truck input module above for simple and complex spline entity forms and the public OCCT V7_8_0 StepToGeom module above for parameter origins, spacing and endpoint multiplicities. The asymmetrically weighted rectangular test surfaces and polynomial lines are original.
+
+- Astra, angular parameter splines. Previously logged public OCCT V7_8_0 StepToGeom for angular and axial unit conventions. The cone azimuth sign follows from reversing its axis about a fixed reference direction. Tests adapt our quarter-cylinder fixture.

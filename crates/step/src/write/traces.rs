@@ -28,8 +28,13 @@ fn reversed(c: &NurbsCurve) -> Result<NurbsCurve> {
 }
 
 impl File {
-    pub(super) fn parameter_curve(&mut self, basis: usize, c: &NurbsCurve) -> usize {
-        let def = self.spline_curve(c, true);
+    pub(super) fn parameter_curve(
+        &mut self,
+        basis: usize,
+        c: &NurbsCurve,
+        support: &Surface,
+    ) -> usize {
+        let def = self.spline_curve(c, Some(support));
         let uv = self.add(def);
         let context=self.add("(GEOMETRIC_REPRESENTATION_CONTEXT(2) PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('',''))".into());
         let repr = self.add(format!(
@@ -60,13 +65,7 @@ impl File {
             };
             let sid = b.face(b.fin_face(fin)).surface.ok_or_else(unsupported)?;
             let s = sp.surface();
-            if ids.contains(&sid)
-                || b.surface(sid).def.as_basic() != Some(s)
-                || !matches!(
-                    s,
-                    Surface::Plane(_) | Surface::Cylinder(_) | Surface::Nurbs(_)
-                )
-            {
+            if ids.contains(&sid) || b.surface(sid).def.as_basic() != Some(s) {
                 return Err(unsupported());
             }
             ids.push(sid);
@@ -82,7 +81,7 @@ impl File {
                 &flipped
             };
             crate::check_uv(s, uv)?;
-            let pc = self.parameter_curve(basis, uv);
+            let pc = self.parameter_curve(basis, uv, s);
             if let Surface::Plane(p) = s {
                 if master.is_none() {
                     let poles = uv

@@ -201,3 +201,93 @@ fn angle_scaling_on_rational_chart_controls_leaves_knots_alone() {
     let b = read_text(&converted).unwrap().remove(0);
     openkernel_topo::compare(&a, &b).unwrap();
 }
+
+#[test]
+fn angular_spline_charts_on_curved_supports() {
+    use openkernel_geom::Curve;
+    use openkernel_math::Vec3;
+    let template = degrees(include_str!("corpus/quarter-cylinder.stp"));
+    for (kind, support) in [
+        "SPHERICAL_SURFACE('',#7,2.)",
+        "TOROIDAL_SURFACE('',#7,3.,2.)",
+        "CONICAL_SURFACE('',#7,2.,45.)",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let high = if kind == 2 { 2. } else { 30. };
+        let uv = [(0., 0.), (90., 0.), (90., high), (0., high)];
+        let point = |u: f64, v: f64| {
+            let (s, c) = u.to_radians().sin_cos();
+            let (h, r) = if kind == 2 {
+                (v, 2. + v)
+            } else {
+                let (sin, cos) = v.to_radians().sin_cos();
+                (2. * sin, 2. * cos + if kind == 1 { 3. } else { 0. })
+            };
+            Vec3::new(10. + h, 20. + r * c, 30. + r * s)
+        };
+        let mut file = template.replace("CYLINDRICAL_SURFACE('',#7,2.)", support);
+        let replace = |file: &mut String, id: usize, def: String| {
+            let prefix = format!("#{id}=");
+            let old = file.lines().find(|line| line.starts_with(&prefix)).unwrap();
+            *file = file.replace(old, &format!("{prefix}{def};"));
+        };
+        for (i, &(u, v)) in uv.iter().enumerate() {
+            let q = point(u, v);
+            replace(
+                &mut file,
+                11 + i,
+                format!("CARTESIAN_POINT('',({:?},{:?},{:?}))", q.x, q.y, q.z),
+            );
+            replace(
+                &mut file,
+                71 + i,
+                format!("CARTESIAN_POINT('',({u:?},{v:?}))"),
+            );
+            replace(
+                &mut file,
+                61 + i,
+                format!(
+                    "BEZIER_CURVE('',1,(#{},#{}),.UNSPECIFIED.,.F.,.F.)",
+                    71 + i,
+                    71 + (i + 1) % 4
+                ),
+            );
+            replace(
+                &mut file,
+                25 + i,
+                format!(
+                    "EDGE_CURVE('',#{},#{},#{},.T.)",
+                    15 + i,
+                    15 + (i + 1) % 4,
+                    51 + i
+                ),
+            );
+        }
+        let b = read_text(&file).unwrap().remove(0);
+        let xt = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+        let copy = openkernel_xt::read_text(&xt).unwrap().remove(0);
+        openkernel_topo::compare(&b, &copy).unwrap();
+        let output = write_text(&copy, Schema::Ap214).unwrap();
+        let part = read_text(&output).unwrap().remove(0);
+        for b in [&b, &part] {
+            assert_eq!(b.edges().count(), 4);
+            for (i, e) in b.edges().enumerate() {
+                let (Curve::Sp(sp), _) = b.edge_curve(e).unwrap() else {
+                    panic!()
+                };
+                let (u, v) = uv[i];
+                let (u1, v1) = uv[(i + 1) % 4];
+                for j in 0..=16 {
+                    let t = j as f64 / 16.;
+                    let expected = point(u + t * (u1 - u), v + t * (v1 - v)) * 0.001;
+                    assert!(
+                        sp.point(t).distance(expected) < 1e-10,
+                        "{kind} {i} {t} {expected:?}"
+                    );
+                }
+            }
+        }
+    }
+}

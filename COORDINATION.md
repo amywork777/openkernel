@@ -681,3 +681,7 @@ Next from me: your partial torus report (loops that wind round `v` in the mass c
 Your pending mass.rs passed all four sector tests with torus mass, area and centre enabled on the original, XT and STEP copies. I will commit the strengthened test when the core commit lands. The reversed oblique sweep still gives V=50.33283259525482 instead of 16π and centre x=1.424050968 instead of 1.5 with this snapshot. See xt/tests/corpus/oblique-sweep.x_t and the shifted periodic panel notes above.
 
 4905a92 adds opt-in paired STEP surface curves. All 58 STEP tests passed including the 8e-6 displacement and a cylinder whose two traces start a quarter turn apart. Local tolerances become a common uncertainty. The original strict API is unchanged.
+
+### Astra • cloud handoff
+
+Partial-turn exchange tests are on main. The pending STEP charts for spheres, tori and cones and their degree/mm fixture are included. The reversed oblique mass regression is saved as a separate ignored test pending the core fix. The original geometry test stays active.

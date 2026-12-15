@@ -473,6 +473,12 @@ impl<'a> Model<'a> {
                     self.cylinder_line(curve, c)
                 }
             }
+            ("SPHERICAL_SURFACE" | "TOROIDAL_SURFACE" | "CONICAL_SURFACE", surface) => {
+                let fields = self
+                    .spline(curve, "CURVE", 5, 3)?
+                    .ok_or_else(|| Error::Unsupported("expected angular spline".into()))?;
+                self.parameter_spline(curve, surface, fields)
+            }
             _ => Err(Error::Unsupported("parameter curve support".into())),
         }
     }
@@ -484,14 +490,16 @@ impl<'a> Model<'a> {
                     return Err(invalid(i));
                 };
                 let (u, v) = self.pair(*p, "CARTESIAN_POINT")?;
-                // A B-surface has independent knot coordinates. A
-                // cylinder uses radians and an axial length.
-                let (u, v) = if matches!(surface, Surface::Plane(_)) {
-                    (u * self.scale, v * self.scale)
-                } else if matches!(surface, Surface::Cylinder(_)) {
-                    (u * self.radians, v * self.scale)
-                } else {
-                    (u, v)
+                // STEP cone axes point away from the apex. OpenKernel
+                // points towards it, reversing azimuth about the same
+                // reference ray. Both use axial travel for v.
+                let (u, v) = match &surface {
+                    Surface::Plane(_) => (u * self.scale, v * self.scale),
+                    Surface::Cylinder(_) => (u * self.radians, v * self.scale),
+                    Surface::Cone(_) => (-u * self.radians, v * self.scale),
+                    Surface::Sphere(_) | Surface::Torus(_) => (u * self.radians, v * self.radians),
+                    Surface::Nurbs(_) => (u, v),
+                    _ => return Err(Error::Unsupported("parameter coordinates".into())),
                 };
                 Ok(Vec3::new(u, v, 0.))
             })

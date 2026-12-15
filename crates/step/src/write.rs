@@ -218,7 +218,7 @@ impl File {
                 number(c.major_radius),
                 number(c.minor_radius)
             ),
-            Curve::Nurbs(n) => self.spline_curve(n, false),
+            Curve::Nurbs(n) => self.spline_curve(n, None),
             _ => return Err(Error::Unsupported("curve type".into())),
         };
         Ok(self.add(def))
@@ -357,15 +357,9 @@ impl File {
                     Ok(value)
                 };
                 let value = if let Curve::Sp(sp) = c {
-                    if !matches!(
-                        sp.surface(),
-                        Surface::Nurbs(_) | Surface::Cylinder(_) | Surface::Plane(_)
-                    ) {
-                        return Err(Error::Unsupported("parameter spline support".into()));
-                    }
                     crate::check_uv(sp.surface(), sp.uv_curve())?;
                     let basis = adjacent(sp.surface())?;
-                    self.parameter_curve(basis, sp.uv_curve())
+                    self.parameter_curve(basis, sp.uv_curve(), sp.surface())
                 } else if let Curve::Intersection(branch) = c {
                     let mut ids = Vec::new();
                     for support in branch.surfaces() {
@@ -719,12 +713,21 @@ fn knot_lists(knots: &openkernel_geom::KnotVector) -> (String, String) {
     (list(m.iter().map(usize::to_string)), reals(&k))
 }
 impl File {
-    fn spline_curve(&mut self, c: &openkernel_geom::NurbsCurve, uv: bool) -> String {
+    fn spline_curve(
+        &mut self,
+        c: &openkernel_geom::NurbsCurve,
+        support: Option<&Surface>,
+    ) -> String {
         let poles = list(c.points().iter().map(|&p| {
-            let id = if uv {
+            let id = if let Some(surface) = support {
+                let u = if matches!(surface, Surface::Cone(_)) {
+                    -p.x
+                } else {
+                    p.x
+                };
                 self.add(format!(
                     "CARTESIAN_POINT('',({},{}))",
-                    number(p.x),
+                    number(u),
                     number(p.y)
                 ))
             } else {

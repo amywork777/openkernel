@@ -316,6 +316,28 @@ fn reversed_oblique_rulings_have_negative_v() {
     check_rulings(include_str!("corpus/oblique-sweep.x_t"), 2., 3., 4., -1.);
 }
 
+#[test]
+#[ignore = "Known periodic mass integration discrepancy on reversed oblique sweeps, see COORDINATION.md"]
+fn reversed_oblique_mass_matches_forward() {
+    let file = include_str!("corpus/oblique-sweep.x_t");
+    let reverse = check_rulings(file, 2., 3., 4., -1.);
+    let forward = check_rulings(
+        &file.replace("-22 -.6 0 -.8 ?", "+22 .6 0 .8 ?"),
+        2.,
+        3.,
+        4.,
+        1.,
+    );
+    let a = openkernel_model::mass_properties(&reverse).unwrap();
+    let b = openkernel_model::mass_properties(&forward).unwrap();
+    assert!(
+        (a.volume - 16. * std::f64::consts::PI).abs() < 1e-8,
+        "{a:?}"
+    );
+    assert!((a.area - b.area).abs() < 1e-8);
+    assert!(a.centre.distance(openkernel_math::Vec3::new(1.5, 0., 2.)) < 1e-8);
+}
+
 fn check_rulings(file: &str, b: f64, dx: f64, h: f64, sign: f64) -> openkernel_topo::Body {
     use openkernel_geom::Surface;
     use openkernel_math::Vec3;
