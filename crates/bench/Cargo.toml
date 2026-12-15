@@ -84,3 +84,7 @@ harness=false
 [[bench]]
 name="fitted_exchange"
 harness=false
+
+[[bench]]
+name="probe"
+harness=false
