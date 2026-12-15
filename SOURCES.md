@@ -463,3 +463,7 @@ consulted or adapted.
 ### Unlike spline bases
 
 - Applied the kernel's degree elevation and common knot refinement to control polygons in each direction. The chain regression joins a bilinear wall with an interior knot to a transposed rational patch of degree (2, 7).
+
+### Stationary stop crossings
+
+- Checked the signs of the oriented distance on the two sides of an interior stationary point. The synthetic end displaces a square along its space diagonal by a polynomial vanishing on the rim and the blend section. Increasing the displacement by 10 percent reverses the crossing.

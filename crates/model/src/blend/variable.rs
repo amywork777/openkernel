@@ -112,7 +112,8 @@ pub(super) fn fitted_edge(
 /// supports in the plane normal to the rail. Curved stops on an
 /// otherwise regular edge use the same fit. The two stops must cut
 /// the strip at trivalent ends. The cut may approach tangency at
-/// a wall contact if the rest of the section crosses cleanly. Other
+/// a wall contact or at an isolated interior point where the trace
+/// still passes from the inside to the outside of the stop. Other
 /// equal-radius requests use the constant-radius operation.
 pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
     if !radii.iter().all(|r| r.is_finite() && *r > 0.) {

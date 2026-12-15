@@ -259,7 +259,10 @@ pub(super) fn roll(
                 // far from a grazing root. Bound the correction along
                 // the rail as well. At an exact wall contact the two
                 // branches coincide and the derivative can vanish.
-                if d == 0. || (t == origin && (v == 0. || v == 1.) && d.abs() <= tol * 0.001) {
+                if d == 0.
+                    || (t == origin && d.abs() <= (64. * f64::EPSILON * total).min(tol * 0.001))
+                    || (t == origin && (v == 0. || v == 1.) && d.abs() <= tol * 0.001)
+                {
                     return Some(t);
                 }
                 let slope = (h(t + step)? - d) / step;
@@ -367,7 +370,7 @@ pub(super) fn roll(
             }
         }
     }
-    if let (Some(ends), Some(stops)) = (ends, stops) {
+    if let (Some(ends), Some(stops)) = (ends, &stops) {
         // Signed distance to a bounded spline can vanish beyond
         // its edge. Verify the true projection and the branch of the cut.
         for (i, stop) in stops.iter().enumerate() {
@@ -385,11 +388,58 @@ pub(super) fn roll(
                     return Err(bad());
                 }
                 if crossing < 1e-6 {
-                    // Only allow a limiting contact with the end of
-                    // the section. The wall and stop must be tangent.
                     if j != 0 && j != 32 {
-                        return Err(bad());
+                        // An isolated stationary inflection still exits
+                        // the solid. A mere touch or coincident trace
+                        // cannot terminate it. Check both sides of the
+                        // root on the original trace, not its tangent.
+                        let end = i as f64;
+                        let across = j as f64 / 32.;
+                        let normal = stop.surface.normal(u, v).ok_or_else(bad)?;
+                        if normal
+                            .cross(patch.normal(end, across).ok_or_else(bad)?)
+                            .norm()
+                            > 1e-5
+                        {
+                            return Err(bad());
+                        }
+                        for side in [-1., 1.] {
+                            let d = patch.derivs(end, across + side / 64.);
+                            let n = stop.surface.normal_near(d.point).ok_or_else(bad)?;
+                            if n.dot(d.du.normalized().ok_or_else(bad)?)
+                                * outward
+                                * stop.orientation.sign()
+                                <= 1e-6
+                            {
+                                return Err(bad());
+                            }
+                        }
+                        let mut crosses = false;
+                        for k in 0..=10 {
+                            let h = outward * 2f64.powi(k - 18);
+                            let mut residual = |u| {
+                                Some(
+                                    stop.orientation.sign()
+                                        * stop.surface.signed_distance(value(u, across)?.0),
+                                )
+                            };
+                            let left = residual(end - h).ok_or_else(bad)?;
+                            let right = residual(end + h).ok_or_else(bad)?;
+                            if left > tol || right < -tol {
+                                return Err(bad());
+                            }
+                            if left < -tol && right > tol {
+                                crosses = true;
+                                break;
+                            }
+                        }
+                        if !crosses {
+                            return Err(bad());
+                        }
+                        continue;
                     }
+                    // At the section boundary the wall and stop
+                    // themselves must be tangent.
                     let wall = walls[j / 32].normal_near(d.point).ok_or_else(bad)?;
                     if wall
                         .cross(stop.surface.normal(u, v).ok_or_else(bad)?)
@@ -401,7 +451,13 @@ pub(super) fn roll(
                 }
             }
         }
-        arc::insert(body, edge, ends, stops.map(|s| s.neighbours), patch)
+        arc::insert(
+            body,
+            edge,
+            ends,
+            [stops[0].neighbours, stops[1].neighbours],
+            patch,
+        )
     } else {
         let (x, y) = sa.parameters_of(patch.point(0., 0.));
         let facing = patch

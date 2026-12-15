@@ -890,3 +890,65 @@ fn a_round_stops_on_a_tangent_quarter_cylinder() {
         }
     }
 }
+
+// Move a square end along (1,1,1), leaving the four sides and the
+// quarter-circle section fixed. Along the diagonal the projection
+// onto XY has a stationary inflection at the middle of the section.
+#[test]
+fn an_interior_tangent_stop_must_still_cross() {
+    use openkernel_geom::{KnotVector, NurbsSurface};
+    use openkernel_topo::Sense;
+    let a = 1. - std::f64::consts::FRAC_1_SQRT_2;
+    let k = 1. / 8f64.sqrt();
+    let width = a + 3. / (1. / a - k);
+    let bubble = |t: f64| t * (width - t).powi(3);
+    for factor in [1., 1.1] {
+        let mut body = block(
+            &Frame::at(Vec3::new(width / 2., width / 2., 0.)),
+            width,
+            width,
+            8.,
+        )
+        .unwrap();
+        let top = body
+            .faces()
+            .find(|&f| body.face_normal(f, 0., 0.) == Some(Vec3::Z))
+            .unwrap();
+        let dir = (6, KnotVector::bezier(6, 0., width).unwrap());
+        let cap = NurbsSurface::approximating(
+            dir.clone(),
+            dir,
+            (false, false),
+            (false, false),
+            1e-10,
+            &mut |x, y| {
+                let circle = (x - 1.).powi(2) + (y - 1.).powi(2) - 1.;
+                let shift = factor * k * circle * bubble(x) * bubble(y) / bubble(a).powi(2);
+                Some((Vec3::new(x + shift, y + shift, 8. + shift), 1.))
+            },
+        )
+        .unwrap();
+        let id = body.add_surface(Surface::Nurbs(cap), Sense::Positive);
+        body.set_face_surface(top, Some(id), Sense::Positive);
+        assert_eq!(check(&body), []);
+        let out = blend_variable(&body, vertical(&body, 0., 0.), [1.; 2]);
+        if factor > 1. {
+            assert!(out.is_err());
+            continue;
+        }
+        assert!(body.face_normal(top, a, a).unwrap().z.abs() < 1e-10);
+        let out = out.unwrap();
+        assert_eq!(check(&out), []);
+        let section = out
+            .edges()
+            .find_map(|e| {
+                let (Curve::Nurbs(c), _) = out.edge_curve(e)? else {
+                    return None;
+                };
+                out.faces_of_edge(e).contains(&top).then_some(c)
+            })
+            .unwrap();
+        assert!(section.point(0.5).distance(Vec3::new(a, a, 8.)) < 1e-8);
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+    }
+}
