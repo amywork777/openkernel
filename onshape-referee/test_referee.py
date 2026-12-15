@@ -22,7 +22,8 @@ class Referee(unittest.TestCase):
         for name, observed in observations.items():
             with self.subTest(case=name):
                 current, raw = r.fixture(name, "x_t")
-                for measurement in (current, r.decode(raw)):
+                _, step = r.fixture(name, "step")
+                for measurement in (current, r.decode(raw), r.decode(step, "step")):
                     passed, row = r.compare(observed, measurement)
                     self.assertTrue(passed, row)
 

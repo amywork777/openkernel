@@ -64,6 +64,13 @@ fn main() -> Result<()> {
             let b = sphere(&Frame::at(Vec3::Z * 0.024), 0.02)?;
             boolean(&a, &b, BooleanOp::Intersect, &Default::default())?
         }
+        Some("read-step") => {
+            let parts = openkernel_step::read_text(&std::io::read_to_string(std::io::stdin())?)?;
+            let [body] = parts.as_slice() else {
+                return Err("expected one STEP body".into());
+            };
+            return describe(body);
+        }
         Some("read") => {
             let parts =
                 xt::read_with_vertex_loop_attributes(&std::io::read_to_string(std::io::stdin())?)?;

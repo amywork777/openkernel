@@ -67,7 +67,8 @@ A dash means no density-based centre was available.
 ## Running the referee
 
 From the repository root, build the helper and run the offline tests.
-CI only does these steps.
+CI checks the local model and both decoded files against all twelve
+recorded native observations. It uses no Onshape credentials.
 
 ```sh
 cargo build --locked -p openkernel-step --example referee

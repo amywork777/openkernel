@@ -122,10 +122,11 @@ def export(studio):
     return request(studio + "/parasolid?version=12.0", binary=True)
 
 
-def decode(raw):
-    proc = subprocess.run([BIN, "read"], input=raw, capture_output=True, env={}, timeout=30)
+def decode(raw, fmt="x_t"):
+    mode, label = {"x_t": ("read", "XT"), "step": ("read-step", "STEP")}[fmt]
+    proc = subprocess.run([BIN, mode], input=raw, capture_output=True, env={}, timeout=30)
     if proc.returncode:
-        raise RefereeError("XT read failed")
+        raise RefereeError(f"{label} read failed")
     return json.loads(proc.stdout)
 
 
