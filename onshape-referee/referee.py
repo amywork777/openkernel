@@ -63,12 +63,13 @@ def backoff(root):
 
 def request(path, data=None, content="application/json", binary=False):
     host = "cad.onshape.com"
+    endpoint = quota.scope(path, data is not None)
     path = "/api/v17" + path
     auth = os.environ["ONSHAPE_ACCESS_KEY"] + ":" + os.environ["ONSHAPE_SECRET_KEY"]
     headers = {"Authorization": "Basic " + base64.b64encode(auth.encode()).decode(),
                "Content-Type": content, "Accept": "application/octet-stream" if binary else "application/json"}
     for attempt in range(4):
-        budget = quota.reserve()
+        budget = quota.reserve(endpoint)
         conn = http.client.HTTPSConnection(host, timeout=60)
         try:
             conn.request("GET" if data is None else "POST", path, data, headers)

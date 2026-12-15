@@ -628,3 +628,4 @@ consulted or adapted.
 ### Native comparison of nearly parallel blocks
 
 - Using the public Onshape REST and [FeatureScript library](https://cad.onshape.com/FsDoc/library.html) through the existing referee for the 23 disputed synthetic block pairs only. Native cuboids, rigid rotations and Boolean operations use the original seeded dimensions. Only measurements feed the comparison.
+- Onshape's public [429 response notes](https://onshape-public.github.io/docs/api-adv/errors/) define the remaining header as local to a particular endpoint and time window. The [annual limits](https://onshape-public.github.io/docs/auth/limits/) are separate. Keep the annual reserve and retain low endpoint readings across requests.

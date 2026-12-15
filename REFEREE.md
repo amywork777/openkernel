@@ -12,7 +12,9 @@ STEP calls are planned, including the sector. Its XT export is pending.
 
 | Account | Estimated starting usage | Subsequent charged or uncertain | Annual remaining (estimate) | Last X-Rate-Limit-Remaining | Assumed reset |
 |---|---:|---:|---:|---:|---|
-| Onshape Free | 1038 | 0 | 1462 | unknown | 2027-12-14 |
+| Onshape Free | 1038 | 3 | 1459 | 100 | 2027-12-14 |
+
+Endpoint holds (remaining): create=200, evaluate=100
 
 The 2,500-call allowance includes a 300-call reserve. The starting
 estimate uses the 15 earlier live tables below. Budget 13 requests
@@ -29,7 +31,11 @@ is available. No probe request is made.
 distinguish endpoint limits from annual usage. Track the last supplied
 header separately. Before each request, including polls, redirects and
 retries, reserve a call. Count 2xx, 3xx and lost responses. Refund known
-4xx and 5xx responses. Stop at 300 on either counter or on HTTP 402.
+4xx and 5xx responses. Stop globally at 300 estimated annual calls
+remaining or on HTTP 402. The [remaining header](https://onshape-public.github.io/docs/api-adv/errors/)
+is per endpoint. At 300 or below, hold that endpoint even after a
+different endpoint returns a higher value. Unknown scopes stay blocked
+when there is a hold. Reconcile holds under lock after verifying reset.
 The assumed reset requires verification before spending a new allocation.
 To reconcile, under exclusive access replace the starting usage with
 the account reading, zero subsequent charges, set annual remaining to
@@ -841,3 +847,77 @@ octant had 2.97e-6 mm² excess area. Aligning the sphere frame with
 the three great-circle quadrants gives constant-parameter trims.
 OCCT creates one degenerate pole edge per octant. The suite verifies
 all 16 on the tray and all eight on the rounded block explicitly.
+
+## Nearly parallel blocks · native Onshape run · 2026-12-15
+
+All 18 intersections and five unions returned a single solid. These were
+the 23 saved disagreements from the classic stress sweep. Each row
+reports **volume in mm³ / area in mm²**. The [CSV](onshape-referee/near-parallel-2026-12-15.csv)
+has the input parameters, unrounded measurements, centroids, Onshape
+face counts and a zero-angle control. OpenKernel and clipping agree in
+every displayed digit.
+
+| Seed / index | Operation | Parasolid via Onshape | OpenKernel | OCCT | Independent clipping |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 / 82 | Intersection | 78019.636087 / 13880.449780 | 78019.459812 / 13880.421989 | 78019.461359 / 13880.424618 | 78019.459812 / 13880.421989 |
+| 1 / 106 | Intersection | 52257.449809 / 11751.133034 | 52257.421630 / 11751.126700 | 52257.410984 / 11751.124627 | 52257.421630 / 11751.126700 |
+| 1 / 130 | Intersection | 51059.088589 / 9603.218221 | 51059.016706 / 9603.205446 | 51059.017810 / 9603.206887 | 51059.016706 / 9603.205446 |
+| 42 / 2 | Intersection | 56818.755789 / 11533.065423 | 56818.702838 / 11533.055000 | 56818.706362 / 11533.058276 | 56818.702838 / 11533.055000 |
+| 42 / 34 | Intersection | 37679.114167 / 8092.724532 | 37679.091438 / 8092.719902 | 37679.086519 / 8092.713059 | 37679.091438 / 8092.719902 |
+| 42 / 42 | Intersection | 33603.760878 / 10927.783528 | 33603.719270 / 10927.770525 | 33603.720277 / 10927.771836 | 33603.719270 / 10927.770525 |
+| 42 / 50 | Intersection | 29169.438965 / 8027.195544 | 29169.410962 / 8027.188157 | 29169.412365 / 8027.190063 | 29169.410962 / 8027.188157 |
+| 42 / 66 | Intersection | 25310.211088 / 7598.081883 | 25310.183689 / 7598.073684 | 25310.184858 / 7598.073447 | 25310.183689 / 7598.073684 |
+| 42 / 106 | Intersection | 23259.151342 / 5338.287101 | 23259.136132 / 5338.283612 | 23259.139122 / 5338.284560 | 23259.136132 / 5338.283612 |
+| 42 / 130 | Intersection | 54103.131107 / 10063.618044 | 54103.086242 / 10063.610215 | 54103.084150 / 10063.607375 | 54103.086242 / 10063.610215 |
+| 42 / 154 | Intersection | 115356.708258 / 19429.149020 | 115356.575549 / 19429.126863 | 115356.577404 / 19429.127646 | 115356.575549 / 19429.126863 |
+| 777 / 18 | Intersection | 28952.969006 / 8466.215840 | 28952.935786 / 8466.206329 | 28952.934480 / 8466.205050 | 28952.935786 / 8466.206329 |
+| 777 / 90 | Intersection | 85495.258788 / 14184.627645 | 85495.212695 / 14184.620170 | 85495.224634 / 14184.628674 | 85495.212695 / 14184.620170 |
+| 777 / 154 | Intersection | 38457.084353 / 8862.385887 | 38457.046519 / 8862.377527 | 38457.047988 / 8862.376123 | 38457.046519 / 8862.377527 |
+| 2026 / 34 | Intersection | 63907.370445 / 14721.620082 | 63907.314364 / 14721.607166 | 63907.309695 / 14721.606381 | 63907.314364 / 14721.607166 |
+| 2026 / 35 | Union | 56360.575133 / 11664.314086 | 56360.587767 / 11664.317727 | 56360.580064 / 11664.321654 | 56360.587767 / 11664.317727 |
+| 2026 / 43 | Union | 95209.156388 / 13840.509521 | 95209.191041 / 13840.516181 | 95209.181708 / 13840.513027 | 95209.191041 / 13840.516181 |
+| 2026 / 155 | Union | 165236.751667 / 24054.796750 | 165236.791977 / 24054.805028 | 165236.765686 / 24054.799816 | 165236.791977 / 24054.805028 |
+| 9001 / 10 | Intersection | 41723.848741 / 11413.072515 | 41723.799245 / 11413.059283 | 41723.800381 / 11413.060312 | 41723.799245 / 11413.059283 |
+| 9001 / 35 | Union | 156444.607090 / 19873.458149 | 156444.641184 / 19873.464147 | 156444.652192 / 19873.463029 | 156444.641184 / 19873.464147 |
+| 9001 / 58 | Intersection | 93137.932655 / 14760.228293 | 93137.782175 / 14760.204446 | 93137.780492 / 14760.204219 | 93137.782175 / 14760.204446 |
+| 9001 / 82 | Intersection | 95022.518332 / 14798.527397 | 95022.433786 / 14798.514840 | 95022.441691 / 14798.522509 | 95022.433786 / 14798.514840 |
+| 9001 / 131 | Union | 65136.091857 / 14369.405255 | 65136.114043 / 14369.412101 | 65136.105732 / 14369.408970 | 65136.114043 / 14369.412101 |
+
+### Interpretation
+
+At the specified rotations (about 2.0–6.5 microradians in magnitude),
+OpenKernel was closest to the independent polygon calculation on all
+23 volumes and all 23 areas. Maximum relative differences from clipping
+were as follows.
+
+| Measurement | OpenKernel | OCCT | Parasolid via Onshape |
+| --- | ---: | ---: | ---: |
+| Volume | 6.67e-16 | 2.04e-7 | 2.26e-6 |
+| Area | 6.67e-16 | 8.46e-7 | 2.01e-6 |
+
+Onshape returned larger volumes and areas for every intersection and
+smaller ones for every union compared with clipping. Seed 1, index 82
+had the largest relative difference on both measures. All Onshape
+volumes and areas were within 7.21e-12 relative of the **zero-angle**
+calculation. At zero angle the second footprint lies inside the first
+and shares two boundary lines. The intersection is a rectangular prism
+0.75w × 0.8d × 0.8h. The union follows by adding the two blocks and
+subtracting the intersection for both volume and area. This control
+was computed locally. The observations cannot distinguish how the
+transform, Boolean or measurement stages handled those tiny angles.
+
+### Method and calls
+
+Replayed the 23 inputs locally with OpenKernel, binary OCCT 8.0.1.1.0
+and polygon clipping in `part_fuzz.py`. Checked the results against the
+saved stress records before sending dimensions. The [batch function](onshape-referee/near-parallel.fs)
+used native cuboids and rotated the second block around the vertical
+line through its footprint center. Each operation started with two solids.
+The batch measured high-accuracy volume, face area and approximate
+centroid, then removed the transient solid before the next pair.
+
+One account, **three successful API requests**. Created one public
+synthetic document, located its empty Part Studio and evaluated all
+23 cases in one request. No translation, export, usage probe, retry or
+rate-limit response. The local checkpoint is separate from any XT
+fixture. Replaying the cached measurements used zero API requests.

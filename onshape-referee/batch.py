@@ -51,7 +51,8 @@ def run(names, root, pause=time.sleep):
                 if state.get("returned"):
                     raise r.RefereeError("missing cached XT, restore local cache")
                 r.check_deadline(root)
-                quota.current.get().check()
+                # The request checks its specific endpoint before sending.
+                quota.current.get().check_account()
                 if sent:
                     pause(10)
                 sent = True

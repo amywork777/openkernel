@@ -131,6 +131,41 @@ class Resume(TestCase):
         self.assertEqual(connect.call_count, 2)
         self.assertIn("| 2 | 1460 | 299 |", self.log.read_text())
 
+    def test_endpoint_floor_survives_other_successes_and_reload(self):
+        create = quota.scope("/documents", True)
+        lookup = quota.scope("/documents" + batch.workspace(self.studio) + "/elements", False)
+        native = quota.scope(self.studio + "/featurescript", True)
+        self.assertEqual((create, lookup, native), ("create", "elements", "evaluate"))
+        ws = batch.workspace(self.studio)
+        self.assertEqual(quota.scope(self.studio + "/parasolid?version=12.0", False), "export")
+        self.assertEqual(quota.scope("/translations" + ws, True), "upload")
+        self.assertEqual(quota.scope("/translations/" + "a"*24, False), "poll")
+        with quota.session(self.root):
+            reply = Mock(status=200)
+            reply.getheader.return_value = "200"
+            quota.reserve(create).response(reply)
+            with self.assertRaises(quota.Stop):
+                quota.reserve(create)
+            reply.getheader.return_value = "1000"
+            quota.reserve(lookup).response(reply)
+        with quota.session(self.root):
+            for endpoint in (create, None):
+                with self.assertRaises(quota.Stop):
+                    quota.reserve(endpoint)
+            reply.status = 402
+            quota.reserve(native).response(reply)
+        with quota.session(self.root):
+            with self.assertRaises(quota.Stop):
+                quota.reserve(lookup)
+
+    def test_annual_floor_is_global_and_unknown_headers_fail_closed(self):
+        for row in ("2200 | 0 | 300 | 500", "1000 | 0 | 1500 | 200"):
+            self.log.write_text(f"| Onshape Free | {row} | 2099-01-01 |\n")
+            with quota.session(self.root):
+                for scope in quota.SCOPES:
+                    with self.assertRaises(quota.Stop):
+                        quota.reserve(scope)
+
     def test_refund_errors_and_stop_on_exhaustion(self):
         with quota.session(self.root):
             for status in (429, 503, 402):
