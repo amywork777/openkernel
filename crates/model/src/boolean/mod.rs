@@ -893,9 +893,10 @@ fn build(
                 } else {
                     // An edge of one body that carries on as an edge of
                     // the other: along one line, or round one circle or
-                    // ellipse.
+                    // ellipse, or consecutive spans of one spline.
                     let carries_on = one_line(&first.curve, &second.curve, body.res_linear())
-                        || one_conic(&first.curve, &second.curve, body.res_linear());
+                        || one_conic(&first.curve, &second.curve, body.res_linear())
+                        || one_spline(first, second, v);
                     (carries_on, carries_on)
                 }
             }
@@ -1070,6 +1071,36 @@ fn one_conic(a: &Curve, b: &Curve, tolerance: f64) -> bool {
         }
         _ => false,
     }
+}
+
+/// A cut retains the original spline and its knot parameters on each
+/// side. Only join matching bases at adjacent parameters. Coincidence in
+/// space alone would also match unrelated branches at a self-intersection.
+fn one_spline(a: &arrange::Piece, b: &arrange::Piece, vertex: usize) -> bool {
+    fn basis(curve: &Curve) -> Option<&openkernel_geom::NurbsCurve> {
+        match curve {
+            Curve::Nurbs(n) => Some(n),
+            Curve::Trimmed(t) => basis(t.basis()),
+            _ => None,
+        }
+    }
+    let (Some(x), Some(y)) = (basis(&a.curve), basis(&b.curve)) else {
+        return false;
+    };
+    let at = |piece: &arrange::Piece| {
+        let [start, end] = piece.ends?;
+        match (start == vertex, end == vertex) {
+            (true, false) => Some(piece.span),
+            (false, true) => Some((piece.span.1, piece.span.0)),
+            _ => None,
+        }
+    };
+    let (Some((s, p)), Some((t, q))) = (at(a), at(b)) else {
+        return false;
+    };
+    (p > s) != (q > t)
+        && (s - t).abs() <= 64. * f64::EPSILON * (p - s).abs().max((q - t).abs())
+        && x == y
 }
 
 /// The parameters of `curve`, which closes with `period`, that a piece of

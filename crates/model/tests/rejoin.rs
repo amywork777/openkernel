@@ -158,3 +158,44 @@ fn halves_of_a_ball_and_of_a_ring_leave_no_edge() {
     sound(&a, [3, 2, 0]);
     sound(&unite(&a, &b).unwrap(), [1, 0, 0]);
 }
+
+#[test]
+fn cut_and_rejoin_rational_rims() {
+    use openkernel_geom::{Curve, NurbsCurve, TrimmedCurve};
+    // Give one quadrant of a cylinder two rational rims. Keep the
+    // original knot parameters through the cut, including a trim.
+    let rod = cylinder(&Frame::world(), 2., 3.).unwrap();
+    let mut sector = intersect(&rod, &beyond(0., true)).unwrap();
+    for e in sector.edges().collect::<Vec<_>>() {
+        let Some((Curve::Circle(circle), sense)) = sector.edge_curve(e) else {
+            continue;
+        };
+        let span = sector.edge_interval(e).unwrap();
+        let spline = Curve::Nurbs(
+            NurbsCurve::arc(circle, span.start.min(span.end), span.start.max(span.end)).unwrap(),
+        );
+        let curve = if circle.centre.z > 1. {
+            let interval = spline.range().interval;
+            Curve::Trimmed(TrimmedCurve::new(spline, interval.low, interval.high).unwrap())
+        } else {
+            spline
+        };
+        let id = sector.add_curve(curve, sense);
+        sector.set_edge_curve(e, Some(id));
+    }
+    sound(&sector, [5, 9, 6]);
+    let [a, b] = parted(&sector, &beyond(0.7, false));
+    for (x, y) in [(&a, &b), (&b, &a)] {
+        let whole = unite(x, y).unwrap();
+        sound(&whole, [5, 9, 6]);
+        close(size(&whole).0, 3. * PI);
+        for e in sector.edges() {
+            let (curve, _) = sector.edge_curve(e).unwrap();
+            if matches!(curve, Curve::Trimmed(_) | Curve::Nurbs(_)) {
+                assert!(whole
+                    .edges()
+                    .any(|id| whole.edge_curve(id).is_some_and(|(c, _)| c == curve)));
+            }
+        }
+    }
+}
