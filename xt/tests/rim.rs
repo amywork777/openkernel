@@ -155,3 +155,51 @@ fn spun_frustum_rim_uses_axial_height_from_either_profile_limit() {
         openkernel_topo::compare(&b, &openkernel_xt::read_text(&saved).unwrap()[0]).unwrap();
     }
 }
+
+#[test]
+fn spun_meridians_carry_an_upper_rim_with_a_shifted_profile_origin() {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    let h = 1.5_f64;
+    for major in [0., 1.75] {
+        let radius = h.hypot(2. - major);
+        let latitude = (h / radius).asin();
+        for sign in [-1., 1.] {
+            let t = FRAC_PI_2 + sign * latitude;
+            let limits = if major == 0. {
+                format!(
+                    "0 0 {} 0 0 {} 0 {PI} ",
+                    h - sign * radius,
+                    h + sign * radius
+                )
+            } else {
+                "????".to_owned()
+            };
+            let text = spun_rim()
+                .replace(
+                    "30 45 25 0 1 0 18 44 +2 0 0 0 0 1",
+                    &format!(
+                        "31 45 25 0 1 0 18 44 +{major} 0 {h} 0 {} 0 0 0 {} {radius}",
+                        -sign, -sign
+                    ),
+                )
+                .replace("????1 0 0 ?", &format!("{limits}1 0 0 ?"))
+                .replace(
+                    "-45 0 0 0",
+                    if sign < 0. { "+45 0 0 0" } else { "-45 0 0 0" },
+                )
+                .replace("3 0 3 6.283185307179586", &format!("{t} 0 {t} {TAU}"));
+            let b = openkernel_xt::read_text(&text).unwrap().remove(0);
+            let saved = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+            openkernel_topo::compare(&b, &openkernel_xt::read_text(&saved).unwrap()[0]).unwrap();
+            // Integrate pi (major + sqrt(radius² - z²))² between the flat ends.
+            let expected = PI
+                * (2. * h * (major * major + radius * radius) - 2. * h.powi(3) / 3.
+                    + 2. * major * (h * (2. - major) + radius * radius * latitude));
+            let volume = mass_properties(&b).unwrap().volume;
+            assert!(
+                (volume - expected).abs() < 1e-8,
+                "{major} {sign} {volume} {expected}"
+            );
+        }
+    }
+}

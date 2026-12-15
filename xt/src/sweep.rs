@@ -40,12 +40,33 @@ impl Part {
                 axis,
                 start_param,
                 end_param,
+                x_axis,
                 ..
             } => {
+                let z = Vec3::from(axis);
+                if let Circle {
+                    normal,
+                    x_axis: zero,
+                    ..
+                } = self.node(profile)?
+                {
+                    // Meridian angle is latitude on a sphere and tube
+                    // angle on a torus. Align the equator with the middle
+                    // of the transmitted half-circle, even across a seam.
+                    let x = Vec3::from(x_axis.ok_or(unsupported.clone())?);
+                    let sign = Vec3::from(normal).dot(x.cross(z)).signum();
+                    let zero = Vec3::from(zero);
+                    let phase = match (start_param, end_param) {
+                        (Some(a), Some(b)) => -sign * (a + 0.5 * (b - a)),
+                        (None, None) => zero.dot(z).atan2(zero.dot(x)),
+                        _ => return Err(unsupported),
+                    };
+                    return Ok([Vec3::Y * phase, Vec3::Y * sign, Vec3::X]);
+                }
                 let Line { direction, .. } = self.node(profile)? else {
                     return Err(unsupported);
                 };
-                let (d, z) = (Vec3::from(direction), Vec3::from(axis));
+                let d = Vec3::from(direction);
                 let axial = z.dot(d);
                 if z.cross(d).norm() <= tol::UNIT {
                     return Ok([Vec3::ZERO, Vec3::Y * axial.signum(), Vec3::X]);
