@@ -145,7 +145,7 @@ fn oriented(
 // linear map fixing both ends, its initial speed fixes the entire map.
 // Always verify the resulting boundary in homogeneous coordinates.
 fn join(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> {
-    let align = |r: &NurbsSurface| {
+    let align = |a: &NurbsSurface, r: &NurbsSurface| {
         if a.u_degree() == r.u_degree()
             && a.v_degree() == r.v_degree()
             && a.v_knots() == r.v_knots()
@@ -156,13 +156,90 @@ fn join(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> {
             stitch(&l, &r, tol)
         }
     };
-    align(b).or_else(|| {
-        let speed = a.derivs(1., 0.).dv.norm() / b.derivs(0., 0.).dv.norm();
-        if !speed.is_finite() || speed <= 0. || (speed - 1.).abs() < 1e-12 {
+    align(a, b)
+        .or_else(|| {
+            let speed = a.derivs(1., 0.).dv.norm() / b.derivs(0., 0.).dv.norm();
+            if !speed.is_finite() || speed <= 0. || (speed - 1.).abs() < 1e-12 {
+                return None;
+            }
+            align(a, &rescale(b, speed)?)
+        })
+        .or_else(|| align(&match_rulings(a, true, b, tol)?, b))
+        .or_else(|| align(a, &match_rulings(b, false, a, tol)?))
+}
+
+// A ruled patch with a common transverse parameter has the form
+// (1-f(v))L(u) + f(v)R(u). Verify this identity on the complete
+// homogeneous net before substituting the other seam's speed for f.
+// A bowed interior with a straight boundary alone is insufficient.
+fn match_rulings(
+    s: &NurbsSurface,
+    high: bool,
+    other: &NurbsSurface,
+    tol: f64,
+) -> Option<NurbsSurface> {
+    let (n, m) = s.counts();
+    let (r, k) = other.counts();
+    let weight = |net: &NurbsSurface, i: usize| net.weights().map_or(1., |w| w[i]);
+    let seam = |net: &NurbsSurface, start: usize, count: usize| {
+        let row = &net.points()[start..start + count];
+        let d = row[count - 1] - row[0];
+        if d.norm() <= tol {
             return None;
         }
-        align(&rescale(b, speed)?)
-    })
+        let mut f = Vec::with_capacity(count);
+        for (j, &p) in row.iter().enumerate() {
+            let t = (p - row[0]).dot(d) / d.norm_squared();
+            if f.last().is_some_and(|&prev| prev >= t) || p.distance(row[0] + d * t) > tol {
+                return None;
+            }
+            f.push(t);
+            if weight(net, start + j) <= 0. {
+                return None;
+            }
+        }
+        Some(f)
+    };
+    let a = if high { (n - 1) * m } else { 0 };
+    let b = if high { 0 } else { (r - 1) * k };
+    let from = seam(s, a, m)?;
+    let to = seam(other, b, k)?;
+    let mut points = Vec::with_capacity(n * k);
+    let mut weights = Vec::with_capacity(n * k);
+    for i in (0..n * m).step_by(m) {
+        let p = s.points()[i];
+        let d = s.points()[i + m - 1] - p;
+        let w = weight(s, i);
+        for (j, &t) in from.iter().enumerate() {
+            let ratio = weight(s, i + j) / w;
+            let expected = weight(s, a + j) / weight(s, a);
+            if s.points()[i + j].distance(p + d * t) > tol || (ratio / expected - 1.).abs() > 1e-12
+            {
+                return None;
+            }
+        }
+        for (j, &t) in to.iter().enumerate() {
+            points.push(p + d * t);
+            weights.push(w * (weight(other, b + j) / weight(other, b)));
+        }
+    }
+    let u = NurbsDirection {
+        degree: s.u_degree(),
+        knots: s.u_knots().clone(),
+        count: n,
+    };
+    let v = NurbsDirection {
+        degree: other.v_degree(),
+        knots: other.v_knots().clone(),
+        count: k,
+    };
+    NurbsSurface::new(
+        u,
+        v,
+        points,
+        (s.is_rational() || other.is_rational()).then_some(weights),
+    )
+    .ok()
 }
 
 // Substitute v = k*t/(1-t+k*t) throughout a normalized rational patch.
@@ -295,6 +372,52 @@ fn stitch(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn transfer_a_rational_speed_only_across_common_rulings() {
+        let u = NurbsDirection {
+            degree: 1,
+            count: 2,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        };
+        let v = NurbsDirection {
+            degree: 2,
+            count: 3,
+            knots: KnotVector::bezier(2, 0., 1.).unwrap(),
+        };
+        let wall = |mid: f64, lift: f64, reverse: bool, weight: f64| {
+            let pts = (0..2)
+                .flat_map(|i| {
+                    let x = i as f64;
+                    [
+                        Vec3::new(x, 0., 0.),
+                        Vec3::new(x, mid, if i == 0 { lift } else { 0. }),
+                        Vec3::new(x, if reverse { 0.3 } else { 1. }, 0.),
+                    ]
+                })
+                .collect();
+            NurbsSurface::new(
+                u.clone(),
+                v.clone(),
+                pts,
+                Some(vec![1., weight, 1., 2., 1., 2.]),
+            )
+            .unwrap()
+        };
+        let source = wall(0.2, 0., false, 0.5);
+        let target = wall(0.6, 0., false, 0.5);
+        let transfer = |s: &NurbsSurface| match_rulings(s, true, &target, 1e-9);
+        let net = transfer(&source).unwrap();
+        for i in 0..=20 {
+            let v = i as f64 / 20.;
+            for u in [0., 0.25, 0.75, 1.] {
+                assert!(net.point(u, v).distance(target.point(u, v)) < 1e-12);
+            }
+        }
+        assert!(transfer(&wall(0.2, 0.01, false, 0.5)).is_none());
+        assert!(transfer(&wall(0.6, 0., true, 0.5)).is_none());
+        assert!(transfer(&wall(0.2, 0., false, 0.8)).is_none());
+    }
+
     #[test]
     fn fractional_linear_map_preserves_a_weighted_multispan_wall() {
         let u = NurbsDirection {

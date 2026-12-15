@@ -519,3 +519,7 @@ consulted or adapted.
 
 - Derived the intersection polynomial from the product of two Bernstein basis functions. Mapped each conic to a unit circle and cleared the rational denominator on each Bézier span. Noncoplanar spans use the conic plane and a spatial residual check.
 - Tests use a synthetic circular hole with four prescribed contacts, a weighted chord across an ellipse's angle seam and a chord through its plane.
+
+### Blend chains through ruled supports
+
+- Derived the change of transverse parameter by factoring a common rational interpolation function from every control row. Tested nonuniform speed on a split block and rational weights on two rulings. Tests also reject reversed control order, unrelated weights and a bowed interior.

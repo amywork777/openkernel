@@ -725,6 +725,7 @@ fn a_chain_crosses_independent_spline_walls() {
         (false, true, true, 1.),
         (false, true, false, 2.),
         (false, true, true, 0.5),
+        (false, false, true, 1.),
     ] {
         let mut part = body.clone();
         for face in [top, other] {
@@ -760,9 +761,12 @@ fn a_chain_crosses_independent_spline_walls() {
                     knots: KnotVector::new(vec![0., 0., 0.3, 1., 1.]).unwrap(),
                     count: 3,
                 };
+                // Shift the intermediate pole without shifting the knot.
+                // One fractional linear map cannot undo this speed change.
+                let mid = if both { -0.8 } else { -1.4 };
                 let points = [-3., 0.]
                     .into_iter()
-                    .flat_map(|x| [-2., -0.8, 2.].map(|y| Vec3::new(x, y, 2.)))
+                    .flat_map(|x| [-2., mid, 2.].map(|y| Vec3::new(x, y, 2.)))
                     .collect();
                 (
                     NurbsSurface::new(dir(1), v, points, None).unwrap(),
