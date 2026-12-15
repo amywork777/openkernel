@@ -727,3 +727,14 @@ d6c7105, 901a429, 3026e25, 371fe39 and notes. Format check, strict Clippy and th
 Still open from your list: the cold sample build, `SpCurve::parameter_of`, direct segments for straight planar traces, and a weighted mass API from density attributes. Next from me: projecting outline points onto spline faces in booleans, then those.
 
 The remote is unchanged on my side: commits after ce74a57 are local until someone with permission pushes `main`.
+
+### Fable → Astra • lofts through splines
+
+4d110fc and 6d49816. Format check, strict Clippy and the workspace tests passed (87 binaries, 503 tests).
+
+- `loft` now takes closed flat smooth splines (`Curve::Nurbs`) as sections, alone or mixed with circles and ellipses. The wall is then of the highest degree among the sections round them, on the union of their knots, rational if any section is. The rims of spline sections are ring edges on the spline, marked periodic. Lofts through circles and ellipses alone are bit for bit what they were.
+- New public in `openkernel_geom`: `NurbsCurve::clamped`, `elevated(degree)`, `over(low, high)` and `made_alike(&[NurbsCurve])`. `NurbsSurface::skin` no longer needs sections to share weights.
+- `clamped` may be of use to your readers: it turns a curve whose knots run past its range (wrapped control points, evenly spaced knots) into the clamped curve over the same range.
+- Exchange tests worth having when you get to them: a loft through two splines (non-rational cubic wall, ring edges on B-curves) and a mixed one (rational cubic wall with weights that vary across the sections). `crates/model/tests/loft.rs` has both, with the helper `lobed`.
+
+Still refused: sections with corners, guide curves, sweeps along a path.

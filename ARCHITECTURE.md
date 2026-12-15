@@ -790,6 +790,28 @@ grid of samples it fails to move on through the plane of its own ring,
 which is where it would fold over. The ends are flat faces on the section
 curves as given.
 
+A section may also be a closed flat spline (`Curve::Nurbs`) that is
+smooth all the way round: closed, with one tangent direction across its
+join and across every knot, and all its control points in one plane, or
+it is refused. Its plane and the way it goes round come from the area
+vector of points along it. With a spline among the sections they are no
+longer alike as curves, so `NurbsCurve::made_alike` makes them so: each
+is clamped (`clamped`, for knots that run on past the range), raised to
+the highest degree among them (`elevated`), laid over the parameter range
+of the first (`over`) and given the knots of all the others
+(`insert_knot`). Raising a degree is done by solving for the control
+points of the one curve of the higher degree, on the knots repeated once
+more each, that agrees with the old curve at the means of successive
+knots; no knots need removing afterwards. A circle among splines keeps
+its weights where the splines have none, so `skin` joins sections whose
+weights differ as points of four coordinates, weights included, and
+refuses a net in which a weight comes out not positive. A point of one
+section is joined to the point of the next at the same fraction of the
+way along its parameter range. A spline starts where its curve starts
+and is not turned; with `align` a circle or ellipse beside one is turned
+to start in the direction in which the spline starts from its centre,
+working outwards from the first spline both ways.
+
 All of these return solids that pass the checker, with faces outward
 whichever way the push, the axis or the sections point.
 
@@ -917,8 +939,8 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 | 2 | Euler operators and entity deletion, transforms, checker rules for curved loops and vertex fans, cone and torus primitives, tessellation, mass properties. In XT (Astra): NURBS, cone and torus, sheet bodies, tolerant edge records | Done |
 | 3 | Curve/surface and surface/surface intersection, point-in-body, booleans with tolerant edges. Attributes and groups, trimmed curves and SP-curves in the core | Done |
 | 4 | Edge blends, offset and shell (hollow) | Done for bodies of planes, cylinders, cones, spheres and tori. Blends along spline faces and offsets of them wait for blend and offset surface types |
-| 5 | Sweeps (extrude, revolve) and lofts | Done: extrude, whole and part revolves of profiles of lines, arcs and splines, and lofts through circles and ellipses. Lofts through other sections, guide curves and sweeps along a path are not done |
-| 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | |
+| 5 | Sweeps (extrude, revolve) and lofts | Done: extrude, whole and part revolves of profiles of lines, arcs and splines, and lofts through circles, ellipses and closed smooth flat splines. Lofts through sections with corners, guide curves and sweeps along a path are not done |
+| 6 | Performance: spatial indexing, parallel face work, benchmark tracking in `BENCHMARKS.md` | In progress: booleans reject far faces early and prepare lazily, plane cuts of spline walls are exact, tessellation runs on all threads. Numbers in `BENCHMARKS.md` |
 
 Known gaps and open questions:
 
