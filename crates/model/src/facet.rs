@@ -6,6 +6,7 @@
 //! closed rings of constraint edges, points are added inside where the
 //! surface curves, and a constrained Delaunay triangulation joins them up.
 
+mod clearance;
 mod trim_crease;
 
 use crate::cdt::Cdt;
@@ -265,8 +266,8 @@ fn triangulate_on(
             .surface
             .and_then(|s| body.surface(s).def.as_basic());
         if matches!(surface, Some(Surface::Plane(_))) {
-            // A chord can cut across a nearby corner of another trim.
-            // Rebuild shared lines once for both sides of every such rim.
+            // A chord may cut across a neighboring trim. Refine the
+            // conflicting lines before numbering either incident face.
             return triangulate_edges(body, options, threads, true);
         }
     }
@@ -277,24 +278,23 @@ fn triangulate_edges(
     body: &Body,
     options: &FacetOptions,
     threads: usize,
-    protect_corners: bool,
+    repair: bool,
 ) -> Result<(Vec<Point3>, Vec<FaceTriangles>), FacetError> {
     // The polylines of the edges are found on all threads and their
     // points numbered on one, in the order of the edges, the ends of an
     // edge being the points of its vertices.
     let edges: Vec<EdgeId> = body.edges().collect();
-    let found = spread(threads, edges.len(), |i| {
-        let edge = edges[i];
-        let mut line = edge_line(body, options, edge)?;
-        if protect_corners {
-            mark_rim_corners(body, edge, options.chord, &mut line);
-        }
-        Some(line)
-    });
+    let found = spread(threads, edges.len(), |i| edge_line(body, options, edges[i]));
     let slots = edges.iter().map(|e| e.index() + 1).max().unwrap_or(0);
     let mut points: Vec<Point3> = Vec::new();
     let mut at_vertex: Vec<u32> = Vec::new();
     let mut lines: Vec<Option<EdgePolyline>> = (0..slots).map(|_| None).collect();
+    for (&edge, line) in edges.iter().zip(found) {
+        lines[edge.index()] = line;
+    }
+    if repair {
+        clearance::refine(body, &mut lines);
+    }
     let mut along_edge: Vec<Vec<u32>> = vec![Vec::new(); slots];
     let mut vertex = |points: &mut Vec<Point3>, vertex: VertexId| {
         if at_vertex.len() <= vertex.index() {
@@ -307,8 +307,8 @@ fn triangulate_edges(
         }
         *held
     };
-    for (&edge, line) in edges.iter().zip(found) {
-        let Some(line) = line else {
+    for edge in edges {
+        let Some(line) = &lines[edge.index()] else {
             continue;
         };
         let last = line.points.len() - 1;
@@ -326,7 +326,6 @@ fn triangulate_edges(
             };
             along.push(id);
         }
-        lines[edge.index()] = Some(line);
         along_edge[edge.index()] = along;
     }
     let (lines, along_edge) = (&lines[..], &along_edge[..]);
@@ -778,44 +777,6 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
         }
     }
     add_stops(curve, line, tol, stops);
-}
-
-// Put a rim vertex radially outside each corner in the chord error
-// band. A convex inscribed polygon then contains those corners even
-// when the remaining wall is much thinner than the chord tolerance.
-// Only scan other edges on the planar retry (potentially quadratic).
-fn mark_rim_corners(body: &Body, edge: EdgeId, chord: f64, line: &mut EdgePolyline) {
-    use std::f64::consts::TAU;
-    let Some((curve @ openkernel_geom::Curve::Circle(circle), _)) = body.edge_curve(edge) else {
-        return;
-    };
-    let mid = 0.5 * (line.parameters[0] + line.parameters.last().unwrap());
-    let mut stops = Vec::new();
-    for &fin in &body.edge(edge).fins {
-        let face = body.face(body.fin_face(fin));
-        if !matches!(
-            face.surface.and_then(|s| body.surface(s).def.as_basic()),
-            Some(Surface::Plane(_))
-        ) {
-            continue;
-        }
-        for &ring in &face.loops {
-            for &other in body.loop_(ring).fins() {
-                let Some(ends) = body.edge(body.fin(other).edge).ends else {
-                    continue;
-                };
-                for v in ends {
-                    let p = body.position(v);
-                    let gap = circle.radius - circle.centre.distance(p);
-                    if gap > 0. && gap <= chord {
-                        let t = circle.parameter_of(p);
-                        stops.push(t + TAU * ((mid - t) / TAU).round());
-                    }
-                }
-            }
-        }
-    }
-    add_stops(curve, line, body.res_linear(), stops);
 }
 
 fn add_stops(

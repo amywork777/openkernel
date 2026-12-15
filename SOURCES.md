@@ -572,3 +572,8 @@ consulted or adapted.
 ### Paired jaw contacts
 
 - Used the area of a circular sector less its triangle to calculate each cut. Replaced the two wall chords with arcs for perimeter and accounted for both through holes. Checked both OpenKernel and the offline OCCT measurements against this extrusion formula. The sensitivity calculation uses the seeded dimensions alone.
+
+### Narrow curved boundaries
+
+- Synthetic eccentric sleeve with 0.2 μm of material between a bore and the outside, including an oblique end cut. The regular rim and bore grids have 141 and 80 chords. Their unequal spacing puts a bore sample outside the rim polygon.
+- Used an interval sweep and the kernel's own exact orientation predicate to locate conflicting chords on planar faces. Added samples on the original curves before numbering shared points. Verified closure, volume and mesh size on both sleeves.

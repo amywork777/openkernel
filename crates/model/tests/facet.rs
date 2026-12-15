@@ -275,3 +275,27 @@ fn keyway_corners_clear_the_faceted_rim() {
         }
     }
 }
+
+#[test]
+fn eccentric_bores_clear_round_and_oblique_rims() {
+    use openkernel_model::subtract;
+    // The 80-sided bore has a sample at -X. The 141-sided blank
+    // spans that direction with a chord deeper than the ligament.
+    let blank = cylinder(&Frame::world(), 0.04, 0.10).unwrap();
+    let bore = cylinder(
+        &Frame::at(Vec3::new(-0.0273 + 2e-7, 0., -0.01)),
+        0.0127,
+        0.12,
+    )
+    .unwrap();
+    let sleeve = subtract(&blank, &bore).unwrap();
+    let plane = Frame::from_z(Vec3::Z * 0.05, Vec3::new(0.6, 0., 1.)).unwrap();
+    let cut = subtract(&sleeve, &block(&plane, 0.25, 0.25, 0.12).unwrap()).unwrap();
+    for b in [&sleeve, &cut] {
+        let mesh = tessellate(b, &FacetOptions::new(1e-5, 0.16)).unwrap();
+        assert!(mesh.is_closed());
+        let volume = mass_properties(b).unwrap().volume;
+        assert!((mesh.volume() / volume - 1.).abs() < 0.001);
+        assert!(mesh.triangles.len() < 2000);
+    }
+}
