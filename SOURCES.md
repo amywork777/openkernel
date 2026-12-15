@@ -596,3 +596,8 @@ consulted or adapted.
 ### Curved clearance families
 
 - Original synthetic parameter sets in `onshape-referee/clearance.py` and independent OpenKernel constructions in `crates/bench/examples/part_fuzz/clearance.rs`. Used the local OCCT black box for construction, validity, mass and STEP checks. Reversed the cutting order for the miter and register, built the link from a plate and two disks and formed the molded button with a recessed core.
+
+### Trim clearance on curved supports
+
+- Used the kernel's unwrapped face outlines to locate crossing constraints in parameter space. A chord spanning a periodic seam also appears in the adjoining period. Splits use the original edge parameters, including on reversed fins.
+- Tested a cylinder cut by two oblique planes, with a 0.2 μm gap at the nearest generator, four slope pairs and four chord tolerances. The mean height is the separation of the planes along the cylinder axis. Checked volume and closure.

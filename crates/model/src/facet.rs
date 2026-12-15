@@ -260,16 +260,10 @@ fn triangulate_on(
     threads: usize,
 ) -> Result<(Vec<Point3>, Vec<FaceTriangles>), FacetError> {
     let result = triangulate_edges(body, options, threads, false);
-    if let Err(FacetError::Triangulation(face)) = &result {
-        let surface = body
-            .face(*face)
-            .surface
-            .and_then(|s| body.surface(s).def.as_basic());
-        if matches!(surface, Some(Surface::Plane(_))) {
-            // A chord may cut across a neighboring trim. Refine the
-            // conflicting lines before numbering either incident face.
-            return triangulate_edges(body, options, threads, true);
-        }
+    if matches!(result, Err(FacetError::Triangulation(_))) {
+        // A chord may cut across a neighboring trim in a surface
+        // chart. Refine shared lines before numbering either face.
+        return triangulate_edges(body, options, threads, true);
     }
     result
 }

@@ -299,3 +299,29 @@ fn eccentric_bores_clear_round_and_oblique_rims() {
         assert!(mesh.triangles.len() < 2000);
     }
 }
+
+#[test]
+fn thin_cylinder_between_oblique_planes() {
+    use openkernel_model::subtract;
+    let r = 0.04;
+    let cylinder = cylinder(&Frame::world(), r, 0.14).unwrap();
+    for (a, b) in [(0.57, 0.9), (0.62, 0.78), (0.4, 0.7), (0.6, 0.8)] {
+        let gap = 2e-7;
+        let delta = (b - a) * r + gap;
+        let trim = |z: f64, k: f64, s: f64| {
+            let frame = Frame::from_z(Vec3::Z * z, Vec3::new(-k, 0., 1.) * s).unwrap();
+            block(&frame, 0.4, 0.4, 0.4).unwrap()
+        };
+        let lower = subtract(&cylinder, &trim(0.05, a, -1.)).unwrap();
+        let ring = subtract(&lower, &trim(0.05 + delta, b, 1.)).unwrap();
+        assert!(openkernel_topo::check(&ring).is_empty());
+        let expected = PI * r * r * delta;
+        assert!((mass_properties(&ring).unwrap().volume / expected - 1.).abs() < 1e-9);
+        for chord in [1e-5, 1.3e-5, 2.5e-5, 3.2e-5] {
+            let mesh = tessellate(&ring, &FacetOptions::new(chord, 0.2))
+                .unwrap_or_else(|e| panic!("{a} {b} {chord} {e:?}"));
+            assert!(mesh.is_closed());
+            assert!((mesh.volume() / expected - 1.).abs() < 0.005);
+        }
+    }
+}

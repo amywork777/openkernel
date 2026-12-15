@@ -1,12 +1,13 @@
-//! Repair crossing planar constraints on the shared edge polylines.
+//! Repair crossing constraints in unwrapped surface charts on the shared edge polylines.
 //! Different chord grids can consume the wall between disjoint trims.
 use super::add_stops;
 use crate::cdt::{orient, Point};
-use openkernel_geom::{Curve, Surface};
+use openkernel_geom::Curve;
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, EdgePolyline};
 use std::collections::BTreeMap;
 
+#[derive(Clone, Copy)]
 struct Chord {
     edge: EdgeId,
     index: usize,
@@ -27,6 +28,30 @@ impl Chord {
         let [a, b] = self.uv;
         let [x, y] = other.uv.map(|p| orient(a, b, p));
         (x > 0. && y > 0.) || (x < 0. && y < 0.)
+    }
+
+    // Translate the low end into the principal period. A chord
+    // straddling the seam must also be compared on its other side.
+    // There are at most four copies for a doubly periodic chart.
+    fn add_copies(mut self, periods: [Option<f64>; 2], axis: usize, out: &mut Vec<Self>) {
+        if axis == 2 {
+            out.push(self);
+            return;
+        }
+        if let Some(period) = periods[axis] {
+            let shift = period * (self.low(axis) / period).floor();
+            for p in &mut self.uv {
+                p[axis] -= shift;
+            }
+            if self.high(axis) >= period {
+                let mut copy = self;
+                for p in &mut copy.uv {
+                    p[axis] -= period;
+                }
+                copy.add_copies(periods, axis + 1, out);
+            }
+        }
+        self.add_copies(periods, axis + 1, out);
     }
 
     fn split(
@@ -73,40 +98,42 @@ pub(super) fn refine(body: &Body, lines: &mut [Option<EdgePolyline>]) {
     for _ in 0..16 {
         let mut stops = BTreeMap::new();
         for face in body.faces() {
-            let face = body.face(face);
-            let Some(Surface::Plane(plane)) =
-                face.surface.and_then(|s| body.surface(s).def.as_basic())
-            else {
+            let Some(outline) = body.face_outline_from(face, |e| lines[e.index()].as_ref()) else {
                 continue;
             };
             let mut chords = Vec::new();
-            for &ring in &face.loops {
-                for &fin in body.loop_(ring).fins() {
-                    let edge = body.fin(fin).edge;
-                    let Some(line) = &lines[edge.index()] else {
+            for ring in &outline.loops {
+                let n = ring.points.len();
+                for (i, p) in ring.points.iter().enumerate() {
+                    if p.pole_run {
+                        continue;
+                    }
+                    // The trace omits the last sample of every fin.
+                    // Its outgoing segment belongs to the starting fin,
+                    // also at a shared vertex or a reversed ring.
+                    let edge = p.edge;
+                    let back = !body.fin(p.fin).sense.is_positive();
+                    let Some(index) = p.index.checked_sub(usize::from(back)) else {
                         continue;
                     };
-                    for (index, pair) in line.points.windows(2).enumerate() {
-                        let mut xyz = [pair[0], pair[1]];
-                        if let Some([a, b]) = body.edge(edge).ends {
-                            if index == 0 {
-                                xyz[0] = body.position(a);
-                            }
-                            if index + 2 == line.points.len() {
-                                xyz[1] = body.position(b);
-                            }
+                    let line = lines[edge.index()].as_ref().unwrap();
+                    let Some(pair) = line.points.get(index..index + 2) else {
+                        continue;
+                    };
+                    let mut end = ring.points[(i + 1) % n].uv;
+                    if i + 1 == n {
+                        for (axis, value) in end.iter_mut().enumerate() {
+                            *value +=
+                                ring.winding[axis] as f64 * outline.periods[axis].unwrap_or(0.);
                         }
-                        let uv = xyz.map(|p| {
-                            let (u, v) = plane.parameters_of(p);
-                            [u, v]
-                        });
-                        chords.push(Chord {
-                            edge,
-                            index,
-                            uv,
-                            xyz,
-                        });
                     }
+                    let chord = Chord {
+                        edge,
+                        index,
+                        uv: [p.uv, end],
+                        xyz: [pair[0], pair[1]],
+                    };
+                    chord.add_copies(outline.periods, 0, &mut chords);
                 }
             }
             chords.sort_unstable_by(|a, b| a.low(0).total_cmp(&b.low(0)));
@@ -122,6 +149,7 @@ pub(super) fn refine(body: &Body, lines: &mut [Option<EdgePolyline>]) {
                     if a.high(1) < b.low(1)
                         || b.high(1) < a.low(1)
                         || a.uv.iter().any(|p| b.uv.contains(p))
+                        || a.xyz.iter().any(|p| b.xyz.contains(p))
                         || a.separates(b)
                         || b.separates(a)
                     {
