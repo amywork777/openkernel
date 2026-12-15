@@ -369,6 +369,222 @@ impl NurbsCurve {
         Ok(curve)
     }
 
+    /// The same curve over its valid range with its first and last knots
+    /// repeated once more than its degree, so that it starts at its first
+    /// control point and ends at its last. A curve whose knots run on
+    /// beyond its range, as those of a curve that closes smoothly on
+    /// itself may, loses the knots and control points beyond.
+    pub fn clamped(&self) -> Result<NurbsCurve> {
+        let p = self.degree;
+        let domain = self.domain();
+        let repeats = |curve: &NurbsCurve, t: f64| {
+            let knots = curve.knots.as_slice();
+            knots.iter().filter(|&&k| k == t).count()
+        };
+        let knots = self.knots.as_slice();
+        let n = self.points.len();
+        if knots[0] == knots[p] && knots[n] == knots[n + p] {
+            return Ok(self.clone());
+        }
+        let mut curve = self.clone();
+        for end in [domain.low, domain.high] {
+            for _ in repeats(&curve, end)..p {
+                curve = curve.insert_knot(end)?;
+            }
+        }
+        let knots = curve.knots.as_slice();
+        // The span that starts at the low end, and the first knot at the
+        // high end.
+        let start = knots.partition_point(|&k| k <= domain.low) - 1;
+        let end = knots.partition_point(|&k| k < domain.high);
+        let mut kept = vec![domain.low; p + 1];
+        kept.extend_from_slice(&knots[start + 1..end]);
+        kept.extend(std::iter::repeat(domain.high).take(p + 1));
+        let points = curve.points[start - p..end].to_vec();
+        let weights = curve.weights.as_ref().map(|w| w[start - p..end].to_vec());
+        let mut clamped = NurbsCurve::new(p, KnotVector::new(kept)?, points, weights)?;
+        clamped.periodic = self.periodic;
+        Ok(clamped)
+    }
+
+    /// The same curve as one of a higher degree, as smooth at each knot
+    /// as it was.
+    ///
+    /// The curve is clamped first ([`NurbsCurve::clamped`]). Every knot
+    /// then gains as many repeats as the degree rises by, which
+    /// makes room for exactly the curves of the higher degree that are as
+    /// smooth there. This curve is one of them, and its control points
+    /// are found by asking that curve to agree with this one at as many
+    /// places as it has control points: the means of successive knots,
+    /// where the equations are well posed (Schoenberg and Whitney). Fails
+    /// for a degree below the curve's own.
+    pub fn elevated(&self, degree: usize) -> Result<NurbsCurve> {
+        if degree < self.degree {
+            return Err(GeomError::OutOfRange("degree to raise a curve to"));
+        }
+        if degree == self.degree {
+            return Ok(self.clone());
+        }
+        let clamped = self.clamped()?;
+        let raise = degree - self.degree;
+        let (values, repeats) = clamped.knots.distinct();
+        let repeats: Vec<usize> = repeats.iter().map(|m| m + raise).collect();
+        let knots = KnotVector::from_distinct(&values, &repeats)?;
+        let k = knots.as_slice();
+        let n = k.len() - degree - 1;
+        let mut rows = vec![vec![0.0; n]; n];
+        let mut solved: Vec<Homogeneous> = Vec::with_capacity(n);
+        for (i, row) in rows.iter_mut().enumerate() {
+            let t = k[i + 1..=i + degree].iter().sum::<f64>() / degree as f64;
+            let span = bspline::find_span(k, degree, n, t);
+            let held = bspline::basis(k, degree, span, t);
+            row[span - degree..=span].copy_from_slice(&held);
+            solved.push(clamped.homogeneous_derivs(t, 0)[0]);
+        }
+        // Elimination within the band, which needs no pivoting: these
+        // matrices are totally positive.
+        for i in 0..n {
+            let end = (i + degree + 1).min(n);
+            let (upper, lower) = rows.split_at_mut(i + 1);
+            let above = &upper[i];
+            let pivot = above[i];
+            if pivot.abs() < 1e-14 {
+                return Err(GeomError::OutOfRange("knots of a curve to raise"));
+            }
+            let held = solved[i];
+            for (row, value) in lower.iter_mut().zip(&mut solved[i + 1..end]) {
+                let factor = row[i] / pivot;
+                if factor == 0.0 {
+                    continue;
+                }
+                for (x, &over) in row[i..end].iter_mut().zip(&above[i..end]) {
+                    *x -= factor * over;
+                }
+                for c in 0..4 {
+                    value[c] -= held[c] * factor;
+                }
+            }
+        }
+        for i in (0..n).rev() {
+            let mut value = solved[i];
+            for j in i + 1..(i + degree + 1).min(n) {
+                for c in 0..4 {
+                    value[c] -= solved[j][c] * rows[i][j];
+                }
+            }
+            solved[i] = value.map(|x| x / rows[i][i]);
+        }
+        let points = solved.iter().map(|h| xyz(*h) / h[3]).collect();
+        let weights = (self.weights.as_ref()).map(|_| solved.iter().map(|h| h[3]).collect());
+        let mut curve = NurbsCurve::new(degree, knots, points, weights)?;
+        curve.periodic = self.periodic;
+        Ok(curve)
+    }
+
+    /// The same curve over another parameter range: its point at the
+    /// fraction `s` of the way along `[low, high]` is this curve's point
+    /// at the fraction `s` of the way along its own range.
+    pub fn over(&self, low: f64, high: f64) -> Result<NurbsCurve> {
+        if !(high > low && low.is_finite() && high.is_finite()) {
+            return Err(GeomError::OutOfRange("parameter range of a curve"));
+        }
+        let old = self.knots.as_slice();
+        let (from, to) = (old[0], old[old.len() - 1]);
+        let moved = |k: f64| match k {
+            k if k == from => low,
+            k if k == to => high,
+            k => low + (high - low) * ((k - from) / (to - from)),
+        };
+        let knots = KnotVector::new(old.iter().map(|&k| moved(k)).collect())?;
+        let mut curve = NurbsCurve::new(
+            self.degree,
+            knots,
+            self.points.clone(),
+            self.weights.clone(),
+        )?;
+        curve.periodic = self.periodic;
+        Ok(curve)
+    }
+
+    /// The same curves given one degree, one parameter range and one knot
+    /// vector, so that a surface can be put through them: each is clamped,
+    /// raised to the highest degree among them, laid over the range of
+    /// the first, and given the knots of all the others. Knots of different
+    /// curves that fall within a billionth of the range of each other
+    /// are taken as one knot. The curves must all be periodic or none.
+    pub fn made_alike(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>> {
+        let Some(first) = curves.first() else {
+            return Ok(Vec::new());
+        };
+        if curves.iter().any(|c| c.periodic != first.periodic) {
+            return Err(GeomError::CountMismatch(
+                "curves to make alike, which must all be periodic or none",
+            ));
+        }
+        let degree = curves
+            .iter()
+            .map(|c| c.degree)
+            .max()
+            .unwrap_or(first.degree);
+        let (low, high) = (first.domain().low, first.domain().high);
+        let near = 1e-9 * (high - low);
+        let mut raised = Vec::with_capacity(curves.len());
+        for curve in curves {
+            raised.push(curve.clamped()?.elevated(degree)?.over(low, high)?);
+        }
+        // Every knot inside the range, with the most repeats it has in
+        // any of the curves.
+        let mut shared: Vec<(f64, usize)> = Vec::new();
+        for curve in &raised {
+            let (values, repeats) = curve.knots.distinct();
+            for (&value, &count) in values.iter().zip(&repeats) {
+                if value <= low || value >= high {
+                    continue;
+                }
+                match shared
+                    .iter_mut()
+                    .find(|(held, _)| (*held - value).abs() <= near)
+                {
+                    Some((_, most)) => *most = (*most).max(count),
+                    None => shared.push((value, count)),
+                }
+            }
+        }
+        shared.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut alike = Vec::with_capacity(raised.len());
+        for curve in raised {
+            // The curve's own knots moved onto the shared ones they stand for.
+            let snapped: Vec<f64> = (curve.knots.as_slice().iter())
+                .map(|&k| {
+                    (shared.iter())
+                        .find(|(held, _)| (*held - k).abs() <= near)
+                        .map_or(k, |&(held, _)| held)
+                })
+                .collect();
+            let mut curve = NurbsCurve {
+                knots: KnotVector::new(snapped)?,
+                samples: Lazy::default(),
+                ..curve
+            };
+            for &(value, most) in &shared {
+                let has = curve
+                    .knots
+                    .as_slice()
+                    .iter()
+                    .filter(|&&k| k == value)
+                    .count();
+                for _ in has..most {
+                    curve = curve.insert_knot(value)?;
+                }
+            }
+            alike.push(curve);
+        }
+        if alike.iter().any(|c| c.knots != alike[0].knots) {
+            return Err(GeomError::CountMismatch("curves to make alike"));
+        }
+        Ok(alike)
+    }
+
     /// The straight segment from `from` to `to` as a degree 1 curve on `[0, 1]`.
     pub fn segment(from: Point3, to: Point3) -> Result<NurbsCurve> {
         NurbsCurve::new(1, KnotVector::bezier(1, 0.0, 1.0)?, vec![from, to], None)
@@ -513,6 +729,156 @@ pub(crate) fn join_vertices(points: &[Point3], weights: Option<&[f64]>) -> (usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A closed wavy outline in the plane z = `height`, as a cubic through
+    /// points, and two arcs of a circle joined into one curve of degree 2
+    /// with a double knot between them.
+    fn wave(height: f64) -> NurbsCurve {
+        let points: Vec<Point3> = (0..=24)
+            .map(|i| {
+                let t = std::f64::consts::TAU * (i % 24) as f64 / 24.0;
+                let r = 2.0 + 0.3 * (3.0 * t).cos();
+                Point3::new(r * t.cos(), r * t.sin(), height)
+            })
+            .collect();
+        NurbsCurve::interpolate(&points, 3).unwrap()
+    }
+
+    /// A closed curve of evenly spaced knots that run on past its range,
+    /// its first control points repeated at its end.
+    fn wrapped(degree: usize, rational: bool) -> NurbsCurve {
+        let count = 11;
+        let around = |i: usize| {
+            let t = std::f64::consts::TAU * (i % count) as f64 / count as f64;
+            let r = 2.0 + 0.4 * (2.0 * t).sin();
+            Point3::new(r * t.cos(), 0.7 * r * t.sin(), 1.0)
+        };
+        let points: Vec<Point3> = (0..count + degree).map(around).collect();
+        let weights = rational.then(|| {
+            (0..count + degree)
+                .map(|i| 1.0 + 0.3 * ((i % count) % 3) as f64)
+                .collect()
+        });
+        let knots = (0..count + 2 * degree + 1)
+            .map(|i| i as f64 - degree as f64)
+            .collect();
+        NurbsCurve::new(degree, KnotVector::new(knots).unwrap(), points, weights).unwrap()
+    }
+
+    #[test]
+    fn a_clamped_curve_is_the_same_curve_over_its_range() {
+        for (degree, rational) in [(2, false), (3, false), (3, true), (5, true)] {
+            let curve = wrapped(degree, rational);
+            assert!(curve.is_closed());
+            let clamped = curve.clamped().unwrap();
+            let domain = curve.domain();
+            assert_eq!(clamped.domain(), domain);
+            let knots = clamped.knots().as_slice();
+            assert_eq!(knots[0], knots[degree]);
+            assert_eq!(knots[knots.len() - 1], knots[knots.len() - 1 - degree]);
+            assert_eq!(clamped.points()[0], curve.point(domain.low));
+            for i in 0..=220 {
+                let t = domain.at(i as f64 / 220.0);
+                let (a, b) = (curve.derivs(t), clamped.derivs(t));
+                assert!(a.point.distance(b.point) < 1e-12, "{degree} {t}");
+                assert!(a.d1.distance(b.d1) < 1e-10, "{degree} {t}");
+            }
+            // Clamped already, it comes back as it is, and it can be raised.
+            assert_eq!(clamped.clamped().unwrap().points(), clamped.points());
+            let raised = curve.elevated(degree + 1).unwrap();
+            for i in 0..=220 {
+                let t = domain.at(i as f64 / 220.0);
+                assert!(
+                    curve.point(t).distance(raised.point(t)) < 1e-12,
+                    "{degree} {t}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_raised_curve_is_the_same_curve() {
+        let circle = Circle::new(Point3::new(1.0, 2.0, 3.0), Vec3::Z, Vec3::X, 2.0).unwrap();
+        for curve in [
+            wave(0.5),
+            NurbsCurve::circle(&circle).unwrap(),
+            NurbsCurve::arc(&circle, 0.3, 4.0).unwrap(),
+            NurbsCurve::segment(Point3::ZERO, Point3::new(1.0, 2.0, 3.0)).unwrap(),
+        ] {
+            for raise in 0..=3 {
+                let raised = curve.elevated(curve.degree() + raise).unwrap();
+                assert_eq!(raised.degree(), curve.degree() + raise);
+                assert_eq!(raised.domain(), curve.domain());
+                assert_eq!(raised.is_periodic(), curve.is_periodic());
+                assert_eq!(raised.is_rational(), curve.is_rational());
+                // As smooth at each knot as it was: as many more repeats
+                // as degrees.
+                let (values, repeats) = curve.knots().distinct();
+                let (new_values, new_repeats) = raised.knots().distinct();
+                assert_eq!(new_values, values);
+                assert!(repeats
+                    .iter()
+                    .zip(&new_repeats)
+                    .all(|(m, n)| m + raise == *n));
+                let domain = curve.domain();
+                for i in 0..=200 {
+                    let t = domain.at(i as f64 / 200.0);
+                    let (a, b) = (curve.derivs(t), raised.derivs(t));
+                    assert!(a.point.distance(b.point) < 1e-12, "{raise} {t}");
+                    assert!(
+                        a.d1.distance(b.d1) < 1e-10 * (1.0 + a.d1.norm()),
+                        "{raise} {t}"
+                    );
+                }
+            }
+            assert!(curve.elevated(curve.degree() - 1).is_err());
+        }
+    }
+
+    #[test]
+    fn curves_made_alike_keep_their_shapes() {
+        let circle = Circle::new(Point3::new(0.0, 0.0, 2.0), Vec3::Z, Vec3::X, 2.0).unwrap();
+        let ring = NurbsCurve::circle(&circle).unwrap();
+        let turning = |curve: NurbsCurve| curve.with_periodic(true).unwrap();
+        let curves = [
+            ring.clone(),
+            turning(wave(0.0)),
+            turning(wave(1.0).over(-3.0, 5.0).unwrap()),
+        ];
+        let alike = NurbsCurve::made_alike(&curves).unwrap();
+        assert_eq!(alike.len(), 3);
+        let domain = ring.domain();
+        for (curve, given) in alike.iter().zip(&curves) {
+            assert_eq!(curve.degree(), 3);
+            assert_eq!(curve.knots(), alike[0].knots());
+            assert_eq!(curve.points().len(), alike[0].points().len());
+            assert_eq!(curve.domain(), domain);
+            let own = given.domain();
+            for i in 0..=300 {
+                let s = i as f64 / 300.0;
+                let apart = curve.point(domain.at(s)).distance(given.point(own.at(s)));
+                assert!(apart < 1e-11, "{apart}");
+            }
+        }
+        // The circle keeps its quarter knots, twice each and once more
+        // for the degree it rose by, and gains the knots of the waves.
+        let (values, repeats) = alike[0].knots().distinct();
+        let quarter = values
+            .iter()
+            .position(|&k| (k - domain.at(0.25)).abs() < 1e-12);
+        assert_eq!(quarter.map(|at| repeats[at]), Some(3));
+        assert!(values.len() > 20);
+        // Curves that are alike already come back as they are.
+        let again = NurbsCurve::made_alike(&alike).unwrap();
+        assert!(again
+            .iter()
+            .zip(&alike)
+            .all(|(a, b)| a.points() == b.points()));
+        // A periodic curve and one that is not cannot be made alike.
+        assert!(ring.is_periodic());
+        assert!(NurbsCurve::made_alike(&[ring, wave(0.0)]).is_err());
+        assert!(wave(0.0).over(1.0, 1.0).is_err());
+    }
 
     #[test]
     fn a_reversed_curve_runs_back_over_the_same_points() {

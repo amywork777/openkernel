@@ -629,8 +629,8 @@ impl NurbsSurface {
     /// The surface through `sections` in order: `u` runs along each
     /// section and `v` from the first to the last.
     ///
-    /// The sections must be alike as curves: of one degree, on one knot
-    /// vector and, if rational, with one set of weights. Each is the curve
+    /// The sections must be alike as curves: of one degree and on one knot
+    /// vector, which [`NurbsCurve::made_alike`] makes them. Each is the curve
     /// of constant `v` at its parameter in `parameters`, which must
     /// increase. Without parameters, they grow from zero to one with the
     /// mean distance between the control points of successive sections.
@@ -638,6 +638,12 @@ impl NurbsSurface {
     /// fit when there are few, on averaged knots (Piegl and Tiller, *The
     /// NURBS Book*, sections 9.2.1 and 10.3). It is periodic in `u` if the
     /// sections are periodic.
+    ///
+    /// Sections with one set of weights, or none, are joined point by
+    /// point and the surface has those weights along every section.
+    /// Sections whose weights differ are joined as points of four
+    /// coordinates, weight and all, and the surface is refused if that
+    /// gives a control point a weight that is not positive.
     pub fn skin(
         sections: &[NurbsCurve],
         parameters: Option<&[f64]>,
@@ -649,24 +655,24 @@ impl NurbsSurface {
         };
         let m = first.points().len();
         let alike = sections.iter().all(|section| {
-            let weights_match = match (section.weights(), first.weights()) {
-                (None, None) => true,
-                (Some(a), Some(b)) => {
-                    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a - b).abs() <= 1e-12 * b)
-                }
-                _ => false,
-            };
             section.degree() == first.degree()
                 && section.knots() == first.knots()
                 && section.points().len() == m
                 && section.is_periodic() == first.is_periodic()
-                && weights_match
         });
         if !alike {
             return Err(GeomError::CountMismatch(
-                "sections to skin, which must share a degree, knots and weights",
+                "sections to skin, which must share a degree and knots",
             ));
         }
+        let one_set_of_weights =
+            sections
+                .iter()
+                .all(|section| match (section.weights(), first.weights()) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => a.iter().zip(b).all(|(a, b)| (a - b).abs() <= 1e-12 * b),
+                    _ => false,
+                });
         let at: Vec<f64> = match parameters {
             Some(given) => {
                 let rising = given.windows(2).all(|pair| pair[1] > pair[0]);
@@ -712,10 +718,21 @@ impl NurbsSurface {
             let values = bspline::basis(&knots, degree, span, t);
             rows[k][span - degree..=span].copy_from_slice(&values);
         }
-        // Each column of the net, down the sections.
-        let mut columns: Vec<Vec<Point3>> = (0..m)
-            .map(|j| sections.iter().map(|s| s.points()[j]).collect())
-            .collect();
+        // Each column of the net, down the sections. Where the weights
+        // differ, the points are taken times their weights and the weights
+        // follow as columns of their own.
+        let weight = |s: &NurbsCurve, j: usize| s.weights().map_or(1.0, |w| w[j]);
+        let mut columns: Vec<Vec<Point3>> = if one_set_of_weights {
+            (0..m)
+                .map(|j| sections.iter().map(|s| s.points()[j]).collect())
+                .collect()
+        } else {
+            let weighted =
+                (0..m).map(|j| (sections.iter().map(|s| s.points()[j] * weight(s, j))).collect());
+            let weights = (0..m)
+                .map(|j| (sections.iter().map(|s| Vec3::new(weight(s, j), 0.0, 0.0))).collect());
+            weighted.chain(weights).collect()
+        };
         for k in 0..n {
             let pivot = (k..n)
                 .max_by(|&a, &b| rows[a][k].abs().total_cmp(&rows[b][k].abs()))
@@ -753,12 +770,25 @@ impl NurbsSurface {
                 column[k] = value / rows[k][k];
             }
         }
-        let points: Vec<Point3> = columns.into_iter().flatten().collect();
-        let weights = first.weights().map(|weights| {
-            (weights.iter())
-                .flat_map(|&w| std::iter::repeat(w).take(n))
-                .collect()
-        });
+        let (points, weights): (Vec<Point3>, Option<Vec<f64>>) = if one_set_of_weights {
+            let weights = first.weights().map(|weights| {
+                (weights.iter())
+                    .flat_map(|&w| std::iter::repeat(w).take(n))
+                    .collect()
+            });
+            (columns.into_iter().flatten().collect(), weights)
+        } else {
+            let weights: Vec<f64> = columns[m..].iter().flatten().map(|w| w.x).collect();
+            if weights.iter().any(|&w| w.is_nan() || w <= 0.0) {
+                return Err(GeomError::OutOfRange(
+                    "weights of sections to skin, which leave a weight that is not positive",
+                ));
+            }
+            let points = (columns[..m].iter().flatten().zip(&weights))
+                .map(|(&p, &w)| p / w)
+                .collect();
+            (points, Some(weights))
+        };
         let u = NurbsDirection {
             degree: first.degree(),
             knots: first.knots().clone(),
@@ -958,6 +988,54 @@ mod tests {
                 assert!(along < 1e-12, "{along}");
             }
         }
+    }
+
+    #[test]
+    fn sections_with_different_weights_are_skinned_weights_and_all() {
+        // A circle, a wavy cubic and an ellipse, made alike.
+        let wave: Vec<Point3> = (0..=16)
+            .map(|i| {
+                let t = std::f64::consts::TAU * (i % 16) as f64 / 16.0;
+                let r = 1.5 + 0.2 * (2.0 * t).cos();
+                Point3::new(r * t.cos(), r * t.sin(), 1.0)
+            })
+            .collect();
+        let given = [
+            NurbsCurve::conic(Point3::ZERO, Vec3::X * 2.0, Vec3::Y * 2.0).unwrap(),
+            (NurbsCurve::interpolate(&wave, 3).unwrap())
+                .with_periodic(true)
+                .unwrap(),
+            NurbsCurve::conic(Point3::new(0.0, 0.0, 2.5), Vec3::X * 3.0, Vec3::Y).unwrap(),
+        ];
+        let sections = NurbsCurve::made_alike(&given).unwrap();
+        assert!(sections[0].is_rational() && !sections[1].is_rational());
+        let at = [0.0, 0.4, 1.0];
+        let surface = NurbsSurface::skin(&sections, Some(&at), 2).unwrap();
+        assert!(surface.is_rational());
+        assert!(surface.weights().unwrap().iter().all(|&w| w > 0.0));
+        let domain = surface.u_domain();
+        for (section, &v) in given.iter().zip(&at) {
+            let own = section.domain();
+            for i in 0..=120 {
+                let s = i as f64 / 120.0;
+                let apart = surface
+                    .point(domain.at(s), v)
+                    .distance(section.point(own.at(s)));
+                assert!(apart < 1e-11, "{v} {s} {apart}");
+            }
+        }
+        // Weights that would pass through nothing are refused.
+        let heavy = |w: f64| {
+            let points = vec![
+                Point3::ZERO,
+                Point3::new(1.0, w, 0.0),
+                Point3::new(2.0, 0.0, w),
+            ];
+            let knots = KnotVector::bezier(2, 0.0, 1.0).unwrap();
+            NurbsCurve::new(2, knots, points, Some(vec![1.0, w, 1.0])).unwrap()
+        };
+        let swinging = [heavy(1.0), heavy(40.0), heavy(1.0), heavy(40.0), heavy(1.0)];
+        assert!(NurbsSurface::skin(&swinging, None, 4).is_err());
     }
 
     #[test]
