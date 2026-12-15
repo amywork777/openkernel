@@ -540,3 +540,69 @@ fn repeated_crossings(roots: [f64; 4], scale: f64) {
         );
     }
 }
+
+// The left side of a circular hole crosses a curved u=0 isoline four
+// times within a single chord. All four crossings lie in the flat
+// portion of a face with a fold at the far end.
+#[test]
+fn clustered_crease_hits_on_a_round_hole() {
+    use openkernel_model::{block, subtract};
+    let slab = block(&Frame::world(), 2., 2., 1.).unwrap();
+    let tool = cylinder(&Frame::at(Vec3::new(0.4, 0., -1.)), 0.25, 3.).unwrap();
+    let mut b = subtract(&slab, &tool).unwrap();
+    let top = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let hits = [0.004, 0.011, 0.018, 0.025];
+    let left = |v: f64| 0.4 - (0.25_f64.powi(2) - v * v).sqrt();
+    let net = NurbsSurface::approximating(
+        (
+            2,
+            KnotVector::from_distinct(&[-1., 0., 1.], &[3, 2, 3]).unwrap(),
+        ),
+        (
+            4,
+            KnotVector::from_distinct(&[-1., 0., 0.03, 0.5, 1.], &[5, 4, 4, 4, 5]).unwrap(),
+        ),
+        (false, false),
+        (false, false),
+        1e-10,
+        &mut |u, v| {
+            let y = v.clamp(0., 0.03);
+            // Interpolate the circle at the chosen ordinates, then
+            // separate successive lobes by more than the model tolerance.
+            let offset = hits
+                .iter()
+                .map(|&a| {
+                    left(a)
+                        * hits
+                            .iter()
+                            .filter(|&&b| b != a)
+                            .map(|&b| (y - b) / (a - b))
+                            .product::<f64>()
+                })
+                .sum::<f64>()
+                + 3000. * hits.iter().map(|&a| y - a).product::<f64>();
+            let z = 1. + u.max(0.) * (1. - u) * (v - 0.5).max(0.) * (1. - v);
+            Some((Vec3::new(u + (1. - u * u) * offset, v, z), 1.))
+        },
+    )
+    .unwrap();
+    let id = b.add_surface(Surface::Nurbs(net), Sense::Positive);
+    b.set_face_surface(top, Some(id), Sense::Positive);
+    assert_eq!(check(&b), []);
+    let mesh = tessellate(&b, &FacetOptions::new(0.005, 0.25)).unwrap();
+    assert!(mesh.is_closed());
+    for y in hits {
+        let p = Vec3::new(left(y), y, 1.);
+        assert_eq!(
+            mesh.points
+                .iter()
+                .filter(|q| p.distance(**q) < 1e-8)
+                .count(),
+            1,
+            "missing {p:?}"
+        );
+    }
+}

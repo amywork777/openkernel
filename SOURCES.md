@@ -514,3 +514,8 @@ consulted or adapted.
 - Generated all shapes from dimensions locally. Used the installed cadquery-ocp-novtk 8.0.1.1.0 binary through public shape constructors, Booleans, chamfer, mass and validity calls. Open shells use independent cutting solids in the referee. No external models or services.
 - Converted each span of the uniform cubic to Bernstein form before extruding in the referee. A single unsplit edge gave a measurable off-axis centre for a threefold symmetric prism. Splitting at the knots restored symmetry at the original comparison thresholds.
 - Used additivity of volume and first moments and the surface partition for transversely intersecting solids to extend the clipping check to unions. The comparison continues to report a mismatch even when clipping agrees with OpenKernel.
+
+### Crease intersections with circular and elliptical trims
+
+- Derived the intersection polynomial from the product of two Bernstein basis functions. Mapped each conic to a unit circle and cleared the rational denominator on each Bézier span. Noncoplanar spans use the conic plane and a spatial residual check.
+- Tests use a synthetic circular hole with four prescribed contacts, a weighted chord across an ellipse's angle seam and a chord through its plane.

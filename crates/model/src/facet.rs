@@ -6,7 +6,7 @@
 //! closed rings of constraint edges, points are added inside where the
 //! surface curves, and a constrained Delaunay triangulation joins them up.
 
-mod line_crease;
+mod trim_crease;
 
 use crate::cdt::Cdt;
 use openkernel_geom::Surface;
@@ -622,10 +622,16 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
             };
             let degree = curve.spline().map_or(1, |c| c.degree());
             let mut isolated = Vec::new();
-            if let openkernel_geom::Curve::Line(edge_line) = curve {
+            use openkernel_geom::Curve;
+            let basis = match curve {
+                Curve::Trimmed(c) => c.basis(),
+                c => c,
+            };
+            if matches!(basis, Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_)) {
+                let middle = 0.5 * (line.parameters[0] + line.parameters.last().unwrap());
                 for &cut in &cuts {
                     if let Ok(iso) = s.iso_curve(axis == 1, cut) {
-                        line_crease::hits(edge_line, &iso, tol, &mut isolated);
+                        trim_crease::hits(basis, &iso, middle, tol, &mut isolated);
                     }
                 }
             }
