@@ -2,19 +2,19 @@
 
 ## Which referee to use
 
-Use **local Open CASCADE** for all general geometry checks and STEP
-readback. Use **Onshape** only for new or changed Parasolid-specific
-checks, including XT import and export. Existing native and STEP
-observations from Onshape remain useful offline. No further Onshape
-STEP calls are planned, including the sector. Its XT export is pending.
+Use the [native Onshape results](PARITY.md) as the primary behavior
+reference for Parasolid compatibility. Replay the cached measurements
+before considering new requests. Use local Open CASCADE and independent
+geometry for secondary checks, exact mode and STEP readback. The
+December 15 family round is complete. Further live calls need new approval.
 
 ## Onshape annual budget · estimated 2026-12-14 Pacific
 
 | Account | Estimated starting usage | Subsequent charged or uncertain | Annual remaining (estimate) | Last X-Rate-Limit-Remaining | Assumed reset |
 |---|---:|---:|---:|---:|---|
-| Onshape Free | 1038 | 3 | 1459 | 100 | 2027-12-14 |
+| Onshape Free | 1038 | 36 | 1426 | 67 | 2027-12-14 |
 
-Endpoint holds (remaining): create=200, evaluate=100
+Endpoint holds (remaining): create=200, evaluate=67
 
 The 2,500-call allowance includes a 300-call reserve. The starting
 estimate uses the 15 earlier live tables below. Budget 13 requests
@@ -921,3 +921,16 @@ synthetic document, located its empty Part Studio and evaluated all
 23 cases in one request. No translation, export, usage probe, retry or
 rate-limit response. The local checkpoint is separate from any XT
 fixture. Replaying the cached measurements used zero API requests.
+
+## Native family round · 2026-12-15
+
+[Per-family rates, controls and offline replay](PARITY.md).
+Amy authorized up to 300 attempts for this round. Used 33 FeatureScript
+requests on the original account and studio, all HTTP 200.
+The existing positive evaluation reading of 100 applied to that
+endpoint window. For this approved round only, the locked runner
+allowed evaluations while that reading exceeded five, kept the
+annual reserve of 300, and counted retries against the round cap.
+The final evaluation header was 67. The creation hold remains unchanged.
+No new documents or accounts. The 23 disputed measurements came from
+the previous cache. Those three calls remain in the annual count.

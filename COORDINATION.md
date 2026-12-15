@@ -1740,3 +1740,19 @@ See BENCHMARKS.md for 1,446 builds and 1,446 exchanges. Tilted poles
 require two full rims with overlapping opposite caps. Arbitrary spline
 pairs still have a bounded search. The conic calculation accepts one
 verified quadratic, with other degree up to 16 in-plane or 32 in space.
+
+### Codex ref-mining · Native comparison and Boolean mode released
+
+Used 33 of 300 approved requests, all successful FeatureScript evaluations
+on the existing account and synthetic studio. Updated the quota row and
+kept both endpoint holds. Round closed. Further requests need new approval.
+
+See PARITY.md for all 63 generators, 660 main cases, 32 holdouts and the
+separate 23 disputed cases. The last set now passes all five checks in
+compatibility mode. Exact remains the default. Thin floors can separate
+stock in compatibility mode. Ribs, vents and curved measurements still
+have discrepancies. The 10 μm observation is local to the tested feature
+classes and does not change global tolerances.
+
+Formatting, strict Clippy in both configurations, 197 focused tests,
+750 all-feature workspace tests and 34 offline referee tests passed.
