@@ -1005,6 +1005,29 @@ sorting the parts 0.45, choosing 0.9, building 1.1, freeing 0.5. All of
 it is still proportional to the whole body and not to what the tool
 touches: every edge gets a piece and every face is built again.
 
-No published Parasolid or OCCT timing of a comparable boolean has been
-looked for yet, so none is set against these.
+### Published figures for other kernels
+
+Looked for on 2026-12-14 with two web searches. Nothing comparable was
+found, so no figure of another kernel is set against ours:
+
+- Parasolid: Siemens' public release highlights (v28.1 to v39.0, on
+  blogs.sw.siemens.com) speak of performance in general terms, such as
+  more operations running on several processors, and give no timings of
+  booleans or of anything else, going by the search results. The pages
+  themselves were not opened.
+- OCCT: no current benchmark by face count turned up. The one set of
+  numbers is from a 2008 post on the Open CASCADE notes blog about making
+  the intersection stage of its booleans parallel, quoted in the search
+  results as CPU time going "from 80secs to 20s, from 30s to 1.4s", with
+  speedups of 4 on models of a hundred faces or more and up to 20 on
+  models of several dozen
+  (https://opencascade.blogspot.com/2008/12/why-boolean-operations-are-so-sloooooow.html).
+  The models, the machine and the operations are not ours and the code is
+  eighteen years old, so this says only that booleans on bodies of about
+  a hundred faces took seconds to tens of seconds there and then. Ours on
+  bodies of thousands of planar faces take milliseconds, which is a
+  different kind of case: those models were curved and hard.
+
+A fair comparison needs the same bodies run through both, which for OCCT
+could be done in the open. That has not been done.
 
