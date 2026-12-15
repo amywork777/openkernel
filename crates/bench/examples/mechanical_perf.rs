@@ -1,5 +1,7 @@
 //! Paired mechanical fixtures. Run through onshape-referee/mechanical_perf.py.
 mod common;
+#[path = "mechanical_perf/drivetrain.rs"]
+mod drivetrain;
 #[path = "mechanical_perf/molded.rs"]
 mod molded;
 #[path = "mechanical_perf/plates.rs"]
@@ -194,6 +196,8 @@ fn generate(case: &str, dir: &Path) {
         "cover" => molded::stock(true),
         "grille" => plates::grille(),
         "vacuum" => plates::vacuum(),
+        "clevis" => drivetrain::clevis(),
+        "coupling" => drivetrain::coupling(),
         _ => panic!("unknown fixture"),
     };
     let blank = reload(&blank, dir, "blank.step");

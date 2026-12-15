@@ -431,3 +431,7 @@ consulted or adapted.
 ### Trim and seam crossings
 
 - Split directed trim cycles in the unwrapped parameter plane and paired successive transverse hits along each crease. The test surfaces are an original biquadratic panel with a rectangular through opening and a periodic square double frustum.
+
+### Forked clevis and keyed coupling
+
+- Original synthetic parts. Stock and cutter dimensions give independent volume checks using the area of circular segments and the integral of the bore profile. Both kernels received the same STEP inputs in the offline OCCT benchmark.

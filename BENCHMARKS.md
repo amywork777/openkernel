@@ -2019,3 +2019,44 @@ cell. The idle rows show the cost of loading each runtime.
 | vacuum | idle | 1.6 | 252.3 |
 | vacuum | read | 3.9 | 264.7 |
 | vacuum | mesh | 7.3 | 295.0 |
+
+### Forked clevis and keyed coupling · 2026-12-15
+
+Run `mechanical_perf.py "$bin/mechanical_perf" clevis coupling --parallel --memory 3`
+with the release build and four Rayon workers. Both cases also run in
+the default suite. Each kernel starts with the same AP214 stock and
+tools prepared before timing. Build time covers the ordered cuts.
+
+- The clevis starts as a 96 × 48 × 38 mm blank with four 7 mm edge
+  rounds. Eight cuts make a 24 mm fork opening, a transverse bore
+  with two recessed seats and two counterbored mounts. The volume
+  calculation accounts for the rounded corners removed by the slot.
+- The 76 mm diameter coupling is 32 mm high. Its 38 cuts form a keyed
+  bore, six counterbored holes and 24 scallops. The volume calculation
+  integrates the bore overlap inside the key slot and subtracts two
+  circular segments per scallop.
+
+Times are medians and ranges from five runs after warmup. The offline
+OCCT binding uses its own thread budget. Both meshers received 0.05 mm
+and 0.2 rad. Volume checks and OpenKernel mesh closure passed. The
+checks do not establish identical pointwise error. Peak RSS is the
+median of three fresh processes per cell, including runtime startup
+and validation. The idle rows give the baseline for each runtime.
+
+| Case | Faces | Task | OK ms | OCCT ms | Triangles OK/OCCT |
+|---|---:|---|---:|---:|---:|
+| clevis | 28 | build | 4.380 (3.989–4.430) | 27.393 (24.912–29.464) | — |
+| clevis | 28 | read | 0.573 (0.540–0.615) | 9.035 (8.895–9.423) | — |
+| clevis | 28 | mesh | 0.691 (0.600–0.871) | 3.993 (3.638–4.251) | 1268/2444 |
+| coupling | 72 | build | 38.896 (38.508–40.224) | 269.034 (254.830–279.053) | — |
+| coupling | 72 | read | 1.817 (1.743–1.824) | 27.742 (27.434–28.515) | — |
+| coupling | 72 | mesh | 1.179 (1.136–1.285) | 21.309 (20.059–22.198) | 3424/6552 |
+
+| Case | Child | OK MiB | OCCT MiB |
+|---|---|---:|---:|
+| clevis | idle | 1.6 | 252.4 |
+| clevis | read | 3.1 | 262.4 |
+| clevis | mesh | 4.4 | 270.8 |
+| coupling | idle | 1.6 | 252.0 |
+| coupling | read | 4.0 | 264.6 |
+| coupling | mesh | 6.2 | 288.9 |
