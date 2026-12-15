@@ -1262,3 +1262,7 @@ Taking tessellation density and tolerance verification in facet.rs,
 parallel XT record layouts (including splines), and offline OCCT
 comparisons for synthetic fillets, shells and NURBS parts. Main keeps
 blend, shell and Boolean implementation and XT entity coverage.
+
+The curved panel fixture exposed volume drift on STEP round trip.
+Taking a focused correction in model/src/mass.rs and a known-volume
+regression for full rectangular spline patches. No changes to blends.
