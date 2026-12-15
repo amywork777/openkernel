@@ -1,5 +1,4 @@
 """Public synthetic fixtures only. No arbitrary upload paths or remote hosts."""
-import argparse
 import base64
 import http.client
 import json
@@ -15,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import native
+import quota
 
 
 class RefereeError(ValueError):
@@ -42,7 +42,7 @@ def retry_seconds(value):
 
 
 def check_deadline(root):
-    deadline = root / "target/onshape-retry-utc"
+    deadline = root / ".referee/onshape-retry-utc"
     if deadline.exists():
         earliest = datetime.fromisoformat(deadline.read_text().strip())
         if datetime.now(timezone.utc) < earliest:
@@ -57,7 +57,7 @@ def backoff(root):
         yield
     except RateLimited as exc:
         retry = datetime.fromtimestamp(time.time() + exc.delay + 5, timezone.utc)
-        (root / "target/onshape-retry-utc").write_text(retry.isoformat())
+        (root / ".referee/onshape-retry-utc").write_text(retry.isoformat())
         raise
 
 
@@ -68,10 +68,12 @@ def request(path, data=None, content="application/json", binary=False):
     headers = {"Authorization": "Basic " + base64.b64encode(auth.encode()).decode(),
                "Content-Type": content, "Accept": "application/octet-stream" if binary else "application/json"}
     for attempt in range(4):
+        budget = quota.reserve()
         conn = http.client.HTTPSConnection(host, timeout=60)
         try:
             conn.request("GET" if data is None else "POST", path, data, headers)
             response = conn.getresponse()
+            budget.response(response)
             raw = response.read()
         finally:
             conn.close()
@@ -259,7 +261,7 @@ def report(cases, results, *, initial_stage=None, prepare=fixture):
         except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException,
                 subprocess.SubprocessError) as exc:
             # Never write response bodies, request headers or URLs to the log.
-            reason = str(exc) if isinstance(exc, RefereeError) else type(exc).__name__
+            reason = str(exc) if isinstance(exc, (RefereeError, quota.Stop)) else type(exc).__name__
             lines.append(f"{prefix} {stage} | — | — | — | — | — | ERROR {reason} |")
             passed = False
             if isinstance(exc, RateLimited):
@@ -269,48 +271,6 @@ def report(cases, results, *, initial_stage=None, prepare=fixture):
     return passed, "\n".join(lines) + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", required=True,
-                        help="create a public document and import generated parts")
-    parser.add_argument("--case", choices=CASES, action="append")
-    parser.add_argument("--format", choices=FORMATS, action="append")
-    args = parser.parse_args()
-    cases = [(n, f) for n in args.case or CASES for f in args.format or FORMATS]
-    if not all(os.getenv(k) for k in ("ONSHAPE_ACCESS_KEY", "ONSHAPE_SECRET_KEY")):
-        parser.error("source the Onshape environment first")
-    if not BIN.is_file():
-        parser.error("build the referee example first")
-    try:
-        with backoff(ROOT):
-            ws = workspace()
-            if any(f == "native" for _, f in cases):
-                elements = request("/documents" + ws + "/elements")
-                template, = [e["id"] for e in elements if e["elementType"] == "PARTSTUDIO"]
-                empty = "/partstudios" + ws + "/e/" + template
-    except RefereeError as exc:
-        parser.error(f"workspace setup failed: {exc}")
-
-    def live(name, fmt, raw, expected):
-        if fmt == "native":
-            yield "build", construct(empty, name)
-            return
-        studio = upload(ws, name + "." + fmt, raw)
-        yield measure(studio, expected)
-        yield "return", decode(export(studio))
-        if name == "spline" and fmt == "x_t":
-            yield "wall", evaluate(studio, native.WALL)
-
-    def guarded(*args):
-        with backoff(ROOT):
-            yield from live(*args)
-
-    passed, text = report(cases, guarded)
-    with (ROOT / "REFEREE.md").open("a") as out:
-        out.write(text)
-    print(text)
-    return 0 if passed else 1
-
-
 if __name__ == "__main__":
+    from batch import main
     raise SystemExit(main())

@@ -175,8 +175,9 @@ class Referee(unittest.TestCase):
 
     @patch.dict(r.os.environ, {"ONSHAPE_ACCESS_KEY": "test", "ONSHAPE_SECRET_KEY": "test"})
     @patch("referee.time.sleep")
+    @patch("referee.quota.reserve")
     @patch("referee.http.client.HTTPSConnection")
-    def test_long_limit_stops_batch_and_preserves_results(self, connect, sleep):
+    def test_long_limit_stops_batch_and_preserves_results(self, connect, reserve, sleep):
         response = connect.return_value.getresponse.return_value
         response.status = 429
         response.getheader.return_value = "3600"
@@ -198,8 +199,9 @@ class Referee(unittest.TestCase):
 
     @patch.dict(r.os.environ, {"ONSHAPE_ACCESS_KEY": "test", "ONSHAPE_SECRET_KEY": "test"})
     @patch("referee.time.sleep")
+    @patch("referee.quota.reserve")
     @patch("referee.http.client.HTTPSConnection")
-    def test_short_limit_retries_with_a_cap(self, connect, sleep):
+    def test_short_limit_retries_with_a_cap(self, connect, reserve, sleep):
         response = connect.return_value.getresponse.return_value
         response.status = 429
         response.getheader.return_value = "5"

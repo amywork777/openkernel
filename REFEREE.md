@@ -8,6 +8,33 @@ checks, including XT import and export. Existing native and STEP
 observations from Onshape remain useful offline. No further Onshape
 STEP calls are planned, including the sector. Its XT export is pending.
 
+## Onshape annual budget · estimated 2026-12-14 Pacific
+
+| Account | Estimated starting usage | Subsequent charged or uncertain | Annual remaining (estimate) | Last X-Rate-Limit-Remaining | Assumed reset |
+|---|---:|---:|---:|---:|---|
+| Onshape Free | 1038 | 0 | 1462 | unknown | 2027-12-14 |
+
+The 2,500-call allowance includes a 300-call reserve. The starting
+estimate uses the 15 earlier live tables below. Budget 13 requests
+per translation (upload, up to seven polls, two measurements, one
+refinement and two export requests) for 52 logged inputs and seven
+additional exploratory translations. Add 32 native builds, two setup
+requests per table and one wall check. That gives 830 requests, padded
+by 25% and rounded up to 1,038. The seven extra translations are an
+allowance for early sphere trials and separate cone checks. The account
+page was unavailable. Reconcile this estimate when an account reading
+is available. No probe request is made.
+
+[Onshape's usage rules](https://onshape-public.github.io/docs/auth/limits/)
+distinguish endpoint limits from annual usage. Track the last supplied
+header separately. Before each request, including polls, redirects and
+retries, reserve a call. Count 2xx, 3xx and lost responses. Refund known
+4xx and 5xx responses. Stop at 300 on either counter or on HTTP 402.
+The assumed reset requires verification before spending a new allocation.
+To reconcile, under exclusive access replace the starting usage with
+the account reading, zero subsequent charges, set annual remaining to
+2,500 minus that reading and correct the reset date.
+
 ## Local OCCT · 2026-12-14
 
 Run from the repository root with Python 3.12. Install binary wheels
@@ -155,17 +182,14 @@ cargo build --locked -p openkernel-step --example referee
 python3 -B -m unittest discover -s onshape-referee
 ```
 
-For a live run use a trusted checkout and rebuild the helper first.
-Each run creates a new **public** Onshape document. Only generated
-synthetic fixtures from the Rust example are uploaded. The command appends
-rows here and exits nonzero on a mismatch or failed check. Omit both
-filters for the full matrix. Each translation takes several API calls.
-After a long or repeated HTTP 429, the referee ends the batch, retains
-completed measurements and marks remaining fixture inputs as skipped.
-Short numeric retry delays are honoured up to three times per request.
+Only a missing Parasolid return or a changed XT input warrants a live
+request. Both CLI entry points use the same locked cache, annual ledger
+and public synthetic workspace. The case list is mandatory and limited
+to three. The only accepted format is XT. Rebuild the Rust example
+before a live run. Use a trusted checkout.
 
 ```sh
-(set +x; set -a; source ~/.onshape.env && python3 -B onshape-referee/referee.py --live --case sphere --format x_t)
+(set +x; set -a; source ~/.onshape.env >/dev/null 2>&1 && python3 -B onshape-referee/batch.py --live --case sector)
 ```
 
 The comparison requires exact face, edge and vertex counts, relative
@@ -523,15 +547,14 @@ The sector turns a trapezoid with radii 20 and 10 mm through 120°
 about the Z axis over 30 mm height. It tests two partial rims and
 the two planar ends. Onshape built it from four sketch segments and a
 partial revolve. Local XT and STEP readbacks match the native result.
-The rate limit prevented the last three measurements. The next live
-retry can use `--case sector --format x_t --format step`.
+The rate limit prevented the last three measurements. The local OCCT
+STEP readback now covers this sector.
 
 ## 2026-12-14 · Backoff and operation controls
 
 The retry of the existing sector XT export received HTTP 429 with a
 minimum delay of 83,120 seconds. Resume no earlier than 2026-12-16
-03:14 UTC. Reuse the translated sector and finish STEP before spending
-requests on another case.
+03:14 UTC. Reuse the translated sector for the missing XT return.
 
 The following cases passed local model, XT and STEP checks. They have
 no Onshape observations yet. Their independent controls check topology,
@@ -549,16 +572,19 @@ inertia. Each check covers the model and both decoded files.
 
 ### Resuming the small batches
 
-Use `onshape-referee/batch.py --live --case sector` with the same Python
-and scoped environment as the live command above. This path reuses
-the translated XT recorded in the ignored `target/sector-x_t.studio`.
-Run one case at a time, then `union`, `rims` and `offset`. Each invocation
-waits ten seconds between input formats. Both live commands share
-`target/onshape-retry-utc` and respect Retry-After in seconds or as
-an HTTP date, including during workspace setup. Keep `target/` until the
-batches finish.
+The ignored `.referee/` directory survives Cargo cleanups. Keep it
+between runs. It holds the original `sector-x_t.studio` checkpoint,
+the Retry-After deadline, translation jobs, cached reports and raw
+returns by SHA-256 digest. Exports are decoded locally on every replay,
+even during cooldown. A failed read can be retried after a reader fix.
+A new input gets a separate checkpoint. The first failure stops the
+batch. Wait ten seconds between uncached cases.
 
-Job IDs, translated elements, measurements and return files are cached
-locally by workspace and input digest. A successful input is logged once.
-A failed read can be retried with a rebuilt reader against the cached
-export. Use the regular live command for an entirely fresh translation.
+`xt-history.json` records hashes reconstructed from 8ba82c2 for the
+13 previously exercised XT inputs. All matched the current writer when
+the cache was introduced. For the 12 completed inputs, the historical
+report substitutes for raw returns lost in a build directory cleanup.
+An unchanged historical fixture skips the API entirely. Only the sector
+still needs its first successful return. Its existing studio is valid
+only for the recorded digest. No Onshape STEP or general construction
+calls are scheduled.
