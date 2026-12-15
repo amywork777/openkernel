@@ -1349,3 +1349,11 @@ shells and XT coverage with main. Shared target and build lock as above.
   local timings, triangle counts and process peaks. OCCT offline only.
   Passed 679 all-feature workspace tests and default panel and contact
   tests. Shared build lock and target with incremental builds disabled.
+
+### Codex ref-mining · 2026-12-15 · Spline creases and advanced rounds
+
+Taking periodic and repeated-knot faceting, extensions to curved-edge
+variable radii and three-radius corners, and drafted ribbed housing
+benchmarks. This includes blend/variable and blend/corner. Leaving
+other blend work, shells, XT and Boolean performance with main.
+Shared target and lock with four jobs and incremental builds off.
