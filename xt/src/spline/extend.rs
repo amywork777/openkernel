@@ -1,4 +1,4 @@
-//! XT 125 (printed pp. 70–72). Materialise an implicit rational range
+//! XT 125 (printed pp. 70–72). Materialise an implicit spline range
 //! as an ordinary net in the same UV coordinates. Record rewrites leave
 //! the input poles and both sets of bounds alone.
 use crate::{Error, Result};
@@ -19,10 +19,8 @@ pub(super) fn materialize(s: &NurbsSurface, bounds: [f64; 4]) -> Result<NurbsSur
         knots: s.v_knots().clone(),
     };
     let (dim, mut net) = s.to_homogeneous();
-    if dim != 4 {
-        return Err(Error::Unsupported("implicit polynomial extension"));
-    }
-    // Each row/column consists of four homogeneous components per pole.
+    // The affine blends apply to Cartesian triples and weighted
+    // quadruples alike. Only the latter need denominator checks.
     for (dir, range, periodic, stride, step) in
         [(&mut u, [a, b], pu, nv, 1), (&mut v, [c, d], pv, 1, nv)]
     {
@@ -44,10 +42,10 @@ pub(super) fn materialize(s: &NurbsSurface, bounds: [f64; 4]) -> Result<NurbsSur
                 let current = if high { n - 1 - j } else { j };
                 let adjacent = if high { current - 1 } else { current + 1 };
                 for line in 0..nu * nv / n {
-                    let pole = |i: usize| 4 * (line * step + i * stride);
+                    let pole = |i: usize| dim * (line * step + i * stride);
                     let a = pole(current);
                     let b = pole(adjacent);
-                    for axis in 0..4 {
+                    for axis in 0..dim {
                         let value = net[a + axis];
                         net[a + axis] = ratio.mul_add(value - net[b + axis], value);
                     }
@@ -89,16 +87,18 @@ pub(super) fn materialize(s: &NurbsSurface, bounds: [f64; 4]) -> Result<NurbsSur
         dir.knots =
             KnotVector::new(k).map_err(|_| Error::Unsupported("implicit extension knots"))?;
     }
-    refine_weights(
-        &mut u,
-        &mut v,
-        &mut net,
-        [
-            a != s.u_domain().low || b != s.u_domain().high,
-            c != s.v_domain().low || d != s.v_domain().high,
-        ],
-    )?;
-    let result = NurbsSurface::from_homogeneous(u, v, 4, &net)
+    if dim == 4 {
+        refine_weights(
+            &mut u,
+            &mut v,
+            &mut net,
+            [
+                a != s.u_domain().low || b != s.u_domain().high,
+                c != s.v_domain().low || d != s.v_domain().high,
+            ],
+        )?;
+    }
+    let result = NurbsSurface::from_homogeneous(u, v, dim, &net)
         .and_then(|n| n.with_periodic(pu, pv))
         .map_err(|_| Error::Unsupported("implicit extension has invalid poles or weights"))?;
     if s.is_closed() != result.is_closed() {

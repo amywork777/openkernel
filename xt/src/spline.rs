@@ -502,7 +502,7 @@ impl Part {
                         && original[3] <= e[3] =>
                 {
                     if e != net {
-                        if net != original || !bool::from(rational) {
+                        if net != original {
                             return Err(Error::Unsupported("mismatched B-surface extension"));
                         }
                         if !record_only {

@@ -226,6 +226,33 @@ fn explicit_and_implicit_surface_extensions() {
 }
 
 #[test]
+fn implicit_polynomial_patch_stays_unweighted() {
+    let input = derived().replace(
+        "0 3 0 2 ????1 BBBB????????",
+        "0 3 0 2 -1 4 -2 2.5 1 BBBBBBBB????",
+    );
+    let encoded = openkernel_xt::rewrite_text(&input).unwrap();
+    let body = read_text(&encoded).unwrap().remove(0);
+    let net = body
+        .surfaces()
+        .find_map(|id| match body.surface(id).def.as_basic()? {
+            Surface::Nurbs(n) => Some(n),
+            _ => None,
+        })
+        .unwrap();
+    assert!(net.weights().is_none());
+    assert_eq!(net.u_knots().as_slice(), &[-1., -1., 1., 4., 4.]);
+    assert_eq!(net.v_knots().as_slice(), &[-2., -2., 2.5, 2.5]);
+    for u in [-1., 0., 1., 2., 4.] {
+        for v in [-2., 0., 1., 2.5] {
+            assert!(net.point(u, v).distance(Vec3::new(v, u, 0.)) < 1e-11);
+        }
+    }
+    let explicit = write_text(&[&body], &Default::default()).unwrap();
+    compare(&body, &read_text(&explicit).unwrap()[0]).unwrap();
+}
+
+#[test]
 fn implicit_rational_patch_continues_through_all_four_sides() {
     let file = derived()
         .replace(
