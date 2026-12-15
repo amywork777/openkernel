@@ -342,3 +342,32 @@ version 12 returns after the reader fixes. The STEP route preserved an
 attribute on the auxiliary apex fin. Numbered attribute lists and the
 isolated fin now pass validation. Offline tests exercise both kinds of
 fin owner and reject a duplicated list ID.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| spline | native | build | 3/2/0 | -6.78e-21 | -2.6e-18 | 7.81e-19 | 1.06e-13 | pass |
+| spline | x_t | REST refined (initial ΔV -4.39e-10, ΔA -1.32e-07) | 3/2/0 | -1.88e-12 | -5.64e-10 | — | — | DIFF |
+| spline | x_t | return | 3/2/0 | -3.39e-21 | -8.67e-19 | 3.74e-18 | 1.27e-16 | pass |
+| spline | step | REST | 3/2/0 | -6.78e-21 | -2.6e-18 | — | — | pass |
+| spline | step | return | 3/2/0 | -1.36e-20 | -3.04e-18 | 3.02e-18 | 1.06e-13 | pass |
+
+The last table uses a fresh independent cylinder and new measurements
+and exports of both imported solids. The local rational wall previously
+used one eight-point Gauss panel per knot span. Halving spans in the
+directions with variable weights reduced the native tensor error from
+1.1e−8 to 1.06e−13. All twelve native observations are checked offline.
+
+One REST estimate still exceeds the strict tolerance. As an independent
+check, a 33 × 9 grid of Onshape tangent planes on the one nonplanar
+face included both ends of each normalized parameter range. Of the 297
+origins, the maximum radial error from 10 mm was 3.47e−18 m. The maximum
+distance between a unit normal and the outward radial direction was
+2.49e−16. Heights ranged from 0 to 0.05000000000000001 m. The sampled
+geometry and both exported solids agree with the analytic control.
+Sampling does not replace the failed numerical check. A complete live
+run returns nonzero while this difference persists.

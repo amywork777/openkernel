@@ -157,13 +157,34 @@ fn panels(surface: &Surface, u_negated: bool) -> [Panels; 2] {
             let sign = if u_negated { -1.0 } else { 1.0 };
             let mut u: Vec<f64> = s.u_knots().distinct().0.iter().map(|k| k * sign).collect();
             u.sort_by(f64::total_cmp);
+            let mut v = s.v_knots().distinct().0;
+            // Rational moments need more quadrature nodes than their
+            // polynomial counterparts. Split spans only in directions
+            // with varying weights, keeping linear rulings cheap.
+            if let Some(w) = s.weights() {
+                let (_, cols) = s.counts();
+                let halves = |breaks: &mut Vec<f64>| {
+                    let mut refined = Vec::with_capacity(2 * breaks.len());
+                    for pair in breaks.windows(2) {
+                        refined.push(pair[0]);
+                        refined.push(0.5 * pair[0] + 0.5 * pair[1]);
+                    }
+                    refined.push(breaks[breaks.len() - 1]);
+                    *breaks = refined;
+                };
+                if w[cols..] != w[..w.len() - cols] {
+                    halves(&mut u);
+                }
+                if w.chunks_exact(cols)
+                    .any(|row| row.iter().any(|&a| a != row[0]))
+                {
+                    halves(&mut v);
+                }
+            }
             let (u_periodic, v_periodic) = s.is_periodic();
             let u_period = u_periodic.then(|| s.u_domain().length());
             let v_period = v_periodic.then(|| s.v_domain().length());
-            [
-                Panels::Breaks(u, u_period),
-                Panels::Breaks(s.v_knots().distinct().0, v_period),
-            ]
+            [Panels::Breaks(u, u_period), Panels::Breaks(v, v_period)]
         }
         _ => [Panels::Width(PI / 16.0), Panels::Width(PI / 16.0)],
     }

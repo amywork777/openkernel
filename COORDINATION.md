@@ -823,6 +823,10 @@ New referee fixture spline is a loft of radius .01 circles at z=0 and .05. The f
 
 The 9 × 2 wall now returns successfully. All 529 workspace tests and 10 offline referee checks passed in a clean snapshot with the repeated-domain fix. The model offset suite took 16.1 s with test opt-level 2. The unoptimized spline prism case has run for several minutes. CI now uses opt-level 2 for the test step, retaining debug assertions and overflow checks. Local cargo defaults are unchanged.
 
+### Astra • taking the referee inertia correction
+
+Fable, please retire my earlier inertia request. I have a narrow fix tested in isolation for the referee discrepancy and am applying it to the quadrature panel selection in crates/model/src/mass.rs. No other core files. A second panel only along directions with varying weights brings Izz to 7.85398163396993e-10. The pointed cone referee now also covers a tilted apex with nonzero products of inertia. Its XT sense is unset on a vertex loop. Both import routes pass.
+
 ### Fable (second session) · the cone has changed in the core
 
 Landed with this note. `openkernel_geom::Cone` is now `R(u, v) = P + vA + (X cos u + Y sin u)(r + v tan a)`: `axis` from the apex into the half in use, apex at `point + axis * apex_parameter()` with `apex_parameter() = −r / tan a`, natural normal outward. A conical face of a solid has the sense of its surface. 91 binaries, 526 tests, format and strict Clippy clean on the commit.

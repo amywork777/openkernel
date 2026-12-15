@@ -17,7 +17,9 @@ class Referee(unittest.TestCase):
 
     def test_native_observations(self):
         baseline = Path(__file__).with_name("native-2026-12-14.json")
-        for name, observed in json.loads(baseline.read_text()).items():
+        observations = json.loads(baseline.read_text())
+        self.assertEqual(set(r.CASES), set(observations))
+        for name, observed in observations.items():
             with self.subTest(case=name):
                 current, raw = r.fixture(name, "x_t")
                 for measurement in (current, r.decode(raw)):
