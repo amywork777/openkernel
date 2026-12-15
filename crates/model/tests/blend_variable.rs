@@ -535,3 +535,48 @@ fn variable_radius_on_a_spatial_spline() {
     }
     assert!(blend_variable(&body, e, [0.1, 3.]).is_err());
 }
+
+#[test]
+fn one_radius_law_across_subdivided_spline_edges() {
+    use openkernel_model::blend_variable_chain;
+    use openkernel_topo::Sense;
+    let (body, e) = spatial_rail();
+    let span = body.edge_interval(e).unwrap();
+    let (curve, _) = body.edge_curve(e).unwrap();
+    let mut split = body.clone();
+    let (_, Some(f)) = split.split_edge(e, curve.point(span.at(0.3))) else {
+        panic!()
+    };
+    let (_, Some(g)) = split.split_edge(f, curve.point(span.at(0.72))) else {
+        panic!()
+    };
+    split.reverse_edge(f);
+    let radii = [0.14, 0.19];
+    let expected = blend_variable(&body, e, radii).unwrap();
+    let volume = mass_properties(&expected).unwrap().volume;
+    for independent in [false, true] {
+        if independent {
+            let (Curve::Nurbs(n), way) = split.edge_curve(f).unwrap() else {
+                panic!()
+            };
+            let id = split.add_curve(
+                Curve::Nurbs(n.reversed()),
+                if way.is_positive() {
+                    Sense::Negative
+                } else {
+                    Sense::Positive
+                },
+            );
+            split.set_edge_curve(f, Some(id));
+        }
+        let out = blend_variable_chain(&split, &[e, f, g], radii).unwrap();
+        assert_eq!(check(&out), []);
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+        assert!((mass_properties(&out).unwrap().volume - volume).abs() < 1e-7);
+        assert_eq!(out.vertices().count(), expected.vertices().count());
+    }
+    let uniform = blend_edges(&split, &[g, e, f], 0.15).unwrap();
+    assert_eq!(check(&uniform), []);
+    assert!(blend_variable_chain(&split, &[e, g], radii).is_err());
+    assert!(blend_variable_chain(&split, &[e, f, e], radii).is_err());
+}

@@ -419,3 +419,7 @@ consulted or adapted.
 ### Periodic variable-radius rings
 
 - Applied a cosine law in integrated arc length to the existing rolling sphere equations. The synthetic three-lobe prism checks both orientations, seam derivatives, wall offsets and clearance.
+
+### Spline chains
+
+- Used the kernel's own knot insertion and degree elevation, scaling homogeneous coordinates to share the join weight. Tests split and reverse edges of the spatial rail and closed loft fixtures.

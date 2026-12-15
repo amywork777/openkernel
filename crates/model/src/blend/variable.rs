@@ -1,5 +1,7 @@
 //! The envelope of balls of varying radius.
 mod arc;
+pub(super) mod chain;
+pub use chain::blend_variable_chain;
 mod ellipse;
 mod spline;
 use super::{analyse, surface_of, BlendError, Rolled, Sewing, Shape};

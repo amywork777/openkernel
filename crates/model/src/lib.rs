@@ -23,7 +23,9 @@ mod split;
 mod sweep;
 
 pub use along::{sweep_along, SweepOptions};
-pub use blend::{blend_corner, blend_edges, blend_variable, blend_vertex, BlendError};
+pub use blend::{
+    blend_corner, blend_edges, blend_variable, blend_variable_chain, blend_vertex, BlendError,
+};
 pub use boolean::{
     boolean, boolean_many, imprint, intersect, subtract, unite, BooleanError, BooleanOp,
     BooleanOptions,

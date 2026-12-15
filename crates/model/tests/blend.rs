@@ -540,11 +540,41 @@ fn variable_spline_ring_returns_to_its_seam() {
         assert!(tessellate(&out, &FacetOptions::default())
             .unwrap()
             .is_closed());
-        let (Curve::Nurbs(rail),_)=out.edges().filter_map(|e|out.edge_curve(e)).find(|(c,_)|matches!(c,Curve::Nurbs(n) if (n.point(0.).z-z).abs()>0.01 && (n.point(0.).z-z).abs()<0.25)).unwrap() else{panic!()};
+        let rail = out
+            .edges()
+            .find_map(|e| {
+                let (Curve::Nurbs(n), _) = out.edge_curve(e)? else {
+                    return None;
+                };
+                let offset = (n.point(0.).z - z).abs();
+                (offset > 0.01 && offset < 0.25).then_some(n)
+            })
+            .unwrap();
         for (t, r) in [(0., 0.09), (0.5, 0.18), (1., 0.09)] {
             assert!(((rail.point(t).z - z).abs() - r).abs() < 1e-7);
         }
         assert!(rail.derivs(1. - 1e-9).d1.distance(rail.derivs(0.).d1) < 1e-5);
         assert!(openkernel_model::blend_variable(&prism, edge, [0.1, 3.1]).is_err());
     }
+}
+
+#[test]
+fn subdivided_ring_shares_the_seam_law() {
+    let mut b = loft(
+        &[Curve::Nurbs(lobed(0.)), Curve::Nurbs(lobed(3.))],
+        &LoftOptions::default(),
+    )
+    .unwrap();
+    let e = rim_at(&b, 3.);
+    let span = b.edge_interval(e).unwrap();
+    let p = [0., 0.37, 0.83].map(|s| b.edge_curve(e).unwrap().0.point(span.at(s)));
+    b.split_edge(e, p[0]);
+    let f = b.split_edge(e, p[1]).1.unwrap();
+    let g = b.split_edge(f, p[2]).1.unwrap();
+    let out = openkernel_model::blend_variable_chain(&b, &[e, f, g], [0.1, 0.15]).unwrap();
+    assert_eq!(out.vertices().count(), 0);
+    assert_eq!(check(&out), []);
+    assert!(tessellate(&out, &FacetOptions::default())
+        .unwrap()
+        .is_closed());
 }
