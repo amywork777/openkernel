@@ -199,3 +199,31 @@ fn three_distinct_radii_at_a_mixed_corner() {
         }
     }
 }
+
+#[test]
+fn oblique_mixed_corners() {
+    use openkernel_math::Vec3;
+    use openkernel_model::{extrude, subtract, Profile};
+    let points = [(0., 0.), (4., 0.), (4., 2.), (2., 2.), (2., 4.), (0., 4.)]
+        .map(|(x, y)| Vec3::new(x, y, 0.));
+    let rise = Vec3::new(0.7, -0.4, 4.);
+    let part = extrude(&Profile::polygon(Vec3::Z, &points).unwrap(), rise).unwrap();
+    let stock = block(&Frame::at(Vec3::new(2., 2., -1.)), 10., 10., 6.).unwrap();
+    let cavity = subtract(&stock, &part).unwrap();
+    for body in [&part, &cavity] {
+        for p in [points[3], points[3] + rise] {
+            let v = body
+                .vertices()
+                .find(|&v| body.position(v).distance(p) < 1e-8)
+                .unwrap();
+            let edges = body.edges_at(v);
+            let rounds = [0, 1, 2].map(|i| (edges[i], [0.18, 0.24, 0.32][i]));
+            let out = blend_corner(body, v, rounds).unwrap();
+            verify_seams(&out, 4);
+            for (e, r) in rounds {
+                let [a, b] = body.edge_ends(e).unwrap().map(|v| body.position(v));
+                assert!(out.faces().any(|f| matches!(out.surface(out.face(f).surface.unwrap()).def.as_basic(),Some(Surface::Cylinder(c)) if (c.radius-r).abs()<1e-8 && c.axis.cross(a-b).norm()<1e-8)));
+            }
+        }
+    }
+}

@@ -128,3 +128,22 @@ fn fitted_mixed_corner_and_oblique_rim_through_xt_and_step() {
         "B_SPLINE_SURFACE_WITH_KNOTS",
     );
 }
+
+#[test]
+fn oblique_three_radius_corner_through_xt_and_step() {
+    use openkernel_model::{blend_corner, extrude, Profile};
+    let points = [(0., 0.), (4., 0.), (4., 2.), (2., 2.), (2., 4.), (0., 4.)]
+        .map(|(x, y)| Vec3::new(x, y, 0.) * 0.01);
+    let part = extrude(
+        &Profile::polygon(Vec3::Z, &points).unwrap(),
+        Vec3::new(0.007, -0.004, 0.04),
+    )
+    .unwrap();
+    let v = part
+        .vertices()
+        .find(|&v| part.position(v).distance(points[3]) < 1e-8)
+        .unwrap();
+    let e = part.edges_at(v);
+    let out = blend_corner(&part, v, [(e[0], 0.002), (e[1], 0.003), (e[2], 0.004)]).unwrap();
+    round_trip(&out, "B_SPLINE_SURFACE_WITH_KNOTS");
+}

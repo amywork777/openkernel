@@ -7,9 +7,8 @@ use openkernel_topo::{check, Body, EdgeId, FaceId, FinId, Sense, VertexId};
 
 /// Blend the three edges incident to a vertex, with a radius per edge.
 /// Unequal radii use a smooth setback at a planar corner.
-/// At mixed convexity the odd edge must be perpendicular to the two
-/// side edges. The stops must be planar, with room for the initial
-/// rounds. Equal radii use the ordinary corner operation.
+/// Mixed corners may have an oblique end plane. Stops must be planar,
+/// with room for the initial rounds and uninterrupted side strips.
 pub fn blend_corner(
     body: &Body,
     vertex: VertexId,
@@ -34,9 +33,17 @@ pub fn blend_corner(
         return Err(bad("expected three distinct edges at a trivalent corner"));
     }
     let seed = r.into_iter().fold(0., f64::max);
-    if r == [seed; 3] {
-        return blend_edges(body, &edges, seed);
-    }
+
+    let staged_error = if r == [seed; 3] {
+        // The staged operation needs a circular end. An oblique mixed
+        // corner leaves an ellipse, handled by the direct construction.
+        match blend_edges(body, &edges, seed) {
+            Err(err @ BlendError::Unsupported(_, _)) => Some(err),
+            result => return result,
+        }
+    } else {
+        None
+    };
     let origin = body.position(vertex);
     let mut axes = [Vec3::ZERO; 3];
     let mut ends = [origin; 3];
@@ -66,7 +73,16 @@ pub fn blend_corner(
         let i = (0..3)
             .find(|&i| convex[i] != convex[(i + 1) % 3] && convex[i] != convex[(i + 2) % 3])
             .unwrap();
+        let j = (i + 1) % 3;
+        let k = (i + 2) % 3;
+        if r[j] == r[k] && axes[i].dot(axes[j]).abs() <= FLAT && axes[i].dot(axes[k]).abs() <= FLAT
+        {
+            return crate::blend_vertex(body, vertex, edges[i], [r[i], r[j]]);
+        }
         return mixed::roll(body, vertex, rounds, i, axes, ends);
+    }
+    if let Some(err) = staged_error {
+        return Err(err);
     }
     // Inward unit normals and their dual basis. Each distance to a wall
     // changes only the coefficient of the opposite edge direction.

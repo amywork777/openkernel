@@ -9,7 +9,7 @@ use openkernel_topo::{Body, EdgeId, Sense, VertexId};
 
 pub(super) struct End {
     pub(super) plane: Plane,
-    neighbours: [EdgeId; 2],
+    pub(super) neighbours: [EdgeId; 2],
 }
 
 pub(super) fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> {

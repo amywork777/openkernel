@@ -399,3 +399,7 @@ consulted or adapted.
 ### Drafted parts
 
 - Original housing and cover geometry with analytical frustum volumes and inclusion-exclusion for rib crossings. Both kernels receive the same synthetic AP214 stock and tools in the local offline comparison.
+
+### Oblique mixed corners
+
+- Derived the centre path from an offset cylinder and translated end plane. Intersected the three cylinders with their far planes using the kernel's existing analytic sections. The L extrusion and its cavity are synthetic.
