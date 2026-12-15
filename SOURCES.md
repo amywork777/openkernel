@@ -264,3 +264,7 @@ consulted or adapted.
   moved by that radius. Elementary plane geometry from general knowledge,
   original code. No kernel source consulted. OCCT run only as a binary
   black-box referee through `onshape-referee/occt.py`.
+
+### Codex · AP242 tessellated surface sets
+
+- [ISO 10303-42:2021, geometric model schema](https://steptools.com/stds/smrl/data/resource_docs/geometric_and_topological_representation/sys/6_schema.htm), public EXPRESS definitions §§6.4.52, 6.4.56, 6.4.69–70. Used the representation context, coordinate and triangle fields and index constraints. The writer and fixtures are original. No kernel implementation consulted.

@@ -22,7 +22,10 @@ impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
 
 mod write;
-pub use write::{write_assembly, write_graph, write_parts, write_text, write_with_traces, Schema};
+pub use write::{
+    write_assembly, write_graph, write_parts, write_text, write_with_tessellation,
+    write_with_traces, Schema,
+};
 /// Flat product structure. Definitions are shared by occurrences.
 pub struct Assembly {
     pub parts: Vec<openkernel_topo::Body>,

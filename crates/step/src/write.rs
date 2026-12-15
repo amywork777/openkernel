@@ -561,7 +561,7 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
 /// Write independent components of one product in a common metre context.
 /// Identical body-local node IDs across components are allowed.
 pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
-    write_product(bodies, None, schema, None)
+    write_product(bodies, None, schema, None, None)
 }
 
 /// A root product with one body per child and one rigid placement per occurrence.
@@ -579,6 +579,7 @@ pub fn write_assembly(a: &crate::Assembly, schema: Schema) -> Result<String> {
         Some(&[list]),
         schema,
         None,
+        None,
     )
 }
 
@@ -588,6 +589,7 @@ pub fn write_graph(a: &crate::AssemblyGraph, schema: Schema) -> Result<String> {
         &a.parts.iter().collect::<Vec<_>>(),
         Some(&a.assemblies),
         schema,
+        None,
         None,
     )
 }
@@ -604,7 +606,89 @@ pub fn write_with_traces(body: &Body, schema: Schema) -> Result<String> {
     if !linear.is_finite() {
         return Err(Error::Invalid(0, "excessive uncertainty"));
     }
-    write_product(&[body], None, schema, Some(linear))
+    write_product(&[body], None, schema, Some(linear), None)
+}
+
+/// Write an exact AP242 body with an associated triangulated surface set.
+/// Supply the body's mesh in metres, in its local frame, with zero-based
+/// indices and oriented triangles. The caller controls the approximation.
+/// No normals or face associations are exported.
+pub fn write_with_tessellation(
+    body: &Body,
+    points: &[Vec3],
+    triangles: &[[u32; 3]],
+) -> Result<String> {
+    if points.is_empty() || triangles.is_empty() || points.iter().any(|p| !p.is_finite()) {
+        return Err(Error::Invalid(0, "empty or nonfinite tessellation"));
+    }
+    for &[a, b, c] in triangles {
+        let [a, b, c] = [a, b, c].map(|i| i as usize);
+        if a.max(b).max(c) >= points.len()
+            || (points[b] - points[a])
+                .cross(points[c] - points[a])
+                .normalized()
+                .is_none()
+        {
+            return Err(Error::Invalid(0, "invalid tessellation triangle"));
+        }
+    }
+    write_product(
+        &[body],
+        None,
+        Schema::Ap242,
+        None,
+        Some(Tessellation { points, triangles }),
+    )
+}
+
+struct Tessellation<'a> {
+    points: &'a [Vec3],
+    triangles: &'a [[u32; 3]],
+}
+
+impl File {
+    // Stream both large aggregates into the Part 21 buffer. With no
+    // normals, pnindex is empty and triangles index coordinates directly.
+    fn tessellation(&mut self, mesh: Tessellation<'_>, ctx: usize, exact: usize) {
+        let n = mesh.points.len();
+        self.last += 1;
+        let coords = self.last;
+        write!(self.text, "#{coords}=COORDINATES_LIST('',{n},(").unwrap();
+        for (i, p) in mesh.points.iter().enumerate() {
+            if i != 0 {
+                self.text.push(',');
+            }
+            self.text.push('(');
+            push_number(&mut self.text, p.x);
+            self.text.push(',');
+            push_number(&mut self.text, p.y);
+            self.text.push(',');
+            push_number(&mut self.text, p.z);
+            self.text.push(')');
+        }
+        self.text.push_str("));\n");
+        self.last += 1;
+        let set = self.last;
+        write!(
+            self.text,
+            "#{set}=TRIANGULATED_SURFACE_SET('',#{coords},{n},(),(),("
+        )
+        .unwrap();
+        for (i, tri) in mesh.triangles.iter().enumerate() {
+            if i != 0 {
+                self.text.push(',');
+            }
+            let [a, b, c] = tri.map(|index| u64::from(index) + 1);
+            write!(self.text, "({a},{b},{c})").unwrap();
+        }
+        self.text.push_str("));\n");
+        let repr = self.add(format!(
+            "TESSELLATED_SHAPE_REPRESENTATION('',(#{set}),#{ctx})"
+        ));
+        self.add(format!(
+            "SHAPE_REPRESENTATION_RELATIONSHIP('','',#{exact},#{repr})"
+        ));
+    }
 }
 
 fn write_product(
@@ -612,6 +696,7 @@ fn write_product(
     instances: Option<&[Vec<Instance<Component>>]>,
     schema: Schema,
     accuracy: Option<f64>,
+    mesh: Option<Tessellation<'_>>,
 ) -> Result<String> {
     if let Some(graph) = instances {
         crate::validate_graph(graph, bodies.len())?;
@@ -728,12 +813,15 @@ fn write_product(
         }
     } else {
         items.insert(0, placement);
-        product(
+        let (_, exact) = product(
             &mut file,
             1,
             &items,
             bodies.iter().all(|b| b.kind() == BodyKind::Solid),
         );
+        if let Some(mesh) = mesh {
+            file.tessellation(mesh, ctx, exact);
+        }
     }
     file.text.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
     Ok(file.text)

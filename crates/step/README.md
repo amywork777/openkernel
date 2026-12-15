@@ -7,8 +7,10 @@ See [sources](../../SOURCES.md) for the public format references.
 
 This is a geometry interchange subset. Schema labels describe the target
 application protocol. AP242 selects the managed model-based 3D engineering schema for the same
-geometry and product structure. PMI and tessellated representations are
-outside this subset. Independent conformance testing is pending.
+geometry and product structure. `write_with_tessellation(&body, &mesh.points, &mesh.triangles)`
+adds an AP242 triangulated surface set linked to the exact shape. Pass the
+mesh from `openkernel_model::tessellate` in the same coordinates. Import
+reads the exact shape only. PMI is outside this subset. Independent conformance testing is pending.
 
 - Each material region exports as its own solid with optional enclosed
   cavities. Material islands inside voids become separate solids on
