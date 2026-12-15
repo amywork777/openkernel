@@ -546,3 +546,8 @@ consulted or adapted.
 
 - Derived local rational Bézier controls by evaluating the spline blossom at repeated endpoints of each knot span. Checked all 397 spans of a nonuniform, unclamped weighted cubic at seven points per span.
 - Used the positive-weight convex hull property, de Casteljau subdivision and a two-tangent Newton solve on the original curves. Tested four known contacts of two weighted space curves in both directions, a displaced near miss, a reversed coincidence and a periodic rational trim on a perforated panel. No external fixtures.
+
+### Nonlinear seam speeds on bowed supports
+
+- Derived the homogeneous substitution from the Bernstein basis formula. For a rational change of variable N/W in a degree p patch, the numerator basis is proportional to N^i (W − N)^(p − i). Multiplying the opposite homogeneous patch by W^(p − 1) gives matching denominator weights on a boundary with a constant-weight source.
+- Tested the map in both directions on independently fitted parabolic seams, including a rejected interior discrepancy. Also ran a variable-radius chain with two bowed walls and a nonuniform quadratic parameter on one side.

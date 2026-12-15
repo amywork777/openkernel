@@ -1,5 +1,6 @@
 //! Remove a subdivision only when its two supports can be represented
 //! by one surface. Keep the original end vertices of all other trims.
+mod compose;
 use super::super::surface_of;
 use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface, Surface};
 use openkernel_math::Vec3;
@@ -168,6 +169,14 @@ fn join(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> {
         .or_else(|| align(a, &match_rulings(b, false, a, tol)?))
         .or_else(|| align(a, &retime_spans(b, false, a, tol)?))
         .or_else(|| align(&retime_spans(a, true, b, tol)?, b))
+        .or_else(|| {
+            let (l, r) = compose::pair(a, true, b, tol)?;
+            align(&l, &r)
+        })
+        .or_else(|| {
+            let (r, l) = compose::pair(b, false, a, tol)?;
+            align(&l, &r)
+        })
 }
 
 // At full multiplicity the neighboring spline pieces share just one

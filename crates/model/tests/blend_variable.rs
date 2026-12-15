@@ -718,14 +718,15 @@ fn a_chain_crosses_independent_spline_walls() {
         knots: KnotVector::bezier(degree, 0., 1.).unwrap(),
         count: degree + 1,
     };
-    for (sharp, both, unlike, speed) in [
-        (false, false, false, 1.),
-        (true, false, false, 1.),
-        (false, true, false, 1.),
-        (false, true, true, 1.),
-        (false, true, false, 2.),
-        (false, true, true, 0.5),
-        (false, false, true, 1.),
+    for (sharp, both, unlike, speed, bowed) in [
+        (false, false, false, 1., false),
+        (true, false, false, 1., false),
+        (false, true, false, 1., false),
+        (false, true, true, 1., false),
+        (false, true, false, 2., false),
+        (false, true, true, 0.5, false),
+        (false, false, true, 1., false),
+        (false, false, false, 1., true),
     ] {
         let mut part = body.clone();
         for face in [top, other] {
@@ -734,19 +735,23 @@ fn a_chain_crosses_independent_spline_walls() {
                 .fins()
                 .iter()
                 .any(|&h| part.position(part.fin_vertex(h).unwrap()).x > 0.);
-            // All edges are straight. Only the right patch lifts in
-            // the interior. Changing the first row breaks tangency.
+            // All edges are straight. Changing the first row breaks
+            // tangency. Bow both interiors in the last case, so neither
+            // patch can switch speed by simply changing its rulings.
             let mut net = vec![];
             for i in 0..=7 {
                 for j in 0..=2 {
                     let lift = if right && i == if sharp { 1 } else { 4 } && j == 1 {
                         0.35
+                    } else if bowed && !right && i == 3 && j == 1 {
+                        0.15
                     } else {
                         0.
                     };
+                    let shift = if bowed && right && j == 1 { 0.6 } else { 0. };
                     net.push(Vec3::new(
                         i as f64 * 3. / 7. - if right { 0. } else { 3. },
-                        2. * j as f64 - 2.,
+                        2. * j as f64 - 2. + shift,
                         2. + lift,
                     ));
                 }
