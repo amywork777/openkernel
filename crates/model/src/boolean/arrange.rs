@@ -10,8 +10,8 @@
 use super::prepare::{EdgeData, Prepared, Where};
 use super::BooleanError;
 use openkernel_geom::{
-    intersect_curve_surface, intersect_surfaces, Curve, IntersectError, SurfaceMeeting,
-    TrimmedCurve,
+    intersect_curve_surface, intersect_surfaces, Curve, IntersectError, Plane, Surface,
+    SurfaceMeeting, TrimmedCurve,
 };
 use openkernel_math::{Aabb, Interval, Point3, Vec3};
 use openkernel_topo::{EdgeId, VertexId};
@@ -218,6 +218,15 @@ struct Cut {
     stop: bool,
 }
 
+/// The centre and the normal of the plane of a circle or an ellipse.
+fn plane_of(curve: &Curve) -> Option<(Point3, Vec3)> {
+    match curve {
+        Curve::Circle(circle) => Some((circle.centre, circle.normal)),
+        Curve::Ellipse(ellipse) => Some((ellipse.centre, ellipse.normal)),
+        _ => None,
+    }
+}
+
 /// The pairs of faces, one from each body, whose boxes overlap: a sweep
 /// along x over both lists sorted by where they start.
 fn overlapping(bodies: [&Prepared; 2], margin: f64) -> Vec<(usize, usize)> {
@@ -377,6 +386,37 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                 if let Some(vertex) = body.body.loop_(loop_id).isolated_vertex() {
                     let radius = merge.max(body.body.vertex(vertex).tolerance.unwrap_or(0.0));
                     candidates.push((body.body.position(vertex), radius));
+                }
+            }
+        }
+        // Where two of the curves cross each other, which they do only
+        // where the surfaces touch: two cylinders of one radius whose
+        // axes cross meet in two ellipses that pass through each other
+        // at the two points where the cylinders are tangent. Each is in
+        // a plane, and crosses the other where it crosses that plane.
+        for (i, first) in curves.iter().enumerate() {
+            for second in &curves[i + 1..] {
+                let (Some((centre, normal)), true) = (plane_of(second), plane_of(first).is_some())
+                else {
+                    continue;
+                };
+                let Some(x_axis) = normal.any_perpendicular() else {
+                    continue;
+                };
+                let Ok(plane) = Plane::new(centre, normal, x_axis) else {
+                    continue;
+                };
+                let crossing = intersect_curve_surface(
+                    first,
+                    first.range().interval,
+                    &Surface::Plane(plane),
+                    tolerance,
+                );
+                for t in crossing.parameters {
+                    let p = first.point(t);
+                    if second.distance_to(p) <= merge {
+                        candidates.push((p, merge));
+                    }
                 }
             }
         }

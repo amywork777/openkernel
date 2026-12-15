@@ -1,0 +1,145 @@
+//! Booleans between bodies whose surfaces touch: along a line, along a
+//! circle, or at the points where two curves of intersection cross.
+
+use std::f64::consts::PI;
+
+use openkernel_math::{Frame, Vec3};
+use openkernel_model::{
+    block, cone, cylinder, intersect, mass_properties, sphere, subtract, tessellate, torus, unite,
+    BooleanError, FacetOptions,
+};
+use openkernel_topo::{check, Body};
+
+const X: Vec3 = Vec3::new(1.0, 0.0, 0.0);
+const Y: Vec3 = Vec3::new(0.0, 1.0, 0.0);
+
+/// A body that passes the checker and facets to a closed mesh, with the
+/// faces, edges and vertices it should have.
+fn sound(body: &Body, counts: [usize; 3]) {
+    assert_eq!(check(body), vec![]);
+    let had = [
+        body.faces().count(),
+        body.edges().count(),
+        body.vertices().count(),
+    ];
+    assert_eq!(had, counts);
+    let mesh = tessellate(body, &FacetOptions::default()).unwrap();
+    assert!(mesh.is_closed());
+}
+
+fn volume(body: &Body) -> f64 {
+    mass_properties(body).unwrap().volume
+}
+
+fn close(a: f64, b: f64) {
+    assert!((a - b).abs() <= 1e-9 * b.abs().max(1.0), "{a} is not {b}");
+}
+
+/// A rod of radius 1 and length 8 along a direction, its middle at (0, 0, 1).
+fn rod_along(way: Vec3) -> Body {
+    let frame = Frame::from_z(Vec3::new(0.0, 0.0, 1.0) - way * 4.0, way).unwrap();
+    cylinder(&frame, 1.0, 8.0).unwrap()
+}
+
+#[test]
+fn equal_rods_that_cross_meet_in_two_ellipses_that_cross() {
+    // The ellipses pass through each other where the rods touch, at the
+    // top and the bottom of the crossing, and each is cut there.
+    let (a, b) = (rod_along(X), rod_along(Y));
+    let common = intersect(&a, &b).unwrap();
+    // Four lunes, two of each rod, round the solid of Steinmetz.
+    sound(&common, [4, 4, 2]);
+    close(volume(&common), 16.0 / 3.0);
+    let both = unite(&a, &b).unwrap();
+    sound(&both, [8, 8, 2]);
+    close(volume(&both), 16.0 * PI - 16.0 / 3.0);
+    // Less the other, a rod is two pieces that meet only at two points,
+    // which is no solid.
+    assert!(matches!(subtract(&a, &b), Err(BooleanError::Invalid(_))));
+    // Rods of different radii cross in two separate rings as before.
+    let thin = cylinder(
+        &Frame::from_z(Vec3::new(0.0, -4.0, 1.0), Y).unwrap(),
+        0.5,
+        8.0,
+    )
+    .unwrap();
+    let drilled = subtract(&a, &thin).unwrap();
+    sound(&drilled, [4, 4, 0]);
+    // And equal rods at an angle other than a right angle.
+    let slant = rod_along(Vec3::new(1.0, 1.0, 0.0).normalized().unwrap());
+    let common = intersect(&a, &slant).unwrap();
+    sound(&common, [4, 4, 2]);
+    // Two cylinders of radius r at an angle t share 16 r³ / (3 sin t).
+    close(volume(&common), 16.0 / 3.0 / (PI / 4.0).sin());
+}
+
+#[test]
+fn a_rod_on_the_end_of_a_bar_as_wide_as_it() {
+    // The sides of the bar touch the rod along two lines.
+    let bar = block(&Frame::world(), 4.0, 2.0, 1.0).unwrap();
+    let end = cylinder(&Frame::at(Vec3::new(2.0, 0.0, 0.0)), 1.0, 1.0).unwrap();
+    let rounded = unite(&bar, &end).unwrap();
+    sound(&rounded, [6, 12, 8]);
+    close(volume(&rounded), 8.0 + PI / 2.0);
+    let notched = subtract(&bar, &end).unwrap();
+    sound(&notched, [6, 12, 8]);
+    close(volume(&notched), 8.0 - PI / 2.0);
+    let half = intersect(&bar, &end).unwrap();
+    sound(&half, [4, 6, 4]);
+    close(volume(&half), PI / 2.0);
+}
+
+#[test]
+fn a_ball_on_the_end_of_a_rod_as_wide_as_it() {
+    // The ball touches the rod's side along the rim it is centred on.
+    let rod = cylinder(&Frame::world(), 1.0, 3.0).unwrap();
+    let ball = sphere(&Frame::at(Vec3::new(0.0, 0.0, 3.0)), 1.0).unwrap();
+    let capsule = unite(&rod, &ball).unwrap();
+    sound(&capsule, [3, 2, 0]);
+    close(volume(&capsule), 3.0 * PI + 2.0 * PI / 3.0);
+    let dome = subtract(&ball, &rod).unwrap();
+    sound(&dome, [2, 1, 0]);
+    close(volume(&dome), 2.0 * PI / 3.0);
+    let cupped = subtract(&rod, &ball).unwrap();
+    sound(&cupped, [3, 2, 0]);
+    close(volume(&cupped), 3.0 * PI - 2.0 * PI / 3.0);
+}
+
+#[test]
+fn round_things_inside_a_slab_they_touch() {
+    let slab = block(&Frame::world(), 6.0, 6.0, 2.0).unwrap();
+    // A rod through it that touches its top and bottom from inside.
+    let rod = rod_along(X);
+    let within = intersect(&slab, &rod).unwrap();
+    sound(&within, [3, 2, 0]);
+    close(volume(&within), 6.0 * PI);
+    close(volume(&unite(&slab, &rod).unwrap()), 72.0 + 2.0 * PI);
+    // A ball that touches them at two points adds nothing.
+    let ball = sphere(&Frame::at(Vec3::new(0.0, 0.0, 1.0)), 1.0).unwrap();
+    let same = unite(&slab, &ball).unwrap();
+    sound(&same, [6, 12, 8]);
+    close(volume(&same), 72.0);
+    sound(&intersect(&slab, &ball).unwrap(), [1, 0, 0]);
+}
+
+#[test]
+fn a_ball_in_a_cone_and_a_plug_in_a_ring() {
+    // A cone point down with a ball that touches its side along a circle
+    // and stands out of its top.
+    let cup = cone(&Frame::world(), 0.0, 1.0, 2.0).unwrap();
+    let radius = 2.0 * 0.5_f64.atan().sin();
+    let scoop = sphere(&Frame::at(Vec3::new(0.0, 0.0, 2.0)), radius).unwrap();
+    let both = unite(&cup, &scoop).unwrap();
+    sound(&both, [3, 2, 1]);
+    close(
+        volume(&both),
+        2.0 * PI / 3.0 + 2.0 * PI / 3.0 * radius.powi(3),
+    );
+    // A rod through the tube of a ring, along the ring's axis.
+    let ring = torus(&Frame::world(), 3.0, 1.0).unwrap();
+    let through = cylinder(&Frame::at(Vec3::new(0.0, 0.0, -2.0)), 3.0, 4.0).unwrap();
+    let both = unite(&ring, &through).unwrap();
+    sound(&both, [5, 4, 0]);
+    // The outer half of the tube, by the theorem of Pappus.
+    close(volume(&both), 36.0 * PI + 3.0 * PI * PI + 4.0 * PI / 3.0);
+}
