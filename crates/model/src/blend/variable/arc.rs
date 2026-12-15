@@ -3,7 +3,7 @@
 use super::{stop, BlendError, End, Rolled, Shape};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;
-use openkernel_topo::{check, Body, Sense, VertexId};
+use openkernel_topo::{check, Body, EdgeId, Sense, VertexId};
 
 pub(super) fn roll(body: &Body, held: &Rolled, radii: [f64; 2]) -> Result<Body, BlendError> {
     let edge = held.edge;
@@ -50,12 +50,56 @@ pub(super) fn roll(body: &Body, held: &Rolled, radii: [f64; 2]) -> Result<Body, 
             return None;
         }
         let velocity = tangent * rho + rotate(c) * rate;
-        let pole = velocity * (-rate / velocity.norm_squared());
-        let [na, nb] = start.normals.map(|n| rotate(n) * sign);
-        let dir = (na.lerp(nb, s) - pole).normalized()?;
-        let normal = pole + dir * (1. - pole.norm_squared()).sqrt();
+        let normal = envelope(velocity, rate, start.normals.map(|n| rotate(n) * sign), s)?;
         Some(centre + radial * radius + (rotate(c) + normal) * r)
     };
+    fit(
+        body,
+        edge,
+        ends,
+        stops,
+        Sweep {
+            axis,
+            centre,
+            radius,
+            angle,
+        },
+        point,
+    )
+}
+
+pub(super) fn envelope(velocity: Vec3, rate: f64, [na, nb]: [Vec3; 2], s: f64) -> Option<Vec3> {
+    let pole = velocity * (-rate / velocity.norm_squared());
+    if pole.norm_squared() >= 1. {
+        return None;
+    }
+    let dir = (na.lerp(nb, s) - pole).normalized()?;
+    Some(pole + dir * (1. - pole.norm_squared()).sqrt())
+}
+
+pub(super) struct Sweep {
+    pub axis: Vec3,
+    pub centre: Vec3,
+    pub radius: f64,
+    pub angle: f64,
+}
+
+pub(super) fn fit(
+    body: &Body,
+    edge: EdgeId,
+    ends: [VertexId; 2],
+    stops: [End; 2],
+    sweep: Sweep,
+    point: impl Fn(f64, f64) -> Option<Vec3>,
+) -> Result<Body, BlendError> {
+    let Sweep {
+        axis,
+        centre,
+        radius,
+        angle,
+    } = sweep;
+    let tol = body.res_linear();
+    let bad = BlendError::TooLarge(edge);
     // Each longitudinal trace meets each stop at its own angle. Start
     // at the original vertex and follow the local root, including a
     // short continuation past the vertex when the stop is oblique.
@@ -113,19 +157,18 @@ pub(super) fn roll(body: &Body, held: &Rolled, radii: [f64; 2]) -> Result<Body, 
             }
         }
     }
-    insert(body, held, ends, stops, patch)
+    insert(body, edge, ends, stops, patch)
 }
 
 // Keep the old edge as one rail. Split the other wall's two edges at
 // the opposite rail, then cut the strip out of that wall with one MEF.
 fn insert(
     body: &Body,
-    held: &Rolled,
+    edge: EdgeId,
     ends: [VertexId; 2],
     stops: [End; 2],
     patch: NurbsSurface,
 ) -> Result<Body, BlendError> {
-    let edge = held.edge;
     let bad = BlendError::TooLarge(edge);
     let mut out = body.clone();
     let iso = |u, t| {

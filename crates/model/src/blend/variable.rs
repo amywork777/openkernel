@@ -1,5 +1,6 @@
 //! The envelope of balls of linearly changing radius.
 mod arc;
+mod ellipse;
 use super::{analyse, surface_of, BlendError, Rolled, Sewing, Shape};
 use crate::{subtract, unite, ModelError};
 use openkernel_geom::{intersect_surfaces, Cone, Curve, Plane, Surface, SurfaceMeeting};
@@ -12,6 +13,15 @@ pub(super) struct End {
 }
 
 pub(super) fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> {
+    stop_on(body, held.edge, held.faces, vertex)
+}
+
+fn stop_on(
+    body: &Body,
+    edge: EdgeId,
+    faces: [openkernel_topo::FaceId; 2],
+    vertex: VertexId,
+) -> Option<End> {
     let adjacent = body.edges_at(vertex);
     if adjacent.len() != 3 {
         return None;
@@ -20,13 +30,13 @@ pub(super) fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> 
         adjacent
             .iter()
             .copied()
-            .find(|&e| e != held.edge && body.faces_of_edge(e).contains(&face))
+            .find(|&e| e != edge && body.faces_of_edge(e).contains(&face))
     };
-    let neighbours = [side(held.faces[0])?, side(held.faces[1])?];
+    let neighbours = [side(faces[0])?, side(faces[1])?];
     let cap = body
         .faces_of_edge(neighbours[0])
         .into_iter()
-        .find(|f| !held.faces.contains(f))?;
+        .find(|f| !faces.contains(f))?;
     let Surface::Plane(plane) = surface_of(body, cap)? else {
         return None;
     };
@@ -42,18 +52,25 @@ pub(super) fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> 
 /// Blend an edge with rolling-ball radii at its two stored ends.
 /// Radius varies linearly with distance along the original edge.
 /// Circular arcs between coaxial planes, cylinders and cones have a
-/// fitted surface trimmed to the two end planes. Straight edges must
+/// fitted surface trimmed to the two end planes. Elliptical arcs on a
+/// cylinder cut by an oblique plane use the ellipse arc length. Straight edges must
 /// lie between planes. Oblique stops must cut bounded cone sections.
-/// Equal radii use the constant-radius operation.
+/// Elliptical arcs also use the fitted strip at equal radii. Other
+/// equal-radius requests use the constant-radius operation.
 pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
     if !radii.iter().all(|r| r.is_finite() && *r > 0.) {
         return Err(BlendError::BadRadius);
     }
-    if radii[0] == radii[1] {
-        return super::blend_edges(body, &[edge], radii[0]);
-    }
     if !body.contains(edge) {
         return Err(BlendError::NotAnEdge(edge));
+    }
+    if matches!(body.edge_curve(edge), Some((Curve::Ellipse(_), _)))
+        && body.edge(edge).curve.is_some()
+    {
+        return ellipse::roll(body, edge, radii);
+    }
+    if radii[0] == radii[1] {
+        return super::blend_edges(body, &[edge], radii[0]);
     }
     let held = analyse(body, edge)?;
     let unsupported = |what| BlendError::Unsupported(edge, what);

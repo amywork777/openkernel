@@ -387,3 +387,7 @@ consulted or adapted.
 ### Periodic spline bands
 
 - Derived the ridge split and one-sided normal tests from OpenKernel's knot vectors, unwrapped face outlines and shared edge samples. Synthetic revolved and folded profiles use original geometry.
+
+### Elliptical variable-radius blends
+
+- Derived the centre path by intersecting offset planes and cylinders. The rolling envelope uses the existing sphere derivative identity. Independent tests use chord sums along a synthetic oblique section.

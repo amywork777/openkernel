@@ -338,3 +338,79 @@ fn varying_radius_along_both_rims_of_a_conical_sector() {
     }
     assert_eq!(rims, 2);
 }
+
+#[test]
+fn oblique_cylinder_rim_uses_the_length_of_the_ellipse() {
+    use openkernel_model::{cylinder, intersect};
+    let blank = cylinder(&Frame::world(), 3., 6.).unwrap();
+    let quadrant = block(&Frame::at(Vec3::new(2., 2., -1.)), 4., 4., 8.).unwrap();
+    let axis = Vec3::new(0.4, 0.1, 1.).normalized().unwrap();
+    let height = Vec3::Z * 4.;
+    let below = block(
+        &Frame::from_z(height - axis * 10., axis).unwrap(),
+        20.,
+        20.,
+        10.,
+    )
+    .unwrap();
+    let sector = intersect(&intersect(&blank, &quadrant).unwrap(), &below).unwrap();
+    let edge = sector
+        .edges()
+        .find(|&e| matches!(sector.edge_curve(e), Some((Curve::Ellipse(_), _))))
+        .unwrap();
+    for radii in [[0.16, 0.42], [0.42, 0.16], [0.25, 0.25]] {
+        let out = blend_variable(&sector, edge, radii).unwrap();
+        assert_eq!(check(&out), []);
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+        assert!(mass_properties(&out).unwrap().volume < mass_properties(&sector).unwrap().volume);
+        let patch = out
+            .faces()
+            .find_map(
+                |f| match out.surface(out.face(f).surface?).def.as_basic()? {
+                    Surface::Nurbs(s) => Some(s),
+                    _ => None,
+                },
+            )
+            .unwrap();
+        let start = sector.position(sector.edge_ends(edge).unwrap()[0]);
+        let length = |t: f64| {
+            let mut last = start;
+            let mut sum = 0.;
+            for j in 1..=1024 {
+                let (sin, cos) = (t * j as f64 / 1024.).sin_cos();
+                let p = if start.x > start.y {
+                    Vec3::new(3. * cos, 3. * sin, 0.)
+                } else {
+                    Vec3::new(3. * sin, 3. * cos, 0.)
+                };
+                let p = p + Vec3::Z * ((height - p).dot(axis) / axis.z);
+                sum += p.distance(last);
+                last = p;
+            }
+            sum
+        };
+        for i in 0..=12 {
+            let u = i as f64 / 12.;
+            for v in [0., 1.] {
+                let p = patch.point(u, v);
+                let n = patch.normal(u, v).unwrap();
+                let radial = Vec3::new(p.x, p.y, 0.);
+                if (p - height).dot(axis).abs() < 1e-8 {
+                    assert!(n.cross(axis).norm() < 1e-5);
+                } else {
+                    assert!((radial.norm() - 3.).abs() < 1e-8);
+                    assert!(n.cross(radial).norm() < 1e-5);
+                    let t = if start.x > start.y {
+                        p.y.atan2(p.x)
+                    } else {
+                        p.x.atan2(p.y)
+                    };
+                    let expected = radii[0]
+                        + (radii[1] - radii[0]) * length(t) / length(std::f64::consts::FRAC_PI_2);
+                    let r = (height - p).dot(axis) / (1. - axis.dot(radial / 3.));
+                    assert!((r - expected).abs() < 1e-7, "{r} {expected}");
+                }
+            }
+        }
+    }
+}
