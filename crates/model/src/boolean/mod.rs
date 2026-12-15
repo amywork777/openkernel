@@ -147,9 +147,9 @@ struct Built {
     /// The face made for each new face, in order.
     faces: Vec<FaceId>,
     /// The edge made for each piece used.
-    edges: BTreeMap<usize, EdgeId>,
+    edges: Vec<Option<EdgeId>>,
     /// The vertex made for each vertex of the arrangement used.
-    vertices: BTreeMap<usize, VertexId>,
+    vertices: Vec<Option<VertexId>>,
 }
 
 /// Which regions the two sides of each connected set of faces look into.
@@ -954,11 +954,13 @@ fn build(
             joined.entry(root).or_default().push(piece);
         }
     }
-    for root in 0..size.len() {
-        let mut pieces = match size[root] {
+    for (root, &count) in size.iter().enumerate() {
+        // Borrow the run in place. An unjoined edge needs no allocation.
+        let mut single = [root];
+        let pieces: &mut [usize] = match count {
             0 => continue,
-            1 => vec![root],
-            _ => joined[&root].clone(),
+            1 => &mut single,
+            _ => joined.get_mut(&root).expect("multi-piece run"),
         };
         // The piece whose edge the others were joined to comes first.
         let Some(lead) = pieces.iter().position(|&p| body.contains(edge_of(p))) else {
@@ -971,7 +973,7 @@ fn build(
             arrangement,
             bodies,
             edge,
-            &pieces,
+            pieces,
             turned.contains(&edge),
         )?;
     }
@@ -1012,18 +1014,12 @@ fn build(
             let _ = body.set_vertex_tolerance(id, Some(tolerance));
         }
     }
-    let listed = |held: &[Option<EdgeId>]| {
-        held.iter()
-            .enumerate()
-            .filter_map(|(i, e)| Some((i, (*e)?)))
-            .collect()
-    };
+    // Keep the slot tables for attribute transfer without rebuilding
+    // them as ordered maps (even bodies with no attributes pass here).
     let built = Built {
         faces: made,
-        edges: listed(&edges),
-        vertices: (vertices.iter().enumerate())
-            .filter_map(|(i, v)| Some((i, (*v)?)))
-            .collect(),
+        edges,
+        vertices,
     };
     Ok((body, built))
 }
@@ -1119,7 +1115,8 @@ fn shape_edge(
     };
     // Pieces joined end to end cover from the lowest parameter to the highest.
     let period = first.curve.range().period();
-    let mut spans: Vec<Interval> = (pieces.iter())
+    let mut spans: Vec<Interval> = pieces[1..]
+        .iter()
         .map(|&p| {
             let piece = &arrangement.pieces[p];
             let other = !std::sync::Arc::ptr_eq(&piece.curve, &first.curve);
@@ -1136,8 +1133,8 @@ fn shape_edge(
             }
         })
         .collect();
-    let (mut low, mut high) = (spans[0].low, spans[0].high);
-    spans.remove(0);
+    let initial = first.interval();
+    let (mut low, mut high) = (initial.low, initial.high);
     match period {
         // Round a closed curve the pieces may be whole turns apart: each
         // is put on at the end of what is covered that it carries on from.
@@ -1252,7 +1249,8 @@ fn annotate(
             .or_default()
             .push(id.into());
     }
-    for (&piece, &edge) in &built.edges {
+    for (piece, &edge) in built.edges.iter().enumerate() {
+        let Some(edge) = edge else { continue };
         // Joining the pieces of one curve removed some edges again.
         if !body.contains(edge) {
             continue;
@@ -1269,7 +1267,7 @@ fn annotate(
     let first: BTreeSet<usize> = arrangement.vertex_of[0].iter().map(|(_, &v)| v).collect();
     for (k, images) in images.iter_mut().enumerate() {
         for (source, v) in arrangement.vertex_of[k].iter() {
-            let Some(&vertex) = built.vertices.get(v) else {
+            let Some(vertex) = built.vertices[*v] else {
                 continue;
             };
             let shared = k == 1 && first.contains(v);
