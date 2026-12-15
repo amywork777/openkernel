@@ -183,7 +183,8 @@ fn clear_of_net(curve: &Curve, span: Interval, surface: &NurbsSurface, tolerance
         || apart(net.min.z, held.max.z)
 }
 
-/// Lines against planes, spheres and cylinders, in closed form.
+/// Lines against planes, spheres and cylinders in closed form, and against
+/// spline surfaces from their kept samples.
 fn line_surface(
     line: &Line,
     span: Interval,
@@ -255,6 +256,13 @@ fn line_surface(
                 across(d),
                 cylinder.radius,
             ))
+        }
+        Surface::Nurbs(spline) => {
+            let parameters = spline.line_meetings(p, d, span, tolerance)?;
+            Some(CurveMeeting {
+                parameters,
+                lies_on: false,
+            })
         }
         _ => None,
     }
@@ -1502,6 +1510,76 @@ mod tests {
         assert_eq!(
             iso_sections(&across(0.5 * TOL), &patch, TOL).unwrap().len(),
             1
+        );
+    }
+
+    #[test]
+    fn lines_meet_spline_surfaces_where_looking_along_them_finds() {
+        // A turned surface, and a wavy one skinned through three curves.
+        let wave = |y: f64, lift: f64| {
+            let at = |x: f64| Point3::new(x, y, lift * (1.3 * x).sin());
+            crate::NurbsCurve::interpolate(&[at(-2.0), at(-1.0), at(0.0), at(1.0), at(2.0)], 3)
+                .unwrap()
+        };
+        let skinned =
+            NurbsSurface::skin(&[wave(-1.5, 0.4), wave(0.0, -0.6), wave(1.5, 0.5)], None, 2)
+                .unwrap();
+        let mut state = 0x2545_f491_4f6c_dd1d_u64;
+        let mut random = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
+        };
+        let mut met = [0, 0];
+        let mut settled = 0;
+        for (which, spline) in [turned(), skinned].into_iter().enumerate() {
+            let surface = Surface::Nurbs(spline.clone());
+            for _ in 0..90 {
+                let start = Point3::new(5.0 * random(), 5.0 * random(), 2.0 * random());
+                let aim = Point3::new(3.5 * random(), 3.5 * random(), random());
+                let Some(direction) = (aim - start).normalized() else {
+                    continue;
+                };
+                let span = Interval::new(-1.0, 12.0);
+                let Some(direct) = spline.line_meetings(start, direction, span, TOL) else {
+                    continue;
+                };
+                settled += 1;
+                for &t in &direct {
+                    let p = start + direction * t;
+                    assert!(
+                        surface.signed_distance(p).abs() < 1e-9,
+                        "{start:?} {direction:?}"
+                    );
+                }
+                let line: Curve = Line::new(start, direction).unwrap().into();
+                let f = |t: f64| surface.signed_distance(line.point(t));
+                let reach = |a: f64, b: f64| 2.0 * line.point(a).distance(line.point(b));
+                // Past an edge of the surface the signed distance is zero
+                // in the plane that touches the surface at the edge: only
+                // the zeros at the surface itself are meetings.
+                let looked: Vec<f64> = (roots(&f, &reach, span, 128, TOL).parameters.into_iter())
+                    .filter(|&t| {
+                        let p = line.point(t);
+                        let (u, v) = spline.parameters_of(p);
+                        spline.point(u, v).distance(p) < 1e-7
+                    })
+                    .collect();
+                assert_eq!(
+                    direct.len(),
+                    looked.len(),
+                    "{start:?} {direction:?} {direct:?} {looked:?}"
+                );
+                for (a, b) in direct.iter().zip(&looked) {
+                    assert!((a - b).abs() < 1e-6, "{start:?} {direction:?}");
+                }
+                met[which] += direct.len();
+            }
+        }
+        assert!(
+            met[0] > 30 && met[1] > 30 && settled > 170,
+            "{met:?} {settled}"
         );
     }
 

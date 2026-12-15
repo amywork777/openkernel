@@ -266,6 +266,181 @@ impl NurbsSurface {
             .flatten()
     }
 
+    /// The parameters that searches start from: several to each knot
+    /// span, each way.
+    fn grid(&self) -> (Vec<f64>, Vec<f64>) {
+        let samples = |low: f64, high: f64, degree: usize| {
+            let n = 2 * degree + 1;
+            (0..=n).map(move |i| low + (high - low) * i as f64 / n as f64)
+        };
+        let us = bspline::spans(self.u_knots.as_slice(), self.u_degree, self.n_u)
+            .flat_map(|(a, b)| samples(a, b, self.u_degree))
+            .collect();
+        let vs = bspline::spans(self.v_knots.as_slice(), self.v_degree, self.n_v)
+            .flat_map(|(a, b)| samples(a, b, self.v_degree))
+            .collect();
+        (us, vs)
+    }
+
+    /// The points of the surface at the parameters searches start from,
+    /// which are kept: only the first search evaluates them. `None` for
+    /// a surface with too many to keep.
+    fn kept(&self) -> Option<&Samples> {
+        let spans = |n: usize, degree: usize| (n - degree) * (2 * degree + 2);
+        let many = spans(self.n_u, self.u_degree).saturating_mul(spans(self.n_v, self.v_degree));
+        (many <= Cloud::MOST).then(|| {
+            self.samples.get_or_init(|| {
+                let (us, vs) = self.grid();
+                let points = (us.iter())
+                    .flat_map(|&u| vs.iter().map(move |&v| (u, v)))
+                    .map(|(u, v)| self.point(u, v))
+                    .collect();
+                let cloud = Cloud::grid(points, vs.len());
+                Samples { us, vs, cloud }
+            })
+        })
+    }
+
+    /// The parameters `t` in `span` at which the line `p + t d` meets the
+    /// surface, in order.
+    ///
+    /// The kept samples divide the surface into patches, each between
+    /// four samples that are next to each other. The search starts from
+    /// the middle of every patch whose corners the line passes among, and
+    /// follows the nearest approach of the surface to the line from
+    /// there. Two meetings in one patch may be found as one.
+    ///
+    /// `None` when this does not settle the matter and the caller must
+    /// look along the line instead: the samples are not kept, the line
+    /// touches the surface or lies in it, or a search does not come to
+    /// rest.
+    pub(crate) fn line_meetings(
+        &self,
+        p: Point3,
+        d: Vec3,
+        span: Interval,
+        tolerance: f64,
+    ) -> Option<Vec<f64>> {
+        /// Sines of the angle between line and surface below this are
+        /// those of a line that touches.
+        const GRAZING: f64 = 1e-6;
+        let held = self.kept()?;
+        let length = d.norm();
+        let unit = d.normalized()?;
+        let offset = |q: Point3| {
+            let w = q - p;
+            w - unit * w.dot(unit)
+        };
+        let points = held.cloud.points();
+        let (rows, columns) = (held.us.len(), held.vs.len());
+        // A block is looked into when the line comes within a step of
+        // its samples, and no step is longer than a block's box is wide.
+        let reach = held.cloud.widest() + tolerance;
+        let (ud, vd) = (self.u_domain(), self.v_domain());
+        let mut found: Vec<f64> = Vec::new();
+        for index in held.cloud.along_line(p, d, span, reach) {
+            // The patch between this sample and the next each way.
+            let (i, j) = (index / columns, index % columns);
+            if i + 1 == rows || j + 1 == columns {
+                continue;
+            }
+            let (us, vs) = ([held.us[i], held.us[i + 1]], [held.vs[j], held.vs[j + 1]]);
+            if us[0] == us[1] || vs[0] == vs[1] {
+                // Two samples at one knot.
+                continue;
+            }
+            let corners =
+                [index, index + 1, index + columns, index + columns + 1].map(|k| points[k]);
+            let middle = (corners[0] + corners[1] + corners[2] + corners[3]) / 4.0;
+            let round = (corners.iter())
+                .map(|corner| corner.distance(middle))
+                .fold(0.0, f64::max);
+            // The patch bulges a little way out of the ball round its
+            // corners.
+            const BULGE: f64 = 1.25;
+            if offset(middle).norm() > BULGE * round + tolerance {
+                continue;
+            }
+            let (mut u, mut v) = (0.5 * (us[0] + us[1]), 0.5 * (vs[0] + vs[1]));
+            let mut rested = false;
+            // The least offset so far, and how many steps have gone by
+            // without shortening it much.
+            let (mut least, mut idle) = (f64::INFINITY, 0);
+            for _ in 0..40 {
+                let s = self.derivs(u, v);
+                let off = offset(s.point);
+                let size = off.norm();
+                if size < 0.9 * least {
+                    (least, idle) = (size, 0);
+                } else {
+                    idle += 1;
+                    if idle == 6 {
+                        break;
+                    }
+                }
+                // The surface's derivatives as the offset sees them, and
+                // the normal equations for the step that shortens it.
+                let across = |w: Vec3| w - unit * w.dot(unit);
+                let (du, dv) = (across(s.du), across(s.dv));
+                let (a, b, c) = (du.norm_squared(), du.dot(dv), dv.norm_squared());
+                let (f, g) = (du.dot(off), dv.dot(off));
+                let det = a * c - b * b;
+                let (step_u, step_v) = if det.abs() > f64::EPSILON * a * c {
+                    ((b * g - c * f) / det, (b * f - a * g) / det)
+                } else {
+                    (
+                        if a > 0.0 { -f / a } else { 0.0 },
+                        if c > 0.0 { -g / c } else { 0.0 },
+                    )
+                };
+                let next_u = bspline::settle(u + step_u, ud.low, ud.high, self.u_periodic);
+                let next_v = bspline::settle(v + step_v, vd.low, vd.high, self.v_periodic);
+                let gone = |from: f64, to: f64, step: f64, periodic: bool| {
+                    if periodic {
+                        step.abs()
+                    } else {
+                        (to - from).abs()
+                    }
+                };
+                let moved = gone(u, next_u, step_u, self.u_periodic) * s.du.norm()
+                    + gone(v, next_v, step_v, self.v_periodic) * s.dv.norm();
+                (u, v) = (next_u, next_v);
+                if moved <= 0.01 * tol::LINEAR {
+                    rested = true;
+                    break;
+                }
+            }
+            let s = self.derivs(u, v);
+            let off = offset(s.point).norm();
+            if !rested {
+                // A search that closes on a meeting comes to rest in a
+                // few steps. One that does not, well away from the line,
+                // is closing on nothing; near the line it may be closing
+                // slowly on a place where the line touches.
+                if off.min(least) <= 1e3 * tolerance {
+                    return None;
+                }
+                continue;
+            }
+            if off > tolerance {
+                // The nearest the surface comes to the line here.
+                continue;
+            }
+            let normal = s.du.cross(s.dv);
+            let steep = normal.dot(unit).abs();
+            if steep.is_nan() || steep <= GRAZING * normal.norm() {
+                return None;
+            }
+            let t = (s.point - p).dot(unit) / length;
+            if t >= span.low && t <= span.high {
+                found.push(t);
+            }
+        }
+        found.sort_by(f64::total_cmp);
+        found.dedup_by(|b, a| (*b - *a) * length <= tolerance);
+        Some(found)
+    }
+
     /// The parameters of a point on the surface nearest to `p`.
     ///
     /// The search samples every knot span and refines the best sample by
@@ -273,37 +448,12 @@ impl NurbsSurface {
     /// surface comes almost as close somewhere else.
     pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
         let (ud, vd) = (self.u_domain(), self.v_domain());
-        let samples = |low: f64, high: f64, degree: usize| {
-            let n = 2 * degree + 1;
-            (0..=n).map(move |i| low + (high - low) * i as f64 / n as f64)
-        };
-        let grid = || {
-            let us: Vec<f64> = bspline::spans(self.u_knots.as_slice(), self.u_degree, self.n_u)
-                .flat_map(|(a, b)| samples(a, b, self.u_degree))
-                .collect();
-            let vs: Vec<f64> = bspline::spans(self.v_knots.as_slice(), self.v_degree, self.n_v)
-                .flat_map(|(a, b)| samples(a, b, self.v_degree))
-                .collect();
-            (us, vs)
-        };
-        let spans = |n: usize, degree: usize| (n - degree) * (2 * degree + 2);
-        let many = spans(self.n_u, self.u_degree).saturating_mul(spans(self.n_v, self.v_degree));
-        let best = if many <= Cloud::MOST {
-            // The samples are kept: only the first search evaluates them.
-            let held = self.samples.get_or_init(|| {
-                let (us, vs) = grid();
-                let points = (us.iter())
-                    .flat_map(|&u| vs.iter().map(move |&v| (u, v)))
-                    .map(|(u, v)| self.point(u, v))
-                    .collect();
-                let cloud = Cloud::grid(points, vs.len());
-                Samples { us, vs, cloud }
-            });
+        let best = if let Some(held) = self.kept() {
             let (index, distance) = held.cloud.nearest(p);
             let columns = held.vs.len();
             (distance, held.us[index / columns], held.vs[index % columns])
         } else {
-            let (us, vs) = grid();
+            let (us, vs) = self.grid();
             let mut best = (f64::INFINITY, ud.low, vd.low);
             for &u in &us {
                 for &v in &vs {

@@ -2,7 +2,7 @@
 //! sample nearest to a point is found without evaluating the geometry
 //! again or measuring to every sample.
 
-use openkernel_math::{Point3, Transform};
+use openkernel_math::{Interval, Point3, Transform, Vec3};
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
@@ -153,6 +153,49 @@ impl Cloud {
             (block.low, block.high) = (low, high);
         }
         moved
+    }
+
+    /// The samples, in the order they were given in.
+    pub fn points(&self) -> &[Point3] {
+        &self.points
+    }
+
+    /// The longest diagonal of the box of a block.
+    pub fn widest(&self) -> f64 {
+        (self.blocks.iter())
+            .map(|block| block.low.distance(block.high))
+            .fold(0.0, f64::max)
+    }
+
+    /// The indices of the samples of every block whose box, grown by
+    /// `reach` each way, holds some of the line `p + t d` for `t` in
+    /// `span`.
+    pub fn along_line(&self, p: Point3, d: Vec3, span: Interval, reach: f64) -> Vec<usize> {
+        let mut found = Vec::new();
+        for block in &self.blocks {
+            let (mut from, mut to) = (span.low, span.high);
+            for (at, along, low, high) in [
+                (p.x, d.x, block.low.x, block.high.x),
+                (p.y, d.y, block.low.y, block.high.y),
+                (p.z, d.z, block.low.z, block.high.z),
+            ] {
+                let (low, high) = (low - reach, high + reach);
+                if along == 0.0 {
+                    if at < low || at > high {
+                        to = f64::NEG_INFINITY;
+                    }
+                } else {
+                    let (a, b) = ((low - at) / along, (high - at) / along);
+                    from = from.max(a.min(b));
+                    to = to.min(a.max(b));
+                }
+            }
+            if from <= to {
+                let held = &self.order[block.from as usize..block.to as usize];
+                found.extend(held.iter().map(|&index| index as usize));
+            }
+        }
+        found
     }
 
     /// The index of the sample nearest to `p`, the first of them if
