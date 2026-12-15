@@ -718,11 +718,13 @@ fn a_chain_crosses_independent_spline_walls() {
         knots: KnotVector::bezier(degree, 0., 1.).unwrap(),
         count: degree + 1,
     };
-    for (sharp, both, unlike) in [
-        (false, false, false),
-        (true, false, false),
-        (false, true, false),
-        (false, true, true),
+    for (sharp, both, unlike, speed) in [
+        (false, false, false, 1.),
+        (true, false, false, 1.),
+        (false, true, false, 1.),
+        (false, true, true, 1.),
+        (false, true, false, 2.),
+        (false, true, true, 0.5),
     ] {
         let mut part = body.clone();
         for face in [top, other] {
@@ -768,8 +770,11 @@ fn a_chain_crosses_independent_spline_walls() {
                 )
             } else if both && right {
                 let transposed = (0..24).map(|i| net[(i % 8) * 3 + i / 8]).collect();
+                // Rescale the transverse Bezier parameter by a fractional
+                // linear map. This preserves the entire bowed surface.
+                let weights = (0..24).map(|i| 2. * f64::powi(speed, i / 8)).collect();
                 (
-                    NurbsSurface::new(dir(2), dir(7), transposed, Some(vec![2.; 24])).unwrap(),
+                    NurbsSurface::new(dir(2), dir(7), transposed, Some(weights)).unwrap(),
                     Sense::Negative,
                 )
             } else {

@@ -504,3 +504,7 @@ consulted or adapted.
 ### Narrow planar wedges
 
 - Classic stress seed 9001, case 114. Looked for an interior point towards the wider end of a planar polygon, requiring clearance from every directed side. Verified the overlap against independent clipping and tested the opposite rotation too.
+
+### Different speeds on a shared spline boundary
+
+- Derived the knot and weight changes by substituting a fractional linear parameter into the rational basis functions. Verified the entire transformed surface at 93 samples for each of two speeds on an independently weighted multi-span wall, and tested the chain with transposed and differing bases.

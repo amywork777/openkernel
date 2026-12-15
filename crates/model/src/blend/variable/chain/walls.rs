@@ -41,15 +41,7 @@ pub(super) fn cross(body: &mut Body, v: VertexId, a: EdgeId, b: EdgeId) -> Optio
                 if sign * ox != other * oy {
                     return None;
                 }
-                let (l, r) = if l.u_degree() == r.u_degree()
-                    && l.v_degree() == r.v_degree()
-                    && l.v_knots() == r.v_knots()
-                {
-                    (l, r)
-                } else {
-                    compatible(&l, &r)?
-                };
-                Some((stitch(&l, &r, tol)?, sign * ox))
+                Some((join(&l, &r, tol)?, sign * ox))
             }
             _ => return None,
         };
@@ -146,6 +138,59 @@ fn oriented(
         }
     }
     None
+}
+
+// First try a change of basis alone. A geometrically identical
+// boundary can also be traversed at a different speed. For a fractional
+// linear map fixing both ends, its initial speed fixes the entire map.
+// Always verify the resulting boundary in homogeneous coordinates.
+fn join(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> {
+    let align = |r: &NurbsSurface| {
+        if a.u_degree() == r.u_degree()
+            && a.v_degree() == r.v_degree()
+            && a.v_knots() == r.v_knots()
+        {
+            stitch(a, r, tol)
+        } else {
+            let (l, r) = compatible(a, r)?;
+            stitch(&l, &r, tol)
+        }
+    };
+    align(b).or_else(|| {
+        let speed = a.derivs(1., 0.).dv.norm() / b.derivs(0., 0.).dv.norm();
+        if !speed.is_finite() || speed <= 0. || (speed - 1.).abs() < 1e-12 {
+            return None;
+        }
+        align(&rescale(b, speed)?)
+    })
+}
+
+// Substitute v = k*t/(1-t+k*t) throughout a normalized rational patch.
+// Move each knot by the inverse map. In the homogeneous numerator
+// and denominator the common factor cancels, leaving a product over
+// the p interior knots of each basis function's support.
+fn rescale(b: &NurbsSurface, k: f64) -> Option<NurbsSurface> {
+    let (n, m) = b.counts();
+    let p = b.v_degree();
+    let knots = b.v_knots().as_slice();
+    let denom = |v: f64| k * (1. - v) + v;
+    let factors: Vec<f64> = (0..m)
+        .map(|i| knots[i + 1..=i + p].iter().map(|&t| k / denom(t)).product())
+        .collect();
+    let weights = (0..n * m)
+        .map(|i| b.weights().map_or(1., |w| w[i]) * factors[i % m])
+        .collect();
+    let u = NurbsDirection {
+        degree: b.u_degree(),
+        knots: b.u_knots().clone(),
+        count: n,
+    };
+    let v = NurbsDirection {
+        degree: p,
+        knots: KnotVector::new(knots.iter().map(|&t| t / denom(t)).collect()).ok()?,
+        count: m,
+    };
+    NurbsSurface::new(u, v, b.points().to_vec(), Some(weights)).ok()
 }
 
 // A tensor-product patch changes basis one control polygon at a time.
@@ -245,4 +290,46 @@ fn stitch(a: &NurbsSurface, b: &NurbsSurface, tol: f64) -> Option<NurbsSurface> 
             .collect()
     });
     NurbsSurface::new(u, v, points, weights).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn fractional_linear_map_preserves_a_weighted_multispan_wall() {
+        let u = NurbsDirection {
+            degree: 1,
+            count: 2,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        };
+        let v = NurbsDirection {
+            degree: 2,
+            count: 4,
+            knots: KnotVector::from_distinct(&[0., 0.35, 1.], &[3, 1, 3]).unwrap(),
+        };
+        let points = (0..8)
+            .map(|i| Vec3::new((i / 4) as f64, (i % 4) as f64, (i as f64).sin()))
+            .collect();
+        let net = NurbsSurface::new(
+            u,
+            v,
+            points,
+            Some(vec![1., 0.8, 1.3, 2., 0.6, 1., 1.5, 0.9]),
+        )
+        .unwrap();
+        for k in [0.25, 1.8] {
+            let mapped = rescale(&net, k).unwrap();
+            for i in 0..=30 {
+                let t = i as f64 / 30.;
+                for u in [0., 0.4, 1.] {
+                    assert!(
+                        mapped
+                            .point(u, t)
+                            .distance(net.point(u, k * t / (1. - t + k * t)))
+                            < 1e-12
+                    );
+                }
+            }
+        }
+    }
 }
