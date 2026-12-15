@@ -1,12 +1,14 @@
 # openkernel-step
 
-`write_text(&body, Schema::Ap214)` or `Schema::Ap203` emits a Part 21 file.
+`write_text(&body, schema)` with `Schema::Ap214`, `Schema::Ap203` or `Schema::Ap242` emits a Part 21 file.
 `read_text(&text)` returns independent manifold solids and open sheets in metres. Use
 `part21::parse` for direct access to the header and entity records.
 See [sources](../../SOURCES.md) for the public format references.
 
 This is a geometry interchange subset. Schema labels describe the target
-application protocol. Independent conformance testing is pending.
+application protocol. AP242 selects the managed model-based 3D engineering schema for the same
+geometry and product structure. PMI and tessellated representations are
+outside this subset. Independent conformance testing is pending.
 
 - Each material region exports as its own solid with optional enclosed
   cavities. Material islands inside voids become separate solids on

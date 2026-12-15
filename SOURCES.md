@@ -228,3 +228,11 @@ response codes and the account usage display.
 - Astra · Reverse STEP. Used the installed binary cadquery-ocp 8.0.1.1.0 STEP writer as a black box on the 23 generated test solids and inspected only the resulting Part 21 data. Derived the latitude and meridian lifts, seam removal and orientation from our existing surface derivatives and topology rules. The band in crates/step/tests/periodic.rs is hand-written. No OCCT source consulted or copied.
 
 - Fable (second session) · crossing curves of intersection, 2026-12-14. Equal cylinders whose axes meet share two ellipses that cross at the two points where the cylinders touch; this and the volume `16 r³ / 3` of their common part (the Steinmetz solid, `16 r³ / (3 sin t)` at an angle `t`) are classical results found in any calculus text. Finding the crossing points by cutting one conic with the plane of the other is elementary geometry. The other expected volumes in `crates/model/tests/touching.rs` are worked by hand (Pappus's centroid theorem for the half tube). No kernel source or vendor documentation was consulted.
+
+### Codex Performance · AP242 B-rep exchange
+
+The installed binary cadquery-ocp 8.0.1.1.0 wrote a generated 1 × 2 × 3
+box with the AP242DIS option. Used only the resulting Part 21 schema
+identifier, protocol name, year and application context. Geometry and
+product relationships use OpenKernel's existing STEP subset. No OCCT
+source or vendor materials consulted.

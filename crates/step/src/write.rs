@@ -13,6 +13,8 @@ use std::fmt::Write;
 pub enum Schema {
     Ap203,
     Ap214,
+    /// AP242 managed model-based 3D engineering, B-rep subset.
+    Ap242,
 }
 
 // Append directly to the file, keeping a decimal point on every real.
@@ -623,6 +625,11 @@ fn write_product(
     let (name, protocol, year) = match schema {
         Schema::Ap203 => ("CONFIG_CONTROL_DESIGN", "config_control_design", 1994),
         Schema::Ap214 => ("AUTOMOTIVE_DESIGN", "automotive_design", 2000),
+        Schema::Ap242 => (
+            "AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF {1 0 10303 442 1 1 4 }",
+            "ap242_managed_model_based_3d_engineering",
+            2013,
+        ),
     };
     let mut file = File::default();
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
@@ -636,7 +643,11 @@ fn write_product(
         }
         items.extend(roots);
     }
-    let app = file.add("APPLICATION_CONTEXT('mechanical design')".into());
+    let application = match schema {
+        Schema::Ap242 => "Managed model based 3d engineering",
+        Schema::Ap203 | Schema::Ap214 => "mechanical design",
+    };
+    let app = file.add(format!("APPLICATION_CONTEXT('{application}')"));
     file.add(format!(
         "APPLICATION_PROTOCOL_DEFINITION('international standard','{protocol}',{year},#{app})"
     ));

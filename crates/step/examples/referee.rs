@@ -161,6 +161,10 @@ fn main() -> Result<()> {
             "{}",
             xt::write_text(&[&body], &xt::WriteOptions::default())?
         ),
+        Some("ap242") => print!(
+            "{}",
+            openkernel_step::write_text(&body, openkernel_step::Schema::Ap242)?
+        ),
         Some("step") => print!(
             "{}",
             openkernel_step::write_text(&body, openkernel_step::Schema::Ap214)?

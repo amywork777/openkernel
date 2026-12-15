@@ -27,9 +27,9 @@ fn fixture() -> Assembly {
 }
 
 #[test]
-fn repeated_parts_retain_placements_in_both_protocols() {
+fn repeated_parts_retain_placements_in_all_protocols() {
     let a = fixture();
-    for schema in [Schema::Ap203, Schema::Ap214] {
+    for schema in [Schema::Ap203, Schema::Ap214, Schema::Ap242] {
         let file = write_assembly(&a, schema).unwrap();
         assert_eq!(file.matches("=MANIFOLD_SOLID_BREP(").count(), 2);
         assert_eq!(file.matches("=NEXT_ASSEMBLY_USAGE_OCCURRENCE(").count(), 3);
@@ -135,7 +135,7 @@ fn repeated_subassemblies_retain_local_frames_without_flattening() {
             vec![inst(Body(0), local), inst(Body(1), turn)],
         ],
     };
-    for schema in [Schema::Ap203, Schema::Ap214] {
+    for schema in [Schema::Ap203, Schema::Ap214, Schema::Ap242] {
         let file = write_graph(&graph, schema).unwrap();
         assert_eq!(file.matches("=NEXT_ASSEMBLY_USAGE_OCCURRENCE(").count(), 5);
         assert_eq!(file.matches("=MANIFOLD_SOLID_BREP(").count(), 2);
