@@ -142,15 +142,17 @@ fn reject_geometry_that_disagrees_with_the_topology() {
 }
 
 #[test]
-fn inward_cone_parameterization_outward_mantle() {
+fn cone_parameterization_and_outward_mantle() {
     use openkernel_math::Vec3;
     let file = include_str!("corpus/frustum.x_t");
     let bodies = read_text(file).unwrap();
     let b = &bodies[0];
     let f = b.faces().find(|&f| b.face(f).loops.len() == 2).unwrap();
-    assert_eq!(b.face_orientation(f), Some(Sense::Negative));
+    // The file's axis points down, away from the apex, so longitude
+    // runs clockwise seen from above and the natural normal is outward.
+    assert_eq!(b.face_orientation(f), Some(Sense::Positive));
     for u in [0., 1.5, 4.] {
-        let expected = Vec3::new(0.8 * f64::cos(u), 0.8 * f64::sin(u), 0.6);
+        let expected = Vec3::new(0.8 * f64::cos(u), -0.8 * f64::sin(u), 0.6);
         assert!(b.face_normal(f, u, -2.).unwrap().distance(expected) < 1e-14);
     }
     openkernel_topo::compare(

@@ -22,10 +22,10 @@ impl Surface {
                 let d = p - s.point;
                 let along = d.dot(s.axis);
                 let radial = (d - s.axis * along).norm();
-                // The radius shrinks towards the apex, which is along +axis.
-                let radius_here = s.radius - along * s.sin_half_angle / s.cos_half_angle;
-                // The natural normal points at the axis.
-                (radius_here - radial) * s.cos_half_angle
+                // The radius grows away from the apex, which is along +axis.
+                let radius_here = s.radius + along * s.sin_half_angle / s.cos_half_angle;
+                // The natural normal points away from the axis.
+                (radial - radius_here) * s.cos_half_angle
             }
             Surface::Sphere(s) => (p - s.centre).norm() - s.radius,
             Surface::Torus(s) => {
@@ -79,11 +79,11 @@ impl Surface {
             Surface::Cone(s) => {
                 let radial = radial_range(bounds, s.point, s.axis);
                 let slope = s.sin_half_angle / s.cos_half_angle;
-                // How much the radius has shrunk at each height.
-                let shrunk = over(corners.map(|p| (p - s.point).dot(s.axis) * slope));
+                // How much the radius has grown at each height.
+                let grown = over(corners.map(|p| (p - s.point).dot(s.axis) * slope));
                 Interval::new(
-                    (s.radius - shrunk.high - radial.high) * s.cos_half_angle,
-                    (s.radius - shrunk.low - radial.low) * s.cos_half_angle,
+                    (radial.low - s.radius - grown.high) * s.cos_half_angle,
+                    (radial.high - s.radius - grown.low) * s.cos_half_angle,
                 )
             }
             Surface::Torus(s) => {

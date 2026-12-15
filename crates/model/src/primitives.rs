@@ -315,16 +315,16 @@ pub fn cone(
     }
 
     // The cone surface is defined at its wide end, with its axis pointing
-    // at the apex. Its natural normal points towards the axis, so the face
-    // has the opposite sense to its surface.
+    // away from the apex. Its natural normal points away from the axis, so
+    // the face has the sense of its surface.
     let wide = if base_radius > top_radius { 0 } else { 1 };
     let (wide_centre, wide_radius, away) = ends[wide];
     let half_angle = ((base_radius - top_radius).abs() / height).atan();
-    let surface = Cone::new(wide_centre, -away, wide_radius, half_angle, x)?;
+    let surface = Cone::new(wide_centre, away, wide_radius, half_angle, x)?;
     let surface = solid.body.add_surface(surface, Sense::Positive);
     let side = solid.body.add_face(
         Some(surface),
-        Sense::Negative,
+        Sense::Positive,
         solid.void_shell,
         solid.solid_shell,
     );

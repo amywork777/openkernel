@@ -103,17 +103,17 @@ impl Part {
                         {
                             return Err(invalid);
                         }
-                        // The cone axis points back toward the apex. Its
-                        // natural normal is inward on the valid half-line.
+                        // The cone axis points away from the apex. Its
+                        // natural normal is outward on the valid half-line.
                         let c = ConeSurface::new(
                             apex,
-                            axis * (-side * axial.signum()),
+                            axis * (side * axial.signum()),
                             0.,
                             radial.norm().atan2(axial.abs()),
                             x,
                         )
                         .map_err(|_| invalid)?;
-                        Ok((id, c.into(), signed(sense, axial < 0.)))
+                        Ok((id, c.into(), signed(sense, axial > 0.)))
                     }
                     Circle {
                         center,

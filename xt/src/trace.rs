@@ -272,13 +272,6 @@ impl Trace {
     }
 }
 
-// An axis reversal in record 52 also reverses the angular coordinate
-// of its SP-curves. The same reflection works in either direction.
-pub(crate) fn reverse_longitude(uv: &openkernel_geom::NurbsCurve) -> openkernel_geom::NurbsCurve {
-    use openkernel_math::Transform;
-    uv.transformed(&Transform::reflection(Vec3::ZERO, Vec3::X).unwrap())
-}
-
 impl Part {
     // The period belongs to the path on the surface. A non-closed
     // UV segment can still travel all the way around a cylinder.
@@ -286,14 +279,8 @@ impl Part {
         let BCurve { nurbs, .. } = self.node(uv)? else {
             return Err(Error::InvalidNode(uv, "expected UV curve"));
         };
-        let support = self.support(surface)?.0;
-        let mut curve = self.curve_net(nurbs, true)?;
-        if matches!(self.node(surface)?, Cone { .. } | Offset { .. })
-            && matches!(support, Surface::Cone(_))
-        {
-            curve = reverse_longitude(&curve);
-        }
-        SpCurve::new(support, curve).map_err(|_| Error::InvalidNode(uv, "invalid SP-curve"))
+        SpCurve::new(self.support(surface)?.0, self.curve_net(nurbs, true)?)
+            .map_err(|_| Error::InvalidNode(uv, "invalid SP-curve"))
     }
     pub(crate) fn check_sp_basis(&self, surface: Index, uv: Index) -> Result<bool> {
         let sp = self.sp_curve(surface, uv)?;

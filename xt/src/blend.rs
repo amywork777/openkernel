@@ -56,7 +56,7 @@ impl Part {
             // centre is off it, so take the normal of the generator
             // on the positive sheet in this meridian directly.
             openkernel_geom::Surface::Cone(cone) => {
-                -(x * cone.cos_half_angle + cone.axis * cone.sin_half_angle)
+                x * cone.cos_half_angle - cone.axis * cone.sin_half_angle
             }
             _ => {
                 let (u, v) = surface.parameters_of(centre);

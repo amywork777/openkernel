@@ -132,12 +132,16 @@ impl Cylinder {
     }
 }
 
-/// Half of a cone, `R(u, v) = point − v·A + (X cos u + Y sin u)(r + v·tan a)`
+/// Half of a cone, `R(u, v) = point + v·A + (X cos u + Y sin u)(r + v·tan a)`
 /// with `Y = axis × x_axis` and `a` the half angle.
 ///
-/// The axis points away from the half of the cone in use: the radius grows as
-/// `v` grows and the surface moves against the axis. The apex is at
-/// `v = −r / tan a`.
+/// The axis points from the apex into the half of the cone in use: the
+/// radius grows as `v` grows and the surface moves along the axis. The apex
+/// is at `v = −r / tan a`, behind `point`. The natural normal points away
+/// from the axis, as a cylinder's does.
+///
+/// The public XT reference prints `point − v·A`. Files written by
+/// Parasolid do not follow that: see `ARCHITECTURE.md`, section 8.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cone {
     /// A point on the axis.
@@ -208,9 +212,9 @@ impl Cone {
         let tan = self.tan_half_angle();
         let rho = self.radius + v * tan;
         SurfaceDerivs {
-            point: self.point - self.axis * v + radial * rho,
+            point: self.point + self.axis * v + radial * rho,
             du: tangential * rho,
-            dv: radial * tan - self.axis,
+            dv: radial * tan + self.axis,
         }
     }
 
@@ -221,13 +225,13 @@ impl Cone {
             return None;
         }
         let radial = radial_frame(self.axis, self.x_axis, u).0;
-        let inward = -(radial * self.cos_half_angle + self.axis * self.sin_half_angle);
-        Some(if rho > 0.0 { inward } else { -inward })
+        let outward = radial * self.cos_half_angle - self.axis * self.sin_half_angle;
+        Some(if rho > 0.0 { outward } else { -outward })
     }
 
     pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
         let d = p - self.point;
-        (angle_about(self.axis, self.x_axis, d), -d.dot(self.axis))
+        (angle_about(self.axis, self.x_axis, d), d.dot(self.axis))
     }
 }
 

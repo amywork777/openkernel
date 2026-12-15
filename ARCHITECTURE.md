@@ -102,15 +102,22 @@ Surfaces, `enum Surface`:
 | --- | --- | --- |
 | `Plane` | `R(u,v) = P + uX + vY` | `point`, `normal`, `x_axis`; `Y = normal × x_axis` |
 | `Cylinder` | `R(u,v) = P + rX cos u + rY sin u + vA` | `point`, `axis`, `radius`, `x_axis`; `Y = axis × x_axis` |
-| `Cone` | `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)` | `point`, `axis`, `radius`, `sin_half_angle`, `cos_half_angle`, `x_axis` |
+| `Cone` | `R(u,v) = P + vA + (X cos u + Y sin u)(r + v tan a)` | `point`, `axis`, `radius`, `sin_half_angle`, `cos_half_angle`, `x_axis` |
 | `Sphere` | `R(u,v) = C + (X cos u + Y sin u) r cos v + rA sin v` | `centre`, `radius`, `axis`, `x_axis` |
 | `Torus` | `R(u,v) = C + (X cos u + Y sin u)(a + b cos v) + bA sin v` | `centre`, `axis`, `major_radius`, `minor_radius`, `x_axis` |
 | `Nurbs` | rational or polynomial tensor-product B-spline | see below |
 
 The natural tangent of a curve is the direction of increasing parameter. The
 natural normal of a surface is `dR/du × dR/dv`. With the formulas above the
-natural normal of a cylinder, sphere and torus points away from the axis or
-centre, and the natural normal of a plane is its `normal` field.
+natural normal of a cylinder, cone, sphere and torus points away from the
+axis or centre, and the natural normal of a plane is its `normal` field.
+
+The cone is the one formula that is not the reference's. Every edition
+prints `P − vA`, with the axis pointing at the apex. Files written by
+Parasolid have the axis pointing from the apex into the half in use, the
+radius growing along it, and the natural normal outward (§8), and the
+kernel holds a cone as those files do. Its apex is at `v = −r / tan a`,
+behind `point`.
 
 NURBS (`NurbsCurve`, `NurbsSurface`) store the expanded knot vector
 (`n_knots = n_vertices + degree + 1`), control points in 3-space and optional
@@ -563,8 +570,9 @@ Each takes a `Frame` (origin, z axis, x axis) and returns a valid solid
 
 The ring edges and the loop-less faces follow the XT reference: a loop may
 be a single fin on a ring edge with no vertices, and a face may have no
-loops. A conical face has the opposite sense to its surface, whose natural
-normal points at the axis (§8).
+loops. A conical face has the sense of its surface, whose axis points from
+the narrow end to the wide end and whose natural normal points away from
+the axis (§4, §8).
 
 Each solid has two regions, the exterior void and one solid region, with one
 shell each. The two shells use the same faces, the void shell on the front
@@ -1036,20 +1044,27 @@ The acceptance test for milestone 1 is `crates/openkernel/tests/roundtrip.rs`.
 
 Known gaps and open questions:
 
-- No file written by openkernel has been opened in Parasolid or a
-  Parasolid-based application, and no file from one has been read. The
-  clean-room rules keep vendor software out of development, so this needs
-  someone with a licensed application to try the files in
-  `xt/tests/corpus` or from `cargo run -p openkernel --example primitives`.
-- The cone is `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)`, with
-  the apex on the `+A` side of `P`. The reference defines the natural normal
-  as `dP/du × dP/dv`, which for this formula points towards the axis, unlike
-  the cylinder, sphere and torus. The formula and the axis remark are
-  printed identically in the XT references of October 2006, April 2008 and
-  November 2008 and in the XT annexes of the JT file format references up
-  to v10.6 (2026), so the core follows it. These are reprints of one text.
-  The only stronger check is a cone face in a file written by the vendor's
-  software, which is outside what development may use for now.
+- Onshape, which runs on Parasolid, is the referee since 14 December
+  2026 (`REFEREE.md`, `onshape-referee/`): generated test parts are
+  imported there as XT and STEP, built there natively, measured, and
+  exported again as Parasolid text. What it shows outranks our reading
+  of the reference. Only what has been through it is confirmed; the
+  rest of this list is not.
+- The cone. Every edition of the reference prints
+  `R(u,v) = P − vA + (X cos u + Y sin u)(r + v tan a)` and says the axis
+  points away from the half in use, which puts the apex on the `+A` side
+  of `P` and the natural normal towards the axis. Onshape's export of a
+  frustum of radius 20 mm at `z = 0` and 10 mm at `z = 30` has
+  `pvec = 0`, `axis = (0, 0, −1)`, `radius = .02`, and `+` for both the
+  cone and its face. The radius therefore grows along `+A`, and since
+  the face of a valid solid looks outward, so does `dR/du × dR/dv`,
+  which with `Y = A × X` needs `v` to grow along `+A`:
+  `R(u,v) = P + vA + (X cos u + Y sin u)(r + v tan a)`, the same as a
+  STEP `CONICAL_SURFACE`. The core held the printed form until then,
+  and a file written from it was refused by Onshape. Not confirmed by
+  the referee: that a cone's `u` runs anticlockwise about its axis, which
+  nothing in a frustum with whole rims shows. It is assumed, as for
+  every other surface of revolution.
 - The reference does not say in which order `BSPLINE_VERTICES` holds the
   control points of a surface. The core and the XT adapter use `v` varying
   fastest. For periodic B-geometry the reference recommends repeating the
@@ -1066,6 +1081,11 @@ Known gaps and open questions:
   academic literature, and permissively licensed open source for ideas.
 - Never download, open, disassemble or consult vendor binaries, SDKs,
   headers, licensed documentation or leaked code.
+- The one vendor system that may be run is Onshape, through its public
+  REST interface, as a black box: parts go in, measurements and exported
+  files come out, and only the behaviour seen is used. Its documents are
+  public, so only generated test parts are ever uploaded. Keys stay out
+  of the repository and out of every log.
 - Do not copy vendor API names. The entity and node names that appear in the
   public format reference are used only where the format requires them.
 - Log every source in `SOURCES.md` before relying on it.

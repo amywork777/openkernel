@@ -61,7 +61,7 @@ fn parametrisations_match_the_reference_formulas() {
     assert!(s[1].point(u, v).distance(p + radial * 1.5 + a * v) < 1e-14);
     assert!(
         s[2].point(u, v)
-            .distance(p - a * v + radial * (0.75 + v * 0.4_f64.tan()))
+            .distance(p + a * v + radial * (0.75 + v * 0.4_f64.tan()))
             < 1e-14
     );
     assert!(
@@ -125,8 +125,8 @@ fn natural_normals_point_the_documented_way() {
         "cylinder normal points away from the axis"
     );
     assert!(
-        away_from_axis(&s[2]) < 0.0,
-        "cone normal points towards the axis"
+        away_from_axis(&s[2]) > 0.0,
+        "cone normal points away from the axis"
     );
     assert!(
         away_from_axis(&s[3]) > 0.0,
@@ -237,8 +237,8 @@ fn cone_apex() {
     let cone = Cone::new(Vec3::ZERO, Vec3::Z, 1.0, PI / 4.0, Vec3::X).unwrap();
     let apex = cone.apex_parameter();
     assert!((apex + 1.0).abs() < 1e-15);
-    // The axis points away from the half in use, so the apex is up the axis.
-    assert!(cone.derivs(0.0, apex).point.distance(Vec3::Z) < 1e-15);
+    // The axis points into the half in use, so the apex is down the axis.
+    assert!(cone.derivs(0.0, apex).point.distance(-Vec3::Z) < 1e-15);
     assert_eq!(cone.normal(0.0, apex), None);
     assert_eq!(Surface::from(cone).v_range().interval.low, apex);
 }

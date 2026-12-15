@@ -118,7 +118,7 @@ pub(super) fn cone(
         }
         let cross = q.axis.cross(p.normal).normalized()?;
         let radial = cross * (start.point - q.point).dot(cross).signum();
-        let dir = q.axis * q.cos_half_angle - radial * q.sin_half_angle;
+        let dir = q.axis * q.cos_half_angle + radial * q.sin_half_angle;
         let line = Line::new(
             q.point + radial * q.radius,
             dir * dir.dot(start.tangent).signum(),
@@ -132,7 +132,7 @@ pub(super) fn cone(
         return None;
     }
     let h = offset / c;
-    let r = q.radius - k * h;
+    let r = q.radius + k * h;
     if r <= 0. {
         return None;
     }
@@ -151,7 +151,7 @@ pub(super) fn cone(
         ));
     }
     let major = p.normal.cross(q.axis.cross(p.normal)).normalized()?;
-    let centre = origin - major * (r * k * s / d);
+    let centre = origin + major * (r * k * s / d);
     let scale = r * c.abs();
     Some(Curve::Ellipse(
         Ellipse::new(

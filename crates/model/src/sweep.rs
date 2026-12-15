@@ -637,13 +637,13 @@ impl Turning {
                 } else if dr.abs() <= NEAR {
                     Cylinder::new(self.origin, axis, self.radius(from), out)?.into()
                 } else {
-                    // The cone's own axis points from its wide end to its
-                    // apex, and its radius is measured where it is placed.
+                    // The cone's own axis points from its apex to its wide
+                    // end, and its radius is measured where it is placed.
                     let (wide, narrow) = if dr > 0.0 { (to, from) } else { (from, to) };
                     let own = if self.height(narrow) > self.height(wide) {
-                        axis
-                    } else {
                         -axis
+                    } else {
+                        axis
                     };
                     if self.on_axis(narrow) {
                         apex = Some(narrow);

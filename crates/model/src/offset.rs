@@ -149,7 +149,7 @@ pub fn offset_faces(
             [] => old,
             // Alone on a cone, a vertex is its apex.
             [face] if body.edges_at(vertex).is_empty() => match &moved[&face] {
-                Surface::Cone(cone) => cone.point - cone.axis * cone.apex_parameter(),
+                Surface::Cone(cone) => cone.point + cone.axis * cone.apex_parameter(),
                 _ => {
                     return Err(OffsetError::Unsupported(
                         face,
@@ -340,12 +340,12 @@ fn offset_surface(
                 .into()
         }
         Surface::Cone(s) => {
-            // The normal of a cone points at its axis and towards its
-            // apex. Moving along it by a distance narrows the cone by
+            // The normal of a cone points away from its axis and towards
+            // its apex. Moving along it by a distance widens the cone by
             // that distance over the cosine of the half angle at every
             // height, which is the same cone slid along its axis.
             let half_angle = s.sin_half_angle.atan2(s.cos_half_angle);
-            let radius = s.radius - by / s.cos_half_angle;
+            let radius = s.radius + by / s.cos_half_angle;
             let (point, radius) = if radius >= 0.0 {
                 (s.point, radius)
             } else {

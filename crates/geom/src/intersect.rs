@@ -624,9 +624,9 @@ fn profile(surface: &Surface, origin: Point3, axis: Vec3, tolerance: f64) -> Opt
             })
         }
         Surface::Cone(s) => (along(s.axis) && off_axis(s.point) <= tolerance).then(|| {
-            // The radius falls by the tangent of the half angle per unit
+            // The radius grows by the tangent of the half angle per unit
             // along the cone's own axis.
-            let slope = -s.axis.dot(axis).signum() * s.sin_half_angle / s.cos_half_angle;
+            let slope = s.axis.dot(axis).signum() * s.sin_half_angle / s.cos_half_angle;
             let length = slope.hypot(1.0);
             Profile::Line {
                 point: [s.radius, height(s.point)],

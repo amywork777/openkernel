@@ -244,7 +244,7 @@ impl File {
             ),
             Surface::Cone(c) => format!(
                 "CONICAL_SURFACE('',#{},{},{})",
-                self.axes(c.point, -c.axis, c.x_axis),
+                self.axes(c.point, c.axis, c.x_axis),
                 number(c.radius),
                 number(c.sin_half_angle.atan2(c.cos_half_angle))
             ),
@@ -437,8 +437,7 @@ impl File {
                 let l = self.add(format!("VERTEX_LOOP('',#{v})"));
                 bounds.push(self.add(format!("FACE_BOUND('',#{l},.T.)")));
             }
-            let forward =
-                b.face_orientation(f).unwrap().is_positive() ^ matches!(s, Surface::Cone(_));
+            let forward = b.face_orientation(f).unwrap().is_positive();
             faces.push(self.add(format!(
                 "ADVANCED_FACE('',{},#{surface},{})",
                 refs(&bounds),
@@ -719,12 +718,8 @@ impl File {
         support: Option<&Surface>,
     ) -> String {
         let poles = list(c.points().iter().map(|&p| {
-            let id = if let Some(surface) = support {
-                let u = if matches!(surface, Surface::Cone(_)) {
-                    -p.x
-                } else {
-                    p.x
-                };
+            let id = if support.is_some() {
+                let u = p.x;
                 self.add(format!(
                     "CARTESIAN_POINT('',({},{}))",
                     number(u),

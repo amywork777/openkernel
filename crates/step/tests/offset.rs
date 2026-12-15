@@ -69,7 +69,7 @@ fn conical_parallel_distance_is_perpendicular_to_the_generator() {
                 f.point(0., 0., 4.)
             };
             assert!((c.radius - r - 0.8 * d).abs() < 1e-12);
-            assert!(c.point.distance(wide + c.axis * (0.6 * d)) < 1e-12);
+            assert!(c.point.distance(wide - c.axis * (0.6 * d)) < 1e-12);
         }
     }
 }

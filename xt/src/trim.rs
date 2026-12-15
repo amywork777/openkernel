@@ -200,7 +200,7 @@ impl Part {
                 ..
             } => {
                 let base = match self.node(basis)? {
-                    BSurface { sense, .. } | Cone { sense, .. } => sense,
+                    BSurface { sense, .. } => sense,
                     n => {
                         geometry::surface(n)
                             .ok_or(Error::InvalidNode(i, "offset basis"))?

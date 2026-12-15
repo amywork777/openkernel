@@ -60,11 +60,13 @@ does not establish acceptance by another CAD application.
 ## Additional analytic records
 
 The codec also supports ellipses (32), cones (52) and tori (54).
-For positive local radius ρ, the cone formula on pp. 57–58 gives
-du × dv = −ρ (radial + axis tan(a)). This follows from Y = axis × X.
-The natural normal therefore points inward. Use opposite surface and face
-senses to orient a frustum outward. The test checks the actual normals
-against the slope of a known frustum rather than the derivative code.
+The cone is R(u, v) = P + vA + (X cos u + Y sin u)(r + v tan a), the
+form Onshape's exports follow, and not the `P − vA` printed on pp. 57–58
+(see "Onshape version 12 exchange" below). For positive local radius ρ it gives
+du × dv = ρ (radial − axis tan(a)) with Y = axis × X, so the natural
+normal points away from the axis and a frustum's face and surface have
+the same sense. The test checks the actual normals against the slope of
+a known frustum rather than the derivative code.
 
 ## Spline exchange
 
@@ -374,12 +376,12 @@ geometry states are accepted. The writer retains state 1. Definitions
 their declared owner flags. No special modelling behaviour is inferred.
 
 The Onshape version 12 frustum uses a cone axis towards the widening
-end. The core retains the public formula on p. 57 with the opposite
-axis. Record 52 therefore reverses the axis and surface sense in both
-directions. Face sense is unchanged. Negating u in the surface curve
-preserves the point because Y = A × X also changes sign. Only the
-analytic frustum was verified externally. Older OpenKernel cone files
-used the core convention directly and need regeneration.
+end, with positive surface and face senses on an outward mantle. The
+public formula on p. 57 has the opposite axis. The core follows the
+exports, so record 52 maps field for field in both directions and a
+surface curve on a cone keeps its u. Only the analytic frustum was
+verified externally. Cone files written by OpenKernel before this
+change followed the printed formula and need regeneration.
 
 A 9 × 2 rational spline wall on a cylinder was accepted by Onshape
 and exported in the same V-fastest order. The returned record 125

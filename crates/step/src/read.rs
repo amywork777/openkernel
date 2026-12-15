@@ -279,10 +279,10 @@ impl<'a> Model<'a> {
                 t.minor_radius += d
             }
             Surface::Cone(c) => {
-                // The STEP normal points out on the positive sheet.
-                // Our axis points towards the apex. The perpendicular
-                // shift moves both the origin and the reference radius.
-                c.point += c.axis * (d * c.sin_half_angle);
+                // The normal points out on the positive sheet and back
+                // towards the apex. The perpendicular shift moves both
+                // the origin and the reference radius.
+                c.point -= c.axis * (d * c.sin_half_angle);
                 c.radius += d * c.cos_half_angle;
             }
             _ => return Err(Error::Unsupported("offset basis or singularity".into())),
@@ -316,7 +316,7 @@ impl<'a> Model<'a> {
                 radius: len(2)?,
             }),
             "CONICAL_SURFACE" => Surface::Cone(
-                Cone::new(p, -z, len(2)?, r.number(i, 3)? * self.radians, x)
+                Cone::new(p, z, len(2)?, r.number(i, 3)? * self.radians, x)
                     .map_err(|_| invalid(i))?,
             ),
             "TOROIDAL_SURFACE" => Surface::Torus(Torus {
@@ -490,13 +490,9 @@ impl<'a> Model<'a> {
                     return Err(invalid(i));
                 };
                 let (u, v) = self.pair(*p, "CARTESIAN_POINT")?;
-                // STEP cone axes point away from the apex. OpenKernel
-                // points towards it, reversing azimuth about the same
-                // reference ray. Both use axial travel for v.
                 let (u, v) = match &surface {
                     Surface::Plane(_) => (u * self.scale, v * self.scale),
-                    Surface::Cylinder(_) => (u * self.radians, v * self.scale),
-                    Surface::Cone(_) => (-u * self.radians, v * self.scale),
+                    Surface::Cylinder(_) | Surface::Cone(_) => (u * self.radians, v * self.scale),
                     Surface::Sphere(_) | Surface::Torus(_) => (u * self.radians, v * self.radians),
                     Surface::Nurbs(_) => (u, v),
                     _ => return Err(Error::Unsupported("parameter coordinates".into())),
@@ -718,7 +714,7 @@ impl<'a> Model<'a> {
                     .as_basic()
                     .ok_or_else(|| invalid(f))?;
                 let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
-                let forward = reverse ^ same ^ matches!(def, Surface::Cone(_));
+                let forward = reverse ^ same;
                 let face = self.body.add_face(Some(s), sense(forward), outside, inside);
                 let whole = closed && bounds.len() == 1;
                 if !closed && bounds.is_empty() {
