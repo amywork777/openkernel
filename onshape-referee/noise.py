@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import parity
 import precision
+import sections
 
 # All four complete sweeps from before the calibration experiment.
 TRAIN = frozenset((271828, 1618033, 8675309, 11235813))
@@ -111,8 +112,9 @@ def score(row, limits, exe=None):
     if exe:
         exact = parity.run(exe, kind, args, "exact")
         current = parity.run(exe, kind, args, "parasolid-compat")
-        if current != local:
-            forward = reverse = None
+        # Even identical mass properties can hide moved edges.
+        # Only the frozen snapshot has verified two-way distances.
+        forward = reverse = None
         local = current
     out = dict(suite=suite, seed=seed, stress=stress, index=index, kind=kind)
     for mode, body in (("exact_", exact), ("", local)):
@@ -134,6 +136,11 @@ def score(row, limits, exe=None):
         local_to_native_m=forward,
         native_to_local_m=reverse,
         boundary=None if forward is None or reverse is None else int(max(forward, reverse) <= 1e-8),
+    )
+    out["native_self_strict"] = int(all(checks(native, moved, Thresholds()))) if moved else None
+    out["native_self_calibrated"] = int(all(checks(native, moved, limits))) if moved else None
+    out["strict_diagnosis"] = precision.classify(
+        native, local, forward, reverse, sections.properties(kind, args)
     )
     return out
 
@@ -165,8 +172,10 @@ def report(rows):
         )
 
 
-def validate_fresh(rows):
+def validate_fresh(rows, *, include_holdout=False):
     prior = {identity(row) for row in read(precision.CACHE)}
+    if include_holdout:
+        prior.update(identity(row) for row in read(FRESH))
     if not rows or any(identity(row) in prior for row in rows):
         raise ValueError("missing or previously seen input")
     if len(list(distinct(rows))) != len(rows):
@@ -177,15 +186,42 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", type=Path)
     parser.add_argument("--csv", type=Path)
-    parser.add_argument("--input", type=Path, default=FRESH)
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--input", type=Path, default=FRESH)
+    sources.add_argument(
+        "--history",
+        choices=("main", "training", "holdout", "disputed"),
+        help="Replay a historical population separately from the fresh holdout",
+    )
     args = parser.parse_args()
     limits, raw = frozen()
     print("Native drift", raw)
     print("Floored limits", limits)
-    data = list(read(args.input))
-    validate_fresh(data)
+    if args.history:
+        data = []
+        for row in read(precision.CACHE):
+            population = (
+                row[0]
+                if row[0] in ("disputed", "holdout")
+                else ("training" if row[1] in TRAIN else "main")
+            )
+            if population == args.history:
+                data.append(row)
+        if args.history == "training":
+            data = list(distinct(data))
+    else:
+        data = list(read(args.input))
+        validate_fresh(data, include_holdout=args.input.resolve() != FRESH.resolve())
     rows = [score(r, limits, args.exe) for r in data]
     report(rows)
+    pairs = [r for r in rows if r["native_self_strict"] is not None]
+    if pairs:
+        print(
+            "Native self-comparison N strict calibrated",
+            len(pairs),
+            sum(r["native_self_strict"] for r in pairs),
+            sum(r["native_self_calibrated"] for r in pairs),
+        )
     if args.csv:
         with args.csv.open("w", newline="") as f:
             writer = csv.DictWriter(f, rows[0], lineterminator="\n")
