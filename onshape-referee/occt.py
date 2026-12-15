@@ -313,16 +313,23 @@ def run(names, cache, schema="ap214"):
     for name in names:
         expected, raw = r.fixture(name, "ap242" if schema == "ap242" else "step")
         check_schema(raw, schema)
-        for route in ("build", "step"):
-            data = raw if route == "step" else name.encode()
+        routes = {"build": name.encode(), "step": raw}
+        if schema == "ap242" and name in ("block", "cylinder", "dbarcut"):
+            # A reader must not count the display mesh as a second body.
+            _, mesh = r.fixture(name, "ap242-mesh")
+            check_schema(mesh, schema)
+            if b"TRIANGULATED_SURFACE_SET(" not in mesh:
+                raise ValueError("missing AP242 tessellation")
+            routes["mesh"] = mesh
+        for route, data in routes.items():
             key = hashlib.sha256(release.encode() + code + data).hexdigest()
             path = cache / f"{name}-{route}-{key}.json"
             try:
                 exchange = path.with_suffix(".step")
-                if path.exists() and (route == "step" or exchange.exists()):
+                if path.exists() and (route != "build" or exchange.exists()):
                     result = json.loads(path.read_text())
                 else:
-                    shape = build(name) if route == "build" else read_step(raw)
+                    shape = build(name) if route == "build" else read_step(data)
                     valid, values = measure(shape)
                     if name == "imprint":
                         valid &= imprint_disc(shape)

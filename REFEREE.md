@@ -745,3 +745,14 @@ and 0.2. Arc lengths gave 7.555036805099609 and 7.469019766140975.
 The 10 mm radius fixture with cadquery-ocp 8.0.1.1 gave F6 E12 V8
 on all three routes, with volume differences below 3e-20 cubic metres.
 The offline suite passed 84/84 each in AP214 and AP242.
+
+### AP242 with an attached mesh
+
+The offline suite now includes the `ap242-mesh` output of the block,
+cylinder and chamfered D-bar. With a shape representation relationship,
+OCCT imported the display triangles alongside the exact solid and
+measured twice the volume of the block. A representation relationship
+named `tessellation` preserves one exact solid in all three readbacks.
+AP242 passed 87/87, AP214 84/84. This checks the exact shape in a file
+containing both representations. The Rust Part 21 test checks the
+coordinate and triangle records separately.

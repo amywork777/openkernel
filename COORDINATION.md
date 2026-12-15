@@ -1058,3 +1058,18 @@ Next: corners where convex and concave blends meet.
 
 Next: corners where a blended edge meets two that are not chosen at a
 mixed vertex, then offset and shell.
+
+### Codex · 2026-12-15 · D-bar, contact, shell and exchange
+
+- Extended Orion's straight plane-cylinder fillets to chamfers with equal
+  setbacks, two setbacks, or a distance and angle. Cylinder distance is
+  the chord. The local OCCT measurements distinguish it from arc length.
+  Edges between two cylinders and partial circular chamfers remain open.
+- The slab minus a tangent bore is now refused before the checker could
+  accept an open mesh. Ditto a rod united to a plate along one line.
+  The large-body face sweep chooses its axis and visits each pair once.
+- Added hollow_by for individual wall thicknesses and polynomial XT
+  surface continuation. No change to the offset topology constraint.
+- AP242 can include a triangle surface set beside one exact product.
+  The reader imports the exact shape only. PMI remains open. Offline
+  referee checks passed 84/84 AP214 and 87/87 AP242. No Onshape calls.

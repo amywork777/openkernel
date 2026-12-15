@@ -685,8 +685,10 @@ impl File {
         let repr = self.add(format!(
             "TESSELLATED_SHAPE_REPRESENTATION('',(#{set}),#{ctx})"
         ));
+        // The mesh is an alternative view. A shape relationship can
+        // make readers add its triangles to the product a second time.
         self.add(format!(
-            "SHAPE_REPRESENTATION_RELATIONSHIP('','',#{exact},#{repr})"
+            "REPRESENTATION_RELATIONSHIP('tessellation','',#{exact},#{repr})"
         ));
     }
 }

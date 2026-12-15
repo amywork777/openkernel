@@ -256,6 +256,13 @@ fn main() -> Result<()> {
             "{}",
             xt::write_text(&[&body], &xt::WriteOptions::default())?
         ),
+        Some("ap242-mesh") => {
+            let mesh = openkernel_model::tessellate(&body, &Default::default())?;
+            print!(
+                "{}",
+                openkernel_step::write_with_tessellation(&body, &mesh.points, &mesh.triangles)?
+            );
+        }
         Some("ap242") => print!(
             "{}",
             openkernel_step::write_text(&body, openkernel_step::Schema::Ap242)?

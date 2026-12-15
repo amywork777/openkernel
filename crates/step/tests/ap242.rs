@@ -61,7 +61,7 @@ fn tessellation_uses_the_exact_shapes_context_and_one_based_indices() {
     assert_eq!(tess[1], List(vec![set]));
     assert_eq!(tess[2], brep[2]);
     assert_eq!(
-        &entity("SHAPE_REPRESENTATION_RELATIONSHIP").1[2..],
+        &entity("REPRESENTATION_RELATIONSHIP").1[2..],
         &[exact, repr]
     );
     assert_eq!(read_text(&file).unwrap()[0].census(), body.census());
