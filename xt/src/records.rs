@@ -39,12 +39,12 @@ impl Field for f64 {
     }
     fn emit(&self, out: &mut String) -> Result<()> {
         // Axis-aligned models use these components throughout.
-        // Match the ordinary exponential spelling, including -0.
+        // The integer spellings are exact, including the sign of zero.
         match *self {
-            0. if self.is_sign_negative() => out.push_str("-0e0 "),
-            0. => out.push_str("0e0 "),
-            1. => out.push_str("1e0 "),
-            -1. => out.push_str("-1e0 "),
+            0. if self.is_sign_negative() => out.push_str("-0 "),
+            0. => out.push_str("0 "),
+            1. => out.push_str("1 "),
+            -1. => out.push_str("-1 "),
             x => write!(out, "{:e} ", real(x)?).unwrap(),
         }
         Ok(())

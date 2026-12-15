@@ -172,3 +172,29 @@ Each array contains face, edge and vertex counts, volume and area,
 centroid XYZ and three rows of inertia, all in SI. CI checks both the
 local fixture and its XT round trip against these fixed measurements.
 The live command never updates the baseline.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| sphere | x_t | REST | 1/0/0 | +1.69e-21 | +0 | — | — | pass |
+| sphere | x_t | return | 1/0/0 | +0 | +0 | 0 | 0 | pass |
+| block | x_t | REST | 6/12/8 | -6.78e-21 | +0 | — | — | pass |
+| block | x_t | return | 6/12/8 | +0 | +0 | 0 | 0 | pass |
+| cylinder | x_t | REST | 3/2/0 | +3.39e-21 | +0 | — | — | pass |
+| cylinder | x_t | return | 3/2/0 | +0 | +0 | 0 | 0 | pass |
+| cone | x_t | REST | 3/2/0 | +0 | -1.73e-18 | — | — | pass |
+| cone | x_t | return | 3/2/0 | +0 | +0 | 1.18e-19 | 1.63e-16 | pass |
+| bore | x_t | REST | 7/14/8 | -3.39e-21 | +0 | — | — | pass |
+| bore | x_t | return | 7/14/8 | +3.39e-21 | +0 | 2.6e-18 | 2.09e-16 | pass |
+| chamfer | x_t | REST | 5/4/0 | +0 | -3.47e-18 | — | — | pass |
+| chamfer | x_t | return | 5/4/0 | +0 | -8.67e-19 | 1.27e-19 | 1.23e-16 | pass |
+| torus | x_t | REST | 1/0/0 | +0 | +3.47e-18 | — | — | pass |
+| torus | x_t | return | 1/0/0 | +0 | +0 | 0 | 0 | pass |
+
+This last XT run used the compact writer for all seven fixtures. All
+seven returned a single checkable body. Counts matched exactly, with
+maximum centre error 2.6e-18 m and relative inertia error 2.09e-16.

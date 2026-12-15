@@ -299,12 +299,18 @@ fn far_forward_reference_does_not_allocate_by_index_or_lose_order() {
 }
 
 #[test]
-fn common_numeric_fields_keep_the_same_text() {
+fn common_numeric_fields_are_compact_and_exact() {
     use crate::records::Field;
     for value in [0., -0., 1., -1., 2., -12.5, f64::MIN_POSITIVE, f64::MAX] {
         let mut out = String::new();
         value.emit(&mut out).unwrap();
-        assert_eq!(out, format!("{value:e} "));
+        if matches!(value, 0. | 1. | -1.) {
+            assert_eq!(out, format!("{value} "));
+        } else {
+            assert_eq!(out, format!("{value:e} "));
+        }
+        let mut reader = crate::text::Reader(&out);
+        assert_eq!(f64::read(&mut reader).unwrap().to_bits(), value.to_bits());
     }
     for value in (0u32..=11).chain([u32::MAX]) {
         let mut out = String::new();

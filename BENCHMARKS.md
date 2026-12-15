@@ -1124,3 +1124,20 @@ Each decoded model must have three faces and two vertex-free edges,
 volume 2π² and area 4π² + 2π within 20 times the sweep tolerance
 relative. Those checks, deterministic output and XT comparison by ID
 are outside the timers. No matched Parasolid timing is available.
+
+## Compact XT unit components · 2026-12-14
+
+Release builds on Apple silicon with rustc 1.95.0, 23e517c plus shared
+offset work, before and after omitting the redundant exponent on ±0
+and ±1. The default `xt_large` grid has 6,144 faces. Saved binaries ran
+in the order after, before, before, after. Each run checked byte
+determinism and equivalence by ID and took seven samples after warm-up.
+
+| Encoding | Bytes | Save medians ms | Load medians ms | Round trip medians ms |
+|---|---:|---:|---:|---:|
+| Exponents | 4,516,374 | 295.155, 254.549 | 235.879, 196.179 | 442.103, 431.964 |
+| Compact | 4,314,185 | 232.105, 256.258 | 150.740, 189.017 | 411.008, 447.815 |
+
+The stream shrank 4.48%. The one-minute host load was 81–86 at the
+start of each run. Individual compact saves varied from 82 to 343 ms.
+The timings do not establish a performance advantage.
