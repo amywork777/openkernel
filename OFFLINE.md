@@ -7,19 +7,19 @@ Two scores use the same [frozen limits](onshape-referee/noise.py).
 * **Analytic** integrates the actual OpenKernel body with `mass_properties`.
   This is also the default measurement in the replay executable.
 * **Estimate** uses `BooleanMode::ParasolidCompat.measure(&body)` to approximate
-  the public CAD measurement on certain tolerant circular joints. The
+  the public CAD measurement on certain circular joints and inclined sections. The
   reading exposes how many spans use the approximation. It leaves the
   physical mass, inertia, topology and exchange geometry unchanged.
   `BooleanMode::Exact.measure` always gives the analytic values.
 
 | Population | Analytic strict | Analytic calibrated | Estimate strict | Estimate calibrated | Matched counts |
 |---|---:|---:|---:|---:|---:|
-| [Recent 197](onshape-referee/offline-recent.csv) | 151 | 183 | 151 | 186 | 197 |
-| Earlier 1,243 runs | 917 | 1,085 | 927 | 1,117 | 1,243 |
+| [Recent 197](onshape-referee/offline-recent.csv) | 151 | 183 | 151 | 191 | 197 |
+| Earlier 1,243 runs | 917 | 1,085 | 931 | 1,151 | 1,243 |
 | [21 targeted cases](onshape-referee/offline-targeted.csv), included above | 9 | 9 | 13 | 21 | 21 |
 
-The recent score is **92.9% calibrated on analytic integrals** and **94.4%
-on estimated readings**. The latter still misses 11 inputs. No strict or
+The recent score is **92.9% calibrated on analytic integrals** and **96.95%
+on estimated readings**. The latter still misses six inputs. No strict or
 calibrated pass was lost on either population. The 1,243 include repeats
 from the original sweeps and 23 disputed blocks. The 21 include all 12
 circular discrepancies. Those 12 pass volume and area at strict limits
@@ -86,6 +86,32 @@ of the other kernel are known.
   9 µm groove and counterbore in the separate resolution sweep also
   miss. No fit depends on a case ID, generator, seed or stored result.
   No score changes the native target or the acceptance threshold.
+
+## Inclined end caps
+
+For a cylinder between two planes sloping in the same direction, with
+an optional concentric through bore, the reported centroid consistently
+moves toward the thin side. The direction persists after rotating and
+scaling the part. Use the two cap gradients along the axis of the
+cylinder. Let t be the smaller slope, s the difference of slopes,
+H the axial thickness at the centre divided by the outer radius R, and
+ρ the inner to outer radius ratio. The estimate uses
+
+* lateral drift of (1 + ρ²) t (1 + 12 t²) / H ppm of R toward the thin
+  side, and 35% of that distance along the axis toward the shallower cap
+* a volume adjustment of −0.20 ppm with an additional −2.6 (ts)² / H ppm
+  for solid sections
+* an area adjustment of −0.16 ppm for solid sections only. The measured
+  sign varies for annuli, so their area is left unchanged.
+
+This is an empirical approximation over a limited range of slopes,
+thicknesses and radius ratios. Parallel caps, eccentric bores and mixed
+slopes fall back to analytic values. On the development set this adds
+34 calibrated passes among the 1,243 earlier rows and five on the recent
+197. It adds four strict passes on the earlier rows. The remaining six
+recent misses are two mitered sleeves, two shades, a race and a lobed
+part. The reported 96.95% is a replay score and cannot establish the
+fresh holdout goal.
 
 ## Offline reproduction
 

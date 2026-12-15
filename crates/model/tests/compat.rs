@@ -499,3 +499,41 @@ fn a_thin_post_drills_cleanly_without_building_a_sliver_cutter() {
         );
     }
 }
+
+#[test]
+fn a_pair_of_inclined_caps_has_a_frame_independent_reading() {
+    let t = Transform::rotation(Vec3::new(0.03, -0.12, 0.05), Vec3::new(2., 1., -3.), 1.2).unwrap();
+    let tilt = Vec3::new(0.8, 0.6, 0.);
+    let cut = |stock: &Body, z, slope, side| {
+        let frame = Frame::from_z(Vec3::Z * z, (Vec3::Z - tilt * slope) * side).unwrap();
+        subtract(stock, &block(&frame, 0.5, 0.5, 0.5).unwrap()).unwrap()
+    };
+    for bore in [None, Some(0.), Some(0.002)] {
+        let mut stock = cylinder(&Frame::world(), 0.04, 0.15).unwrap();
+        if let Some(x) = bore {
+            let tool = cylinder(&Frame::at(Vec3::new(x, 0., -0.05)), 0.02, 0.25).unwrap();
+            stock = subtract(&stock, &tool).unwrap();
+        }
+        let lower = cut(&stock, 0.055, 0.45, -1.);
+        for slope in [0.45, 0.7] {
+            let part = cut(&lower, 0.069, slope, 1.);
+            let mode = BooleanMode::ParasolidCompat;
+            let m = mode.measure(&part).unwrap();
+            let raw = BooleanMode::Exact.measure(&part).unwrap();
+            let moved = mode.measure(&copy_under(&part, &t)).unwrap();
+            if slope == 0.45 || bore.is_some_and(|x| x != 0.) {
+                assert_eq!(m, raw);
+            } else {
+                assert_eq!(m.estimated_spans, 1 + usize::from(bore.is_some()));
+                assert!(m.volume < raw.volume);
+                assert!((m.centre - raw.centre).dot(tilt) < -1e-7);
+                assert!((m.centre - raw.centre).dot(tilt.cross(Vec3::Z)).abs() < 1e-14);
+                assert_eq!(raw.volume, mass_properties(&part).unwrap().volume);
+            }
+            assert_eq!(m.estimated_spans, moved.estimated_spans);
+            assert!(moved.centre.distance(t.point(m.centre)) < 1e-12);
+            assert!((m.volume / moved.volume - 1.).abs() < 1e-11);
+            assert!((m.area / moved.area - 1.).abs() < 1e-11);
+        }
+    }
+}
