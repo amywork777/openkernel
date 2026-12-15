@@ -1610,3 +1610,9 @@ stayed on hold. The earlier 23 near-parallel discrepancies remain open.
   this path.
 - All 160 focused tests and 722 all-feature workspace tests passed.
   Formatting and strict Clippy passed with default and all features.
+
+### Codex ref-mining · 2026-12-15 · Fabrication and tangencies
+
+Taking machined, sheet-metal and molded part fuzzing, regression
+repairs and difficult tangencies on trims. Shared lock and target,
+four jobs, 5 GiB floor and local OCCT only. Onshape remains on hold.
