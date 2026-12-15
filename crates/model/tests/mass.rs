@@ -784,3 +784,28 @@ fn weighted_meridian_resolves_mass_near_the_caps() {
     assert!((m.area / area - 1.).abs() < 1e-9);
     assert!(m.centre.distance(Vec3::Z * (moment / volume)) < 1e-11);
 }
+
+#[test]
+fn tilted_cap_inertia_matches_axial_disk_integrals() {
+    let r = 0.02_f64;
+    let sphere = sphere(&Frame::world(), r).unwrap();
+    // Integrate disks with radius² = r² - z² over r/2 .. r.
+    let axial = 53. / 960.;
+    let height = 27. / 40.;
+    let transverse = axial / 2. + 2. / 15. - (1. / 24. - 1. / 160.) - 5. / 24. * height * height;
+    for normal in [Vec3::new(1., 2., 2.) / 3., Vec3::Z] {
+        let body = openkernel_model::split_by_plane(&sphere, normal * (0.5 * r), normal)
+            .unwrap()
+            .above
+            .unwrap();
+        let m = mass_properties(&body).unwrap();
+        assert!(m.centre.distance(normal * (height * r)) < 1e-12);
+        for (i, row) in m.inertia.iter().enumerate() {
+            for (j, &value) in row.iter().enumerate() {
+                let expected = if i == j { transverse } else { 0. }
+                    + (axial - transverse) * normal[i] * normal[j];
+                assert!((value / (PI * r.powi(5)) - expected).abs() < 1e-11);
+            }
+        }
+    }
+}

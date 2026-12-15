@@ -545,8 +545,20 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
         for &fin in body.loop_(loop_id).fins() {
             let edge = body.fin(fin).edge;
             if let std::collections::btree_map::Entry::Vacant(slot) = lines.entry(edge) {
+                // An oblique ring can turn rapidly in longitude near
+                // a sphere pole. Its higher moments need shorter panels
+                // than the same circle in a latitude-aligned frame.
+                let angle = match (surface, body.edge_curve(edge)) {
+                    (Surface::Sphere(s), Some((Curve::Circle(c), _)))
+                        if body.edge_ends(edge).is_none()
+                            && s.axis.cross(c.normal).norm() > 1e-10 =>
+                    {
+                        PI / 16.0
+                    }
+                    _ => PI / 8.0,
+                };
                 slot.insert(
-                    body.edge_polyline(edge, f64::INFINITY, PI / 8.0)
+                    body.edge_polyline(edge, f64::INFINITY, angle)
                         .ok_or(missing)?,
                 );
             }

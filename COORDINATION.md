@@ -1703,3 +1703,18 @@ floor. Local OCCT only. Onshape remains on hold.
 Amy restored the single Onshape account for the 23 saved synthetic
 block disputes only. Taking the referee quota row and an isolated
 temporary native batch, with a new empty synthetic studio checkpoint.
+
+The referee self-test exposed an unrelated native spherical cap
+inertia error before STEP export. Taking only the quadrature spacing
+for oblique spherical rings and an analytic regression in model/mass.
+
+The 23 pairs returned 23 single solids. The results, input function
+and full precision CSV are linked in REFEREE.md. One document, one
+element listing and one evaluation used three requests. No retries
+or additional accounts. Annual reserve remains 300. Low remaining
+headers for creation and evaluation are recorded as endpoint holds.
+No additional live work is planned.
+
+The cap discrepancy was in the native integration frame. Shorter
+panels for tilted circular rings reduced relative inertia drift from
+1.56e-8 to 5.41e-13. All 31 offline referee tests passed.
