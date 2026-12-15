@@ -286,6 +286,7 @@ fn line_surface(
                 cylinder.radius,
             ))
         }
+        Surface::Cone(cone) => Some(line_cone(line, cone, span, tolerance)),
         Surface::Torus(t)
             if d.cross(t.axis).norm() <= 8. * f64::EPSILON && t.major_radius > t.minor_radius =>
         {
@@ -308,6 +309,93 @@ fn line_surface(
             })
         }
         _ => None,
+    }
+}
+
+/// Distance to the cone is convex along the line. At t = middle + x,
+/// where middle is closest to the axis, it has the form
+/// cos(angle) * hypot(impact, speed*x) - slope*x + constant.
+/// Splitting at its minimum keeps both crossings even on a short chord.
+/// Squaring the equation would also admit the opposite half of the cone.
+fn line_cone(line: &Line, cone: &crate::Cone, span: Interval, tolerance: f64) -> CurveMeeting {
+    let q = line.point - cone.point;
+    let z = q.dot(cone.axis);
+    let dz = line.direction.dot(cone.axis);
+    let r = q - cone.axis * z;
+    let dr = line.direction - cone.axis * dz;
+    let speed = dr.norm();
+    let rise = speed * cone.cos_half_angle;
+    let slope = dz * cone.sin_half_angle;
+    let gap = (rise - slope.abs()).abs();
+    let parallel = gap <= 8. * f64::EPSILON * rise.max(slope.abs());
+    let distance = |t: f64| {
+        ((r + dr * t).norm() - cone.radius) * cone.cos_half_angle
+            - (z + dz * t) * cone.sin_half_angle
+    };
+    // Rays (for instance from a chamfer) need finite bracket ends.
+    // At a root, the reverse triangle inequality bounds
+    // |rise - |slope|| |t| by the sum of the two initial offsets.
+    let span = if span.low.is_finite() && span.high.is_finite() {
+        span
+    } else {
+        let c = cone.cos_half_angle;
+        let h = cone.radius * c + z * cone.sin_half_angle;
+        let bound = if !parallel {
+            (r.norm() * c + h.abs() + tolerance) / gap
+        } else {
+            // Parallel to a generator, the squared equation is linear.
+            // Include the apex station even when the line is a ruling.
+            let b = 2. * (c * c * r.dot(dr) - h * slope);
+            let root = if b == 0. {
+                0.
+            } else {
+                (h * h - c * c * r.norm_squared()) / b
+            };
+            root.abs().max((h / slope).abs())
+        };
+        // Keep the finite endpoint even for rays starting past the bound.
+        let limit = 2. * bound.max(span.low).max(-span.high) + 1.;
+        Interval::new(span.low.max(-limit), span.high.min(limit))
+    };
+    let (lo, hi) = (span.low, span.high);
+    let end = if slope > 0. { hi } else { lo };
+    let minimum = if speed == 0. {
+        end
+    } else {
+        let middle = -r.dot(dr) / speed.powi(2);
+        let impact = (r + dr * middle).norm();
+        if parallel && impact <= tolerance && distance(middle).abs() <= tolerance {
+            // A generator can share a ray with the cone. Its apex is the
+            // split point when the requested span straddles both halves.
+            span.clamp(middle)
+        } else if rise > slope.abs() {
+            let denom = ((rise - slope) * (rise + slope)).sqrt();
+            span.clamp(middle + impact * slope / (speed * denom))
+        } else {
+            end
+        }
+    };
+    let (a, b, m) = (distance(lo), distance(hi), distance(minimum));
+    let lies_on = a.abs().max(b.abs()).max(m.abs()) <= tolerance;
+    let mut parameters = Vec::new();
+    if !lies_on {
+        let roundoff = 16. * f64::EPSILON * (q.norm() + cone.radius + minimum.abs());
+        if m < -roundoff {
+            for (t, f) in [(lo, a), (hi, b)] {
+                if f > 0. {
+                    parameters.push(bracketed(&distance, t, minimum, f, m));
+                } else if f.abs() <= tolerance && t != minimum {
+                    parameters.push(t);
+                }
+            }
+        } else if m <= tolerance {
+            parameters.push(minimum);
+        }
+    }
+    parameters.dedup_by(|b, a| *b - *a <= tolerance);
+    CurveMeeting {
+        parameters,
+        lies_on,
     }
 }
 
@@ -2087,6 +2175,51 @@ mod tests {
                 .len(),
             2
         );
+    }
+
+    #[test]
+    fn lines_meet_only_the_positive_half_of_a_cone() {
+        let cone: Surface = Cone::new(Vec3::ZERO, Vec3::Z, 1., 0.5_f64.atan(), Vec3::X)
+            .unwrap()
+            .into();
+        let hits = |p: Vec3, d: Vec3, lo, hi| {
+            let line = Line::new(p, d.normalized().unwrap()).unwrap().into();
+            intersect_curve_surface(&line, Interval::new(lo, hi), &cone, TOL)
+        };
+        // Starting on a small section, both crossings precede the second sample.
+        let h = hits(Vec3::new(-0.001, 0., -1.998), Vec3::X, 0., 100.);
+        assert_eq!(h.parameters.len(), 2, "{h:?}");
+        assert!(h.parameters[0].abs() < 1e-13 && (h.parameters[1] - 0.002).abs() < 1e-13);
+        let tangent = hits(Vec3::new(-3., 1., 0.), Vec3::X, 0., 10.);
+        assert_eq!(tangent.parameters, vec![3.]);
+        assert!(hits(-4. * Vec3::Z, Vec3::X, -3., 3.).parameters.is_empty());
+        let axial = hits(2. * Vec3::X, Vec3::Z, -10., 10.);
+        assert_eq!(axial.parameters.len(), 1);
+        assert!((axial.parameters[0] - 2.).abs() < 1e-13);
+        let apex = hits(Vec3::ZERO, Vec3::Z, -10., 10.);
+        assert_eq!(apex.parameters.len(), 1);
+        assert!((apex.parameters[0] + 2.).abs() < 1e-13);
+        let generator = Vec3::X + 2. * Vec3::Z;
+        assert!(hits(Vec3::X, generator, -1., 9.).lies_on);
+        let partial = hits(Vec3::X, generator, -5., 5.);
+        assert!(!partial.lies_on && partial.parameters.len() == 1);
+        assert!((partial.parameters[0] + 5_f64.sqrt()).abs() < 1e-13);
+        // An oblique tangent, with its nearest point to the axis elsewhere.
+        let d = (generator + Vec3::Y).normalized().unwrap();
+        for sign in [-1., 1.] {
+            let hit = hits(Vec3::X - sign * 12. * d, sign * d, 0., 30.);
+            assert_eq!(hit.parameters.len(), 1);
+            assert!((hit.parameters[0] - 12.).abs() < 1e-13);
+        }
+        let ray = hits(-2. * Vec3::X, Vec3::X, 0., f64::INFINITY);
+        assert_eq!(ray.parameters, vec![1., 3.]);
+        let axial_ray = hits(2. * Vec3::X, Vec3::Z, 0., f64::INFINITY);
+        assert_eq!(axial_ray.parameters.len(), 1);
+        assert!((axial_ray.parameters[0] - 2.).abs() < 1e-13);
+        assert!(hits(Vec3::X, generator, 100., f64::INFINITY).lies_on);
+        let parallel = hits(Vec3::ZERO, generator, -5., 5.);
+        assert_eq!(parallel.parameters.len(), 1);
+        assert!((parallel.parameters[0] + 5_f64.sqrt() / 2.).abs() < 1e-13);
     }
 
     #[test]

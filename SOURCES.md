@@ -319,3 +319,7 @@ consulted or adapted.
 ### Ref-mining · NURBS second derivatives and curvature
 
 - [TRELLIS NURBS](https://github.com/amywork777/trellis-nurbs-share/tree/afbdbe5fa1194a01495e6a3715ed9557169ecefd/trellis/modules/nurbs), MIT, Microsoft. The curvature outputs in `surface.py` and `continuity.py` are placeholders. Used the diagnostic goal only. The implementation differentiates OpenKernel's own homogeneous tensor product and applies the product rule to weight times position. No code copied.
+
+### Ref-mining · Line against a cone
+
+- [Amy Zhou, Kerf line–cone](https://github.com/amywork777/kerf/blob/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-geom/src/intersect/line_cone.rs), MIT or Apache-2.0. Reviewed its quadratic reduction and generator cases. OpenKernel uses the minimum of the unsquared signed distance on the active half of the cone and brackets crossings on each side. Original derivation and Rust.
