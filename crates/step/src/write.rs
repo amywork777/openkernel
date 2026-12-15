@@ -75,7 +75,33 @@ fn cap_frame(b: &Body, face: &openkernel_topo::Face, surface: &Surface) -> Optio
     let [boundary] = face.loops.as_slice() else {
         return None;
     };
-    let [fin] = b.loop_(*boundary).fins() else {
+    // A spherical octant has three great-circle quadrants. Put one
+    // vertex at the pole and the seam opposite the other two. The three
+    // trims are then meridians and an equator, so readers need not
+    // approximate the projections of oblique arcs onto the sphere.
+    let fins = b.loop_(*boundary).fins();
+    if let &[a, b1, c] = fins {
+        let radial = |fin| {
+            let edge = b.fin(fin).edge;
+            let (Curve::Circle(arc), _) = b.edge_curve(edge)? else {
+                return None;
+            };
+            let span = b.edge_interval(edge)?;
+            if arc.centre.distance(sphere.centre) > b.res_linear()
+                || ((span.end - span.start).abs() - std::f64::consts::FRAC_PI_2).abs() > 1e-10
+            {
+                return None;
+            }
+            (b.position(b.fin_vertex(fin)?) - sphere.centre).normalized()
+        };
+        let (axis, u, v) = (radial(a)?, radial(b1)?, radial(c)?);
+        let away = -(u + v);
+        let x = (away - axis * axis.dot(away)).normalized()?;
+        return Some(Surface::Sphere(
+            openkernel_geom::Sphere::new(sphere.centre, sphere.radius, axis, x).ok()?,
+        ));
+    }
+    let [fin] = fins else {
         return None;
     };
     let edge = b.fin(*fin).edge;

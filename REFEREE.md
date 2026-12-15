@@ -820,3 +820,24 @@ rounded after clipping. The local OCCT 8 reader did not produce a solid
 from the CSG file in either protocol. The native and return rows compare
 the reconstructed shape against the independent OCCT build and its B-rep
 export. The local CSG row measures OpenKernel alone.
+
+### 2026-12-15 · Analytic blends and rolled shell openings
+
+The offline suite adds three STEP transfers per schema. These cases
+check OCCT's reading of the exported solid. They have no separate
+native construction or return transfer. AP214 and AP242 both gave
+the following results, with the usual comparison thresholds.
+
+| Fixture | OCCT F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error |
+| --- | --- | --- | --- | --- | --- |
+| Linear radius | 7/15/10 | +5.2e-18 | -5.12e-14 | 8e-14 | 1.24e-11 |
+| Two-radius corner | 10/22/14 | -3.39e-21 | -1.73e-18 | 3.94e-18 | 7.25e-16 |
+| Rolled tray | 54/116/48 | -4.24e-22 | -5.2e-18 | 4.41e-17 | 3.18e-15 |
+
+With oblique spherical trim curves the tray transferred as a valid
+solid but the relative volume difference was 1.78e-8. Changing the
+integration method did not fix it. On the imported solid each 4 mm
+octant had 2.97e-6 mm² excess area. Aligning the sphere frame with
+the three great-circle quadrants gives constant-parameter trims.
+OCCT creates one degenerate pole edge per octant. The suite verifies
+all 16 on the tray and all eight on the rounded block explicitly.

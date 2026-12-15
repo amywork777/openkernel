@@ -350,6 +350,7 @@ def measure(shape):
 # Extra raw edges and vertices relative to OpenKernel's seam-free B-rep.
 # Count them explicitly so an unexpected split still fails the comparison.
 EXTRA = {
+    "variable": (0, 0), "vertexblend": (0, 0), "rolledtray": (16, 0),
     "imprint": (0, 1), "mirror": (0, 0), "stair": (0, 0),
     "halfcone": (1, 0), "hemisphere": (3, 2), "cap": (2, 2), "rejoined": (1, 2),
     "block": (0, 0), "sector": (0, 0), "sphere": (3, 2), "torus": (2, 1),
@@ -363,8 +364,6 @@ EXTRA = {
 
 def compare(name, route, expected, valid, actual):
     de, dv = EXTRA[name]
-    if name == "rounded" and route == "step":
-        de = 0  # OCCT's native fillet has eight extra degenerate edges.
     if name == "hemisphere" and route == "step":
         de = 2  # a single latitude instead of two meridians
     if route == "return":
@@ -401,7 +400,10 @@ def run(names, cache, schema="ap214"):
     code = Path(__file__).read_bytes()
     passed = True
     for name in names:
-        routes = {"build": name.encode()}
+        # For these fixtures compare the transferred solid against the
+        # analytic model. There is no separate native construction.
+        transfer_only = name in ("variable", "vertexblend", "rolledtray")
+        routes = {} if transfer_only else {"build": name.encode()}
         if name == "dbarrim":
             # OCCT 8 does not evaluate this CSG tree. Compare the
             # OpenKernel reconstruction with the direct fillet and use
@@ -445,6 +447,13 @@ def run(names, cache, schema="ap214"):
                     if route in ("pmi", "profile", "datum"):
                         check_pmi(data, route)
                     valid, values = measure(shape)
+                    if route == "step" and name in ("rolledtray", "rounded"):
+                        # Each spherical octant has one degenerate pole
+                        # edge in OCCT. Reject any other extra topology.
+                        edges = entities(shape, TopAbs_EDGE)
+                        poles = sum(BRep_Tool.Degenerated_s(TopoDS.Edge(edges.FindKey(i)))
+                                    for i in range(1, edges.Extent() + 1))
+                        valid &= poles == EXTRA[name][0]
                     if name == "imprint":
                         valid &= imprint_disc(shape)
                     if route == "build":

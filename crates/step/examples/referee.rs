@@ -67,6 +67,39 @@ fn build(name: Option<&str>) -> Result<Body> {
             let tool = cylinder(&Frame::at(Vec3::new(0.01, 0.005, -0.005)), 0.005, 0.02)?;
             boolean(&plate, &tool, BooleanOp::Subtract, &Default::default())?
         }
+        Some(name @ ("variable" | "vertexblend" | "rolledtray")) => {
+            let blank = block(&f, 0.04, 0.03, 0.02)?;
+            let edge = blank
+                .edges()
+                .find(|&e| {
+                    let [a, b] = blank.edge_ends(e).unwrap().map(|v| blank.position(v));
+                    (a.z - b.z).abs() > 0.019
+                })
+                .ok_or("vertical edge")?;
+            match name {
+                "variable" => openkernel_model::blend_variable(&blank, edge, [0.003, 0.006])?,
+                "vertexblend" => openkernel_model::blend_vertex(
+                    &blank,
+                    blank.edge_ends(edge).unwrap()[0],
+                    edge,
+                    [0.006, 0.002],
+                )?,
+                _ => {
+                    let rounded = blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.004)?;
+                    let top = rounded
+                        .faces()
+                        .find(|&face| {
+                            let surface = rounded.surface(rounded.face(face).surface.unwrap());
+                            matches!(
+                                surface.def.as_basic(),
+                                Some(openkernel_geom::Surface::Plane(_))
+                            ) && rounded.face_normal(face, 0., 0.) == Some(Vec3::Z)
+                        })
+                        .ok_or("top lid")?;
+                    hollow(&rounded, 0.001, &[top])?
+                }
+            }
+        }
         Some("rounded") => {
             let blank = block(&f, 0.04, 0.03, 0.02)?;
             blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.003)?
