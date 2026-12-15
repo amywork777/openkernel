@@ -1324,3 +1324,10 @@ incremental caches between builds.
 - Passed 674 workspace tests with all features, the default panel
   regression, formatting and strict Clippy with and without all
   features. Kept the shared target, four jobs and the build lock.
+
+### Codex ref-mining · 2026-12-15 · Trimmed meshes and contact robustness
+
+Taking trimmed spline faceting, near-coincident and tangent Boolean
+regressions and targeted robustness fixes, plus additional synthetic
+parts in the offline benchmarks. Leaving Boolean performance, blends,
+shells and XT coverage with main. Shared target and build lock as above.
