@@ -201,3 +201,43 @@ fn tangent_parallel_cylinders_only_refuse_pinched_results() {
     let above = cylinder(&Frame::at(Vec3::new(3., 0., 5.)), 1., 2.).unwrap();
     close(volume(&unite(&large, &above).unwrap()), 18. * PI);
 }
+
+#[test]
+fn circular_contacts_on_a_torus_and_a_ball() {
+    let ring = torus(&Frame::world(), 3., 1.).unwrap();
+    let plug = |r| cylinder(&Frame::from_z(Vec3::Z * 2., -Vec3::Z).unwrap(), r, 4.).unwrap();
+    let slab = block(&Frame::at(-Vec3::Z * 3.), 10., 10., 2.).unwrap();
+    let inner = plug(2.);
+    let upper = torus(&Frame::at(Vec3::Z * 1.5), 3., 0.5).unwrap();
+    let core = sphere(&Frame::world(), 2.).unwrap();
+    let nested = torus(&Frame::at(Vec3::Z * 0.4), 3.3, 0.5).unwrap();
+    assert!(matches!(
+        subtract(&ring, &nested),
+        Err(BooleanError::Unsupported(_))
+    ));
+    close(volume(&intersect(&ring, &nested).unwrap()), volume(&nested));
+    for other in [&inner, &slab, &upper, &core] {
+        for (a, b) in [(&ring, other), (other, &ring)] {
+            assert!(
+                matches!(unite(a, b), Err(BooleanError::Unsupported(_))),
+                "pinched union"
+            );
+            assert!(matches!(intersect(a, b), Err(BooleanError::Empty)));
+            close(volume(&subtract(a, b).unwrap()), volume(a));
+        }
+    }
+    let ball = sphere(&Frame::world(), 1.).unwrap();
+    for (tool, r) in [(&ball, 1.), (&ring, 4.)] {
+        let outside = plug(r);
+        assert!(
+            matches!(subtract(&outside, tool), Err(BooleanError::Unsupported(_))),
+            "pinched cut"
+        );
+        close(volume(&intersect(tool, &outside).unwrap()), volume(tool));
+        close(volume(&unite(&outside, tool).unwrap()), volume(&outside));
+        close(
+            volume(&subtract(&plug(r + 0.1), tool).unwrap()),
+            4. * PI * (r + 0.1).powi(2) - volume(tool),
+        );
+    }
+}

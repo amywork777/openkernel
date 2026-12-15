@@ -360,13 +360,69 @@ fn cuts_on(curve: &Curve, points: &[(Point3, f64)], merge: f64) -> Vec<Cut> {
         .collect()
 }
 
-/// In a normal section, take the tighter cylinder's outward radius
-/// as up. Its wall is just below the other wall near the contact.
-/// When only the gap between them changes membership in the result,
-/// four sheets meet. Clip that ruling to the trimmed face interiors.
-fn pinch_line(bodies: [&Prepared; 2], faces: [usize; 2], op: BooleanOp, tol: f64) -> Option<Curve> {
-    let data = [&bodies[0].faces[faces[0]], &bodies[1].faces[faces[1]]];
-    let surfaces = data.map(|f| f.surface);
+/// A circular meridian touching another profile of revolution.
+/// Return the circle and whether the natural normals agree.
+fn contact_circle(curved: &Surface, other: &Surface, tol: f64) -> Option<(Curve, bool)> {
+    let (centre, axis, major, minor) = match (curved, other) {
+        (Surface::Sphere(s), Surface::Cylinder(c)) => (s.centre, c.axis, 0., s.radius),
+        (Surface::Sphere(s), Surface::Torus(t)) => (s.centre, t.axis, 0., s.radius),
+        (Surface::Torus(t), _) => (t.centre, t.axis, t.major_radius, t.minor_radius),
+        _ => return None,
+    };
+    let (origin, radius, aligned) = match other {
+        Surface::Cylinder(c) if c.axis.cross(axis).norm() <= 1e-10 => {
+            let delta = c.point - centre;
+            let dr = c.radius - major;
+            if delta.cross(axis).norm() > tol || (dr.abs() - minor).abs() > tol {
+                return None;
+            }
+            (centre, c.radius, dr > 0.)
+        }
+        Surface::Torus(_) | Surface::Sphere(_) => {
+            let (point, ring, tube) = match other {
+                Surface::Torus(t) if t.axis.cross(axis).norm() <= 1e-10 => {
+                    (t.centre, t.major_radius, t.minor_radius)
+                }
+                Surface::Sphere(s) => (s.centre, 0., s.radius),
+                _ => return None,
+            };
+            // Solve the two meridian circles, starting on the tighter
+            // one so the gap lies on its outward side.
+            let delta = point - centre;
+            let (dr, dz) = (ring - major, delta.dot(axis));
+            let dist = dr.hypot(dz);
+            if tube < minor || delta.cross(axis).norm() > tol || dist <= tol {
+                return None;
+            }
+            let aligned = (dist - (tube - minor)).abs() <= tol;
+            if !aligned && (dist - (tube + minor)).abs() > tol {
+                return None;
+            }
+            let factor = if aligned { -minor / dist } else { minor / dist };
+            (centre + axis * (dz * factor), major + dr * factor, aligned)
+        }
+        Surface::Plane(p) if p.normal.cross(axis).norm() <= 1e-10 => {
+            let h = (p.point - centre).dot(p.normal);
+            if (h.abs() - minor).abs() > tol {
+                return None;
+            }
+            (centre + p.normal * h, major, h > 0.)
+        }
+        _ => return None,
+    };
+    let ring =
+        openkernel_geom::Circle::new(origin, axis, axis.any_perpendicular()?, radius).ok()?;
+    Some((ring.into(), aligned))
+}
+
+/// Return the index of the tighter wall, its contact curve and
+/// whether the two natural surface normals agree there.
+fn contact(surfaces: [&Surface; 2], tol: f64) -> Option<(usize, Curve, bool)> {
+    for i in 0..2 {
+        if let Some((curve, aligned)) = contact_circle(surfaces[i], surfaces[1 - i], tol) {
+            return Some((i, curve, aligned));
+        }
+    }
     let c = match surfaces {
         [Surface::Cylinder(a), Surface::Cylinder(b)] if a.radius > b.radius => 1,
         [Surface::Cylinder(_), _] => 0,
@@ -404,6 +460,22 @@ fn pinch_line(bodies: [&Prepared; 2], faces: [usize; 2], op: BooleanOp, tol: f64
         }
         _ => return None,
     };
+    let line = openkernel_geom::Line::new(cyl.point + radial, cyl.axis).ok()?;
+    Some((c, line.into(), aligned))
+}
+
+/// In a normal section take the tighter wall's outward normal as up.
+/// When only the gap changes membership, four sheets meet. Clip the
+/// contact curve to the two face interiors before rejecting the result.
+fn pinch_curve(
+    bodies: [&Prepared; 2],
+    faces: [usize; 2],
+    op: BooleanOp,
+    tol: f64,
+) -> Option<Curve> {
+    let data = [&bodies[0].faces[faces[0]], &bodies[1].faces[faces[1]]];
+    let (c, curve, aligned) = contact(data.map(|f| f.surface), tol)?;
+    let p = 1 - c;
     let mut below = [false; 2];
     below[p] = aligned == data[p].orientation.is_positive();
     below[c] = data[c].orientation.sign() > 0.;
@@ -417,9 +489,7 @@ fn pinch_line(bodies: [&Prepared; 2], faces: [usize; 2], op: BooleanOp, tol: f64
     if keep(below) == keep(gap) || keep(below.map(|v| !v)) == keep(gap) {
         return None;
     }
-    openkernel_geom::Line::new(cyl.point + radial, cyl.axis)
-        .ok()
-        .map(Curve::from)
+    Some(curve)
 }
 
 pub(crate) fn arrange(
@@ -470,10 +540,10 @@ pub(crate) fn arrange(
         };
         let tangent = curves.is_empty();
         let curves = if tangent {
-            let Some(line) = op.and_then(|op| pinch_line(bodies, faces, op, merge)) else {
+            let Some(curve) = op.and_then(|op| pinch_curve(bodies, faces, op, merge)) else {
                 continue;
             };
-            vec![line]
+            vec![curve]
         } else {
             curves
         };
@@ -627,7 +697,7 @@ pub(crate) fn arrange(
                 if tangent {
                     if places == [Where::Inside; 2] {
                         return Err(BooleanError::Unsupported(
-                            "four sheets meeting along a ruling",
+                            "four sheets meeting along a contact curve",
                         ));
                     }
                     continue;
