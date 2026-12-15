@@ -107,3 +107,25 @@ class Referee(unittest.TestCase):
                     0, 0, a, transverse, 0, 0, 0, transverse, 0, 0, 0, axial]
         passed, row = r.compare(expected, r.fixture("lens", "native")[0])
         self.assertTrue(passed, row)
+
+    def test_wall_samples_never_override_mass_differences(self):
+        good = [1, 297, 3.47e-18, 2.49e-16, 0, 0.05]
+        self.assertTrue(r.wall_check(good)[0])
+        for i in range(6):
+            bad = good.copy()
+            bad[i] += 1
+            self.assertFalse(r.wall_check(bad)[0])
+        with self.assertRaises(r.RefereeError):
+            r.wall_check(good[:-1])
+
+        def results(name, fmt, raw, expected):
+            altered = expected[:5]
+            altered[3] *= 1.001
+            yield "REST", altered
+            yield "return", r.decode(raw)
+            yield "wall", good
+
+        ok, table = r.report([("spline", "x_t")], results)
+        self.assertFalse(ok)
+        self.assertIn("DIFF", table)
+        self.assertIn("297 samples", table)

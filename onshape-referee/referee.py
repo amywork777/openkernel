@@ -133,12 +133,16 @@ CASES = tuple(native.BUILD)
 FORMATS = ("native", "x_t", "step")
 
 
-def construct(studio, name):
-    data = json.dumps({"script": native.script(name)}).encode()
+def evaluate(studio, script):
+    data = json.dumps({"script": script}).encode()
     result = request(studio + "/featurescript", data).get("result")
     if not result:
-        raise RefereeError("construction failed")
-    values = [item["value"] for item in result["value"]]
+        raise RefereeError("FeatureScript evaluation failed")
+    return [item["value"] for item in result["value"]]
+
+
+def construct(studio, name):
+    values = evaluate(studio, native.script(name))
     if len(values) != 18 or values[0] != 1:
         raise RefereeError("expected one native solid")
     return values[1:]
@@ -166,6 +170,18 @@ def compare(expected, actual):
     return ok, f"{counts} | {delta[3]:+.3g} | {delta[4]:+.3g} | {centre} | {inertia} | {'pass' if ok else 'DIFF'}"
 
 
+def wall_check(values):
+    if len(values) != 6 or not all(math.isfinite(v) for v in values):
+        raise RefereeError("incomplete wall measurements")
+    walls, count, radius, normal, bottom, top = values
+    end = max(abs(bottom), abs(top - 0.05))
+    ok = (walls == 1 and count == 297 and 0 <= radius <= 1e-8
+          and 0 <= normal <= 1e-8 and end <= 1e-8)
+    stage = (f"{walls:g} wall, {count:g} samples, max errors "
+             f"radius {radius:.3g} m, normal {normal:.3g}, ends {end:.3g} m")
+    return ok, f"{stage} | — | — | — | — | — | {'pass' if ok else 'DIFF'}"
+
+
 def report(cases, results):
     lines = [f"\n## {date.today()} · Live Onshape comparisons\n",
              "F/E/V are observed counts. Differences are observed minus local.",
@@ -180,10 +196,14 @@ def report(cases, results):
             expected, raw = fixture(name, fmt)
             stage = "build" if fmt == "native" else "import"
             for stage, actual in results(name, fmt, raw, expected):
-                ok, row = compare(expected, actual)
-                lines.append(f"{prefix} {stage} | {row} |")
+                if stage == "wall":
+                    ok, row = wall_check(actual)
+                else:
+                    ok, data = compare(expected, actual)
+                    row = f"{stage} | {data}"
+                lines.append(f"{prefix} {row} |")
                 passed &= ok
-                stage = "return"
+                stage = "wall" if stage == "return" else "return"
         except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException,
                 subprocess.SubprocessError) as exc:
             # Never write response bodies, request headers or URLs to the log.
@@ -218,6 +238,8 @@ def main():
         studio = upload(ws, name + "." + fmt, raw)
         yield measure(studio, expected)
         yield "return", decode(export(studio))
+        if name == "spline" and fmt == "x_t":
+            yield "wall", evaluate(studio, native.WALL)
 
     passed, text = report(cases, live)
     with (ROOT / "REFEREE.md").open("a") as out:

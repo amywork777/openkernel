@@ -411,3 +411,14 @@ before the XT boundary fix (46b9470) need regeneration. The intermediate
 writer with the boundary conversion already produced the verified
 orientation. This comparison covers complete circular rims and the
 isolated apex. It does not establish the parametrization of partial rims.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| spline | x_t | REST refined (initial ΔV -4.39e-10, ΔA -1.32e-07) | 3/2/0 | -1.88e-12 | -5.64e-10 | — | — | DIFF |
+| spline | x_t | return | 3/2/0 | -3.39e-21 | -8.67e-19 | 3.74e-18 | 1.27e-16 | pass |
+| spline | x_t | 1 wall, 297 samples, max errors radius 3.47e-18 m, normal 2.48e-16, ends 6.94e-18 m | — | — | — | — | — | pass |

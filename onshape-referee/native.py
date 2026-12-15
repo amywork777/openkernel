@@ -109,3 +109,34 @@ def script(name):
                 tensor[2][0], tensor[2][1], tensor[2][2]];
     }
     """
+
+
+# A diagnostic for the exact cylindrical loft in the spline fixture.
+# Compare positions and unit normals independently of mass quadrature.
+WALL = """
+function(context is Context, queries is map) {
+    const bodies = qBodyType(qEverything(EntityType.BODY), BodyType.SOLID);
+    const faces = qOwnedByBody(bodies, EntityType.FACE);
+    const wall = qSubtraction(faces, qGeometry(faces, GeometryType.PLANE));
+    var uv = [];
+    for (var i = 0; i <= 32; i += 1) {
+        for (var j = 0; j <= 8; j += 1) {
+            uv = append(uv, vector(i / 32, j / 8));
+        }
+    }
+    const planes = evFaceTangentPlanes(context, {"face": wall, "parameters": uv});
+    var dr = 0;
+    var dn = 0;
+    var lo = 1;
+    var hi = -1;
+    for (var plane in planes) {
+        const p = plane.origin / meter;
+        const radial = vector(p[0],p[1],0);
+        dr = max(dr, abs(norm(radial)-0.01));
+        dn = max(dn, norm(normalize(radial)-plane.normal));
+        lo = min(lo,p[2]);
+        hi = max(hi,p[2]);
+    }
+    return [evaluateQueryCount(context,wall),size(planes),dr,dn,lo,hi];
+}
+"""
