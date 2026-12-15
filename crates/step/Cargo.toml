@@ -14,3 +14,7 @@ openkernel-topo.workspace = true
 [dev-dependencies]
 openkernel-model.workspace = true
 openkernel-xt.workspace = true
+
+[dependencies.rayon]
+workspace = true
+optional = true

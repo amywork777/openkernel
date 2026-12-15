@@ -105,7 +105,16 @@ impl Part {
 /// Read schema 12006 bodies. All links are checked before any entity is
 /// created. Part arrays retain root order and body-local entity IDs.
 pub fn read_text(input: &str) -> Result<Vec<Body>> {
-    Part::read_all(input)?.iter().map(plain).collect()
+    let parts = Part::read_all(input)?;
+    #[cfg(feature = "rayon")]
+    if parts.len() > 1 && input.len() >= 128 * 1024 && rayon::current_num_threads() > 1 {
+        use rayon::prelude::*;
+        // Preserve file order and the serial first error. Collecting
+        // directly into a parallel Result could return any failure.
+        let decoded: Vec<_> = parts.par_iter().map(plain).collect();
+        return decoded.into_iter().collect();
+    }
+    parts.iter().map(plain).collect()
 }
 /// A vertex loop is represented directly in the core, without a fin.
 /// Return attributes of that file-only fin separately, keyed by loop ID.

@@ -882,33 +882,36 @@ fn read_parts(text: &str, traces: bool) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
     let (scale, radians, linear) = units(&d)?;
     let lookup = Lookup::new(&d);
-    let mut bodies = Vec::new();
+    let mut shapes = Vec::new();
     for (&id, parts) in &d.data {
         for part in parts {
-            match part.name.as_str() {
-                "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" | "SHELL_BASED_SURFACE_MODEL" => bodies
-                    .push(
-                        Model::new(
-                            &lookup,
-                            scale,
-                            radians,
-                            part.name == "SHELL_BASED_SURFACE_MODEL",
-                        )
-                        .load(id, linear, traces)?,
-                    ),
+            let sheet = match part.name.as_str() {
+                "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" => Ok(false),
+                "SHELL_BASED_SURFACE_MODEL" => Ok(true),
                 "BOOLEAN_RESULT"
                 | "CSG_SOLID"
                 | "MAPPED_ITEM"
                 | "NEXT_ASSEMBLY_USAGE_OCCURRENCE"
-                | "FACETED_BREP" => return Err(Error::Unsupported(part.name.clone())),
-                _ => {}
-            }
+                | "FACETED_BREP" => Err(Error::Unsupported(part.name.clone())),
+                _ => continue,
+            };
+            shapes.push((id, sheet));
         }
     }
-    if bodies.is_empty() {
+    if shapes.is_empty() {
         return Err(Error::Unsupported("no supported shape".into()));
     }
-    Ok(bodies)
+    let load = |(id, sheet): (u32, Result<bool>)| {
+        Model::new(&lookup, scale, radians, sheet?).load(id, linear, traces)
+    };
+    #[cfg(feature = "rayon")]
+    if shapes.len() > 1 && text.len() >= 128 * 1024 && rayon::current_num_threads() > 1 {
+        use rayon::prelude::*;
+        // Ordered reduction preserves the first failing shape.
+        let decoded: Vec<_> = shapes.into_par_iter().map(load).collect();
+        return decoded.into_iter().collect();
+    }
+    shapes.into_iter().map(load).collect()
 }
 
 use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface};

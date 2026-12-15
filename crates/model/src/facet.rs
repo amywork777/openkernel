@@ -10,6 +10,8 @@ use crate::cdt::Cdt;
 use openkernel_geom::Surface;
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, EdgePolyline, FaceId, FaceOutline, OutlineLoop, VertexId};
+#[cfg(feature = "rayon")]
+use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::Range;
@@ -240,6 +242,9 @@ pub(crate) fn triangulate(
     if !(options.chord > 0.0 && options.angle > 0.0) {
         return Err(FacetError::BadOptions);
     }
+    #[cfg(feature = "rayon")]
+    let threads = rayon::current_num_threads();
+    #[cfg(not(feature = "rayon"))]
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     triangulate_on(body, options, threads)
 }
@@ -341,6 +346,9 @@ fn triangulate_on(
         }
         (faceter.added, done)
     };
+    #[cfg(feature = "rayon")]
+    let parts: Vec<Part> = (0..threads).into_par_iter().map(|_| run()).collect();
+    #[cfg(not(feature = "rayon"))]
     let parts: Vec<Part> = std::thread::scope(|scope| {
         let running: Vec<_> = (0..threads).map(|_| scope.spawn(run)).collect();
         running
@@ -389,24 +397,35 @@ fn spread<T: Send>(threads: usize, count: usize, each: impl Fn(usize) -> T + Syn
     if threads == 1 {
         return (0..count).map(each).collect();
     }
-    let share = count.div_ceil(threads);
-    let each = &each;
-    std::thread::scope(|scope| {
-        let running: Vec<_> = (0..threads)
-            .map(|k| {
-                let run = (k * share).min(count)..((k + 1) * share).min(count);
-                scope.spawn(move || run.map(each).collect::<Vec<T>>())
-            })
-            .collect();
-        let mut all = Vec::with_capacity(count);
-        for thread in running {
-            match thread.join() {
-                Ok(part) => all.extend(part),
-                Err(panic) => std::panic::resume_unwind(panic),
+    #[cfg(feature = "rayon")]
+    {
+        (0..count)
+            .into_par_iter()
+            .with_min_len(WORK_A_THREAD)
+            .map(&each)
+            .collect()
+    }
+    #[cfg(not(feature = "rayon"))]
+    {
+        let share = count.div_ceil(threads);
+        let each = &each;
+        std::thread::scope(|scope| {
+            let running: Vec<_> = (0..threads)
+                .map(|k| {
+                    let run = (k * share).min(count)..((k + 1) * share).min(count);
+                    scope.spawn(move || run.map(each).collect::<Vec<T>>())
+                })
+                .collect();
+            let mut all = Vec::with_capacity(count);
+            for thread in running {
+                match thread.join() {
+                    Ok(part) => all.extend(part),
+                    Err(panic) => std::panic::resume_unwind(panic),
+                }
             }
-        }
-        all
-    })
+            all
+        })
+    }
 }
 
 /// The crossings of a grid of so many cells each way that are not on its

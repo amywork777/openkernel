@@ -15,3 +15,4 @@ openkernel-geom = { path = "crates/geom", version = "0.1.0" }
 openkernel-topo = { path = "crates/topo", version = "0.1.0" }
 openkernel-model = { path = "crates/model", version = "0.1.0" }
 openkernel-xt = { path = "xt", version = "0.1.0" }
+rayon = "1.12"

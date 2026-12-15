@@ -88,3 +88,6 @@ harness=false
 [[bench]]
 name="probe"
 harness=false
+
+[features]
+rayon = ["openkernel-model/rayon", "openkernel-xt/rayon", "openkernel-step/rayon"]

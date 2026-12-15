@@ -10,3 +10,7 @@ rust-version.workspace = true
 openkernel-math.workspace = true
 openkernel-geom.workspace = true
 openkernel-topo.workspace = true
+
+[dependencies.rayon]
+workspace = true
+optional = true

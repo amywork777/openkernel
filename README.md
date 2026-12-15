@@ -73,3 +73,19 @@ and newer XT schemas remain unverified.
 Apache-2.0. See `LICENSE` and `NOTICE`. Parasolid is a trademark of Siemens
 Industry Software Inc. openkernel is not affiliated with or endorsed by
 Siemens.
+
+### Optional Rayon pool
+
+Default builds use only the standard library for tessellation and exchange.
+Enable the `rayon` feature on `openkernel` (model and XT), or on
+`openkernel-model`, `openkernel-step` and `openkernel-xt` individually.
+The locked Rayon release needs Rust 1.80 or later. Cargo example:
+
+```sh
+RAYON_NUM_THREADS=4 cargo bench --locked -p openkernel-bench --features rayon --bench tessellate
+```
+
+With this feature, tessellation and decoding independent bodies in large
+files use the current Rayon pool. Call from `ThreadPool::install` to set
+a per-application budget. Workers share immutable input. Mesh numbering,
+body order and which import error is returned follow serial order.
