@@ -257,3 +257,43 @@ fn variable_radius_fills_a_concave_circular_step() {
         .unwrap()
         .is_closed());
 }
+
+#[test]
+fn oblique_stops_cut_the_cone_at_the_wall_contacts() {
+    let profile = Profile::polygon(
+        -Vec3::Y,
+        &[
+            Vec3::ZERO,
+            Vec3::new(4., 0., -0.8),
+            Vec3::new(4., 0., 6.),
+            Vec3::Z * 4.,
+        ],
+    )
+    .unwrap();
+    let b = extrude(&profile, -Vec3::Y * 4.).unwrap();
+    let edge = vertical(&b, 0., 0.);
+    for radii in [[0.2, 0.9], [0.9, 0.2]] {
+        let out = blend_variable(&b, edge, radii).unwrap();
+        assert_eq!(check(&out), []);
+        assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+        let [p, q] = b.edge_ends(edge).unwrap().map(|v| b.position(v));
+        let rate = (radii[1] - radii[0]) / (q.z - p.z);
+        for (z, r) in [(p.z, radii[0]), (q.z, radii[1])] {
+            let slope = if z == 0. { -0.2 } else { 0.5 };
+            let x = r / (1. - slope * rate);
+            for contact in [Vec3::new(x, 0., z + slope * x), Vec3::new(0., -r, z)] {
+                assert!(
+                    out.vertices()
+                        .any(|v| out.position(v).distance(contact) < 1e-8),
+                    "{contact:?}"
+                );
+            }
+        }
+        assert_eq!(
+            out.edges()
+                .filter(|&e| matches!(out.edge_curve(e), Some((Curve::Ellipse(_), _))))
+                .count(),
+            2
+        );
+    }
+}

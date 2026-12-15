@@ -2,15 +2,48 @@
 mod arc;
 use super::{analyse, surface_of, BlendError, Rolled, Sewing, Shape};
 use crate::{subtract, unite, ModelError};
-use openkernel_geom::{Cone, Ellipse, Plane, Surface};
-use openkernel_math::Vec3;
-use openkernel_topo::{Body, EdgeId, Sense};
+use openkernel_geom::{intersect_surfaces, Cone, Curve, Plane, Surface, SurfaceMeeting};
+use openkernel_math::{Interval, Vec3};
+use openkernel_topo::{Body, EdgeId, Sense, VertexId};
+
+struct End {
+    plane: Plane,
+    neighbours: [EdgeId; 2],
+}
+
+fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> {
+    let adjacent = body.edges_at(vertex);
+    if adjacent.len() != 3 {
+        return None;
+    }
+    let side = |face| {
+        adjacent
+            .iter()
+            .copied()
+            .find(|&e| e != held.edge && body.faces_of_edge(e).contains(&face))
+    };
+    let neighbours = [side(held.faces[0])?, side(held.faces[1])?];
+    let cap = body
+        .faces_of_edge(neighbours[0])
+        .into_iter()
+        .find(|f| !held.faces.contains(f))?;
+    let Surface::Plane(plane) = surface_of(body, cap)? else {
+        return None;
+    };
+    if !body.faces_of_edge(neighbours[1]).contains(&cap) {
+        return None;
+    }
+    Some(End {
+        plane: *plane,
+        neighbours,
+    })
+}
 
 /// Blend an edge with rolling-ball radii at its two stored ends.
 /// Radius varies linearly with distance along the original edge.
 /// Circular arcs between coaxial planes, cylinders and cones have a
 /// fitted surface trimmed to the two end planes. Straight edges must
-/// lie between planes with square ends.
+/// lie between planes. Oblique stops must cut bounded cone sections.
 /// Equal radii use the constant-radius operation.
 pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
     if !radii.iter().all(|r| r.is_finite() && *r > 0.) {
@@ -39,34 +72,47 @@ pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body
         .normalized()
         .ok_or(BlendError::TooLarge(edge))?;
     let rate = (radii[1] - radii[0]) / length;
-    if rate.abs() >= 1. {
-        return Err(unsupported("unbounded end sections of a variable blend"));
-    }
-    for (vertex, radius) in ends.into_iter().zip(radii) {
-        let adjacent = body.edges_at(vertex);
-        if adjacent.len() != 3 {
-            return Err(unsupported("variable blend at a non-trivalent vertex"));
-        }
-        for e in adjacent.into_iter().filter(|e| *e != edge) {
-            for face in body.faces_of_edge(e) {
-                if !held.faces.contains(&face)
-                    && !matches!(surface_of(body,face),Some(Surface::Plane(p)) if p.normal.cross(along).norm()<=super::FLAT)
-                {
-                    return Err(unsupported("variable blend at a non-square end"));
-                }
+    let [Some(a), Some(b)] = ends.map(|v| stop(body, &held, v)) else {
+        return Err(unsupported("a straight edge without two planar stops"));
+    };
+    let stops = [a, b];
+    let sign = if held.convex { 1. } else { -1. };
+    let c = held.to_centre(1.);
+    let mut points = Vec::with_capacity(6);
+    for (i, stop) in stops.iter().enumerate() {
+        let p = body.position(ends[i]);
+        points.push(p);
+        for (j, &neighbour) in stop.neighbours.iter().enumerate() {
+            let n = stop.plane.normal;
+            // On this wall the line of contact is
+            // p + s*along + (radius + s*rate)*(c + normal).
+            let offset = c + held.normals[j] * sign;
+            let slope = n.dot(along + offset * rate);
+            if slope * n.dot(along) <= super::FLAT {
+                return Err(BlendError::TooLarge(edge));
             }
+            let shift = -radii[i] * n.dot(offset) / slope;
+            let r = radii[i] + rate * shift;
+            let delta = along * shift + offset * r;
             let [a, b] = body
-                .edge_ends(e)
-                .ok_or(unsupported("variable blend at a closed edge"))?;
-            let far = if a == vertex { b } else { a };
-            if body.position(vertex).distance(body.position(far))
-                <= held.reach(radius) + body.res_linear()
+                .edge_ends(neighbour)
+                .ok_or(unsupported("a closed edge at a stop"))?;
+            let span = body.position(if a == ends[i] { b } else { a }) - p;
+            if r <= body.res_linear()
+                || delta.dot(span) <= 0.
+                || span.norm() <= delta.norm() + body.res_linear()
             {
                 return Err(BlendError::TooLarge(edge));
             }
+            points.push(p + delta);
         }
     }
-    let tool = tool(&held, start, along, length, radii, rate)?;
+    for i in 1..=2 {
+        if (points[i + 3] - points[i]).dot(along) <= body.res_linear() {
+            return Err(BlendError::TooLarge(edge));
+        }
+    }
+    let tool = tool(&held, along, radii[0], rate, points, stops)?;
     Ok(if held.convex {
         subtract(body, &tool)?
     } else {
@@ -76,12 +122,13 @@ pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body
 
 fn tool(
     held: &Rolled,
-    start: Vec3,
     along: Vec3,
-    length: f64,
-    radii: [f64; 2],
+    radius: f64,
     rate: f64,
+    points: Vec<Vec3>,
+    stops: [End; 2],
 ) -> Result<Body, ModelError> {
+    let start = points[0];
     let bad = ModelError::BadProfile("degenerate variable blend");
     let sign = if held.convex { 1. } else { -1. };
     let c = held.to_centre(1.);
@@ -95,44 +142,48 @@ fn tool(
     let x = (bisector - axis * axis.dot(bisector))
         .normalized()
         .ok_or(bad)?;
-    let cone = Cone::new(start + c * radii[0], axis, radii[0] / angle.cos(), angle, x)?;
-    let mut points = Vec::new();
-    for (p, r) in [start, start + along * length].into_iter().zip(radii) {
-        points.push(p);
-        points.extend(normals.map(|n| p + (c + n) * r));
-    }
+    let cone = Cone::new(start + c * radius, axis, radius / angle.cos(), angle, x)?;
     let mut sew = Sewing::new(points);
-    // In a section normal to the edge, eliminate the station from the
-    // sphere equation and its derivative. In bisector coordinates (u,v)
-    // the ellipse is (1-k²)u² - 2r|c|u + r²(|c|²-1) + h v² = 0.
-    let k2 = rate * rate;
-    let h = 1. + k2 * (c.norm_squared() - 1.);
-    for (i, r) in radii.into_iter().enumerate() {
+    for (i, stop) in stops.iter().enumerate() {
         let j = 3 * i;
-        let p = sew.points[j];
-        let centre = p + c * (r / (1. - k2));
         let [a, b] = [j + 1, j + 2];
-        let normal = (sew.points[a] - centre)
-            .cross(sew.points[b] - centre)
-            .normalized()
-            .ok_or(bad)?;
-        let ellipse = Ellipse::new(
-            centre,
-            normal,
-            bisector,
-            r * h.sqrt() / (1. - k2),
-            r / (1. - k2).sqrt(),
-        )?;
-        let curve = sew.solid.body.add_curve(ellipse, Sense::Positive);
+        let cap = stop.plane;
+        let n = cap.normal;
+        if n.dot(axis).abs() <= cone.sin_half_angle + super::FLAT {
+            return Err(ModelError::BadProfile("unbounded section at a blend stop"));
+        }
+        // Bounded plane/cone sections have an exact closed form. The
+        // short arc between the tangencies is the part facing the edge.
+        let SurfaceMeeting::Curves(mut curves) = intersect_surfaces(
+            &Surface::Plane(cap),
+            &Surface::Cone(cone),
+            [Interval::new(-1., 1.); 2],
+            1e-12,
+        )
+        .map_err(|_| bad)?
+        else {
+            return Err(bad);
+        };
+        let section = curves.pop().ok_or(bad)?;
+        if !matches!(section, Curve::Circle(_) | Curve::Ellipse(_)) {
+            return Err(bad);
+        }
+        let delta = section.parameter_of(sew.points[b]) - section.parameter_of(sew.points[a]);
+        let sense = if delta.sin() > 0. {
+            Sense::Positive
+        } else {
+            Sense::Negative
+        };
+        let curve = sew.solid.body.add_curve(section, sense);
         let id = sew
             .solid
             .body
             .add_edge(Some([sew.vertices[a], sew.vertices[b]]), Some(curve));
         sew.edges.insert((a, b), (id, a));
-        let cap = Plane::new(p, along, bisector)?;
+        let outward = n * n.dot(along).signum();
         sew.face(
             cap.into(),
-            if i == 0 { -along } else { along },
+            if i == 0 { -outward } else { outward },
             &[(j, None), (a, None), (b, None)],
         )?;
     }

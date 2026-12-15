@@ -1,42 +1,9 @@
 //! Canal surface along a circular edge. Use the actual envelope circle
 //! of the moving sphere, then trim it to the two stop planes.
-use super::{surface_of, BlendError, Rolled, Shape};
-use openkernel_geom::{Curve, KnotVector, NurbsSurface, Plane, Surface};
+use super::{stop, BlendError, End, Rolled, Shape};
+use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;
-use openkernel_topo::{check, Body, EdgeId, Sense, VertexId};
-
-struct End {
-    plane: Plane,
-    neighbours: [EdgeId; 2],
-}
-
-fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> {
-    let adjacent = body.edges_at(vertex);
-    if adjacent.len() != 3 {
-        return None;
-    }
-    let side = |face| {
-        adjacent
-            .iter()
-            .copied()
-            .find(|&e| e != held.edge && body.faces_of_edge(e).contains(&face))
-    };
-    let neighbours = [side(held.faces[0])?, side(held.faces[1])?];
-    let cap = body
-        .faces_of_edge(neighbours[0])
-        .into_iter()
-        .find(|f| !held.faces.contains(f))?;
-    let Surface::Plane(plane) = surface_of(body, cap)? else {
-        return None;
-    };
-    if !body.faces_of_edge(neighbours[1]).contains(&cap) {
-        return None;
-    }
-    Some(End {
-        plane: *plane,
-        neighbours,
-    })
-}
+use openkernel_topo::{check, Body, Sense, VertexId};
 
 pub(super) fn roll(body: &Body, held: &Rolled, radii: [f64; 2]) -> Result<Body, BlendError> {
     let edge = held.edge;
