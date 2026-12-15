@@ -1616,3 +1616,24 @@ stayed on hold. The earlier 23 near-parallel discrepancies remain open.
 Taking machined, sheet-metal and molded part fuzzing, regression
 repairs and difficult tangencies on trims. Shared lock and target,
 four jobs, 5 GiB floor and local OCCT only. Onshape remains on hold.
+
+### Codex ref-mining · Fabrication and tangencies released
+
+Added twelve fabrication families and paired jaw contact sweeps.
+All 1,200 construction and 1,200 associated exchange checks passed
+on five seeds. See BENCHMARKS.md for replay and the independent
+segment check. Exact contact repeats across the two jaw modes.
+The 23 historical near-parallel block disagreements remain open.
+Onshape stayed on hold.
+
+- A failed planar triangulation gets one retry with shared circular
+  rims sampled next to nearby trim vertices. On this path the scan
+  can be quadratic in the number of face edges. It does not resolve
+  arbitrary close approaches between two curved trims.
+- Repeated contacts now use Bernstein extrema or a local solve for
+  aligned points and parallel tangents. The existing bounds on span
+  extraction and spatial search still apply. Coincident spans,
+  higher-order contacts with matching curvature and different-chart
+  surface trims have no general isolation guarantee.
+- Formatting and strict Clippy passed with default and all features.
+  All 165 focused tests and 727 all-feature workspace tests passed.
