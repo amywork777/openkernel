@@ -49,6 +49,18 @@ class Referee(unittest.TestCase):
             self.assertTrue(r.compare(expected, other)[0])
             self.assertTrue(step.startswith(b"ISO-10303-21;"))
 
+    def test_local_operations_through_both_formats(self):
+        counts = {"mirror": [6, 12, 8], "stair": [14, 36, 24], "imprint": [7, 13, 8],
+                  "cap": [2, 1, 0], "hemisphere": [2, 1, 0], "halfcone": [3, 4, 3],
+                  "rejoined": [3, 2, 0]}
+        for name, topology in counts.items():
+            for fmt in ("x_t", "step"):
+                with self.subTest(case=name, fmt=fmt):
+                    expected, raw = r.fixture(name, fmt)
+                    self.assertEqual(expected[:3], topology)
+                    ok, row = r.compare(expected, r.decode(raw, fmt))
+                    self.assertTrue(ok, row)
+
     def test_native_observations(self):
         baseline = Path(__file__).with_name("native-2026-12-14.json")
         observations = json.loads(baseline.read_text())

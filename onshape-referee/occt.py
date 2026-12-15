@@ -2,7 +2,7 @@
 import argparse
 import json
 from importlib.metadata import version
-from math import pi
+from math import dist, pi
 import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -36,6 +36,40 @@ def entities(shape, kind):
 
 def build(name):
     # Independent constructions in millimetres.
+    if name == "mirror":
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+        from OCP.gp import gp_Trsf
+        base = build("block")
+        transform = gp_Trsf()
+        transform.SetMirror(gp_Ax2(gp_Pnt(20, 0, 0), gp_Dir(1, 0, 0)))
+        mirrored = BRepBuilderAPI_Transform(base, transform, True).Shape()
+        union = BRepAlgoAPI_Fuse(base, mirrored)
+        union.SimplifyResult()
+        return union.Shape()
+    if name == "stair":
+        base = build("block")
+        for i in (1, 2):
+            corner = gp_Pnt(-20+30*i, -15+10*i, 0)
+            copy = BRepPrimAPI_MakeBox(corner, 40., 30., 20.).Shape()
+            union = BRepAlgoAPI_Fuse(base, copy)
+            union.SimplifyResult()
+            base = union.Shape()
+        return base
+    if name == "imprint":
+        from OCP.BRepAlgoAPI import BRepAlgoAPI_Section
+        from OCP.BRepFeat import BRepFeat_SplitShape
+        from OCP.collections import Sequence_TopoDS_Shape
+        base = build("block")
+        ball = BRepPrimAPI_MakeSphere(gp_Pnt(3, -2, 23), 5.).Shape()
+        section = BRepAlgoAPI_Section(base, ball).Shape()
+        edges = entities(section, TopAbs_EDGE)
+        ring = Sequence_TopoDS_Shape()
+        for i in range(1, edges.Extent()+1):
+            ring.Append(edges.FindKey(i))
+        split = BRepFeat_SplitShape(base)
+        split.Add(ring)
+        split.Build()
+        return split.Shape()
     if name in ("halfcone", "hemisphere"):
         blank = BRepPrimAPI_MakeCone(10., 0., 20.).Shape() if name == "halfcone" else build("sphere")
         half = BRepPrimAPI_MakeBox(gp_Pnt(-30, 0, -30), 60., 30., 60.).Shape()
@@ -106,6 +140,19 @@ def read_step(raw):
         return reader.OneShape()
 
 
+def imprint_disc(shape):
+    # The imprint does not change the solid's mass. Check the new
+    # circular region itself, including its off-centre position.
+    faces = entities(shape, TopAbs_FACE)
+    matches = 0
+    for i in range(1, faces.Extent()+1):
+        props = GProp_GProps()
+        BRepGProp.SurfaceProperties_s(faces.FindKey(i), props, 1e-11)
+        if abs(props.Mass() - 16*pi) < 1e-7 and dist(props.CentreOfMass().Coord(), (3, -2, 20)) < 1e-7:
+            matches += 1
+    return matches == 1
+
+
 def measure(shape):
     if shape.IsNull() or entities(shape, TopAbs_SOLID).Extent() != 1:
         raise ValueError("expected one solid")
@@ -123,6 +170,7 @@ def measure(shape):
 # Extra raw edges and vertices relative to OpenKernel's seam-free B-rep.
 # Count them explicitly so an unexpected split still fails the comparison.
 EXTRA = {
+    "imprint": (0, 1), "mirror": (0, 0), "stair": (0, 0),
     "halfcone": (1, 0), "hemisphere": (3, 2), "cap": (2, 2), "rejoined": (1, 2),
     "block": (0, 0), "sector": (0, 0), "sphere": (3, 2), "torus": (2, 1),
     "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
@@ -161,6 +209,8 @@ def run(names, cache):
                 else:
                     shape = build(name) if route == "build" else read_step(raw)
                     valid, values = measure(shape)
+                    if name == "imprint":
+                        valid &= imprint_disc(shape)
                     result = dict(version=release, valid=valid, values=values)
                     tmp = path.with_suffix(".tmp")
                     tmp.write_text(json.dumps(result, allow_nan=False))

@@ -86,6 +86,17 @@ fn build(name: Option<&str>) -> Result<Body> {
             };
             boolean(&a, &b, op, &Default::default())?
         }
+        Some(name @ ("mirror" | "stair" | "imprint")) => {
+            let base = block(&f, 0.04, 0.03, 0.02)?;
+            match name {
+                "mirror" => openkernel_model::mirror(&base, 0.02 * Vec3::X, Vec3::X)?,
+                "stair" => openkernel_model::linear_pattern(&base, Vec3::new(0.03, 0.01, 0.), 3)?,
+                _ => {
+                    let ball = sphere(&Frame::at(Vec3::new(0.003, -0.002, 0.023)), 0.005)?;
+                    openkernel_model::imprint(&base, &ball)?
+                }
+            }
+        }
         Some(name @ ("halfcone" | "hemisphere" | "rejoined" | "cap")) => {
             use openkernel_model::{split_by_plane, unite};
             let (blank, point, normal) = match name {

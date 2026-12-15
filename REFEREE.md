@@ -58,7 +58,7 @@ is 1e-14. At 1e-11, the two rounded and chamfered cylinder readbacks
 showed about 1.5e-7 relative inertia error. Tighter integration brought
 both below 7e-11 without changing the acceptance threshold of 1e-8.
 
-All 40 checks passed with cadquery-ocp 8.0.1.1.0. Raw OCCT counts
+All 46 checks passed with cadquery-ocp 8.0.1.1.0. Raw OCCT counts
 include seams and degenerate edges. Face counts must match exactly.
 The expected extra edges and vertices are explicit per case in
 `occt.py`. The native rounded block has eight degenerate edges, confirmed
@@ -128,6 +128,26 @@ were relaxed. Surfaces used by parameter curves retain their frames.
 | cap | step | 2/3/2 | -1.85e-16 | +8.44e-15 | 3.44e-12 | 3.67e-09 | pass |
 | rejoined | build | 3/3/2 | +0 | +2.17e-18 | 5.71e-18 | 3.06e-14 | pass |
 | rejoined | step | 3/3/2 | +3.39e-21 | +2.17e-18 | 6.01e-18 | 3.06e-14 | pass |
+
+### Mirrors, patterns and imprints
+
+Reflect a 40 × 30 × 20 mm block across its end face and unite the
+two halves. For the stair, repeat that original block three times at
+(30, 10, 0) mm intervals. OCCT constructs the copies independently
+and simplifies each fusion. For the imprint, intersect a sphere of
+radius 5 mm centred at (3, −2, 23) mm with the block and split its
+top face along the resulting circle. This preserves the total mass.
+On each OCCT shape, require exactly one face of area 16π mm² with
+centroid (3, −2, 20) mm. Its ring has one additional vertex in OCCT.
+
+| Fixture | Route | OCCT F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---:|---:|---:|---:|---|
+| imprint | build | 7/13/9 | +0 | +0 | 6.15e-18 | 8.82e-16 | pass |
+| imprint | step | 7/13/9 | +0 | +0 | 6.63e-18 | 8.75e-16 | pass |
+| mirror | build | 6/12/8 | -1.36e-20 | +0 | 7.15e-18 | 7.85e-16 | pass |
+| mirror | step | 6/12/8 | -1.36e-20 | +0 | 7.95e-18 | 8.57e-16 | pass |
+| stair | build | 14/36/24 | +1.36e-20 | -1.73e-18 | 2.09e-17 | 7.64e-16 | pass |
+| stair | step | 14/36/24 | +0 | +0 | 1.43e-17 | 3.26e-16 | pass |
 
 ## Onshape exchange history
 
