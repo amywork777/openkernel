@@ -869,3 +869,54 @@ bytes in 56.931 ms (55.652–75.108), and the paired reader loaded them in
 73.972 ms (73.061–82.296). These are in-memory timings. Each decoded
 result is checked against its analytic area and volume outside the timer.
 The two layouts differ in batching and tolerance representation.
+
+## Booleans after the first performance changes · 2026-12-14 (Fable)
+
+d347f9b against 7bab24d, Apple M4 Max, rustc 1.95.0, release mode, one
+thread, `cargo bench -p openkernel-bench --bench offset`, `--bench
+boolean`, `--bench blends` and `--bench tessellate`. The two commits were
+built in separate trees and run in the order before, after, before,
+after, with the machine under other load throughout (load average 8 to 20
+at the end). Both runs of each are given, so the spread can be seen.
+
+| Task | Before ms | After ms |
+| --- | ---: | ---: |
+| Hollow a block with every edge rounded, closed, 26 faces | 12.915, 13.385 | 1.379, 1.326 |
+| Hollow a block, one face open | 0.283, 0.283 | 0.195, 0.196 |
+| Offset a plate with 36 holes, 42 faces | 0.701, 0.716 | 0.603, 0.586 |
+| 16 holes drilled in turn, unchecked | 13.503, 13.476 | 5.348, 5.556 |
+| 64 holes drilled in turn, unchecked | 214.123, 216.303 | 65.407, 64.389 |
+| Bar through a tiled cube of 1,542 faces, unchecked | 10.312, 10.662 | 8.855, 9.108 |
+| Bar through a tiled cube of 6,150 faces, unchecked | 38.325, 38.370 | 33.602, 35.184 |
+| Bar through a tiled cube of 24,582 faces, unchecked | 154.059, 152.394 | 142.158, 144.961 |
+| Intersect crossed cylinders (marched) | 0.897, 1.006 | 0.898, 0.892 |
+| Blend, third case of `--bench blends` | 15.379, 15.506 | 12.918, 12.940 |
+
+What changed (cf9f617 and 7bab24d):
+
+- Curved faces are boxed by their curvature, an eighth of the square of
+  each grid step times the radius that way, where they were padded by
+  half the longest way across a grid cell, straight directions included.
+  A pair of faces is passed over when either surface's distance keeps one
+  sign over the part the two boxes share. The rounded block's two skins
+  no longer have their crossing cylinders marched: 48 marched pairs
+  before, none after.
+- A path across a face's outline is tested only against the loops that
+  reach it, and the search for a point inside a face stops stepping in
+  once nothing nearer the boundary can have more room. In the 64th
+  drilling this took the cutting of the two faces with 65 loops from
+  6.3 ms to 0.8 ms.
+- Edges are compared for lying along each other only across the two
+  bodies, which was quadratic in ring edges, and points are merged
+  through eight grid cells with a cheap hash instead of twenty-seven.
+
+The intersection tests, the small booleans and every tessellation task
+are unchanged within the spread of the runs. What is left in drilling in
+turn is preparing the whole plate again for each hole (about 0.7 ms at
+the 64th) and regrouping the loops of its two large faces (0.8 ms). In
+the tiled cube the time is spread evenly over preparing, arranging and
+rebuilding about 6 µs of work per face. Neither has been made local to
+the faces the tool touches yet.
+
+No published Parasolid or OCCT timing of a comparable boolean was looked
+for in this pass, so none is set against these.
