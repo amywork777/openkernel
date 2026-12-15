@@ -2329,3 +2329,41 @@ under the faceted outer rim. After the shared rim repair, all 300
 ordinary and 300 stress constructions matched OCCT. The same 600 parts
 passed the exchange checks, including local OCCT readback of the STEP
 assemblies. These totals count each pair of modes separately.
+
+### Paired jaw contacts
+
+Run the same five seeds with `--suite contact --count 60`. Each triplet
+uses one jaw blank, two mounting holes and two opposed cylindrical
+cutters. Only the cutter offset changes between a miss, a touch and
+a cut. The ordinary offset is 25–80% of the cutter radius. Stress
+offsets range from about 32 nm to 10 μm. The touch is intentionally
+repeated across modes.
+
+Both kernels now have to agree independently with the jaw's analytic
+volume and surface area within 2 × 10⁻¹² relative error during construction.
+This applies to jaws in both suites. The exchange checks keep the same
+tolerances as the other families. Across 100 stress triplets the smallest
+cut removed 3.71 × 10⁻¹⁰ of the part volume. Substituting exact contact
+for a real cut would pass the ordinary bulk comparison in 55 of 100
+cases. The analytic volume check distinguishes all 100.
+
+Reproduce the sensitivity check in the same offline OCP environment
+from `onshape-referee/`.
+
+```python
+from math import isclose
+from part_fuzz import agrees, generate, production
+
+missed = 0
+for seed in (1, 42, 777, 2026, 9001):
+    for i in range(0, 60, 3):
+        a, b, c = [production.jaw_properties(generate(seed, i+j, True, "contact")[1])
+                   for j in range(3)]
+        assert a == b and c[0] < b[0] and not isclose(c[0], b[0], rel_tol=2e-12)
+        # The same centroid follows from symmetry.
+        missed += agrees(b + [0.]*3, c + [0.]*3)
+assert missed == 55
+```
+
+All 600 contact constructions passed both the analytic check and
+the kernel comparison. All 600 associated exchange checks passed.

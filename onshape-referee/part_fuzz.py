@@ -19,17 +19,25 @@ EXTRA = ("tray", "cup", "bevel", "hub", "barrel", "slice", "lobed", "pierced")
 
 
 MACHINED = ("counterbore", "countersink", "flange", "overlap", "socket", "reducer", "slant", "dish")
-SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED, "production": production.KINDS}
+SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED,
+          "production": production.KINDS, "contact": ("jaws",)}
 
 
 def generate(seed, index, stress, suite="classic"):
     kinds = SUITES[suite]
     kind = kinds[index % len(kinds)]
-    rng = Random(f"{seed}/{index}")
+    # Hold all other dimensions and the gap constant for each triplet.
+    stream = index//3 if suite == "contact" else index
+    rng = Random(f"{seed}/{stream}")
     u = rng.uniform
     w, d, h = u(50, 140), u(38, 95), u(7, 28)
     x, y = u(-.22, .22)*w, u(-.22, .22)*d
     q = u(.25, .8)
+    if suite == "contact":
+        r = min(w, d)*u(.12, .28)
+        step = 10**u(-4.5, -2) if stress else r*q
+        x = w/2+r+(1-index%3)*step
+        return kind, [w, d, h, r, x, .05*min(w, d), q]
     if kind in production.KINDS:
         return kind, production.dimensions(kind, w, d, h, q, rng, stress)
     if kind in MACHINED:
@@ -357,6 +365,13 @@ def compare(exe, kind, params):
         errors["occt"] = str(exc)
     if errors:
         return errors
+    if kind == "jaws":
+        analytic = production.jaw_properties(params)
+        for name, values in (("openkernel", actual), ("occt", expected)):
+            if not all(isclose(v, ref, rel_tol=2e-12) for v, ref in zip(values[:2], analytic)):
+                errors[name] = {"measured": values[:2], "analytic": analytic}
+        if errors:
+            return errors
     if not agrees(actual, expected):
         mismatch = {"openkernel": actual, "occt": expected}
         if kind in ("common", "fuse"):

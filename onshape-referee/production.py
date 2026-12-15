@@ -1,5 +1,5 @@
 """Synthetic machined, formed and molded parts. All dimensions in mm except q."""
-from math import sqrt
+from math import asin, pi, sin, sqrt
 
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge as Edge, BRepBuilderAPI_MakeWire as Wire
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace as Face
@@ -54,6 +54,19 @@ def dimensions(kind, w, d, h, q, rng, stress):
     else:
         raise ValueError(kind)
     return [w, d, h, r, x, y, q]
+
+
+def jaw_properties(args):
+    """Volume and area in SI, including cuts too small for the bulk comparison."""
+    w, d, h, r, x, y, _ = args
+    depth = max(0., w/2+r-x)
+    theta = 2*asin(sqrt(depth/(2*r)))
+    # Twice the segment area leaves the end face. Each wall trades a
+    # chord for an arc of angle 2 theta. The two drills go all the way through.
+    segment = r*r*(theta-.5*sin(2*theta))
+    end = w*d-2*pi*y*y-2*segment
+    perimeter = 2*(w+d)+4*pi*y+4*r*(theta-sin(theta))
+    return [end*h*1e-9, (2*end+perimeter*h)*1e-6]
 
 
 def prism(path, d):

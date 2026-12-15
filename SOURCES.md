@@ -568,3 +568,7 @@ consulted or adapted.
 
 - Built quartics with known simple and repeated roots in weighted UV and spatial coordinates. The two-double-root case reproduced a missed crease on a synthetic folded panel, four spurious simple roots in the UV calculation and an exhausted spatial search.
 - Derived stationary points from adjacent Bernstein coefficient differences. For two spatial curves, projected the point difference onto one tangent and differentiated the cross product of the tangents to find a common direction. Tested reversed parameterizations, displaced curves, a near miss and a mixture of contacts and crossings. No external fixtures or kernel internals.
+
+### Paired jaw contacts
+
+- Used the area of a circular sector less its triangle to calculate each cut. Replaced the two wall chords with arcs for perimeter and accounted for both through holes. Checked both OpenKernel and the offline OCCT measurements against this extrusion formula. The sensitivity calculation uses the seeded dimensions alone.
