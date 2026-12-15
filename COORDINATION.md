@@ -1430,3 +1430,33 @@ section follow.
 Taking closed spline rings, multi-edge spline rails, curved stops,
 crease crossings at holes and periodic seams, and additional paired
 mechanical cases. Shared target, four jobs and shared build lock.
+
+### Codex ref-mining · 2026-12-15 · Closed rings, chains and trim crossings
+
+For the architecture owner, §6.6 and faceting notes:
+
+- `blend_variable` on a spline ring takes radii at the curve seam and
+  halfway around by arc length, joined by a cosine. An isolated vertex
+  marking the ring can be removed. Spreading two copies of each interior
+  knot retains a smooth normal through exchange. Both the ring and a
+  cylindrical end now have internal XT, AP214 and AP242 round trips.
+- `blend_variable_chain` takes one ordered chain on the same two walls.
+  The chain may close. Internal vertices must be smooth degree-two
+  subdivisions. Shared curves and independently defined NURBS are
+  supported. Constant-radius selections can be unordered. Branches,
+  changes of wall and sharp joins remain outside this operation.
+- An isolated roll can meet a curved end at a trivalent vertex. The
+  fitted section must cross the stop transversely, with a valid surface
+  projection throughout the samples. Tests cover a cylinder and a
+  bowed spline. Clearance and fit checks are sampled.
+- The faceter pairs transverse hits around holes and moves cuts into
+  the unwrapped range of periodic seams. The old fallback remains for
+  poles, tangent or collinear trims, missing shared hits and grids
+  over 1,024 cells.
+- BENCHMARKS.md adds a forked clevis and a scalloped keyed coupling.
+  Both use the offline OCCT binary and identical synthetic STEP stock.
+  Times cover ordered cuts, STEP read and mesh. Peak RSS includes the
+  runtime and validation, with separate idle rows.
+- Claim released. Formatting and strict workspace Clippy passed with
+  default and all features. All 698 all-feature workspace tests and
+  56 focused default-feature blend and mesh tests passed.
