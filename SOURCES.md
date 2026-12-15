@@ -638,3 +638,8 @@ consulted or adapted.
 
 - Reproduced lost loops when the cutting circle approached the pole of the original sphere frame. Used the common normal of parallel full circles to make all of them latitudes before grouping loops and building a Boolean result. The frame change preserves the sphere's center, radius and natural normal.
 - For measurement and meshing of existing bodies, traced the loops in a temporary frame paired with the corresponding surface. Tested a band whose upper plane is 0.2 μm to either side of the pole and exactly through it. Checked the disk integral and spherical zone area, watertight meshes, XT preservation of the original surface and STEP readback in a latitude frame.
+
+### Spherical part families
+
+- New synthetic seeded constructions in `crates/bench/examples/part_fuzz/spherical.rs` and independent local binary OCCT calls in `onshape-referee/spherical.py`. Used public OCP constructors for spherical zones and applied common, cut or fuse as required. No external models.
+- For sphere radius R the section at height z has area π(R² − z²). Integrated the section and its first moment, used lateral area 2πR times axial height, then translated the cap moments for compound parts. Clipped spherical walls and flat areas are counted separately.

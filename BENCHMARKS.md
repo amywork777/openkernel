@@ -2460,3 +2460,42 @@ The follow-up at `--start 64 --count 32` passed all four modes with
 the same five seeds. Together indices 0–95 cover 960 oblique parts,
 480 in each gap range. All 960 construction comparisons and all 960
 exchange checks passed, including 120 of each per family.
+
+### Spherical stock and ball-ended tools
+
+Use `--suite spherical --count 64` in the five-seed machined loop.
+For the first five parts, a circular rim approaches the sphere's
+original north pole. Vary the azimuth and move the plane of that rim
+to either side of the pole by 4–12% of the radius in ordinary cases.
+The last three parts vary a physical clearance by 2.5–5.5% of the
+smaller stock dimension. Stress runs use 0.1–10 μm for both distances.
+
+| Index modulo 8 | Family | Feature |
+| --- | --- | --- |
+| 0 | Crown | Spherical cap above an inclined plane |
+| 1 | Bearing race | Band between two parallel cuts |
+| 2 | Lamp shade | Hollow band with two annular ends |
+| 3 | Optical lens | Overlap of unequal balls |
+| 4 | Scalloped seat | Concave spherical cut in a ball |
+| 5 | Dimpled plate | Material left below a ball-ended pocket |
+| 6 | Coined disk | Four depressions close to the rim |
+| 7 | Ball stud | Circular attachment close to the edge of a plate |
+
+A pole is a feature of the coordinate system. Moving a trim through it
+should leave the topology unchanged. For independent controls OCCT uses
+latitude-bounded spheres for the crown, race and shade. OpenKernel cuts
+the original sphere with a rectangular slab. A separate calculation
+integrates disk sections, surface zones and first moments. For each
+lens or seat it splits the volume at the plane of the common circle.
+
+To reproduce the initial failures, use `--seed 777 --start 0 --count 16`.
+Seven stress cases failed construction. Even at ordinary offsets, all
+four race and shade instances disagreed on external STEP readback.
+Rims now define latitude frames when they are complete parallel circles.
+An additional import test puts the rim exactly through the original pole
+and 0.2 μm to either side, retaining the original XT sphere axes.
+
+All 640 construction checks passed at indices 0–63 on seeds 1, 42, 777,
+2026 and 9001, half ordinary and half stress. Both kernels agreed with
+the analytic volume, area and centroid. The 640 corresponding XT and
+STEP exchange checks passed, including external STEP assembly readback.

@@ -17,6 +17,8 @@ mod exchange;
 mod oblique;
 #[path = "part_fuzz/production.rs"]
 mod production;
+#[path = "part_fuzz/spherical.rs"]
+mod spherical;
 
 fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
     let origin = Frame::world();
@@ -198,6 +200,9 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
         | "button" => clearance::build(kind, [w, d, h, r, x, y, q]),
         "shim" | "seat" | "riser" | "stand" | "splay" | "perfs" | "hood" | "funnel" => {
             oblique::build(kind, [w, d, h, r, x, y, q])
+        }
+        "crown" | "race" | "shade" | "optic" | "scallop" | "dimple" | "coin" | "stud" => {
+            spherical::build(kind, [w, d, h, r, x, y, q])
         }
         _ => production::build(kind, [w, d, h, r, x, y, q]),
     }
