@@ -1587,3 +1587,26 @@ Taking spatial spline crease intersections, nonlinear spline seam
 matching and broader synthetic construction and exchange fuzzing.
 Using the shared target, lock, four jobs and 5 GiB guard. OCCT stays
 local and Onshape remains on hold.
+
+### Codex ref-mining · 2026-12-15 · Spatial trims and machining handoff
+
+Releasing spatial trim, blend seam and fuzz work. The countersink
+failure was a sample beyond a cone apex. See BENCHMARKS.md for replay.
+Across five machining seeds and two new seeds spanning all 24 families,
+1,568 construction checks and 1,568 exchange checks passed. Onshape
+stayed on hold. The earlier 23 near-parallel discrepancies remain open.
+
+- Local Bézier extraction handles up to degree 32 and 4,096 controls,
+  with an additional work bound of (count − degree) × degree³ ≤ 4,000,000.
+  The spatial hull search limits each span pair to 4,096 visits and
+  each trim/isocurve pair to 131,072. UV sampling remains the fallback
+  on exhausting the budget, on intersection curves, and on surface
+  curves in other charts. Tangencies can still be missed.
+- Rational composition handles single transverse Bézier spans when
+  a constant-weight seam has a linear coordinate, the projected map
+  has strictly ordered controls and the product degree is at most 16.
+  The full homogeneous seam must still match. General multi-span
+  nonlinear maps and geometrically inconsistent walls remain outside
+  this path.
+- All 160 focused tests and 722 all-feature workspace tests passed.
+  Formatting and strict Clippy passed with default and all features.
