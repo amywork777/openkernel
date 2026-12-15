@@ -2455,3 +2455,8 @@ diagnostic replays overlap these cases and are excluded from the totals.
 For regressions, seeds 31415 and 65537 at indices 0–23 across `classic`,
 `extended`, `machined`, `production`, `contact` and `clearance` passed all
 288 ordinary construction checks and all 288 exchange checks.
+
+The follow-up at `--start 64 --count 32` passed all four modes with
+the same five seeds. Together indices 0–95 cover 960 oblique parts,
+480 in each gap range. All 960 construction comparisons and all 960
+exchange checks passed, including 120 of each per family.

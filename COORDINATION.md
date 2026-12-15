@@ -1674,3 +1674,26 @@ Taking mismatched spline partitions and speeds, curved support
 clearance in tessellation and new offline part families with fixes
 for issues they expose. Shared target and lock, four jobs, 5 GiB
 floor. Local OCCT only. Onshape remains on hold.
+
+### Codex ref-mining · Spline partitions and curved walls released
+
+- Shared monotone coordinates now allow clipping mismatched spline
+  spans to their common interval. Compatible weights permit a direct
+  solve after homogeneous degree elevation. A polynomial span with
+  one affine coordinate also permits rational substitution through
+  degree 32 of the cleared polynomial. A 48-span regression recovered
+  all 48 fourth-order contacts, up from 32, with the same budgets.
+  Other speed laws still rely on bounded subdivision.
+- The triangulation retry checks unwrapped chords on curved supports
+  including periodic seams. It keeps the prior retry limits and only
+  runs on a reported triangulation error. The CDT now searches both
+  sides of an open fan at the corners of the enclosing triangle.
+- Complete elliptical rims on cones get an optional STEP trace.
+  Acceptance checks the lifted curve at quarter intervals, with at most
+  256 quintic pieces. This is a sampled check. Partial arcs, near-apex
+  failures and rejected fits keep the exact space curve alone.
+- Added eight oblique families with independent volume, area and
+  centroid formulas. See BENCHMARKS.md for the offline OCCT sweeps.
+  Formatting, strict Clippy in both feature configurations, 187 focused
+  tests and 741 all-feature workspace tests passed. No Onshape calls.
+  The 23 near-parallel block disputes remain open.
