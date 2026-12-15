@@ -1386,3 +1386,9 @@ Shared target and lock with four jobs and incremental builds off.
 - Finished and released this claim. All 685 workspace tests with all
   features and 26 default-feature mesh and blend tests passed, along
   with formatting and strict Clippy for both feature sets.
+
+### Codex ref-mining · 2026-12-15 · Oblique corners and spline rails
+
+Taking mixed oblique three-radius corners, open spline variable blends,
+intersecting spline creases and more mechanical benchmarks. Continuing
+in ref-mining with the shared build lock and four jobs.
