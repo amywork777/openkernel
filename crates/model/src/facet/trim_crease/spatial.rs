@@ -2,6 +2,7 @@
 //! positive-weight Bezier hulls. Keep the trim parameter, even for a
 //! folded surface whose inverse projection has more than one answer.
 use super::{near, spans};
+mod overlap;
 use openkernel_geom::NurbsCurve;
 use openkernel_math::{Aabb, Interval, Vec3};
 
@@ -36,7 +37,7 @@ impl Arc {
         self.bounds.min.distance(self.bounds.max)
     }
 
-    fn halves(&self) -> [Self; 2] {
+    fn split(&self, t: f64) -> [Self; 2] {
         let mut a = self.poles.clone();
         let mut b = a.clone();
         let n = a.len();
@@ -44,11 +45,12 @@ impl Arc {
             for i in (k..n).rev() {
                 let (x, w) = a[i - 1];
                 let (y, v) = a[i];
-                a[i] = (x.lerp(y, v / (v + w)), 0.5 * (v + w));
+                let weight = (1. - t) * w + t * v;
+                a[i] = (x.lerp(y, t * v / weight), weight);
             }
             b[n - k - 1] = a[n - 1];
         }
-        let mid = self.span.at(0.5);
+        let mid = self.span.at(t);
         [
             Self::new(a, Interval::new(self.span.low, mid)),
             Self::new(b, Interval::new(mid, self.span.high)),
@@ -100,11 +102,11 @@ fn intersect(
         return;
     }
     if la >= lb {
-        for half in a.halves() {
+        for half in a.split(0.5) {
             intersect(&half, b, eps, size, depth + 1, budget, out);
         }
     } else {
-        for half in b.halves() {
+        for half in b.split(0.5) {
             intersect(a, &half, eps, size, depth + 1, budget, out);
         }
     }
@@ -301,7 +303,8 @@ pub(in crate::facet) fn hits(
             intersect(x, y, eps, size, 0, &mut budget, &mut candidates);
             remaining -= limit - budget;
             let solved = (budget == 0 || !candidates.is_empty())
-                && aligned_contacts(x, y, trim, iso, eps, &mut found);
+                && (aligned_contacts(x, y, trim, iso, eps, &mut found)
+                    || overlap::contacts(x, y, trim, iso, eps, &mut found));
             if !solved && budget != 0 {
                 for &(u, v) in &candidates {
                     let t = grazing(trim, iso, u, v, eps, 4. * size)
@@ -345,6 +348,49 @@ mod tests {
         check_with_speed([0.473; 4], 1, 2.5);
         check_with_speed([0.451, 0.451, 0.451, 0.493], 2, 0.4);
         check_spatial([0.451, 0.451, 0.451, 0.493], 2);
+    }
+
+    #[test]
+    fn nonlinear_rational_speed_matches_a_parabolic_crease() {
+        // (x, x², 0) meets (t²/W, t⁴/W², (t-r)⁴/W²), W = 1+t.
+        let r = 0.43_f64;
+        let x = r * r / (1. + r);
+        let iso = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![Vec3::ZERO, Vec3::X * 0.5, Vec3::new(1., 1., 0.)],
+            None,
+        )
+        .unwrap();
+        let weights = vec![1., 1.5, 13. / 6., 3., 4.];
+        let poles = [0., 0., 1. / 6., 0.75, 2.]
+            .into_iter()
+            .enumerate()
+            .map(|(i, u)| {
+                Vec3::new(
+                    u,
+                    if i == 4 { 1. } else { 0. },
+                    (-r).powi(4 - i as i32) * (1. - r).powi(i as i32),
+                ) / weights[i]
+            })
+            .collect();
+        let trim = NurbsCurve::new(
+            4,
+            KnotVector::bezier(4, 0., 1.).unwrap(),
+            poles,
+            Some(weights),
+        )
+        .unwrap();
+        for (a, b, expected) in [
+            (&trim, &iso, r),
+            (&iso, &trim, x),
+            (&trim.reversed(), &iso, 1. - r),
+        ] {
+            let mut out = vec![];
+            hits(a, b, 0.5, 1e-8, &mut out);
+            assert_eq!(out.len(), 1);
+            assert!((out[0] - expected).abs() < 1e-8);
+        }
     }
 
     fn check_spatial(roots: [f64; 4], count: usize) {
@@ -397,12 +443,14 @@ mod tests {
                     .iter()
                     .any(|&t| trim.point(t).distance(iso.point(r)) < 1e-8));
             }
-            // Changing the partition of just one curve also exercises
-            // the ordinary spatial solver for simple and double roots.
-            if roots[0] != roots[2] && roots[1] != roots[3] {
-                let split = trim.insert_knot(0.27).unwrap();
+            // Unrelated knot partitions and homogeneous degree elevation
+            // must not create or lose contacts on the same geometry.
+            let split = trim.insert_knot(0.27).unwrap();
+            let split_iso = iso.insert_knot(0.63).unwrap();
+            for degree in 4..=if speed == 1. { 5 } else { 4 } {
+                let split_iso = split_iso.elevated(degree).unwrap();
                 let mut other = vec![];
-                hits(&split, &iso, 0.5, 1e-8, &mut other);
+                hits(&split, &split_iso, 0.5, 1e-8, &mut other);
                 assert_eq!(other.len(), count);
                 for (a, b) in out.iter().zip(other) {
                     assert!(trim.point(*a).distance(split.point(b)) < 1e-8);

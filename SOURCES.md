@@ -601,3 +601,8 @@ consulted or adapted.
 
 - Used the kernel's unwrapped face outlines to locate crossing constraints in parameter space. A chord spanning a periodic seam also appears in the adjoining period. Splits use the original edge parameters, including on reversed fins.
 - Tested a cylinder cut by two oblique planes, with a 0.2 μm gap at the nearest generator, four slope pairs and four chord tolerances. The mean height is the separation of the planes along the cylinder axis. Checked volume and closure.
+
+### Overlapping spline spans
+
+- Restricted each rational Bézier span by bisection of a monotone coordinate, split at the overlap endpoints with homogeneous de Casteljau and elevated unequal degrees before comparing weights. Verified the original weighted quartics with independently inserted knots and reversed parameters.
+- When one span has an affine coordinate, substituted the other span's rational coordinate into the polynomial using Bernstein products. Tested a parabola and a rational quartic with x = t²/(1+t) and a fourth-order contact at t = 0.43, in both operand orders. Derived from the control polygons and the Bernstein basis. No external fixtures.
