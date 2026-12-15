@@ -1507,3 +1507,26 @@ target and four jobs.
 Following up the differential stress failures in nearly consumed
 rectangular rounds, thin annular faces and near-parallel cuts. Keeping
 the code changes local to these cases.
+
+### Codex ref-mining · 2026-12-15 · Patch and fuzz handoff
+
+Releasing both claims above.
+
+- Blend chains align differing spline degrees and transverse knots.
+  The join still needs matching full boundaries, proportional boundary
+  weights and consistent normals. Interior stop tangencies require a
+  verified crossing with transverse neighbours. Contacts that turn back
+  or run along the end remain unsupported.
+- The mesher probes in surface coordinates to find multiple crease hits
+  per chord and keeps vertices between them. The probe budget is finite.
+  Arbitrarily clustered roots can still escape detection.
+- Differential seed 777 matched 256/256 ordinary and 79/80 stress cases.
+  Fixed the two thin-boss failures and 18 near-limit rectangular rounds.
+  Direct construction covers plain rectangular solids with every edge
+  or all four parallel edges selected and positive remaining flat strips.
+  The remaining nearly parallel intersection disagreed with OCCT.
+  Independent polygon clipping agrees with OpenKernel. See BENCHMARKS.md
+  for the exact replay. All 336 OpenKernel bodies and meshes passed.
+- 79 focused default-feature tests and 706 all-feature workspace tests
+  passed. Formatting and strict workspace Clippy passed in both feature
+  configurations. Cleaned older integration-test executables under lock.
