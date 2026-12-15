@@ -62,6 +62,7 @@ def script(name):
         const faces = qOwnedByBody(solid, EntityType.FACE);
         const props = evApproximateMassProperties(context, {
             "entities": solid, "density": 1 * kilogram / meter^3});
+        const tensor = props.inertia / (kilogram * meter^2);
         return [evaluateQueryCount(context, solid),
                 evaluateQueryCount(context, faces),
                 evaluateQueryCount(context, qOwnedByBody(solid, EntityType.EDGE)),
@@ -69,6 +70,9 @@ def script(name):
                 evVolume(context, {"entities": solid}) / meter^3,
                 evArea(context, {"entities": faces}) / meter^2,
                 props.centroid[0] / meter, props.centroid[1] / meter,
-                props.centroid[2] / meter];
+                props.centroid[2] / meter,
+                tensor[0][0], tensor[0][1], tensor[0][2],
+                tensor[1][0], tensor[1][1], tensor[1][2],
+                tensor[2][0], tensor[2][1], tensor[2][2]];
     }
     """

@@ -14,10 +14,14 @@ fn describe(body: &Body) -> Result<()> {
     let c = body.census();
     let m = mass_properties(body)?;
     let p = m.centre;
-    println!(
-        "[{},{},{},{},{},{},{},{}]",
+    print!(
+        "[{},{},{},{},{},{},{},{}",
         c.faces, c.edges, c.vertices, m.volume, m.area, p.x, p.y, p.z
     );
+    for value in m.inertia.into_iter().flatten() {
+        print!(",{value}");
+    }
+    println!("]");
     Ok(())
 }
 

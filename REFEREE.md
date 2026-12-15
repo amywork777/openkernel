@@ -143,3 +143,32 @@ a boolean subtraction, equal-offset chamfers and a disk revolved
 through 360 degrees. The REST results include counts, area and volume
 plus an approximate centroid computed with density 1 kg/m³. No exchange
 file is used for this comparison. The native solids are transient.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| sphere | native | build | 1/0/0 | +1.02e-20 | +8.67e-19 | 2.25e-18 | 5.48e-15 | pass |
+| block | native | build | 6/12/8 | -6.78e-21 | +8.67e-19 | 6.26e-18 | 6.39e-16 | pass |
+| cylinder | native | build | 3/2/0 | +3.39e-21 | -4.34e-19 | 3.48e-18 | 2.62e-17 | pass |
+| cone | native | build | 3/2/0 | +3.39e-21 | -8.67e-19 | 1.36e-18 | 1.89e-16 | pass |
+| bore | native | build | 7/14/8 | -3.39e-21 | +0 | 2.09e-18 | 7.26e-16 | pass |
+| chamfer | native | build | 5/4/0 | +0 | -3.47e-18 | 2.74e-18 | 2.86e-16 | pass |
+| torus | native | build | 1/0/0 | -5.08e-21 | +1.73e-18 | 6.31e-18 | 6.12e-16 | pass |
+
+The second native comparison includes all nine components of the
+inertia tensor about the centre, in world axes at 1 kg/m³. The relative
+error is the Frobenius norm of the difference divided by the norm of
+the reference tensor, with a limit of 1e-8. This works when a product
+of inertia is zero by symmetry. The off-centre bore exercises a nonzero
+product. A replay of the nine locally retained exports from the first
+table also passed this test after the cone fix.
+
+A repeat native run supplied the [offline measurements](onshape-referee/native-2026-12-14.json).
+Each array contains face, edge and vertex counts, volume and area,
+centroid XYZ and three rows of inertia, all in SI. CI checks both the
+local fixture and its XT round trip against these fixed measurements.
+The live command never updates the baseline.

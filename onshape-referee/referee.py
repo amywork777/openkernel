@@ -124,33 +124,39 @@ def construct(studio, name):
     if not result:
         raise RefereeError("construction failed")
     values = [item["value"] for item in result["value"]]
-    if len(values) != 9 or values[0] != 1:
+    if len(values) != 18 or values[0] != 1:
         raise RefereeError("expected one native solid")
     return values[1:]
 
 
 def compare(expected, actual):
     """Return signed deltas in SI units, with Euclidean centre error."""
-    if len(expected) != 8 or len(actual) not in (5, 8):
+    if len(expected) != 17 or len(actual) not in (5, 8, 17):
         raise RefereeError("incomplete measurements")
     delta = [a - b for a, b in zip(actual, expected)]
     ok = actual[:3] == expected[:3]
     ok &= all(math.isclose(actual[i], expected[i], rel_tol=1e-8) for i in (3, 4))
     centre = "—"
-    if len(actual) == 8:
-        error = math.dist(expected[5:], actual[5:])
+    if len(actual) >= 8:
+        error = math.dist(expected[5:8], actual[5:8])
         ok &= error <= 1e-8
         centre = f"{error:.3g}"
+    inertia = "—"
+    if len(actual) == 17:
+        # Scale by the whole tensor. Individual products can be zero by symmetry.
+        relative = math.dist(expected[8:], actual[8:]) / math.hypot(*expected[8:])
+        ok &= relative <= 1e-8
+        inertia = f"{relative:.3g}"
     counts = "/".join(f"{n:g}" for n in actual[:3])
-    return ok, f"{counts} | {delta[3]:+.3g} | {delta[4]:+.3g} | {centre} | {'pass' if ok else 'DIFF'}"
+    return ok, f"{counts} | {delta[3]:+.3g} | {delta[4]:+.3g} | {centre} | {inertia} | {'pass' if ok else 'DIFF'}"
 
 
 def report(cases, results):
     lines = [f"\n## {date.today()} · Live Onshape comparisons\n",
              "F/E/V are observed counts. Differences are observed minus local.",
-             "A dash means no density-based centre was available.\n",
-             "| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Result |",
-             "|---|---|---|---|---:|---:|---:|---|"]
+             "A dash marks unavailable mass properties.\n",
+             "| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |",
+             "|---|---|---|---|---:|---:|---:|---:|---|"]
     passed = True
     for name, fmt in cases:
         prefix = f"| {name} | {fmt} |"
@@ -167,7 +173,7 @@ def report(cases, results):
                 subprocess.SubprocessError) as exc:
             # Never write response bodies, request headers or URLs to the log.
             reason = str(exc) if isinstance(exc, RefereeError) else type(exc).__name__
-            lines.append(f"{prefix} {stage} | — | — | — | — | ERROR {reason} |")
+            lines.append(f"{prefix} {stage} | — | — | — | — | — | ERROR {reason} |")
             passed = False
     return passed, "\n".join(lines) + "\n"
 

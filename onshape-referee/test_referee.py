@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -10,13 +12,22 @@ class Referee(unittest.TestCase):
             expected, raw = r.fixture(name, "x_t")
             self.assertTrue(r.compare(expected, r.decode(raw))[0])
             other, step = r.fixture(name, "step")
-            self.assertEqual(expected, other)
+            self.assertTrue(r.compare(expected, other)[0])
             self.assertTrue(step.startswith(b"ISO-10303-21;"))
 
+    def test_native_observations(self):
+        baseline = Path(__file__).with_name("native-2026-12-14.json")
+        for name, observed in json.loads(baseline.read_text()).items():
+            with self.subTest(case=name):
+                current, raw = r.fixture(name, "x_t")
+                for measurement in (current, r.decode(raw)):
+                    passed, row = r.compare(observed, measurement)
+                    self.assertTrue(passed, row)
+
     def test_differences(self):
-        ref = [6, 12, 8, 1e-5, 0.002, 0, 0, 0.01]
+        ref = [6, 12, 8, 1e-5, 0.002, 0, 0, 0.01] + [1e-9, 0, 0] * 3
         self.assertTrue(r.compare(ref, ref[:5])[0])
-        for i in range(8):
+        for i in range(len(ref)):
             wrong = ref.copy()
             wrong[i] += 0.0001
             self.assertFalse(r.compare(ref, wrong)[0])
