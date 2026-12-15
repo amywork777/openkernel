@@ -84,6 +84,17 @@ pub(crate) struct Rolled {
     /// Whether the ball rolls inside the material and removes the edge.
     pub(crate) convex: bool,
     pub(crate) shape: Shape,
+    /// What each face is, seen across the edge in the plane through
+    /// `point` square to it.
+    pub(crate) walls: [Wall; 2],
+}
+
+/// A face as seen across a straight edge: a line, or a circle when the
+/// face is on a cylinder whose axis runs along the edge.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Wall {
+    Flat,
+    Round { axis: Point3, radius: f64 },
 }
 
 pub(crate) enum Shape {
@@ -97,6 +108,9 @@ impl Rolled {
     /// From the edge to the centre of the ball: equally far behind both
     /// faces for a convex edge, in front of both for a concave one.
     pub(crate) fn to_centre(&self, radius: f64) -> Vec3 {
+        if let Some(centre) = self.round_centre(self.point, radius) {
+            return centre - self.point;
+        }
         let [a, b] = self.normals;
         let reach = (a + b) * (radius / (1.0 + a.dot(b)));
         if self.convex {
@@ -106,26 +120,137 @@ impl Rolled {
         }
     }
 
+    /// Whether a face beside the edge is on a cylinder.
+    pub(crate) fn has_round_wall(&self) -> bool {
+        self.walls.iter().any(|w| matches!(w, Wall::Round { .. }))
+    }
+
+    /// The centre of the ball across the edge at `point` when a face is on
+    /// a cylinder along the edge: where the two faces, each moved the
+    /// radius towards the ball, cross nearest the edge.
+    fn round_centre(&self, point: Point3, radius: f64) -> Option<Point3> {
+        if !self.has_round_wall() {
+            return None;
+        }
+        let side = if self.convex { -radius } else { radius };
+        // Each moved face, as a line (a point and the normal of the line)
+        // or a circle (centre and radius), in the plane across the edge.
+        enum Moved {
+            Line(Point3, Vec3),
+            Circle(Point3, f64),
+        }
+        let moved = |k: usize| -> Option<Moved> {
+            let n = self.normals[k];
+            match self.walls[k] {
+                Wall::Flat => Some(Moved::Line(point + n * side, n)),
+                Wall::Round { axis, radius: r } => {
+                    let axis = self.across(point, axis);
+                    // Outward away from the axis on a boss, towards it in
+                    // a hole.
+                    let away = (point - axis).dot(n).signum();
+                    let r = r + away * side;
+                    (r > 0.0).then_some(Moved::Circle(axis, r))
+                }
+            }
+        };
+        let (a, b) = (moved(0)?, moved(1)?);
+        let along = self.along()?;
+        let candidates: Vec<Point3> = match (a, b) {
+            (Moved::Line(..), Moved::Line(..)) => return None,
+            (Moved::Line(p, n), Moved::Circle(c, r)) | (Moved::Circle(c, r), Moved::Line(p, n)) => {
+                // Points on the line closest to c, then either way along it.
+                let dir = n.cross(along);
+                let foot = c + n * (p - c).dot(n);
+                let h2 = r * r - (foot - c).dot(foot - c);
+                if h2 < 0.0 {
+                    return None;
+                }
+                let h = h2.sqrt();
+                vec![foot + dir * h, foot - dir * h]
+            }
+            (Moved::Circle(c0, r0), Moved::Circle(c1, r1)) => {
+                let d = c1 - c0;
+                let dist = d.norm();
+                if dist <= 1e-12 {
+                    return None;
+                }
+                let x = (dist * dist + r0 * r0 - r1 * r1) / (2.0 * dist);
+                let h2 = r0 * r0 - x * x;
+                if h2 < 0.0 {
+                    return None;
+                }
+                let u = d / dist;
+                let w = along.cross(u);
+                let base = c0 + u * x;
+                let h = h2.sqrt();
+                vec![base + w * h, base - w * h]
+            }
+        };
+        candidates
+            .into_iter()
+            .min_by(|p, q| p.distance(point).total_cmp(&q.distance(point)))
+    }
+
+    /// The direction of a straight edge.
+    fn along(&self) -> Option<Vec3> {
+        let [a, b] = self.normals;
+        a.cross(b).normalized()
+    }
+
+    /// A point of a cylinder's axis brought into the plane across the edge
+    /// at `point`.
+    fn across(&self, point: Point3, axis: Point3) -> Point3 {
+        match self.along() {
+            Some(along) => axis + along * (point - axis).dot(along),
+            None => axis,
+        }
+    }
+
+    /// Where the ball centred at `centre` touches face `k`.
+    fn touch(&self, k: usize, point: Point3, centre: Point3) -> Point3 {
+        match self.walls[k] {
+            Wall::Flat => {
+                let n = self.normals[k];
+                centre - n * (centre - point).dot(n)
+            }
+            Wall::Round { axis, radius } => {
+                let axis = self.across(point, axis);
+                axis + (centre - axis).normalized().unwrap_or(self.normals[k]) * radius
+            }
+        }
+    }
+
     /// The outline of the tool in the plane across the edge at `point`:
     /// the edge, the two places where the ball touches the faces, and the
     /// ball's arc between them.
     fn section(&self, point: Point3, along: Vec3, radius: f64) -> Result<Profile, ModelError> {
-        let offset = self.to_centre(radius);
-        let centre = point + offset;
-        let touch = |n: Vec3| centre - n * offset.dot(n);
-        let [first, second] = self.normals.map(touch);
+        let centre = point + self.to_centre(radius);
+        let [first, second] = [0, 1].map(|k| self.touch(k, point, centre));
         let anticlockwise = (first - centre).cross(second - centre).dot(along) > 0.0;
+        // Along a face from `from` to `to`: straight, or the short way
+        // round the cylinder.
+        let side = |k: usize, from: Point3, to: Point3| match self.walls[k] {
+            Wall::Flat => ProfileSide::Line { to },
+            Wall::Round { axis, .. } => {
+                let centre = self.across(point, axis);
+                ProfileSide::Arc {
+                    to,
+                    centre,
+                    anticlockwise: (from - centre).cross(to - centre).dot(along) > 0.0,
+                }
+            }
+        };
         Profile::new(
             point,
             along,
             &[
-                ProfileSide::Line { to: first },
+                side(0, point, first),
                 ProfileSide::Arc {
                     to: second,
                     centre,
                     anticlockwise,
                 },
-                ProfileSide::Line { to: point },
+                side(1, second, point),
             ],
         )
     }
@@ -196,13 +321,25 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
     let [Some(first), Some(second)] = surfaces else {
         return Err(unsupported("a face with no surface"));
     };
+    let mut walls = [Wall::Flat; 2];
     let shape = match (curve, held.ends) {
-        (Curve::Line(_), Some(ends)) => {
-            if !matches!((first, second), (Surface::Plane(_), Surface::Plane(_))) {
+        (Curve::Line(line), Some(ends)) => {
+            let wall = |surface: &Surface| match surface {
+                Surface::Plane(_) => Some(Wall::Flat),
+                Surface::Cylinder(c) if c.axis.cross(line.direction).norm() <= FLAT => {
+                    Some(Wall::Round {
+                        axis: c.point,
+                        radius: c.radius,
+                    })
+                }
+                _ => None,
+            };
+            let (Some(a), Some(b)) = (wall(first), wall(second)) else {
                 return Err(unsupported(
-                    "a straight edge that is not between two planes",
+                    "a straight edge that is not between planes and cylinders along it",
                 ));
-            }
+            };
+            walls = [a, b];
             Shape::Straight { ends }
         }
         (Curve::Circle(circle), None) => {
@@ -224,6 +361,7 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
         normals,
         convex: rise < 0.0,
         shape,
+        walls,
     })
 }
 
@@ -467,7 +605,8 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
             }
             let unsupported = |what| BlendError::Unsupported(held.edge, what);
             let all: Vec<&Rolled> = around.iter().map(|e| &rolled[e]).collect();
-            let straight = (all.iter()).all(|r| matches!(r.shape, Shape::Straight { .. }));
+            let straight = (all.iter())
+                .all(|r| matches!(r.shape, Shape::Straight { .. }) && !r.has_round_wall());
             if !straight || all.iter().any(|r| r.convex != held.convex) {
                 return Err(unsupported(
                     "a corner where convex and concave or curved edges meet",

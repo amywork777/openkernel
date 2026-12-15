@@ -134,7 +134,14 @@ fn analysed(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
     if !body.contains(edge) {
         return Err(BlendError::NotAnEdge(edge));
     }
-    analyse(body, edge)
+    let held = analyse(body, edge)?;
+    if held.has_round_wall() {
+        return Err(BlendError::Unsupported(
+            edge,
+            "a straight edge beside a cylinder",
+        ));
+    }
+    Ok(held)
 }
 
 /// The distances in the order of the edge's faces, given the face the

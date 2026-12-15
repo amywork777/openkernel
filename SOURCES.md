@@ -256,3 +256,11 @@ consulted or adapted.
   The local binary cadquery-ocp-novtk 8.0.1.1.0 wheel supplies the same
   public STEP calls without visualization. Only runtime calls and generated
   test data were used.
+
+## Orion · blends, booleans, offsets (2026-12-15)
+
+- Straight blends beside cylinders: the circle of given radius tangent to
+  a line and a circle, or to two circles, found by intersecting the curves
+  moved by that radius. Elementary plane geometry from general knowledge,
+  original code. No kernel source consulted. OCCT run only as a binary
+  black-box referee through `onshape-referee/occt.py`.

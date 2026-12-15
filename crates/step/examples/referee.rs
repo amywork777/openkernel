@@ -70,6 +70,38 @@ fn build(name: Option<&str>) -> Result<Body> {
             let blank = block(&f, 0.04, 0.03, 0.02)?;
             blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.003)?
         }
+        Some(name @ ("dbar" | "rodfoot")) => {
+            use openkernel_geom::Curve;
+            let (body, direction) = if name == "dbar" {
+                let rod = cylinder(&f, 0.01, 0.03)?;
+                let cutter = block(&Frame::at(Vec3::new(0.015, 0., -0.01)), 0.02, 0.04, 0.05)?;
+                (
+                    boolean(&rod, &cutter, BooleanOp::Subtract, &Default::default())?,
+                    Vec3::Z,
+                )
+            } else {
+                let plate = block(&Frame::at(Vec3::new(0., 0., -0.01)), 0.04, 0.04, 0.01)?;
+                let along = Frame::new(Vec3::new(-0.02, 0., 0.004), Vec3::X, Vec3::Y)?;
+                let rod = cylinder(&along, 0.01, 0.04)?;
+                (
+                    boolean(&plate, &rod, BooleanOp::Unite, &Default::default())?,
+                    Vec3::X,
+                )
+            };
+            // The straight edges along the rod where its cylinder meets a plane.
+            let edges: Vec<_> = (body.edges())
+                .filter(|&e| {
+                    let straight = matches!(body.edge_curve(e),
+                        Some((Curve::Line(l), _)) if l.direction.cross(direction).norm() < 1e-12);
+                    let Some([a, _]) = body.edge(e).ends else {
+                        return false;
+                    };
+                    let p = body.position(a);
+                    straight && (name == "dbar" || (p.z.abs() < 1e-12 && p.y.abs() < 0.01))
+                })
+                .collect();
+            blend_edges(&body, &edges, if name == "dbar" { 0.002 } else { 0.0025 })?
+        }
         Some("shell") => hollow(&sphere(&f, 0.02)?, 0.002, &[])?,
         Some("rims") => {
             let blank = cylinder(&f, 0.02, 0.03)?;

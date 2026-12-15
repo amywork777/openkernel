@@ -1026,8 +1026,18 @@ blend is refused as `TooLarge` if the ball's centre cannot be found, if
 either curve of touch or the surface turns back on itself, or if the ball
 reaches another edge of either face.
 
+A straight edge may also have a cylinder beside it whose axis runs along
+the edge: the long edges of a D-shaped bar, or the foot of a rod lying
+in a plate. Across the edge each face is then a line or a circle, the
+ball's centre is where the two, each moved the radius towards the ball,
+cross nearest the edge (line and circle, or two circles), and the tool's
+side on the cylinder is an arc of it, so the extruded tool has a face on
+the body's own cylinder. Corner tools are not made where such an edge
+meets two others, and chamfers of such edges are refused.
+
 Refused for now, as `BlendError::Unsupported`: edges with vertices that
-are not straight, faces other than planes beside a straight edge, and
+are not straight, faces other than planes and cylinders along the edge
+beside a straight edge, and
 vertices where blended edges of different convexity or more than three
 edges meet. A radius too large for the faces is `BlendError::TooLarge`.
 

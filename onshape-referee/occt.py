@@ -119,6 +119,35 @@ def build(name):
         maker = BRepOffsetAPI_MakeOffsetShape()
         maker.PerformByJoin(build("cone"), 2., 1e-7, Join=GeomAbs_Intersection)
         return maker.Shape()
+    if name in ("dbar", "rodfoot"):
+        from OCP.BRepAdaptor import BRepAdaptor_Curve
+        from OCP.GeomAbs import GeomAbs_Line
+        if name == "dbar":
+            blank = BRepAlgoAPI_Cut(BRepPrimAPI_MakeCylinder(10., 30.).Shape(),
+                                    BRepPrimAPI_MakeBox(gp_Pnt(5, -20, -10), 20., 40., 50.).Shape()).Shape()
+            along, radius = (0, 0, 1), 2.
+        else:
+            plate = BRepPrimAPI_MakeBox(gp_Pnt(-20, -20, -10), 40., 40., 10.).Shape()
+            rod = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(-20, 0, 4), gp_Dir(1, 0, 0)), 10., 40.).Shape()
+            union = BRepAlgoAPI_Fuse(plate, rod)
+            union.SimplifyResult()
+            blank = union.Shape()
+            along, radius = (1, 0, 0), 2.5
+        maker = BRepFilletAPI_MakeFillet(blank)
+        edges = entities(blank, TopAbs_EDGE)
+        for i in range(1, edges.Extent()+1):
+            edge = TopoDS.Edge(edges.FindKey(i))
+            curve = BRepAdaptor_Curve(edge)
+            if curve.GetType() != GeomAbs_Line:
+                continue
+            d = curve.Line().Direction()
+            if abs(abs(d.X()*along[0] + d.Y()*along[1] + d.Z()*along[2]) - 1) > 1e-9:
+                continue
+            p = curve.Value(curve.FirstParameter())
+            if name == "rodfoot" and not (abs(p.Z()) < 1e-9 and abs(p.Y()) < 10):
+                continue
+            maker.Add(radius, edge)
+        return maker.Shape()
     if name in ("chamfer", "rounded", "rims"):
         blank = build("block") if name == "rounded" else BRepPrimAPI_MakeCylinder(20., 30.).Shape()
         fillet = BRepFilletAPI_MakeChamfer if name == "chamfer" else BRepFilletAPI_MakeFillet
@@ -188,6 +217,7 @@ EXTRA = {
     "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
     "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
     "chamfer": (3, 4), "lens": (4, 3), "union": (4, 3), "rounded": (8, 0),
+    "dbar": (0, 0), "rodfoot": (0, 0),
 }
 
 

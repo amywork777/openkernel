@@ -57,8 +57,8 @@ used. Every source is logged in `SOURCES.md`.
 
 ## External checks
 
-The [referee results](REFEREE.md) cover 23 independent local OCCT
-builds and 23 STEP imports in each direction, including booleans, blends and offsets.
+The [referee results](REFEREE.md) cover 25 independent local OCCT
+builds and 25 STEP imports in each direction, including booleans, blends and offsets.
 CI runs these black-box checks and replays historical Onshape
 measurements offline. Onshape is reserved for Parasolid-specific
 comparisons, including version 12 XT exchange. Only generated synthetic
