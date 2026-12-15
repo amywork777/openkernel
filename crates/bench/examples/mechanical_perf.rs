@@ -2,6 +2,8 @@
 mod common;
 #[path = "mechanical_perf/drivetrain.rs"]
 mod drivetrain;
+#[path = "mechanical_perf/machines.rs"]
+mod machines;
 #[path = "mechanical_perf/molded.rs"]
 mod molded;
 #[path = "mechanical_perf/plates.rs"]
@@ -198,6 +200,9 @@ fn generate(case: &str, dir: &Path) {
         "vacuum" => plates::vacuum(),
         "clevis" => drivetrain::clevis(),
         "coupling" => drivetrain::coupling(),
+        "manifold" => machines::manifold(),
+        "impeller" => machines::impeller(),
+        "pins" => machines::pins(),
         _ => panic!("unknown fixture"),
     };
     let blank = reload(&blank, dir, "blank.step");

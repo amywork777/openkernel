@@ -451,3 +451,7 @@ consulted or adapted.
 ### Creases touching trims
 
 - Tracked crossing parity separately on each side of the crease and reused existing trim vertices where cuts meet. The original panel fixtures put a triangular tip and a rectangular side on a ridge.
+
+### Manifold, impeller and pin-fin cooler
+
+- Original synthetic parts measured with the local OCCT binary. Independent volume calculations use the intersection of two equal perpendicular cylinders, the difference of circular sector areas and the exposed height of each pin.

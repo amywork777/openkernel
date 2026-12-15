@@ -155,7 +155,7 @@ def run(args, case, folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", type=Path)
-    parser.add_argument("cases", nargs="*", default=["bracket", "housing", "vented", "adapter", "heatsink", "molded", "cover", "grille", "vacuum", "clevis", "coupling"])
+    parser.add_argument("cases", nargs="*", default=["bracket", "housing", "vented", "adapter", "heatsink", "molded", "cover", "grille", "vacuum", "clevis", "coupling", "manifold", "impeller", "pins"])
     parser.add_argument("--parallel", action="store_true")
     parser.add_argument("--memory", type=int, default=0, help="fresh processes per RSS sample")
     parser.add_argument("--worker", choices=["idle", "read", "mesh"], help=argparse.SUPPRESS)

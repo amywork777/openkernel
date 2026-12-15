@@ -2060,3 +2060,55 @@ and validation. The idle rows give the baseline for each runtime.
 | coupling | idle | 1.6 | 252.0 |
 | coupling | read | 4.0 | 264.6 |
 | coupling | mesh | 6.2 | 288.9 |
+
+### Manifold, curved impeller and pin-fin cooler · 2026-12-15
+
+Run `mechanical_perf.py "$bin/mechanical_perf" manifold impeller pins --parallel --memory 3`
+with the release build and four Rayon workers. The offline OCCT binding
+uses its own parallel mesh settings. These three synthetic parts are
+also in the default suite. Both kernels start from the same AP214
+stock and tools. Only the ordered Boolean operations are timed for
+build. Read and mesh use the same completed STEP part in both kernels.
+
+- **Manifold** — 27 cuts in 160 × 56 × 28 mm stock. Six transverse
+  bores cross one longitudinal bore. The volume check adds back
+  `16r³/3` for each perpendicular intersection of equal 3.5 mm radius
+  bores. There are twelve recessed ports and four recessed mounts.
+- **Impeller** — 15 operations on a 104 mm diameter disk. A stepped
+  shaft bore passes through a raised hub. Twelve curved vanes follow
+  0.9 rad arcs around offset centres. Each adds an annular sector
+  12 mm high above the disk.
+- **Pins** — 84 operations. Seventy-two staggered pins overlap the
+  110 × 80 × 6 mm base by 1 mm each. The volume check counts the
+  exposed 18 mm per pin and deducts six stepped mounting holes.
+
+The timings are medians and ranges of five runs after warmup. Both
+meshers received 0.05 mm and 0.2 rad. Both volume checks and OpenKernel
+mesh closure passed. The triangle counts describe those settings and
+do not establish the same pointwise error. The RSS table gives median
+peak MiB over three fresh processes including runtime loading, read
+and validation as applicable. Idle rows show the runtime cost.
+
+| Case | Faces | Task | OK ms | OCCT ms | Triangles OK/OCCT |
+|---|---:|---|---:|---:|---:|
+| manifold | 61 | build | 25.818 (24.802–29.230) | 255.871 (223.955–455.713) | — |
+| manifold | 61 | read | 1.495 (1.466–1.735) | 31.893 (29.963–55.476) | — |
+| manifold | 61 | mesh | 2.096 (2.021–2.358) | 13.676 (11.152–16.058) | 4616/8732 |
+| impeller | 68 | build | 15.353 (14.991–17.343) | 74.087 (72.185–82.732) | — |
+| impeller | 68 | read | 1.725 (1.665–1.903) | 20.169 (19.888–20.705) | — |
+| impeller | 68 | mesh | 1.045 (0.879–1.216) | 7.357 (6.978–7.584) | 1656/2412 |
+| pins | 168 | build | 102.753 (101.953–118.489) | 585.685 (573.038–734.345) | — |
+| pins | 168 | read | 2.282 (2.189–2.290) | 39.047 (38.229–40.498) | — |
+| pins | 168 | mesh | 3.096 (2.915–3.185) | 162.616 (142.780–164.927) | 10788/21204 |
+
+| Case | Child | OK MiB | OCCT MiB |
+|---|---|---:|---:|
+| manifold | idle | 1.6 | 252.4 |
+| manifold | read | 3.5 | 264.5 |
+| manifold | mesh | 5.8 | 283.9 |
+| impeller | idle | 1.6 | 252.2 |
+| impeller | read | 3.9 | 264.1 |
+| impeller | mesh | 5.4 | 274.5 |
+| pins | idle | 1.6 | 252.2 |
+| pins | read | 4.7 | 266.7 |
+| pins | mesh | 8.8 | 321.4 |
