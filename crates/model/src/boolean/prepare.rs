@@ -310,6 +310,129 @@ impl<'a> Prepared<'a> {
         outline_of(self.body, &self.faces[face], &self.edges)
     }
 
+    /// A box that is known to hold a face, found from the face's geometry
+    /// rather than drawn: for a planar face with straight edges, the box
+    /// of its vertices; for a face on a cylinder or a torus, the box of
+    /// the surface over the parameters its outline reaches. `None` for
+    /// other faces, or if the box does not hold every edge of the face.
+    pub fn exact_box(&self, face: usize) -> Option<Aabb> {
+        let data = &self.faces[face];
+        let exact = match data.surface {
+            Surface::Plane(_) => {
+                let mut points = Vec::new();
+                for (edge, _) in &data.fins {
+                    let held = &self.edges[edge];
+                    if !matches!(held.curve, Curve::Line(_)) {
+                        return None;
+                    }
+                    points.extend([held.curve.point(held.span.0), held.curve.point(held.span.1)]);
+                }
+                Aabb::from_points(points)?
+            }
+            Surface::Cylinder(_) | Surface::Torus(_) => self.swept_box(face)?,
+            _ => return None,
+        };
+        let slack = 1e-9 * (1.0 + exact.min.distance(exact.max)) + self.tolerance;
+        for (edge, _) in &data.fins {
+            let (points, by) = self.edges[edge].hull();
+            if points.iter().any(|&p| !exact.contains(p, slack + by)) {
+                return None;
+            }
+        }
+        Some(exact)
+    }
+
+    /// The box of a cylinder or torus over the parameters a face's outline
+    /// reaches. Each is a circle in `u` about its axis carried by `v`: a
+    /// point is `centre + ρ(v) e(u) + h(v) A`, so the box is that of the
+    /// arc of `e` scaled by the least and greatest `ρ` and moved by the
+    /// least and greatest `h`, which holds the surface there.
+    fn swept_box(&self, face: usize) -> Option<Aabb> {
+        let data = &self.faces[face];
+        let (centre, axis) = match data.surface {
+            Surface::Cylinder(c) => (c.point, c.axis),
+            Surface::Torus(t) => (t.centre, t.axis),
+            _ => return None,
+        };
+        let outline = self.outline(face);
+        let bounds = outline.reach()?;
+        let (low, high) = (
+            outline.surface_uv([bounds[0][0], bounds[1][0]]),
+            outline.surface_uv([bounds[0][1], bounds[1][1]]),
+        );
+        let (u0, u1) = (low.0.min(high.0), low.0.max(high.0));
+        let (v0, v1) = (low.1.min(high.1), low.1.max(high.1));
+        if ![u0, u1, v0, v1].iter().all(|t| t.is_finite()) {
+            return None;
+        }
+        let at = |u: f64, v: f64| data.surface.derivs(u, v).point;
+        // The turns where some coordinate of a circle is greatest or least,
+        // given its points at a quarter turn apart.
+        let turns = |x: Vec3, y: Vec3, t0: f64, t1: f64| {
+            let mut found = vec![t0, t1];
+            for (a, b) in [(x.x, y.x), (x.y, y.y), (x.z, y.z)] {
+                let first = b.atan2(a);
+                for k in -6..=6 {
+                    let t = first + k as f64 * PI;
+                    if t > t0 && t < t1 {
+                        found.push(t);
+                    }
+                }
+            }
+            found
+        };
+        // ρ and h along v, at u = 0.
+        let split = |p: Point3| {
+            let d = p - centre;
+            let h = d.dot(axis);
+            ((d - axis * h).norm(), h)
+        };
+        // Where ρ and h are greatest or least along v: at the ends, and for
+        // a torus where its tube circle turns, found from its points a
+        // quarter turn apart.
+        let v_turns = match data.surface {
+            Surface::Torus(t) => {
+                let e = (at(0.0, 0.0) - centre) - axis * (at(0.0, 0.0) - centre).dot(axis);
+                let e = e.normalized()?;
+                let tube = centre + e * t.major_radius;
+                let (a, b) = (at(0.0, 0.0) - tube, at(0.0, 0.5 * PI) - tube);
+                let mut found = vec![v0, v1];
+                for (p, q) in [(a.dot(e), b.dot(e)), (a.dot(axis), b.dot(axis))] {
+                    let first = q.atan2(p);
+                    for k in -6..=6 {
+                        let v = first + k as f64 * PI;
+                        if v > v0 && v < v1 {
+                            found.push(v);
+                        }
+                    }
+                }
+                found
+            }
+            _ => vec![v0, v1],
+        };
+        let (mut rho, mut height) = ((f64::MAX, f64::MIN), (f64::MAX, f64::MIN));
+        for &v in &v_turns {
+            let (r, h) = split(at(0.0, v));
+            rho = (rho.0.min(r), rho.1.max(r));
+            height = (height.0.min(h), height.1.max(h));
+        }
+        let unit = |u: f64| {
+            let d = at(u, v_turns[0]) - centre;
+            (d - axis * d.dot(axis)).normalized()
+        };
+        let (e0, e90) = (unit(0.0)?, unit(0.5 * PI)?);
+        let mut points = Vec::new();
+        for u in turns(e0, e90, u0, u1) {
+            let e = unit(u)?;
+            for r in [rho.0, rho.1] {
+                for h in [height.0, height.1] {
+                    points.push(centre + e * r + axis * h);
+                }
+            }
+        }
+        Aabb::from_points(points)
+    }
+
     /// The part of a face's surface parameters that holds the face.
     pub fn window(&self, face: usize) -> [Interval; 2] {
         let data = &self.faces[face];

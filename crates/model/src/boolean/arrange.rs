@@ -299,6 +299,21 @@ fn keep_apart(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     })
 }
 
+/// Whether boxes known to hold two faces overlap in no more than a sheet
+/// twice the tolerance thick. Only faces for which such a box can be
+/// found are judged so.
+fn only_touch(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
+    let (Some(a), Some(b)) = (bodies[0].exact_box(faces[0]), bodies[1].exact_box(faces[1])) else {
+        return false;
+    };
+    let depth =
+        |low_a: f64, high_a: f64, low_b: f64, high_b: f64| high_a.min(high_b) - low_a.max(low_b);
+    let least = depth(a.min.x, a.max.x, b.min.x, b.max.x)
+        .min(depth(a.min.y, a.max.y, b.min.y, b.max.y))
+        .min(depth(a.min.z, a.max.z, b.min.z, b.max.z));
+    least <= 2.0 * merge
+}
+
 /// The cuts of `curve` at those of `points` that are on it, each point
 /// with how far off the curve it may be. A point further off than `merge`
 /// is on a tolerant edge, and the cut is made to end there.
@@ -339,8 +354,19 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
         if keep_apart(bodies, faces, merge) {
             continue;
         }
-        let meeting = intersect_surfaces(surfaces[0], surfaces[1], bodies[0].window(fa), tolerance)
-            .map_err(BooleanError::Intersection)?;
+        let meeting =
+            match intersect_surfaces(surfaces[0], surfaces[1], bodies[0].window(fa), tolerance) {
+                Ok(meeting) => meeting,
+                // Faces whose boxes share no more than a sheet as thin as
+                // the tolerance can at most touch there, where the edges
+                // that cross the other face put the points they share.
+                // The surfaces may still touch at such a point, as a
+                // blend's cylinder does the round corner of a plate where
+                // the blend of the corner's arc begins, and be too
+                // singular there to follow.
+                Err(IntersectError::Singular) if only_touch(bodies, faces, merge) => continue,
+                Err(e) => return Err(BooleanError::Intersection(e)),
+            };
         let curves = match meeting {
             SurfaceMeeting::Coincident { same_normal } => {
                 arrangement.coincident[0][fa].push((fb, same_normal));

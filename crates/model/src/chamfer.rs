@@ -99,6 +99,9 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                 let section = cut.section(held.point, across)?;
                 revolve(&section, centre, axis).map_err(|_| BlendError::TooLarge(held.edge))?
             }
+            Shape::Arc { .. } => {
+                return Err(BlendError::Unsupported(held.edge, "part of a circle"));
+            }
             Shape::Straight { ends } => {
                 let [start, end] = ends.map(|v| body.position(v));
                 let length = start.distance(end);

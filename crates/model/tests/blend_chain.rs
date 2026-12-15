@@ -1,0 +1,169 @@
+//! Blends along chains of edges that run smoothly into each other: lines
+//! and arcs round the rim of a rounded-rectangle plate.
+
+use openkernel_geom::Surface;
+use openkernel_math::{Point3, Vec3};
+use openkernel_model::{
+    blend_edges, chamfer_edges, extrude, mass_properties, tessellate, BlendError, FacetOptions,
+    Profile, ProfileSide,
+};
+use openkernel_topo::{check, Body, EdgeId};
+use std::f64::consts::PI;
+
+/// A plate `2 (half_x)` by `2 (half_y)` with corners rounded to `round`,
+/// `height` thick, on z = 0.
+fn plate(half_x: f64, half_y: f64, round: f64, height: f64) -> Body {
+    let (a, b) = (half_x - round, half_y - round);
+    let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
+    let arc = |to, centre| ProfileSide::Arc {
+        to,
+        centre,
+        anticlockwise: true,
+    };
+    let sides = [
+        ProfileSide::Line { to: p(a, -half_y) },
+        arc(p(half_x, -b), p(a, -b)),
+        ProfileSide::Line { to: p(half_x, b) },
+        arc(p(a, half_y), p(a, b)),
+        ProfileSide::Line { to: p(-a, half_y) },
+        arc(p(-half_x, b), p(-a, b)),
+        ProfileSide::Line { to: p(-half_x, -b) },
+        arc(p(-a, -half_y), p(-a, -b)),
+    ];
+    let profile = Profile::new(p(-a, -half_y), Vec3::Z, &sides).unwrap();
+    extrude(&profile, Vec3::Z * height).unwrap()
+}
+
+/// The edges all of whose vertices are at height `z`.
+fn rim(body: &Body, z: f64) -> Vec<EdgeId> {
+    (body.edges())
+        .filter(|&e| match body.edge(e).ends {
+            Some(ends) => ends.iter().all(|&v| (body.position(v).z - z).abs() < 1e-9),
+            None => false,
+        })
+        .collect()
+}
+
+fn tori(body: &Body) -> usize {
+    (body.faces())
+        .filter(|&f| {
+            let surface = body.surface(body.face(f).surface.unwrap());
+            matches!(surface.def.as_basic(), Some(Surface::Torus(_)))
+        })
+        .count()
+}
+
+fn assert_valid(name: &str, body: &Body, volume: f64) {
+    assert_eq!(check(body), [], "{name}");
+    let found = mass_properties(body).unwrap().volume;
+    assert!(
+        (found - volume).abs() <= 1e-9 * volume.abs().max(1.0),
+        "{name}: volume {found} not {volume}"
+    );
+    assert!(
+        tessellate(body, &FacetOptions::default())
+            .unwrap()
+            .is_closed(),
+        "{name}"
+    );
+}
+
+/// The area a blend of radius `r` takes from a square edge, per length,
+/// and how far its centroid is from either face.
+fn spandrel(r: f64) -> (f64, f64) {
+    let area = r * r * (1.0 - PI / 4.0);
+    let quarter = PI * r * r / 4.0;
+    let centroid = (r * r * r / 2.0 - quarter * (r - 4.0 * r / (3.0 * PI))) / area;
+    (area, centroid)
+}
+
+#[test]
+fn the_rim_of_a_rounded_plate_is_rounded_in_one_call() {
+    let (hx, hy, round, height, r) = (3.0, 2.0, 1.0, 2.0, 0.3);
+    let body = plate(hx, hy, round, height);
+    assert_eq!(body.faces().count(), 10);
+    let section = 4.0 * hx * hy - (4.0 - PI) * round * round;
+    assert_valid("plate", &body, section * height);
+
+    let top = rim(&body, height);
+    assert_eq!(top.len(), 8);
+    let rounded = blend_edges(&body, &top, r).unwrap();
+    // Pappus: the spandrel carried along the straight sides, and round
+    // each corner at the radius of its centroid.
+    let (area, centroid) = spandrel(r);
+    let straight = 4.0 * (hx - round) + 4.0 * (hy - round);
+    let removed = area * straight + area * 2.0 * PI * (round - centroid);
+    assert_valid("rounded rim", &rounded, section * height - removed);
+    assert_eq!(rounded.faces().count(), 18);
+    assert_eq!(tori(&rounded), 4);
+
+    // Both rims: the bottom one too.
+    let mut both = top.clone();
+    both.extend(rim(&body, 0.0));
+    let pillow = blend_edges(&body, &both, r).unwrap();
+    assert_valid("both rims", &pillow, section * height - 2.0 * removed);
+    assert_eq!(pillow.faces().count(), 26);
+    assert_eq!(tori(&pillow), 8);
+}
+
+#[test]
+fn one_corner_of_a_rim_alone() {
+    let (hx, hy, round, height, r) = (3.0, 2.0, 1.0, 2.0, 0.3);
+    let body = plate(hx, hy, round, height);
+    let corners: Vec<EdgeId> = (rim(&body, height).into_iter())
+        .filter(|&e| {
+            matches!(
+                body.edge_curve(e),
+                Some((openkernel_geom::Curve::Circle(_), _))
+            )
+        })
+        .collect();
+    assert_eq!(corners.len(), 4);
+    // The blend of one arc stops square at both ends, where the sides
+    // carry on straight.
+    let one = blend_edges(&body, &corners[..1], r).unwrap();
+    let (area, centroid) = spandrel(r);
+    let section = 4.0 * hx * hy - (4.0 - PI) * round * round;
+    assert_valid(
+        "one corner",
+        &one,
+        section * height - area * PI / 2.0 * (round - centroid),
+    );
+    assert_eq!(tori(&one), 1);
+
+    // Chamfers of arcs are not made yet.
+    assert!(matches!(
+        chamfer_edges(&body, &corners[..1], 0.1),
+        Err(BlendError::Unsupported(..))
+    ));
+}
+
+#[test]
+fn the_foot_of_a_rounded_boss_is_filled_in_one_call() {
+    use openkernel_math::Frame;
+    use openkernel_model::{block, unite};
+    let (hx, hy, round, height, r) = (3.0, 2.0, 1.0, 2.0, 0.3);
+    let boss = plate(hx, hy, round, height);
+    let base = block(&Frame::at(Point3::new(0.0, 0.0, -1.0)), 10.0, 10.0, 1.0).unwrap();
+    let body = unite(&base, &boss).unwrap();
+    let section = 4.0 * hx * hy - (4.0 - PI) * round * round;
+    let before = 100.0 + section * height;
+    assert_valid("boss", &body, before);
+
+    // The edges round the boss, not the plate's own rim.
+    let foot: Vec<EdgeId> = (rim(&body, 0.0).into_iter())
+        .filter(|&e| {
+            let [a, _] = body.edge(e).ends.unwrap();
+            let p = body.position(a);
+            p.x.abs() <= hx + 1e-9 && p.y.abs() <= hy + 1e-9
+        })
+        .collect();
+    assert_eq!(foot.len(), 8);
+    let filled = blend_edges(&body, &foot, r).unwrap();
+    let (area, centroid) = spandrel(r);
+    let straight = 4.0 * (hx - round) + 4.0 * (hy - round);
+    let added = area * straight + area * 2.0 * PI * (round + centroid);
+    assert_valid("filled foot", &filled, before + added);
+    assert_eq!(filled.faces().count(), body.faces().count() + 8);
+    assert_eq!(tori(&filled), 4);
+}
