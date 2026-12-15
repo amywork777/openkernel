@@ -2,19 +2,25 @@
 
 ## Which referee to use
 
-Use the [native holdouts](PRECISION.md) and [original sweep](PARITY.md) as the primary behavior
-reference for Parasolid compatibility. Replay the cached measurements
+Use the [strict and calibrated scores](NOISE.md), [native holdouts](PRECISION.md) and [original sweep](PARITY.md) as the
+primary behavior reference for Parasolid compatibility. Replay the cached measurements
 before considering new requests. Use local Open CASCADE and independent
 geometry for secondary checks, exact mode and STEP readback. The
-December 15 precision round used 62 of the 150 approved calls. All 62 evaluated synthetic inputs on one account and were cached. The final rate header showed five remaining. The replay tools run offline.
+December 15 precision round used 62 of the 150 approved calls. All 62 evaluated
+synthetic inputs on one account and were cached. The subsequent
+[noise round](NOISE.md) attempted five evaluations.
+Four completed and the fifth returned HTTP 429. The remaining header
+is zero. The local retry checkpoint is 2026-12-16 20:56:42.139486 UTC.
+Keep evaluation on hold until the window is verified. The replay tools
+run offline.
 
 ## Onshape annual budget · estimated 2026-12-14 Pacific
 
 | Account | Estimated starting usage | Subsequent charged or uncertain | Annual remaining (estimate) | Last X-Rate-Limit-Remaining | Assumed reset |
 |---|---:|---:|---:|---:|---|
-| Onshape Free | 1038 | 98 | 1364 | 5 | 2027-12-14 |
+| Onshape Free | 1038 | 102 | 1360 | 0 | 2027-12-14 |
 
-Endpoint holds (remaining): create=200, evaluate=5
+Endpoint holds (remaining): create=200, evaluate=0
 
 The 2,500-call allowance includes a 300-call reserve. The starting
 estimate uses the 15 earlier live tables below. Budget 13 requests

@@ -1781,3 +1781,15 @@ Claiming the synthetic measurement scorer, native rate ledger, prior
 boundary and post discrepancies and scoped compatible Boolean policies.
 Amy authorized up to 88 remaining requests under the rate window.
 Shared build lock and 5 GiB disk floor apply.
+
+### Codex ref-mining · 2026-12-15 · Noise round complete
+
+Releasing the measurement, quota and scoped Boolean work. The
+[report](NOISE.md) records the frozen thresholds, 197 distinct first
+encounters and a replay of the 17 boundary and four unresolved misses.
+Nine of the 21 now pass strict checks. The 12 outstanding misses concern
+circular trims. Some vertex and edge endpoints still differ. Use fresh
+seeds after this round. Five Onshape attempts included four successful
+evaluations and a 429. Evaluation is on hold, see [the ledger](REFEREE.md).
+Formatting, both strict Clippy configurations, 203 focused Rust tests,
+756 all-feature tests and 44 offline referee tests passed.

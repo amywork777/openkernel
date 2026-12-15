@@ -668,3 +668,8 @@ consulted or adapted.
 
 - Onshape [FeatureScript Standard Library](https://cad.onshape.com/FsDoc/library.html) for bounded distance, edge tangent lines, vertex points, transforms, centroid, area and volume queries. The original synthetic generators supply every dimension. Observations through the public interface include the behavior of Onshape's measurement functions.
 - [Archived numerical observations](onshape-referee/precision-2026-12-15.jsonl) and [slot and rib sweeps](onshape-referee/web-probes.csv) from one authorized account. The measured transitions are local hypotheses. The geometric constructions and section integrals are independent OpenKernel implementations. No customer parts, vendor code, private interfaces or proprietary kernel documentation were used.
+
+### Ref-mining · Noise and tolerant boundaries · 2026-12-15
+
+- [Onshape FeatureScript library](https://cad.onshape.com/FsDoc/library.html) for the public transform, distance, edge, vertex, surface, length, area and volume evaluations. [Onshape response codes](https://onshape-public.github.io/docs/api-adv/errors/) for the rate window. One authorized account, synthetic inputs only. No licensed kernel code or customer geometry.
+- [Earlier paired native measurements](onshape-referee/precision-2026-12-15.jsonl) for the frozen measurement thresholds, [native face and edge samples](onshape-referee/noise-detail.jsonl) for the local Boolean hypotheses and [fresh measurements](onshape-referee/noise-holdout.jsonl) for independent testing. The face integrations use Green's theorem and the divergence theorem. [Results and limits](NOISE.md).

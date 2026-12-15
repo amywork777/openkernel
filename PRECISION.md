@@ -1,5 +1,7 @@
 # Native comparison with fresh holdouts · 2026-12-15
 
+See the [follow-up on the 21 discrepancies and fresh calibrated scores](NOISE.md).
+
 Compatibility mode matched all five checks on **372 of 528 fresh runs (70.5%)**.
 Exact mode passed 362. Every solid and face count matched in compatibility mode.
 The [original 660 cases](PARITY.md) still pass 476 full checks. Their count
