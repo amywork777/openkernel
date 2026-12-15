@@ -135,3 +135,5 @@ volumes independently. Uses the existing OpenKernel analytic surfaces.
 - Astra, conical STEP sections and XT weight refinement. Derived the conic axes by substitution into the cone equation and the mass tests by subtracting a cone over the elliptical cap. The bounded homogeneous subdivision uses the previously logged NURBS Book knot insertion concepts and public XT record 125. All test nets and equations are original.
 
 - Astra, tolerant STEP traces. The public Apache-2.0 Truck input module logged above supplies surface curve and associated PCURVE record conventions. XT tolerance and trace semantics use the same public reference, pp. 23–24, 48–49 and 52–53. The mapping to one STEP uncertainty is an OpenKernel policy. The test cases adapt our own tolerant block, displaced quadratic and cylinder rim tests.
+
+- Astra, implicit STEP knot families. Reused the public Truck input module above for simple and complex spline entity forms and the public OCCT V7_8_0 StepToGeom module above for parameter origins, spacing and endpoint multiplicities. The asymmetrically weighted rectangular test surfaces and polynomial lines are original.
