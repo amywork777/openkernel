@@ -1091,11 +1091,69 @@ fn span_round(curve: &Curve, period: f64, piece: &arrange::Piece) -> Interval {
     Interval::new(start.min(end), start.max(end))
 }
 
+/// Preserve the distinct traces on both sides of an intact tolerant edge.
+/// Match by support and orientation before copying anything. A merged
+/// vertex, a different chart or an ambiguous seam needs reprojection.
+fn reuse_traces(
+    out: &mut Body,
+    edge: EdgeId,
+    piece: &arrange::Piece,
+    bodies: [&Prepared; 2],
+    turned: bool,
+) -> Option<()> {
+    let mut sources = piece.sources.iter();
+    let &(k, source) = sources.next()?;
+    let input = bodies[k].body;
+    let tolerance = input.edge(source).tolerance?;
+    if sources.next().is_some() || piece.span != bodies[k].edges[&source].span {
+        return None;
+    }
+    let ends = input.edge_ends(source).map(|mut vs| {
+        if turned {
+            vs.reverse();
+        }
+        vs.map(|v| input.position(v))
+    });
+    if ends != out.edge_ends(edge).map(|vs| vs.map(|v| out.position(v))) {
+        return None;
+    }
+    let support = |body: &Body, fin| {
+        let face = body.loop_(body.fin(fin).loop_id).face;
+        body.face(face).surface
+    };
+    let trace = |&fin| {
+        let surface = out.surface(support(out, fin)?).def.as_basic()?;
+        let mut matches = input.edge(source).fins.iter().copied().filter(|&old| {
+            support(input, old).is_some_and(|id| input.surface(id).def.as_basic() == Some(surface))
+        });
+        let old = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+        let (curve, way) = input.fin_curve(old)?;
+        let reverse = (input.fin(old).sense != out.fin(fin).sense) != turned;
+        Some((fin, curve, if reverse { way.flipped() } else { way }))
+    };
+    let traces = out
+        .edge(edge)
+        .fins
+        .iter()
+        .map(trace)
+        .collect::<Option<Vec<_>>>()?;
+    out.set_edge_tolerance(edge, Some(tolerance)).ok()?;
+    for (fin, curve, sense) in traces {
+        let id = out.add_curve(curve.clone(), sense);
+        out.set_fin_curve(fin, Some(id));
+    }
+    Some(())
+}
+
 /// Gives an edge of the result its geometry, from the pieces it is made of.
 ///
 /// An accurate edge gets the pieces' curve, trimmed again if it was a
 /// trimmed curve. An edge that comes from a tolerant edge stays tolerant:
-/// it has no curve of its own, and each of its fins gets the curve dropped
+/// it has no curve of its own. Unless the old traces still fit, each fin
+/// gets the curve dropped
 /// into the surface of the fin's face, as a trimmed SP-curve that runs the
 /// way the fin does.
 fn shape_edge(
@@ -1181,6 +1239,9 @@ fn shape_edge(
         body.set_edge_curve(edge, Some(curve));
         return Ok(());
     };
+    if pieces.len() == 1 && reuse_traces(body, edge, first, bodies, turned).is_some() {
+        return Ok(());
+    }
     let (from, to) = if rising { (low, high) } else { (high, low) };
     let fins = body.edge(edge).fins.clone();
     let mut reference: Option<Curve> = None;

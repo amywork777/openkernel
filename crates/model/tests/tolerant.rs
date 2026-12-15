@@ -246,6 +246,37 @@ fn cube_about(centre: Point3, size: f64) -> Body {
     block(&Frame::at(corner), size, size, size).unwrap()
 }
 
+fn assert_fin_traces(input: &Body, original: EdgeId, out: &Body, whole: EdgeId) {
+    assert_eq!(input.edge(original).tolerance, out.edge(whole).tolerance);
+    for &fin in &input.edge(original).fins {
+        let (curve, sense) = input.fin_curve(fin).unwrap();
+        let endpoint = input.position(input.fin_vertex(fin).unwrap());
+        assert!(
+            out.edge(whole).fins.iter().any(|&new| {
+                let (copied, way) = out.fin_curve(new).unwrap();
+                let end = out.position(out.fin_vertex(new).unwrap());
+                curve == copied && (sense == way) == (endpoint == end)
+            }),
+            "a surviving trace was refitted or reversed incorrectly"
+        );
+    }
+}
+
+#[test]
+fn subtraction_reverses_the_fin_curves_on_a_tolerant_cavity() {
+    let mut inner = cube();
+    let edge = inner.edges().next().unwrap();
+    make_tolerant(&mut inner, edge, 1e-5, [1e-6, -2e-6]);
+    let outer = cube_about(Vec3::Z, 5.);
+    let cut = subtract(&outer, &inner).unwrap();
+    assert_eq!(check(&cut), []);
+    let whole = cut
+        .edges()
+        .find(|&e| cut.edge(e).tolerance.is_some())
+        .unwrap();
+    assert_fin_traces(&inner, edge, &cut, whole);
+}
+
 #[test]
 fn booleans_keep_tolerant_edges_tolerant() {
     for bows in [[0.0, 0.0], [0.0, 2e-6], [-1.5e-6, 1.5e-6]] {
@@ -299,6 +330,10 @@ fn booleans_keep_tolerant_edges_tolerant() {
             .unwrap();
         let ends = joined.edge_ends(whole).unwrap().map(|v| joined.position(v));
         assert!(ends.contains(&from) && ends.contains(&to));
+
+        // The far operation must retain both independently bowed UV
+        // traces, even if the output edge itself runs the other way.
+        assert_fin_traces(&body, edge, &joined, whole);
 
         // A block that swallows the edge leaves nothing tolerant, and the
         // operands may come in either order.
