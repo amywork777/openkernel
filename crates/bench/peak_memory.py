@@ -8,21 +8,24 @@ import sys
 from tempfile import TemporaryDirectory, TemporaryFile
 
 
-def sample(exe, grid, task, path, workers):
+def child_peak(command, env):
     # wait4 returns this child's high-water mark even if a previous job was larger.
     with TemporaryFile() as out:
         pid = os.posix_spawn(
-            exe, [exe, str(grid), task, str(path)],
-            dict(os.environ, RAYON_NUM_THREADS=str(workers)),
+            command[0], command, env,
             file_actions=[(os.POSIX_SPAWN_DUP2, out.fileno(), 1)],
         )
         _, status, usage = os.wait4(pid, 0)
         if status:
-            raise RuntimeError((task, grid, workers, os.waitstatus_to_exitcode(status)))
+            raise RuntimeError((command, os.waitstatus_to_exitcode(status)))
         out.seek(0)
-        ms = int(out.read()) / 1e6
-    mib = usage.ru_maxrss / (1048576 if sys.platform == "darwin" else 1024)
-    return ms, mib
+        return out.read(), usage.ru_maxrss / (1048576 if sys.platform == "darwin" else 1024)
+
+
+def sample(exe, grid, task, path, workers):
+    result, mib = child_peak([exe, str(grid), task, str(path)],
+                             dict(os.environ, RAYON_NUM_THREADS=str(workers)))
+    return int(result) / 1e6, mib
 
 
 def digest(path):
