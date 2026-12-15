@@ -588,7 +588,10 @@ face, with the face normal at each corner and the face of each triangle.
 4. Points are added inside the face on a grid whose spacing comes from
    sampled second derivatives and normal turn, so that a flat facet stays
    within the chord and angle tolerances, the angle shared between the two
-   parameters across a cell. Triangles with two corners at a pole are
+   parameters across a cell. They go into the triangulation
+   from coarse to fine, every point at the widest spacing first and then
+   those between at half the spacing each time, so that each point
+   disturbs only a few triangles. Triangles with two corners at a pole are
    dropped.
 5. Each side of a triangle that is not part of an edge is then held to
    the tolerances directly: if the normals at its ends differ by more than

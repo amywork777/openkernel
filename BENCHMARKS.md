@@ -1066,3 +1066,38 @@ serves slowly from many threads at once.
 
 The mesh is the same for any number of threads, point for point; a test
 holds that for 1, 2, 3 and 8.
+
+### Large faces · 2026-12-14 (Fable)
+
+371fe39 against 3026e25 above, same machine and command, one run.
+
+| Task | Triangles | 3026e25 ms | 371fe39 ms | Triangles a second |
+| --- | ---: | ---: | ---: | ---: |
+| Sphere, chord 0.001 | 22,052 | 10.203 | 3.165 | 7.0 million |
+| Torus, chord 0.001 | 38,796 | 21.051 | 5.418 | 7.2 million |
+| Sphere, chord 0.0001 | 222,312 | 137.123 | 28.387 | 7.8 million |
+| Torus, chord 0.0001 | 384,282 | 270.411 | 53.023 | 7.2 million |
+| Tiled cube of 24,576 faces | 49,152 | 13.443 | 13.803 | 3.6 million |
+| Plate with 36 holes, chord 0.001 | 5,772 | 1.121 | 1.108 | 5.2 million |
+
+A sphere of 112,339 points was counted while looking for the time: its
+points went in at 21 flips each, with a lookup among the constrained
+edges at every edge looked at. Three things changed, taking the sphere at
+chord 0.0001 from 143 ms to 82, 66 and 29 ms in a loop:
+
+- An edge is looked up among the constraints only if both its ends are
+  ends of some constraint, which points inside a face never are.
+- Grid points go in from coarse to fine: every point at the widest
+  spacing that fits, then those between at half the spacing, and so on.
+  Row by row, each point undid long thin triangles left by the row
+  before.
+- Going from coarse to fine puts new points exactly on edges between
+  older ones, which sends the orientation test to its exact branch far
+  more often. That branch allocated; it now adds up on the stack, and
+  where the differences of the coordinates are exact, as they mostly are
+  for neighbours on a grid, it is two exact products and not six.
+
+The coarsest cases (sphere and torus at chord 0.01) are left out of the
+table: they are the first the bench runs and their medians moved between
+1.2 and 2.9 ms from run to run, while the same sphere meshed in a loop
+takes 0.36 ms.
