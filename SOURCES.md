@@ -536,3 +536,8 @@ consulted or adapted.
 ### Crease crossings on surface curves
 
 - For a trim stored in the face's own parameter space, subtracted the crease coordinate from the matching UV control coordinate and multiplied by the homogeneous weight. Tested four prescribed roots on a weighted quartic one chart period from the base cut.
+
+### Countersink tool classification
+
+- Found with machined seed 777, case 1. Reproduced with a 22 mm drill setup and an 8 mm countersink mouth radius. Derived the tool volume from a cylinder plus an annular frustum and checked both operand orders at three scales.
+- Both circular intersections were present before classification. An angular step along a circular edge had carried the sample beyond the apex in the axial parameter. The existing surface domains determine whether to keep halving.

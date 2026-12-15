@@ -78,3 +78,30 @@ fn a_thin_partition_rejoins_with_the_original_inertia() {
         }
     }
 }
+
+#[test]
+fn a_short_countersink_keeps_the_drill_wall_below_the_flare() {
+    // Machined seed 777, case 1. Reducing the inputs to round numbers
+    // preserves the spurious classification beyond the cone apex.
+    for scale in [0.001, 0.01, 1.] {
+        let h = 22. * scale;
+        let r = 8. * scale;
+        let mouth = 1.1 * r;
+        let bore = 0.72 * r;
+        let length = 2.5 * scale / (1. - 0.72);
+        let at = |z| Frame::at(Vec3::new(-27. * scale, 0., z));
+        let drill = cylinder(&at(-h), bore, 3. * h).unwrap();
+        let flare = cone(&at(h - length), 0., mouth, 1.1 * length).unwrap();
+        let rise = length * (1.1 - 0.72);
+        let volume = PI * (3. * h * bore * bore + rise * (mouth - bore) * (mouth + 2. * bore) / 3.);
+        for tool in [
+            unite(&drill, &flare).unwrap(),
+            unite(&flare, &drill).unwrap(),
+        ] {
+            let m = measure(&tool);
+            assert!((m.volume / volume - 1.).abs() < 1e-9);
+            assert_eq!(tool.faces().count(), 6);
+            assert_eq!(tool.vertices().count(), 0);
+        }
+    }
+}

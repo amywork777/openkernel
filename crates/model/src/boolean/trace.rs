@@ -420,6 +420,7 @@ pub(crate) fn group_loops(
             .unwrap_or(0);
         groups[g].isolated.push(vertex);
     }
+    let ranges = [surface.u_range(), surface.v_range()];
     // A point well inside each face: step in from the middles of the
     // longest boundary segments and keep the point with most room.
     for (g, group) in groups.iter_mut().enumerate() {
@@ -462,6 +463,16 @@ pub(crate) fn group_loops(
                     middle[1] + left[1] * step * length,
                 ];
                 let (u, v) = outline.surface_uv(uv);
+                // A step measured along a ring in radians can overshoot
+                // a nearby pole in model units. The other half of a cone
+                // can appear to have excellent clearance. Keep halving.
+                if ranges
+                    .iter()
+                    .zip([u, v])
+                    .any(|(r, t)| !r.periodic && !r.interval.contains(t, 0.))
+                {
+                    continue;
+                }
                 let point = surface.point(u, v);
                 // Use the same clearance as edge location. An extra
                 // margin here would reject a resolvable narrow strip
