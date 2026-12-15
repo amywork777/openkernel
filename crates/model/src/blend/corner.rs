@@ -5,7 +5,7 @@ use openkernel_math::Vec3;
 use openkernel_topo::{check, Body, EdgeId, FaceId, FinId, Sense, VertexId};
 
 /// Blend the three edges incident to a vertex, with a radius per edge.
-/// Unequal radii use a smooth setback at an orthogonal planar corner.
+/// Unequal radii use a smooth setback at a planar corner.
 /// The three edges must be all convex or all concave, with planar far
 /// ends and clearance for the largest radius. Equal radii use the
 /// ordinary corner operation.
@@ -56,9 +56,6 @@ pub fn blend_corner(
             return Err(BlendError::TooLarge(e));
         }
         let axis = d.normalized().ok_or(BlendError::TooLarge(e))?;
-        if axes[..i].iter().any(|a| a.dot(axis).abs() > FLAT) {
-            return Err(bad("a skew setback corner"));
-        }
         axes[i] = axis;
         if super::variable::stop(body, &held, far).is_none() {
             return Err(bad("a non-planar far end on a setback round"));
@@ -67,9 +64,27 @@ pub fn blend_corner(
     if convex != [convex[0]; 3] {
         return Err(bad("mixed convexity at a setback corner"));
     }
+    // Inward unit normals and their dual basis. Each distance to a wall
+    // changes only the coefficient of the opposite edge direction.
+    let mut normals = [Vec3::ZERO; 3];
+    let mut dual = [Vec3::ZERO; 3];
+    for i in 0..3 {
+        let n = axes[(i + 1) % 3]
+            .cross(axes[(i + 2) % 3])
+            .normalized()
+            .ok_or(bad("parallel corner edges"))?;
+        let projection = axes[i].dot(n);
+        if projection.abs() < FLAT {
+            return Err(bad("a flat corner"));
+        }
+        normals[i] = n * projection.signum();
+        dual[i] = axes[i] / projection.abs();
+    }
     let corner = Corner {
         origin,
         axes,
+        normals,
+        dual,
         ends,
         r,
         seed,
@@ -86,6 +101,8 @@ pub fn blend_corner(
 struct Corner {
     origin: Vec3,
     axes: [Vec3; 3],
+    normals: [Vec3; 3],
+    dual: [Vec3; 3],
     ends: [Vec3; 3],
     r: [f64; 3],
     seed: f64,
@@ -116,26 +133,44 @@ fn replace(body: &mut Body, e: EdgeId, curve: Curve, sense: Sense) {
 }
 
 impl Corner {
-    // Parameterize by an octant of unit directions d. On d_i = 0 the
-    // other coordinates are r_i (1-d_j), r_i (1-d_k), a quarter circle.
-    // Its setback interpolates the neighbouring radii with squared
-    // direction cosines. The transverse derivative there is axial, so
-    // the surface is tangent to the cylinder. Cancelling 1-d_i avoids
-    // dividing by d_j²+d_k² at a pole.
-    fn point(&self, mut d: [f64; 3]) -> Vec3 {
-        let norm = d.iter().map(|x| x * x).sum::<f64>().sqrt();
-        d = d.map(|x| x / norm);
+    // A direction within the spherical triangle of face normals. On
+    // w_i=0 the distances to walls j,k are r_i (1-n_j.d), r_i (1-n_k.d).
+    // The result lies on cylinder i. The squared weights have zero
+    // transverse derivative there, so the tangent plane also agrees.
+    // At a pole the ambiguous weight multiplies a vanishing distance.
+    fn point(&self, w: [f64; 3]) -> Vec3 {
+        let n = self.normals;
+        let ray = n[0] * w[0] + n[1] * w[1] + n[2] * w[2];
+        let d = ray / ray.norm();
         let mut p = self.origin;
         for i in 0..3 {
             let (j, k) = ((i + 1) % 3, (i + 2) % 3);
-            let x = (self.r[k] * d[j] * d[j] + self.r[j] * d[k] * d[k]) / (1. + d[i]);
-            p += self.axes[i] * x;
+            let a = n[j].cross(n[i]).norm_squared() * w[j] * w[j];
+            let b = n[k].cross(n[i]).norm_squared() * w[k] * w[k];
+            if a + b > 0. {
+                let radius = (self.r[k] * a + self.r[j] * b) / (a + b);
+                // 1 - n.d without cancellation near n.
+                p += self.dual[i] * (0.5 * radius * (n[i] - d).norm_squared());
+            }
         }
         p
     }
 
     fn patch(&self, i: usize, tol: f64) -> Option<(NurbsSurface, Sense)> {
-        let knots = KnotVector::bezier(6, 0., 1.).ok()?;
+        let n = self.normals;
+        let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+        // The two principal sections at an oblique pole can have
+        // different curvatures. Cubic spacing concentrates knots near
+        // the pole without forcing dense refinement over the whole net.
+        let knots = if n[j].cross(n[i]).dot(n[k].cross(n[i])).abs() > FLAT && self.r[j] != self.r[k]
+        {
+            let mut values = vec![0.; 7];
+            values.extend((1..32).map(|m| (m as f64 / 32.).powi(3)));
+            values.extend([1.; 7]);
+            KnotVector::new(values).ok()?
+        } else {
+            KnotVector::bezier(6, 0., 1.).ok()?
+        };
         let sample = |u, v| {
             let mut d = [1., u, v];
             d.rotate_right(i);
@@ -154,7 +189,7 @@ impl Corner {
         for a in 0..=12 {
             for b in 0..=12 {
                 let (u, v) = (a as f64 / 12., b as f64 / 12.);
-                let radial = self.axes[i] + self.axes[(i + 1) % 3] * u + self.axes[(i + 2) % 3] * v;
+                let radial = n[i] + n[j] * u + n[k] * v;
                 if patch.normal(u, v)?.dot(radial) * hand <= 0.
                     || patch.point(u, v).distance(sample(u, v)) > tol
                 {
@@ -171,9 +206,12 @@ impl Corner {
     }
 
     fn install(&self, base: &Body) -> Option<Body> {
-        let centre = self.origin + (self.axes[0] + self.axes[1] + self.axes[2]) * self.seed;
+        let centre = self.origin + (self.dual[0] + self.dual[1] + self.dual[2]) * self.seed;
         let tol = base.res_linear();
-        let cap=base.faces().find(|&f| matches!(surface_of(base,f),Some(Surface::Sphere(s)) if s.centre.distance(centre)<tol && (s.radius-self.seed).abs()<tol))?;
+        let cap = base.faces().find(|&f| {
+            matches!(surface_of(base, f), Some(Surface::Sphere(s))
+                if s.centre.distance(centre) < tol && (s.radius - self.seed).abs() < tol)
+        })?;
         let mut out = base.clone();
         let mut mids = [None; 3];
         let mut poles = [None; 3];
@@ -190,7 +228,7 @@ impl Corner {
             self.resize(base, &mut out, side, edge, i)?;
             let v = base.fin_vertex(h)?;
             let k = self
-                .axes
+                .normals
                 .iter()
                 .position(|a| base.position(v).distance(centre - *a * self.seed) < tol)?;
             let mut d = [0.; 3];
@@ -264,7 +302,7 @@ impl Corner {
         let ratio = self.r[i] / self.seed;
         let scale = |p| self.ends[i].lerp(p, ratio);
         let delta = self.r[i] - self.seed;
-        let offset = (self.axes[(i + 1) % 3] + self.axes[(i + 2) % 3]) * delta;
+        let offset = (self.dual[(i + 1) % 3] + self.dual[(i + 2) % 3]) * delta;
         c.point += offset;
         c.radius = self.r[i];
         let ring = fins(base, side)?;
@@ -295,7 +333,7 @@ impl Corner {
                     let v = base.edge_ends(e)?.into_iter().find(|v| !near.contains(v))?;
                     let p = base.position(v);
                     let q = scale(p);
-                    if (q - self.origin).dot(self.axes[i]) <= self.seed + base.res_linear() {
+                    if (q - self.origin).dot(self.normals[i]) <= self.seed + base.res_linear() {
                         return None;
                     }
                     out.set_point_position(base.vertex(v).point, q);

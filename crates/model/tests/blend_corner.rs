@@ -12,8 +12,8 @@ fn verify(body: &Body) {
         };
         seams += 1;
         let faces = body.faces_of_edge(e);
-        for k in 0..=10 {
-            let p = c.point(k as f64 / 10.);
+        for t in (0..=10).map(|k| k as f64 / 10.).chain([0.00001, 0.99999]) {
+            let p = c.point(t);
             let normal = |f| {
                 let s = body
                     .surface(body.face(f).surface.unwrap())
@@ -122,5 +122,30 @@ fn corner_rounds_end_in_oblique_ellipses() {
     for i in 0..=12 {
         let p = curve.point(span.at(i as f64 / 12.));
         assert!((p.z - 4. - 0.4 * p.x).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn three_radii_at_obtuse_and_acute_corners() {
+    use openkernel_math::Vec3;
+    use openkernel_model::{extrude, Profile};
+    for (slant, rise) in [
+        (-1.5, Vec3::Z * 5.),
+        (1.5, Vec3::Z * 5.),
+        (0.8, Vec3::new(0.7, -0.6, 5.)),
+    ] {
+        let offset = Vec3::new(slant, 5., 0.);
+        let x = Vec3::X * 6.;
+        let profile = Profile::polygon(Vec3::Z, &[Vec3::ZERO, x, x + offset, offset]).unwrap();
+        let body = extrude(&profile, rise).unwrap();
+        let v = body
+            .vertices()
+            .find(|&v| body.position(v) == Vec3::ZERO)
+            .unwrap();
+        let edges = body.edges_at(v);
+        let rounds = [(edges[0], 0.6), (edges[1], 0.75), (edges[2], 0.5)];
+        let out = blend_corner(&body, v, rounds).unwrap();
+        verify(&out);
+        assert!(mass_properties(&out).unwrap().volume < 150.);
     }
 }
