@@ -183,3 +183,12 @@ then invokes the body checker. Its curve agreement check is sampled.
 A SURFACE_CURVE with PCURVE_S1 and two associated items must follow
 this profile when using the paired reader. Assemblies and non-manifold
 edges are excluded.
+
+## Spline definitions without knot arrays
+
+Bézier, uniform and quasi-uniform curves and surfaces import as explicit
+B-splines. Rational complex records retain their weights. With degree p
+and n control points in a direction, the Bézier domain is [0,1] with
+n = p+1. Uniform knots are consecutive integers starting at zero with
+valid range [p,n]. Quasi-uniform knots clamp both ends of [0,n−p]
+with unit spacing inside. The writer always emits explicit knot lists.

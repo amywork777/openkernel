@@ -840,6 +840,7 @@ fn continuous_surface_seam(s: &NurbsSurface, swap: bool) -> bool {
 struct Spline<'a> {
     base: &'a [Value],
     knots: &'a [Value],
+    form: KnotForm,
     weights: Option<&'a Value>,
 }
 fn list(i: u32, v: &Value) -> Result<&[Value]> {
@@ -863,8 +864,64 @@ fn integer(i: u32, v: &Value) -> Result<usize> {
     }
     Ok(n as usize)
 }
-fn direction(i: u32, count: usize, degree: &Value, m: &Value, k: &Value) -> Result<NurbsDirection> {
-    let degree = integer(i, degree)?;
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KnotForm {
+    Explicit,
+    Bezier,
+    Uniform,
+    QuasiUniform,
+}
+
+impl Spline<'_> {
+    fn direction(
+        &self,
+        i: u32,
+        count: usize,
+        axis: usize,
+        dimensions: usize,
+    ) -> Result<NurbsDirection> {
+        let degree = integer(i, &self.base[axis])?;
+        if count <= degree {
+            return Err(invalid(i));
+        }
+        // STEP uniform directions have exterior knots. The first
+        // valid parameter is the degree, not zero. Quasi-uniform
+        // directions instead repeat each end degree+1 times.
+        let knots = match self.form {
+            KnotForm::Explicit => {
+                return explicit_direction(
+                    i,
+                    count,
+                    degree,
+                    &self.knots[axis],
+                    &self.knots[axis + dimensions],
+                )
+            }
+            KnotForm::Bezier if count == degree + 1 => KnotVector::bezier(degree, 0., 1.),
+            KnotForm::Bezier => return Err(invalid(i)),
+            KnotForm::Uniform => KnotVector::new((0..=count + degree).map(|j| j as f64).collect()),
+            KnotForm::QuasiUniform => KnotVector::new(
+                (0..=count + degree)
+                    .map(|j| (j.clamp(degree, count) - degree) as f64)
+                    .collect(),
+            ),
+        }
+        .map_err(|_| invalid(i))?;
+        Ok(NurbsDirection {
+            degree,
+            count,
+            knots,
+        })
+    }
+}
+
+fn explicit_direction(
+    i: u32,
+    count: usize,
+    degree: usize,
+    m: &Value,
+    k: &Value,
+) -> Result<NurbsDirection> {
     let mult = list(i, m)?
         .iter()
         .map(|v| integer(i, v))
@@ -908,8 +965,29 @@ impl Model<'_> {
             ),
             _ => return Err(invalid(i)),
         };
-        let Some(ks) = parts.iter().find(|r| r.name == with_knots) else {
+        let mut variants = parts.iter().filter_map(|r| {
+            let form = if r.name == with_knots {
+                KnotForm::Explicit
+            } else {
+                match r.name.strip_suffix(kind)? {
+                    "BEZIER_" => KnotForm::Bezier,
+                    "QUASI_UNIFORM_" => KnotForm::QuasiUniform,
+                    "UNIFORM_" => KnotForm::Uniform,
+                    _ => return None,
+                }
+            };
+            Some((r, form))
+        });
+        let Some((ks, form)) = variants.next() else {
             return Ok(None);
+        };
+        if variants.next().is_some() {
+            return Err(invalid(i));
+        }
+        let knot_len = if form == KnotForm::Explicit {
+            knot_len
+        } else {
+            0
         };
         let result = if parts.len() == 1 {
             if ks.args.len() != 1 + base_len + knot_len {
@@ -917,6 +995,7 @@ impl Model<'_> {
             }
             let (base, knots) = ks.args[1..].split_at(base_len);
             Spline {
+                form,
                 base,
                 knots,
                 weights: None,
@@ -932,6 +1011,7 @@ impl Model<'_> {
                 .map(|r| r.value(i, 0))
                 .transpose()?;
             Spline {
+                form,
                 base: &base.args,
                 knots: &ks.args,
                 weights,
@@ -952,13 +1032,7 @@ impl Model<'_> {
             .collect()
     }
     fn spline_curve(&self, i: u32, fields: Spline<'_>, points: Vec<Vec3>) -> Result<NurbsCurve> {
-        let d = direction(
-            i,
-            points.len(),
-            &fields.base[0],
-            &fields.knots[0],
-            &fields.knots[1],
-        )?;
+        let d = fields.direction(i, points.len(), 0, 1)?;
         let weights = fields
             .weights
             .map(|w| {
@@ -981,14 +1055,8 @@ impl Model<'_> {
     fn spline_surface(&self, i: u32, fields: Spline<'_>) -> Result<Surface> {
         let rows = list(i, &fields.base[2])?;
         let nv = list(i, rows.first().ok_or_else(|| invalid(i))?)?.len();
-        let u = direction(
-            i,
-            rows.len(),
-            &fields.base[0],
-            &fields.knots[0],
-            &fields.knots[2],
-        )?;
-        let v = direction(i, nv, &fields.base[1], &fields.knots[1], &fields.knots[3])?;
+        let u = fields.direction(i, rows.len(), 0, 2)?;
+        let v = fields.direction(i, nv, 1, 2)?;
         let mut points = vec![];
         for row in rows {
             let pts = self.control_row(i, row, None)?;
