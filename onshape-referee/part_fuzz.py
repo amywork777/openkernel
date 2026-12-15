@@ -10,6 +10,7 @@ import subprocess
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Line
 import occt as o
+import production
 
 KINDS = ("breakout", "boss", "common", "fuse", "cross", "round", "plate", "rim")
 
@@ -18,7 +19,7 @@ EXTRA = ("tray", "cup", "bevel", "hub", "barrel", "slice", "lobed", "pierced")
 
 
 MACHINED = ("counterbore", "countersink", "flange", "overlap", "socket", "reducer", "slant", "dish")
-SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED}
+SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED, "production": production.KINDS}
 
 
 def generate(seed, index, stress, suite="classic"):
@@ -29,6 +30,8 @@ def generate(seed, index, stress, suite="classic"):
     w, d, h = u(50, 140), u(38, 95), u(7, 28)
     x, y = u(-.22, .22)*w, u(-.22, .22)*d
     q = u(.25, .8)
+    if kind in production.KINDS:
+        return kind, production.dimensions(kind, w, d, h, q, rng, stress)
     if kind in MACHINED:
         gap = 10**u(-4, -2)
         r = u(.075, .14)*min(w, d)
@@ -151,6 +154,8 @@ def spline(kind, args):
 
 
 def reference(kind, args):
+    if kind in production.KINDS:
+        return production.reference(kind, args)
     w, d, h, r, x, y, q = args
     blank = o.BRepPrimAPI_MakeBox(o.gp_Pnt(-w/2, -d/2, 0), w, d, h).Shape()
 

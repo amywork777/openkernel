@@ -2302,3 +2302,30 @@ at indices 0–47 passed all 288 ordinary constructions and all 288
 exchange cases across `classic`, `extended` and `machined`. This run
 used new layout seeds. The 23 historical near-parallel stress
 disagreements are outside these results.
+
+### Fabrication families
+
+Use the machined commands above with `--suite production --count 60`
+and the same five seeds. Indices cycle through the families in table
+order. Each row has four consecutive indices. To replay the first
+failure from the initial run use `--suite production --stress --seed 777
+--start 0 --count 1`.
+
+| Stock | Families | Stress variations |
+| --- | --- | --- |
+| Machined | Keyed sleeve, seal groove flange, T-slot rail, scalloped jaws | Thin corner ligaments and floors, exact cylinder contact, shallow cuts and near misses |
+| Sheet metal | Angle, U-channel, Z-clip, vent panel | Punched holes near bend tangents, thin webs between obround slots |
+| Molded | Drafted cap, twin hollow bosses, ribbed tray, snap latch | Small taper, thin boss lips, nearly flush ribs and a hole near the free end |
+
+Stress clearances and taper increments span 0.1–10 μm. The sheet
+profiles have circular bends of constant thickness. The cases test
+final geometry and exchange, without forming simulation or mold
+release analysis. OCCT builds the same dimensions independently,
+including a pocketed blank for the ribbed tray, three cuts per
+obround slot and three-point arcs for the bent sections.
+
+Seed 777 first exposed two keyways whose corner ligaments disappeared
+under the faceted outer rim. After the shared rim repair, all 300
+ordinary and 300 stress constructions matched OCCT. The same 600 parts
+passed the exchange checks, including local OCCT readback of the STEP
+assemblies. These totals count each pair of modes separately.

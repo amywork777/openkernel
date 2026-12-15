@@ -559,3 +559,7 @@ consulted or adapted.
 ### Circular rim clearance
 
 - Reproduced the failing production keyway (seed 777, index 0 in stress mode) with an 80 mm sleeve and 0.2 μm of material at the corners. Used the geometry of inscribed chords to add radial support points to the shared rim of both caps. Checked closure and all four locations. Original synthetic case and repair.
+
+### Fabrication fuzzing
+
+- Original, seeded synthetic parts in `crates/bench/examples/part_fuzz/production.rs` and `onshape-referee/production.py`. Used local OCCT through the public OCP constructors, operations, validity, mass and STEP interfaces only. No external CAD files or service calls.

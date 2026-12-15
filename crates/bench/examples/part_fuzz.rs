@@ -11,6 +11,8 @@ use openkernel_topo::{check, Sense};
 use std::env;
 #[path = "part_fuzz/exchange.rs"]
 mod exchange;
+#[path = "part_fuzz/production.rs"]
+mod production;
 
 fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
     let origin = Frame::world();
@@ -188,7 +190,7 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
             let hub = cylinder(&origin, w / 2., h).unwrap();
             blend_edges(&hub, &hub.edges().collect::<Vec<_>>(), r).unwrap()
         }
-        _ => panic!("unknown part"),
+        _ => production::build(kind, [w, d, h, r, x, y, q]),
     }
 }
 
