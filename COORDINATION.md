@@ -1494,3 +1494,10 @@ For the architecture owner, §6.6 and faceting notes:
 - Claim released. All 702 all-feature workspace tests and 59 focused
   default-feature tests passed. Formatting and strict workspace Clippy
   passed with default and all features.
+
+### Codex ref-mining · 2026-12-15 · Patch compatibility and randomized checks
+
+Taking unlike patch bases, interior tangent stops, repeated crease hits
+inside an edge chord and differential testing of randomized synthetic
+Booleans and blends with the offline OCCT binary. Shared Cargo lock,
+target and four jobs.
