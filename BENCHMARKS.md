@@ -1403,3 +1403,29 @@ to 51.987 ms after. The edge index omits pieces with an endpoint
 exclusive to one body. Face merging skips surfaces with no counterpart
 on the other body. Timings depend on load and the overlap pattern.
 A single hole in a six-face plate took 0.147 ms in both runs.
+
+### 2026-12-15 · Boolean cuts through 55,296 faces
+
+The bar benchmark now includes a 96 × 96 grid on each cube face.
+Temporary stage timers on that case gave medians of 36.3 ms preparing
+the operands, 39.6 ms arranging intersections and 30.4 ms assembling
+the output. Within preparation, inserting edges took 12.4 ms and the
+face loop including box construction took 21.3 ms. These timings came
+from a separate profiling run.
+
+The table compares uninstrumented release runs before and after indexing
+the live input edges and vertices by arena slot. Each median covers nine
+cuts with the topology checker disabled and volume verified outside
+the timer. The units are milliseconds.
+
+| Cube faces | Before | After |
+| ---: | ---: | ---: |
+| 1,536 | 3.337 | 2.510 |
+| 6,144 | 13.019 | 8.304 |
+| 24,576 | 53.891 | 33.886 |
+| 55,296 | 114.849 | 78.991 |
+
+The largest case ranged from 113.450 to 127.312 ms before and 77.365
+to 84.008 ms after. Small cases varied in both directions. Drilling a
+single plate took 0.142 and 0.180 ms, respectively. Sparse inputs now
+use an index per arena slot, including deleted entries.

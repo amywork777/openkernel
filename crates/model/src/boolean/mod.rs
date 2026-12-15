@@ -16,6 +16,7 @@
 
 mod arrange;
 pub(crate) mod prepare;
+mod table;
 mod trace;
 
 use arrange::{arrange, Arrangement, Use};
@@ -820,7 +821,7 @@ fn build(
     // The vertices that were vertices of each body.
     let own = [0, 1].map(|k| {
         let mut own = vec![false; vertices.len()];
-        for &v in arrangement.vertex_of[k].values() {
+        for (_, &v) in arrangement.vertex_of[k].iter() {
             own[v] = true;
         }
         own
@@ -936,7 +937,7 @@ fn build(
     // A vertex is as loose as the loosest thing that meets there.
     let mut inherited: BTreeMap<usize, f64> = BTreeMap::new();
     for (k, prepared) in bodies.iter().enumerate() {
-        for (&source, &v) in &arrangement.vertex_of[k] {
+        for (source, &v) in arrangement.vertex_of[k].iter() {
             if let Some(tolerance) = prepared.body.vertex(source).tolerance {
                 let held = inherited.entry(v).or_insert(tolerance);
                 *held = held.max(tolerance);
@@ -1224,9 +1225,9 @@ fn annotate(
             }
         }
     }
-    let first: BTreeSet<usize> = arrangement.vertex_of[0].values().copied().collect();
+    let first: BTreeSet<usize> = arrangement.vertex_of[0].iter().map(|(_, &v)| v).collect();
     for (k, images) in images.iter_mut().enumerate() {
-        for (&source, v) in &arrangement.vertex_of[k] {
+        for (source, v) in arrangement.vertex_of[k].iter() {
             let Some(&vertex) = built.vertices.get(v) else {
                 continue;
             };

@@ -91,7 +91,7 @@ fn main() {
     );
 
     // A small tool against a body with many faces.
-    for n in [16, 32, 64] {
+    for n in [16, 32, 64, 96] {
         let cube = tiled_cube(n).unwrap();
         let size = mass_properties(&cube).unwrap().volume.cbrt();
         // A bar through the cube, off the grid lines, a quarter as wide.

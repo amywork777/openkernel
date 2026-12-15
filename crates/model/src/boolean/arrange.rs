@@ -8,6 +8,7 @@
 //! not already a piece of an edge becomes a piece of its own.
 
 use super::prepare::{EdgeData, Prepared, Where};
+use super::table::Table;
 use super::{BooleanError, BooleanOp};
 use openkernel_geom::{
     intersect_curve_surface, intersect_surfaces, Curve, IntersectError, Plane, Surface,
@@ -127,7 +128,7 @@ pub(crate) struct Arrangement {
     /// surface, and whether the surfaces' natural normals agree.
     pub coincident: [Vec<Vec<(usize, bool)>>; 2],
     /// For each body, the vertex each of its vertices became.
-    pub vertex_of: [BTreeMap<VertexId, usize>; 2],
+    pub vertex_of: [Table<openkernel_topo::Vertex, usize>; 2],
 }
 
 /// The curve for an edge that covers `curve` between two parameters. A
@@ -746,12 +747,12 @@ pub(crate) fn arrange(
     // A piece can have a twin only when both its ends are shared by the
     // two bodies or lie on intersection segments. Rings have no ends.
     let mut owners = vec![0u8; arrangement.vertices.len()];
-    let mut vertex_of: [BTreeMap<VertexId, usize>; 2] = [BTreeMap::new(), BTreeMap::new()];
+    let mut vertex_of = [0, 1].map(|k| Table::with_capacity(own[k].len()));
     let mut next = 0;
     for k in 0..2 {
         for &v in &own[k] {
             owners[cluster[next]] |= 1 << k;
-            vertex_of[k].insert(v, cluster[next]);
+            vertex_of[k].push(v, cluster[next]);
             next += 1;
         }
     }
@@ -806,9 +807,13 @@ pub(crate) fn arrange(
     let mut edge_uses: [Vec<Use>; 2] = [Vec::new(), Vec::new()];
     let mut edge_ranges: [Vec<(usize, usize)>; 2] = [Vec::new(), Vec::new()];
     for k in 0..2 {
-        let most = (bodies[k].edges.keys().next_back()).map_or(0, |edge| edge.index() + 1);
+        let most = bodies[k]
+            .edges
+            .iter()
+            .next_back()
+            .map_or(0, |(edge, _)| edge.index() + 1);
         edge_ranges[k] = vec![(0, 0); most];
-        for (&edge, data) in &bodies[k].edges {
+        for (edge, data) in bodies[k].edges.iter() {
             let from = edge_uses[k].len();
             let uses = &mut edge_uses[k];
             let pieces = &mut arrangement.pieces;

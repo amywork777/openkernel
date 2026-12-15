@@ -1,12 +1,12 @@
 //! A body made ready for geometric questions: where is this point on that
 //! face, and is this point inside the body?
 
+use super::table::Table;
 use super::BooleanError;
 use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
 use openkernel_math::{Aabb, Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, EdgePolyline, FaceId, FaceOutline, Sense, VertexId};
 use std::cell::OnceCell;
-use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
 /// The greatest turn from one chord of an edge polyline to the next.
@@ -73,7 +73,7 @@ pub(crate) enum Containment {
 pub(crate) struct Prepared<'a> {
     pub body: &'a Body,
     pub faces: Vec<FaceData<'a>>,
-    pub edges: BTreeMap<EdgeId, EdgeData<'a>>,
+    pub edges: Table<openkernel_topo::Edge, EdgeData<'a>>,
     pub bounds: Aabb,
     pub tolerance: f64,
 }
@@ -195,7 +195,7 @@ impl<'a> Prepared<'a> {
 
     /// The body with rough boxes round the faces that have them.
     fn rough(body: &'a Body, tolerance: f64) -> Result<Prepared<'a>, BooleanError> {
-        let mut edges = BTreeMap::new();
+        let mut edges = Table::with_capacity(body.edges().count());
         for id in body.edges() {
             let (curve, _) = body.edge_curve(id).ok_or(BooleanError::MissingGeometry)?;
             let interval = body
@@ -204,7 +204,7 @@ impl<'a> Prepared<'a> {
             if !(interval.end - interval.start).is_finite() {
                 return Err(BooleanError::MissingGeometry);
             }
-            edges.insert(
+            edges.push(
                 id,
                 EdgeData {
                     curve,
@@ -608,7 +608,7 @@ fn ray_meets_box(p: Point3, direction: Vec3, bounds: &Aabb, margin: f64) -> bool
 fn outline_of<'f>(
     body: &Body,
     face: &'f FaceData,
-    edges: &BTreeMap<EdgeId, EdgeData>,
+    edges: &Table<openkernel_topo::Edge, EdgeData>,
 ) -> &'f FaceOutline {
     face.outline.get_or_init(|| {
         body.face_outline_from(face.id, |edge| edges.get(&edge).map(EdgeData::line))
@@ -623,7 +623,7 @@ fn outline_of<'f>(
 /// both ends of the face.
 fn rough_bounds(
     face: &FaceData,
-    edges: &BTreeMap<EdgeId, EdgeData>,
+    edges: &Table<openkernel_topo::Edge, EdgeData>,
     tolerance: f64,
 ) -> Option<Aabb> {
     let reach = match face.surface {
@@ -656,7 +656,7 @@ fn rough_bounds(
 fn face_bounds(
     body: &Body,
     face: &FaceData,
-    edges: &BTreeMap<EdgeId, EdgeData>,
+    edges: &Table<openkernel_topo::Edge, EdgeData>,
     tolerance: f64,
 ) -> Result<Aabb, BooleanError> {
     let surface = face.surface;
