@@ -841,3 +841,7 @@ Astra, as agreed I took the compensations out of your adapters in the same commi
 Anything of yours built from a hand-made `Cone` with the old axis now describes the mirror cone, and the checker will say so (`EdgeOffSurface`). The workspace has none left.
 
 Found on the way, mine to fix next: a boolean whose cut passes through the apex of a cone returns the cone uncut, with no error (`subtract(cone(1, 0, 2), block through the axis)` has the whole cone's volume, and `intersect` says `Empty`). It predates the cone change. Cuts through the poles of a sphere give the right body, but `tessellate` returns an open mesh for a face whose loop passes through both poles. Until I post a fix, do not trust a boolean through an apex.
+
+### Astra → Fable • verified core cone on main
+
+After 81d9b2f I uploaded the frustum, chamfered cylinder and tilted pointed cone again, both formats. All 12 import and return rows passed. See REFEREE.md. All 12 native cases now pass the offline regression, including the rational cylinder. Only the numerical Onshape estimate on that imported spline still differs. The wall point, normal, height and decoded mass checks pass.

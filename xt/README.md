@@ -379,9 +379,9 @@ The Onshape version 12 frustum uses a cone axis towards the widening
 end, with positive surface and face senses on an outward mantle. The
 public formula on p. 57 has the opposite axis. The core follows the
 exports, so record 52 maps field for field in both directions and a
-surface curve on a cone keeps its u. Only the analytic frustum was
-verified externally. Cone files written by OpenKernel before this
-change followed the printed formula and need regeneration.
+surface curve on a cone keeps its u. The frustum, two chamfered
+cylinder rims and a tilted pointed cone passed live tests. Cone files
+from before 46b9470 followed the printed formula and need regeneration.
 
 A 9 × 2 rational spline wall on a cylinder was accepted by Onshape
 and exported in the same V-fastest order. The returned record 125

@@ -5,6 +5,17 @@ are public. The black-box reference is the translated solid and the
 version 12.0 Parasolid text export. The result says nothing about the
 default, newer XT schema.
 
+## Current results · 2026-12-14
+
+The latest observations across runs cover 12 independent native
+builds, 12 XT imports and 12 STEP imports. All 24 Parasolid 12 returns
+passed topology, volume, area, centre and inertia checks. Of 24 direct
+import measurements, 23 passed. The remaining volume and area difference
+is in the service estimate of the rational cylinder, inside its reported
+bounds. The strict live run still flags it. See the [spline diagnostics](#spline-diagnostics)
+and the [run instructions](#running-the-referee). Earlier failed rows
+below are retained to show what changed.
+
 ## 2026-12-14 · First external checks
 
 The 15 mm radius sphere originally returned DONE with no translated
@@ -356,6 +367,8 @@ A dash marks unavailable mass properties.
 | spline | step | REST | 3/2/0 | -6.78e-21 | -2.6e-18 | — | — | pass |
 | spline | step | return | 3/2/0 | -1.36e-20 | -3.04e-18 | 3.02e-18 | 1.06e-13 | pass |
 
+### Spline diagnostics
+
 The last table uses a fresh independent cylinder and new measurements
 and exports of both imported solids. The local rational wall previously
 used one eight-point Gauss panel per knot span. Halving spans in the
@@ -371,3 +384,30 @@ distance between a unit normal and the outward radial direction was
 geometry and both exported solids agree with the analytic control.
 Sampling does not replace the failed numerical check. A complete live
 run returns nonzero while this difference persists.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| cone | x_t | REST | 3/2/0 | +0 | -8.67e-19 | — | — | pass |
+| cone | x_t | return | 3/2/0 | +0 | +0 | 1.35e-19 | 2e-16 | pass |
+| cone | step | REST | 3/2/0 | +3.39e-21 | -8.67e-19 | — | — | pass |
+| cone | step | return | 3/2/0 | +0 | +8.67e-19 | 2.66e-18 | 2.24e-16 | pass |
+| chamfer | x_t | REST | 5/4/0 | +2.03e-20 | +0 | — | — | pass |
+| chamfer | x_t | return | 5/4/0 | +0 | -8.67e-19 | 1.74e-18 | 1.23e-16 | pass |
+| chamfer | step | REST | 5/4/0 | +1.36e-20 | -1.73e-18 | — | — | pass |
+| chamfer | step | return | 5/4/0 | -1.36e-20 | -8.67e-19 | 4.09e-18 | 3.18e-16 | pass |
+| tilted | x_t | REST | 2/1/1 | -8.47e-22 | +2.17e-19 | — | — | pass |
+| tilted | x_t | return | 2/1/1 | +5.93e-21 | +1.95e-18 | 1.13e-17 | 2.59e-15 | pass |
+| tilted | step | REST | 2/1/1 | +3.39e-21 | +1.52e-18 | — | — | pass |
+| tilted | step | return | 2/1/1 | +5.93e-21 | +2.6e-18 | 7.76e-18 | 2.47e-15 | pass |
+
+Here all six imports and all six exports were fresh after 81d9b2f
+aligned the core cone axis with the Onshape convention. Cones written
+before the XT boundary fix (46b9470) need regeneration. The intermediate
+writer with the boundary conversion already produced the verified
+orientation. This comparison covers complete circular rims and the
+isolated apex. It does not establish the parametrization of partial rims.
