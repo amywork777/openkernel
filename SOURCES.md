@@ -447,3 +447,7 @@ consulted or adapted.
 ### Tangent end contacts
 
 - Bracketed the signed distance root using the outward orientation of the stop. An extruded quarter-circle corner exercises the two roots on the same cylinder and the limiting contact on its tangent line.
+
+### Creases touching trims
+
+- Tracked crossing parity separately on each side of the crease and reused existing trim vertices where cuts meet. The original panel fixtures put a triangular tip and a rectangular side on a ridge.

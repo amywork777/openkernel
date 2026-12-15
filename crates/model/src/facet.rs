@@ -738,7 +738,7 @@ type Contours = Vec<Vec<Node>>;
 
 // Each trim is directed with material on its left. Keep those
 // directions, closing the two halves with opposite copies of each
-// occupied interval of the cut. Pairing hits in order skips holes.
+// occupied interval of the cut. Each side tracks its own occupied intervals.
 fn divide(
     rings: Contours,
     axis: usize,
@@ -747,60 +747,91 @@ fn divide(
     mut between: impl FnMut([f64; 2], [f64; 2]) -> Vec<Node>,
 ) -> Option<[Contours; 2]> {
     let mut nodes = Vec::new();
-    let mut next = [BTreeMap::new(), BTreeMap::new()];
+    type Links = BTreeMap<usize, Vec<usize>>;
+    let mut next = [Links::new(), Links::new()];
     let mut hits = vec![];
+    // Count incident trim segments on each side separately. A touch
+    // contributes two on one side, a crossing one on each. A segment
+    // on the cut is already sampled by its neighbouring face.
+    let mut toggle = vec![];
+    let mut shared = BTreeMap::new();
     for ring in rings {
-        let start = nodes.len();
-        let n = ring.len();
-        if n < 3 {
+        if ring.len() < 3 {
             return None;
         }
-        nodes.extend(ring);
-        for (i, node) in nodes.iter_mut().enumerate().skip(start) {
+        let mut ids = vec![];
+        for mut node in ring {
+            let i = nodes.len();
             if (node.uv[axis] - value).abs() <= eps {
                 node.uv[axis] = value;
+                let key = (node.point, node.uv[1 - axis].to_bits());
+                if let Some(&id) = shared.get(&key) {
+                    ids.push(id);
+                    continue;
+                }
+                shared.insert(key, i);
                 hits.push(i);
             }
+            ids.push(i);
+            nodes.push(node);
+            toggle.push(0u8);
         }
-        for k in 0..n {
-            let (i, j) = (start + k, start + (k + 1) % n);
+        for k in 0..ids.len() {
+            let (i, j) = (ids[k], ids[(k + 1) % ids.len()]);
             let a = nodes[i].uv[axis] - value;
             let b = nodes[j].uv[axis] - value;
-            // Refuse unmarked trim crossings, collinear segments and
-            // tangencies. Splitting one face alone would leave cracks.
-            if a * b < 0. || (a == 0. && b == 0.) {
+            // Never split an unmarked boundary on just one face.
+            if a * b < 0. {
                 return None;
             }
-            if a == 0. && (nodes[start + (k + n - 1) % n].uv[axis] - value) * b >= 0. {
-                return None;
+            if a == 0. && b == 0. {
+                continue;
             }
-            next[usize::from(a + b > 0.)].insert(i, j);
+            let side = usize::from(a + b > 0.);
+            next[side].entry(i).or_default().push(j);
+            toggle[i] ^= 1 << side;
+            toggle[j] ^= 1 << side;
         }
-    }
-    if !hits.chunks_exact(2).remainder().is_empty() {
-        return None;
     }
     hits.sort_by(|&i, &j| nodes[i].uv[1 - axis].total_cmp(&nodes[j].uv[1 - axis]));
-    for pair in hits.chunks_exact(2) {
+    let mut occupied = 0;
+    for (k, &id) in hits.iter().enumerate() {
+        occupied ^= toggle[id];
+        if occupied == 0 {
+            continue;
+        }
+        let pair = [id, *hits.get(k + 1)?];
         let (mut i, j) = (pair[axis], pair[1 - axis]);
+        if nodes[i].uv[1 - axis] == nodes[j].uv[1 - axis] {
+            return None;
+        }
         let start = nodes.len();
-        let cut = between(nodes[i].uv, nodes[j].uv);
-        nodes.extend(cut);
-        for k in (start..nodes.len()).chain(std::iter::once(j)) {
-            if next[0].insert(i, k).is_some() || next[1].insert(k, i).is_some() {
-                return None;
+        if occupied == 3 {
+            nodes.extend(between(nodes[i].uv, nodes[j].uv));
+        }
+        for end in (start..nodes.len()).chain(std::iter::once(j)) {
+            if occupied & 1 != 0 {
+                next[0].entry(i).or_default().push(end);
             }
-            i = k;
+            if occupied & 2 != 0 {
+                next[1].entry(end).or_default().push(i);
+            }
+            i = end;
         }
     }
-    let trace = |mut links: BTreeMap<usize, usize>| {
+    let trace = |mut links: Links| {
         let mut rings = vec![];
         while let Some((&first, _)) = links.first_key_value() {
             let mut ring = vec![];
             let mut at = first;
             loop {
                 ring.push(nodes[at]);
-                at = links.remove(&at)?;
+                let choices = links.get_mut(&at)?;
+                let end = choices.pop()?;
+                if choices.is_empty() {
+                    links.remove(&at);
+                }
+                at = end;
                 if at == first {
                     break;
                 }
@@ -868,12 +899,15 @@ impl Faceter<'_> {
                     let mut cut = vec![];
                     if axis == 0 && !cuts[other].is_empty() {
                         let (x, y) = (from[other], to[other]);
+                        // A trim vertex may already be the crossing.
+                        // Inversion can place it a few ulps to one side.
+                        let margin = (x - y).abs() * 1e-9;
                         let mut stops = vec![x];
                         stops.extend(
                             cuts[other]
                                 .iter()
                                 .copied()
-                                .filter(|&t| t > x.min(y) && t < x.max(y)),
+                                .filter(|&t| t > x.min(y) + margin && t < x.max(y) - margin),
                         );
                         stops.push(y);
                         if x > y {

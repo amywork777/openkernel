@@ -390,3 +390,61 @@ fn square_drum(offset: usize) {
     }
     assert!(mesh.triangles.len() < 250, "{}", mesh.triangles.len());
 }
+
+// One side of the panel is flat. A through hole on that side
+// touches the ridge at one vertex or follows it along a whole edge.
+#[test]
+fn holes_touch_or_follow_a_crease() {
+    use openkernel_geom::NurbsDirection;
+    use openkernel_model::{block, extrude, subtract, Profile};
+    for flat in [false, true] {
+        let slab = block(&Frame::world(), 2., 2., 1.).unwrap();
+        let mut points = vec![
+            Vec3::new(0., 0., -1.),
+            Vec3::new(0.6, -0.3, -1.),
+            Vec3::new(0.6, 0.3, -1.),
+        ];
+        if flat {
+            points[0].y = -0.3;
+            points.push(Vec3::new(0., 0.3, -1.));
+        }
+        let tool = extrude(&Profile::polygon(Vec3::Z, &points).unwrap(), Vec3::Z * 3.).unwrap();
+        let mut body = subtract(&slab, &tool).unwrap();
+        let dir = NurbsDirection {
+            degree: 2,
+            knots: KnotVector::from_distinct(&[0., 0.5, 1.], &[3, 2, 3]).unwrap(),
+            count: 5,
+        };
+        let mut poles = vec![];
+        for i in 0..5 {
+            for (j, h) in [0., 0.02, 0.16, 0.02, 0.].into_iter().enumerate() {
+                poles.push(Vec3::new(
+                    i as f64 * 0.5 - 1.,
+                    j as f64 * 0.5 - 1.,
+                    1. + if i == 1 { h } else { 0. },
+                ));
+            }
+        }
+        let top = body
+            .faces()
+            .find(|&f| body.face_normal(f, 0., 0.) == Some(Vec3::Z))
+            .unwrap();
+        let net = NurbsSurface::new(dir.clone(), dir, poles, None).unwrap();
+        let id = body.add_surface(Surface::Nurbs(net), Sense::Positive);
+        body.set_face_surface(top, Some(id), Sense::Positive);
+        assert_eq!(check(&body), []);
+        let mesh = tessellate(&body, &FacetOptions::new(0.006, 0.2)).unwrap();
+        assert!(mesh.is_closed());
+        for (&f, t) in mesh.faces.iter().zip(&mesh.triangles) {
+            if f != top {
+                continue;
+            }
+            let pts = t.map(|j| mesh.points[j as usize]);
+            let c = (pts[0] + pts[1] + pts[2]) / 3.;
+            for p in pts {
+                assert!(p.x * c.x >= -1e-10 && p.y * c.y >= -1e-10, "{flat} {pts:?}");
+            }
+            assert!(c.x < 0. || c.x > 0.6 || c.y.abs() >= if flat { 0.3 } else { 0.5 * c.x });
+        }
+    }
+}
