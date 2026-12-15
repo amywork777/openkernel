@@ -718,7 +718,7 @@ fn a_chain_crosses_independent_spline_walls() {
         knots: KnotVector::bezier(degree, 0., 1.).unwrap(),
         count: degree + 1,
     };
-    for sharp in [false, true] {
+    for (sharp, both) in [(false, false), (true, false), (false, true)] {
         let mut part = body.clone();
         for face in [top, other] {
             let right = part
@@ -743,9 +743,51 @@ fn a_chain_crosses_independent_spline_walls() {
                     ));
                 }
             }
-            let s = NurbsSurface::new(dir(7), dir(2), net, None).unwrap();
+            // Swap parameters and rescale homogeneous coordinates on
+            // one patch when the opposite wall also changes face.
+            let (s, sense) = if both && right {
+                let transposed = (0..24).map(|i| net[(i % 8) * 3 + i / 8]).collect();
+                (
+                    NurbsSurface::new(dir(2), dir(7), transposed, Some(vec![2.; 24])).unwrap(),
+                    Sense::Negative,
+                )
+            } else {
+                (
+                    NurbsSurface::new(dir(7), dir(2), net, None).unwrap(),
+                    Sense::Positive,
+                )
+            };
             let id = part.add_surface(Surface::Nurbs(s), Sense::Positive);
-            part.set_face_surface(face, Some(id), Sense::Positive);
+            part.set_face_surface(face, Some(id), sense);
+        }
+        if both {
+            let front = part
+                .faces()
+                .find(|&f| part.face_normal(f, 0., 0.) == Some(-Vec3::Y))
+                .unwrap();
+            let base = part
+                .edges()
+                .find(|&e| {
+                    part.edge_ends(e).unwrap().iter().all(|&v| {
+                        let q = part.position(v);
+                        q.y == -2. && q.z == 0.
+                    })
+                })
+                .unwrap();
+            let foot = part.split_edge(base, Vec3::new(0., -2., 0.)).0;
+            let fins = part.loop_(part.face(front).loops[0]).fins();
+            let at = |v| {
+                *fins
+                    .iter()
+                    .find(|&&h| part.fin_vertex(h) == Some(v))
+                    .unwrap()
+            };
+            let (divider, _) = part.make_edge_face(at(foot), at(join)).unwrap();
+            let id = part.add_curve(
+                Curve::Line(Line::new(part.position(foot), Vec3::Z).unwrap()),
+                Sense::Positive,
+            );
+            part.set_edge_curve(divider, Some(id));
         }
         assert_eq!(check(&part), []);
         let result = blend_variable_chain(&part, &[a, b], [0.14, 0.19]);

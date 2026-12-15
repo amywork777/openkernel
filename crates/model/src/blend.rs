@@ -645,7 +645,8 @@ impl Sewing {
 /// concave one filled in. The blend of a ring edge between faces of other
 /// kinds is a spline surface fitted to the surface the ball sweeps, to
 /// within the precision of the body. A regular spline rail may also
-/// span several consecutive edges on the same two faces.
+/// span several consecutive edges on a pair of walls. A change of
+/// face is allowed when the supports join as in [blend_variable_chain].
 /// Where three of the edges meet at a corner of three planes, all convex
 /// or all concave, the corner becomes part of a sphere. Elsewhere a blend
 /// runs on to the end of its edge and out through the faces there.
