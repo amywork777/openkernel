@@ -2,7 +2,8 @@
 
 use openkernel_math::{Point3, Vec3};
 use openkernel_model::{
-    extrude, mass_properties, revolve, tessellate, FacetOptions, ModelError, Profile, ProfileSide,
+    extrude, mass_properties, revolve, revolve_through, tessellate, FacetOptions, ModelError,
+    Profile, ProfileSide,
 };
 use openkernel_topo::{check, Body};
 use std::f64::consts::PI;
@@ -248,6 +249,99 @@ fn profiles_turned_about_an_axis() {
     // The axis must lie in the profile's plane and to one side of it.
     assert!(revolve(&tube, Point3::ZERO, Vec3::Y).is_err());
     assert!(revolve(&tube, p(2.5, 0.0, 0.0), axis).is_err());
+}
+
+#[test]
+fn profiles_turned_through_part_of_a_turn() {
+    // Profiles in the plane y = 0, turned about the z axis. A point of the
+    // profile is (radius, 0, height).
+    let about = |profile: &Profile, angle: f64| {
+        revolve_through(profile, Point3::ZERO, Vec3::Z, angle).unwrap()
+    };
+    for normal in [Vec3::Y, -Vec3::Y] {
+        for angle in [1.2, -1.2, PI, 5.5] {
+            let name = |what: &str| format!("{what} through {angle} about {normal:?}");
+            let turn = angle.abs();
+
+            // A rectangle from radius 1 to 3 and height 0 to 2.
+            let corners = [
+                p(1.0, 0.0, 0.0),
+                p(3.0, 0.0, 0.0),
+                p(3.0, 0.0, 2.0),
+                p(1.0, 0.0, 2.0),
+            ];
+            let body = about(&Profile::polygon(normal, &corners).unwrap(), angle);
+            let (volume, area) = (8.0 * turn, 8.0 + 16.0 * turn);
+            assert_solid(&name("a rectangle"), &body, (6, 12, 8), volume, area);
+
+            // A triangle with a side on the axis: part of a cone, which
+            // comes to its apex at one vertex.
+            let corners = [p(0.0, 0.0, 0.0), p(2.0, 0.0, 0.0), p(0.0, 0.0, 3.0)];
+            let body = about(&Profile::polygon(normal, &corners).unwrap(), angle);
+            let slant = 13.0_f64.sqrt();
+            let (volume, area) = (2.0 * turn, 6.0 + turn * (2.0 + slant));
+            assert_solid(&name("a triangle"), &body, (4, 6, 4), volume, area);
+
+            // Half a disc on the axis: a slice of a ball between two
+            // meridians, which meet at both poles.
+            let (south, north) = (p(0.0, 0.0, -1.5), p(0.0, 0.0, 1.5));
+            let towards = normal.cross(Vec3::Z).x > 0.0;
+            let sides = [arc(north, Point3::ZERO, !towards), line(0.0, 0.0, -1.5)];
+            let profile = Profile::new(south, normal, &sides).unwrap();
+            let body = about(&profile, angle);
+            let (volume, area) = (turn * 2.25, turn * 4.5 + 2.25 * PI);
+            assert_solid(&name("half a disc"), &body, (3, 3, 2), volume, area);
+
+            // A disc of radius 1 about radius 4: part of a torus.
+            let (inner, outer, centre) = (p(3.0, 0.0, 0.0), p(5.0, 0.0, 0.0), p(4.0, 0.0, 0.0));
+            let sides = [arc(outer, centre, true), arc(inner, centre, true)];
+            let body = about(&Profile::new(inner, normal, &sides).unwrap(), angle);
+            let (volume, area) = (turn * 4.0 * PI, turn * 8.0 * PI + 2.0 * PI);
+            assert_solid(&name("a disc"), &body, (4, 6, 4), volume, area);
+
+            // A slot with rounded ends that touches nothing: planes, a
+            // cylinder inside and out, and half tori above and below.
+            let sides = [
+                arc(p(3.0, 0.0, 0.0), p(2.5, 0.0, 0.0), normal.y < 0.0),
+                line(3.0, 0.0, 2.0),
+                arc(p(2.0, 0.0, 2.0), p(2.5, 0.0, 2.0), normal.y < 0.0),
+                line(2.0, 0.0, 0.0),
+            ];
+            let body = about(
+                &Profile::new(p(2.0, 0.0, 0.0), normal, &sides).unwrap(),
+                angle,
+            );
+            let section = 2.0 + 0.25 * PI;
+            let volume = turn * 2.5 * section;
+            let area = turn * 2.5 * (4.0 + PI) + 2.0 * section;
+            assert_solid(&name("a slot"), &body, (6, 12, 8), volume, area);
+        }
+    }
+
+    // A whole turn either way is what `revolve` makes, and other angles
+    // are refused.
+    let corners = [
+        p(1.0, 0.0, 0.0),
+        p(3.0, 0.0, 0.0),
+        p(3.0, 0.0, 2.0),
+        p(1.0, 0.0, 2.0),
+    ];
+    let profile = Profile::polygon(Vec3::Y, &corners).unwrap();
+    for angle in [2.0 * PI, -2.0 * PI] {
+        let body = about(&profile, angle);
+        assert_solid("a whole turn", &body, (4, 4, 0), 16.0 * PI, 32.0 * PI);
+    }
+    for angle in [0.0, 1e-12, 7.0, -7.0, f64::NAN, f64::INFINITY] {
+        assert_eq!(
+            revolve_through(&profile, Point3::ZERO, Vec3::Z, angle).unwrap_err(),
+            ModelError::BadDimension("angle of revolution"),
+            "{angle}"
+        );
+    }
+    assert!(matches!(
+        revolve_through(&profile, Point3::ZERO, Vec3::Y, 1.0).unwrap_err(),
+        ModelError::BadProfile(_)
+    ));
 }
 
 #[test]

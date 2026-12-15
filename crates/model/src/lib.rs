@@ -23,7 +23,7 @@ pub use loft::{loft, LoftOptions};
 pub use mass::{mass_properties, MassError, MassProperties};
 pub use offset::{hollow, offset_body, offset_faces, OffsetError};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
-pub use sweep::{extrude, revolve, Profile, ProfileSide};
+pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
 
 #[doc(no_inline)]
 pub use openkernel_math::Frame;

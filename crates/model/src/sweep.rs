@@ -6,12 +6,14 @@
 //! side and a cylinder for an arc. [`revolve`] gives every side a face of
 //! revolution: a plane, cylinder or cone for a straight side, a sphere or
 //! torus for an arc. The faces are exact analytic surfaces, never
-//! approximations.
+//! approximations. [`revolve_through`] turns a profile through part of a
+//! turn, and closes the two ends with flat faces.
 
 use crate::primitives::{ModelError, Solid};
 use openkernel_geom::{Circle, Cone, Cylinder, Line, Plane, Sphere, Surface, Torus};
-use openkernel_math::{Point3, Vec3};
+use openkernel_math::{Point3, Transform, Vec3};
 use openkernel_topo::{Body, EdgeId, Sense, VertexId};
+use std::f64::consts::TAU;
 
 /// How close two points of a profile are when they are one point, and how
 /// far off its plane a point of it may be.
@@ -342,101 +344,115 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
     solid.finish(&extremes)
 }
 
-/// The solid swept by turning a profile once about an axis.
-///
-/// The profile's plane must contain the axis, and the profile must lie to
-/// one side of it. A corner may be on the axis, and so may a straight
-/// side, which then makes no face.
-pub fn revolve(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Body, ModelError> {
-    let bad = ModelError::BadProfile;
-    let axis = axis.normalized().ok_or(bad("the axis has no length"))?;
-    let height = |p: Point3| (p - origin).dot(axis);
-    let foot = |p: Point3| origin + axis * height(p);
-    let radius = |p: Point3| p.distance(foot(p));
-    let n = profile.normal;
-    if axis.dot(n).abs() > 1e-9 || (profile.sides[0].0 - origin).dot(n).abs() > NEAR {
-        return Err(bad("the axis is not in the profile's plane"));
-    }
-    // The direction away from the axis on the profile's side of it.
-    let mut out = Vec3::ZERO;
-    for &(from, side) in &profile.sides {
-        for fraction in [0.0, 0.5] {
-            let p = profile.point_on(from, side, fraction);
-            let radial = p - foot(p);
-            if radial.norm() > NEAR {
-                if out == Vec3::ZERO {
-                    out = radial / radial.norm();
-                } else if radial.dot(out) < 0.0 {
-                    return Err(bad("the profile crosses the axis"));
+/// The axis a profile is turned about, and what is measured from it.
+struct Turning {
+    origin: Point3,
+    axis: Vec3,
+    /// The direction away from the axis on the profile's side of it.
+    out: Vec3,
+}
+
+impl Turning {
+    /// Fails unless the profile's plane contains the axis and the profile
+    /// lies to one side of it.
+    fn of(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Turning, ModelError> {
+        let bad = ModelError::BadProfile;
+        let axis = axis.normalized().ok_or(bad("the axis has no length"))?;
+        let n = profile.normal;
+        if axis.dot(n).abs() > 1e-9 || (profile.sides[0].0 - origin).dot(n).abs() > NEAR {
+            return Err(bad("the axis is not in the profile's plane"));
+        }
+        let mut turning = Turning {
+            origin,
+            axis,
+            out: Vec3::ZERO,
+        };
+        for &(from, side) in &profile.sides {
+            for fraction in [0.0, 0.5] {
+                let p = profile.point_on(from, side, fraction);
+                let radial = p - turning.foot(p);
+                if radial.norm() > NEAR {
+                    if turning.out == Vec3::ZERO {
+                        turning.out = radial / radial.norm();
+                    } else if radial.dot(turning.out) < 0.0 {
+                        return Err(bad("the profile crosses the axis"));
+                    }
                 }
             }
         }
+        if turning.out == Vec3::ZERO {
+            return Err(bad("the profile lies on the axis"));
+        }
+        Ok(turning)
     }
-    if out == Vec3::ZERO {
-        return Err(bad("the profile lies on the axis"));
-    }
-    let on_axis = |p: Point3| radius(p) <= NEAR;
-    let count = profile.sides.len();
-    let mut solid = Solid::new();
-    let mut extremes = Vec::new();
 
-    // A ring where each corner goes round, anticlockwise about the axis.
-    let mut rings: Vec<Option<EdgeId>> = Vec::with_capacity(count);
-    for &(corner, _) in &profile.sides {
-        let (r, h) = (radius(corner), height(corner));
-        for (a, b) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
-            extremes.push(origin + axis * h + out * (r * a) + axis.cross(out) * (r * b));
-        }
-        rings.push(if on_axis(corner) {
-            None
-        } else {
-            let circle = Circle::new(foot(corner), axis, out, r)?;
-            let curve = solid.body.add_curve(circle, Sense::Positive);
-            Some(solid.body.add_edge(None, Some(curve)))
-        });
+    fn height(&self, p: Point3) -> f64 {
+        (p - self.origin).dot(self.axis)
     }
-    // The way round the axis at a point on the profile's side.
-    let round = axis.cross(out);
-    for i in 0..count {
-        let next = (i + 1) % count;
-        let (from, side) = profile.sides[i];
-        let to = side.to();
-        if on_axis(from) && on_axis(to) {
-            match side {
-                // A side along the axis sweeps nothing.
-                ProfileSide::Line { .. } => continue,
-                ProfileSide::Arc { .. } => {}
-            }
-        }
+
+    fn foot(&self, p: Point3) -> Point3 {
+        self.origin + self.axis * self.height(p)
+    }
+
+    fn radius(&self, p: Point3) -> f64 {
+        p.distance(self.foot(p))
+    }
+
+    fn on_axis(&self, p: Point3) -> bool {
+        self.radius(p) <= NEAR
+    }
+
+    /// The way round the axis on the profile's side of it.
+    fn round(&self) -> Vec3 {
+        self.axis.cross(self.out)
+    }
+
+    /// The corners of a square about the circle a point goes round.
+    fn reach(&self, p: Point3) -> [Point3; 4] {
+        let (foot, r) = (self.foot(p), self.radius(p));
+        [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)]
+            .map(|(a, b)| foot + self.out * (r * a) + self.round() * (r * b))
+    }
+
+    /// The surface a side sweeps, and the point where it closes on the
+    /// axis if it is a cone that reaches its apex.
+    fn surface(
+        &self,
+        from: Point3,
+        side: ProfileSide,
+    ) -> Result<(Surface, Option<Point3>), ModelError> {
+        let (axis, out) = (self.axis, self.out);
         let mut apex = None;
         let surface: Surface = match side {
             ProfileSide::Line { to } => {
-                let (dr, dh) = (radius(to) - radius(from), height(to) - height(from));
+                let dr = self.radius(to) - self.radius(from);
+                let dh = self.height(to) - self.height(from);
                 if dh.abs() <= NEAR {
-                    Plane::new(foot(from), axis, out)?.into()
+                    Plane::new(self.foot(from), axis, out)?.into()
                 } else if dr.abs() <= NEAR {
-                    Cylinder::new(origin, axis, radius(from), out)?.into()
+                    Cylinder::new(self.origin, axis, self.radius(from), out)?.into()
                 } else {
                     // The cone's own axis points from its wide end to its
                     // apex, and its radius is measured where it is placed.
                     let (wide, narrow) = if dr > 0.0 { (to, from) } else { (from, to) };
-                    let own = if height(narrow) > height(wide) {
+                    let own = if self.height(narrow) > self.height(wide) {
                         axis
                     } else {
                         -axis
                     };
-                    if on_axis(narrow) {
+                    if self.on_axis(narrow) {
                         apex = Some(narrow);
                     }
-                    Cone::new(foot(wide), own, radius(wide), dr.abs().atan2(dh.abs()), out)?.into()
+                    let slope = dr.abs().atan2(dh.abs());
+                    Cone::new(self.foot(wide), own, self.radius(wide), slope, out)?.into()
                 }
             }
             ProfileSide::Arc { centre, .. } => {
                 let minor = from.distance(centre);
-                if on_axis(centre) {
+                if self.on_axis(centre) {
                     Sphere::new(centre, minor, axis, out)?.into()
-                } else if radius(centre) > minor + NEAR {
-                    Torus::new(foot(centre), axis, radius(centre), minor, out)?.into()
+                } else if self.radius(centre) > minor + NEAR {
+                    Torus::new(self.foot(centre), axis, self.radius(centre), minor, out)?.into()
                 } else {
                     return Err(ModelError::Unsupported(
                         "an arc turned about an axis that passes through its circle",
@@ -444,6 +460,48 @@ pub fn revolve(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Body, Mo
                 }
             }
         };
+        Ok((surface, apex))
+    }
+}
+
+/// The solid swept by turning a profile once about an axis.
+///
+/// The profile's plane must contain the axis, and the profile must lie to
+/// one side of it. A corner may be on the axis, and so may a straight
+/// side, which then makes no face.
+pub fn revolve(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Body, ModelError> {
+    let turning = Turning::of(profile, origin, axis)?;
+    let n = profile.normal;
+    let count = profile.sides.len();
+    let mut solid = Solid::new();
+    let mut extremes = Vec::new();
+
+    // A ring where each corner goes round, anticlockwise about the axis.
+    let mut rings: Vec<Option<EdgeId>> = Vec::with_capacity(count);
+    for &(corner, _) in &profile.sides {
+        extremes.extend(turning.reach(corner));
+        rings.push(if turning.on_axis(corner) {
+            None
+        } else {
+            let (foot, r) = (turning.foot(corner), turning.radius(corner));
+            let circle = Circle::new(foot, turning.axis, turning.out, r)?;
+            let curve = solid.body.add_curve(circle, Sense::Positive);
+            Some(solid.body.add_edge(None, Some(curve)))
+        });
+    }
+    let round = turning.round();
+    for i in 0..count {
+        let next = (i + 1) % count;
+        let (from, side) = profile.sides[i];
+        let to = side.to();
+        if turning.on_axis(from) && turning.on_axis(to) {
+            match side {
+                // A side along the axis sweeps nothing.
+                ProfileSide::Line { .. } => continue,
+                ProfileSide::Arc { .. } => {}
+            }
+        }
+        let (surface, apex) = turning.surface(from, side)?;
         let middle = profile.point_on(from, side, 0.5);
         let travel = profile.tangent(from, side, 0.5);
         let sense = facing(&surface, middle, travel.cross(n));
@@ -468,6 +526,147 @@ pub fn revolve(profile: &Profile, origin: Point3, axis: Vec3) -> Result<Body, Mo
             };
             solid.add_loop(face, &[(ring, sense)])?;
         }
+    }
+    solid.finish(&extremes)
+}
+
+/// The solid swept by turning a profile through part of a turn about an
+/// axis: anticlockwise about the axis for a positive angle, clockwise for
+/// a negative one.
+///
+/// The profile is as for [`revolve`]. Every side off the axis sweeps one
+/// face, between the side where it starts, the side where it stops and the
+/// arcs its two corners go along; a corner on the axis is one vertex. The
+/// two ends are flat faces of the profile's shape. A whole turn, either
+/// way, gives what [`revolve`] gives.
+pub fn revolve_through(
+    profile: &Profile,
+    origin: Point3,
+    axis: Vec3,
+    angle: f64,
+) -> Result<Body, ModelError> {
+    /// The least angle to turn through, and how near a whole turn counts
+    /// as one.
+    const LEAST: f64 = 1e-9;
+    let size = angle.abs();
+    if !(LEAST..=TAU + LEAST).contains(&size) {
+        return Err(ModelError::BadDimension("angle of revolution"));
+    }
+    if size >= TAU - LEAST {
+        return revolve(profile, origin, axis);
+    }
+    use Sense::{Negative, Positive};
+    let turning = Turning::of(profile, origin, axis)?;
+    let n = profile.normal;
+    let count = profile.sides.len();
+    // The profile where the sweep starts and where it stops, going
+    // anticlockwise about the axis.
+    let ends = [angle.min(0.0), angle.max(0.0)].map(|at| {
+        Transform::rotation(origin, turning.axis, at).expect("the axis is a unit vector")
+    });
+    // Whether the profile runs anticlockwise about the way it is swept.
+    let with = n.dot(turning.round()) > 0.0;
+    let mut solid = Solid::new();
+    let mut extremes = Vec::new();
+
+    // Each corner at the start and at the end, and the arc between.
+    let mut corners: Vec<[VertexId; 2]> = Vec::with_capacity(count);
+    let mut arcs: Vec<Option<EdgeId>> = Vec::with_capacity(count);
+    for &(corner, _) in &profile.sides {
+        extremes.extend(turning.reach(corner));
+        let mut vertex = |p: Point3| {
+            let point = solid.body.add_point(p);
+            solid.body.add_vertex(point)
+        };
+        if turning.on_axis(corner) {
+            let only = vertex(corner);
+            corners.push([only, only]);
+            arcs.push(None);
+        } else {
+            let start = ends[0].point(corner);
+            let pair = [vertex(start), vertex(ends[1].point(corner))];
+            let (foot, r) = (turning.foot(corner), turning.radius(corner));
+            let circle = Circle::new(foot, turning.axis, (start - foot) / r, r)?;
+            let curve = solid.body.add_curve(circle, Positive);
+            corners.push(pair);
+            arcs.push(Some(solid.body.add_edge(Some(pair), Some(curve))));
+        }
+    }
+    // Each side at the start and at the end, running as the profile does.
+    // A straight side along the axis is one edge, which both ends share.
+    let mut copies: Vec<[EdgeId; 2]> = Vec::with_capacity(count);
+    for i in 0..count {
+        let next = (i + 1) % count;
+        let (from, side) = profile.sides[i];
+        let mut copy = |end: usize| -> Result<EdgeId, ModelError> {
+            let curve = match side {
+                ProfileSide::Line { to } => {
+                    let line = Line::new(from, (to - from) / from.distance(to))?;
+                    solid.body.add_curve(line.transformed(&ends[end]), Positive)
+                }
+                ProfileSide::Arc {
+                    centre,
+                    anticlockwise,
+                    ..
+                } => {
+                    let about = if anticlockwise { n } else { -n };
+                    let radius = from.distance(centre);
+                    let circle = Circle::new(centre, about, (from - centre) / radius, radius)?;
+                    (solid.body).add_curve(circle.transformed(&ends[end]), Positive)
+                }
+            };
+            let between = [corners[i][end], corners[next][end]];
+            Ok(solid.body.add_edge(Some(between), Some(curve)))
+        };
+        let along_axis = matches!(side, ProfileSide::Line { .. })
+            && turning.on_axis(from)
+            && turning.on_axis(side.to());
+        let first = copy(0)?;
+        copies.push([first, if along_axis { first } else { copy(1)? }]);
+    }
+
+    // What each side sweeps. Seen from outside with the profile running
+    // anticlockwise about the sweep, the face is on the left of its side
+    // at the start, of the arc at the side's far corner, of the side at
+    // the end taken backwards and of the arc at its near corner taken
+    // backwards. With the profile the other way, all of that is reversed.
+    for i in 0..count {
+        let next = (i + 1) % count;
+        let (from, side) = profile.sides[i];
+        if copies[i][0] == copies[i][1] {
+            continue;
+        }
+        let (surface, _) = turning.surface(from, side)?;
+        let middle = profile.point_on(from, side, 0.5);
+        let travel = profile.tangent(from, side, 0.5);
+        let sense = facing(&surface, middle, travel.cross(n));
+        let face = solid.face(surface, sense);
+        let mut uses = vec![(copies[i][0], Positive)];
+        uses.extend(arcs[next].map(|arc| (arc, Positive)));
+        uses.push((copies[i][1], Negative));
+        uses.extend(arcs[i].map(|arc| (arc, Negative)));
+        if !with {
+            uses.reverse();
+            for (_, sense) in &mut uses {
+                *sense = sense.flipped();
+            }
+        }
+        solid.add_loop(face, &uses)?;
+    }
+
+    // The ends: the start looks back along the sweep and the end looks on.
+    for (end, last) in [(0, false), (1, true)] {
+        let onward = ends[end].vector(turning.round());
+        let out = if last { onward } else { -onward };
+        let cap = solid.outward_face(Plane::new(origin, out, turning.axis)?);
+        let uses: Vec<(EdgeId, Sense)> = if with == last {
+            copies.iter().map(|copy| (copy[end], Positive)).collect()
+        } else {
+            (copies.iter().rev())
+                .map(|copy| (copy[end], Negative))
+                .collect()
+        };
+        solid.add_loop(cap, &uses)?;
     }
     solid.finish(&extremes)
 }
