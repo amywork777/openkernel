@@ -283,20 +283,23 @@ pub(super) fn roll(
     };
     // Across a cubic rail knot the derivative of curvature can jump.
     // A varying radius carries this jump into the section velocity.
-    // Allow independent parameter speeds on either side of that knot.
-    let repeats = breaks
-        .iter()
-        .map(|&u| {
-            if u == 0. || u == 1. {
-                7
-            } else if ring {
-                6
-            } else {
-                5
-            }
-        })
-        .collect::<Vec<_>>();
-    let along = KnotVector::from_distinct(&breaks, &repeats).map_err(|_| bad())?;
+    // Spread two of the six copies symmetrically. The mean of
+    // those six knots stays at the station, so the fit samples it
+    // exactly once. The narrow transition keeps the normal continuous
+    // without forcing a common speed over the full adjacent spans.
+    let mut along = vec![0.; 7];
+    for w in breaks.windows(3) {
+        let u = w[1];
+        let width = (u - w[0]).min(w[2] - u);
+        let h = (100. * tol / total).min(0.01 * width);
+        if ring {
+            along.extend([u - h, u, u, u, u, u + h]);
+        } else {
+            along.extend([u; 5]);
+        }
+    }
+    along.extend([1.; 7]);
+    let along = KnotVector::new(along).map_err(|_| bad())?;
     let across = KnotVector::bezier(6, 0., 1.).map_err(|_| bad())?;
     let patch = NurbsSurface::approximating(
         (6, along),

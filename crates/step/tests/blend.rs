@@ -147,3 +147,50 @@ fn oblique_three_radius_corner_through_xt_and_step() {
     let out = blend_corner(&part, v, [(e[0], 0.002), (e[1], 0.003), (e[2], 0.004)]).unwrap();
     round_trip(&out, "B_SPLINE_SURFACE_WITH_KNOTS");
 }
+
+#[test]
+fn variable_ring_through_xt_and_step() {
+    use openkernel_geom::{Curve, KnotVector, NurbsCurve};
+    use openkernel_model::{loft, LoftOptions};
+    let section = |z| {
+        let points = (0..15)
+            .map(|i| {
+                let t = std::f64::consts::TAU * ((i + 11) % 12) as f64 / 12.;
+                let r = 0.02 + 0.005 * (3. * t).cos();
+                Vec3::new(r * t.cos(), r * t.sin(), z)
+            })
+            .collect();
+        let knots = KnotVector::new((0..19).map(|i| i as f64 - 3.).collect()).unwrap();
+        Curve::Nurbs(NurbsCurve::new(3, knots, points, None).unwrap())
+    };
+    let body = loft(&[section(0.), section(0.03)], &LoftOptions::default()).unwrap();
+    let edge = body.edges().next().unwrap();
+    let rounded = blend_variable(&body, edge, [0.001, 0.0016]).unwrap();
+    round_trip(&rounded, "B_SPLINE_SURFACE_WITH_KNOTS");
+}
+
+#[test]
+fn curved_blend_stop_through_xt_and_step() {
+    use openkernel_model::{cylinder, intersect};
+    let blank = block(&Frame::world(), 0.04, 0.04, 0.07).unwrap();
+    let drum = cylinder(
+        &Frame::from_z(Vec3::X * (-0.04), Vec3::X).unwrap(),
+        0.05,
+        0.08,
+    )
+    .unwrap();
+    let body = intersect(&blank, &drum).unwrap();
+    let edge = body
+        .edges()
+        .find(|&e| {
+            body.edge_ends(e).is_some_and(|pair| {
+                pair.iter().all(|&v| {
+                    let p = body.position(v);
+                    (p.x - 0.02).abs() < 1e-10 && (p.y - 0.02).abs() < 1e-10
+                })
+            })
+        })
+        .unwrap();
+    let rounded = blend_variable(&body, edge, [0.0025, 0.005]).unwrap();
+    round_trip(&rounded, "B_SPLINE_SURFACE_WITH_KNOTS");
+}

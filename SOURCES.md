@@ -435,3 +435,7 @@ consulted or adapted.
 ### Forked clevis and keyed coupling
 
 - Original synthetic parts. Stock and cutter dimensions give independent volume checks using the area of circular segments and the integral of the bore profile. Both kernels received the same STEP inputs in the offline OCCT benchmark.
+
+### Ring continuity through exchange
+
+- Derived the symmetric knot spacing from the mean parameter used by OpenKernel's spline fitter. Checked a three-lobe ring and a cylindrical end through the kernel's own XT and STEP readers and writers.
