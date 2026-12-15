@@ -1,5 +1,7 @@
 //! Opt-in approximations from native synthetic comparisons. The measured
 //! feature threshold is separate from the kernel's linear resolution.
+mod measure;
+pub use measure::Measurements;
 mod pad;
 mod rims;
 mod webs;
@@ -417,7 +419,8 @@ fn drilled_post(stock: &Body, tool: &Body) -> Option<Body> {
             if stock.edge_ends(edge).is_some()
                 || rim.normal.cross(bit.axis).norm() > tol::ANGULAR
                 || (rim.centre - bit.origin).cross(bit.axis).norm() > tol::LINEAR
-                || !(tol::LINEAR..BAND).contains(&(rim.radius - bit.radius))
+                // A radial annulus survived 9 µm in the cached sweep.
+                || !(tol::LINEAR..8.5e-6).contains(&(rim.radius - bit.radius))
             {
                 return None;
             }
@@ -454,6 +457,5 @@ fn drilled_post(stock: &Body, tool: &Body) -> Option<Body> {
         return None;
     }
     let frame = openkernel_math::Frame::from_z(bottom.centre, axis)?;
-    let post = crate::cylinder(&frame, top.radius, height + BAND).ok()?;
-    crate::unite(tool, &post).ok()
+    crate::cylinder(&frame, top.radius, height + BAND).ok()
 }

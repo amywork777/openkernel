@@ -118,11 +118,17 @@ fn post(b: &mut Body, stock: &Body) -> Option<()> {
 }
 
 pub(super) fn cut(stock: &Body, tool: &Body, options: &BooleanOptions) -> Option<Body> {
-    let (extended, is_post) = match round_exit(stock, tool) {
-        Some(bit) => (bit, false),
-        None => (drilled_post(stock, tool)?, true),
+    let cut = |a: &Body, b: &Body| boolean(a, b, BooleanOp::Subtract, options).ok();
+    let (base, is_post) = match round_exit(stock, tool) {
+        Some(bit) => (cut(stock, &bit)?, false),
+        None => {
+            // Remove the post flush with the supporting plane first.
+            // Fusing nearly identical cutters can leave a spurious
+            // annulus only a few modelling tolerances wide.
+            let flat = cut(stock, &drilled_post(stock, tool)?)?;
+            (cut(&flat, tool)?, true)
+        }
     };
-    let base = boolean(stock, &extended, BooleanOp::Subtract, options).ok()?;
     let mut result = base.clone();
     let retained = if is_post {
         post(&mut result, stock)

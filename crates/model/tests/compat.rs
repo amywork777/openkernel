@@ -438,3 +438,64 @@ fn ordered_slots_keep_the_entry_and_exit_contacts() {
         assert!(check(&cut).is_empty());
     }
 }
+
+#[test]
+fn tolerant_rings_are_rigid_motion_invariant_with_or_without_vertices() {
+    let t =
+        Transform::rotation(Vec3::new(-0.08, 0.05, 0.09), Vec3::new(1., -2., 3.), 0.82).unwrap();
+    for plate in [false, true] {
+        let stock = if plate {
+            block(&Frame::world(), 0.11, 0.09, 0.02).unwrap()
+        } else {
+            cylinder(&Frame::world(), 0.05, 0.02).unwrap()
+        };
+        let tool = cylinder(&Frame::at(Vec3::Z * 3e-6), 0.013, 0.02).unwrap();
+        let part = compat(&stock, &tool, BooleanOp::Subtract);
+        let before = mass_properties(&part).unwrap();
+        for mode in [BooleanMode::Exact, BooleanMode::ParasolidCompat] {
+            let reading = mode.measure(&part).unwrap();
+            let moved = mode.measure(&copy_under(&part, &t)).unwrap();
+            assert_eq!(
+                reading.estimated_spans,
+                usize::from(mode == BooleanMode::ParasolidCompat)
+            );
+            assert_eq!(reading.estimated_spans, moved.estimated_spans);
+            if mode == BooleanMode::Exact {
+                assert_eq!(
+                    (reading.volume, reading.area, reading.centre),
+                    (before.volume, before.area, before.centre)
+                );
+            }
+            assert!(moved.centre.distance(t.point(reading.centre)) < 1e-12);
+            assert!((reading.volume / moved.volume - 1.).abs() < 1e-11);
+            assert!((reading.area / moved.area - 1.).abs() < 1e-11);
+        }
+        assert_eq!(before, mass_properties(&part).unwrap());
+        assert_eq!(
+            BooleanMode::ParasolidCompat
+                .measure(&stock)
+                .unwrap()
+                .estimated_spans,
+            0
+        );
+    }
+}
+
+#[test]
+fn a_thin_post_drills_cleanly_without_building_a_sliver_cutter() {
+    let blank = block(&Frame::world(), 0.1, 0.07, 0.015).unwrap();
+    let post = cylinder(&Frame::at(Vec3::Z * 0.012), 0.01, 0.016).unwrap();
+    let raised = unite(&blank, &post).unwrap();
+    for (gap, faces) in [(2e-8, 7), (2e-6, 7), (9e-6, 9)] {
+        let drill = cylinder(&Frame::at(-Vec3::Z * 0.01), 0.01 - gap, 0.05).unwrap();
+        let part = compat(&raised, &drill, BooleanOp::Subtract);
+        assert_eq!(part.faces().count(), faces);
+        assert_eq!(
+            BooleanMode::ParasolidCompat
+                .measure(&part)
+                .unwrap()
+                .estimated_spans,
+            usize::from(faces == 7)
+        );
+    }
+}

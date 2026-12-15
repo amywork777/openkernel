@@ -16,7 +16,7 @@
 
 mod arrange;
 mod compat;
-pub use compat::BooleanMode;
+pub use compat::{BooleanMode, Measurements};
 pub(crate) mod prepare;
 mod table;
 mod trace;

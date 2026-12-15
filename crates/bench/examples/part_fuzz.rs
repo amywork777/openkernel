@@ -267,13 +267,28 @@ fn main() {
     if inspect.as_deref() == Some("samples") {
         return witness::samples(&body, &mesh);
     }
-    assert!(inspect.is_none());
+    assert!(matches!(inspect.as_deref(), None | Some("estimate")));
     assert!(mesh.is_closed(), "open mesh");
     assert!(
         (mesh.volume() / m.volume - 1.).abs() < 0.01,
         "mesh volume drift"
     );
     if matches!(operation.as_deref(), Some("exact" | "parasolid-compat")) {
+        if inspect.as_deref() == Some("estimate") {
+            let reading = policy.measure(&body).unwrap();
+            println!(
+                "{} {} {} {} {} {} {} {}",
+                solids,
+                body.faces().count(),
+                reading.volume,
+                reading.area,
+                reading.centre.x,
+                reading.centre.y,
+                reading.centre.z,
+                reading.estimated_spans
+            );
+            return;
+        }
         println!(
             "{} {} {} {} {} {} {}",
             solids,

@@ -238,7 +238,7 @@ fn anchor(body: &Body) -> Point3 {
 // For a tolerant solid the two traces of a joint may bound
 // slightly different regions. Measure from the middle of the vertex
 // extents in a body frame, so a rigid motion carries the origin with it.
-// Use it for joints of planes and cylinders with explicit vertices.
+// On solids bounded only by rings, use the mean of the circle centres.
 fn joint_origin(body: &Body) -> Option<Vec3> {
     if body.kind() != BodyKind::Solid {
         return None;
@@ -265,6 +265,18 @@ fn joint_origin(body: &Body) -> Option<Vec3> {
             Surface::Cylinder(_) => (),
             _ => return None,
         }
+    }
+    if body.vertices().next().is_none() {
+        let mut centre = Vec3::ZERO;
+        let mut n = 0;
+        for e in body.edges() {
+            let (Curve::Circle(c), _) = body.edge_curve(e)? else {
+                return None;
+            };
+            n += 1;
+            centre += (c.centre - centre) / (n as f64);
+        }
+        return (n != 0).then_some(centre);
     }
     let start = body.position(body.vertices().next()?);
     let mut center = start;

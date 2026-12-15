@@ -28,7 +28,7 @@ pub use blend::{
 };
 pub use boolean::{
     boolean, boolean_many, imprint, intersect, subtract, unite, BooleanError, BooleanMode,
-    BooleanOp, BooleanOptions,
+    BooleanOp, BooleanOptions, Measurements,
 };
 pub use chamfer::{chamfer_edges, chamfer_edges_at_angle, chamfer_edges_by};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
