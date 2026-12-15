@@ -2,6 +2,8 @@
 mod instances;
 #[path = "xt_large/net.rs"]
 mod net;
+#[path = "xt_large/parts.rs"]
+mod parts;
 use openkernel_bench::Samples;
 use openkernel_corpus::tiled_cube;
 use openkernel_topo::compare;
@@ -9,6 +11,9 @@ use openkernel_xt::{read_text, write_text, WriteOptions};
 use std::hint::black_box;
 
 fn main() {
+    if let Ok(s) = std::env::var("XT_PARTS") {
+        return parts::run(s.parse().expect("numeric part count"));
+    }
     if let Ok(s) = std::env::var("XT_SPANS") {
         return net::run(s.parse().expect("numeric spline span count"));
     }

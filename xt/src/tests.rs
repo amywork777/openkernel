@@ -330,3 +330,30 @@ fn only_an_isolated_fin_has_null_sense() {
     assert_eq!(record, "17 21 0 12 21 21 14 0 0 0 0 ?");
     assert!(parse("0 12 21 21 14 22 13 0 0 ?").is_err());
 }
+
+#[test]
+fn part_array_compacts_sparse_indices_without_reordering_the_records() {
+    let body = crate::read_text(SPHERE).unwrap().remove(0);
+    let file = crate::write_text(&[&body, &body], &Default::default()).unwrap();
+    let (mut source, roots) = Part::parse(&file).unwrap();
+    let mut roots = roots.unwrap();
+    let expected = source.clone().extract(roots.clone()).unwrap();
+    let old = std::mem::replace(&mut roots[0], u32::MAX);
+    let root = source.nodes.remove(&old).unwrap();
+    source.nodes.insert(u32::MAX, root);
+    for node in source.nodes.values_mut() {
+        node.resolve_pointers(|p| {
+            if *p == old {
+                *p = u32::MAX;
+            }
+        });
+    }
+    let bodies = source.extract(roots).unwrap();
+    assert_eq!(bodies, expected);
+    for part in bodies {
+        assert_eq!(
+            part.nodes.keys().next_back().copied(),
+            Some(part.nodes.len() as u32)
+        );
+    }
+}

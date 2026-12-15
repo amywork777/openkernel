@@ -1,6 +1,6 @@
 //! A part array has a variable-width pointer block at file index 1.
 //! Entity IDs are body-local. Only file indices are remapped.
-use crate::{text, Error, Index, Node, Part, Result};
+use crate::{attribute::Payload, text, Error, Index, Node, Part, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
@@ -97,55 +97,66 @@ impl Part {
         let mut used = BTreeSet::new();
         let mut parts = Vec::new();
         for root in roots {
-            let mut part = Part {
-                tails: BTreeMap::new(),
-                nodes: crate::nodes::Nodes::default(),
-                arrays: BTreeMap::new(),
-            };
+            // Discover each body before copying it. Keep the source index
+            // order for stable rewrites, with the root first. Global indices
+            // can be sparse or very large, so only reserve the record count.
             let mut visited = BTreeSet::new();
-            let mut stack = vec![root];
-            while let Some(i) = stack.pop() {
-                if !visited.insert(i) {
+            let mut pending = vec![root];
+            while let Some(i) = pending.pop() {
+                if !visited.insert(i) || self.arrays.contains_key(&i) {
                     continue;
                 }
-                if shared.contains(&i) {
-                    used.insert(i);
-                    let mut node = self.node(i)?;
-                    node.resolve_pointers(|j| {
-                        if *j != 0 {
-                            stack.push(*j)
-                        }
-                    });
-                    part.nodes.insert(i, node);
-                    let mut data = self.payload(i)?.clone();
-                    data.resolve(|j| {
-                        if *j != 0 {
-                            stack.push(*j)
-                        }
-                    });
-                    part.tails.insert(i, data);
-                    continue;
-                }
-                if let Some(array) = self.arrays.remove(&i) {
-                    part.arrays.insert(i, array);
-                    continue;
-                }
-                let mut node = self
-                    .nodes
-                    .remove(&i)
-                    .ok_or(Error::InvalidNode(i, "shared or absent part reference"))?;
-                let mut resolve = |p: &mut Index| {
-                    if *p == root {
-                        *p = 1
-                    } else if *p != 0 {
-                        stack.push(*p)
+                let mut visit = |p: &mut Index| {
+                    if *p != 0 {
+                        pending.push(*p);
                     }
                 };
-                node.resolve_pointers(&mut resolve);
-                let target = if i == root { 1 } else { i };
-                if let Some(mut tail) = self.tails.remove(&i) {
-                    tail.resolve(resolve);
-                    part.tails.insert(target, tail);
+                self.node(i)?.resolve_pointers(&mut visit);
+                if let Some(Payload::Links(links)) = self.tails.get(&i) {
+                    pending.extend(links.iter().copied().filter(|&p| p != 0));
+                }
+            }
+            let count = visited.len();
+            let contiguous = visited.first() == Some(&root)
+                && visited
+                    .last()
+                    .is_some_and(|&i| (i - root) as usize == count - 1);
+            visited.remove(&root);
+            let order = std::iter::once(root).chain(visited.iter().copied());
+            let local =
+                (!contiguous).then(|| order.clone().zip(1..).collect::<HashMap<_, Index>>());
+            let resolve = |p: &mut Index| {
+                if *p != 0 {
+                    *p = match &local {
+                        Some(map) => map[p],
+                        None => *p - root + 1,
+                    };
+                }
+            };
+            let mut part = Part {
+                tails: BTreeMap::new(),
+                nodes: crate::nodes::Nodes::reserved(count),
+                arrays: BTreeMap::new(),
+            };
+            for (i, target) in order.zip(1..) {
+                if let Some(array) = self.arrays.remove(&i) {
+                    part.arrays.insert(target, array);
+                    continue;
+                }
+                let (mut node, tail) = if shared.contains(&i) {
+                    used.insert(i);
+                    (self.node(i)?, Some(self.payload(i)?.clone()))
+                } else {
+                    let node = self
+                        .nodes
+                        .remove(&i)
+                        .ok_or(Error::InvalidNode(i, "shared or absent part reference"))?;
+                    (node, self.tails.remove(&i))
+                };
+                node.resolve_pointers(resolve);
+                if let Some(mut data) = tail {
+                    data.resolve(resolve);
+                    part.tails.insert(target, data);
                 }
                 part.nodes.insert(target, node);
             }

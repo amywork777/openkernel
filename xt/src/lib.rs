@@ -125,7 +125,9 @@ impl Part {
                 "user words require read_with_user_fields, read_graph_with_user_fields or rewrite_text",
             ));
         }
-        let mut nodes = nodes::Nodes::default();
+        // A part array keeps its root block separately. Leave slot 1
+        // available so consecutive records starting at 2 stay dense.
+        let mut nodes = nodes::Nodes::reserved(1);
         let mut arrays = BTreeMap::new();
         let mut tails = BTreeMap::new();
         loop {

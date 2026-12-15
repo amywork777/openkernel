@@ -1141,3 +1141,27 @@ determinism and equivalence by ID and took seven samples after warm-up.
 The stream shrank 4.48%. The one-minute host load was 81–86 at the
 start of each run. Individual compact saves varied from 82 to 343 ms.
 The timings do not establish a performance advantage.
+
+## XT part arrays · 2026-12-14
+
+`XT_PARTS=1024 cargo bench --locked -p openkernel-bench --bench xt_large`
+loads 1,024 independent translated blocks from one 4,704,618 byte file.
+The harness checks body order and compares every entity by ID after
+warm-up and each of seven timed reads. The manual CI benchmark includes
+this case.
+
+On Apple silicon, rustc 1.95.0, release builds of df84aaf and the same
+tree with compact local record indices, run in the order below. User CPU
+time from `/usr/bin/time -p` covers the entire process, including model
+construction, writing and comparisons. The load median excludes those.
+
+| Reader | Median load ms | Range ms | User CPU s |
+|---|---:|---:|---:|
+| Original | 157.228 | 86.451–189.869 | 0.81 |
+| Compact | 122.338 | 54.390–202.486 | 0.59 |
+| Compact | 129.036 | 109.814–191.044 | 0.63 |
+| Original | 186.627 | 139.305–205.029 | 0.83 |
+
+Both paired runs used less CPU and had lower medians. Wall times overlap
+under heavy load (one-minute load average 108). These local figures
+do not establish a speed ratio against another kernel.
