@@ -581,3 +581,56 @@ fn subdivided_ring_shares_the_seam_law() {
         .unwrap()
         .is_closed());
 }
+
+#[test]
+fn nearly_consumed_box_rounds_keep_the_flat_strips() {
+    for (w, d, h, r, full) in [
+        (
+            59.119226906579094,
+            65.46182287775427,
+            21.42965880604415,
+            10.710757361152679,
+            true,
+        ),
+        (
+            83.05754271743876,
+            75.46335302358968,
+            21.005509383055568,
+            37.7269958655855,
+            false,
+        ),
+    ] {
+        let [w, d, h, r] = [w, d, h, r].map(|v| v * 0.001);
+        for frame in [
+            Frame::world(),
+            Frame::from_z(
+                Vec3::new(0.1, -0.1, 0.2),
+                Vec3::new(1., 2., 3.).normalized().unwrap(),
+            )
+            .unwrap(),
+        ] {
+            let blank = block(&frame, w, d, h).unwrap();
+            let edges = if full {
+                blank.edges().collect()
+            } else {
+                edges_along(&blank, frame.z())
+            };
+            let shape = blend_edges(&blank, &edges, r).unwrap();
+            let (a, b, c) = (w - 2. * r, d - 2. * r, h - 2. * r);
+            let volume = if full {
+                assert_eq!(kinds(&shape), (6, 12, 8, 0));
+                a * b * c
+                    + 2. * r * (a * b + a * c + b * c)
+                    + PI * r * r * (a + b + c + 4. * r / 3.)
+            } else {
+                assert_eq!(kinds(&shape), (6, 4, 0, 0));
+                (w * d - (4. - PI) * r * r) * h
+            };
+            assert_eq!(check(&shape), []);
+            assert!((mass_properties(&shape).unwrap().volume / volume - 1.).abs() < 1e-9);
+            assert!(tessellate(&shape, &FacetOptions::new(h * 0.001, 0.16))
+                .unwrap()
+                .is_closed());
+        }
+    }
+}

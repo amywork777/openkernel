@@ -475,3 +475,7 @@ consulted or adapted.
 ### Concentric angular grids
 
 - Stress seed 777, bored bosses 49 and 65. Used the exact unit turning rate and constant second derivative magnitude of a circle parameterized by angle. Checked the results against the volume and area of the box with its exposed post and through bore.
+
+### Narrow strips between rectangular rounds
+
+- Stress seed 777, cases 5 and 6. Constructed tangent points from the box axes and the common radius, then sewed planar strips, quarter cylinders and, for all-edge rounds, spherical octants. Checked volume by summing these pieces in the original and rotated frames.

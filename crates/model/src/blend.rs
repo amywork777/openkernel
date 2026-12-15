@@ -13,6 +13,7 @@
 //! through whatever it meets at its ends.
 
 mod corner;
+mod rectangular;
 pub use corner::blend_corner;
 mod variable;
 pub use variable::{blend_variable, blend_variable_chain};
@@ -679,7 +680,10 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
     }
     let mixed = mixed_corners(body, &chosen, radius)?;
     if mixed.is_empty() {
-        return blend_once(body, edges, radius);
+        return match blend_once(body, edges, radius) {
+            Err(e @ BlendError::Boolean(_)) => rectangular::rounded(body, &chosen, radius).ok_or(e),
+            other => other,
+        };
     }
     staged(body, &chosen, &mixed, radius, radius)
 }
