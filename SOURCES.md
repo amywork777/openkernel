@@ -624,3 +624,7 @@ consulted or adapted.
 
 - Generated synthetic angled plates, drilled seats and cut tapers in millimeters in `onshape-referee/oblique.py`. Built the OpenKernel equivalents in `crates/bench/examples/part_fuzz/oblique.rs` in meters. Local OCP calls only for independent construction, measurement, validity and STEP readback.
 - Independently integrated height and squared height over the projected sections to obtain volume and first moments. For conical walls used the constant axial component of the unit normal to recover area from the projected annulus, then subtracted two pyramidal volumes with the same apex and elliptical or circular bases.
+
+### Native comparison of nearly parallel blocks
+
+- Using the public Onshape REST and [FeatureScript library](https://cad.onshape.com/FsDoc/library.html) through the existing referee for the 23 disputed synthetic block pairs only. Native cuboids, rigid rotations and Boolean operations use the original seeded dimensions. Only measurements feed the comparison.

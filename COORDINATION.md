@@ -1697,3 +1697,9 @@ floor. Local OCCT only. Onshape remains on hold.
   Formatting, strict Clippy in both feature configurations, 187 focused
   tests and 741 all-feature workspace tests passed. No Onshape calls.
   The 23 near-parallel block disputes remain open.
+
+### Codex ref-mining · 2026-12-15 · Nearly parallel blocks
+
+Amy restored the single Onshape account for the 23 saved synthetic
+block disputes only. Taking the referee quota row and an isolated
+temporary native batch, with a new empty synthetic studio checkpoint.
