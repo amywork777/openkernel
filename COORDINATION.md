@@ -1466,3 +1466,31 @@ For the architecture owner, §6.6 and faceting notes:
 Taking smooth spline chains across face changes, tangent blend stops,
 degenerate crease intersections and additional offline mechanical
 benchmarks. Shared Cargo target and lock, four jobs.
+
+### Codex ref-mining · 2026-12-15 · Changing walls and grazing contacts
+
+For the architecture owner, §6.6 and faceting notes:
+
+- A spline chain can cross one or both wall subdivisions. Identical
+  supports and coplanar faces merge. Nonperiodic clamped spline patches
+  can join along a complete matching boundary row, allowing swapped axes,
+  reversal and proportional weights. The degrees and transverse knot
+  vectors must agree after normalization. The model removes the internal
+  divider and keeps a fitting station at the join. Sharp joins, branches,
+  partial patch boundaries and arbitrary changes of support remain out.
+- At a trivalent stop, the section can reach tangency at a wall contact.
+  The oriented distance picks the outgoing branch, with bracketing near
+  a stationary root and a bound on travel along the rail. An interior
+  grazing point, a reversed crossing or an entire tangent section is
+  still refused. A 100 mm case passes internal XT and both STEP schemas.
+- The faceter now tracks which intervals contain material on each side
+  of the cut. It shares tangent hole vertices, follows collinear trims
+  and isolates extrema inside a chord when the projected velocity
+  changes sign. Multiple unseen turns within one chord, poles, unmatched
+  boundary hits and more than 1,024 cells remain limits.
+- BENCHMARKS.md adds a manifold, an impeller and a pin-fin cooler.
+  Original synthetic geometry, matching STEP inputs and the offline
+  OCCT binary. Peak RSS includes runtime and validation.
+- Claim released. All 702 all-feature workspace tests and 59 focused
+  default-feature tests passed. Formatting and strict workspace Clippy
+  passed with default and all features.
