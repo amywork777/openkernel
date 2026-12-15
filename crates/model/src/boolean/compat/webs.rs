@@ -127,6 +127,16 @@ pub(in crate::boolean) fn slots(
     let mut slots = tools.iter().map(Slot::read).collect::<Option<Vec<_>>>()?;
     let (x, z) = (slots[0].x, slots[0].z);
     let y = z.cross(x);
+    let direction = (slots.last()?.center - slots[0].center).dot(y).signum();
+    // For unordered input there is no single direction of advance.
+    let advance = if slots
+        .windows(2)
+        .all(|p| (p[1].center - p[0].center).dot(y) * direction > 0.)
+    {
+        y * direction
+    } else {
+        Vec3::ZERO
+    };
     slots.sort_by(|a, b| a.center.dot(y).total_cmp(&b.center.dot(y)));
     let s = &slots[0];
     let (a, r, h) = (s.half, s.radius, s.height);
@@ -194,13 +204,25 @@ pub(in crate::boolean) fn slots(
     if !check(&body).is_empty() {
         return None;
     }
-    Some(restore_ends(body.clone(), &slots, x, y, z).unwrap_or(body))
+    Some(restore_ends(body.clone(), &slots, x, y, z, advance).unwrap_or(body))
 }
 
 // A rectangular rib buried in the floor and both end walls of a
 // rectangular pocket. Bridge the last short step at the rim, retaining
 // the joint outline to distinguish the top of the rib from the rim.
 pub(super) fn rib(stock: &Body, tool: &Body, options: &BooleanOptions) -> Option<Body> {
+    join_rib(stock, tool, options, &[])
+}
+
+struct Joint {
+    rim: Vec3,
+    normal: Vec3,
+    gap: f64,
+    lift: f64,
+    span: Vec3,
+}
+
+fn join_rib(stock: &Body, tool: &Body, options: &BooleanOptions, prior: &[Joint]) -> Option<Body> {
     let b = Block::read(tool)?;
     if !stock
         .edges()
@@ -277,14 +299,29 @@ pub(super) fn rib(stock: &Body, tool: &Body, options: &BooleanOptions) -> Option
         .ok()?;
         let merged = boolean(stock, &bridge, BooleanOp::Unite, options).ok()?;
         let flush = imprint(&merged, &bridge).ok()?;
-        return Some(lower(flush.clone(), top + z * gap, z, gap).unwrap_or(flush));
+        // Split the separation between the rib and the current rim
+        // vertex. For a parallel join on the same walls, the closest
+        // existing contact supplies that rim height.
+        let rim = top + z * gap;
+        let existing = prior
+            .iter()
+            .filter(|j| {
+                (j.normal - z).norm() < tol::ANGULAR
+                    && (j.span.cross(y)).norm() < tol::LINEAR
+                    && tol::same_length(j.span.norm(), length)
+                    && (j.rim - rim).cross(x).norm() < tol::LINEAR
+                    && tol::same_length(j.gap, gap)
+            })
+            .min_by(|a, b| a.rim.distance(rim).total_cmp(&b.rim.distance(rim)));
+        let lift = existing.map_or(gap, |j| j.lift) * 0.5;
+        return Some(lower(flush.clone(), rim, z, gap, lift).unwrap_or(flush));
     }
     None
 }
 
 // At the contact the two trims need not be at the same height.
 // Retain the original top plane of the rib and two rim-side lines.
-fn lower(mut b: Body, center: Vec3, z: Vec3, gap: f64) -> Option<Body> {
+fn lower(mut b: Body, center: Vec3, z: Vec3, gap: f64, lift: f64) -> Option<Body> {
     use openkernel_geom::Line;
     let (face, fins) = b.faces().find_map(|f| {
         let [l] = b.face(f).loops[..] else {
@@ -344,7 +381,7 @@ fn lower(mut b: Body, center: Vec3, z: Vec3, gap: f64) -> Option<Body> {
         let v = b.fin_vertex(fin)?;
         b.set_vertex_tolerance(v, (gap > 0.).then_some(gap + tol::LINEAR))
             .ok()?;
-        b.set_point_position(b.vertex(v).point, b.position(v) - z * gap);
+        b.set_point_position(b.vertex(v).point, b.position(v) - z * (gap - lift));
     }
     if ends != 2 || !check(&b).is_empty() {
         return None;
@@ -392,29 +429,49 @@ pub(super) fn continue_ribs(stock: &Body, tool: &Body, options: &BooleanOptions)
                 let (Curve::Line(b), _) = stock.fin_curve(other)? else {
                     return None;
                 };
-                let d = (b.point - p).dot(z);
+                let d = (b.point - a.point).dot(z);
+                let lift = (p - a.point).dot(z);
                 if (tol::LINEAR..BAND).contains(&d)
                     && (d + tol::LINEAR - t).abs() < tol::LINEAR * 0.01
                     && a.direction.cross(b.direction).norm() < tol::ANGULAR
                 {
-                    contacts.push((j, d));
+                    contacts.push((j, d, lift));
                 }
             }
         }
-        if let [(i, gap), (j, h)] = contacts[..] {
+        if let [(i, gap, lift), (j, h, other)] = contacts[..] {
             if j != i + 2 || !tol::same_length(gap, h) {
                 return None;
             }
-            flat = lower(flat, center, z, -gap)?;
-            joints.push((center + z * gap, z, gap));
+            if !tol::same_length(lift, other) || !(0.0..=gap).contains(&lift) {
+                return None;
+            }
+            // Recover the actual support plane before flattening.
+            for &fin in fins {
+                let v = flat.fin_vertex(fin)?;
+                flat.set_point_position(flat.vertex(v).point, flat.position(v) - z * lift);
+            }
+            center -= z * lift;
+            let [a, b] = stock
+                .edge_ends(stock.fin(fins[i]).edge)?
+                .map(|v| stock.position(v));
+            let span = (a + b) / 2. - (center + z * lift);
+            flat = lower(flat, center, z, -gap, 0.)?;
+            joints.push(Joint {
+                rim: center + z * gap,
+                normal: z,
+                gap,
+                lift,
+                span,
+            });
         }
     }
     if joints.is_empty() || !eligible(&flat) {
         return None;
     }
-    let mut result = rib(&flat, tool, options)?;
-    for (center, z, gap) in joints {
-        result = lower(result, center, z, gap)?;
+    let mut result = join_rib(&flat, tool, options, &joints)?;
+    for j in joints {
+        result = lower(result, j.rim, j.normal, j.gap, j.lift)?;
     }
     Some(result)
 }
@@ -422,7 +479,14 @@ pub(super) fn continue_ribs(stock: &Body, tool: &Body, options: &BooleanOptions)
 // Use the merged cut for connectivity, then restore the original
 // circular trims. The two sides of an internal edge run along the
 // two different generators of the neighbouring cylinders.
-fn restore_ends(mut b: Body, slots: &[Slot], x: Vec3, y: Vec3, z: Vec3) -> Option<Body> {
+fn restore_ends(
+    mut b: Body,
+    slots: &[Slot],
+    x: Vec3,
+    y: Vec3,
+    z: Vec3,
+    advance: Vec3,
+) -> Option<Body> {
     use openkernel_geom::Line;
     use std::collections::BTreeMap;
     let first = &slots[0];
@@ -484,8 +548,18 @@ fn restore_ends(mut b: Body, slots: &[Slot], x: Vec3, y: Vec3, z: Vec3) -> Optio
                     b.set_fin_curve(fin, Some(id));
                 }
                 for vertex in ends {
-                    b.set_vertex_tolerance(vertex, Some(gap / 2. + tol::LINEAR))
+                    // At entry the joint splits the web. At exit the
+                    // next cutter meets the already combined endpoint.
+                    let point = b.position(vertex);
+                    let exit = (point - (u + v) * 0.5).dot(z) > 0.;
+                    let shift = if exit && advance != Vec3::ZERO {
+                        gap / 4.
+                    } else {
+                        0.
+                    };
+                    b.set_vertex_tolerance(vertex, Some(gap / 2. + shift + tol::LINEAR))
                         .ok()?;
+                    b.set_point_position(b.vertex(vertex).point, point + advance * shift);
                 }
             }
             _ => return None,

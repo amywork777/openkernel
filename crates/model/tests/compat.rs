@@ -234,9 +234,26 @@ fn rib_imprints_require_two_buried_ends_and_a_near_flush_step() {
                     .count(),
                 4
             );
-            assert!(part
+            let mut joints = [0, 0];
+            for v in part
                 .vertices()
-                .any(|v| (t.inverse().point(part.position(v)).z - (0.02 - gap)).abs() < 1e-12));
+                .filter(|&v| part.vertex(v).tolerance.is_some())
+            {
+                let p = t.inverse().point(part.position(v));
+                let j = usize::from(p.x > 0.);
+                let drop = gap * [0.5, 0.75][j];
+                assert!((p.z - (0.02 - drop)).abs() < 1e-12);
+                joints[j] += 1;
+            }
+            assert_eq!(joints, [4, 4]);
+            // The underlying top planes stay at the requested height.
+            let z = t.vector(Vec3::Z);
+            let tops=part.faces().filter(|&f| {
+                let surface=part.surface(part.face(f).surface.unwrap()).def.as_basic().unwrap();
+                matches!(surface,openkernel_geom::Surface::Plane(p)
+                    if p.normal.cross(z).norm()<1e-10 && (t.inverse().point(p.point).z-(0.02-gap)).abs()<1e-12)
+            }).count();
+            assert_eq!(tops, 2);
         }
     }
 }
@@ -335,5 +352,89 @@ fn a_tolerant_vertex_between_two_traces_is_itself_on_the_boundary() {
             count += 1;
         }
         assert!(count > 0);
+    }
+}
+
+#[test]
+fn annular_floors_depend_on_radius_and_absolute_clearance() {
+    let t = Transform::rotation(Vec3::new(0.08, 0.01, -0.04), Vec3::new(3., 2., 1.), 0.72).unwrap();
+    let blank = cylinder(&Frame::world(), 0.05, 0.015).unwrap();
+    for (radius, gap, split) in [
+        (0.015, 7e-6, true),
+        (0.015, 8e-6, false),
+        (0.023, 9e-6, true),
+        (0.023, 9.9e-6, false),
+    ] {
+        let core = cylinder(&Frame::at(-Vec3::Z * 0.01), radius, 0.04).unwrap();
+        let outer = cylinder(&Frame::at(Vec3::Z * gap), radius + 0.006, 0.015).unwrap();
+        let ring = subtract(&outer, &core).unwrap();
+        let (a, b) = (copy_under(&blank, &t), copy_under(&ring, &t));
+        let cut = compat(&a, &b, BooleanOp::Subtract);
+        assert_eq!(
+            cut.regions().filter(|&r| cut.region(r).solid).count(),
+            1 + usize::from(split)
+        );
+        if !split {
+            compare(&cut, &subtract(&a, &b).unwrap()).unwrap();
+        }
+    }
+}
+
+#[test]
+fn nested_intersection_retains_the_trim_lines_and_shared_vertices() {
+    for angle in [-3.2e-5, 4.7e-5] {
+        let (a, b) = pair(1., angle);
+        let cut = compat(&a, &b, BooleanOp::Intersect);
+        let p = Vec3::new(0.05, 0.04, 0.004);
+        let q = b
+            .vertices()
+            .map(|v| b.position(v))
+            .min_by(|u, v| u.distance(p).total_cmp(&v.distance(p)))
+            .unwrap();
+        assert_eq!(
+            cut.vertices()
+                .filter(|&v| cut.vertex(v).tolerance.is_some())
+                .count(),
+            3
+        );
+        let probe = openkernel_model::Probe::new(&cut).unwrap();
+        assert!(probe.nearest(p.lerp(q, 0.5)).distance < 1e-13);
+        assert!(probe.nearest(Vec3::new(0.05, 0.04, 0.012)).distance < 1e-13);
+        assert!(openkernel_model::tessellate(
+            &cut,
+            &openkernel_model::FacetOptions::new(1e-5, 0.15)
+        )
+        .unwrap()
+        .is_closed());
+    }
+}
+
+#[test]
+fn ordered_slots_keep_the_entry_and_exit_contacts() {
+    let stock = block(&Frame::world(), 0.08, 0.06, 0.01).unwrap();
+    let gap = 2.5e-6;
+    let pitch = 0.008 + gap;
+    for sign in [1., -1.] {
+        let cut = BooleanMode::ParasolidCompat
+            .apply_many(
+                &stock,
+                &[slot(-pitch * sign), slot(0.), slot(pitch * sign)],
+                BooleanOp::Subtract,
+                &Default::default(),
+            )
+            .unwrap();
+        let mut n = 0;
+        for v in cut
+            .vertices()
+            .filter(|&v| cut.vertex(v).tolerance.is_some())
+        {
+            let p = cut.position(v);
+            let mid = p.y.signum() * pitch / 2.;
+            let dz = if p.z > 0.005 { sign * gap / 4. } else { 0. };
+            assert!((p.y - mid - dz).abs() < 1e-12);
+            n += 1;
+        }
+        assert_eq!(n, 8);
+        assert!(check(&cut).is_empty());
     }
 }

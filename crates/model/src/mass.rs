@@ -240,12 +240,19 @@ fn anchor(body: &Body) -> Point3 {
 // extents in a body frame, so a rigid motion carries the origin with it.
 // Use it for joints of planes and cylinders with explicit vertices.
 fn joint_origin(body: &Body) -> Option<Vec3> {
-    if body.kind() != BodyKind::Solid
-        || !body.edges().any(|e| body.edge(e).tolerance.is_some())
-        || !(body.vertices().any(|v| body.vertex(v).tolerance.is_some())
-            || body
-                .edges()
-                .any(|e| body.edge(e).tolerance.is_some() && body.edge_ends(e).is_none()))
+    if body.kind() != BodyKind::Solid {
+        return None;
+    }
+    let tolerant_corner = body.vertices().any(|v| body.vertex(v).tolerance.is_some());
+    let tolerant_ring = body
+        .edges()
+        .any(|e| body.edge(e).tolerance.is_some() && body.edge_ends(e).is_none());
+    if !(tolerant_ring
+        || tolerant_corner
+            && (body.edges().any(|e| body.edge(e).tolerance.is_some())
+                || body
+                    .edges()
+                    .all(|e| matches!(body.edge_curve(e), Some((Curve::Line(_), _))))))
     {
         return None;
     }

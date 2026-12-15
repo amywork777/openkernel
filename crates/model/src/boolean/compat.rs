@@ -191,7 +191,27 @@ fn corners(a: &Body, b: &Body, op: BooleanOp, options: &BooleanOptions) -> Optio
         origin - (i * p) * u - (j * q) * v,
         origin + (i * p) * x + ((-j * q + i * p * s) / c) * y,
     ];
-    extrude(&Profile::polygon(z, &pts).ok()?, z * (high - low)).ok()
+    let mut result = extrude(&Profile::polygon(z, &pts).ok()?, z * (high - low)).ok()?;
+    // Keep the supporting lines fixed. On the cap from the tool
+    // average the shared corners, and on the cap from the stock
+    // average the contacts on each of its two sides.
+    let (tool_end, stock_end) = if dz < 0. { (high, low) } else { (low, high) };
+    for (index, end, offset) in [
+        (0, tool_end, (i * p) * u + (j * q) * v),
+        (1, stock_end, (-i * p) * u + (j * q) * v),
+        (3, stock_end, (i * p) * u - (j * q) * v),
+    ] {
+        let corner = pts[index] + z * (end - low);
+        let vertex = result
+            .vertices()
+            .find(|&v| result.position(v).distance(corner) < tol::LINEAR)?;
+        let middle = corner.lerp(tool.center + z * end + offset, 0.5);
+        result
+            .set_vertex_tolerance(vertex, Some(corner.distance(middle) + tol::LINEAR))
+            .ok()?;
+        result.set_point_position(result.vertex(vertex).point, middle);
+    }
+    Some(result)
 }
 
 // Extend a flat cutter end to an almost coincident exit face. Require
@@ -327,11 +347,34 @@ fn round_exit(stock: &Body, tool: &Body) -> Option<Body> {
     if hi - lo < 10. * BAND {
         return None;
     }
+    // On an annular shoulder the two nested rims compete. Besides the
+    // measured 9 to 9.9 micron exit transition, bound the step
+    // relative to the tighter rim.
+    // Cached split transitions bracket this ratio between 0.00046
+    // and 0.00061. This guard only applies to concentric annuli.
+    let mut band = BAND;
+    if cutter.planes.len() == 2 && tool.faces().count() == 4 {
+        let mut radii = tool
+            .edges()
+            .map(|e| match tool.edge_curve(e)?.0 {
+                Curve::Circle(c) if (c.centre - cutter.origin).cross(n).norm() < tol::LINEAR => {
+                    Some(c.radius)
+                }
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        radii.sort_by(f64::total_cmp);
+        if let [a, b, c, d] = radii[..] {
+            if tol::same_length(a, b) && tol::same_length(c, d) && c - a > BAND {
+                band = 9.5e-6_f64.min(5e-4 * a);
+            }
+        }
+    }
     for sign in [-1., 1.] {
         let end = if sign < 0. { -lo } else { hi };
         let far = if sign < 0. { -hi } else { lo };
         let heights = || cutter.planes.iter().map(|p| sign * p);
-        let close = |z| (tol::LINEAR..BAND).contains(&(end - z));
+        let close = |z| (tol::LINEAR..band).contains(&(end - z));
         if heights().any(close)
             && heights().any(|z| z < far - tol::LINEAR)
             && heights().all(|z| close(z) || z < far - tol::LINEAR || z > end + 2. * BAND)
