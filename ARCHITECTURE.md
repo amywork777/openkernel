@@ -1135,6 +1135,23 @@ one for a single question.
 The search for the least distance is from starts, and does not prove
 that no pair of points it was not led to is nearer.
 
+### 6.9 Splitting, patterns and mirror images
+
+These are booleans with a tool made for the purpose.
+
+- `split_by_plane(body, point, normal)` (`crates/model/src/split.rs`)
+  gives the part of a solid on each side of a plane, as `Halves { above,
+  below }`: the solid intersected with, and less, a block that stands on
+  the plane and is big enough to hold everything above it. Either side
+  is `None` when the plane leaves nothing there.
+- `pattern(body, placements)` (`crates/model/src/pattern.rs`) unites a
+  solid with a copy of itself under each of some transformations, and
+  `linear_pattern`, `circular_pattern` and `mirror` make the
+  transformations for a row, a ring and a mirror image. Copies that
+  touch or overlap become one piece and their faces join (§6.4); copies
+  that stand clear are separate pieces of one body. `copy_under` and
+  `mirror_image` give a copy as a body of its own.
+
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
 `openkernel-xt` owns the schema view: node types and field order, the text
