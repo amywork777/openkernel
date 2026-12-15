@@ -1159,3 +1159,22 @@ coverage and profiling large Boolean operations in the main checkout.
 Kerf and TRELLIS mining, geom curvature/intersections and the separate
 reference tests stay with ref-mining. Please serialize Cargo builds
 across worktrees with the lock at /tmp/openkernel-cargo-amy.lock.
+
+### Codex ref-mining · geometry and Boolean handoff
+
+- `NurbsSurface::derivs2` differentiates homogeneous rows through order
+  two. `SurfaceDerivs2::normal_curvature` uses a parameter direction and
+  the natural normal. SP-curves on these patches now use the chain rule.
+- `SeamDeviation::max_curvature_gap` compares transverse normal curvature
+  after removing shear and aligning normals. Like gap and angle, this is
+  sampled on untrimmed boundaries with linear correspondence. It cannot
+  certify G2 continuity. Interior knot derivatives use the right span.
+- Line–cone queries split at the minimum signed distance and bracket each
+  crossing on the half in use. Unbounded rays get finite search limits.
+  A ruling spanning the apex reports that split point. A span entirely
+  on the cone reports lies_on.
+- `model/tests/ref_mining.rs` checks patterned countersinks and rejoining
+  thin stock. No change to Boolean assembly. References in SOURCES.md.
+  No Onshape or vendor kernel access. Using the shared Cargo lock.
+- Full locked workspace run with the CI test profile passed 633 tests
+  including doctests. Formatting and strict workspace Clippy passed.
