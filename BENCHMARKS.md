@@ -1232,3 +1232,49 @@ Local elapsed medians in ms under load (one-minute load average 62).
 |---|---:|---:|---:|---:|---:|---:|
 | Offset | 3.589 | 4.584 | 5.172 | 3.674 | 38,345 | 53,453 |
 | Both rims | 52.950 | 35.669 | 39.113 | 30.617 | 244,235 | 321,025 |
+
+## Matched local builds · 2026-12-14
+
+Use the binary-only environment from REFEREE.md. Build the release
+helper with `cargo build --locked --release -p openkernel-step --example referee`
+and run `.referee/venv/bin/python -B onshape-referee/perf.py`.
+The manual performance workflow runs this comparison too.
+
+Time complete in-memory construction, including creation of the input
+primitives. Each run discards one warm-up then takes 31 samples per
+fixture. After timing, each body must pass validity, topology and mass
+checks against its counterpart, including the inertia tensor. Process
+startup, result destruction, STEP and network I/O are outside the timers.
+OpenKernel runs compiled Rust. OCCT runs via Python bindings, including
+their call overhead. Both use the defaults in the referee, with distances
+in metres and millimetres respectively. The measured paths include
+different validation and tolerance choices and OCCT's rejoin explicitly
+simplifies the result.
+
+Consecutive runs on Apple silicon, rustc 1.95.0, cadquery-ocp 8.0.1.1.0,
+CPython 3.12, 1e8d236 plus timing mode. One-minute load average 66.
+
+| Fixture | OpenKernel median ms | Range | OCCT median ms | Range |
+|---|---:|---:|---:|---:|
+| bore | 0.132 | 0.128–0.349 | 1.020 | 0.894–2.618 |
+| lens | 0.050 | 0.049–0.096 | 0.672 | 0.620–2.274 |
+| union | 0.054 | 0.050–0.174 | 0.685 | 0.639–1.644 |
+| rejoined | 0.363 | 0.362–0.471 | 3.897 | 3.404–12.195 |
+| rims | 0.566 | 0.535–0.709 | 0.392 | 0.330–4.900 |
+| rounded | 9.038 | 8.900–12.134 | 3.100 | 2.874–165.618 |
+| offset | 0.018 | 0.015–0.080 | 0.729 | 0.473–45.721 |
+
+| Repeat | OpenKernel median ms | Range | OCCT median ms | Range |
+|---|---:|---:|---:|---:|
+| bore | 0.228 | 0.132–0.611 | 1.311 | 0.962–57.168 |
+| lens | 0.057 | 0.049–0.210 | 0.985 | 0.631–46.026 |
+| union | 0.053 | 0.049–0.278 | 0.742 | 0.648–1.785 |
+| rejoined | 0.371 | 0.366–0.915 | 12.840 | 3.724–61.920 |
+| rims | 0.540 | 0.535–0.635 | 0.488 | 0.364–4.144 |
+| rounded | 20.862 | 8.966–65.380 | 3.292 | 2.965–38.304 |
+| offset | 0.017 | 0.016–0.048 | 1.091 | 0.603–14.751 |
+
+The Boolean and offset medians favour OpenKernel on these small inputs.
+Both blends favour OCCT. The spread, especially for rejoining and
+rounding, makes ratios unreliable. This comparison provides no timing
+against Parasolid.

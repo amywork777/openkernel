@@ -29,3 +29,17 @@ jobs:
             XT_SPANS=512 XT_CONSTRUCTION=1 cargo bench --locked -p openkernel-bench --bench xt_large
             echo '~~~'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare local fixture construction times
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r onshape-referee/requirements-occt.txt
+          cargo build --locked --release -p openkernel-step --example referee
+          {
+            echo '| Fixture | OpenKernel median ms | Range | OCCT median ms | Range |'
+            echo '|---|---:|---:|---:|---:|'
+            python -B onshape-referee/perf.py
+          } | tee -a "$GITHUB_STEP_SUMMARY"

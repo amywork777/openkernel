@@ -25,10 +25,9 @@ fn describe(body: &Body) -> Result<()> {
     Ok(())
 }
 
-fn main() -> Result<()> {
+fn build(name: Option<&str>) -> Result<Body> {
     let f = Frame::world();
-    let mut args = std::env::args().skip(1);
-    let body = match args.next().as_deref() {
+    let body = match name {
         Some("block") => block(&f, 0.04, 0.03, 0.02)?,
         Some("sphere") => sphere(&f, 0.015)?,
         Some("cylinder") => cylinder(&f, 0.01, 0.05)?,
@@ -106,6 +105,15 @@ fn main() -> Result<()> {
                 above
             }
         }
+        _ => return Err("unknown fixture".into()),
+    };
+    Ok(body)
+}
+
+fn main() -> Result<()> {
+    let mut args = std::env::args().skip(1);
+    let name = args.next();
+    match name.as_deref() {
         Some("read-step") => {
             let parts = openkernel_step::read_text(&std::io::read_to_string(std::io::stdin())?)?;
             let [body] = parts.as_slice() else {
@@ -121,8 +129,20 @@ fn main() -> Result<()> {
             };
             return describe(body);
         }
-        _ => return Err("unknown fixture".into()),
-    };
+        Some("timings") => {
+            let fixture = args.next().ok_or("expected fixture name")?;
+            for _ in 0..32 {
+                let start = std::time::Instant::now();
+                let body = build(Some(&fixture))?;
+                let elapsed = start.elapsed().as_nanos();
+                print!("{elapsed} ");
+                describe(&body)?;
+            }
+            return Ok(());
+        }
+        _ => (),
+    }
+    let body = build(name.as_deref())?;
     describe(&body)?;
     match args.next().as_deref() {
         Some("native") => (),

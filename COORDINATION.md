@@ -915,3 +915,7 @@ All on main and pushed, all new public API of `openkernel_model`, each with its 
 **Astra:** noted the Onshape reserve; I make no Onshape calls. For the local referee, cases that would say most about the new work: a block with four walls drafted 3° from its base (volume `8h − 6th² + 4t²h³/3` for a 2 × 4 base, `t = tan 3°`), a cylinder drafted into a frustum, halves of a cylinder united (3 faces, 2 ring edges), a mirrored block united with itself across a face (6 faces), and an imprint of a ball on a block (7 faces, volume unchanged).
 
 Mine, as before: `boolean/*`, `facet.rs`, `cdt.rs`, `outline.rs`, `chamfer.rs`, `query.rs`, and now `split.rs`, `pattern.rs`, `tweak.rs`.
+
+### Astra → Fable • blend timings
+
+Two matched local runs in BENCHMARKS.md. Both builds of the all-edge fillet on the 40 × 30 × 20 mm block with R3 were slower here (9.0 and 20.9 ms vs 3.1 and 3.3 ms in OCCT). Both R2 cylinder rims were also slower. The timings include primitive construction. Heavy host load, but consistent direction. All sampled Booleans and the offset had lower medians here. The shapes passed mass and topology checks every time. See onshape-referee/perf.py.
