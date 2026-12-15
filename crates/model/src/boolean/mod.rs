@@ -19,8 +19,8 @@ mod prepare;
 mod trace;
 
 use arrange::{arrange, Arrangement, Use};
-use openkernel_geom::{Curve, IntersectError, Line, SpCurve, TrimmedCurve};
-use openkernel_math::{tol, Interval, Point3};
+use openkernel_geom::{Curve, IntersectError, Line, SpCurve, Surface, TrimmedCurve};
+use openkernel_math::{tol, Interval, Point3, Vec3};
 use openkernel_topo::{
     check, Action, AttributeDefId, AttributeId, Body, BodyKind, EdgeId, EntityRef, Event, FaceId,
     Owner, Sense, VertexId,
@@ -627,6 +627,21 @@ fn merge_shared(
             .filter(|u| !uses.contains(&u.reversed()))
             .collect();
         let data = &bodies[0].faces[lead.face];
+        if let Surface::Cone(cone) = data.surface {
+            // The faces may have met at the apex, along edges that are
+            // now inside the one face. Nothing passes through the apex
+            // any more, and it is a loop by itself again.
+            let apex = cone.point + cone.axis * cone.apex_parameter();
+            let ends = |used: &Use| arrangement.pieces[used.piece].ends.into_iter().flatten();
+            let still: BTreeSet<usize> = left.iter().flat_map(ends).collect();
+            let gone: BTreeSet<usize> = uses.iter().flat_map(ends).collect();
+            for v in gone {
+                let here = arrangement.vertices[v].distance(apex) <= tolerance;
+                if here && !still.contains(&v) && !isolated.contains(&v) {
+                    isolated.push(v);
+                }
+            }
+        }
         let loops = trace_loops(arrangement, data.surface, data.orientation, &left)?;
         let found = group_loops(
             arrangement,
@@ -788,10 +803,12 @@ fn build(
                 } else if std::sync::Arc::ptr_eq(&first.curve, &second.curve) {
                     (true, false)
                 } else {
-                    // An edge of one body that carries straight on as an
-                    // edge of the other.
-                    let straight = one_line(&first.curve, &second.curve, body.res_linear());
-                    (straight, straight)
+                    // An edge of one body that carries on as an edge of
+                    // the other: along one line, or round one circle or
+                    // ellipse.
+                    let carries_on = one_line(&first.curve, &second.curve, body.res_linear())
+                        || one_conic(&first.curve, &second.curve, body.res_linear());
+                    (carries_on, carries_on)
                 }
             }
             // One closed piece that starts and ends here.
@@ -806,16 +823,26 @@ fn build(
         }
         let at = vertices[v].expect("a vertex was made where pieces meet");
         if turn {
-            // Edges of different bodies may run opposite ways.
-            let [p, q] = [edge_of(pieces[0]), edge_of(pieces[1])];
-            let ends = |body: &Body, e: EdgeId| body.edge(e).ends;
-            if let (Some([s, e]), Some([t, f])) = (ends(&body, p), ends(&body, q)) {
-                if (e == at && f == at && s != at && t != at)
-                    || (s == at && t == at && e != at && f != at)
-                {
-                    body.reverse_edge(q);
-                    if !turned.remove(&q) {
-                        turned.insert(q);
+            // Edges of different bodies may run opposite ways. The edges
+            // are those here now: an earlier join may have made one edge
+            // of several pieces.
+            if let [p, q] = body.edges_at(at)[..] {
+                let ends = |body: &Body, e: EdgeId| body.edge(e).ends;
+                if let (Some([s, e]), Some([t, f])) = (ends(&body, p), ends(&body, q)) {
+                    // Two arcs that close a ring meet at both their ends,
+                    // and run on when one ends where the other starts.
+                    let ring = s != e && ((s == t && e == f) || (s == f && e == t));
+                    let against = if ring {
+                        s == t
+                    } else {
+                        (e == at && f == at && s != at && t != at)
+                            || (s == at && t == at && e != at && f != at)
+                    };
+                    if against {
+                        body.reverse_edge(q);
+                        if !turned.remove(&q) {
+                            turned.insert(q);
+                        }
                     }
                 }
             }
@@ -932,6 +959,54 @@ fn one_line(a: &Curve, b: &Curve, tolerance: f64) -> bool {
         && (between - a.direction * between.dot(a.direction)).norm() <= tolerance
 }
 
+/// The circle or ellipse a curve runs round, if it is one.
+fn conic(curve: &Curve) -> Option<&Curve> {
+    match curve {
+        Curve::Circle(_) | Curve::Ellipse(_) => Some(curve),
+        Curve::Trimmed(trimmed) => conic(trimmed.basis()),
+        _ => None,
+    }
+}
+
+/// Whether two curves run round one circle or one ellipse, either way.
+fn one_conic(a: &Curve, b: &Curve, tolerance: f64) -> bool {
+    let parallel = |a: Vec3, b: Vec3| a.cross(b).norm() <= 1e-11;
+    match (conic(a), conic(b)) {
+        (Some(Curve::Circle(a)), Some(Curve::Circle(b))) => {
+            a.centre.distance(b.centre) <= tolerance
+                && (a.radius - b.radius).abs() <= tolerance
+                && parallel(a.normal, b.normal)
+        }
+        (Some(Curve::Ellipse(a)), Some(Curve::Ellipse(b))) => {
+            a.centre.distance(b.centre) <= tolerance
+                && (a.major_radius - b.major_radius).abs() <= tolerance
+                && (a.minor_radius - b.minor_radius).abs() <= tolerance
+                && parallel(a.normal, b.normal)
+                && parallel(a.x_axis, b.x_axis)
+        }
+        _ => false,
+    }
+}
+
+/// The parameters of `curve`, which closes with `period`, that a piece of
+/// another curve round the same path covers. The piece is followed in
+/// quarters, each to the turn of the curve nearest the last, so that it
+/// is measured the way it runs and not the short way between its ends.
+fn span_round(curve: &Curve, period: f64, piece: &arrange::Piece) -> Interval {
+    const STEPS: usize = 4;
+    let at = |i: usize| {
+        let t = piece.span.0 + (piece.span.1 - piece.span.0) * i as f64 / STEPS as f64;
+        curve.parameter_of(piece.curve.point(t))
+    };
+    let start = at(0);
+    let mut end = start;
+    for i in 1..=STEPS {
+        let t = at(i);
+        end = t + period * ((end - t) / period).round();
+    }
+    Interval::new(start.min(end), start.max(end))
+}
+
 /// Gives an edge of the result its geometry, from the pieces it is made of.
 ///
 /// An accurate edge gets the pieces' curve, trimmed again if it was a
@@ -955,21 +1030,51 @@ fn shape_edge(
         Sense::Negative
     };
     // Pieces joined end to end cover from the lowest parameter to the highest.
-    let spans = pieces.iter().map(|&p| {
-        let piece = &arrangement.pieces[p];
-        match (straight(&first.curve), piece.ends) {
-            // A piece of another line that carries this one on is
-            // measured along this one.
-            (Some(line), Some(ends)) if !std::sync::Arc::ptr_eq(&piece.curve, &first.curve) => {
-                let [a, b] = ends.map(|v| line.parameter_of(arrangement.vertices[v]));
-                Interval::new(a.min(b), a.max(b))
+    let period = first.curve.range().period();
+    let mut spans: Vec<Interval> = (pieces.iter())
+        .map(|&p| {
+            let piece = &arrangement.pieces[p];
+            let other = !std::sync::Arc::ptr_eq(&piece.curve, &first.curve);
+            match (straight(&first.curve), piece.ends, period) {
+                // A piece of another line that carries this one on is
+                // measured along this one.
+                (Some(line), Some(ends), _) if other => {
+                    let [a, b] = ends.map(|v| line.parameter_of(arrangement.vertices[v]));
+                    Interval::new(a.min(b), a.max(b))
+                }
+                // And one of another circle or ellipse round this one.
+                (None, _, Some(period)) if other => span_round(&first.curve, period, piece),
+                _ => piece.interval(),
             }
-            _ => piece.interval(),
+        })
+        .collect();
+    let (mut low, mut high) = (spans[0].low, spans[0].high);
+    spans.remove(0);
+    match period {
+        // Round a closed curve the pieces may be whole turns apart: each
+        // is put on at the end of what is covered that it carries on from.
+        Some(period) if pieces.len() > 1 => {
+            let slack = 1e-6 * period;
+            let turns = |from: f64, to: f64| ((to - from) / period).round() * period;
+            while !spans.is_empty() {
+                let above =
+                    (spans.iter()).position(|s| (s.low + turns(s.low, high) - high).abs() <= slack);
+                let below =
+                    (spans.iter()).position(|s| (s.high + turns(s.high, low) - low).abs() <= slack);
+                match (above, below) {
+                    (Some(i), _) => high += spans.remove(i).length(),
+                    (None, Some(i)) => low -= spans.remove(i).length(),
+                    (None, None) => return Err(BooleanError::Tangled),
+                }
+            }
+            high = high.min(low + period);
         }
-    });
-    let (mut low, mut high) = spans.fold((f64::MAX, f64::MIN), |(low, high), span| {
-        (low.min(span.low), high.max(span.high))
-    });
+        _ => {
+            for span in spans {
+                (low, high) = (low.min(span.low), high.max(span.high));
+            }
+        }
+    }
     if body.edge(edge).ends.is_none() {
         // Joined all the way round.
         if let Some(period) = first.curve.range().period() {
