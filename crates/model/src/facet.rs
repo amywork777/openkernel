@@ -609,58 +609,103 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
             };
             let (mut before, mut velocity) = sample(line.parameters[0]);
             let eps = d.length() * 1e-10;
-            for pair in line.parameters.windows(2) {
-                let (last, next_velocity) = sample(pair[1]);
-                let after = lift(last, before);
-                let mut spans = [(pair[0], before), (pair[1], after), (pair[1], after)];
-                if velocity * next_velocity < 0. {
-                    // A grazing trim has no change of sign in position.
-                    // Split at the extremum so a narrow excursion across
-                    // a cut can also contribute both intersections.
-                    let (mut a, mut b) = (pair[0], pair[1]);
-                    for _ in 0..40 {
-                        let m = (a + b) * 0.5;
-                        if sample(m).1 * velocity > 0. {
-                            a = m;
-                        } else {
-                            b = m;
-                        }
+            // A straight edge can still turn repeatedly in UV. Probe
+            // according to the two spline bases, independently of the
+            // chord error. Only actual hits and separating witnesses
+            // are emitted into the shared boundary.
+            let across = if axis == 0 {
+                s.counts().1
+            } else {
+                s.counts().0
+            };
+            let degree = curve.spline().map_or(1, |c| c.degree());
+            let budget = (4 * across.max(degree + 1)).min(4096);
+            let span = (line.parameters.last().unwrap() - line.parameters[0]).abs();
+            for chord in line.parameters.windows(2) {
+                let n =
+                    (((chord[1] - chord[0]).abs() / span * budget as f64).ceil() as usize).max(1);
+                let mut left = chord[0];
+                let first = stops.len();
+                for j in 1..=n {
+                    let right = if j == n {
+                        chord[1]
+                    } else {
+                        chord[0] + (chord[1] - chord[0]) * (j as f64 / n as f64)
+                    };
+                    let pair = [left, right];
+                    left = right;
+                    let (last, next_velocity) = sample(pair[1]);
+                    let after = lift(last, before);
+                    if j < n
+                        && cuts.iter().any(|&k| {
+                            (lift(k, after) - after).abs() <= eps && (after - before).abs() > eps
+                        })
+                    {
+                        stops.push(right);
                     }
-                    let t = (a + b) * 0.5;
-                    let p = lift(parameter(t), before);
-                    if cuts.iter().any(|&cut| (p - lift(cut, p)).abs() <= eps) {
-                        stops.push(t);
-                    }
-                    spans[1] = (t, p);
-                }
-                for w in spans.windows(2) {
-                    let [(lo, x), (hi, y)] = [w[0], w[1]];
-                    if lo == hi {
-                        continue;
-                    }
-                    for &cut in &cuts {
-                        let k = lift(cut, (x + y) * 0.5);
-                        if k <= x.min(y) + eps || k >= x.max(y) - eps {
-                            continue;
-                        }
-                        let (mut a, mut b) = (lo, hi);
-                        for _ in 0..48 {
-                            let mid = (a + b) * 0.5;
-                            let value = lift(parameter(mid), k);
-                            if (value < k) == (x < k) {
-                                a = mid
+                    let mut spans = [(pair[0], before), (pair[1], after), (pair[1], after)];
+                    if velocity * next_velocity < 0. {
+                        // A grazing trim has no change of sign in position.
+                        // Split at the extremum so a narrow excursion across
+                        // a cut can also contribute both intersections.
+                        let (mut a, mut b) = (pair[0], pair[1]);
+                        for _ in 0..40 {
+                            let m = (a + b) * 0.5;
+                            if sample(m).1 * velocity > 0. {
+                                a = m;
                             } else {
-                                b = mid
+                                b = m;
                             }
                         }
                         let t = (a + b) * 0.5;
-                        if (lift(parameter(t), k) - k).abs() <= eps {
+                        let p = lift(parameter(t), before);
+                        if cuts.iter().any(|&cut| (p - lift(cut, p)).abs() <= eps) {
+                            stops.push(t);
+                        }
+                        spans[1] = (t, p);
+                    }
+                    for w in spans.windows(2) {
+                        let [(lo, x), (hi, y)] = [w[0], w[1]];
+                        if lo == hi {
+                            continue;
+                        }
+                        for &cut in &cuts {
+                            let k = lift(cut, (x + y) * 0.5);
+                            if k <= x.min(y) + eps || k >= x.max(y) - eps {
+                                continue;
+                            }
+                            let (mut a, mut b) = (lo, hi);
+                            for _ in 0..48 {
+                                let mid = (a + b) * 0.5;
+                                let value = lift(parameter(mid), k);
+                                if (value < k) == (x < k) {
+                                    a = mid
+                                } else {
+                                    b = mid
+                                }
+                            }
+                            let t = (a + b) * 0.5;
+                            if (lift(parameter(t), k) - k).abs() <= eps {
+                                stops.push(t);
+                            }
+                        }
+                    }
+                    before = after;
+                    velocity = next_velocity;
+                }
+                // A chord between two hits on the same crease would
+                // run along it in UV. Keep a point inside each lobe.
+                let mut hits = stops[first..].to_vec();
+                if hits.len() > 1 {
+                    hits.sort_by(f64::total_cmp);
+                    for hit in hits.windows(2) {
+                        let t = (hit[0] + hit[1]) * 0.5;
+                        let x = parameter(t);
+                        if !cuts.iter().any(|&k| (lift(k, x) - x).abs() <= eps) {
                             stops.push(t);
                         }
                     }
                 }
-                before = after;
-                velocity = next_velocity;
             }
         }
     }

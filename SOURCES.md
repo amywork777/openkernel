@@ -467,3 +467,7 @@ consulted or adapted.
 ### Stationary stop crossings
 
 - Checked the signs of the oriented distance on the two sides of an interior stationary point. The synthetic end displaces a square along its space diagonal by a polynomial vanishing on the rim and the blend section. Increasing the displacement by 10 percent reverses the crossing.
+
+### Repeated crease hits inside one chord
+
+- Sampled the surface parameters independently of the edge chord tolerance. A synthetic quartic displacement produces four crossings on a straight side of a block. The test checks the four known roots and a closed mesh.
