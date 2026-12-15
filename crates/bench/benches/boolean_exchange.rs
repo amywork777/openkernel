@@ -80,6 +80,9 @@ fn run(name: &str, (inputs, expected): Cases, tolerant: bool) {
     let mut save = Samples::default();
     let mut check = Samples::default();
     let mut output_bytes = 0;
+    let mut step_write = Samples::default();
+    let mut step_read = Samples::default();
+    let mut step_bytes = 0;
     for pass in 0..8 {
         let read = || read_text(black_box(&source)).unwrap();
         let decoded = if pass == 0 { read() } else { load.time(read) };
@@ -119,7 +122,47 @@ fn run(name: &str, (inputs, expected): Cases, tolerant: bool) {
         for (a, b) in inputs.iter().zip(&decoded).chain(results.iter().zip(&copy)) {
             compare(a, b).unwrap();
         }
-        for (i, (body, &(op, v, a))) in copy.iter().zip(&expected).enumerate() {
+        let restored = if tolerant {
+            // One STEP product per cut so every file has its own uncertainty.
+            let encode = || {
+                black_box(&results)
+                    .iter()
+                    .map(|b| {
+                        openkernel_step::write_with_traces(b, openkernel_step::Schema::Ap214)
+                            .unwrap()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let files = if pass == 0 {
+                encode()
+            } else {
+                step_write.time(encode)
+            };
+            step_bytes = files.iter().map(String::len).sum::<usize>();
+            let decode = || {
+                black_box(&files)
+                    .iter()
+                    .map(|s| {
+                        let mut parts = openkernel_step::read_with_traces(s).unwrap();
+                        assert_eq!(parts.len(), 1);
+                        parts.remove(0)
+                    })
+                    .collect::<Vec<_>>()
+            };
+            if pass == 0 {
+                decode()
+            } else {
+                step_read.time(decode)
+            }
+        } else {
+            Vec::new()
+        };
+        for (i, (body, &(op, v, a))) in copy
+            .iter()
+            .zip(&expected)
+            .chain(restored.iter().zip(&expected))
+            .enumerate()
+        {
             if tolerant {
                 let count = body
                     .edges()
@@ -142,6 +185,11 @@ fn run(name: &str, (inputs, expected): Cases, tolerant: bool) {
     compute.report("boolean", N as f64, "operations");
     check.report("output checker alone", N as f64, "results");
     save.report("XT save", N as f64, "results");
+    if tolerant {
+        println!("paired STEP {N} files {step_bytes} bytes");
+        step_write.report("STEP save", N as f64, "results");
+        step_read.report("STEP load", N as f64, "results");
+    }
 }
 fn main() {
     run("blocks", fixtures(false), false);
