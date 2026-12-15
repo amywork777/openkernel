@@ -84,6 +84,11 @@ pub fn intersect_curve_surface(
             return found;
         }
     }
+    if let Surface::Plane(plane) = surface {
+        if let Some(found) = conic_plane(curve, span, plane, tolerance) {
+            return found;
+        }
+    }
     if let Surface::Nurbs(spline) = surface {
         if clear_of_net(curve, span, spline, tolerance) {
             return CurveMeeting {
@@ -310,6 +315,64 @@ fn line_surface(
         }
         _ => None,
     }
+}
+
+/// The plane equation on an elliptical or circular edge is
+/// a cos(t) + b sin(t) = h. At tangency, use the extremum itself:
+/// evaluating signed distances near it can create a spurious short edge.
+fn conic_plane(
+    curve: &Curve,
+    span: Interval,
+    plane: &Plane,
+    tolerance: f64,
+) -> Option<CurveMeeting> {
+    use std::f64::consts::TAU;
+    let (centre, x, y) = match curve {
+        Curve::Circle(c) => (c.centre, c.x_axis * c.radius, c.y_axis() * c.radius),
+        Curve::Ellipse(e) => (
+            e.centre,
+            e.x_axis * e.major_radius,
+            e.y_axis() * e.minor_radius,
+        ),
+        _ => return None,
+    };
+    let n = plane.normal;
+    let (a, b, h) = (n.dot(x), n.dot(y), n.dot(plane.point - centre));
+    let amplitude = a.hypot(b);
+    // Leave nearly coplanar spans and multi-turn queries to the
+    // general solver, which checks coincidence over the requested span.
+    if amplitude <= tolerance || !(0.0..=TAU).contains(&span.length()) {
+        return None;
+    }
+    let mut parameters = Vec::new();
+    let slack = 32. * f64::EPSILON * (1. + span.low.abs().max(span.high.abs()));
+    let phase = b.atan2(a);
+    let mut add = |angle: f64| {
+        let turn = ((span.low - angle) / TAU).round();
+        for t in [angle + turn * TAU, angle + (turn + 1.) * TAU] {
+            if t >= span.low - slack && t <= span.high + slack {
+                parameters.push(span.clamp(t));
+            }
+        }
+    };
+    let d = plane.point - centre;
+    let scale = (n.x * d.x).abs() + (n.y * d.y).abs() + (n.z * d.z).abs() + amplitude;
+    let error = (32. * f64::EPSILON * scale).min(tolerance);
+    if (h.abs() - amplitude).abs() <= error {
+        add(if h < 0. { phase + 0.5 * TAU } else { phase });
+    } else if h.abs() < amplitude {
+        let delta = (h / amplitude).acos();
+        add(phase - delta);
+        add(phase + delta);
+    } else if h.abs() - amplitude <= tolerance {
+        return None;
+    }
+    parameters.sort_by(f64::total_cmp);
+    parameters.dedup_by(|b, a| (*b - *a).abs() <= slack);
+    Some(CurveMeeting {
+        parameters,
+        lies_on: false,
+    })
 }
 
 /// Distance to the cone is convex along the line. At t = middle + x,
@@ -2327,6 +2390,27 @@ mod tests {
         assert!(intersect_curve_surface(&ruling, span, &cylinder, TOL).lies_on);
         let inlaid: Curve = Line::new(Vec3::X, Vec3::Z).unwrap().into();
         assert!(intersect_curve_surface(&inlaid, span, &plane, TOL).lies_on);
+    }
+
+    #[test]
+    fn ellipse_plane_touches_and_short_chords_across_a_seam() {
+        let curve = Curve::Ellipse(Ellipse::new(Vec3::ZERO, Vec3::Z, Vec3::X, 3., 1.).unwrap());
+        let at = -0.31_f64;
+        let n = Vec3::new(at.cos() / 3., at.sin(), 0.).normalized().unwrap();
+        let plane = |d| Surface::Plane(Plane::new(curve.point(at) - n * d, n, Vec3::Z).unwrap());
+        for shift in [-TAU, 0., TAU] {
+            let t = at + shift;
+            let span = Interval::new(t - 0.5, t + 0.5);
+            let hit = intersect_curve_surface(&curve, span, &plane(0.), TOL);
+            assert_eq!(hit.parameters.len(), 1);
+            assert!((hit.parameters[0] - t).abs() < 1e-13);
+            let chord = intersect_curve_surface(&curve, span, &plane(1e-9), TOL);
+            assert_eq!(chord.parameters.len(), 2);
+            assert!(chord.parameters[0] < t && chord.parameters[1] > t);
+            for u in chord.parameters {
+                assert!(plane(1e-9).signed_distance(curve.point(u)).abs() < 1e-13);
+            }
+        }
     }
 
     #[test]

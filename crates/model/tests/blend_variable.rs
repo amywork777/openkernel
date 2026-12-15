@@ -104,3 +104,60 @@ fn constant_limit_and_invalid_laws() {
     let b = blend_edges(&body, &[edge], 0.4).unwrap();
     openkernel_topo::compare(&a, &b).unwrap();
 }
+
+#[test]
+fn shallow_and_steep_rates_on_short_edges() {
+    let b = block(&Frame::world(), 6., 8., 2.).unwrap();
+    let edge = vertical(&b, 3., 4.);
+    for r in [
+        [0.5, 0.500000001],
+        [0.5, 0.5001],
+        [0.35, 2.15],
+        [2.15, 0.35],
+    ] {
+        let rounded = blend_variable(&b, edge, r).unwrap_or_else(|e| panic!("{r:?}: {e:?}"));
+        assert_eq!(check(&rounded), []);
+        let volume = mass_properties(&rounded).unwrap().volume;
+        assert!(
+            (volume + removed(r, 2.) - 96.).abs() < 1e-8,
+            "{r:?} {volume}"
+        );
+    }
+}
+
+#[test]
+fn acute_and_obtuse_wedges_share_the_wall_contact_law() {
+    for angle in [
+        std::f64::consts::FRAC_PI_3,
+        2. * std::f64::consts::FRAC_PI_3,
+    ] {
+        let (s, c) = angle.sin_cos();
+        let a = Vec3::X;
+        let b = Vec3::new(c, s, 0.);
+        let profile = Profile::polygon(Vec3::Z, &[Vec3::ZERO, a * 6., b * 6.]).unwrap();
+        let wedge = extrude(&profile, Vec3::Z * 3.).unwrap();
+        let edge = vertical(&wedge, 0., 0.);
+        let [p, q] = wedge.edge_ends(edge).unwrap().map(|v| wedge.position(v));
+        let rounded = blend_variable(&wedge, edge, [0.2, 0.8]).unwrap();
+        assert_eq!(check(&rounded), []);
+        let surface = rounded
+            .faces()
+            .find_map(|f| {
+                let surface = rounded.surface(rounded.face(f).surface?).def.as_basic()?;
+                matches!(surface, Surface::Cone(_)).then_some(surface)
+            })
+            .unwrap();
+        for i in 0..=16 {
+            let t = i as f64 / 16.;
+            let reach = (0.2 + 0.6 * t) / (angle * 0.5).tan();
+            for (wall, normal) in [(a, -Vec3::Y), (b, Vec3::Z.cross(b))] {
+                let contact = p.lerp(q, t) + wall * reach;
+                assert!(surface.signed_distance(contact).abs() < 1e-10);
+                assert!(surface.normal_near(contact).unwrap().distance(normal) < 1e-10);
+            }
+        }
+        assert!(tessellate(&rounded, &Default::default())
+            .unwrap()
+            .is_closed());
+    }
+}
