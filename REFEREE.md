@@ -466,3 +466,18 @@ volume, surface area and centre. Inertia is compared between formats.
 | union | Two R20 spheres, centres 24 apart | 2/1/0 | Subtract both common spherical caps |
 | rims | R20 cylinder, height 30, both rims rounded R2 | 5/4/0 | Integrate the radius of each quarter circle about the axis |
 | offset | R20 to R10 frustum, height 30, all faces out 2 | 3/2/0 | Shift the generator along its normal and intersect both displaced caps |
+
+### Resuming the small batches
+
+Use `onshape-referee/batch.py --live --case sector` with the same Python
+and scoped environment as the live command above. This path reuses
+the translated XT recorded in the ignored `target/sector-x_t.studio`.
+Run one case at a time, then `union`, `rims` and `offset`. Each invocation
+waits ten seconds between input formats. A pending Retry-After in
+`target/onshape-retry-utc` prevents requests. Keep `target/` until the
+batches finish.
+
+Job IDs, translated elements, measurements and return files are cached
+locally by workspace and input digest. A successful input is logged once.
+A failed read can be retried with a rebuilt reader against the cached
+export. Use the regular live command for an entirely fresh translation.

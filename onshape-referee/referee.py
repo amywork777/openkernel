@@ -22,6 +22,10 @@ class RefereeError(ValueError):
 class RateLimited(RefereeError):
     """Further calls to this account should wait."""
 
+    def __init__(self, message, delay=3600):
+        super().__init__(message)
+        self.delay = delay
+
 
 def request(path, data=None, content="application/json", binary=False):
     host = "cad.onshape.com"
@@ -44,7 +48,7 @@ def request(path, data=None, content="application/json", binary=False):
             delay = int(retry) if retry else 15 * 2**attempt
             if delay > 120 or attempt == 3:
                 detail = f"wait at least {delay} s" if retry else "retry later"
-                raise RateLimited(f"rate limited, {detail}")
+                raise RateLimited(f"rate limited, {detail}", delay if retry else 3600)
             time.sleep(max(delay, 2))
             continue
         if binary and response.status == 307:
@@ -67,7 +71,7 @@ def workspace():
     return "/d/" + doc["id"] + "/w/" + doc["defaultWorkspace"]["id"]
 
 
-def upload(ws, filename, raw):
+def submit(ws, filename, raw):
     boundary = secrets.token_hex(24)
     marker = ("--" + boundary).encode()
     data = bytearray()
@@ -75,7 +79,14 @@ def upload(ws, filename, raw):
         data.extend(marker + f'\r\nContent-Disposition: form-data; name="{key}"\r\n\r\ntrue\r\n'.encode())
     data.extend(marker + f'\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode())
     data.extend(b"Content-Type: application/octet-stream\r\n\r\n" + raw + b"\r\n" + marker + b"--\r\n")
-    job = request("/translations" + ws, data, "multipart/form-data; boundary=" + boundary)
+    return request("/translations" + ws, data, "multipart/form-data; boundary=" + boundary)
+
+
+def upload(ws, filename, raw):
+    return translated(ws, submit(ws, filename, raw))
+
+
+def translated(ws, job):
     for delay in (1, 2, 4, 8, 16, 32, 32):
         if job["requestState"] != "ACTIVE":
             break
@@ -190,7 +201,7 @@ def wall_check(values):
     return ok, f"{stage} | — | — | — | — | — | {'pass' if ok else 'DIFF'}"
 
 
-def report(cases, results):
+def report(cases, results, *, initial_stage=None, prepare=fixture):
     lines = [f"\n## {date.today()} · Live Onshape comparisons\n",
              "F/E/V are observed counts. Differences are observed minus local.",
              "A dash marks unavailable mass properties.\n",
@@ -202,8 +213,8 @@ def report(cases, results):
         prefix = f"| {name} | {fmt} |"
         stage = "fixture"
         try:
-            expected, raw = fixture(name, fmt)
-            stage = "build" if fmt == "native" else "import"
+            expected, raw = prepare(name, fmt)
+            stage = initial_stage or ("build" if fmt == "native" else "import")
             for stage, actual in results(name, fmt, raw, expected):
                 if stage == "wall":
                     ok, row = wall_check(actual)
