@@ -366,6 +366,20 @@ fn rounded_bodies_are_hollowed() {
     );
     assert_eq!(counts(&shell), (52, 96, 48));
 
+    // Tangent lids must stay with their rounded walls during offset.
+    let top = flat_face(&rounded, Vec3::Z);
+    let bottom = flat_face(&rounded, -Vec3::Z);
+    for open in [vec![top], vec![bottom, top], vec![top, top]] {
+        let count = if open.contains(&bottom) { 2. } else { 1. };
+        let through = hollow(&rounded, 0.5, &open).unwrap();
+        assert_solid(
+            "open rounded brick",
+            &through,
+            outer.0 - inner.0 - count * 24. * 0.5,
+            outer.1 + inner.1 + count * (20. * 0.5 - 48.),
+        );
+    }
+
     // A beaker: a rod with the rim of its base rounded, open at the top.
     // What is taken out is a smaller rod with a smaller rounding.
     let (t, radius, height, round) = (0.25, 2.0, 3.0, 0.75);
@@ -390,6 +404,17 @@ fn rounded_bodies_are_hollowed() {
         &beaker,
         whole.volume - taken.volume,
         whole.area + taken.area - 2.0 * mouth_area,
+    );
+    let rimmed = blend_edges(&rod, &rod.edges().collect::<Vec<_>>(), round).unwrap();
+    let lid = flat_face(&rimmed, Vec3::Z);
+    let vessel = hollow(&rimmed, t, &[lid]).unwrap();
+    let closed = mass_properties(&hollow(&rimmed, t, &[]).unwrap()).unwrap();
+    let a = radius - round;
+    assert_solid(
+        "rounded mouth",
+        &vessel,
+        closed.volume - PI * a * a * t,
+        closed.area + 2. * PI * a * (t - a),
     );
     // A rounding as thin as the wall has nothing left inside it.
     assert!(matches!(

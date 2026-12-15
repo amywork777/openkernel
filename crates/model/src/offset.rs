@@ -291,7 +291,8 @@ pub fn hollow(body: &Body, thickness: f64, open: &[FaceId]) -> Result<Body, Offs
 /// Hollow a solid with individual wall thicknesses. Faces absent from
 /// `walls` use `thickness`. Open faces have no wall and cannot also have
 /// a thickness override. As for [`offset_faces`], tangent neighbours must
-/// move together.
+/// move together. An open polygon or disc tangent to all its neighbours
+/// leaves the rounded lip intact, with a straight wall across the rim.
 pub fn hollow_by(
     body: &Body,
     thickness: f64,
@@ -303,6 +304,7 @@ pub fn hollow_by(
         return Err(OffsetError::BadDistance);
     }
     let mut shifts: BTreeMap<_, _> = walls.iter().map(|(&f, &t)| (f, -t)).collect();
+    let mut ports = BTreeMap::new();
     for &face in open {
         if !body.contains(face) {
             return Err(OffsetError::NotAFace(face));
@@ -310,11 +312,72 @@ pub fn hollow_by(
         if walls.contains_key(&face) {
             return Err(OffsetError::Unsupported(face, "a wall on an open face"));
         }
+        if let Some(n) = tangent_lid(body, face) {
+            ports.insert(face, n);
+            continue;
+        }
         // Carry the cutter past the opening so it breaks through cleanly.
         shifts.insert(face, thickness);
     }
     let cavity = offset_faces(body, -thickness, &shifts)?;
-    Ok(subtract(body, &cavity)?)
+    let mut result = subtract(body, &cavity)?;
+    // The planar lid and its tangent neighbours must move together.
+    // Join the two flat outlines with a straight cut through the wall.
+    for (face, n) in ports {
+        let plug = port(&cavity, face, n, thickness).ok_or(OffsetError::Unsupported(
+            face,
+            "a curved or multiply bounded tangent opening",
+        ))?;
+        result = subtract(&result, &plug)?;
+    }
+    Ok(result)
+}
+
+fn tangent_lid(body: &Body, face: FaceId) -> Option<Vec3> {
+    let surface = |f| body.surface(body.face(f).surface?).def.as_basic();
+    let Surface::Plane(_) = surface(face)? else {
+        return None;
+    };
+    let n = body.face_normal(face, 0., 0.)?;
+    let [ring] = body.face(face).loops.as_slice() else {
+        return None;
+    };
+    let fins = body.loop_(*ring).fins();
+    for &fin in fins {
+        let edge = body.fin(fin).edge;
+        let other = body.faces_of_edge(edge).into_iter().find(|&f| f != face)?;
+        let wall = surface(other)?;
+        let sign = body.face_orientation(other)?.sign();
+        let (curve, _) = body.edge_curve(edge)?;
+        let span = body.edge_interval(edge)?;
+        for t in [0., 0.25, 0.5, 0.75] {
+            let outward = wall.normal_near(curve.point(span.at(t)))? * sign;
+            if outward.distance(n) > TANGENT {
+                return None;
+            }
+        }
+    }
+    (!fins.is_empty()).then_some(n)
+}
+
+fn port(body: &Body, face: FaceId, n: Vec3, thickness: f64) -> Option<Body> {
+    let fins = body.loop_(body.face(face).loops[0]).fins();
+    if let [fin] = fins {
+        let (Curve::Circle(c), _) = body.edge_curve(body.fin(*fin).edge)? else {
+            return None;
+        };
+        let frame = openkernel_math::Frame::from_z(c.centre, n)?;
+        return crate::cylinder(&frame, c.radius, 2. * thickness).ok();
+    }
+    let mut points = Vec::with_capacity(fins.len());
+    for &fin in fins {
+        if !matches!(body.edge_curve(body.fin(fin).edge)?.0, Curve::Line(_)) {
+            return None;
+        }
+        points.push(body.position(body.fin_start_vertex(fin)?));
+    }
+    let outline = crate::Profile::polygon(n, &points).ok()?;
+    crate::extrude(&outline, n * (2. * thickness)).ok()
 }
 
 /// The surface a signed distance `by` from `surface` along its own
