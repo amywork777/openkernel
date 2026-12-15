@@ -15,7 +15,7 @@
 //! they share. Neither input is changed.
 
 mod arrange;
-mod prepare;
+pub(crate) mod prepare;
 mod trace;
 
 use arrange::{arrange, Arrangement, Use};

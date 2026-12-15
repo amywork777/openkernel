@@ -316,6 +316,26 @@ fn roots(
     if values[samples] == 0.0 {
         parameters.push(at(samples));
     }
+    // At an end of the span there is no sample beyond it to show a dip,
+    // and a curve that starts close to the surface, as a ray from a point
+    // of it does, may cross twice before the next sample.
+    for (end, next) in [(0, 1), (samples, samples - 1)] {
+        let (a, b) = (values[end], values[next]);
+        let near = a.abs() <= tolerance + reach(at(end), at(next));
+        if samples < 2 || a == 0.0 || a * b <= 0.0 || a.abs() > b.abs() || !near {
+            continue;
+        }
+        let sign = a.signum();
+        let (low, high) = (at(end).min(at(next)), at(end).max(at(next)));
+        let (t, least) = lowest(&|t| sign * f(t), low, high);
+        if least < -tolerance {
+            parameters.push(bracketed(f, at(end), t, a, sign * least));
+            parameters.push(bracketed(f, t, at(next), sign * least, b));
+        } else if least <= tolerance && least < a.abs() - tolerance {
+            // A touch somewhere short of the end.
+            parameters.push(t);
+        }
+    }
     parameters.sort_by(f64::total_cmp);
     parameters.dedup_by(|b, a| (*b - *a).abs() <= 1e-12 * (1.0 + a.abs()));
     CurveMeeting {
@@ -1448,6 +1468,35 @@ mod tests {
                 assert!(a.signed_distance(p).abs() < 1e-12, "{curve:?}");
                 assert!(b.signed_distance(p).abs() < 1e-12, "{curve:?}");
             }
+        }
+    }
+
+    #[test]
+    fn a_ray_from_a_surface_that_dips_through_it_crosses_twice() {
+        // From a point of a ring a ray goes into the tube and out again
+        // 0.07 on, long before the second of the samples along it. Both
+        // crossings are found, the one at the start included.
+        let ring: Surface = Torus::new(Point3::ZERO, Vec3::Z, 3.0, 1.0, Vec3::X)
+            .unwrap()
+            .into();
+        let from = Point3::new(-1.48350409868902, -3.531318341471293, 0.5573564644464182);
+        assert!(ring.signed_distance(from).abs() < 1e-14);
+        let along = Vec3::new(0.577_215_664_9, 0.301_529_995_7, 0.693_847_180_6)
+            .normalized()
+            .unwrap();
+        let ray: Curve = Line::new(from, along).unwrap().into();
+        for reach in [30.0, 7.0, 1.0] {
+            let found = intersect_curve_surface(&ray, Interval::new(-2e-8, reach), &ring, TOL);
+            assert!(!found.lies_on);
+            assert_eq!(found.parameters.len(), 2, "{:?}", found.parameters);
+            assert!(found.parameters[0].abs() < 1e-12);
+            assert!((found.parameters[1] - 0.073_525_914_480_635).abs() < 1e-9);
+            // And the same ray the other way, where the dip is at the far end.
+            let back: Curve = Line::new(ray.point(reach), -along).unwrap().into();
+            let found =
+                intersect_curve_surface(&back, Interval::new(0.0, reach + 2e-8), &ring, TOL);
+            assert_eq!(found.parameters.len(), 2, "{:?}", found.parameters);
+            assert!((found.parameters[1] - reach).abs() < 1e-12);
         }
     }
 

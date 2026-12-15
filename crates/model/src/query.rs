@@ -1,0 +1,473 @@
+//! Questions asked of a body without changing it: is a point inside it,
+//! where does a ray pass through it, and which point of it is nearest to
+//! some other point.
+//!
+//! A [`Probe`] is a body made ready for such questions. Making one costs a
+//! box round every face, so a caller with many questions keeps the probe
+//! and asks them of it. The free functions make a probe for one question.
+
+use crate::boolean::prepare::{Containment, EdgeData, Prepared, Where};
+use crate::boolean::BooleanError;
+use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
+use openkernel_math::{Aabb, Interval, Point3, Vec3};
+use openkernel_topo::{Body, EdgeId, EntityRef, FaceId};
+use std::collections::BTreeSet;
+use std::fmt;
+
+/// Why a question could not be answered.
+#[derive(Clone, Debug, PartialEq)]
+pub enum QueryError {
+    /// The body has no faces.
+    NoFaces,
+    /// A face or an edge has no geometry of its own, or a face is unbounded.
+    MissingGeometry,
+    /// The direction of a ray has no length.
+    NoDirection,
+    /// Every ray tried from the point grazed a face or passed through an
+    /// edge, so the point could not be placed.
+    Undecided,
+}
+
+impl fmt::Display for QueryError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            QueryError::NoFaces => write!(f, "the body has no faces"),
+            QueryError::MissingGeometry => {
+                write!(
+                    f,
+                    "a face or edge has no geometry of its own or is unbounded"
+                )
+            }
+            QueryError::NoDirection => write!(f, "the direction of the ray has no length"),
+            QueryError::Undecided => write!(f, "the point could not be placed"),
+        }
+    }
+}
+
+impl std::error::Error for QueryError {}
+
+impl From<BooleanError> for QueryError {
+    fn from(error: BooleanError) -> QueryError {
+        match error {
+            BooleanError::NotSolid => QueryError::NoFaces,
+            BooleanError::Unclassified => QueryError::Undecided,
+            _ => QueryError::MissingGeometry,
+        }
+    }
+}
+
+/// Where a point is relative to a solid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Enclosure {
+    Inside,
+    Outside,
+    /// On the boundary, on this face. A point on an edge or at a vertex is
+    /// on each of the faces there, and one of them is named.
+    On(FaceId),
+}
+
+/// A place where a ray meets a face.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RayHit {
+    /// How far along the ray, in the length of its direction made a unit.
+    pub distance: f64,
+    pub point: Point3,
+    pub face: FaceId,
+    /// The normal of the face at the point, which on a solid looks out of
+    /// it: the ray goes in where this opposes its direction. `None` where
+    /// the surface has no normal, as at the apex of a cone.
+    pub normal: Option<Vec3>,
+}
+
+/// The point of a body nearest to some point.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Nearest {
+    pub point: Point3,
+    pub distance: f64,
+    /// What the point is on: a face, or an edge or a vertex of one.
+    pub on: EntityRef,
+}
+
+/// A body made ready for questions.
+pub struct Probe<'a> {
+    prepared: Prepared<'a>,
+}
+
+impl<'a> Probe<'a> {
+    /// Makes a body ready. Its faces need surfaces and its edges curves.
+    pub fn new(body: &'a Body) -> Result<Probe<'a>, QueryError> {
+        let prepared = Prepared::new(body, body.res_linear())?;
+        Ok(Probe { prepared })
+    }
+
+    /// The body the questions are asked of.
+    pub fn body(&self) -> &'a Body {
+        self.prepared.body
+    }
+
+    /// A box that holds the body.
+    pub fn bounds(&self) -> Aabb {
+        self.prepared.bounds
+    }
+
+    /// Whether a point is inside the solid, outside it or on its boundary,
+    /// to within the body's linear resolution. Inside is the side the
+    /// faces look away from, so a point in a void of the solid is outside.
+    pub fn contains(&self, p: Point3) -> Result<Enclosure, QueryError> {
+        Ok(match self.prepared.contains(p)? {
+            Containment::Inside => Enclosure::Inside,
+            Containment::Outside => Enclosure::Outside,
+            Containment::On(face) => Enclosure::On(self.prepared.faces[face].id),
+        })
+    }
+
+    /// Every place a ray from `origin` along `direction` meets the body,
+    /// nearest first, the origin included if it is on the body.
+    ///
+    /// A ray through an edge or a vertex meets each face there, and is
+    /// given one hit for the place, on one of them. A ray that only
+    /// touches a curved face has a hit where it touches. A face the ray
+    /// lies in gives no hits of its own: the ray is seen to enter and
+    /// leave it by the faces round it.
+    pub fn ray(&self, origin: Point3, direction: Vec3) -> Result<Vec<RayHit>, QueryError> {
+        let prepared = &self.prepared;
+        let direction = direction.normalized().ok_or(QueryError::NoDirection)?;
+        let line: Curve = Line::new(origin, direction)
+            .map_err(|_| QueryError::NoDirection)?
+            .into();
+        let near = 2.0 * prepared.tolerance;
+        let reach = prepared.bounds.min.distance(prepared.bounds.max)
+            + origin.distance(prepared.bounds.min.lerp(prepared.bounds.max, 0.5));
+        let span = Interval::new(-near, reach);
+        let mut hits: Vec<RayHit> = Vec::new();
+        for (index, face) in prepared.faces.iter().enumerate() {
+            if box_along_ray(origin, direction, &face.bounds, near).is_none() {
+                continue;
+            }
+            let meeting = intersect_curve_surface(&line, span, face.surface, prepared.tolerance);
+            if meeting.lies_on {
+                continue;
+            }
+            for t in meeting.parameters {
+                let point = line.point(t);
+                if prepared.locate(index, point) == Where::Outside {
+                    continue;
+                }
+                let normal = face.surface.normal_near(point);
+                hits.push(RayHit {
+                    distance: t.max(0.0),
+                    point,
+                    face: face.id,
+                    normal: normal.map(|n| n * face.orientation.sign()),
+                });
+            }
+        }
+        hits.sort_by(|a, b| a.distance.total_cmp(&b.distance));
+        // One hit for each place.
+        hits.dedup_by(|b, a| b.distance - a.distance <= near);
+        Ok(hits)
+    }
+
+    /// The point of the body nearest to `p`: of its faces, edges and
+    /// vertices, whether the body is a solid or a sheet. A point inside a
+    /// solid has the nearest point of the solid's boundary.
+    ///
+    /// Where several points are equally near, as round the axis of a
+    /// cylinder, one of them is given. On a spline surface the search is
+    /// from a spread of starting points over the face, and finds the
+    /// nearest point unless the surface comes almost as close elsewhere.
+    pub fn nearest(&self, p: Point3) -> Nearest {
+        let prepared = &self.prepared;
+        let mut order: Vec<(f64, usize)> = (prepared.faces.iter().enumerate())
+            .map(|(index, face)| (distance_to_box(&face.bounds, p), index))
+            .collect();
+        order.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut best: Option<Nearest> = None;
+        let mut seen: BTreeSet<EdgeId> = BTreeSet::new();
+        for (least, index) in order {
+            // A face is no nearer than its box.
+            if best.as_ref().is_some_and(|held| least > held.distance) {
+                break;
+            }
+            let face = &prepared.faces[index];
+            let closer = |best: &Option<Nearest>, distance: f64| {
+                best.as_ref().map_or(true, |held| distance < held.distance)
+            };
+            for foot in feet(face.surface, p, &prepared.window(index)) {
+                let distance = foot.distance(p);
+                // A foot on the boundary is left to the edge it is on.
+                if closer(&best, distance) && prepared.locate(index, foot) == Where::Inside {
+                    // A vertex in a loop of its own, as the apex of a cone
+                    // is, is inside its face.
+                    let body = prepared.body;
+                    let alone = (body.face(face.id).loops.iter())
+                        .filter_map(|&held| body.loop_(held).isolated_vertex())
+                        .find(|&v| body.position(v).distance(foot) <= prepared.tolerance);
+                    best = Some(Nearest {
+                        point: foot,
+                        distance,
+                        on: alone.map_or(face.id.into(), EntityRef::from),
+                    });
+                }
+            }
+            for &(edge, _) in &face.fins {
+                if !seen.insert(edge) {
+                    continue;
+                }
+                let held = &prepared.edges[&edge];
+                let (t, point) = nearest_on_edge(held, p);
+                let distance = point.distance(p);
+                if !closer(&best, distance) {
+                    continue;
+                }
+                // At an end of the edge the point is the vertex there.
+                let end = held.ends.and_then(|ends| {
+                    let at = |t: f64| held.curve.point(t).distance(point) <= held.tolerance;
+                    if (t - held.span.0).abs() <= (t - held.span.1).abs() {
+                        at(held.span.0).then_some(ends[0])
+                    } else {
+                        at(held.span.1).then_some(ends[1])
+                    }
+                });
+                best = Some(Nearest {
+                    point,
+                    distance,
+                    on: end.map_or(edge.into(), EntityRef::from),
+                });
+            }
+        }
+        best.expect("a prepared body has a face, and a face has a point")
+    }
+}
+
+/// Whether a point is inside a solid, outside it or on its boundary.
+pub fn contains_point(body: &Body, p: Point3) -> Result<Enclosure, QueryError> {
+    Probe::new(body)?.contains(p)
+}
+
+/// Every place a ray meets a body, nearest first: see [`Probe::ray`].
+pub fn ray_hits(body: &Body, origin: Point3, direction: Vec3) -> Result<Vec<RayHit>, QueryError> {
+    Probe::new(body)?.ray(origin, direction)
+}
+
+/// The point of a body nearest to `p`: see [`Probe::nearest`].
+pub fn nearest_point(body: &Body, p: Point3) -> Result<Nearest, QueryError> {
+    Ok(Probe::new(body)?.nearest(p))
+}
+
+/// The distance from a point to a box, nothing for a point inside it.
+fn distance_to_box(bounds: &Aabb, p: Point3) -> f64 {
+    let outside = |axis: usize| {
+        (bounds.min[axis] - p[axis])
+            .max(p[axis] - bounds.max[axis])
+            .max(0.0)
+    };
+    Vec3::new(outside(0), outside(1), outside(2)).norm()
+}
+
+/// How far along a ray it enters a box grown by `margin`, if it does.
+fn box_along_ray(origin: Point3, direction: Vec3, bounds: &Aabb, margin: f64) -> Option<f64> {
+    let (mut enter, mut leave) = (-margin, f64::INFINITY);
+    for axis in 0..3 {
+        let (low, high) = (bounds.min[axis] - margin, bounds.max[axis] + margin);
+        if direction[axis] == 0.0 {
+            if origin[axis] < low || origin[axis] > high {
+                return None;
+            }
+            continue;
+        }
+        let (a, b) = (
+            (low - origin[axis]) / direction[axis],
+            (high - origin[axis]) / direction[axis],
+        );
+        enter = enter.max(a.min(b));
+        leave = leave.min(a.max(b));
+    }
+    (enter <= leave).then_some(enter)
+}
+
+/// The points of a surface where the way to `p` is square to the surface
+/// and the surface is nearer to `p` than anywhere round about. One of
+/// them is the nearest point of any face on the surface that holds it.
+///
+/// A plane, a cylinder, a sphere, a cone and a torus have one such point
+/// for a point in general position: the other places square to the way
+/// to `p` are furthest points or saddles. A spline surface may have
+/// several, and is searched over `window`, the part of its parameters
+/// that the face is in.
+fn feet(surface: &Surface, p: Point3, window: &[Interval; 2]) -> Vec<Point3> {
+    match surface {
+        Surface::Cone(cone) => {
+            // In the half plane through the axis and `p` the cone is a
+            // straight line from its apex, and the foot is on that line
+            // or is the apex.
+            let from = p - cone.point;
+            let along = from.dot(cone.axis);
+            let radial = (from - cone.axis * along)
+                .normalized()
+                .unwrap_or(cone.x_axis);
+            let side = cone.axis * cone.cos_half_angle + radial * cone.sin_half_angle;
+            let start = cone.point + radial * cone.radius;
+            let apex = cone.apex_parameter() / cone.cos_half_angle;
+            let s = (p - start).dot(side).max(apex);
+            vec![start + side * s]
+        }
+        Surface::Nurbs(_) => spline_feet(surface, p, window),
+        _ => {
+            let (u, v) = surface.parameters_of(p);
+            vec![surface.point(u, v)]
+        }
+    }
+}
+
+/// The points of a spline surface, within `window`, that are nearer to `p`
+/// than the surface round about them.
+///
+/// The window is sampled on a grid, and from each sample that is nearer
+/// than its neighbours the distance is walked downhill: Gauss–Newton
+/// steps, each cut short until it lands nearer than where it started.
+/// Steps that only seek a place square to the way to `p` can come to
+/// rest on a saddle of the distance, where a nearer point lies close by;
+/// steps that always go down cannot.
+fn spline_feet(surface: &Surface, p: Point3, window: &[Interval; 2]) -> Vec<Point3> {
+    const GRID: usize = 12;
+    const MOST: usize = 6;
+    let natural = [surface.u_range(), surface.v_range()];
+    // Where the surface does not close, the search keeps to it.
+    let spans = [0, 1].map(|axis| {
+        let (held, own) = (window[axis], natural[axis].interval);
+        if natural[axis].period().is_some() || !own.length().is_finite() {
+            held
+        } else {
+            Interval::new(held.low.max(own.low), held.high.min(own.high))
+        }
+    });
+    if !spans.iter().all(|span| span.length().is_finite()) {
+        let (u, v) = surface.parameters_of(p);
+        return vec![surface.point(u, v)];
+    }
+    let within = |u: f64, v: f64| {
+        (
+            u.clamp(spans[0].low, spans[0].high),
+            v.clamp(spans[1].low, spans[1].high),
+        )
+    };
+    let apart = |u: f64, v: f64| surface.point(u, v).distance(p);
+    let at = |i: usize, j: usize| {
+        (
+            spans[0].at(i as f64 / GRID as f64),
+            spans[1].at(j as f64 / GRID as f64),
+        )
+    };
+    let sampled: Vec<f64> = (0..=GRID)
+        .flat_map(|i| (0..=GRID).map(move |j| (i, j)))
+        .map(|(i, j)| {
+            let (u, v) = at(i, j);
+            apart(u, v)
+        })
+        .collect();
+    let value = |i: usize, j: usize| sampled[i * (GRID + 1) + j];
+    let mut starts: Vec<(f64, usize, usize)> = Vec::new();
+    for i in 0..=GRID {
+        for j in 0..=GRID {
+            let lowest = (i.saturating_sub(1)..=(i + 1).min(GRID)).all(|k| {
+                (j.saturating_sub(1)..=(j + 1).min(GRID)).all(|m| value(i, j) <= value(k, m))
+            });
+            if lowest {
+                starts.push((value(i, j), i, j));
+            }
+        }
+    }
+    starts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    starts.truncate(MOST);
+    let mut found = Vec::with_capacity(starts.len());
+    for (mut held, i, j) in starts {
+        let (mut u, mut v) = at(i, j);
+        for _ in 0..200 {
+            let d = surface.derivs(u, v);
+            let offset = d.point - p;
+            let (a, b, c) = (d.du.norm_squared(), d.du.dot(d.dv), d.dv.norm_squared());
+            let (f, g) = (d.du.dot(offset), d.dv.dot(offset));
+            let det = a * c - b * b;
+            let step = if det > 1e-12 * a * c {
+                ((b * g - c * f) / det, (b * f - a * g) / det)
+            } else {
+                // Where the derivatives fail, as at a pole: straight down.
+                (
+                    if a > 0.0 { -f / a } else { 0.0 },
+                    if c > 0.0 { -g / c } else { 0.0 },
+                )
+            };
+            // The whole step, or the longest part of it that goes down.
+            let mut part = 1.0;
+            let landed = loop {
+                let (next_u, next_v) = within(u + part * step.0, v + part * step.1);
+                let there = apart(next_u, next_v);
+                if there < held {
+                    break Some((next_u, next_v, there));
+                }
+                part *= 0.5;
+                if part < 1e-10 {
+                    break None;
+                }
+            };
+            let Some((next_u, next_v, there)) = landed else {
+                break;
+            };
+            let gained = held - there;
+            (u, v, held) = (next_u, next_v, there);
+            if gained <= 1e-15 * (1.0 + held) {
+                break;
+            }
+        }
+        found.push(surface.point(u, v));
+    }
+    found
+}
+
+/// The parameter and the point of an edge nearest to `p`.
+fn nearest_on_edge(edge: &EdgeData, p: Point3) -> (f64, Point3) {
+    if matches!(edge.curve, Curve::Line(_) | Curve::Circle(_)) {
+        // The nearest point of the whole curve, or the nearer end if the
+        // edge stops short of it.
+        let found = edge.nearest(p);
+        return (found.parameter, found.point);
+    }
+    // Any other curve: the edge's polyline says roughly where the edge
+    // comes near, and each such place is closed in on along the curve.
+    let line = edge.line();
+    let apart: Vec<f64> = line.points.iter().map(|q| q.distance(p)).collect();
+    let last = apart.len() - 1;
+    let distance = |t: f64| edge.curve.point(t).distance(p);
+    let mut best = (line.parameters[0], apart[0]);
+    for i in 0..=last {
+        let (before, after) = (i.saturating_sub(1), (i + 1).min(last));
+        if apart[i] > apart[before] || apart[i] > apart[after] {
+            continue;
+        }
+        // Golden section between the neighbours of a sample that is
+        // nearer than both.
+        const SHRINK: f64 = 0.618_033_988_749_894_9;
+        let (mut low, mut high) = (line.parameters[before], line.parameters[after]);
+        let mut inner = (high - SHRINK * (high - low), low + SHRINK * (high - low));
+        let mut held = (distance(inner.0), distance(inner.1));
+        for _ in 0..48 {
+            if held.0 <= held.1 {
+                high = inner.1;
+                inner = (high - SHRINK * (high - low), inner.0);
+                held = (distance(inner.0), held.0);
+            } else {
+                low = inner.0;
+                inner = (inner.1, low + SHRINK * (high - low));
+                held = (held.1, distance(inner.1));
+            }
+        }
+        let t = 0.5 * (low + high);
+        for candidate in [(t, distance(t)), (line.parameters[i], apart[i])] {
+            if candidate.1 < best.1 {
+                best = candidate;
+            }
+        }
+    }
+    (best.0, edge.curve.point(best.0))
+}

@@ -16,6 +16,7 @@ mod loft;
 mod mass;
 mod offset;
 mod primitives;
+mod query;
 mod rolled;
 mod sweep;
 
@@ -30,6 +31,9 @@ pub use mass::{
 };
 pub use offset::{hollow, offset_body, offset_faces, OffsetError};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
+pub use query::{
+    contains_point, nearest_point, ray_hits, Enclosure, Nearest, Probe, QueryError, RayHit,
+};
 pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, ProfileSide};
 
 #[doc(no_inline)]
