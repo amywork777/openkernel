@@ -2223,6 +2223,35 @@ mod tests {
     }
 
     #[test]
+    fn tilted_cone_secants_recover_both_known_points_in_either_direction() {
+        let origin = Vec3::new(70., -130., 15.);
+        let axis = Vec3::new(-2., 3., 1.).normalized().unwrap();
+        let across = axis.cross(Vec3::X).normalized().unwrap();
+        for angle in [0.03, 0.65, 1.45] {
+            let cone: Surface = Cone::new(origin, axis, 0.2, angle, across).unwrap().into();
+            let a = cone.point(0.3, 0.1);
+            for turn in [0.01, 0.7, 3.] {
+                let b = cone.point(0.3 + turn, 1.2);
+                for (p, q) in [(a, b), (b, a)] {
+                    let d = (q - p).normalized().unwrap();
+                    let line = Line::new(p - 100. * d, d).unwrap().into();
+                    let span = Interval::new(0., f64::INFINITY);
+                    let hit = intersect_curve_surface(&line, span, &cone, TOL);
+                    assert_eq!(hit.parameters.len(), 2, "{angle} {turn} {hit:?}");
+                    for (t, point) in hit.parameters.into_iter().zip([p, q]) {
+                        // Input rounding moves a grazing root along the ray
+                        // by the position error divided by the normal speed.
+                        let normal_speed = cone.normal_near(point).unwrap().dot(d).abs();
+                        let error = 4. * f64::EPSILON * (origin.norm() + t) / normal_speed;
+                        assert!(line.point(t).distance(point) < TOL.max(error));
+                        assert!(cone.signed_distance(line.point(t)).abs() < 1e-12);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_line_meets_planes_spheres_and_cylinders_exactly() {
         let line: Curve = Line::new(Vec3::new(-5.0, 0.3, 0.2), Vec3::X)
             .unwrap()
