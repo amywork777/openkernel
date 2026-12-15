@@ -1354,3 +1354,13 @@ before, after, after, before, process user CPU seconds were 0.435,
 0.405, 0.406, 0.408 and peak resident MiB were 77.55, 57.67, 80.27,
 91.58 (wait4, including construction and checks). Peak memory varies
 more than the size of the copies removed.
+
+## Boolean sweep candidates · 2026-12-15
+
+For two identical 80-sided prisms extruded 100 units along X, 6,722
+face pairs overlap on X alone. Choosing the axis by relative face
+width leaves 796 candidates. The same 562 pairs survive all three axes.
+These are counts of distinct box pairs, independent of elapsed time.
+Reproduce the comparison against exhaustive search with
+`cargo test -p openkernel-model --lib sweep_matches`. The test also
+checks end gaps on both sides of the tolerance.

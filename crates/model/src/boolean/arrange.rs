@@ -227,42 +227,69 @@ fn plane_of(curve: &Curve) -> Option<(Point3, Vec3)> {
     }
 }
 
-/// The pairs of faces, one from each body, whose boxes overlap: a sweep
-/// along x over both lists sorted by where they start.
+/// Sweep where the typical face covers the smallest fraction of the
+/// full extent. Along an extrusion axis every side can span the entire
+/// body, making a fixed-axis sweep visit every pair.
+fn sweep_axis(bodies: [&Prepared; 2], margin: f64) -> usize {
+    let count = bodies[0].faces.len() + bodies[1].faces.len();
+    if count < 64 {
+        return 0;
+    }
+    let mut bounds = bodies[0].bounds;
+    let mut widths = Vec3::ZERO;
+    for face in bodies.iter().flat_map(|b| &b.faces) {
+        let b = face.bounds;
+        bounds = bounds.including(b.min).including(b.max);
+        widths += b.max - b.min;
+    }
+    let span = bounds.max - bounds.min;
+    let score = |i: usize| span[i] / (widths[i] + count as f64 * margin);
+    (0..3)
+        .max_by(|&i, &j| score(i).total_cmp(&score(j)))
+        .unwrap()
+}
+
+/// The pairs of faces, one from each body, whose boxes overlap.
 fn overlapping(bodies: [&Prepared; 2], margin: f64) -> Vec<(usize, usize)> {
-    let sorted = |body: &Prepared| {
+    let axis = sweep_axis(bodies, margin);
+    let other = [(axis + 1) % 3, (axis + 2) % 3];
+    let orders = bodies.map(|body| {
         let mut order: Vec<usize> = (0..body.faces.len()).collect();
-        order.sort_by(|&i, &j| {
-            body.faces[i]
-                .bounds
-                .min
-                .x
-                .total_cmp(&body.faces[j].bounds.min.x)
+        order.sort_unstable_by(|&i, &j| {
+            body.faces[i].bounds.min[axis].total_cmp(&body.faces[j].bounds.min[axis])
         });
         order
-    };
-    let orders = [sorted(bodies[0]), sorted(bodies[1])];
+    });
     let mut pairs = Vec::new();
-    // Every overlapping pair has one box that starts within the other.
+    // Visit the pair from the earlier start only. Ties belong to body
+    // zero. Since starts are sorted, the lower bound only moves forward.
     for k in 0..2 {
         let (these, those) = (bodies[k], bodies[1 - k]);
+        let mut rest = orders[1 - k].as_slice();
         for &i in &orders[k] {
             let a = &these.faces[i].bounds;
-            let from =
-                orders[1 - k].partition_point(|&j| those.faces[j].bounds.min.x < a.min.x - margin);
-            for &j in &orders[1 - k][from..] {
-                let b = &those.faces[j].bounds;
-                if b.min.x > a.max.x + margin {
+            while let Some((&j, tail)) = rest.split_first() {
+                let x = those.faces[j].bounds.min[axis];
+                if x > a.min[axis] || (k == 0 && x == a.min[axis]) {
                     break;
                 }
-                if (1..3).all(|d| a.min[d] <= b.max[d] + margin && b.min[d] <= a.max[d] + margin) {
+                rest = tail;
+            }
+            for &j in rest {
+                let b = &those.faces[j].bounds;
+                if b.min[axis] > a.max[axis] + margin {
+                    break;
+                }
+                if other
+                    .iter()
+                    .all(|&d| a.min[d] <= b.max[d] + margin && b.min[d] <= a.max[d] + margin)
+                {
                     pairs.push(if k == 0 { (i, j) } else { (j, i) });
                 }
             }
         }
     }
     pairs.sort_unstable();
-    pairs.dedup();
     pairs
 }
 
@@ -989,4 +1016,54 @@ fn same_piece(a: &Piece, b: &Piece, tolerance: f64) -> bool {
         });
     }
     near(a, b.midpoint()) && near(b, a.midpoint())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{extrude, Profile};
+
+    #[test]
+    fn sweep_matches_all_pairs_across_ties_and_small_gaps() {
+        let prism = |x: f64| {
+            let corners: Vec<_> = (0..80)
+                .map(|i| {
+                    let (s, c) = (std::f64::consts::TAU * i as f64 / 80.).sin_cos();
+                    Vec3::new(x, 10. * c, s)
+                })
+                .collect();
+            extrude(
+                &Profile::polygon(Vec3::X, &corners).unwrap(),
+                Vec3::X * 100.,
+            )
+            .unwrap()
+        };
+        let a = prism(0.);
+        for x in [0., 100. + 1e-7, 100. + 1e-4] {
+            let b = prism(x);
+            let tol = 1e-6;
+            let pair = Prepared::pair(&a, &b, tol).unwrap();
+            let bodies = [&pair[0], &pair[1]];
+            let axis = sweep_axis(bodies, tol);
+            let mut expected = Vec::new();
+            let mut candidates = [0; 3];
+            for (i, f) in pair[0].faces.iter().enumerate() {
+                for (j, g) in pair[1].faces.iter().enumerate() {
+                    let (a, b) = (f.bounds, g.bounds);
+                    let overlaps =
+                        [0, 1, 2].map(|d| a.min[d] <= b.max[d] + tol && b.min[d] <= a.max[d] + tol);
+                    for d in 0..3 {
+                        candidates[d] += usize::from(overlaps[d]);
+                    }
+                    if overlaps == [true; 3] {
+                        expected.push((i, j));
+                    }
+                }
+            }
+            if x == 0. {
+                assert!(candidates[axis] < candidates[0] / 4);
+            }
+            assert_eq!(overlapping(bodies, tol), expected);
+        }
+    }
 }
