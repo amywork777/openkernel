@@ -6,6 +6,8 @@ use openkernel_model::{
 };
 use std::f64::consts::PI;
 
+const DEPTHS: [f64; 5] = [3., 5., 10., 100., 1000.];
+
 fn at(x: f64, z: f64) -> Frame {
     Frame::at(Vec3::new(x, 0., z))
 }
@@ -50,8 +52,12 @@ fn offset_blocks_and_nearly_coincident_walls() {
     let a = block(&at(0., -1.), 2., 2., 2.).unwrap();
     let outer = cylinder(&at(0., -1.), 1., 2.).unwrap();
     for tol in [1e-8, 1e-5] {
-        for k in [3., 5., 100.] {
+        for k in DEPTHS {
             let d = k * tol;
+            let flush = block(&at(2. - d, -1.), 2., 2., 2.).unwrap();
+            check_pair(&a, &flush, 4. * d, tol);
+            let shifted = block(&at(d, -1.), 2., 2., 2.).unwrap();
+            check_pair(&a, &shifted, 8. - 4. * d, tol);
             let b = block(&at(2. - d, -0.5), 2., 2., 2.).unwrap();
             check_pair(&a, &b, 3. * d, tol);
             let inner = cylinder(&at(0., -2.), 1. - d, 4.).unwrap();
@@ -70,7 +76,7 @@ fn shallow_circular_segments_and_lenses() {
         angle - 0.5 * (2. * angle).sin()
     };
     for tol in [1e-8, 1e-5] {
-        for k in [3., 10., 100.] {
+        for k in DEPTHS {
             let d = k * tol;
             let tool = cylinder(&at(2. - d, -2.), 1., 4.).unwrap();
             check_pair(&a, &tool, 2. * segment(d), tol);
@@ -107,9 +113,13 @@ fn shallow_caps_have_a_resolved_side_away_from_the_rim() {
     let ball = sphere(&at(0., 0.), 1.).unwrap();
     let cap = |h: f64| PI * h * h * (1. - h / 3.);
     for tol in [1e-8, 1e-5] {
-        let depth = 3. * tol;
-        let tool = sphere(&at(2. - depth, 0.), 1.).unwrap();
-        check_pair(&slab, &tool, cap(depth), tol);
-        check_pair(&ball, &tool, 2. * cap(depth / 2.), tol);
+        for k in DEPTHS {
+            let depth = k * tol;
+            let tool = sphere(&at(2. - depth, 0.), 1.).unwrap();
+            check_pair(&slab, &tool, cap(depth), tol);
+            check_pair(&ball, &tool, 2. * cap(depth / 2.), tol);
+            let inside = sphere(&at(depth, 0.), 1.).unwrap();
+            check_pair(&slab, &inside, 4. * PI / 3. - cap(depth), tol);
+        }
     }
 }
