@@ -438,3 +438,21 @@ fn a_rim_of_spline_arcs_measures_as_a_circle() {
             .is_closed());
     }
 }
+
+#[test]
+fn nearest_tracks_both_trimmed_surface_curves() {
+    let mut body = cube();
+    let edge = body.edges().next().unwrap();
+    make_tolerant(&mut body, edge, 1e-5, [0.0, 2e-6]);
+    assert_eq!(check(&body), []);
+    let probe = openkernel_model::Probe::new(&body).unwrap();
+    for &fin in &body.edge(edge).fins {
+        let curve = body.fin_curve(fin).unwrap().0;
+        for t in [0.2, 0.37, 0.5, 0.91] {
+            let point = curve.point(t);
+            let hit = probe.nearest(point);
+            assert!(hit.distance < 2e-10, "{hit:?}");
+            assert_eq!(hit.on, edge.into());
+        }
+    }
+}

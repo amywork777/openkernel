@@ -121,10 +121,42 @@ impl Body {
         max_angle: f64,
         least: usize,
     ) -> Option<EdgePolyline> {
+        let (curve, _) = self.edge_curve(edge)?;
+        self.draw_trace(
+            edge,
+            curve,
+            self.edge_interval(edge)?,
+            chord,
+            max_angle,
+            least,
+        )
+    }
+
+    /// Sample a tolerant edge's own face trace in fin order. Its interval
+    /// and parameterization may differ from those of the edge's first fin.
+    pub fn fin_polyline(&self, fin: FinId, chord: f64, max_angle: f64) -> Option<EdgePolyline> {
+        let (curve, _) = self.fin_curve(fin)?;
+        self.draw_trace(
+            self.fin(fin).edge,
+            curve,
+            self.fin_interval(fin)?,
+            chord,
+            max_angle,
+            1,
+        )
+    }
+
+    fn draw_trace(
+        &self,
+        edge: EdgeId,
+        curve: &Curve,
+        interval: crate::EdgeInterval,
+        chord: f64,
+        max_angle: f64,
+        least: usize,
+    ) -> Option<EdgePolyline> {
         const PROBES: usize = 33;
         const MOST_SEGMENTS: f64 = 100_000.0;
-        let (curve, _) = self.edge_curve(edge)?;
-        let interval = self.edge_interval(edge)?;
         let span = (interval.end - interval.start).abs();
         if !span.is_finite() {
             return None;

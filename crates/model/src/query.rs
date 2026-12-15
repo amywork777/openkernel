@@ -12,8 +12,9 @@ use crate::boolean::prepare::{Containment, EdgeData, Prepared, Where};
 use crate::boolean::BooleanError;
 use openkernel_geom::{intersect_curve_surface, Curve, Line, Surface};
 use openkernel_math::{Aabb, Interval, Point3, Vec3};
-use openkernel_topo::{Body, EdgeId, EntityRef, FaceId};
-use std::collections::BTreeSet;
+use openkernel_topo::{Body, EdgeId, EdgeInterval, EdgePolyline, EntityRef, FaceId, FinId};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 /// Why a question could not be answered.
@@ -123,19 +124,20 @@ pub enum Clash {
 pub struct Probe<'a> {
     prepared: Prepared<'a>,
     index: index::Index,
+    traces: RefCell<BTreeMap<FinId, EdgePolyline>>,
 }
 
 /// What a point of a body is on, with the parameters that place it there.
-enum Place<'p, 'a> {
+enum Place<'a> {
     /// A face by its index, at these parameters of its surface.
     Face(usize, &'a Surface, [f64; 2]),
     /// An edge, at this parameter of its curve.
-    Edge(&'p EdgeData<'a>, f64),
+    Edge(&'a Curve, Interval, f64),
     /// A vertex, or anything else that does not move.
     Fixed(Point3),
 }
 
-impl Place<'_, '_> {
+impl Place<'_> {
     /// The point at parameters moved by `by`, and how it moves with each.
     fn at(&self, by: &[f64]) -> (Point3, Vec<Vec3>) {
         match self {
@@ -143,8 +145,8 @@ impl Place<'_, '_> {
                 let d = surface.derivs(u + by[0], v + by[1]);
                 (d.point, vec![d.du, d.dv])
             }
-            Place::Edge(edge, t) => {
-                let d = edge.curve.derivs(t + by[0]);
+            Place::Edge(curve, _, t) => {
+                let d = curve.derivs(t + by[0]);
                 (d.point, vec![d.d1])
             }
             Place::Fixed(point) => (*point, Vec::new()),
@@ -167,6 +169,7 @@ impl<'a> Probe<'a> {
         Ok(Probe {
             prepared,
             index: index::Index::default(),
+            traces: RefCell::default(),
         })
     }
 
@@ -249,7 +252,7 @@ impl<'a> Probe<'a> {
     /// vertices, whether the body is a solid or a sheet. A point inside a
     /// solid has the nearest point of the solid's boundary.
     ///
-    /// For a tolerant edge with separate line or circle trims, both
+    /// For a tolerant edge with separate trims, both
     /// face traces participate. A trim can be nearer than the common
     /// edge used for faceting.
     ///
@@ -328,31 +331,17 @@ impl<'a> Probe<'a> {
                 }
                 if body.edge(edge).tolerance.is_some() {
                     for &fin in body.edge(edge).fins.iter().skip(1) {
-                        let Some((curve @ (Curve::Circle(_) | Curve::Line(_)), _)) =
-                            body.fin_curve(fin)
-                        else {
+                        let Some((_, range, t, point)) = self.nearest_on_fin(fin, p) else {
                             continue;
                         };
-                        let Some(range) = body.fin_interval(fin) else {
-                            continue;
+                        let vertex = if t == range.start {
+                            body.fin_start_vertex(fin)
+                        } else if t == range.end {
+                            body.fin_vertex(fin)
+                        } else {
+                            None
                         };
-                        let (lo, hi) = (range.start.min(range.end), range.start.max(range.end));
-                        let mut t = curve.parameter_of(p);
-                        if let Some(period) = curve.range().period() {
-                            t = lo + (t - lo).rem_euclid(period);
-                        }
-                        let (point, on) =
-                            if (lo..=hi).contains(&t) && t != range.start && t != range.end {
-                                (curve.point(t), edge.into())
-                            } else {
-                                let (a, b) = (curve.point(range.start), curve.point(range.end));
-                                let (point, vertex) = if a.distance(p) < b.distance(p) {
-                                    (a, body.fin_start_vertex(fin))
-                                } else {
-                                    (b, body.fin_vertex(fin))
-                                };
-                                (point, vertex.map_or(edge.into(), EntityRef::from))
-                            };
+                        let on = vertex.map_or(edge.into(), EntityRef::from);
                         let distance = point.distance(p);
                         if closer(&best, distance) {
                             best = Some(Nearest {
@@ -389,8 +378,45 @@ impl<'a> Probe<'a> {
 }
 
 impl<'a> Probe<'a> {
+    // Use the secondary trim's own parameter range. Drawing it is
+    // unnecessary for analytic arcs and for faces pruned by the index.
+    fn nearest_on_fin(
+        &self,
+        fin: FinId,
+        p: Point3,
+    ) -> Option<(&'a Curve, EdgeInterval, f64, Point3)> {
+        let body = self.prepared.body;
+        let (curve, _) = body.fin_curve(fin)?;
+        let range = body.fin_interval(fin)?;
+        let (t, point) = if matches!(curve, Curve::Line(_) | Curve::Circle(_)) {
+            let (lo, hi) = (range.start.min(range.end), range.start.max(range.end));
+            let mut t = curve.parameter_of(p);
+            if let Some(period) = curve.range().period() {
+                t = lo + (t - lo).rem_euclid(period);
+            }
+            if !(lo..=hi).contains(&t) {
+                t = if curve.point(lo).distance(p) < curve.point(hi).distance(p) {
+                    lo
+                } else {
+                    hi
+                };
+            }
+            (t, curve.point(t))
+        } else {
+            let mut traces = self.traces.borrow_mut();
+            let line = match traces.entry(fin) {
+                std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+                std::collections::btree_map::Entry::Vacant(e) => {
+                    e.insert(body.fin_polyline(fin, f64::INFINITY, std::f64::consts::PI / 24.)?)
+                }
+            };
+            nearest_on_trace(curve, line, p)
+        };
+        Some((curve, range, t, point))
+    }
+
     /// The place a nearest point is at, for moving it about.
-    fn place(&self, found: &Nearest) -> Place<'_, 'a> {
+    fn place(&self, found: &Nearest) -> Place<'a> {
         let prepared = &self.prepared;
         match found.on {
             EntityRef::Face(id) => {
@@ -404,11 +430,27 @@ impl<'a> Probe<'a> {
             EntityRef::Edge(id) => {
                 let edge = &prepared.edges[&id];
                 let (t, point) = nearest_on_edge(edge, found.point);
-                // Do not start a minimization on a different fin.
-                if point.distance(found.point) > prepared.tolerance {
+                // A nearest point on another trim can move along that
+                // trim, but must not jump back to the primary curve.
+                let mut best = point.distance(found.point);
+                let mut place = Place::Edge(edge.curve, edge.interval(), t);
+                let body = prepared.body;
+                if body.edge(id).tolerance.is_some() {
+                    for &fin in body.edge(id).fins.iter().skip(1) {
+                        if let Some((curve, r, t, q)) = self.nearest_on_fin(fin, found.point) {
+                            if q.distance(found.point) < best {
+                                let interval =
+                                    Interval::new(r.start.min(r.end), r.start.max(r.end));
+                                best = q.distance(found.point);
+                                place = Place::Edge(curve, interval, t);
+                            }
+                        }
+                    }
+                }
+                if best > prepared.tolerance {
                     Place::Fixed(found.point)
                 } else {
-                    Place::Edge(edge, t)
+                    place
                 }
             }
             _ => Place::Fixed(found.point),
@@ -419,8 +461,7 @@ impl<'a> Probe<'a> {
     fn holds(&self, place: &Place, by: &[f64], point: Point3) -> bool {
         match place {
             Place::Face(index, ..) => self.prepared.locate(*index, point) != Where::Outside,
-            Place::Edge(edge, t) => {
-                let interval = edge.interval();
+            Place::Edge(_, interval, t) => {
                 let slack = 1e-9 * interval.length();
                 t + by[0] >= interval.low - slack && t + by[0] <= interval.high + slack
             }
@@ -845,12 +886,15 @@ fn nearest_on_edge(edge: &EdgeData, p: Point3) -> (f64, Point3) {
         let found = edge.nearest(p);
         return (found.parameter, found.point);
     }
+    nearest_on_trace(edge.curve, edge.line(), p)
+}
+
+fn nearest_on_trace(curve: &Curve, line: &EdgePolyline, p: Point3) -> (f64, Point3) {
     // Any other curve: the edge's polyline says roughly where the edge
     // comes near, and each such place is closed in on along the curve.
-    let line = edge.line();
     let apart: Vec<f64> = line.points.iter().map(|q| q.distance(p)).collect();
     let last = apart.len() - 1;
-    let distance = |t: f64| edge.curve.point(t).distance(p);
+    let distance = |t: f64| curve.point(t).distance(p);
     let mut best = (line.parameters[0], apart[0]);
     for i in 0..=last {
         let (before, after) = (i.saturating_sub(1), (i + 1).min(last));
@@ -881,5 +925,5 @@ fn nearest_on_edge(edge: &EdgeData, p: Point3) -> (f64, Point3) {
             }
         }
     }
-    (best.0, edge.curve.point(best.0))
+    (best.0, curve.point(best.0))
 }
