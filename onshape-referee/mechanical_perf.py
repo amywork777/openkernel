@@ -1,4 +1,4 @@
-"""Build and mesh the same synthetic bracket and shelled housings offline."""
+"""Build and mesh matching mechanical parts from synthetic stock offline."""
 import argparse
 from collections import defaultdict
 from math import isclose
@@ -50,16 +50,20 @@ def measure_build(case, folder, props):
         return shape
 
     blank = checked("blank.step")
-    first = rounded_bracket(blank) if case == "bracket" else feature("tray", blank)
+    first = None
+    if case == "bracket":
+        first = rounded_bracket(blank)
+    elif case in ("housing", "vented"):
+        first = feature("tray", blank)
     tools = [(occt.BRepAlgoAPI_Fuse if name.endswith("-add.step") else occt.BRepAlgoAPI_Cut,
               checked(name)) for name in sorted(props) if name[0].isdigit()]
 
     def build():
-        maker = first()
+        maker = first() if first else None
         for op, tool in tools:
-            if not maker.IsDone():
+            if maker is not None and not maker.IsDone():
                 raise ValueError("intermediate feature failed")
-            maker = op(maker.Shape(), tool)
+            maker = op(blank if maker is None else maker.Shape(), tool)
         if not maker.IsDone():
             raise ValueError("last feature failed")
         return maker.Shape()
@@ -151,7 +155,7 @@ def run(args, case, folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", type=Path)
-    parser.add_argument("cases", nargs="*", default=["bracket", "housing", "vented"])
+    parser.add_argument("cases", nargs="*", default=["bracket", "housing", "vented", "adapter", "heatsink"])
     parser.add_argument("--parallel", action="store_true")
     parser.add_argument("--memory", type=int, default=0, help="fresh processes per RSS sample")
     parser.add_argument("--worker", choices=["idle", "read", "mesh"], help=argparse.SUPPRESS)

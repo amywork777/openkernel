@@ -101,6 +101,80 @@ fn housing(vented: bool) -> Stock {
     }
 }
 
+// All dimensions in these two fixtures are in millimetres.
+fn axial(x: f64, y: f64, z: f64, r: f64, h: f64) -> Body {
+    drill(Vec3::new(x, y, z) * 0.001, Vec3::Z, r * 0.001, h * 0.001)
+}
+
+// Recessed seats on the upper surface, through-drills from below.
+fn mount(
+    tools: &mut Vec<(bool, Body)>,
+    x: f64,
+    y: f64,
+    thickness: f64,
+    r: f64,
+    seat: f64,
+    depth: f64,
+) -> f64 {
+    tools.push((false, axial(x, y, -1., r, thickness + 2.)));
+    tools.push((false, axial(x, y, thickness - depth, seat, depth + 1.)));
+    PI * (r * r * (thickness - depth) + seat * seat * depth)
+}
+
+fn adapter() -> Stock {
+    // Flanged boss with stepped bore, face seal and six bolt seats.
+    let blank = axial(0., 0., 0., 48., 10.);
+    let mut tools = vec![
+        (true, axial(0., 0., 9., 26., 13.)),
+        (false, axial(0., 0., -1., 16., 24.)),
+        (false, axial(0., 0., 18., 20., 5.)),
+    ];
+    let seal = subtract(&axial(0., 0., -1., 30., 2.5), &axial(0., 0., -2., 27., 5.)).unwrap();
+    tools.push((false, seal));
+    let mut volume = PI
+        * (48. * 48. * 10. + 26. * 26. * 12.
+            - 16. * 16. * 18.
+            - 20. * 20. * 4.
+            - (30. * 30. - 27. * 27.) * 1.5);
+    for i in 0..6 {
+        let (sin, cos) = (i as f64 * PI / 3.).sin_cos();
+        volume -= mount(&mut tools, 38. * cos, 38. * sin, 10., 3.25, 5.25, 4.);
+    }
+    Stock {
+        blank,
+        tools,
+        volume: volume * 1e-9,
+    }
+}
+
+fn heatsink() -> Stock {
+    // Extruded comb. Leave a mounting rail beyond the fins on each side.
+    let mut profile = vec![(-50., 0.), (50., 0.), (50., 6.)];
+    for i in (-5..=5).rev() {
+        let x = i as f64 * 7.5;
+        profile.extend([(x + 1., 6.), (x + 1., 31.), (x - 1., 31.), (x - 1., 6.)]);
+    }
+    profile.push((-50., 6.));
+    let points: Vec<_> = profile
+        .into_iter()
+        .map(|(x, z)| Vec3::new(x, 35., z) * 0.001)
+        .collect();
+    let section = Profile::polygon(-Vec3::Y, &points).unwrap();
+    let blank = extrude(&section, -Vec3::Y * 0.07).unwrap();
+    let mut volume = (100. * 6. + 11. * 2. * 25.) * 70.;
+    let mut tools = Vec::new();
+    for x in [-44.5, 44.5] {
+        for y in [-26., 26.] {
+            volume -= mount(&mut tools, x, y, 6., 2.25, 4., 3.);
+        }
+    }
+    Stock {
+        blank,
+        tools,
+        volume: volume * 1e-9,
+    }
+}
+
 fn generate(case: &str, dir: &Path) {
     let Stock {
         blank,
@@ -110,6 +184,8 @@ fn generate(case: &str, dir: &Path) {
         "bracket" => bracket(),
         "housing" => housing(false),
         "vented" => housing(true),
+        "adapter" => adapter(),
+        "heatsink" => heatsink(),
         _ => panic!("unknown fixture"),
     };
     let blank = reload(&blank, dir, "blank.step");
@@ -124,6 +200,9 @@ fn generate(case: &str, dir: &Path) {
     let edges: Vec<_> = blank
         .edges()
         .filter(|&e| {
+            if case != "bracket" {
+                return false;
+            }
             let [a, b] = blank.edge_ends(e).unwrap();
             (blank.position(a) - blank.position(b))
                 .cross(Vec3::Y)
@@ -135,26 +214,29 @@ fn generate(case: &str, dir: &Path) {
         .faces()
         .filter(|&f| blank.face_normal(f, 0., 0.) == Some(Vec3::Z))
         .collect();
-    if case == "bracket" {
-        assert_eq!(edges.len(), 6);
-    } else {
-        assert_eq!(lid.len(), 1);
+    match case {
+        "bracket" => assert_eq!(edges.len(), 6),
+        "housing" | "vented" => assert_eq!(lid.len(), 1),
+        _ => {}
     }
     let build = || {
-        let mut b = if case == "bracket" {
-            blend_edges(&blank, &edges, 0.003).unwrap()
-        } else {
-            hollow(&blank, 0.002, &lid).unwrap()
+        let mut result = match case {
+            "bracket" => Some(blend_edges(&blank, &edges, 0.003).unwrap()),
+            "housing" | "vented" => Some(hollow(&blank, 0.002, &lid).unwrap()),
+            _ => None,
         };
         for (add, tool) in &tools {
-            b = if *add {
-                unite(&b, tool)
-            } else {
-                subtract(&b, tool)
-            }
-            .unwrap();
+            let b = result.as_ref().unwrap_or(&blank);
+            result = Some(
+                if *add {
+                    unite(b, tool)
+                } else {
+                    subtract(b, tool)
+                }
+                .unwrap(),
+            );
         }
-        b
+        result.unwrap()
     };
     let result = build();
     let expected = properties(&result);

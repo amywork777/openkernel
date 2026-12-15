@@ -1898,3 +1898,39 @@ following results. Before local refinement the totals were 4,566 and
 | window-48 | 0.5 | OCCT | 2498 | 2378 | 0.494106 | 0.10688 | 18.246 (16.280–18.650) |
 | window-48 | 0.25 | OK | 4406 | 4142 | 0.224572 | 0.03310 | 5.301 (5.263–5.413) |
 | window-48 | 0.25 | OCCT | 5322 | 5164 | 0.382777 | 0.07780 | 35.124 (34.975–35.999) |
+
+### Flanged adapter and extruded heat sink
+
+Run `mechanical_perf.py "$bin/mechanical_perf" adapter heatsink --parallel --memory 3`
+with the same setup as above. Both cases start with finished stock
+and preloaded tools. Timed builds include the ordered Boolean operations.
+The generator independently checks the expected volume from the
+dimensions. Both readers check topology, mass properties and face count
+on the same result bytes.
+
+- A 96 mm diameter flange has a 52 mm pilot, a stepped 32/40 mm
+  bore and a 3 mm wide face seal recess. Six counterbored mounting
+  holes on a 76 mm bolt circle bring the build to 16 operations.
+- A 100 × 70 mm extruded base carries eleven 2 × 25 mm fins on
+  7.5 mm centres. Four counterbored rail holes take eight cuts.
+
+| Case | Faces | Task | OK ms | OCCT ms | Triangles OK/OCCT |
+|---|---:|---|---:|---:|---:|
+| adapter | 30 | build | 8.859 (8.561–8.976) | 47.646 (46.586–53.708) | — |
+| adapter | 30 | read | 0.576 (0.524–0.585) | 10.243 (10.170–11.504) | — |
+| adapter | 30 | mesh | 1.037 (1.015–1.107) | 9.649 (8.561–11.528) | 2808/4832 |
+| heatsink | 62 | build | 6.185 (5.595–6.507) | 63.792 (62.820–69.140) | — |
+| heatsink | 62 | read | 1.366 (1.221–1.555) | 21.810 (20.231–22.670) | — |
+| heatsink | 62 | mesh | 0.883 (0.723–1.019) | 6.402 (6.062–7.461) | 1228/2220 |
+
+The process measurements below include validation. As above, the OCCT
+column includes Python and OCP. The idle row shows the baseline cost.
+
+| Case | Child | OK MiB | OCCT MiB |
+|---|---|---:|---:|
+| adapter | idle | 1.5 | 252.5 |
+| adapter | read | 2.9 | 262.1 |
+| adapter | mesh | 4.9 | 273.4 |
+| heatsink | idle | 1.5 | 252.4 |
+| heatsink | read | 3.7 | 264.1 |
+| heatsink | mesh | 4.8 | 276.1 |

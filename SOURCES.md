@@ -379,3 +379,7 @@ consulted or adapted.
 ### Boolean contact cases
 
 - Derived circular segment areas, spherical cap volumes and annulus samples from elementary geometry. The contact sweep uses synthetic OpenKernel solids, exact mass identities and the existing topology checker.
+
+### Flanged adapter and heat sink
+
+- Original dimensions, extrusion profile, bolt pattern, seal recess and volume calculations. Paired measurements use synthetic AP214 blanks and tools in the existing offline OCCT harness.
