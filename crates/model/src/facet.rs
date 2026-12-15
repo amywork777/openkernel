@@ -627,8 +627,19 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
                 Curve::Trimmed(c) => c.basis(),
                 c => c,
             };
-            if matches!(basis, Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_)) {
-                let middle = 0.5 * (line.parameters[0] + line.parameters.last().unwrap());
+            let middle = 0.5 * (line.parameters[0] + line.parameters.last().unwrap());
+            if let Curve::Sp(sp) = basis {
+                if matches!(sp.surface(),Surface::Nurbs(net) if net==s) {
+                    trim_crease::uv_hits(
+                        sp,
+                        axis,
+                        &cuts,
+                        wrap.then_some(d.length()),
+                        middle,
+                        &mut isolated,
+                    );
+                }
+            } else if matches!(basis, Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_)) {
                 for &cut in &cuts {
                     if let Ok(iso) = s.iso_curve(axis == 1, cut) {
                         trim_crease::hits(basis, &iso, middle, tol, &mut isolated);

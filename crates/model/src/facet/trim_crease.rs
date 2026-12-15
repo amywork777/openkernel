@@ -1,10 +1,10 @@
-//! Isolate closely spaced hits on lines and conics. A rational Bezier
+//! Isolate closely spaced hits on analytic and surface trims. A rational Bezier
 //! span cuts a plane at the zeros of its weighted control heights in
 //! Bernstein form. Their convex hull can exclude whole subintervals.
 use openkernel_geom::{Curve, Ellipse, NurbsCurve};
 use openkernel_math::Vec3;
 
-pub(super) fn hits(trim: &Curve, iso: &NurbsCurve, middle: f64, tol: f64, out: &mut Vec<f64>) {
+fn spans(iso: &NurbsCurve, mut visit: impl FnMut(&[Vec3], &[f64], f64, f64)) {
     // Bound the extra knot insertion work. General UV probing still runs.
     let degree = iso.degree();
     if degree > 24 || iso.points().len() > 256 {
@@ -28,20 +28,70 @@ pub(super) fn hits(trim: &Curve, iso: &NurbsCurve, middle: f64, tol: f64, out: &
         let weights: Vec<_> = (offset..=offset + degree)
             .map(|j| curve.weights().map_or(1., |w| w[j]))
             .collect();
-        let Some(coefficients) = equation(trim, points, &weights, tol) else {
-            continue;
-        };
-        roots(&coefficients, span[0], span[1], 0, &mut |u| {
-            let p = iso.point(u);
-            let mut t = trim.parameter_of(p);
-            if let Some(period) = trim.range().period() {
-                t += period * ((middle - t) / period).round();
+        visit(points, &weights, span[0], span[1]);
+    }
+}
+
+fn near(t: f64, middle: f64, period: Option<f64>) -> f64 {
+    period.map_or(t, |p| t + p * ((middle - t) / p).round())
+}
+
+// A trim defined on this very face already gives the crease equation
+// in UV. Keep the curve parameter, including its turn across a seam.
+pub(super) fn uv_hits(
+    sp: &openkernel_geom::SpCurve,
+    axis: usize,
+    cuts: &[f64],
+    period: Option<f64>,
+    middle: f64,
+    out: &mut Vec<f64>,
+) {
+    spans(sp.uv_curve(), |points, weights, a, b| {
+        let at = |p: &Vec3| [p.x, p.y][axis];
+        let lo = points.iter().map(at).fold(f64::INFINITY, f64::min);
+        let hi = points.iter().map(at).fold(f64::NEG_INFINITY, f64::max);
+        for &cut in cuts {
+            let mut k = period.map_or(cut, |p| cut + ((lo - cut) / p).ceil() * p);
+            // Bound additional work on a chart winding many times.
+            for _ in 0..256 {
+                if k > hi {
+                    break;
+                }
+                if k >= lo && hi > lo {
+                    let c: Vec<_> = points
+                        .iter()
+                        .zip(weights)
+                        .map(|(p, w)| (at(p) - k) * w)
+                        .collect();
+                    roots(&c, a, b, 0, &mut |u| {
+                        out.push(near(u, middle, sp.range().period()))
+                    });
+                }
+                let Some(step) = period else {
+                    break;
+                };
+                if k + step == k {
+                    break;
+                }
+                k += step;
             }
+        }
+    });
+}
+
+pub(super) fn hits(trim: &Curve, iso: &NurbsCurve, middle: f64, tol: f64, out: &mut Vec<f64>) {
+    spans(iso, |points, weights, a, b| {
+        let Some(coefficients) = equation(trim, points, weights, tol) else {
+            return;
+        };
+        roots(&coefficients, a, b, 0, &mut |u| {
+            let p = iso.point(u);
+            let t = near(trim.parameter_of(p), middle, trim.range().period());
             if p.distance(trim.point(t)) <= tol {
                 out.push(t);
             }
         });
-    }
+    });
 }
 
 fn equation(trim: &Curve, points: &[Vec3], weights: &[f64], tol: f64) -> Option<Vec<f64>> {
@@ -164,6 +214,38 @@ mod tests {
     use super::*;
     use openkernel_geom::KnotVector;
     use std::f64::consts::{PI, TAU};
+
+    #[test]
+    fn rational_surface_trim_crosses_a_shifted_crease_four_times() {
+        use openkernel_geom::{Plane, SpCurve, Surface};
+        // Bernstein coefficients of (t-.45)(t-.46)(t-.47)(t-.48).
+        // Put the roots at v=2, one turn above a cut at v=0.
+        let mut c = vec![1.];
+        for r in [0.45, 0.46, 0.47, 0.48] {
+            let n = c.len();
+            let mut next = vec![0.; n + 1];
+            for (i, v) in c.into_iter().enumerate() {
+                next[i] -= v * r * (n - i) as f64 / n as f64;
+                next[i + 1] += v * (1. - r) * (i + 1) as f64 / n as f64;
+            }
+            c = next;
+        }
+        let w = vec![1., 0.5, 1.5, 2., 1.];
+        let pts = c
+            .iter()
+            .enumerate()
+            .map(|(i, t)| Vec3::new(i as f64, 2. + t / w[i], 0.))
+            .collect();
+        let uv = NurbsCurve::new(4, KnotVector::bezier(4, 0., 1.).unwrap(), pts, Some(w)).unwrap();
+        let base = Surface::Plane(Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap());
+        let sp = SpCurve::new(base, uv).unwrap();
+        let mut out = vec![];
+        uv_hits(&sp, 1, &[0.], Some(2.), 0.5, &mut out);
+        assert_eq!(out.len(), 4);
+        for (a, b) in out.iter().zip([0.45, 0.46, 0.47, 0.48]) {
+            assert!((a - b).abs() < 1e-9);
+        }
+    }
 
     #[test]
     fn weighted_chord_crosses_ellipse_across_angle_wrap() {
