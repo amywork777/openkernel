@@ -89,3 +89,38 @@ fn radius_assignment_is_by_edge_and_handles_both_handednesses() {
         assert!(blend_corner(&b, v, [(a, 0.75), (c, 7.), (b1, 0.75)]).is_err());
     }
 }
+
+#[test]
+fn corner_rounds_end_in_oblique_ellipses() {
+    use openkernel_math::Vec3;
+    use openkernel_model::{extrude, Profile};
+    let profile = Profile::polygon(
+        -Vec3::Y,
+        &[
+            Vec3::ZERO,
+            Vec3::X * 5.,
+            Vec3::new(5., 0., 6.),
+            Vec3::Z * 4.,
+        ],
+    )
+    .unwrap();
+    let body = extrude(&profile, -Vec3::Y * 4.).unwrap();
+    let v = body
+        .vertices()
+        .find(|&v| body.position(v) == Vec3::ZERO)
+        .unwrap();
+    let edges = body.edges_at(v);
+    let rounds = [(edges[0], 0.4), (edges[1], 0.75), (edges[2], 0.6)];
+    let out = blend_corner(&body, v, rounds).unwrap();
+    verify(&out);
+    let arc = out
+        .edges()
+        .find(|&e| matches!(out.edge_curve(e), Some((Curve::Ellipse(_), _))))
+        .unwrap();
+    let span = out.edge_interval(arc).unwrap();
+    let (curve, _) = out.edge_curve(arc).unwrap();
+    for i in 0..=12 {
+        let p = curve.point(span.at(i as f64 / 12.));
+        assert!((p.z - 4. - 0.4 * p.x).abs() < 1e-9);
+    }
+}

@@ -6,7 +6,7 @@ use openkernel_topo::{check, Body, EdgeId, FaceId, FinId, Sense, VertexId};
 
 /// Blend the three edges incident to a vertex, with a radius per edge.
 /// Unequal radii use a smooth setback at an orthogonal planar corner.
-/// The three edges must be all convex or all concave, with square far
+/// The three edges must be all convex or all concave, with planar far
 /// ends and clearance for the largest radius. Equal radii use the
 /// ordinary corner operation.
 pub fn blend_corner(
@@ -38,18 +38,20 @@ pub fn blend_corner(
     }
     let origin = body.position(vertex);
     let mut axes = [Vec3::ZERO; 3];
+    let mut ends = [origin; 3];
     let mut convex = [false; 3];
     for (i, e) in edges.into_iter().enumerate() {
         let held = analyse(body, e)?;
-        let Shape::Straight { ends } = held.shape else {
+        let Shape::Straight { ends: pair } = held.shape else {
             return Err(bad("a curved corner edge"));
         };
         if held.has_round_wall() {
             return Err(bad("a curved corner wall"));
         }
         convex[i] = held.convex;
-        let far = if ends[0] == vertex { ends[1] } else { ends[0] };
-        let d = body.position(far) - origin;
+        let far = if pair[0] == vertex { pair[1] } else { pair[0] };
+        ends[i] = body.position(far);
+        let d = ends[i] - origin;
         if d.norm() <= seed + body.res_linear() {
             return Err(BlendError::TooLarge(e));
         }
@@ -58,10 +60,8 @@ pub fn blend_corner(
             return Err(bad("a skew setback corner"));
         }
         axes[i] = axis;
-        if !super::variable::stop(body, &held, far)
-            .is_some_and(|stop| stop.plane.normal.cross(axis).norm() < FLAT)
-        {
-            return Err(bad("a non-square far end on a setback round"));
+        if super::variable::stop(body, &held, far).is_none() {
+            return Err(bad("a non-planar far end on a setback round"));
         }
     }
     if convex != [convex[0]; 3] {
@@ -70,6 +70,7 @@ pub fn blend_corner(
     let corner = Corner {
         origin,
         axes,
+        ends,
         r,
         seed,
         convex: convex[0],
@@ -85,6 +86,7 @@ pub fn blend_corner(
 struct Corner {
     origin: Vec3,
     axes: [Vec3; 3],
+    ends: [Vec3; 3],
     r: [f64; 3],
     seed: f64,
     convex: bool,
@@ -256,6 +258,11 @@ impl Corner {
         let Surface::Cylinder(mut c) = *surface_of(base, side)? else {
             return None;
         };
+        // Homothety about the unrounded endpoint preserves both wall
+        // planes and the stop, even when it cuts an ellipse. The same
+        // scale carries both rail ends and the entire section.
+        let ratio = self.r[i] / self.seed;
+        let scale = |p| self.ends[i].lerp(p, ratio);
         let delta = self.r[i] - self.seed;
         let offset = (self.axes[(i + 1) % 3] + self.axes[(i + 2) % 3]) * delta;
         c.point += offset;
@@ -274,17 +281,25 @@ impl Corner {
             let (curve, sense) = base.edge_curve(e)?;
             let new = match *curve {
                 Curve::Circle(mut arc) => {
-                    arc.centre += offset;
+                    arc.centre = scale(arc.centre);
                     arc.radius = self.r[i];
                     Curve::Circle(arc)
+                }
+                Curve::Ellipse(mut arc) => {
+                    arc.centre = scale(arc.centre);
+                    arc.major_radius *= ratio;
+                    arc.minor_radius *= ratio;
+                    Curve::Ellipse(arc)
                 }
                 Curve::Line(mut line) => {
                     let v = base.edge_ends(e)?.into_iter().find(|v| !near.contains(v))?;
                     let p = base.position(v);
-                    let d = p - self.origin;
-                    let shift = (d - self.axes[i] * d.dot(self.axes[i])).normalized()? * delta;
-                    out.set_point_position(base.vertex(v).point, p + shift);
-                    line.point += shift;
+                    let q = scale(p);
+                    if (q - self.origin).dot(self.axes[i]) <= self.seed + base.res_linear() {
+                        return None;
+                    }
+                    out.set_point_position(base.vertex(v).point, q);
+                    line.point += q - p;
                     rails += 1;
                     Curve::Line(line)
                 }
