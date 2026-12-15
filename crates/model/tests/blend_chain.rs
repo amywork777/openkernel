@@ -230,3 +230,31 @@ fn open_rim_chain_with_two_quarter_turns() {
         );
     }
 }
+
+#[test]
+fn open_both_rounded_rectangle_lids_across_toroidal_lips() {
+    use openkernel_model::hollow;
+    let (corner, r, t) = (1., 0.35, 0.15);
+    let b = plate(3., 2., corner, 2.);
+    let mut edges = rim(&b, 0.);
+    edges.extend(rim(&b, 2.));
+    let rounded = blend_edges(&b, &edges, r).unwrap();
+    let lids: Vec<_> = rounded
+        .faces()
+        .filter(|&f| {
+            let surface = rounded.surface(rounded.face(f).surface.unwrap());
+            matches!(surface.def.as_basic(), Some(Surface::Plane(p)) if p.normal.z.abs() > 0.99)
+        })
+        .collect();
+    assert_eq!(lids.len(), 2);
+    let closed = mass_properties(&hollow(&rounded, t, &[]).unwrap()).unwrap();
+    let a = corner - r;
+    let area = (6. - 2. * r) * (4. - 2. * r) - (4. - PI) * a * a;
+    let perimeter = 12. + 2. * PI * a;
+    for count in 1..=2 {
+        let open = hollow(&rounded, t, &lids[..count]).unwrap();
+        assert_valid("open tray", &open, closed.volume - count as f64 * area * t);
+        let expected = closed.area + count as f64 * (perimeter * t - 2. * area);
+        assert!((mass_properties(&open).unwrap().area - expected).abs() < 1e-8);
+    }
+}

@@ -291,8 +291,9 @@ pub fn hollow(body: &Body, thickness: f64, open: &[FaceId]) -> Result<Body, Offs
 /// Hollow a solid with individual wall thicknesses. Faces absent from
 /// `walls` use `thickness`. Open faces have no wall and cannot also have
 /// a thickness override. As for [`offset_faces`], tangent neighbours must
-/// move together. An open polygon or disc tangent to all its neighbours
-/// leaves the rounded lip intact, with a straight wall across the rim.
+/// move together. A planar opening bounded by a single loop of lines
+/// and circular arcs tangent to the surrounding faces leaves the rounded
+/// lip intact, with a straight wall across the rim.
 pub fn hollow_by(
     body: &Body,
     thickness: f64,
@@ -326,7 +327,7 @@ pub fn hollow_by(
     for (face, n) in ports {
         let plug = port(&cavity, face, n, thickness).ok_or(OffsetError::Unsupported(
             face,
-            "a curved or multiply bounded tangent opening",
+            "a tangent opening with a non-circular curved edge",
         ))?;
         result = subtract(&result, &plug)?;
     }
@@ -369,15 +370,26 @@ fn port(body: &Body, face: FaceId, n: Vec3, thickness: f64) -> Option<Body> {
         let frame = openkernel_math::Frame::from_z(c.centre, n)?;
         return crate::cylinder(&frame, c.radius, 2. * thickness).ok();
     }
-    let mut points = Vec::with_capacity(fins.len());
+    // Follow the fin direction, including on the opposite lid where
+    // the same geometric arc runs the other way round.
+    let start = body.position(body.fin_start_vertex(*fins.first()?)?);
+    let mut sides = Vec::with_capacity(fins.len());
     for &fin in fins {
-        if !matches!(body.edge_curve(body.fin(fin).edge)?.0, Curve::Line(_)) {
-            return None;
-        }
-        points.push(body.position(body.fin_start_vertex(fin)?));
+        let used = body.fin(fin);
+        let to = body.position(body.fin_vertex(fin)?);
+        let (curve, sense) = body.edge_curve(used.edge)?;
+        sides.push(match curve {
+            Curve::Line(_) => crate::ProfileSide::Line { to },
+            Curve::Circle(c) => crate::ProfileSide::Arc {
+                to,
+                centre: c.centre,
+                anticlockwise: c.normal.dot(n) * sense.sign() * used.sense.sign() > 0.,
+            },
+            _ => return None,
+        });
     }
-    let outline = crate::Profile::polygon(n, &points).ok()?;
-    crate::extrude(&outline, n * (2. * thickness)).ok()
+    let outline = crate::Profile::new(start, n, &sides).ok()?;
+    crate::extrude(&outline, n * thickness).ok()
 }
 
 /// The surface a signed distance `by` from `surface` along its own
