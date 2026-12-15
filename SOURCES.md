@@ -218,3 +218,5 @@ Onshape's public [API limits](https://onshape-public.github.io/docs/auth/limits/
 and [Developer settings](https://cad.onshape.com/help/Content/Plans/my_account_developer.htm)
 describe the separate endpoint limits and annual allowance, the chargeable
 response codes and the account usage display.
+
+- Fable (second session) · imprint, 2026-12-14. Cutting the faces of one body along where another meets them without changing its shape is the boolean of this kernel stopped after its split stage; the idea of an imprint is general solid modelling vocabulary. Test counts are worked by hand and checked against the Euler–Poincaré formula. No kernel source or vendor documentation was consulted.

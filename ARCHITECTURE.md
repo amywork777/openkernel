@@ -800,6 +800,14 @@ stages:
 Errors are typed (`BooleanError`). The operation refuses what it cannot
 do and never returns a body that fails the checker.
 
+`imprint(a, b)` stops after the split: every part of every face of the
+first body is kept as it faces, and nothing of the second. The result
+has the shape of the first body with its faces cut along the curves in
+which the second body's faces cross them, and along the second body's
+edges where a face of it lies on a face of the first (the footprint of
+a boss on the face it stands on). Building, nesting and checking are
+the same as for a boolean.
+
 What keeps the work down:
 
 - Faces are boxed by their edges and by a grid over their surface, grown
