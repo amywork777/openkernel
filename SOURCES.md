@@ -192,3 +192,5 @@ volumes independently. Uses the existing OpenKernel analytic surfaces.
 - Astra · Referee operations. Public Onshape [FeatureScript library](https://cad.onshape.com/FsDoc/library.html) for opOffsetFace with moveFaces and offsetDistance, plus the already logged public Boolean and fillet calls. The independent checks use spherical caps, volumes of revolution and the perpendicular distance between two lines. No external implementation.
 
 - Astra · Paged XT writer links and repeated-write measurement. Original work using our own writer indices and generated tiled cube. The blend exchange test uses the existing lobed spline fixture in crates/step/tests/skin.rs. No new external source.
+
+- Astra · Fitted exchange timings and slice integrals. The prism is the generated spline from our STEP tests. Extrapolated chord measurements follow the existing model blend tests. The parallel area and length formulae come from integrating a complete turn of the normal. Sector moments use elementary polar integration and the three-point Gauss rule used for our lens. No new external source.

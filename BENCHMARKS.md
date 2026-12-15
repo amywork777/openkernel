@@ -1210,3 +1210,25 @@ Before, every quadrature point on a rim summed the integrand all the way
 round the face to reach it: the cost grew as the square of the number of
 spans round a band. Now a rim that keeps to one value of the other
 parameter sums across the band only.
+
+## Fitted blend and offset exchange · 2026-12-14
+
+`cargo bench --locked -p openkernel-bench --bench fitted_exchange`
+lofts a three-lobed cubic prism of height 4, offsets it by 0.1 or
+rounds both rims at radius 0.2. Each I/O timer includes a save and
+load of the same model. One warm-up precedes seven samples. Mass
+medians pool the 14 decoded bodies, one per format per sample.
+
+Both formats must preserve counts, validity, centre, area and volume.
+XT must also preserve the graph by ID. The controls extrapolate the
+area and perimeter of the original section from inscribed polygons.
+Integrating the change in perimeter with signed distance gives the cap
+areas and volumes, including the two quarter-circle blends.
+
+Apple silicon, rustc 1.95.0, 05fc2e5 plus this benchmark.
+Local elapsed medians in ms under load (one-minute load average 62).
+
+| Case | Solve | XT | STEP | Mass | XT bytes | STEP bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Offset | 3.589 | 4.584 | 5.172 | 3.674 | 38,345 | 53,453 |
+| Both rims | 52.950 | 35.669 | 39.113 | 30.617 | 244,235 | 321,025 |
