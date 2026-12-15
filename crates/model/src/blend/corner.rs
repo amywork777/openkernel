@@ -32,18 +32,22 @@ pub fn blend_corner(
     if edges[0] == edges[1] || edges[1] == edges[2] || body.edges_at(vertex).len() != 3 {
         return Err(bad("expected three distinct edges at a trivalent corner"));
     }
-    let seed = r.into_iter().fold(0., f64::max);
+    if r == [r[0]; 3] {
+        return blend_edges(body, &edges, r[0]);
+    }
+    planar(body, vertex, rounds)
+}
 
-    let staged_error = if r == [seed; 3] {
-        // The staged operation needs a circular end. An oblique mixed
-        // corner leaves an ellipse, handled by the direct construction.
-        match blend_edges(body, &edges, seed) {
-            Err(err @ BlendError::Unsupported(_, _)) => Some(err),
-            result => return result,
-        }
-    } else {
-        None
-    };
+// A sorted triple of incident edges, already checked by the caller.
+pub(super) fn planar(
+    body: &Body,
+    vertex: VertexId,
+    rounds: [(EdgeId, f64); 3],
+) -> Result<Body, BlendError> {
+    let edges = rounds.map(|p| p.0);
+    let r = rounds.map(|p| p.1);
+    let bad = |why| BlendError::Unsupported(edges[0], why);
+    let seed = r.into_iter().fold(0., f64::max);
     let origin = body.position(vertex);
     let mut axes = [Vec3::ZERO; 3];
     let mut ends = [origin; 3];
@@ -80,9 +84,6 @@ pub fn blend_corner(
             return crate::blend_vertex(body, vertex, edges[i], [r[i], r[j]]);
         }
         return mixed::roll(body, vertex, rounds, i, axes, ends);
-    }
-    if let Some(err) = staged_error {
-        return Err(err);
     }
     // Inward unit normals and their dual basis. Each distance to a wall
     // changes only the coefficient of the opposite edge direction.

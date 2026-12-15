@@ -654,7 +654,8 @@ impl Sewing {
 /// planes, or two concave and a convex one, the odd edge is blended first
 /// and runs out through the face the other two lie in; there it leaves an
 /// arc that carries the other two on smoothly, and the three are blended
-/// as one run, round the odd edge's blend on a torus.
+/// as one run, round the odd edge's blend on a torus. An isolated mixed
+/// corner with an oblique end instead turns on a fitted surface.
 ///
 /// The body is not changed: the result is a new body.
 pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
@@ -679,8 +680,8 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
 
 /// Round the three full edges at a trivalent planar corner. The first
 /// radius applies to the primary edge and the second to both neighbours.
-/// For unequal radii the primary edge must meet their plane at right
-/// angles. Round it first, then carry the second ball around its end arc.
+/// At a corner of one convexity the primary must meet the end plane
+/// at right angles. A mixed corner also accepts an oblique plane.
 /// The primary radius must be larger unless the other two edges have
 /// the opposite convexity.
 /// Equal radii retain the ordinary spherical or mixed corner treatment.
@@ -714,15 +715,15 @@ pub fn blend_vertex(
     let held = analyse(body, primary)?;
     let along = ahead_at(body, &held, vertex).ok_or(bad("no primary direction"))?;
     let mut opposite = 0;
+    let mut oblique = false;
     for &edge in &around {
         let wall = analyse(body, edge)?;
         if !matches!(wall.shape, Shape::Straight { .. }) || wall.has_round_wall() {
             return Err(bad("a vertex with curved walls"));
         }
-        if edge != primary
-            && !ahead_at(body, &wall, vertex).is_some_and(|d| d.dot(along).abs() < FLAT)
-        {
-            return Err(bad("a non-square end of the primary edge"));
+        if edge != primary {
+            let d = ahead_at(body, &wall, vertex).ok_or(bad("missing side direction"))?;
+            oblique |= d.dot(along).abs() > FLAT;
         }
         opposite += usize::from(wall.convex != held.convex);
     }
@@ -731,10 +732,14 @@ pub fn blend_vertex(
     if opposite == 1 {
         return Err(bad("a side pair with different convexities"));
     }
+    if opposite == 0 && oblique {
+        return Err(bad("a non-square end of the primary edge"));
+    }
     if opposite == 0 && first < side {
         return Err(bad("a smaller primary radius"));
     }
     let corner = StagedCorner {
+        oblique: oblique.then_some(vertex),
         primary,
         along,
         centre: body.position(vertex) + held.to_centre(first),
@@ -749,6 +754,23 @@ fn staged(
     first_radius: f64,
     radius: f64,
 ) -> Result<Body, BlendError> {
+    if let [corner] = corners {
+        if let Some(v) = corner.oblique.filter(|_| chosen.len() == 3) {
+            let edges: Vec<_> = chosen.iter().copied().collect();
+            let rounds = [0, 1, 2].map(|i| {
+                let e = edges[i];
+                (
+                    e,
+                    if e == corner.primary {
+                        first_radius
+                    } else {
+                        radius
+                    },
+                )
+            });
+            return corner::planar(body, v, rounds);
+        }
+    }
     let primary: BTreeSet<EdgeId> = corners.iter().map(|m| m.primary).collect();
     let first = blend_once(
         body,
@@ -833,6 +855,8 @@ fn descendants(before: &Body, edge: EdgeId, after: &Body) -> Vec<EdgeId> {
 
 /// A corner where one edge is blended ahead of the other two.
 struct StagedCorner {
+    /// An elliptical end needs the direct three-edge construction.
+    oblique: Option<VertexId>,
     /// The edge blended first.
     primary: EdgeId,
     /// Its direction, and where its ball's centre crosses the plane of the
@@ -904,7 +928,12 @@ fn mixed_corners(
             }
         }
         if seen.insert((held.edge, vertex)) {
+            let oblique = all.iter().any(|other| {
+                other.edge != held.edge
+                    && ahead_at(body, other, vertex).is_some_and(|d| d.dot(along).abs() > FLAT)
+            });
             found.push(StagedCorner {
+                oblique: oblique.then_some(vertex),
                 primary: held.edge,
                 along,
                 centre,

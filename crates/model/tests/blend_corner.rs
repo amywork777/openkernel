@@ -217,6 +217,33 @@ fn oblique_mixed_corners() {
                 .find(|&v| body.position(v).distance(p) < 1e-8)
                 .unwrap();
             let edges = body.edges_at(v);
+            let primary = *edges
+                .iter()
+                .find(|&&e| {
+                    body.edge_ends(e)
+                        .unwrap()
+                        .iter()
+                        .any(|&w| (body.position(w).z - p.z).abs() > 1.)
+                })
+                .unwrap();
+            for side in [0.16, 0.28] {
+                let expected = blend_corner(
+                    body,
+                    v,
+                    [0, 1, 2].map(|i| {
+                        let e = edges[i];
+                        (e, if e == primary { 0.28 } else { side })
+                    }),
+                )
+                .unwrap();
+                let pair = openkernel_model::blend_vertex(body, v, primary, [0.28, side]).unwrap();
+                openkernel_topo::compare(&expected, &pair).unwrap();
+                if side == 0.28 {
+                    let single = blend_edges(body, &edges, side).unwrap();
+                    openkernel_topo::compare(&expected, &single).unwrap();
+                }
+                verify_seams(&pair, 4);
+            }
             let rounds = [0, 1, 2].map(|i| (edges[i], [0.18, 0.24, 0.32][i]));
             let out = blend_corner(body, v, rounds).unwrap();
             verify_seams(&out, 4);
