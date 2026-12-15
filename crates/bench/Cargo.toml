@@ -76,3 +76,7 @@ harness=false
 [[bench]]
 name="offset"
 harness=false
+
+[[bench]]
+name="path_exchange"
+harness=false

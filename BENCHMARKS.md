@@ -1101,3 +1101,26 @@ The coarsest cases (sphere and torus at chord 0.01) are left out of the
 table: they are the first the bench runs and their medians moved between
 1.2 and 2.9 ms from run to run, while the same sphere meshed in a loop
 takes 0.36 ms.
+
+## Quarter bend exchange · 2026-12-14
+
+`cargo bench --locked -j1 -p openkernel-bench --bench path_exchange`
+on Apple silicon, rustc 1.95.0. Shared tree based on 46b9470 with
+concurrent core offset work. One warm-up then seven samples in memory.
+The one-minute host load rose from 211 to 229. These measurements
+exercise the benchmark and show substantial scheduling noise.
+
+| Sweep tolerance | Format | Bytes | Write median ms (range) | Read median ms (range) |
+|---|---|---:|---:|---:|
+| 1e-4 | XT | 12,337 | 0.203 (0.194–0.435) | 0.414 (0.407–0.645) |
+| 1e-4 | STEP | 17,529 | 0.141 (0.130–0.220) | 0.412 (0.394–1.779) |
+| 1e-6 | XT | 22,495 | 0.351 (0.338–0.385) | 0.826 (0.806–1.338) |
+| 1e-6 | STEP | 30,841 | 0.221 (0.206–0.658) | 0.795 (0.781–3.892) |
+| 1e-8 | XT | 84,560 | 1.277 (1.185–11.082) | 8.665 (3.178–21.114) |
+| 1e-8 | STEP | 113,245 | 0.774 (0.622–28.450) | 3.082 (2.953–10.308) |
+
+The circular section of radius 1 travels a quarter circle of radius 4.
+Each decoded model must have three faces and two vertex-free edges,
+volume 2π² and area 4π² + 2π within 20 times the sweep tolerance
+relative. Those checks, deterministic output and XT comparison by ID
+are outside the timers. No matched Parasolid timing is available.
