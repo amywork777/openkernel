@@ -584,3 +584,30 @@ fn individual_wall_thicknesses_in_an_open_tray() {
         matches!(hollow_by(&brick,0.25,&[base],&walls), Err(OffsetError::Unsupported(f,_)) if f==base)
     );
 }
+
+#[test]
+fn replaced_geometry_cleanup_keeps_free_and_fin_owned_curves() {
+    use openkernel_topo::Sense;
+    let mut b = block(&Frame::world(), 4., 3., 2.).unwrap();
+    let edge = b.edges().next().unwrap();
+    let fin = b.edge(edge).fins[0];
+    let original = b.edge(edge).curve.unwrap();
+    let surface = b.face(b.fin_face(fin)).surface.unwrap();
+    let definition = b.curve(original).def.clone();
+    let free = b.add_curve(definition.clone(), Sense::Positive);
+    let on_fin = b.add_curve(definition.clone(), Sense::Positive);
+    let stale = b.add_curve(definition, Sense::Positive);
+    let old = b.add_surface(b.surface(surface).def.clone(), Sense::Positive);
+    b.set_fin_curve(fin, Some(on_fin));
+    b.discard_unused_geometry(&[original, on_fin, stale, stale], &[surface, old, old]);
+    assert!(!b.contains(stale) && !b.contains(old));
+    assert!(b.contains(surface) && b.contains(original) && b.contains(on_fin) && b.contains(free));
+    b.set_fin_curve(fin, None);
+    b.discard_unused_geometry(&[on_fin], &[]);
+    assert!(!b.contains(on_fin));
+    let grown = offset_body(&b, 0.1).unwrap();
+    assert!(grown.contains(free));
+    assert!(!grown.contains(original) && !grown.contains(surface));
+    assert_eq!(grown.curves().count(), b.curves().count());
+    assert_eq!(grown.surfaces().count(), b.surfaces().count());
+}

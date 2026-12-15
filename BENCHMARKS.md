@@ -1364,3 +1364,22 @@ These are counts of distinct box pairs, independent of elapsed time.
 Reproduce the comparison against exhaustive search with
 `cargo test -p openkernel-model --lib sweep_matches`. The test also
 checks end gaps on both sides of the tolerance.
+
+## Offsetting large prisms · 2026-12-15
+
+Run `cargo bench --locked -p openkernel-bench --bench offset` in release
+mode. Each regular prism has circumradius 10 and height 4. Offsetting by
+0.1 adds 0.1 to the apothem and increases the height to 4.2. Each run
+checks the volume against the regular polygon area times that height,
+outside the timed interval.
+
+| Sides | Before (ms) | Index incident faces (ms) | Also batch geometry cleanup (ms) |
+| ---: | ---: | ---: | ---: |
+| 256 | 7.005 | 3.981 | 4.238 |
+| 1,024 | 52.486 | 30.177 | 19.520 |
+| 2,048 | 133.697 | 94.538 | 37.659 |
+
+These are local elapsed medians of nine samples after one warmup per
+case. The 2,048-side ranges before and after both changes were
+118.720–153.208 ms and 37.199–39.533 ms. Machine load varied. On the
+smallest case the extra cleanup change alone showed no clear benefit.

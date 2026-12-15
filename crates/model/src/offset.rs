@@ -142,8 +142,9 @@ pub fn offset_faces(
     let mut result = body.clone();
     // Vertices go to where the new surfaces round them meet.
     let mut at: BTreeMap<VertexId, Point3> = BTreeMap::new();
+    let incident = incident_faces(body);
     for vertex in body.vertices() {
-        let faces = faces_at(body, vertex);
+        let faces = &incident[vertex.index()];
         let old = body.position(vertex);
         let position = match faces[..] {
             [] => old,
@@ -228,23 +229,23 @@ pub fn offset_faces(
     for (&vertex, &position) in &at {
         result.set_point_position(result.vertex(vertex).point, position);
     }
+    let mut old_surfaces = Vec::with_capacity(moved.len());
+    let mut old_curves = Vec::with_capacity(curves.len());
     for (face, surface) in moved {
         let old = result.face(face).surface;
         let outward = body.face_orientation(face).expect("checked above");
         let id = result.add_surface(surface, Sense::Positive);
         result.set_face_surface(face, Some(id), outward);
-        if let Some(old) = old {
-            result.discard_if_unused(old);
-        }
+        old_surfaces.extend(old);
     }
     for (&edge, (curve, sense, _)) in &curves {
         let old = result.edge(edge).curve;
         let id = result.add_curve(curve.clone(), *sense);
         result.set_edge_curve(edge, Some(id));
-        if let Some(old) = old {
-            result.discard_if_unused(old);
-        }
+        old_curves.extend(old);
     }
+
+    result.discard_unused_geometry(&old_curves, &old_surfaces);
 
     // An edge that has turned round no longer passes through the middle
     // it was given, going from its start to its end.
@@ -432,25 +433,36 @@ fn carried_on(surface: &NurbsSurface, reach: f64) -> Option<NurbsSurface> {
     surface.extended(wider(0), wider(1)).ok()
 }
 
-/// The faces that meet at a vertex, each once.
-fn faces_at(body: &Body, vertex: VertexId) -> Vec<FaceId> {
-    let mut faces: Vec<FaceId> = Vec::new();
-    for edge in body.edges_at(vertex) {
-        for face in body.faces_of_edge(edge) {
-            if !faces.contains(&face) {
-                faces.push(face);
+/// Collect the faces at all vertices in a single edge pass. Preserve
+/// edge and fin order because the vertex solver chooses its first
+/// independent normals in that order. Vertex slots may have gaps.
+fn incident_faces(body: &Body) -> Vec<Vec<FaceId>> {
+    let slots = body.vertices().map(|v| v.index() + 1).max().unwrap_or(0);
+    let mut incident = vec![Vec::new(); slots];
+    for edge in body.edges() {
+        let data = body.edge(edge);
+        let Some(ends) = data.ends else { continue };
+        for &fin in &data.fins {
+            let face = body.fin_face(fin);
+            for vertex in ends {
+                let faces = &mut incident[vertex.index()];
+                if !faces.contains(&face) {
+                    faces.push(face);
+                }
             }
         }
     }
-    if faces.is_empty() {
-        for ring in body.loops() {
-            let held = body.loop_(ring);
-            if held.isolated_vertex() == Some(vertex) && !faces.contains(&held.face) {
+    // Isolated loops have no edge uses, for example a cone apex.
+    for ring in body.loops() {
+        let held = body.loop_(ring);
+        if let Some(vertex) = held.isolated_vertex() {
+            let faces = &mut incident[vertex.index()];
+            if !faces.contains(&held.face) {
                 faces.push(held.face);
             }
         }
     }
-    faces
+    incident
 }
 
 /// The point on every one of `surfaces` that is reached from `start` by

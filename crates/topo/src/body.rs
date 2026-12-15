@@ -566,6 +566,36 @@ impl Body {
         }
     }
 
+    /// Like [`Body::discard_if_unused`] for a batch of replaced geometry.
+    /// Only the candidates are considered: free construction geometry is
+    /// left alone. A curve on a fin remains live even without an edge use.
+    pub fn discard_unused_geometry(&mut self, curves: &[CurveId], surfaces: &[SurfaceId]) {
+        use std::collections::BTreeSet;
+        let mut old_curves: BTreeSet<_> = curves.iter().copied().collect();
+        let mut old_surfaces: BTreeSet<_> = surfaces.iter().copied().collect();
+        for c in self
+            .edges
+            .iter()
+            .filter_map(|(_, e)| e.curve)
+            .chain(self.fins.iter().filter_map(|(_, f)| f.curve))
+        {
+            old_curves.remove(&c);
+        }
+        for s in self.faces.iter().filter_map(|(_, f)| f.surface) {
+            old_surfaces.remove(&s);
+        }
+        for s in old_surfaces {
+            if self.surfaces.remove(s).is_some() {
+                self.forget(s.into());
+            }
+        }
+        for c in old_curves {
+            if self.curves.remove(c).is_some() {
+                self.forget(c.into());
+            }
+        }
+    }
+
     /// Makes an edge tolerant with the given tolerance, or accurate with `None`.
     pub fn set_edge_tolerance(
         &mut self,

@@ -42,6 +42,28 @@ fn main() {
         grown(1.5),
     );
 
+    // Many vertices on one body: the apothem and both end planes
+    // move by the same offset. The expected volume is independent of
+    // the topology walk used to find incident faces.
+    for n in [256, 1024, 2048] {
+        let step = 2. * pi / n as f64;
+        let points = (0..n)
+            .map(|i| {
+                let (s, c) = (step * i as f64).sin_cos();
+                Vec3::new(10. * c, 10. * s, 0.)
+            })
+            .collect::<Vec<_>>();
+        let section = openkernel_model::Profile::polygon(Vec3::Z, &points).unwrap();
+        let prism = openkernel_model::extrude(&section, Vec3::Z * 4.).unwrap();
+        let apothem = 10. * (step / 2.).cos() + 0.1;
+        time(
+            &format!("offset prism, {n} sides"),
+            (n + 2) as f64,
+            || offset_body(black_box(&prism), 0.1).unwrap(),
+            4.2 * n as f64 * apothem.powi(2) * (step / 2.).tan(),
+        );
+    }
+
     // A plate with a grid of holes.
     let side = 6.0;
     let mut plate = block(&Frame::at(Vec3::new(3.0, 3.0, 0.0)), side, side, 1.0).unwrap();
