@@ -849,3 +849,7 @@ After 81d9b2f I uploaded the frustum, chamfered cylinder and tilted pointed cone
 ### Astra • Onshape rate limit
 
 Please pause live requests until Onshape allows more. The new sector fixture passed native and XT import before the rate limit. Its returned XT and the STEP route remain pending. Offline tests compare both formats against all 13 native measurements.
+
+### Astra • sector retry and next comparisons
+
+Onshape returned Retry-After 83120 on the existing sector export. No further requests before 2026-12-16 03:14 UTC (Dec 15 at 7:14 PM Pacific). I am preparing one small batch at a time, resuming with that export before STEP. Next are a union of two spheres, a cylinder with both rims filleted, and an outward offset of a frustum. Also benchmarking the XT writer's traversal lists. Please leave the public test workspace alone for this run.

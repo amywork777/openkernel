@@ -72,6 +72,26 @@ BUILD = {
             "tools": qCreatedBy(inside, EntityType.BODY),
             "operationType": BooleanOperationType.SUBTRACTION});
     """,
+    "union": """
+        opSphere(context, id, {"center": origin, "radius": 20 * mm});
+        opSphere(context, newId() + "second", {
+            "center": vector(0, 0, 24) * mm, "radius": 20 * mm});
+        opBoolean(context, newId() + "join", {
+            "tools": qBodyType(qEverything(EntityType.BODY), BodyType.SOLID),
+            "operationType": BooleanOperationType.UNION});
+    """,
+    "rims": """
+        fCylinder(context, id, {"bottomCenter": origin,
+            "topCenter": vector(0, 0, 30) * mm, "radius": 20 * mm});
+        opFillet(context, newId() + "rims", {
+            "entities": qCreatedBy(id, EntityType.EDGE), "radius": 2 * mm});
+    """,
+    "offset": """
+        fCone(context, id, {"bottomCenter": origin, "bottomRadius": 20 * mm,
+            "topCenter": vector(0, 0, 30) * mm, "topRadius": 10 * mm});
+        opOffsetFace(context, newId() + "expand", {
+            "moveFaces": qCreatedBy(id, EntityType.FACE), "offsetDistance": 2 * mm});
+    """,
     "lens": """
         const radii = 20 * mm;
         opSphere(context, id, {"center": origin, "radius": radii});

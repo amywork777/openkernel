@@ -18,7 +18,9 @@ class Referee(unittest.TestCase):
     def test_native_observations(self):
         baseline = Path(__file__).with_name("native-2026-12-14.json")
         observations = json.loads(baseline.read_text())
-        self.assertEqual(set(r.CASES), set(observations))
+        # The three new operations are covered by analytic controls below
+        # until independent observations are available after the API reset.
+        self.assertEqual(set(r.CASES) - set(observations), {"union", "rims", "offset"})
         for name, observed in observations.items():
             with self.subTest(case=name):
                 current, raw = r.fixture(name, "x_t")
@@ -176,3 +178,44 @@ class Referee(unittest.TestCase):
         self.assertEqual(connect.call_count, 4)
         self.assertEqual(sleep.call_count, 3)
         sleep.assert_called_with(5)
+
+    def check_operation(self, name, counts, volume, area, z):
+        ref = counts + [volume, area, 0, 0, z]
+        for fmt in r.FORMATS:
+            with self.subTest(case=name, fmt=fmt):
+                local, raw = r.fixture(name, fmt)
+                observed = r.decode(raw, fmt) if raw else local
+                ok, row = r.compare(observed, ref)
+                self.assertTrue(ok, row)
+                self.assertTrue(r.compare(local, observed)[0])
+
+    def test_union_of_two_equal_spheres(self):
+        from math import pi
+        radius, half_distance = 0.02, 0.012
+        cap = radius - half_distance
+        v = 8 * pi * radius**3 / 3 - 2 * pi * cap**2 * (radius - cap / 3)
+        a = 4 * pi * radius * (radius + half_distance)
+        self.check_operation("union", [2, 1, 0], v, a, half_distance)
+
+    def test_fillet_both_rims(self):
+        from math import pi
+        radius, height, d = 0.02, 0.03, 0.002
+        q = radius - d
+        # Each end has disk radius q + sqrt(d² - z²) over 0 <= z <= d.
+        end = q*q*d + pi*q*d*d/2 + 2*d**3/3
+        v = pi * (radius**2 * (height - 2*d) + 2 * end)
+        a = 2 * pi * (q*q + radius * (height - 2*d) + 2*d*(pi*q/2 + d))
+        self.check_operation("rims", [5, 4, 0], v, a, height/2)
+
+    def test_offset_cone_and_both_caps(self):
+        from math import hypot, pi
+        height, d, slope = 0.03, 0.002, 1/3
+        # At fixed z, a normal offset increases radius by d / cos(angle).
+        shift = d * hypot(1, slope)
+        b, t = 0.02 + shift + d*slope, 0.01 + shift - d*slope
+        h = height + 2*d
+        total = b*b + b*t + t*t
+        v = pi * h * total / 3
+        a = pi * (b*b + t*t + (b+t) * hypot(b-t, h))
+        z = -d + h * (b*b + 2*b*t + 3*t*t) / (4 * total)
+        self.check_operation("offset", [3, 2, 0], v, a, z)

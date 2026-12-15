@@ -72,10 +72,20 @@ fn main() -> Result<()> {
             blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.003)?
         }
         Some("shell") => hollow(&sphere(&f, 0.02)?, 0.002, &[])?,
-        Some("lens") => {
+        Some("rims") => {
+            let blank = cylinder(&f, 0.02, 0.03)?;
+            blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.002)?
+        }
+        Some("offset") => openkernel_model::offset_body(&cone(&f, 0.02, 0.01, 0.03)?, 0.002)?,
+        Some(name @ ("lens" | "union")) => {
             let a = sphere(&f, 0.02)?;
             let b = sphere(&Frame::at(Vec3::Z * 0.024), 0.02)?;
-            boolean(&a, &b, BooleanOp::Intersect, &Default::default())?
+            let op = if name == "union" {
+                BooleanOp::Unite
+            } else {
+                BooleanOp::Intersect
+            };
+            boolean(&a, &b, op, &Default::default())?
         }
         Some("read-step") => {
             let parts = openkernel_step::read_text(&std::io::read_to_string(std::io::stdin())?)?;

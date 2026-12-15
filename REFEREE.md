@@ -449,3 +449,20 @@ the two planar ends. Onshape built it from four sketch segments and a
 partial revolve. Local XT and STEP readbacks match the native result.
 The rate limit prevented the last three measurements. The next live
 retry can use `--case sector --format x_t --format step`.
+
+## 2026-12-14 · Backoff and operation controls
+
+The retry of the existing sector XT export received HTTP 429 with a
+minimum delay of 83,120 seconds. Resume no earlier than 2026-12-16
+03:14 UTC. Reuse the translated sector and finish STEP before spending
+requests on another case.
+
+The following cases passed local model, XT and STEP checks. They have
+no Onshape observations yet. Their independent controls check topology,
+volume, surface area and centre. Inertia is compared between formats.
+
+| Case | Construction (mm) | F/E/V | Independent control |
+|---|---|---|---|
+| union | Two R20 spheres, centres 24 apart | 2/1/0 | Subtract both common spherical caps |
+| rims | R20 cylinder, height 30, both rims rounded R2 | 5/4/0 | Integrate the radius of each quarter circle about the axis |
+| offset | R20 to R10 frustum, height 30, all faces out 2 | 3/2/0 | Shift the generator along its normal and intersect both displaced caps |
