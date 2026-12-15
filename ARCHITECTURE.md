@@ -196,7 +196,11 @@ parameters where a curve meets a surface, or says that it lies on it.
 Lines against planes, spheres and cylinders are closed form. Anything else
 is the zeros of the signed distance along the curve: crossings by
 bracketing between samples, touches by following each dip that could reach
-zero. B-curves and SP-curves are searched one knot span at a time.
+zero. B-curves and SP-curves are searched one knot span at a time. At
+each end of the span, where there is no sample beyond to show a dip, the
+stretch to the next sample is searched as well when the curve starts
+close enough to the surface to reach it: a ray from a point of a torus
+can go in and come out again before its second sample.
 
 Against a spline surface two things come first. A line, circle, ellipse
 or B-curve whose box is clear of the box of the surface's control points
@@ -1073,6 +1077,43 @@ curves of constant parameter of the new wall.
 Not handled yet: tolerant edges, offsets that change the topology, and
 spline faces whose neighbours move further away than the surface can be
 carried on to reach.
+
+### 6.8 Enquiries
+
+`crates/model/src/query.rs` answers questions about a body without
+changing it. A `Probe` is the body made ready, with a box round every
+face (it is the boolean's `Prepared`, §6.4), and is kept by a caller with
+many questions; `contains_point`, `ray_hits` and `nearest_point` make
+one for a single question.
+
+- `Probe::contains(p)` says whether a point is `Inside` a solid,
+  `Outside` it, or `On` a face of it, to within the body's linear
+  resolution. It is the boolean's own point test: rays in fixed skew
+  directions, each given up for the next if it grazes a face or passes
+  through an edge.
+- `Probe::ray(origin, direction)` gives every place the ray meets the
+  body, nearest first, each with its distance, point, face and the
+  face's outward normal there (none at the apex of a cone). A place on
+  an edge or at a vertex is one hit. A ray that touches a curved face
+  has a hit where it touches. A face the ray lies in gives none of its
+  own.
+- `Probe::nearest(p)` gives the nearest point of the body, how far it
+  is, and whether it is on a face, an edge or a vertex. Faces are taken
+  in order of the distance to their boxes, and the search stops when
+  the next box is further than the best point found. On a face the
+  candidates are the feet of perpendiculars from `p` to the surface that
+  fall inside the face, and the nearest points of its edges. A plane,
+  cylinder, sphere, cone or torus has one foot that is a nearest point
+  (the others are furthest points and saddles) and it is closed form.
+  A spline surface is sampled over the face's part of it, and from each
+  sample nearer than its neighbours the distance is walked downhill by
+  Gauss–Newton steps cut short until they go down, since steps that
+  only look for a perpendicular can settle on a saddle. An edge on a
+  line or a circle is closed form; any other edge is closed in on by
+  golden section from the nearest points of its polyline.
+
+Not done yet: the distance between two bodies, and whether two bodies
+clash.
 
 ## 7. XT interchange (`openkernel-xt`, `xt/`, Astra)
 
