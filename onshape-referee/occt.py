@@ -120,10 +120,10 @@ def build(name):
         maker = BRepOffsetAPI_MakeOffsetShape()
         maker.PerformByJoin(build("cone"), 2., 1e-7, Join=GeomAbs_Intersection)
         return maker.Shape()
-    if name in ("dbar", "rodfoot"):
+    if name in ("dbar", "dbarcut", "rodfoot"):
         from OCP.BRepAdaptor import BRepAdaptor_Curve
         from OCP.GeomAbs import GeomAbs_Line
-        if name == "dbar":
+        if name != "rodfoot":
             blank = BRepAlgoAPI_Cut(BRepPrimAPI_MakeCylinder(10., 30.).Shape(),
                                     BRepPrimAPI_MakeBox(gp_Pnt(5, -20, -10), 20., 40., 50.).Shape()).Shape()
             along, radius = (0, 0, 1), 2.
@@ -134,7 +134,7 @@ def build(name):
             union.SimplifyResult()
             blank = union.Shape()
             along, radius = (1, 0, 0), 2.5
-        maker = BRepFilletAPI_MakeFillet(blank)
+        maker = (BRepFilletAPI_MakeChamfer if name == "dbarcut" else BRepFilletAPI_MakeFillet)(blank)
         edges = entities(blank, TopAbs_EDGE)
         for i in range(1, edges.Extent()+1):
             edge = TopoDS.Edge(edges.FindKey(i))
@@ -267,7 +267,7 @@ EXTRA = {
     "cone": (1, 2), "cylinder": (1, 2), "spline": (1, 2), "offset": (1, 2),
     "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
     "chamfer": (3, 4), "lens": (4, 3), "union": (4, 3), "rounded": (8, 0),
-    "dbar": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0), "ellcorner": (0, 0),
+    "dbar": (0, 0), "dbarcut": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0), "ellcorner": (0, 0),
 }
 
 

@@ -733,3 +733,15 @@ An unchanged historical fixture skips the API entirely. Only the sector
 still needs its first successful return. Its existing studio is valid
 only for the recorded digest. No Onshape STEP or general construction
 calls are scheduled.
+
+## 2026-12-15 · D-bar chamfers
+
+The offline `dbarcut` case cuts both straight edges of the D-bar with
+2 mm setbacks. The distance across the cylinder is the chord. On a
+unit-radius, height-3 bar with the flat at x = 0.5, the local 7.9.3.1
+binary gave volumes 7.555024771515189 and 7.468809220513172 at 0.1
+and 0.2. Arc lengths gave 7.555036805099609 and 7.469019766140975.
+
+The 10 mm radius fixture with cadquery-ocp 8.0.1.1 gave F6 E12 V8
+on all three routes, with volume differences below 3e-20 cubic metres.
+The offline suite passed 84/84 each in AP214 and AP242.

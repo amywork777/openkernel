@@ -268,3 +268,8 @@ consulted or adapted.
 ### Codex · AP242 tessellated surface sets
 
 - [ISO 10303-42:2021, geometric model schema](https://steptools.com/stds/smrl/data/resource_docs/geometric_and_topological_representation/sys/6_schema.htm), public EXPRESS definitions §§6.4.52, 6.4.56, 6.4.69–70. Used the representation context, coordinate and triangle fields and index constraints. The writer and fixtures are original. No kernel implementation consulted.
+
+### Codex · chamfers, pinched solids, shell and spline ranges
+
+- Original geometry and tests using the local rolling-ball, offset and XT models. The setback on a cylinder comes from the elementary chord formula. Compared the D-bar's volume at two setbacks with local OCCT via cadquery-ocp 7.9.3.1 as a black box. No kernel source or Onshape access.
+- The polynomial continuation uses the same end-span construction as the rational reader, with three Cartesian components. No new XT reference material.

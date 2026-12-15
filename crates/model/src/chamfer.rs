@@ -13,7 +13,8 @@
 use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
 use crate::boolean::{subtract, unite};
 use crate::sweep::{extrude, revolve, Profile, ProfileSide};
-use openkernel_math::{Point3, Vec3};
+use openkernel_geom::{intersect_curve_surface, Curve, Line};
+use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, VertexId};
 use std::collections::BTreeMap;
 
@@ -38,26 +39,82 @@ impl Cut {
         Some([across(a, b)?, across(b, a)?])
     }
 
+    /// Point and forward tangent a distance along wall k, in section.
+    fn setback(&self, point: Point3, k: usize, across: Vec3) -> Result<(Point3, Vec3), BlendError> {
+        let d = self.distances[k];
+        match self.held.walls[k] {
+            Wall::Flat => Ok((point + across * d, across)),
+            Wall::Round { axis, radius } => {
+                if d >= 2.0 * radius {
+                    return Err(BlendError::TooLarge(self.held.edge));
+                }
+                let angle = 2.0 * (0.5 * d / radius).asin();
+                let centre = self.held.across(point, axis);
+                let radial = (point - centre) / radius;
+                let (sin, cos) = angle.sin_cos();
+                Ok((
+                    centre + (radial * cos + across * sin) * radius,
+                    across * cos - radial * sin,
+                ))
+            }
+        }
+    }
+
+    /// Leave the selected wall at the requested angle to its local
+    /// tangent. Take the first hit only: the far side of a cylinder
+    /// cannot bound the chamfer.
+    fn angled(
+        &mut self,
+        body: &Body,
+        face: FaceId,
+        angle: f64,
+        across: [Vec3; 2],
+    ) -> Result<(), BlendError> {
+        let fail = || BlendError::TooLarge(self.held.edge);
+        let k = self
+            .held
+            .faces
+            .iter()
+            .position(|&f| f == face)
+            .ok_or(BlendError::Unsupported(
+                self.held.edge,
+                "a face given for a chamfer that is not at its edge",
+            ))?;
+        let other = 1 - k;
+        let p = self.held.point;
+        let (start, tangent) = self.setback(p, k, across[k])?;
+        let axis = across[k]
+            .cross(across[other])
+            .normalized()
+            .ok_or_else(fail)?;
+        let (sin, cos) = angle.sin_cos();
+        if angle >= std::f64::consts::PI || sin <= FLAT {
+            return Err(fail());
+        }
+        let direction = axis.cross(tangent) * sin - tangent * cos;
+        let line = Curve::Line(Line::new(start, direction).map_err(|_| fail())?);
+        let surface = body
+            .face(self.held.faces[other])
+            .surface
+            .and_then(|id| body.surface(id).def.as_basic())
+            .ok_or_else(fail)?;
+        let tol = body.res_linear();
+        let hits = intersect_curve_surface(&line, Interval::new(tol, f64::INFINITY), surface, tol);
+        let end = line.point(*hits.parameters.first().ok_or_else(fail)?);
+        let forward = (end - p).dot(across[other]);
+        if forward <= tol {
+            return Err(fail());
+        }
+        self.distances[other] = p.distance(end);
+        Ok(())
+    }
+
     fn section(&self, point: Point3, along: Vec3) -> Result<Profile, BlendError> {
         let across = self.across_faces().ok_or(BlendError::Unsupported(
             self.held.edge,
             "an edge with no direction across it",
         ))?;
-        let end = |k: usize| {
-            let d = self.distances[k];
-            match self.held.walls[k] {
-                Wall::Flat => Ok(point + across[k] * d),
-                Wall::Round { axis, radius } => {
-                    let angle = d / radius;
-                    if angle >= std::f64::consts::PI {
-                        return Err(BlendError::TooLarge(self.held.edge));
-                    }
-                    let centre = self.held.across(point, axis);
-                    let (sin, cos) = angle.sin_cos();
-                    Ok(centre + (point - centre) * cos + across[k] * (radius * sin))
-                }
-            }
-        };
+        let end = |k: usize| self.setback(point, k, across[k]).map(|pair| pair.0);
         let (first, second) = (end(0)?, end(1)?);
         Ok(self
             .held
@@ -181,8 +238,8 @@ fn ordered(
 /// across both faces of each edge.
 ///
 /// Straight edges can join two planes or a plane and a cylinder parallel
-/// to the edge. Distances on a cylinder are arc lengths (less than half
-/// a turn). A whole circle can join planes, cylinders or cones about
+/// to the edge. Distances on a cylinder are chord lengths (less than the
+/// diameter). A whole circle can join planes, cylinders or cones about
 /// its axis, as for [`blend_edges`](crate::blend_edges). A convex edge is
 /// cut off and a concave one filled in. Chamfers that meet at a corner
 /// cut each other, so three on a corner of a block come to a point.
@@ -208,6 +265,7 @@ pub fn chamfer_edges(body: &Body, edges: &[EdgeId], distance: f64) -> Result<Bod
 
 /// Cuts edges of a solid off with flats that reach `on_face` across the
 /// face given with each edge and `on_other` across its other face.
+/// As in [`chamfer_edges`], cylinder setbacks are chord lengths.
 pub fn chamfer_edges_by(
     body: &Body,
     edges: &[(EdgeId, FaceId)],
@@ -228,10 +286,10 @@ pub fn chamfer_edges_by(
 /// face given with each edge and leave that face at `angle`, in radians:
 /// the angle between the face carried on past the flat and the flat.
 ///
-/// A straight edge must be between two planes.
-/// The angle must be more than nothing and less than the angle the two
-/// faces turn through at the edge, or the flat would never reach the
-/// other face, and the edge is then refused as `BlendError::TooLarge`.
+/// On a cylinder, distance is measured along the chord and the angle is measured
+/// at the setback point against the tangent toward the original edge.
+/// The flat must reach the other face or the edge is refused as
+/// `BlendError::TooLarge`.
 pub fn chamfer_edges_at_angle(
     body: &Body,
     edges: &[(EdgeId, FaceId)],
@@ -245,12 +303,6 @@ pub fn chamfer_edges_at_angle(
     let mut cuts = BTreeMap::new();
     for &(edge, face) in edges {
         let held = analysed(body, edge)?;
-        if held.has_round_wall() {
-            return Err(BlendError::Unsupported(
-                edge,
-                "an angle chamfer beside a cylindrical wall",
-            ));
-        }
         let mut cut = Cut {
             held,
             distances: [distance; 2],
@@ -259,6 +311,11 @@ pub fn chamfer_edges_at_angle(
             edge,
             "an edge with no direction across it",
         ))?;
+        if cut.held.has_round_wall() {
+            cut.angled(body, face, angle, [first, second])?;
+            cuts.insert(edge, cut);
+            continue;
+        }
         // The triangle across the edge has the angle between the faces at
         // the edge and `angle` where the flat leaves the given face. The
         // sines of a triangle's angles are as the sides opposite them.

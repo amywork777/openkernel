@@ -71,9 +71,9 @@ fn build(name: Option<&str>) -> Result<Body> {
             let blank = block(&f, 0.04, 0.03, 0.02)?;
             blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.003)?
         }
-        Some(name @ ("dbar" | "rodfoot")) => {
+        Some(name @ ("dbar" | "dbarcut" | "rodfoot")) => {
             use openkernel_geom::Curve;
-            let (body, direction) = if name == "dbar" {
+            let (body, direction) = if name != "rodfoot" {
                 let rod = cylinder(&f, 0.01, 0.03)?;
                 let cutter = block(&Frame::at(Vec3::new(0.015, 0., -0.01)), 0.02, 0.04, 0.05)?;
                 (
@@ -98,10 +98,14 @@ fn build(name: Option<&str>) -> Result<Body> {
                         return false;
                     };
                     let p = body.position(a);
-                    straight && (name == "dbar" || (p.z.abs() < 1e-12 && p.y.abs() < 0.01))
+                    straight && (name != "rodfoot" || (p.z.abs() < 1e-12 && p.y.abs() < 0.01))
                 })
                 .collect();
-            blend_edges(&body, &edges, if name == "dbar" { 0.002 } else { 0.0025 })?
+            match name {
+                "dbarcut" => chamfer_edges(&body, &edges, 0.002)?,
+                "dbar" => blend_edges(&body, &edges, 0.002)?,
+                _ => blend_edges(&body, &edges, 0.0025)?,
+            }
         }
         Some("rrplate") => {
             // A 40 x 30 x 10 mm plate with corners rounded to 5 mm, its top

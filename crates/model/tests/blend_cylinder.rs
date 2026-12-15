@@ -5,8 +5,8 @@
 use openkernel_geom::{Curve, Surface};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, chamfer_edges, chamfer_edges_by, cylinder, mass_properties, subtract,
-    tessellate, unite, BlendError, FacetOptions,
+    blend_edges, block, chamfer_edges, chamfer_edges_at_angle, chamfer_edges_by, cylinder,
+    mass_properties, subtract, tessellate, unite, BlendError, FacetOptions,
 };
 use openkernel_topo::{check, Body, EdgeId};
 use std::f64::consts::PI;
@@ -115,9 +115,9 @@ fn the_long_edges_of_a_d_shaped_bar_are_rounded() {
     assert_eq!(counts(&both), (6, 12, 8));
     assert_eq!(cylinders(&both), 3);
 
-    // A distance on the cylinder is an arc length, measured from p.
-    for (df, dr) in [(0.1, 0.1), (0.12, 0.18)] {
-        let theta = (flat / radius).acos() + dr / radius;
+    // A distance on the cylinder is a chord length, measured from p.
+    for (df, dr) in [(0.1, 0.1), (0.2, 0.2), (0.12, 0.18)] {
+        let theta = (flat / radius).acos() + 2.0 * (0.5 * dr / radius).asin();
         let a = (flat, p.1 - df);
         let b = (radius * theta.cos(), radius * theta.sin());
         let removed = triangle(p, a, b) + segment(b, p, radius);
@@ -134,6 +134,19 @@ fn the_long_edges_of_a_d_shaped_bar_are_rounded() {
                         )
                 })
                 .unwrap();
+            let round = bar
+                .faces_of_edge(long[0])
+                .into_iter()
+                .find(|&f| f != flat)
+                .unwrap();
+            let chord = dist(a, b);
+            let from_flat = ((b.1 - a.1) / chord).acos();
+            let from_round =
+                (((a.0 - b.0) * theta.sin() - (a.1 - b.1) * theta.cos()) / chord).acos();
+            for (face, d, angle) in [(flat, df, from_flat), (round, dr, from_round)] {
+                let angled = chamfer_edges_at_angle(&bar, &[(long[0], face)], d, angle).unwrap();
+                assert_valid("angle", &angled, height * (d_area - removed));
+            }
             chamfer_edges_by(&bar, &[(long[0], flat), (long[1], flat)], df, dr).unwrap()
         };
         assert_valid("chamfer", &cut, height * (d_area - 2.0 * removed));
@@ -141,7 +154,7 @@ fn the_long_edges_of_a_d_shaped_bar_are_rounded() {
         assert_eq!(cylinders(&cut), 1);
     }
     assert!(matches!(
-        chamfer_edges(&bar, &long, PI * radius),
+        chamfer_edges(&bar, &long, 2.0 * radius),
         Err(BlendError::TooLarge(_))
     ));
 }
@@ -186,11 +199,32 @@ fn the_foot_of_a_rod_lying_in_a_plate_is_filled_in() {
     assert_eq!(cylinders(&filled), cylinders(&joined) + 2);
 
     let d = 0.15;
-    let angle = d / radius - (sunk / radius).asin();
+    let angle = 2.0 * (0.5 * d / radius).asin() - (sunk / radius).asin();
     let a = (p.0 + d, 0.0);
     let b = (radius * angle.cos(), sunk + radius * angle.sin());
     let fill = triangle(p, a, b) - segment(p, b, radius);
     let cut = chamfer_edges(&joined, &feet, d).unwrap();
     assert_valid("foot chamfer", &cut, before + 8.0 * fill);
+    let flat = joined
+        .faces_of_edge(feet[0])
+        .into_iter()
+        .find(|&f| {
+            matches!(
+                joined
+                    .surface(joined.face(f).surface.unwrap())
+                    .def
+                    .as_basic(),
+                Some(Surface::Plane(_))
+            )
+        })
+        .unwrap();
+    let angle = b.1.atan2(a.0 - b.0);
+    let bevel = chamfer_edges_at_angle(&joined, &[(feet[0], flat)], d, angle).unwrap();
+    assert_valid("angled foot", &bevel, before + 4.0 * fill);
+    // Straight up from the setback misses the rod entirely.
+    assert!(matches!(
+        chamfer_edges_at_angle(&joined, &[(feet[0], flat)], d, PI / 2.0),
+        Err(BlendError::TooLarge(_))
+    ));
     assert_eq!(cylinders(&cut), cylinders(&joined));
 }
