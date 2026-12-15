@@ -74,3 +74,24 @@ fn circular_station_between_nonuniform_sections_has_no_crease() {
     let stations = [section(0., 9), Curve::Circle(middle), section(4., 12)];
     verify(loft(&stations, &Default::default()).unwrap());
 }
+
+#[test]
+fn fitted_spline_offsets_keep_the_wall_and_void() {
+    use openkernel_model::{hollow, offset_body};
+    let prism = loft(&[section(0., 12), section(4., 12)], &Default::default()).unwrap();
+    for (body, counts) in [
+        (offset_body(&prism, 0.1).unwrap(), (3, 2, 2)),
+        (hollow(&prism, 0.1, &[]).unwrap(), (6, 4, 3)),
+    ] {
+        let text = xt::write_text(&[&body], &Default::default()).unwrap();
+        let copy = xt::read_text(&text).unwrap().remove(0);
+        compare(&body, &copy).unwrap();
+        let file = step::write_text(&copy, step::Schema::Ap214).unwrap();
+        let returned = step::read_text(&file).unwrap().remove(0);
+        assert_eq!(check(&returned), []);
+        let c = returned.census();
+        assert_eq!((c.faces, c.edges, c.regions), counts);
+        let solid = xt::write_text(&[&returned], &Default::default()).unwrap();
+        compare(&returned, &xt::read_text(&solid).unwrap()[0]).unwrap();
+    }
+}
