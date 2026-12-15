@@ -276,3 +276,31 @@ is the intersection of two 20 mm spheres 24 mm apart along Z.
 The final table uses fresh native evaluations, fresh measurements of the
 three imported cases and a replay of their previously downloaded returns.
 The ten-case offline baseline comes from those native evaluations.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| spline | native | build | 3/2/0 | +9.74e-17 | +2.92e-14 | 5.27e-14 | 1.1e-08 | DIFF |
+| spline | x_t | REST refined (initial ΔV -4.39e-10, ΔA -1.32e-07) | 3/2/0 | -1.88e-12 | -5.64e-10 | — | — | DIFF |
+| spline | x_t | return | — | — | — | — | — | ERROR XT read failed |
+| spline | step | REST | 3/2/0 | +9.74e-17 | +2.92e-14 | — | — | pass |
+| spline | step | return | 3/2/0 | +9.74e-17 | +2.92e-14 | 5.27e-14 | 1.1e-08 | DIFF |
+
+The spline fixture uses the same 10 mm radius and 50 mm height as the
+cylinder. A two-station loft gives a 9 × 2 rational spline wall. Its XT
+return preserved that net in V-fastest order. Onshape repeated both
+bounds and flags in the optional extension fields of record 125.
+After accepting these identical fields, replay of the same return
+passed with counts 3/2/0, zero volume and area difference, centre
+error 1.09e-18 m and relative inertia error 9.21e-17.
+
+The refined REST point estimates still differ from the analytic values
+by about 1.2e-7 and 1.5e-7 relative. The analytic values are inside
+the published response intervals [1.56991147e-5, 1.57159330e-5] m³
+and [0.0037674197, 0.0037721390] m². The two planar cap areas match
+πr². The difference is on the wall. The strict comparison retains
+the discrepancy. The native and STEP controls use analytic cylinders.

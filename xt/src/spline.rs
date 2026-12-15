@@ -489,6 +489,10 @@ impl Part {
             }
             match (bounds.extended, boundaries.extended) {
                 (None, None) if original == net => {}
+                // Some 12006 exports repeat the original domain and boundary
+                // classifications even when no extension has taken place.
+                (Some(e), Some(flags))
+                    if e == original && e == net && flags == boundaries.original => {}
                 (Some(e), Some(flags))
                     if e != original
                         && consistent(&flags)

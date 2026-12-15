@@ -370,3 +370,10 @@ directions. Face sense is unchanged. Negating u in the surface curve
 preserves the point because Y = A × X also changes sign. Only the
 analytic frustum was verified externally. Older OpenKernel cone files
 used the core convention directly and need regeneration.
+
+A 9 × 2 rational spline wall on a cylinder was accepted by Onshape
+and exported in the same V-fastest order. The returned record 125
+repeated the original domain in its extension fields. This is treated
+as an unextended surface only when both ranges equal the knot domain
+and the extended boundary codes match the originals exactly. Other
+extensions retain their normal validation.

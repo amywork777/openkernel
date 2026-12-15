@@ -75,6 +75,10 @@ BUILD = {
 }
 
 
+# Same dimensions as the cylinder. The local wall is a rational loft.
+BUILD["spline"] = BUILD["cylinder"]
+
+
 def script(name):
     return """
     function(context is Context, queries is map) {

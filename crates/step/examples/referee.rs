@@ -32,6 +32,12 @@ fn main() -> Result<()> {
         Some("block") => block(&f, 0.04, 0.03, 0.02)?,
         Some("sphere") => sphere(&f, 0.015)?,
         Some("cylinder") => cylinder(&f, 0.01, 0.05)?,
+        Some("spline") => {
+            use openkernel_geom::{Circle, Curve};
+            let sections = [0., 0.05]
+                .map(|z| Curve::Circle(Circle::new(z * Vec3::Z, Vec3::Z, Vec3::X, 0.01).unwrap()));
+            openkernel_model::loft(&sections, &Default::default())?
+        }
         Some("cone") => cone(&f, 0.02, 0.01, 0.03)?,
         Some("torus") => torus(&f, 0.03, 0.005)?,
         Some("chamfer") => {

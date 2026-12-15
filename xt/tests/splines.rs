@@ -216,7 +216,7 @@ fn explicit_and_implicit_surface_extensions() {
     for bad in [
         file("0 3 0 2 0 2 0 2"),
         file("0 3 0 2 0 4 1 2"),
-        file("0 3 0 2 0 3 0 2"),
+        file("0 3 0 2 0 2.9 0 2"),
         file("2 1 0 2 0 3 0 2"),
         explicit.replace("BBBBBBBB", "BBBB????"),
         implicit.replace("BBBBBBBB", "BBBBPPBB"),
@@ -334,4 +334,22 @@ fn positive_denominator_with_mixed_bernstein_coefficients() {
     }
     let explicit = write_text(&[&body], &Default::default()).unwrap();
     compare(&body, &read_text(&explicit).unwrap()[0]).unwrap();
+}
+
+#[test]
+fn repeated_surface_data_bounds_must_match_net_and_flags() {
+    let same = derived().replace(
+        "0 3 0 2 ????1 BBBB????????",
+        "0 3 0 2 0 3 0 2 1 BBBBBBBB????",
+    );
+    assert_ne!(same, derived());
+    let expected = read_text(&derived()).unwrap();
+    let restored = read_text(&same).unwrap();
+    compare(&expected[0], &restored[0]).unwrap();
+    for bad in [
+        same.replace("BBBBBBBB", "BBBBBBBD"),
+        same.replace("0 3 0 2 0 3 0 2", "0 4 0 2 0 4 0 2"),
+    ] {
+        assert!(read_text(&bad).is_err());
+    }
 }
