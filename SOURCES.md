@@ -353,3 +353,8 @@ consulted or adapted.
 
 - Original parallel segmentation and verification using this repository's XT text reader and record layouts. No vendor implementation consulted.
 - The Boolean and mesh comparisons use OpenKernel's synthetic Boolean cases and the same offline OCCT binary through public APIs. Peak memory comes from the OS child resource usage counters.
+
+### Curved mesh density and larger XT layouts
+
+- Derived the spherical facet bound from the distance of the sphere centre to a triangle and its circumcircle. Original geometry and tests on OpenKernel solids.
+- Reused OpenKernel's existing schema readers and synthetic rational panel for parallel array decoding. The fillet, shell and spline comparisons use the local OCCT binary through its public Python API only.

@@ -1671,3 +1671,19 @@ The memory decrease also held across the full profiling run (303.8 to
 350.52 ms there). An independent trial of dropping the XT record table
 early during export showed no comparable decrease (194.8 to 195.5 MiB)
 and was discarded.
+
+### Spherical lens density follow-up
+
+Re-ran the matched lens at 0.5 mm and 0.2 radians after changing the
+spherical grid and mapping polar caps to disks. The original STEP result
+had 29,446 triangles. The new mesh had 7,034, took 2.812 ms (2.706–3.020)
+and was closed. OCCT emitted 13,376 triangles in 30.375 ms (28.420–31.621).
+The meshers use their own thread budgets as above.
+
+The Rust regression covers both sphere frames. It checks the point on
+each triangle closest to the centre, including the perpendicular foot
+inside an acute triangle, and the maximum normal turn. The axis-aligned
+cap (the STEP frame) peaked at 0.496181 mm and 0.063007 radians rounded
+up. The transverse frame gave 7,446 triangles and stayed below the same
+limits. OCCT's count is a comparison at the same requested settings.
+The geometric bound was checked on the OpenKernel meshes only.

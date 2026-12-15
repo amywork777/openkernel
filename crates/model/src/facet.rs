@@ -544,7 +544,41 @@ impl Faceter<'_> {
             .face_outline_from(face, |edge| self.lines[edge.index()].as_ref())
             .ok_or(missing)?;
         let steps = measure(surface, &outline, &self.options);
-        let rings = self.rings(face, surface, &outline, &steps)?;
+        // A circular cap through a pole has a regular disk chart.
+        // Radius is angular distance from the pole. A longitude grid
+        // would crowd points towards its centre and add a false seam.
+        let cap = match (surface, outline.loops.as_slice()) {
+            (Surface::Sphere(_), [rim]) if matches!(rim.winding, [1 | -1, 0]) => {
+                let sign = rim.winding[0] as f64;
+                let v = rim.points.first().ok_or(missing)?.uv[1];
+                (sign * v >= 0. && rim.points.iter().all(|p| (p.uv[1] - v).abs() < 1e-12))
+                    .then_some((rim, sign))
+            }
+            _ => None,
+        };
+        let rings = if let Some((rim, sign)) = cap {
+            let mut ring = self.loop_nodes(rim);
+            for node in &mut ring {
+                let [u, v] = node.uv;
+                let r = std::f64::consts::FRAC_PI_2 - sign * v;
+                let (sin, cos) = (sign * u).sin_cos();
+                node.uv = [r * cos, r * sin];
+            }
+            vec![ring]
+        } else {
+            self.rings(face, surface, &outline, &steps)?
+        };
+        let surface_uv = |[x, y]: [f64; 2]| {
+            let uv = if let Some((_, sign)) = cap {
+                [
+                    sign * y.atan2(x),
+                    sign * (std::f64::consts::FRAC_PI_2 - x.hypot(y)),
+                ]
+            } else {
+                [x, y]
+            };
+            outline.surface_uv(uv)
+        };
 
         // Number the distinct points of the rings and join them with constraints.
         let mut nodes: Vec<Node> = Vec::new();
@@ -649,7 +683,7 @@ impl Faceter<'_> {
                     }
                     if let Some(id) = cdt.insert(p) {
                         if id as usize == node_of.len() {
-                            let (su, sv) = outline.surface_uv(uv);
+                            let (su, sv) = surface_uv(uv);
                             let point = self.add_point(surface.point(su, sv));
                             node_of.push(nodes.len() as u32);
                             nodes.push(Node { uv, point });
@@ -688,7 +722,7 @@ impl Faceter<'_> {
                     };
                     if let Some(id) = cdt.insert(p) {
                         if id as usize == node_of.len() {
-                            let (su, sv) = outline.surface_uv(uv);
+                            let (su, sv) = surface_uv(uv);
                             let point = self.add_point(surface.point(su, sv));
                             node_of.push(nodes.len() as u32);
                             nodes.push(Node { uv, point });
@@ -745,7 +779,7 @@ impl Faceter<'_> {
                     };
                     if let Some(id) = cdt.insert(p) {
                         if id as usize == node_of.len() {
-                            let (su, sv) = outline.surface_uv(uv);
+                            let (su, sv) = surface_uv(uv);
                             let point = self.add_point(surface.point(su, sv));
                             node_of.push(nodes.len() as u32);
                             nodes.push(Node { uv, point });
@@ -767,12 +801,21 @@ impl Faceter<'_> {
             normal_at.resize(nodes.len(), None);
             let mut normal = |i: u32| {
                 *normal_at[i as usize].get_or_insert_with(|| {
-                    let (u, v) = outline.surface_uv(nodes[i as usize].uv);
+                    let (u, v) = surface_uv(nodes[i as usize].uv);
                     surface.normal(u, v)
                 })
             };
             let mut middles: BTreeMap<(u32, u32), [f64; 2]> = BTreeMap::new();
             for corners in cdt.inside_triangles() {
+                let split = if let Surface::Sphere(s) = surface {
+                    let points =
+                        corners.map(|c| self.point(nodes[node_of[c as usize] as usize].point));
+                    sphere_split(points, s.radius, self.options.chord, |k| {
+                        cdt.is_constrained(corners[k], corners[(k + 1) % 3])
+                    })
+                } else {
+                    None
+                };
                 for k in 0..3 {
                     let (a, b) = (corners[k], corners[(k + 1) % 3]);
                     let (i, j) = (node_of[a as usize], node_of[b as usize]);
@@ -786,7 +829,8 @@ impl Faceter<'_> {
                     let turn = n.cross(m).norm().atan2(n.dot(m));
                     let (from, to) = (nodes[i as usize], nodes[j as usize]);
                     let along = self.point(to.point) - self.point(from.point);
-                    if turn > self.options.angle
+                    if split == Some(k)
+                        || turn > self.options.angle
                         || along.dot(m - n).abs() > 8.0 * self.options.chord
                     {
                         let middle = [0, 1].map(|axis| 0.5 * (from.uv[axis] + to.uv[axis]));
@@ -804,7 +848,7 @@ impl Faceter<'_> {
                 };
                 if let Some(id) = cdt.insert(p) {
                     if id as usize == node_of.len() {
-                        let (su, sv) = outline.surface_uv(uv);
+                        let (su, sv) = surface_uv(uv);
                         let point = self.add_point(surface.point(su, sv));
                         node_of.push(nodes.len() as u32);
                         nodes.push(Node { uv, point });
@@ -831,7 +875,7 @@ impl Faceter<'_> {
             normals: (nodes.iter().zip(normal_at))
                 .map(|(node, known)| {
                     let normal = known.unwrap_or_else(|| {
-                        let (u, v) = outline.surface_uv(node.uv);
+                        let (u, v) = surface_uv(node.uv);
                         surface.normal(u, v)
                     });
                     normal.map(|normal| normal * side)
@@ -1308,6 +1352,31 @@ fn distance_to_segment(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
     distance(p, [a[0] + t * dx, a[1] + t * dy])
 }
 
+// For a triangle inscribed in a sphere the closest point to the
+// centre is its circumcentre if acute, otherwise the longest side's
+// midpoint. A radial gap d allows a squared planar radius 2rd - d².
+// Work in units of the sphere radius and avoid dividing by triangle area.
+fn sphere_split(
+    points: [Point3; 3],
+    radius: f64,
+    chord: f64,
+    constrained: impl Fn(usize) -> bool,
+) -> Option<usize> {
+    let [a, b, c] = points;
+    let (u, v) = ((b - a) / radius, (c - a) / radius);
+    let l = [u.norm_squared(), (v - u).norm_squared(), v.norm_squared()];
+    let longest = l[0].max(l[1]).max(l[2]);
+    let d = (chord / radius).min(1.);
+    let limit = 4. * d * (2. - d);
+    let acute = 2. * longest < l.iter().sum::<f64>();
+    if longest <= limit && (!acute || l[0] * l[1] * l[2] <= limit * u.cross(v).norm_squared()) {
+        return None;
+    }
+    (0..3)
+        .filter(|&i| !constrained(i))
+        .max_by(|&i, &j| l[i].total_cmp(&l[j]))
+}
+
 /// Measures how the surface bends over the part of it the face may cover,
 /// and from that how far apart mesh points may be.
 fn measure(surface: &Surface, outline: &FaceOutline, options: &FacetOptions) -> Steps {
@@ -1315,6 +1384,19 @@ fn measure(surface: &Surface, outline: &FaceOutline, options: &FacetOptions) -> 
         return Steps {
             h: [f64::INFINITY; 2],
             scale: [1.0; 2],
+        };
+    }
+    if let Surface::Sphere(s) = surface {
+        // On the unit sphere an angular grid cell of side h has
+        // diagonal at most sqrt(2) h. Its half-diagonal must fit in
+        // the allowed circle. Check actual triangles after trimming.
+        let d = (options.chord / s.radius).min(1.);
+        let step = (2. * d * (2. - d))
+            .sqrt()
+            .min(options.angle / std::f64::consts::SQRT_2);
+        return Steps {
+            h: [step; 2],
+            scale: [s.radius; 2],
         };
     }
     // The part of the parameter range to look at: the box round the loops,

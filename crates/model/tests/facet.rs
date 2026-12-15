@@ -201,3 +201,55 @@ fn bad_options_are_refused() {
         Err(FacetError::BadOptions)
     );
 }
+
+#[test]
+fn spherical_lens_respects_chord_inside_each_triangle() {
+    // STEP aligns the poles with the rim axis. In the native fixture
+    // both poles lie outside the trimmed region.
+    for axis in [Vec3::X, Vec3::Z] {
+        check_lens(axis);
+    }
+}
+
+fn check_lens(axis: Vec3) {
+    let ball = |p| sphere(&Frame::from_z(p, axis).unwrap(), 1.).unwrap();
+    let a = ball(Vec3::ZERO);
+    let b = ball(Vec3::X);
+    let lens = openkernel_model::intersect(&a, &b).unwrap();
+    for options in [
+        FacetOptions::new(0.0005, 0.2),
+        FacetOptions::new(0.01, 0.09),
+    ] {
+        let mesh = assert_good("lens", &lens, &options, 5. * PI / 12., 2. * PI);
+        let mut gap = worst_gap(&lens, &mesh);
+        for (t, &face) in mesh.triangles.iter().zip(&mesh.faces) {
+            let surface = lens
+                .surface(lens.face(face).surface.unwrap())
+                .def
+                .as_basic()
+                .unwrap();
+            let openkernel_geom::Surface::Sphere(s) = surface else {
+                panic!()
+            };
+            let [a, b, c] = t.map(|i| mesh.points[i as usize] - s.centre);
+            // Orthogonal projection of the centre onto the facet. If
+            // outside, a side midpoint is closest on an inscribed triangle.
+            let n = (b - a).cross(c - a).normalized().unwrap();
+            let height = a.dot(n);
+            let p = n * height;
+            if [(a, b), (b, c), (c, a)]
+                .iter()
+                .all(|&(x, y)| (y - x).cross(p - x).dot(n) >= 0.)
+            {
+                gap = gap.max(s.radius - height.abs());
+            }
+        }
+        eprintln!(
+            "{} triangles, max gap {gap}, turn {}",
+            mesh.triangles.len(),
+            worst_turn(&mesh)
+        );
+        assert!(gap <= options.chord + 1e-12);
+        assert!(mesh.triangles.len() < 9000);
+    }
+}
