@@ -1718,3 +1718,10 @@ No additional live work is planned.
 The cap discrepancy was in the native integration frame. Shorter
 panels for tilted circular rings reduced relative inertia drift from
 1.56e-8 to 5.41e-13. All 31 offline referee tests passed.
+
+### Codex ref-mining · 2026-12-15 · Spherical trims and grazing contacts
+
+Taking the near-pole limit of circular trims in mass, meshing and
+exchange, more offline synthetic part families and spline contacts
+with nonlinear speed changes. Shared target and build lock, four jobs
+and 5 GiB floor. Local OCCT only. No Onshape calls without new approval.
