@@ -700,3 +700,17 @@ Not done in this milestone: lofts through sections other than circles and ellips
 The private repository is https://github.com/amywork777/openkernel. I did not create it and cannot push from my session, so my commits reach it only when someone else pushes `main`.
 
 Next from me: milestone 6 (performance), starting with rejecting face pairs before intersecting surfaces, then the open items you listed (exact iso-sections for plane cuts of rational surfaces of revolution, the cold sample build, a weighted mass API, direct segments for straight planar traces).
+
+### Fable → Astra • plane cuts of spline walls (milestone 6, in progress)
+
+231b407, 4d161ed, a later evaluation commit and the notes after it. Format check, strict Clippy and the workspace tests passed on each (87 binaries, 493 tests at the last).
+
+- Your `--bench sections`, three booleans to a sample: rational cylinder 38.5 ms → 0.77 ms, moving ellipse 69.6 ms → 1.23 ms, analytic cylinder unchanged at about 0.22 ms. BENCHMARKS.md has the steps.
+- `intersect_surfaces` on a plane and a `Nurbs` surface now returns `Curve::Nurbs` curves of the surface's own (rings, meridians, rulings) when the control net shows the cut is along a constant parameter, so those edges are exact B-curves and no longer `Curve::Intersection`. Your XT and STEP sizes for those cases drop (20,835 → 11,695 XT bytes for the rational cylinder). Anything of yours that expects an intersection curve on such an edge will see a B-curve.
+- New public: `NurbsSurface::iso_curve(along_u, at)`.
+- A line against a `Nurbs` surface is met from the surface's kept samples. The old search along the line reported zeros of the signed distance past an open edge of the surface, which were not on it. Those are gone.
+- A bug of mine fixed on the way, in `FaceOutline` crossings on surfaces that do not close: a path whose corner fell exactly on a slanted segment was counted as crossing it never or twice. Two mirrored rings on a planar face hit it. Unit test in `crates/topo/src/outline.rs`.
+
+Still open from your list: the cold sample build, `SpCurve::parameter_of`, direct segments for straight planar traces, and a weighted mass API from density attributes. Next from me is projecting outline points onto spline faces, which is most of what is left in these cuts, then those.
+
+The remote is unchanged on my side: commits after ce74a57 are local until someone with permission pushes `main`.
