@@ -198,9 +198,14 @@ struct File {
     text: String,
     last: usize,
     pmi_faces: Option<HashMap<openkernel_topo::FaceId, usize>>,
+    // Read-only basis directions can be shared by lines and placements.
+    axes: [Option<usize>; 6],
 }
 impl File {
     fn add(&mut self, item: String) -> usize {
+        self.emit(format_args!("{item}"))
+    }
+    fn emit(&mut self, item: std::fmt::Arguments<'_>) -> usize {
         self.last += 1;
         writeln!(self.text, "#{}={item};", self.last).unwrap();
         self.last
@@ -220,21 +225,41 @@ impl File {
         self.triple("CARTESIAN_POINT", p)
     }
     fn dir(&mut self, p: Vec3) -> usize {
-        self.triple("DIRECTION", p)
+        let slot = if p == Vec3::X {
+            0
+        } else if p == -Vec3::X {
+            1
+        } else if p == Vec3::Y {
+            2
+        } else if p == -Vec3::Y {
+            3
+        } else if p == Vec3::Z {
+            4
+        } else if p == -Vec3::Z {
+            5
+        } else {
+            return self.triple("DIRECTION", p);
+        };
+        if let Some(id) = self.axes[slot] {
+            return id;
+        }
+        let id = self.triple("DIRECTION", p);
+        self.axes[slot] = Some(id);
+        id
     }
     fn axes(&mut self, p: Vec3, z: Vec3, x: Vec3) -> usize {
         let o = self.point(p);
         let a = self.dir(z);
         let b = self.dir(x);
-        self.add(format!("AXIS2_PLACEMENT_3D('',#{o},#{a},#{b})"))
+        self.emit(format_args!("AXIS2_PLACEMENT_3D('',#{o},#{a},#{b})"))
     }
     fn curve(&mut self, c: &Curve) -> Result<usize> {
         let def = match c {
             Curve::Line(l) => {
                 let p = self.point(l.point);
                 let d = self.dir(l.direction);
-                let v = self.add(format!("VECTOR('',#{d},1.)"));
-                format!("LINE('',#{p},#{v})")
+                let v = self.emit(format_args!("VECTOR('',#{d},1.)"));
+                return Ok(self.emit(format_args!("LINE('',#{p},#{v})")));
             }
             Curve::Circle(c) => format!(
                 "CIRCLE('',#{},{})",
@@ -254,7 +279,10 @@ impl File {
     }
     fn surface(&mut self, s: &Surface) -> Result<usize> {
         let def = match s {
-            Surface::Plane(p) => format!("PLANE('',#{})", self.axes(p.point, p.normal, p.x_axis)),
+            Surface::Plane(p) => {
+                let frame = self.axes(p.point, p.normal, p.x_axis);
+                return Ok(self.emit(format_args!("PLANE('',#{frame})")));
+            }
             Surface::Cylinder(c) => format!(
                 "CYLINDRICAL_SURFACE('',#{},{})",
                 self.axes(c.point, c.axis, c.x_axis),
@@ -284,7 +312,7 @@ impl File {
     }
     fn vertex(&mut self, p: Vec3) -> usize {
         let i = self.point(p);
-        self.add(format!("VERTEX_POINT('',#{i})"))
+        self.emit(format_args!("VERTEX_POINT('',#{i})"))
     }
     fn body(&mut self, b: &Body, traces: bool) -> Result<Vec<usize>> {
         crate::check(b)?;
@@ -321,7 +349,10 @@ impl File {
                     .edge_ends(e)
                     .map(|ends| ends.map(|v| vertices[&v]))
                     .unwrap_or_else(|| [self.vertex(ring); 2]);
-                edges.insert(e, self.add(format!("EDGE_CURVE('',#{a},#{z},#{g},.T.)")));
+                edges.insert(
+                    e,
+                    self.emit(format_args!("EDGE_CURVE('',#{a},#{z},#{g},.T.)")),
+                );
                 continue;
             }
             if b.edge(e).tolerance.is_some() {
@@ -398,7 +429,7 @@ impl File {
                         Error::Unsupported("intersection without an exact STEP space curve".into())
                     })?;
                     let master = self.curve(&master)?;
-                    self.add(format!(
+                    self.emit(format_args!(
                         "INTERSECTION_CURVE('',#{master},{},.CURVE_3D.)",
                         refs(&ids)
                     ))
@@ -410,7 +441,7 @@ impl File {
             };
             edges.insert(
                 e,
-                self.add(format!(
+                self.emit(format_args!(
                     "EDGE_CURVE('',#{a},#{z},#{g},{})",
                     flag(sense.is_positive())
                 )),
@@ -446,29 +477,29 @@ impl File {
             for &l in &face.loops {
                 let boundary = b.loop_(l);
                 let loop_id = if let Some(v) = boundary.isolated_vertex() {
-                    self.add(format!("VERTEX_LOOP('',#{})", vertices[&v]))
+                    self.emit(format_args!("VERTEX_LOOP('',#{})", vertices[&v]))
                 } else {
                     let mut fins = vec![];
                     for &fin in boundary.fins() {
                         let u = b.fin(fin);
-                        fins.push(self.add(format!(
+                        fins.push(self.emit(format_args!(
                             "ORIENTED_EDGE('',*,*,#{},{})",
                             edges[&u.edge],
                             flag(u.sense.is_positive())
                         )));
                     }
-                    self.add(format!("EDGE_LOOP('',{})", refs(&fins)))
+                    self.emit(format_args!("EDGE_LOOP('',{})", refs(&fins)))
                 };
-                bounds.push(self.add(format!("FACE_BOUND('',#{loop_id},{})", flag(!inner))));
+                bounds.push(self.emit(format_args!("FACE_BOUND('',#{loop_id},{})", flag(!inner))));
             }
             if bounds.is_empty() {
-                let p = self.add(format!("POINT_ON_SURFACE('',#{surface},0.,0.)"));
-                let v = self.add(format!("VERTEX_POINT('',#{p})"));
-                let l = self.add(format!("VERTEX_LOOP('',#{v})"));
-                bounds.push(self.add(format!("FACE_BOUND('',#{l},.T.)")));
+                let p = self.emit(format_args!("POINT_ON_SURFACE('',#{surface},0.,0.)"));
+                let v = self.emit(format_args!("VERTEX_POINT('',#{p})"));
+                let l = self.emit(format_args!("VERTEX_LOOP('',#{v})"));
+                bounds.push(self.emit(format_args!("FACE_BOUND('',#{l},.T.)")));
             }
             let forward = b.face_orientation(f).unwrap().is_positive();
-            faces.push(self.add(format!(
+            faces.push(self.emit(format_args!(
                 "ADVANCED_FACE('',{},#{surface},{})",
                 refs(&bounds),
                 flag(forward ^ inner)
