@@ -12,6 +12,12 @@ pub(crate) trait Field: Sized {
 
 impl Field for u32 {
     fn read(input: &mut Reader<'_>) -> Result<Self> {
+        // Null pointers and small flags dominate topology records.
+        if let [digit @ b'0'..=b'9', b' ', ..] = input.0.as_bytes() {
+            let n = (digit - b'0') as u32;
+            input.0 = &input.0[2..];
+            return Ok(n);
+        }
         input.number()
     }
     fn emit(&self, out: &mut String) -> Result<()> {

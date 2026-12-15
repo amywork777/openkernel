@@ -38,23 +38,56 @@ pub fn write_with_vertex_loop_attributes(
     encode(body, highest.max(body.highest_node_id()), extra)?.write()
 }
 
+// Only internal arena slots index these tables. File indices and user
+// node IDs can be sparse and must never drive their allocation.
+#[derive(Default)]
+struct FileIndices([Vec<Index>; 10]);
+
+impl FileIndices {
+    fn slot(id: EntityRef) -> (usize, usize) {
+        match id {
+            EntityRef::Region(i) => (0, i.index()),
+            EntityRef::Shell(i) => (1, i.index()),
+            EntityRef::Face(i) => (2, i.index()),
+            EntityRef::Loop(i) => (3, i.index()),
+            EntityRef::Fin(i) => (4, i.index()),
+            EntityRef::Edge(i) => (5, i.index()),
+            EntityRef::Vertex(i) => (6, i.index()),
+            EntityRef::Point(i) => (7, i.index()),
+            EntityRef::Curve(i) => (8, i.index()),
+            EntityRef::Surface(i) => (9, i.index()),
+        }
+    }
+
+    fn get(&self, id: EntityRef) -> Option<Index> {
+        let (kind, i) = Self::slot(id);
+        self.0[kind].get(i).copied().filter(|&n| n != 0)
+    }
+}
+
 fn encode(b: &Body, mut highest_id: u32, extra: &[crate::VertexLoopAttribute]) -> Result<Part> {
     // Reserve indices 1..=3 for the body and its empty attribute list.
-    let mut map: HashMap<EntityRef, Index> = HashMap::new();
-    let mut register = |id: EntityRef| -> Result<()> {
-        let i = u32::try_from(map.len() + 4).map_err(|_| Error::Unsupported("too many nodes"))?;
-        map.insert(id, i);
-        Ok(())
-    };
-    for (entity, _) in b.node_ids() {
-        register(entity)?;
+    let mut map = FileIndices::default();
+    let mut last = 3_u32;
+    for id in b
+        .node_ids()
+        .into_iter()
+        .map(|(id, _)| id)
+        .chain(b.fins().map(EntityRef::Fin))
+    {
+        last = last
+            .checked_add(1)
+            .ok_or(Error::Unsupported("too many nodes"))?;
+        let (kind, i) = FileIndices::slot(id);
+        let slots = &mut map.0[kind];
+        if i >= slots.len() {
+            slots.resize(i + 1, 0);
+        }
+        slots[i] = last;
     }
-    for fin in b.fins() {
-        register(fin.into())?;
-    }
-    let mut nodes = crate::nodes::Nodes::reserved(map.len() + 3);
-    let mut nets = crate::spline::Builder::new(map.len());
-    let index = |id: EntityRef| map[&id];
+    let mut nodes = crate::nodes::Nodes::reserved(last as usize);
+    let mut nets = crate::spline::Builder::new(last as usize - 3);
+    let index = |id| map.get(id).expect("registered entity");
     let mut body_chains = Chains::default();
     let mut shells = Chains::default();
     let mut front = Chains::default();
@@ -874,6 +907,6 @@ fn encode(b: &Body, mut highest_id: u32, extra: &[crate::VertexLoopAttribute]) -
         nodes,
         arrays: nets.arrays,
     };
-    part.write_annotations(b, &map, extra)?;
+    part.write_annotations(b, |id| map.get(id), extra)?;
     Ok(part)
 }

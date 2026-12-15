@@ -423,7 +423,7 @@ impl Part {
     pub(crate) fn write_annotations(
         &mut self,
         b: &topo::Body,
-        map: &HashMap<EntityRef, Index>,
+        lookup: impl Fn(EntityRef) -> Option<Index>,
         extra: &[VertexLoopAttribute],
     ) -> Result<()> {
         if extra.is_empty() && b.attributes().next().is_none() && b.groups().next().is_none() {
@@ -440,11 +440,7 @@ impl Part {
             last,
             ends: HashMap::new(),
         };
-        let entity = |e| {
-            map.get(&e)
-                .copied()
-                .ok_or(Error::Unsupported("missing attribute owner"))
-        };
+        let entity = |e| lookup(e).ok_or(Error::Unsupported("missing attribute owner"));
         let mut groups = HashMap::new();
         for g in b.groups() {
             let group = b.group(g);
