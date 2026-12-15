@@ -564,9 +564,10 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
             }
         }
     }
-    let outline = body
-        .face_outline_from(face, |edge| lines.get(&edge))
+    let (basis, outline) = body
+        .face_chart_from(face, |edge| lines.get(&edge))
         .ok_or(missing)?;
+    let surface = basis.as_ref();
     let side = if outline.u_negated { -1.0 } else { 1.0 };
     let [u_panels, v_panels] = panels(surface, outline.u_negated);
 

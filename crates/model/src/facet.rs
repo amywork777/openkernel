@@ -1121,14 +1121,10 @@ impl Faceter<'_> {
     fn face(&mut self, face: FaceId) -> Result<FaceTriangles, FacetError> {
         let body = self.body;
         let missing = FacetError::MissingGeometry(face);
-        let surface = body
-            .face(face)
-            .surface
-            .and_then(|s| body.surface(s).def.as_basic())
+        let (basis, outline) = body
+            .face_chart_from(face, |edge| self.lines[edge.index()].as_ref())
             .ok_or(missing)?;
-        let outline = body
-            .face_outline_from(face, |edge| self.lines[edge.index()].as_ref())
-            .ok_or(missing)?;
+        let surface = basis.as_ref();
         let mut cuts = [vec![], vec![]];
         let regular = matches!(surface, Surface::Nurbs(_))
             && outline.poles == [None, None]

@@ -861,7 +861,9 @@ fn build(
     };
     for (i, face) in faces.iter().enumerate() {
         let data = &bodies[face.body].faces[face.face];
-        let surface = body.add_surface(data.surface.clone(), Sense::Positive);
+        let basis = trace::ring_frame(arrangement, data.surface, &face.loops)
+            .unwrap_or_else(|| data.surface.clone());
+        let surface = body.add_surface(basis, Sense::Positive);
         let sense = if face.flip {
             data.orientation.flipped()
         } else {

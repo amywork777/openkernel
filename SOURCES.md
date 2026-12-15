@@ -633,3 +633,8 @@ consulted or adapted.
 ### Oblique spherical cap quadrature
 
 - The local referee's cap STEP test compared mass in two sphere frames. Integrated circular slices of a sphere from half the radius to the north pole to verify the centroid and the axial and transverse inertia components separately. Halved the maximum panel angle on oblique spherical rings. This check was entirely local.
+
+### Spherical rims at coordinate poles
+
+- Reproduced lost loops when the cutting circle approached the pole of the original sphere frame. Used the common normal of parallel full circles to make all of them latitudes before grouping loops and building a Boolean result. The frame change preserves the sphere's center, radius and natural normal.
+- For measurement and meshing of existing bodies, traced the loops in a temporary frame paired with the corresponding surface. Tested a band whose upper plane is 0.2 μm to either side of the pole and exactly through it. Checked the disk integral and spherical zone area, watertight meshes, XT preservation of the original surface and STEP readback in a latitude frame.

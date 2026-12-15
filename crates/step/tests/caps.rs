@@ -41,3 +41,66 @@ fn oblique_spherical_caps_and_polar_halves() {
         }
     }
 }
+
+#[test]
+fn spherical_band_on_either_side_of_a_coordinate_pole() {
+    use openkernel_model::{block, intersect, tessellate, FacetOptions};
+    use openkernel_topo::Sense;
+    use std::f64::consts::PI;
+
+    let radius = 0.04;
+    let stock = sphere(&Frame::world(), radius).unwrap();
+    let n = Vec3::new(-2., 1., 1.).normalized().unwrap();
+    let low = -0.28 * radius;
+    for offset in [-2e-7, 0., 2e-7] {
+        let high = n.z * radius + offset;
+        let axis = Frame::from_z(n * low, n).unwrap();
+        let slab = block(&axis, 0.2, 0.2, high - low).unwrap();
+        let mut band = intersect(&stock, &slab).unwrap();
+        let expected = PI * ((high - low) * radius * radius - (high.powi(3) - low.powi(3)) / 3.);
+        let area =
+            PI * (2. * radius * (high - low) + 2. * radius * radius - low * low - high * high);
+        let side = band
+            .faces()
+            .find(|&f| band.face(f).loops.len() == 2)
+            .unwrap();
+        let original = band.face(side).surface.unwrap();
+        let orientation = band.face_orientation(side).unwrap();
+        // Simulate an imported part with the original sphere axes.
+        let old = openkernel_geom::Sphere::new(Vec3::ZERO, radius, Vec3::Z, Vec3::X).unwrap();
+        let sid = band.add_surface(old, Sense::Positive);
+        band.set_face_surface(side, Some(sid), orientation);
+        band.discard_if_unused(original);
+        let xt = openkernel_xt::write_text(&[&band], &Default::default()).unwrap();
+        let copy = openkernel_xt::read_text(&xt).unwrap().remove(0);
+        compare(&band, &copy).unwrap();
+        let file = write_text(&copy, Schema::Ap242).unwrap();
+        let step = read_text(&file).unwrap().remove(0);
+        for body in [&band, &copy, &step] {
+            assert_eq!(check(body), []);
+            let mass = mass_properties(body).unwrap();
+            assert!(
+                (mass.volume / expected - 1.).abs() < 1e-10,
+                "{offset} {mass:?}"
+            );
+            assert!((mass.area / area - 1.).abs() < 1e-10);
+            let mesh = tessellate(body, &FacetOptions::new(0.00004, 0.16)).unwrap();
+            assert!(mesh.is_closed());
+            assert!((mesh.volume() / expected - 1.).abs() < 0.005);
+        }
+        let wall = step
+            .faces()
+            .find(|&f| step.face(f).loops.len() == 2)
+            .unwrap();
+        let Surface::Sphere(s) = step
+            .surface(step.face(wall).surface.unwrap())
+            .def
+            .as_basic()
+            .unwrap()
+        else {
+            panic!()
+        };
+        assert!(n.cross(s.axis).norm() < 1e-12);
+        assert_eq!(band.face(side).surface, Some(sid));
+    }
+}

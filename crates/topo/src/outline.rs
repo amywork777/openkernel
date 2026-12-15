@@ -273,6 +273,55 @@ impl Body {
         self.face_outline_from(face, |edge| polylines.get(&edge))
     }
 
+    /// Equivalent sphere frame in which every loop is a latitude.
+    /// Only full circular edges with a common axis qualify. A caller
+    /// using the stored UV coordinates must retain the original frame.
+    pub fn latitude_sphere(&self, face: FaceId) -> Option<openkernel_geom::Sphere> {
+        let face = self.face(face);
+        let Surface::Sphere(s) = self.surface(face.surface?).def.as_basic()? else {
+            return None;
+        };
+        let circle = |id| {
+            let &[fin] = self.loop_(id).fins() else {
+                return None;
+            };
+            let edge = self.fin(fin).edge;
+            match self.edge_curve(edge)? {
+                (Curve::Circle(rim), _) if self.edge_ends(edge).is_none() => Some(rim),
+                _ => None,
+            }
+        };
+        let (&first, rest) = face.loops.split_first()?;
+        let rim = circle(first)?;
+        if s.axis.cross(rim.normal).norm() <= 1e-12 {
+            return None;
+        }
+        for &id in rest {
+            if rim.normal.cross(circle(id)?.normal).norm() > 1e-12 {
+                return None;
+            }
+        }
+        openkernel_geom::Sphere::new(s.centre, s.radius, rim.normal, rim.x_axis).ok()
+    }
+
+    /// Trace a face for measurement or meshing. Keep the parameter
+    /// space paired with its surface: the original sphere poles can
+    /// lie on a rim, even on a regular spherical band.
+    pub fn face_chart_from<'a>(
+        &self,
+        face: FaceId,
+        polyline: impl Fn(EdgeId) -> Option<&'a EdgePolyline>,
+    ) -> Option<(std::borrow::Cow<'_, Surface>, FaceOutline)> {
+        use std::borrow::Cow;
+        let stored = self.surface(self.face(face).surface?).def.as_basic()?;
+        let surface = match self.latitude_sphere(face) {
+            Some(s) => Cow::Owned(Surface::Sphere(s)),
+            None => Cow::Borrowed(stored),
+        };
+        let outline = self.outline_in(face, &surface, polyline)?;
+        Some((surface, outline))
+    }
+
     /// The outline of a face from polylines of its edges that the caller
     /// already has, so that neighbouring faces can share them.
     pub fn face_outline_from<'a>(
@@ -281,6 +330,15 @@ impl Body {
         polyline: impl Fn(EdgeId) -> Option<&'a EdgePolyline>,
     ) -> Option<FaceOutline> {
         let surface = self.surface(self.face(face).surface?).def.as_basic()?;
+        self.outline_in(face, surface, polyline)
+    }
+
+    fn outline_in<'a>(
+        &self,
+        face: FaceId,
+        surface: &Surface,
+        polyline: impl Fn(EdgeId) -> Option<&'a EdgePolyline>,
+    ) -> Option<FaceOutline> {
         let u_negated = self.face_orientation(face)? == Sense::Negative;
         let periods = [surface.u_range().period(), surface.v_range().period()];
         let poles = poles(surface);

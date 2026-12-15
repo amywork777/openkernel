@@ -302,6 +302,41 @@ pub(super) fn circular_sample(
     (room > tolerance).then_some((point, room))
 }
 
+/// A sphere has no preferred pole. When all boundaries are parallel
+/// complete circles, choose their axis so every rim is a latitude.
+/// A rim passing very close to the original pole can turn by nearly
+/// half a longitude period in one chord and change the loop winding.
+pub(super) fn ring_frame(
+    arrangement: &Arrangement,
+    surface: &Surface,
+    loops: &[Vec<Use>],
+) -> Option<Surface> {
+    let Surface::Sphere(s) = surface else {
+        return None;
+    };
+    let circle = |ring: &[Use]| {
+        let [used] = ring else { return None };
+        let piece = &arrangement.pieces[used.piece];
+        match piece.curve.as_ref() {
+            Curve::Circle(c) if piece.ends.is_none() => Some(c),
+            _ => None,
+        }
+    };
+    let rim = circle(loops.first()?)?;
+    let axis = rim.normal;
+    if s.axis.cross(axis).norm() <= 1e-12 {
+        return None;
+    }
+    for ring in &loops[1..] {
+        if axis.cross(circle(ring)?.normal).norm() > 1e-12 {
+            return None;
+        }
+    }
+    Some(Surface::Sphere(
+        openkernel_geom::Sphere::new(s.centre, s.radius, axis, rim.x_axis).ok()?,
+    ))
+}
+
 /// Sorts loops on a surface into the faces they bound, and finds a point
 /// strictly inside each.
 pub(crate) fn group_loops(
@@ -324,6 +359,8 @@ pub(crate) fn group_loops(
             sample: Some((surface.point(u.at(0.37), v.at(0.41)), f64::INFINITY)),
         }]);
     }
+    let aligned = ring_frame(arrangement, surface, loops);
+    let surface = aligned.as_ref().unwrap_or(surface);
     let Scratch {
         body: _body,
         outline,
