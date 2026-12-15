@@ -654,20 +654,29 @@ fn creases(s: &openkernel_geom::NurbsSurface, axis: usize) -> Vec<f64> {
     cuts
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct Band {
-    axis: usize,
-    low: f64,
-    high: f64,
+    limits: [Option<[f64; 2]>; 2],
 }
 
 impl Band {
-    // Evaluate only the normal and curvature on the open side of
-    // each knot. Point positions stay exactly on the shared curve.
-    fn inside(self, mut uv: [f64; 2]) -> [f64; 2] {
-        let h = (self.high - self.low) * 1e-10;
-        uv[self.axis] = uv[self.axis].clamp(self.low + h, self.high - h);
-        uv
+    fn with(mut self, axis: usize, limits: [f64; 2]) -> Self {
+        self.limits[axis] = Some(limits);
+        self
+    }
+    fn interior(self, axis: usize) -> Option<[f64; 2]> {
+        let [lo, hi] = self.limits[axis]?;
+        let h = (hi - lo) * 1e-10;
+        Some([lo + h, hi - h])
+    }
+
+    // At a crossing choose both one-sided limits independently.
+    // The point itself stays exactly on the shared curves.
+    fn inside(self, uv: [f64; 2]) -> [f64; 2] {
+        [0, 1].map(|axis| {
+            self.interior(axis)
+                .map_or(uv[axis], |[lo, hi]| uv[axis].clamp(lo, hi))
+        })
     }
 }
 
@@ -681,7 +690,8 @@ impl Faceter<'_> {
         outline: &FaceOutline,
         ring: &[Node],
         axis: usize,
-        cuts: &[f64],
+        cuts: &[Vec<f64>; 2],
+        parent: Band,
     ) -> Option<Vec<(Band, Steps, Vec<Node>)>> {
         let mut rim = ring.to_vec();
         let mut bounds = vec![rim.iter().map(|n| n.uv[axis]).fold(f64::INFINITY, f64::min)];
@@ -691,27 +701,24 @@ impl Faceter<'_> {
             .fold(f64::NEG_INFINITY, f64::max);
         let eps = (high - bounds[0]) * 1e-9;
         bounds.extend(
-            cuts.iter()
+            cuts[axis]
+                .iter()
                 .copied()
                 .filter(|&x| x > bounds[0] + eps && x < high - eps)
                 .collect::<Vec<_>>(),
         );
-        if bounds.len() < 2 || bounds.len() > 1024 {
+        if bounds.len() > 1024 {
             return None;
         }
         bounds.push(high);
         let mut charts = Vec::new();
 
         for ab in bounds.windows(2) {
-            let band = Band {
-                axis,
-                low: ab[0],
-                high: ab[1],
-            };
+            let band = parent.with(axis, [ab[0], ab[1]]);
             let steps = measure(surface, outline, &self.options, true, Some(band));
             let contour;
-            if band.high < high {
-                let value = band.high;
+            if ab[1] < high {
+                let value = ab[1];
                 let mut hits = vec![];
                 for (i, n) in rim.iter_mut().enumerate() {
                     if (n.uv[axis] - value).abs() <= eps {
@@ -738,7 +745,38 @@ impl Faceter<'_> {
                 {
                     return None;
                 }
-                let cut = self.between(surface, outline, &steps, left.last()?.uv, left.first()?.uv);
+                // Split the first family at every crossing before copying
+                // the cut into the two rims. Subsequent splits reuse
+                // those exact ids, including on nonuniform knot grids.
+                let (from, to) = (left.last()?.uv, left.first()?.uv);
+                let other = 1 - axis;
+                let mut cut = vec![];
+                if axis == 0 && !cuts[other].is_empty() {
+                    let (x, y) = (from[other], to[other]);
+                    let mut stops = vec![x];
+                    stops.extend(
+                        cuts[other]
+                            .iter()
+                            .copied()
+                            .filter(|&t| t > x.min(y) && t < x.max(y)),
+                    );
+                    stops.push(y);
+                    if x > y {
+                        let n = stops.len();
+                        stops[1..n - 1].reverse();
+                    }
+                    for span in stops.windows(2) {
+                        let (a, b) = (span[0], span[1]);
+                        let local = band.with(other, [a.min(b), a.max(b)]);
+                        let sizes = measure(surface, outline, &self.options, true, Some(local));
+                        if a != x {
+                            cut.push(self.surface_node(surface, outline, [value, a]));
+                        }
+                        cut.extend(self.between(surface, outline, &sizes, [value, a], [value, b]));
+                    }
+                } else {
+                    cut = self.between(surface, outline, &steps, from, to);
+                }
                 left.extend(cut.iter().copied());
                 right.extend(cut.into_iter().rev());
                 contour = left;
@@ -812,43 +850,46 @@ impl Faceter<'_> {
         } else {
             self.rings(face, surface, &outline, &steps)?
         };
-        if regular && rings.len() == 1 {
-            for axis in 0..2 {
-                if cuts[axis].is_empty()
-                    || !cuts[1 - axis].is_empty()
-                    || outline.periods[axis].is_some()
-                {
-                    continue;
-                }
-                let mark = self.added.len();
-                if let Some(bands) = self.bands(surface, &outline, &rings[0], axis, &cuts[axis]) {
-                    let mut result = FaceTriangles {
-                        face,
-                        points: vec![],
-                        normals: vec![],
-                        triangles: vec![],
-                    };
-                    for (band, steps, rim) in bands {
-                        let chart = self.chart(
-                            surface,
-                            &outline,
-                            &steps,
-                            vec![rim],
-                            true,
-                            None,
-                            Some(band),
-                        )?;
-                        let base = result.points.len() as u32;
-                        result.points.extend(chart.points);
-                        result.normals.extend(chart.normals);
-                        result
-                            .triangles
-                            .extend(chart.triangles.into_iter().map(|t| t.map(|i| i + base)));
+        if regular
+            && rings.len() == 1
+            && !adaptive
+            && (0..2).all(|axis| cuts[axis].is_empty() || outline.periods[axis].is_none())
+            && (cuts[0].len() + 1).saturating_mul(cuts[1].len() + 1) <= 1024
+        {
+            let mark = self.added.len();
+            let first = usize::from(cuts[0].is_empty());
+            let charts = self
+                .bands(surface, &outline, &rings[0], first, &cuts, Band::default())
+                .and_then(|rows| {
+                    if first == 1 || cuts[1].is_empty() {
+                        return Some(rows);
                     }
-                    return Ok(result);
+                    let mut cells = vec![];
+                    for (band, _, rim) in rows {
+                        cells.extend(self.bands(surface, &outline, &rim, 1, &cuts, band)?);
+                    }
+                    Some(cells)
+                });
+            if let Some(bands) = charts {
+                let mut result = FaceTriangles {
+                    face,
+                    points: vec![],
+                    normals: vec![],
+                    triangles: vec![],
+                };
+                for (band, steps, rim) in bands {
+                    let chart =
+                        self.chart(surface, &outline, &steps, vec![rim], true, None, Some(band))?;
+                    let base = result.points.len() as u32;
+                    result.points.extend(chart.points);
+                    result.normals.extend(chart.normals);
+                    result
+                        .triangles
+                        .extend(chart.triangles.into_iter().map(|t| t.map(|i| i + base)));
                 }
-                self.added.truncate(mark);
+                return Ok(result);
             }
+            self.added.truncate(mark);
         }
         self.chart(
             surface,
@@ -1783,12 +1824,11 @@ fn measure(
     let ranges = [surface.u_range(), surface.v_range()];
     let bounds = outline.bounds();
     let window: [[f64; 2]; 2] = [0, 1].map(|axis| {
-        if let Some(b) = band.filter(|b| b.axis == axis) {
-            let h = (b.high - b.low) * 1e-10;
+        if let Some([lo, hi]) = band.and_then(|b| b.interior(axis)) {
             return if axis == 0 && outline.u_negated {
-                [-b.high + h, -b.low - h]
+                [-hi, -lo]
             } else {
-                [b.low + h, b.high - h]
+                [lo, hi]
             };
         }
         let natural = [ranges[axis].interval.low, ranges[axis].interval.high];

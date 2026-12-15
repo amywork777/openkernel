@@ -186,3 +186,74 @@ fn ridge_ending_on_straight_edges_is_shared_with_side_faces() {
         );
     }
 }
+
+#[test]
+fn crossing_ridges_share_one_position_and_four_normals() {
+    use openkernel_geom::NurbsDirection;
+    let mut b = openkernel_model::block(&Frame::world(), 2., 2., 1.).unwrap();
+    let dir = |t| NurbsDirection {
+        degree: 1,
+        knots: KnotVector::from_distinct(&[0., t, 1.], &[2, 1, 2]).unwrap(),
+        count: 3,
+    };
+    let mut points = Vec::new();
+    let peak = Vec3::new(-0.26, 0.24, 1.4);
+    for x in [-1., peak.x, 1.] {
+        for y in [-1., peak.y, 1.] {
+            points.push(if x == peak.x && y == peak.y {
+                peak
+            } else {
+                Vec3::new(x, y, 1.)
+            });
+        }
+    }
+    let net = NurbsSurface::new(dir(0.37), dir(0.62), points, None).unwrap();
+    let top = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let id = b.add_surface(Surface::Nurbs(net.clone()), Sense::Positive);
+    b.set_face_surface(top, Some(id), Sense::Positive);
+    assert_eq!(check(&b), []);
+    let mesh = tessellate(&b, &FacetOptions::new(0.005, 0.2)).unwrap();
+    assert!(mesh.is_closed());
+    assert_eq!(
+        mesh.points
+            .iter()
+            .filter(|p| p.distance(peak) < 1e-8)
+            .count(),
+        1
+    );
+    let mut seen = [false; 4];
+    let mut count = 0;
+    for (i, t) in mesh.triangles.iter().enumerate() {
+        if mesh.faces[i] != top {
+            continue;
+        }
+        count += 1;
+        let pts = t.map(|j| mesh.points[j as usize]);
+        let c = (pts[0] + pts[1] + pts[2]) / 3.;
+        let right = c.x > peak.x;
+        let upper = c.y > peak.y;
+        for (j, p) in pts.iter().enumerate() {
+            assert!((p.x - peak.x) * (c.x - peak.x) >= -1e-10);
+            assert!((p.y - peak.y) * (c.y - peak.y) >= -1e-10);
+            if p.distance(peak) < 1e-8 {
+                let n = net
+                    .normal(
+                        0.37 + if right { 1e-10 } else { -1e-10 },
+                        0.62 + if upper { 1e-10 } else { -1e-10 },
+                    )
+                    .unwrap();
+                assert!(mesh.normals[i][j].distance(n) < 1e-7);
+                seen[usize::from(right) * 2 + usize::from(upper)] = true;
+            }
+            for q in [c, (*p + pts[(j + 1) % 3]) * 0.5] {
+                let (u, v) = net.parameters_of(q);
+                assert!(net.point(u, v).distance(q) <= 0.005);
+            }
+        }
+    }
+    assert!(seen.into_iter().all(|s| s));
+    assert!(count < 1000, "{count}");
+}

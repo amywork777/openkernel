@@ -407,3 +407,7 @@ consulted or adapted.
 ### Open spline rails
 
 - Extended the kernel's ring solver to solve the two offset equations and their derivatives in a moving section plane. The end continuation uses Neville interpolation. Independent chord sums on a synthetic spatial spline check the radius law from both walls.
+
+### Intersecting spline creases
+
+- Derived the crossing split from the existing single-direction chart subdivision. The test uses a synthetic piecewise bilinear panel with nonuniform knots in both directions.
