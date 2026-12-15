@@ -610,3 +610,7 @@ consulted or adapted.
 ### Open fans in constraint insertion
 
 - Reproduced a missing directed edge on the enclosing triangle with the tapered hood in stress seed 777, index 22. Logged the crossed spoke and the two incident triangles. Walking from a corner in one direction can reach the exterior before seeing the required triangle. Checked the lookup against every outgoing corner edge and verified closure and volume on the original hood.
+
+### Repeated contacts on long splines
+
+- Built 48 joined quartic spans. Alternating positive and negative Bernstein coefficients give one fourth-order zero at the midpoint of each span. Searching the hulls first returned only 32 contacts. Tried direct solutions on overlapping spans before subdividing, keeping both search budgets fixed.

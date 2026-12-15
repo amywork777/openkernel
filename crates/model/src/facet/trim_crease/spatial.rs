@@ -57,6 +57,14 @@ impl Arc {
         ]
     }
 
+    fn disjoint(&self, other: &Self, eps: f64) -> bool {
+        (0..3).any(|i| {
+            self.bounds.min[i] > other.bounds.max[i] + eps
+                || other.bounds.min[i] > self.bounds.max[i] + eps
+        }) || self.separated(other, eps)
+            || other.separated(self, eps)
+    }
+
     // Test an additional separating plane perpendicular to the offset
     // from this chord. Axis-aligned boxes alone lose nearly all pruning
     // on two long, nearly parallel diagonals.
@@ -86,11 +94,7 @@ fn intersect(
         return;
     }
     *budget -= 1;
-    if (0..3)
-        .any(|i| a.bounds.min[i] > b.bounds.max[i] + eps || b.bounds.min[i] > a.bounds.max[i] + eps)
-        || a.separated(b, eps)
-        || b.separated(a, eps)
-    {
+    if depth > 0 && a.disjoint(b, eps) {
         return;
     }
     let (la, lb) = (a.diameter(), b.diameter());
@@ -291,6 +295,19 @@ pub(in crate::facet) fn hits(
     let mut remaining = 131072;
     'pairs: for x in &a {
         for y in &b {
+            // Prune and solve at span level before paying for recursive
+            // subdivision. Near a quartic contact the hulls can overlap
+            // for thousands of nodes even when a direct solve exists.
+            if remaining == 0 {
+                break 'pairs;
+            }
+            if x.disjoint(y, eps)
+                || aligned_contacts(x, y, trim, iso, eps, &mut found)
+                || overlap::contacts(x, y, trim, iso, eps, &mut found)
+            {
+                remaining -= 1;
+                continue;
+            }
             // Coincident spans have no isolated contacts. Do not emit
             // a partial run of arbitrary vertices on exhausting the cap.
             let limit = 4096.min(remaining);
@@ -302,18 +319,12 @@ pub(in crate::facet) fn hits(
             let size = (eps * x.diameter().min(y.diameter())).sqrt().max(tol / 8.);
             intersect(x, y, eps, size, 0, &mut budget, &mut candidates);
             remaining -= limit - budget;
-            let solved = (budget == 0 || !candidates.is_empty())
-                && (aligned_contacts(x, y, trim, iso, eps, &mut found)
-                    || overlap::contacts(x, y, trim, iso, eps, &mut found));
-            if !solved && budget != 0 {
+            if budget != 0 {
                 for &(u, v) in &candidates {
                     let t = grazing(trim, iso, u, v, eps, 4. * size)
                         .or_else(|| refine(trim, iso, u, v, eps));
                     found.extend(t);
                 }
-            }
-            if remaining == 0 {
-                break 'pairs;
             }
         }
     }
@@ -348,6 +359,35 @@ mod tests {
         check_with_speed([0.473; 4], 1, 2.5);
         check_with_speed([0.451, 0.451, 0.451, 0.493], 2, 0.4);
         check_spatial([0.451, 0.451, 0.451, 0.493], 2);
+    }
+
+    #[test]
+    fn quartic_contacts_survive_a_long_run_of_spans() {
+        // Every span has one fourth-order contact in the middle.
+        // A single expensive contact must not starve later spans.
+        let n = 48;
+        let breaks: Vec<_> = (0..=n).map(|i| i as f64).collect();
+        let mut mult = vec![4; n + 1];
+        mult[0] = 5;
+        mult[n] = 5;
+        let knots = KnotVector::from_distinct(&breaks, &mult).unwrap();
+        let curve = |height: f64| {
+            let poles = (0..=4 * n)
+                .map(|i| {
+                    let x = i as f64 / (4 * n) as f64;
+                    Vec3::new(x, 0., if i % 2 == 0 { height } else { -height })
+                })
+                .collect();
+            NurbsCurve::new(4, knots.clone(), poles, None).unwrap()
+        };
+        let trim = curve(0.001);
+        let iso = curve(0.);
+        let mut out = vec![];
+        hits(&trim, &iso, 0.5, 1e-8, &mut out);
+        assert_eq!(out.len(), n);
+        for (i, t) in out.into_iter().enumerate() {
+            assert!((t - (i as f64 + 0.5)).abs() < 1e-8);
+        }
     }
 
     #[test]
