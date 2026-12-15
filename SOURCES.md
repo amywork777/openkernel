@@ -455,3 +455,7 @@ consulted or adapted.
 ### Manifold, impeller and pin-fin cooler
 
 - Original synthetic parts measured with the local OCCT binary. Independent volume calculations use the intersection of two equal perpendicular cylinders, the difference of circular sector areas and the exposed height of each pin.
+
+### Grazing curve samples
+
+- Located stationary trim parameters by projecting the edge tangent into the two surface directions. The circular opening touches the crease between two original chord samples.

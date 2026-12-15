@@ -392,12 +392,13 @@ fn square_drum(offset: usize) {
 }
 
 // One side of the panel is flat. A through hole on that side
-// touches the ridge at one vertex or follows it along a whole edge.
+// touches the ridge at one vertex, follows it or grazes it inside an arc.
 #[test]
 fn holes_touch_or_follow_a_crease() {
     use openkernel_geom::NurbsDirection;
     use openkernel_model::{block, extrude, subtract, Profile};
-    for flat in [false, true] {
+    for shape in ["triangle", "rectangle", "circle"] {
+        let flat = shape == "rectangle";
         let slab = block(&Frame::world(), 2., 2., 1.).unwrap();
         let mut points = vec![
             Vec3::new(0., 0., -1.),
@@ -408,7 +409,11 @@ fn holes_touch_or_follow_a_crease() {
             points[0].y = -0.3;
             points.push(Vec3::new(0., 0.3, -1.));
         }
-        let tool = extrude(&Profile::polygon(Vec3::Z, &points).unwrap(), Vec3::Z * 3.).unwrap();
+        let tool = if shape == "circle" {
+            cylinder(&Frame::at(Vec3::new(0.25, 0.13, -1.)), 0.25, 3.).unwrap()
+        } else {
+            extrude(&Profile::polygon(Vec3::Z, &points).unwrap(), Vec3::Z * 3.).unwrap()
+        };
         let mut body = subtract(&slab, &tool).unwrap();
         let dir = NurbsDirection {
             degree: 2,
@@ -433,8 +438,19 @@ fn holes_touch_or_follow_a_crease() {
         let id = body.add_surface(Surface::Nurbs(net), Sense::Positive);
         body.set_face_surface(top, Some(id), Sense::Positive);
         assert_eq!(check(&body), []);
-        let mesh = tessellate(&body, &FacetOptions::new(0.006, 0.2)).unwrap();
+        let mesh = tessellate(&body, &FacetOptions::new(0.006, 0.22)).unwrap();
         assert!(mesh.is_closed());
+        if shape == "circle" {
+            // The contact lies between consecutive edge samples.
+            let touch = Vec3::new(0., 0.13, 1.);
+            assert_eq!(
+                mesh.points
+                    .iter()
+                    .filter(|p| p.distance(touch) < 1e-8)
+                    .count(),
+                1
+            );
+        }
         for (&f, t) in mesh.faces.iter().zip(&mesh.triangles) {
             if f != top {
                 continue;
@@ -442,9 +458,16 @@ fn holes_touch_or_follow_a_crease() {
             let pts = t.map(|j| mesh.points[j as usize]);
             let c = (pts[0] + pts[1] + pts[2]) / 3.;
             for p in pts {
-                assert!(p.x * c.x >= -1e-10 && p.y * c.y >= -1e-10, "{flat} {pts:?}");
+                assert!(
+                    p.x * c.x >= -1e-10 && p.y * c.y >= -1e-10,
+                    "{shape} {pts:?}"
+                );
             }
-            assert!(c.x < 0. || c.x > 0.6 || c.y.abs() >= if flat { 0.3 } else { 0.5 * c.x });
+            if shape == "circle" {
+                assert!((c.x - 0.25).hypot(c.y - 0.13) >= 0.25 - 0.006);
+            } else {
+                assert!(c.x < 0. || c.x > 0.6 || c.y.abs() >= if flat { 0.3 } else { 0.5 * c.x });
+            }
         }
     }
 }

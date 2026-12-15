@@ -593,31 +593,74 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
                     x
                 }
             };
-            let mut before = parameter(line.parameters[0]);
+            // The sign of the edge velocity in this parameter is
+            // enough to isolate a stationary point. Multiplying by
+            // the positive Gram determinant avoids division near poles.
+            let sample = |t| {
+                let tangent = curve.derivs(t);
+                let (u, v) = s.parameters_of(tangent.point);
+                let d = s.derivs(u, v);
+                let (a, b) = if axis == 0 {
+                    (d.du, d.dv)
+                } else {
+                    (d.dv, d.du)
+                };
+                ([u, v][axis], tangent.d1.cross(b).dot(a.cross(b)))
+            };
+            let (mut before, mut velocity) = sample(line.parameters[0]);
+            let eps = d.length() * 1e-10;
             for pair in line.parameters.windows(2) {
-                let after = lift(parameter(pair[1]), before);
-                for &cut in &cuts {
-                    let k = lift(cut, (before + after) * 0.5);
-                    let eps = d.length() * 1e-10;
-                    if k <= before.min(after) + eps || k >= before.max(after) - eps {
-                        continue;
-                    }
+                let (last, next_velocity) = sample(pair[1]);
+                let after = lift(last, before);
+                let mut spans = [(pair[0], before), (pair[1], after), (pair[1], after)];
+                if velocity * next_velocity < 0. {
+                    // A grazing trim has no change of sign in position.
+                    // Split at the extremum so a narrow excursion across
+                    // a cut can also contribute both intersections.
                     let (mut a, mut b) = (pair[0], pair[1]);
-                    for _ in 0..48 {
-                        let mid = (a + b) * 0.5;
-                        let value = lift(parameter(mid), k);
-                        if (value < k) == (before < k) {
-                            a = mid
+                    for _ in 0..40 {
+                        let m = (a + b) * 0.5;
+                        if sample(m).1 * velocity > 0. {
+                            a = m;
                         } else {
-                            b = mid
+                            b = m;
                         }
                     }
                     let t = (a + b) * 0.5;
-                    if (lift(parameter(t), k) - k).abs() <= eps {
+                    let p = lift(parameter(t), before);
+                    if cuts.iter().any(|&cut| (p - lift(cut, p)).abs() <= eps) {
                         stops.push(t);
+                    }
+                    spans[1] = (t, p);
+                }
+                for w in spans.windows(2) {
+                    let [(lo, x), (hi, y)] = [w[0], w[1]];
+                    if lo == hi {
+                        continue;
+                    }
+                    for &cut in &cuts {
+                        let k = lift(cut, (x + y) * 0.5);
+                        if k <= x.min(y) + eps || k >= x.max(y) - eps {
+                            continue;
+                        }
+                        let (mut a, mut b) = (lo, hi);
+                        for _ in 0..48 {
+                            let mid = (a + b) * 0.5;
+                            let value = lift(parameter(mid), k);
+                            if (value < k) == (x < k) {
+                                a = mid
+                            } else {
+                                b = mid
+                            }
+                        }
+                        let t = (a + b) * 0.5;
+                        if (lift(parameter(t), k) - k).abs() <= eps {
+                            stops.push(t);
+                        }
                     }
                 }
                 before = after;
+                velocity = next_velocity;
             }
         }
     }
