@@ -14,7 +14,9 @@
 
 use openkernel_geom::Surface;
 use openkernel_math::{Point3, Vec3};
-use openkernel_topo::{Body, BodyKind, FaceId};
+use openkernel_topo::{
+    Body, BodyKind, EdgeId, EntityRef, FaceId, FieldValue, Owner, RegionId, VertexId,
+};
 use std::collections::BTreeMap;
 use std::f64::consts::{FRAC_PI_4, PI};
 use std::fmt;
@@ -43,6 +45,10 @@ pub enum MassError {
     MissingGeometry(FaceId),
     /// The face is bounded in a way the integration does not handle yet.
     Unsupported(FaceId, &'static str),
+    /// An edge that has a density has no curve.
+    MissingCurve(EdgeId),
+    /// A density or a point mass is negative or not a number.
+    BadDensity,
 }
 
 impl fmt::Display for MassError {
@@ -54,6 +60,8 @@ impl fmt::Display for MassError {
             MassError::Unsupported(face, why) => {
                 write!(f, "{face:?} cannot be integrated yet: {why}")
             }
+            MassError::MissingCurve(edge) => write!(f, "{edge:?} has a density and no curve"),
+            MassError::BadDensity => write!(f, "a density is negative or not a number"),
         }
     }
 }
@@ -75,8 +83,8 @@ pub(crate) const GAUSS: [(f64, f64); 8] = [
 
 /// The integrals gathered over the faces: area, volume, the three first
 /// moments of volume, six second moments of volume (xx, yy, zz, xy, yz,
-/// zx) and the three first moments of area.
-const TERMS: usize = 14;
+/// zx), the three first moments of area and six second moments of area.
+const TERMS: usize = 20;
 type Terms = [f64; TERMS];
 
 fn add(total: &mut Terms, part: &Terms, weight: f64) {
@@ -193,7 +201,7 @@ pub fn mass_properties(body: &Body) -> Result<MassProperties, MassError> {
     for face in body.faces() {
         add(&mut total, &face_terms(body, face, origin)?, 1.0);
     }
-    let [area, volume, mx, my, mz, xx, yy, zz, xy, yz, zx, ax, ay, az] = total;
+    let [area, volume, mx, my, mz, xx, yy, zz, xy, yz, zx, ax, ay, az, ..] = total;
     if body.kind() != BodyKind::Solid || volume == 0.0 {
         let centre = if area > 0.0 {
             origin + Vec3::new(ax, ay, az) / area
@@ -229,6 +237,201 @@ pub fn mass_properties(body: &Body) -> Result<MassProperties, MassError> {
             [-zx, -yz, xx + yy],
         ],
     })
+}
+
+/// What the parts of a body weigh.
+///
+/// A solid region has the density given for it, or else the density of
+/// the body, or else one. A face, an edge or a vertex listed here adds
+/// mass of its own to that of the regions: so much to each unit of area
+/// of a face, so much to each unit of length of an edge, and a point mass
+/// at a vertex. A sheet or wire body, which has no solid region, has only
+/// such mass.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Densities {
+    /// Mass to a unit of volume, for every solid region with no density
+    /// of its own. One when not given.
+    pub body: Option<f64>,
+    /// Mass to a unit of volume of single regions.
+    pub regions: BTreeMap<RegionId, f64>,
+    /// Mass to a unit of area of faces.
+    pub faces: BTreeMap<FaceId, f64>,
+    /// Mass to a unit of length of edges.
+    pub edges: BTreeMap<EdgeId, f64>,
+    /// Point masses at vertices.
+    pub vertices: BTreeMap<VertexId, f64>,
+}
+
+/// The names of the attributes that hold densities in XT files: of a
+/// body, a region, a face, an edge and a vertex. Each has a real field
+/// first, which is the density, and a text field naming its units.
+const DENSITY_ATTRIBUTES: [&str; 5] = [
+    "SDL/TYSA_DENSITY",
+    "SDL/TYSA_REGION_DENSITY",
+    "SDL/TYSA_FACE_DENSITY",
+    "SDL/TYSA_EDGE_DENSITY",
+    "SDL/TYSA_VERTEX_DENSITY",
+];
+
+impl Densities {
+    /// The densities a body carries as attributes of the names XT files
+    /// use for them. The numbers are taken as they stand, in the units of
+    /// the model, and the unit names beside them are not read.
+    pub fn of(body: &Body) -> Densities {
+        let mut found = Densities::default();
+        for name in DENSITY_ATTRIBUTES {
+            let Some(def) = body.find_attribute_def(name) else {
+                continue;
+            };
+            for id in body.attributes_with(def) {
+                let held = body.attribute(id);
+                let Some(&value) = held.fields.iter().find_map(|field| match field {
+                    FieldValue::Reals(reals) => reals.first(),
+                    _ => None,
+                }) else {
+                    continue;
+                };
+                match held.owner {
+                    Owner::Body => found.body = Some(value),
+                    Owner::Entity(EntityRef::Region(region)) => {
+                        found.regions.insert(region, value);
+                    }
+                    Owner::Entity(EntityRef::Face(face)) => {
+                        found.faces.insert(face, value);
+                    }
+                    Owner::Entity(EntityRef::Edge(edge)) => {
+                        found.edges.insert(edge, value);
+                    }
+                    Owner::Entity(EntityRef::Vertex(vertex)) => {
+                        found.vertices.insert(vertex, value);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        found
+    }
+}
+
+/// The mass of a body whose parts have densities.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WeightedMass {
+    pub mass: f64,
+    /// The centre of gravity.
+    pub centre: Point3,
+    /// The inertia tensor about axes through the centre of gravity
+    /// parallel to the world axes, laid out as in [`MassProperties`].
+    pub inertia: [[f64; 3]; 3],
+}
+
+/// The mass, centre of gravity and inertia of a body whose solid regions,
+/// faces, edges and vertices weigh what `densities` says.
+///
+/// The volume of a region is found from the faces of its shells, each
+/// counted out of the region it has behind it and into the one in front,
+/// so a face between two solid regions serves both.
+pub fn weighted_mass(body: &Body, densities: &Densities) -> Result<WeightedMass, MassError> {
+    let given = (densities.body.iter())
+        .chain(densities.regions.values())
+        .chain(densities.faces.values())
+        .chain(densities.edges.values())
+        .chain(densities.vertices.values());
+    if given
+        .into_iter()
+        .any(|&d| d.is_nan() || d < 0.0 || d.is_infinite())
+    {
+        return Err(MassError::BadDensity);
+    }
+    let origin = anchor(body);
+    // Mass, its first moments and its second moments (xx, yy, zz, xy, yz, zx).
+    let mut sums = [0.0; 10];
+    let region_density = |region: RegionId| {
+        if !body.region(region).solid {
+            return 0.0;
+        }
+        (densities.regions.get(&region).copied())
+            .or(densities.body)
+            .unwrap_or(1.0)
+    };
+    for face in body.faces() {
+        let held = body.face(face);
+        let behind = region_density(body.shell(held.back_shell).region);
+        let ahead = region_density(body.shell(held.front_shell).region);
+        let skin = densities.faces.get(&face).copied().unwrap_or(0.0);
+        if behind == ahead && skin == 0.0 {
+            continue;
+        }
+        let terms = face_terms(body, face, origin)?;
+        for (sum, of_volume) in sums.iter_mut().zip(&terms[1..11]) {
+            *sum += (behind - ahead) * of_volume;
+        }
+        sums[0] += skin * terms[0];
+        for (sum, of_area) in sums[1..].iter_mut().zip(&terms[11..20]) {
+            *sum += skin * of_area;
+        }
+    }
+    for (&edge, &density) in &densities.edges {
+        let missing = MassError::MissingCurve(edge);
+        let (curve, _) = body.edge_curve(edge).ok_or(missing)?;
+        let line = (body.edge_polyline(edge, f64::INFINITY, PI / 8.0)).ok_or(missing)?;
+        for pair in line.parameters.windows(2) {
+            for (x, w) in GAUSS {
+                let d = curve.derivs(pair[0] + 0.5 * (x + 1.0) * (pair[1] - pair[0]));
+                let weight = density * w * 0.5 * (pair[1] - pair[0]).abs() * d.d1.norm();
+                add_point(&mut sums, d.point - origin, weight);
+            }
+        }
+    }
+    for (&vertex, &mass) in &densities.vertices {
+        add_point(&mut sums, body.position(vertex) - origin, mass);
+    }
+    let [mass, mx, my, mz, xx, yy, zz, xy, yz, zx] = sums;
+    if mass.is_nan() || mass <= 0.0 {
+        return Ok(WeightedMass {
+            mass: 0.0,
+            centre: origin,
+            inertia: [[0.0; 3]; 3],
+        });
+    }
+    let c = Vec3::new(mx, my, mz) / mass;
+    let (xx, yy, zz) = (
+        xx - mass * c.x * c.x,
+        yy - mass * c.y * c.y,
+        zz - mass * c.z * c.z,
+    );
+    let (xy, yz, zx) = (
+        xy - mass * c.x * c.y,
+        yz - mass * c.y * c.z,
+        zx - mass * c.z * c.x,
+    );
+    Ok(WeightedMass {
+        mass,
+        centre: origin + c,
+        inertia: [
+            [yy + zz, -xy, -zx],
+            [-xy, zz + xx, -yz],
+            [-zx, -yz, xx + yy],
+        ],
+    })
+}
+
+/// Adds a mass at a point to the sums of mass, first and second moments.
+fn add_point(sums: &mut [f64; 10], p: Vec3, mass: f64) {
+    let parts = [
+        1.0,
+        p.x,
+        p.y,
+        p.z,
+        p.x * p.x,
+        p.y * p.y,
+        p.z * p.z,
+        p.x * p.y,
+        p.y * p.z,
+        p.z * p.x,
+    ];
+    for (sum, part) in sums.iter_mut().zip(parts) {
+        *sum += mass * part;
+    }
 }
 
 /// The integrals over one face.
@@ -282,6 +485,12 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
             p.x * size,
             p.y * size,
             p.z * size,
+            p.x * p.x * size,
+            p.y * p.y * size,
+            p.z * p.z * size,
+            p.x * p.y * size,
+            p.y * p.z * size,
+            p.z * p.x * size,
         ]
     };
     let base = outline.outline_uv(

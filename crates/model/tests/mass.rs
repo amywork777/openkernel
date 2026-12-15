@@ -3,9 +3,13 @@
 use openkernel_geom::{Circle, Cylinder, Plane, Torus};
 use openkernel_math::{Frame, Point3, Transform, Vec3};
 use openkernel_model::{
-    block, cone, cylinder, mass_properties, sphere, tessellate, torus, FacetOptions, MassProperties,
+    block, cone, cylinder, mass_properties, sphere, tessellate, torus, weighted_mass, Densities,
+    FacetOptions, MassError, MassProperties, WeightedMass,
 };
-use openkernel_topo::{check, Body, BodyKind, EdgeId, Sense, ShellId, SurfaceDef};
+use openkernel_topo::{
+    check, AttributeDef, Body, BodyKind, EdgeId, FieldKind, FieldValue, Owner, Sense, ShellId,
+    SurfaceDef,
+};
 use std::f64::consts::PI;
 
 fn tilted() -> Frame {
@@ -446,4 +450,261 @@ fn a_closed_spline_wall_is_measured_whichever_way_it_faces() {
         assert!(close(mass.area, area), "{} {area}", mass.area);
         assert!(mass.centre.distance(Point3::new(0.0, 0.0, 2.0)) < 1e-9);
     }
+}
+
+/// A mass, where its centre is, and its inertia about that centre.
+type Part = (f64, Vec3, [[f64; 3]; 3]);
+
+/// Parts put together: the mass, the centre and the inertia about the
+/// centre, each part moved there by the parallel axis rule.
+fn together(parts: &[Part]) -> Part {
+    let mass: f64 = parts.iter().map(|part| part.0).sum();
+    let centre = parts
+        .iter()
+        .fold(Vec3::ZERO, |sum, part| sum + part.1 * part.0)
+        / mass;
+    let mut inertia = [[0.0; 3]; 3];
+    for &(m, at, own) in parts {
+        let d = at - centre;
+        let d = [d.x, d.y, d.z];
+        let square: f64 = d.iter().map(|x| x * x).sum();
+        for i in 0..3 {
+            for j in 0..3 {
+                let unit = if i == j { 1.0 } else { 0.0 };
+                inertia[i][j] += own[i][j] + m * (square * unit - d[i] * d[j]);
+            }
+        }
+    }
+    (mass, centre, inertia)
+}
+
+#[track_caller]
+fn assert_weighted(name: &str, found: &WeightedMass, expected: Part) {
+    assert!(close(found.mass, expected.0), "{name}: mass {}", found.mass);
+    assert!(
+        found.centre.distance(expected.1) < 1e-10,
+        "{name}: centre {:?} not {:?}",
+        found.centre,
+        expected.1
+    );
+    for i in 0..3 {
+        for j in 0..3 {
+            let (got, wanted) = (found.inertia[i][j], expected.2[i][j]);
+            assert!(
+                (got - wanted).abs() < 1e-9 * expected.0.max(1.0),
+                "{name}: inertia[{i}][{j}] {got} not {wanted}"
+            );
+        }
+    }
+}
+
+fn diagonal(xx: f64, yy: f64, zz: f64) -> [[f64; 3]; 3] {
+    [[xx, 0.0, 0.0], [0.0, yy, 0.0], [0.0, 0.0, zz]]
+}
+
+#[test]
+fn densities_weigh_regions_faces_edges_and_vertices() {
+    // A block 2 by 3 by 4 standing on the xy plane.
+    let body = block(&Frame::world(), 2.0, 3.0, 4.0).unwrap();
+    let solid = |density: f64| -> Part {
+        let m = 24.0 * density;
+        (
+            m,
+            Vec3::new(0.0, 0.0, 2.0),
+            diagonal(m * 25.0 / 12.0, m * 20.0 / 12.0, m * 13.0 / 12.0),
+        )
+    };
+    // With nothing said, the mass is the volume.
+    let plain = weighted_mass(&body, &Densities::default()).unwrap();
+    assert_weighted("plain", &plain, solid(1.0));
+    let unit = mass_properties(&body).unwrap();
+    assert!(close(plain.mass, unit.volume) && plain.centre.distance(unit.centre) < 1e-12);
+    assert!((0..3).all(|i| (0..3).all(|j| close(plain.inertia[i][j], unit.inertia[i][j]))));
+
+    // A density for the body, and one for its region that overrides it.
+    let region = body.regions().find(|&r| body.region(r).solid).unwrap();
+    let mut densities = Densities {
+        body: Some(2.5),
+        ..Densities::default()
+    };
+    assert_weighted(
+        "body",
+        &weighted_mass(&body, &densities).unwrap(),
+        solid(2.5),
+    );
+    densities.regions.insert(region, 7.0);
+    assert_weighted(
+        "region",
+        &weighted_mass(&body, &densities).unwrap(),
+        solid(7.0),
+    );
+
+    // A skin on the top face, a wire along one upright edge and a weight
+    // at its top corner.
+    let corner = Vec3::new(1.0, 1.5, 4.0);
+    let top = (body.faces())
+        .find(|&face| {
+            body.face(face).loops.iter().all(|&ring| {
+                (body.loop_(ring).fins().iter()).all(|&fin| {
+                    body.edge(body.fin(fin).edge).ends.is_some_and(|ends| {
+                        ends.iter()
+                            .all(|&v| (body.position(v).z - 4.0).abs() < 1e-12)
+                    })
+                })
+            })
+        })
+        .unwrap();
+    let upright = (body.edges())
+        .find(|&edge| {
+            let ends = body.edge(edge).ends.unwrap().map(|v| body.position(v));
+            ends.iter()
+                .all(|p| (p.x - 1.0).abs() < 1e-12 && (p.y - 1.5).abs() < 1e-12)
+        })
+        .unwrap();
+    let vertex = (body.vertices())
+        .find(|&v| body.position(v).distance(corner) < 1e-12)
+        .unwrap();
+    densities.faces.insert(top, 0.5);
+    densities.edges.insert(upright, 1.5);
+    densities.vertices.insert(vertex, 2.0);
+    let skin: Part = (
+        3.0,
+        Vec3::new(0.0, 0.0, 4.0),
+        diagonal(3.0 * 9.0 / 12.0, 3.0 * 4.0 / 12.0, 3.0 * 13.0 / 12.0),
+    );
+    let wire: Part = (6.0, Vec3::new(1.0, 1.5, 2.0), diagonal(8.0, 8.0, 0.0));
+    let weight: Part = (2.0, corner, diagonal(0.0, 0.0, 0.0));
+    let all = weighted_mass(&body, &densities).unwrap();
+    assert_weighted("all", &all, together(&[solid(7.0), skin, wire, weight]));
+
+    // The same from attributes of the names XT files use.
+    let mut marked = body.clone();
+    for (name, owner, value) in [
+        ("DENSITY", Owner::Body, 2.5),
+        ("REGION_DENSITY", region.into(), 7.0),
+        ("FACE_DENSITY", top.into(), 0.5),
+        ("EDGE_DENSITY", upright.into(), 1.5),
+        ("VERTEX_DENSITY", vertex.into(), 2.0),
+    ] {
+        let def = AttributeDef::new(
+            format!("SDL/TYSA_{name}"),
+            1,
+            &[owner.kind()],
+            vec![FieldKind::Real, FieldKind::Text],
+        );
+        let def = marked.add_attribute_def(def).unwrap();
+        let fields = vec![
+            FieldValue::Reals(vec![value]),
+            FieldValue::Text("any".into()),
+        ];
+        marked.add_attribute(def, owner, fields).unwrap();
+    }
+    let read = Densities::of(&marked);
+    assert_eq!(read, densities);
+    assert_eq!(weighted_mass(&marked, &read).unwrap(), all);
+    assert_eq!(Densities::of(&body), Densities::default());
+
+    // A body that is not solid weighs only what its faces, edges and
+    // vertices do.
+    let mut sheet = body.clone();
+    sheet.set_kind(BodyKind::General);
+    for region in sheet.regions().collect::<Vec<_>>() {
+        sheet.set_region_solid(region, false);
+    }
+    let light = weighted_mass(&sheet, &densities).unwrap();
+    assert_weighted("sheet", &light, together(&[skin, wire, weight]));
+    densities.faces.clear();
+    densities.edges.clear();
+    densities.vertices.clear();
+    assert_eq!(weighted_mass(&sheet, &densities).unwrap().mass, 0.0);
+
+    // Densities below nothing are refused.
+    densities.body = Some(-1.0);
+    assert_eq!(weighted_mass(&body, &densities), Err(MassError::BadDensity));
+    densities.body = Some(f64::NAN);
+    assert_eq!(weighted_mass(&body, &densities), Err(MassError::BadDensity));
+}
+
+#[test]
+fn a_face_between_two_regions_serves_both() {
+    // A cylinder of radius 2 cut by a disc at height 1 into a lower
+    // region and an upper one that reaches height 4.
+    let mut body = Body::new(BodyKind::General);
+    let outside = body.add_shell(body.exterior());
+    let (lower, upper) = (body.add_region(true), body.add_region(true));
+    let (below, above) = (body.add_shell(lower), body.add_shell(upper));
+    let mut ring = |z: f64| {
+        let circle = Circle::new(Vec3::Z * z, Vec3::Z, Vec3::X, 2.0).unwrap();
+        let curve = body.add_curve(circle, Sense::Positive);
+        body.add_edge(None, Some(curve))
+    };
+    let rings = [ring(0.0), ring(1.0), ring(4.0)];
+    let disc = |z: f64| SurfaceDef::from(Plane::new(Vec3::Z * z, Vec3::Z, Vec3::X).unwrap());
+    let wall = || SurfaceDef::from(Cylinder::new(Vec3::ZERO, Vec3::Z, 2.0, Vec3::X).unwrap());
+    // Each face: its surface, its sense on it, the shells in front and
+    // behind, and its rings with the sense that keeps the face on the left.
+    let faces = [
+        (
+            disc(0.0),
+            Sense::Negative,
+            outside,
+            below,
+            vec![(rings[0], Sense::Negative)],
+        ),
+        (
+            wall(),
+            Sense::Positive,
+            outside,
+            below,
+            vec![(rings[0], Sense::Positive), (rings[1], Sense::Negative)],
+        ),
+        (
+            disc(1.0),
+            Sense::Positive,
+            above,
+            below,
+            vec![(rings[1], Sense::Positive)],
+        ),
+        (
+            wall(),
+            Sense::Positive,
+            outside,
+            above,
+            vec![(rings[1], Sense::Positive), (rings[2], Sense::Negative)],
+        ),
+        (
+            disc(4.0),
+            Sense::Positive,
+            outside,
+            above,
+            vec![(rings[2], Sense::Positive)],
+        ),
+    ];
+    for (surface, sense, front, back, loops) in faces {
+        let surface = body.add_surface(surface, Sense::Positive);
+        let face = body.add_face(Some(surface), sense, front, back);
+        for ring in loops {
+            body.add_loop(face, &[ring]).unwrap();
+        }
+    }
+    let rod = |density: f64, from: f64, to: f64| -> Part {
+        let (m, h) = (density * PI * 4.0 * (to - from), to - from);
+        let across = m * (3.0 * 4.0 + h * h) / 12.0;
+        (
+            m,
+            Vec3::new(0.0, 0.0, 0.5 * (from + to)),
+            diagonal(across, across, m * 2.0),
+        )
+    };
+    let mut densities = Densities::default();
+    let even = weighted_mass(&body, &densities).unwrap();
+    assert_weighted("even", &even, rod(1.0, 0.0, 4.0));
+    densities.regions.insert(lower, 8.0);
+    densities.body = Some(0.5);
+    let found = weighted_mass(&body, &densities).unwrap();
+    assert_weighted(
+        "two",
+        &found,
+        together(&[rod(8.0, 0.0, 1.0), rod(0.5, 1.0, 4.0)]),
+    );
 }

@@ -22,7 +22,9 @@ pub use blend::{blend_edges, BlendError};
 pub use boolean::{boolean, intersect, subtract, unite, BooleanError, BooleanOp, BooleanOptions};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
 pub use loft::{loft, LoftOptions};
-pub use mass::{mass_properties, MassError, MassProperties};
+pub use mass::{
+    mass_properties, weighted_mass, Densities, MassError, MassProperties, WeightedMass,
+};
 pub use offset::{hollow, offset_body, offset_faces, OffsetError};
 pub use primitives::{block, cone, cylinder, sphere, torus, ModelError};
 pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, ProfileSide};
