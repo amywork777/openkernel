@@ -10,7 +10,7 @@ fn unsupported() -> Error {
 }
 
 impl Part {
-    fn profile(&self, index: Index) -> Result<NurbsCurve> {
+    pub(super) fn profile(&self, index: Index) -> Result<NurbsCurve> {
         let (center, normal, x, a, b) = match self.node(index)? {
             BCurve { nurbs, .. } => return self.nurbs_curve(nurbs),
             Circle {

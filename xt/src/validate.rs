@@ -552,11 +552,30 @@ impl Part {
                                     ..
                                 }
                             ),
-                            Spin { profile, .. }
-                                if matches!(self.node(profile)?, Circle { .. }) =>
-                            {
-                                allowed(self.swept(surface)?.2)
-                            }
+                            Spin {
+                                profile,
+                                axis,
+                                x_axis,
+                                sense: s,
+                                ..
+                            } => match self.node(profile)? {
+                                Circle { .. } => allowed(self.swept(surface)?.2),
+                                Ellipse { normal, .. } => {
+                                    // The core surface uses spin first, but the XT
+                                    // orientation follows the meridian first.
+                                    let x = x_axis.ok_or(Error::InvalidNode(
+                                        surface,
+                                        "missing spin direction",
+                                    ))?;
+                                    let y = openkernel_math::Vec3::from(axis).cross(x.into());
+                                    allowed(if y.dot(normal.into()) < 0. {
+                                        s.flipped()
+                                    } else {
+                                        s
+                                    })
+                                }
+                                _ => false,
+                            },
                             _ => false,
                         };
                         require(closed, i, "invalid untrimmed face orientation")?;

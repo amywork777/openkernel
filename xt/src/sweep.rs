@@ -168,6 +168,39 @@ impl Part {
                             _ => Err(invalid),
                         }
                     }
+                    Ellipse {
+                        center,
+                        normal,
+                        x_axis: major,
+                        major_radius,
+                        minor_radius,
+                        ..
+                    } if start_param.is_none() && end_param.is_none() => {
+                        // A closed meridian must stay on the positive side
+                        // of the spin axis. Use its projected half-width,
+                        // including when the major axis is tilted.
+                        let x = Vec3::from(x_axis.ok_or(invalid.clone())?);
+                        let n = Vec3::from(normal);
+                        let u = Vec3::from(major);
+                        let offset = Vec3::from(center) - origin;
+                        let y = axis.cross(x);
+                        let width =
+                            (major_radius * u.dot(x)).hypot(minor_radius * n.cross(u).dot(x));
+                        let Body { resolution, .. } = self.node(1)? else {
+                            return Err(invalid);
+                        };
+                        if n.cross(y).norm() > tol::UNIT
+                            || offset.dot(y).abs() > resolution
+                            || offset.dot(x) <= width + resolution
+                        {
+                            return Err(invalid);
+                        }
+                        let curve = self.profile(profile)?;
+                        // Core U runs around the axis, XT U around the profile.
+                        let patch =
+                            NurbsSurface::revolve(&curve, origin, axis).map_err(|_| invalid)?;
+                        Ok((id, patch.into(), sense.flipped()))
+                    }
                     BCurve { nurbs, .. } if start_param.is_none() && end_param.is_none() => {
                         let c = self.nurbs_curve(nurbs)?;
                         let s = NurbsSurface::revolve(&c, origin, axis).map_err(|_| invalid)?;

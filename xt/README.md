@@ -316,7 +316,8 @@ specified side of the apex. Spinning a circle in an axial plane produces
 a ring torus when the profile clears the axis. For an on-axis centre,
 explicit limits must select the half-circle between the poles on the
 positive side of the given radial axis. This gives a sphere.
-Revolving a spline without axial limits
+A complete ellipse in the axial plane that stays clear of the axis
+becomes a doubly periodic rational surface. Revolving a spline without axial limits
 uses the core's rational surface of revolution. These conversions retain
 surface orientation and can change UV coordinates. Imports with geometry
 depending on those coordinates are rejected. Record rewrites preserve

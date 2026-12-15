@@ -228,6 +228,30 @@ fn spun_circles_give_a_sphere_between_poles_or_a_complete_ring_torus() {
         .replace("6 8 0 0 2","6 8 11 0 2")
         .replace("54 8 6 0 7 0 0 0 +1 -2 3 0 0 1 5 2.5 1 0 0",
             "68 8 6 0 7 0 0 0 +11 1 -2 0 0 0 1 ????1 0 0 ?31 11 7 0 1 0 0 12 +6 -2 3 0 1 0 1 0 0 2.5 141 12 8 12 12 11");
+    let oval = torus.replace(
+        "31 11 7 0 1 0 0 12 +6 -2 3 0 1 0 1 0 0 2.5",
+        "32 11 7 0 1 0 0 12 6 -2 3 +0 1 0 1 0 0 2.5 1.5",
+    );
+    // Pappus, with a separate midpoint integral for the perimeter.
+    let perimeter = (0..1024)
+        .map(|i| {
+            let (s, c) = (2. * PI * (i as f64 + 0.5) / 1024.).sin_cos();
+            (2.5 * s).hypot(1.5 * c)
+        })
+        .sum::<f64>()
+        * 2.
+        * PI
+        / 1024.;
+    check_body(&oval, 37.5 * PI * PI, 10. * PI * perimeter);
+    check_body(
+        &oval
+            .replace("+11 1 -2", "-11 1 -2")
+            .replace("+0 1 0 1 0 0 2.5", "+0 -1 0 1 0 0 2.5"),
+        37.5 * PI * PI,
+        10. * PI * perimeter,
+    );
+    assert!(read_text(&oval.replace("6 -2 3 +", "3 -2 3 +")).is_err());
+    assert!(read_text(&oval.replace("+11 1 -2", "-11 1 -2")).is_err());
     let sphere=include_str!("corpus/sphere.x_t")
         .replace("12 1 6 ","12 1 7 ")
         .replace("6 8 0 0 2","6 8 11 0 2")
