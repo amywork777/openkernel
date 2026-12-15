@@ -1,11 +1,12 @@
 //! Booleans give valid bodies with the volumes and areas of the exact result.
 
-use openkernel_math::{Frame, Vec3};
+use openkernel_geom::{Circle, Curve, NurbsCurve, NurbsSurface, Surface};
+use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    block, boolean, cylinder, intersect, mass_properties, sphere, subtract, tessellate, torus,
-    unite, Body, BooleanError, BooleanOp, BooleanOptions, FacetOptions,
+    block, boolean, cylinder, intersect, loft, mass_properties, sphere, subtract, tessellate,
+    torus, unite, Body, BooleanError, BooleanOp, BooleanOptions, FacetOptions, LoftOptions,
 };
-use openkernel_topo::check;
+use openkernel_topo::{check, Sense};
 use std::f64::consts::PI;
 
 fn at(x: f64, y: f64, z: f64) -> Frame {
@@ -393,4 +394,73 @@ fn bodies_that_are_not_solids_are_refused() {
     let mut sheet = a.clone();
     sheet.set_kind(openkernel_topo::BodyKind::Sheet);
     assert_eq!(unite(&a, &sheet).unwrap_err(), BooleanError::NotSolid);
+}
+
+/// A cylinder of radius 2 and height 4 on the origin, whose wall is a
+/// rational spline surface.
+fn spline_cylinder() -> Body {
+    let mut body = cylinder(&Frame::world(), 2.0, 4.0).unwrap();
+    let foot = Point3::new(2.0, 0.0, 0.0);
+    let line = NurbsCurve::segment(foot, foot + 4.0 * Vec3::Z).unwrap();
+    let net = NurbsSurface::revolve(&line, Point3::ZERO, Vec3::Z).unwrap();
+    let wall = (body.faces())
+        .find(|&f| body.face(f).loops.len() == 2)
+        .unwrap();
+    let surface = body.add_surface(Surface::Nurbs(net), Sense::Positive);
+    body.set_face_surface(wall, Some(surface), Sense::Positive);
+    assert_eq!(check(&body), []);
+    body
+}
+
+/// How many edges of a body lie on spline curves, and how many on curves
+/// that were marched out between two surfaces.
+fn spline_edges(body: &Body) -> (usize, usize) {
+    let kind = |wanted: fn(&Curve) -> bool| {
+        (body.edges())
+            .filter(|&e| body.edge_curve(e).is_some_and(|(curve, _)| wanted(curve)))
+            .count()
+    };
+    (
+        kind(|curve| matches!(curve, Curve::Nurbs(_))),
+        kind(|curve| matches!(curve, Curve::Intersection(_))),
+    )
+}
+
+#[test]
+fn planes_cut_spline_walls_along_their_own_curves() {
+    let blank = spline_cylinder();
+    // Across the axis one unit up: the cut is a ring of the wall itself.
+    let below = block(&at(0.0, 0.0, -19.0), 20.0, 20.0, 20.0).unwrap();
+    let low = intersect(&blank, &below).unwrap();
+    assert_solid("low part", &low, 4.0 * PI, 12.0 * PI);
+    assert_eq!(spline_edges(&low), (1, 0));
+    let high = subtract(&blank, &below).unwrap();
+    assert_solid("high part", &high, 12.0 * PI, 20.0 * PI);
+    assert_eq!(spline_edges(&high), (1, 0));
+    let both = unite(&blank, &below).unwrap();
+    assert_solid("both", &both, 8000.0 + 12.0 * PI, 2400.0 + 12.0 * PI);
+
+    // Through the axis: the cuts are two rulings of the wall.
+    let beside = block(&at(10.0, 0.0, -5.0), 20.0, 20.0, 20.0).unwrap();
+    let half = intersect(&blank, &beside).unwrap();
+    assert_solid("half", &half, 8.0 * PI, 12.0 * PI + 16.0);
+    assert_eq!(spline_edges(&half), (2, 0));
+    let rest = subtract(&blank, &beside).unwrap();
+    assert_solid("other half", &rest, 8.0 * PI, 12.0 * PI + 16.0);
+
+    // A lofted cone, cut across half way up.
+    let ring = |z: f64, radius: f64| {
+        Curve::Circle(Circle::new(Point3::new(0.0, 0.0, z), Vec3::Z, Vec3::X, radius).unwrap())
+    };
+    let cone = loft(&[ring(0.0, 1.0), ring(3.0, 2.0)], &LoftOptions::default()).unwrap();
+    let under = block(&at(0.0, 0.0, -18.5), 20.0, 20.0, 20.0).unwrap();
+    let frustum = intersect(&cone, &under).unwrap();
+    let slant = f64::hypot(1.5, 0.5);
+    assert_solid(
+        "frustum",
+        &frustum,
+        2.375 * PI,
+        PI * (1.0 + 2.25 + 2.5 * slant),
+    );
+    assert_eq!(spline_edges(&frustum).1, 0);
 }

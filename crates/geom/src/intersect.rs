@@ -10,8 +10,10 @@
 //! wherever it is evaluated.
 
 use crate::implicit::solve3;
-use crate::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
-use openkernel_math::{Interval, Point3, Vec3};
+use crate::{
+    bspline, Circle, Curve, Ellipse, IntersectionCurve, Line, NurbsSurface, Plane, Surface,
+};
+use openkernel_math::{Aabb, Interval, Point3, Vec3};
 use std::fmt;
 
 /// Sines of angles below this are zero: directions are parallel.
@@ -81,6 +83,14 @@ pub fn intersect_curve_surface(
             return found;
         }
     }
+    if let Surface::Nurbs(spline) = surface {
+        if clear_of_net(curve, span, spline, tolerance) {
+            return CurveMeeting {
+                parameters: Vec::new(),
+                lies_on: false,
+            };
+        }
+    }
     let f = |t: f64| surface.signed_distance(curve.point(t));
     // The distance to a surface changes by no more than the way gone, and
     // between two samples the curve goes little further than the chord.
@@ -115,6 +125,62 @@ pub fn intersect_curve_surface(
         parameters,
         lies_on,
     }
+}
+
+/// A box that holds `curve` over `span`, for the kinds of curve that have
+/// one at no cost: a bounded line by its ends, a circle or an ellipse by
+/// its whole round, and a B-curve by its control points.
+fn curve_box(curve: &Curve, span: Interval) -> Option<Aabb> {
+    let about = |centre: Point3, reach: [f64; 3]| {
+        let reach = Vec3::new(reach[0], reach[1], reach[2]);
+        Aabb {
+            min: centre - reach,
+            max: centre + reach,
+        }
+    };
+    let parts = |v: Vec3| [v.x, v.y, v.z];
+    match curve {
+        Curve::Line(_) if span.length().is_finite() => {
+            Aabb::from_points([curve.point(span.low), curve.point(span.high)])
+        }
+        Curve::Circle(circle) => {
+            // Along an axis a circle reaches its radius times the sine of
+            // the angle between the axis and its normal.
+            let normal = parts(circle.normal);
+            let reach = normal.map(|n| circle.radius * (1.0 - n * n).max(0.0).sqrt());
+            Some(about(circle.centre, reach))
+        }
+        Curve::Ellipse(ellipse) => {
+            let (x, y) = (ellipse.x_axis, ellipse.normal.cross(ellipse.x_axis));
+            let (x, y) = (
+                parts(x * ellipse.major_radius),
+                parts(y * ellipse.minor_radius),
+            );
+            Some(about(ellipse.centre, [0, 1, 2].map(|k| x[k].hypot(y[k]))))
+        }
+        Curve::Nurbs(spline) => Aabb::from_points(spline.points().iter().copied()),
+        Curve::Trimmed(trimmed) => curve_box(trimmed.basis(), span),
+        _ => None,
+    }
+}
+
+/// Whether the boxes of a curve and of the control points of a spline
+/// surface show that the two are further apart than `tolerance`. A
+/// spline surface is within the box of its control points.
+fn clear_of_net(curve: &Curve, span: Interval, surface: &NurbsSurface, tolerance: f64) -> bool {
+    let (Some(held), Some(net)) = (
+        curve_box(curve, span),
+        Aabb::from_points(surface.points().iter().copied()),
+    ) else {
+        return false;
+    };
+    let apart = |low: f64, high: f64| low - high > tolerance;
+    apart(held.min.x, net.max.x)
+        || apart(net.min.x, held.max.x)
+        || apart(held.min.y, net.max.y)
+        || apart(net.min.y, held.max.y)
+        || apart(held.min.z, net.max.z)
+        || apart(net.min.z, held.max.z)
 }
 
 /// Lines against planes, spheres and cylinders, in closed form.
@@ -319,7 +385,198 @@ pub fn intersect_surfaces(
     if let Some(found) = closed_form(a, b, tolerance) {
         return Ok(found);
     }
+    if let (Surface::Plane(plane), Surface::Nurbs(spline))
+    | (Surface::Nurbs(spline), Surface::Plane(plane)) = (a, b)
+    {
+        if let Some(curves) = iso_sections(plane, spline, tolerance) {
+            return Ok(SurfaceMeeting::Curves(curves));
+        }
+    }
     contour(a, b, window).map(SurfaceMeeting::Curves)
+}
+
+/// Where a plane cuts a spline surface along curves of constant `u` or of
+/// constant `v`, when the control points show that it does: the curves
+/// themselves, exactly, or none when they show that the two keep apart.
+/// `None` when the control points show nothing of the kind.
+///
+/// Each control point has a height above the plane, and the height of the
+/// surface is the same spline of those heights, each times its weight,
+/// over the spline of the weights. When the weighted heights are a
+/// product, one positive factor for each row of the net one way and one
+/// factor for each row the other way, the height is such a product too.
+/// The positive spline is never zero, so the surface is in the plane just
+/// where the other one is zero, which is at fixed values of its own
+/// parameter. A plane square to the axis of a spline surface of
+/// revolution, a plane through that axis, and a plane across a ruled
+/// surface along its rulings' far ends are all of this kind.
+///
+/// A plane that touches the surface without crossing it is left to the
+/// general method, as is one that holds the surface.
+fn iso_sections(plane: &Plane, surface: &NurbsSurface, tolerance: f64) -> Option<Vec<Curve>> {
+    let (n_u, n_v) = surface.counts();
+    let weight = |i: usize, j: usize| surface.weights().map_or(1.0, |w| w[i * n_v + j]);
+    let height = |i: usize, j: usize| {
+        weight(i, j) * (surface.points()[i * n_v + j] - plane.point).dot(plane.normal)
+    };
+    let all = || (0..n_u).flat_map(|i| (0..n_v).map(move |j| (i, j)));
+    let lightest = all()
+        .map(|(i, j)| weight(i, j))
+        .fold(f64::INFINITY, f64::min);
+    // A height at the surface is off by no more than the heights of the
+    // control points are, over the least weight.
+    let exact = 0.01 * tolerance * lightest;
+    // A weighted height above this is off the plane wherever it is met.
+    let clear = tolerance * lightest;
+    let (pi, pj) =
+        all().max_by(|&(a, b), &(c, d)| height(a, b).abs().total_cmp(&height(c, d).abs()))?;
+    let pivot = height(pi, pj);
+    if pivot.abs() <= clear {
+        return None;
+    }
+    for along_u in [true, false] {
+        // The positive factors along the way the curves would run, and
+        // the factors across, whose spline's zeros are where they are.
+        let (run, across) = if along_u { (n_u, n_v) } else { (n_v, n_u) };
+        let at = |r: usize, a: usize| if along_u { height(r, a) } else { height(a, r) };
+        let (pr, pa) = if along_u { (pi, pj) } else { (pj, pi) };
+        let positive: Vec<f64> = (0..run).map(|r| at(r, pa) / pivot).collect();
+        let factors: Vec<f64> = (0..across).map(|a| at(pr, a)).collect();
+        let product = (0..run).all(|r| {
+            positive[r] * pivot.abs() > clear
+                && (0..across).all(|a| (at(r, a) - positive[r] * factors[a]).abs() <= exact)
+        });
+        if !product {
+            continue;
+        }
+        let (degree, knots, periodic) = if along_u {
+            (
+                surface.v_degree(),
+                surface.v_knots().as_slice(),
+                surface.is_periodic().1,
+            )
+        } else {
+            (
+                surface.u_degree(),
+                surface.u_knots().as_slice(),
+                surface.is_periodic().0,
+            )
+        };
+        let value = |t: f64| {
+            let span = bspline::find_span(knots, degree, across, t);
+            let shares = bspline::basis(knots, degree, span, t);
+            (shares.iter().zip(&factors[span - degree..=span]))
+                .map(|(s, f)| s * f)
+                .sum::<f64>()
+        };
+        // Within a span the spline is a polynomial of its degree, with
+        // no more zeros than that: it is looked at often enough to part
+        // them. No positive factor is above one, so where the spline is
+        // within `clear` of zero the surface is within tolerance of the
+        // plane.
+        let steps = 4 * degree + 4;
+        let mut samples: Vec<(f64, f64)> = Vec::new();
+        for (low, high) in bspline::spans(knots, degree, across) {
+            if samples.is_empty() {
+                samples.push((low, value(low)));
+            }
+            for step in 1..=steps {
+                let t = if step == steps {
+                    high
+                } else {
+                    low + (high - low) * step as f64 / steps as f64
+                };
+                samples.push((t, value(t)));
+            }
+        }
+        let off = |k: usize| samples[k].1.abs() > clear;
+        let first = (0..samples.len()).find(|&k| off(k))?;
+        let last = (0..samples.len()).rfind(|&k| off(k))?;
+        let mut found = Vec::new();
+        // Between one sample off the plane and the next, the surface
+        // crosses when they are on opposite sides. When they are on one
+        // side with samples in the plane between them it touches, which
+        // is not for this method.
+        let mut before = first;
+        for now in first + 1..=last {
+            if !off(now) {
+                continue;
+            }
+            let (a, b) = (samples[before], samples[now]);
+            if a.1 * b.1 < 0.0 {
+                found.push(bracketed(&value, a.0, b.0, a.1, b.1));
+            } else if now > before + 1 {
+                return None;
+            }
+            before = now;
+        }
+        // The ends, where samples in the plane have no sample off it on
+        // one side. Round a closed surface the two ends are one place.
+        let (start, end) = (samples[0], samples[samples.len() - 1]);
+        if first > 0 || last + 1 < samples.len() {
+            let (a, b) = (samples[last], samples[first]);
+            if periodic {
+                if a.1 * b.1 >= 0.0 {
+                    return None;
+                }
+                found.push(if start.1 * b.1 < 0.0 {
+                    bracketed(&value, start.0, b.0, start.1, b.1)
+                } else if end.1 * a.1 < 0.0 {
+                    bracketed(&value, a.0, end.0, a.1, end.1)
+                } else {
+                    // The two ends are one place, where the spline has
+                    // one value: it is on one side by one end and on the
+                    // other by the other only by the rounding of a zero.
+                    start.0
+                });
+            } else {
+                // An end of the surface is in the plane only if it is
+                // there exactly, or the surface crosses just before it.
+                for (at_end, inside, there) in
+                    [(start, b, first > 0), (end, a, last + 1 < samples.len())]
+                {
+                    if !there {
+                        continue;
+                    }
+                    found.push(if at_end.1 * inside.1 < 0.0 {
+                        bracketed(&value, at_end.0, inside.0, at_end.1, inside.1)
+                    } else if at_end.1 == 0.0 {
+                        at_end.0
+                    } else {
+                        return None;
+                    });
+                }
+            }
+        }
+        // A spline crosses zero no more often than its factors change
+        // sign, so fewer crossings than that may mean that two close
+        // together went unseen between samples.
+        let signs: Vec<bool> = factors
+            .iter()
+            .filter(|f| f.abs() > clear)
+            .map(|f| *f > 0.0)
+            .collect();
+        if found.len() < signs.windows(2).filter(|w| w[0] != w[1]).count() {
+            return None;
+        }
+        found.sort_by(f64::total_cmp);
+        let mut curves = Vec::with_capacity(found.len());
+        for t in found {
+            let curve = surface.iso_curve(along_u, t).ok()?;
+            // A curve of no length is a point where the surface closes.
+            let first = curve.points()[0];
+            if curve
+                .points()
+                .iter()
+                .all(|p| p.distance(first) <= tolerance)
+            {
+                return None;
+            }
+            curves.push(Curve::Nurbs(curve));
+        }
+        return Some(curves);
+    }
+    None
 }
 
 /// The half-plane section of a surface of revolution: a line or a circle
@@ -1125,6 +1382,189 @@ mod tests {
                 assert!(b.signed_distance(p).abs() < 1e-12, "{curve:?}");
             }
         }
+    }
+
+    /// A spline surface of revolution about `z`: part of a tube of radius
+    /// one whose middle circle has radius three.
+    fn turned() -> NurbsSurface {
+        let arc = Circle::new(Point3::new(3.0, 0.0, 0.0), Vec3::Y, Vec3::X, 1.0).unwrap();
+        let profile = crate::NurbsCurve::arc(&arc, -1.0, 2.0).unwrap();
+        NurbsSurface::revolve(&profile, Point3::ZERO, Vec3::Z).unwrap()
+    }
+
+    fn splines(found: &[Curve]) -> Vec<&crate::NurbsCurve> {
+        found
+            .iter()
+            .map(|curve| match curve {
+                Curve::Nurbs(spline) => spline,
+                other => panic!("expected a spline, found {other:?}"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn planes_square_to_the_axis_cut_a_turned_spline_in_exact_rings() {
+        let surface = Surface::Nurbs(turned());
+        // The tube is at height -sin t for t from -1 to 2: one ring at
+        // 0.3, two at -0.95, and none at 2.
+        for (height, count) in [(0.3, 1), (-0.95, 2), (2.0, 0), (-0.5, 1)] {
+            let plane: Surface = Plane::new(Point3::new(0.4, -0.2, height), Vec3::Z, Vec3::X)
+                .unwrap()
+                .into();
+            for found in [
+                curves(&plane, &surface, WIDE),
+                curves(&surface, &plane, WIDE),
+            ] {
+                assert_eq!(found.len(), count, "{height}");
+                for ring in splines(&found) {
+                    assert!(ring.is_periodic());
+                    let radius = ring.point(0.0).cross(Vec3::Z).norm();
+                    assert!(((radius - 3.0).powi(2) + height * height - 1.0).abs() < 1e-12);
+                    for i in 0..=64 {
+                        let p = ring.point(TAU * i as f64 / 64.0);
+                        assert!((p.z - height).abs() < 1e-13, "{}", p.z - height);
+                        assert!((p.x.hypot(p.y) - radius).abs() < 1e-13);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn planes_through_the_axis_cut_a_turned_spline_in_exact_meridians() {
+        let surface = Surface::Nurbs(turned());
+        // At no angle the meridians are at knots and at the seam.
+        for angle in [0.0, 0.4, FRAC_PI_4, 2.0, PI] {
+            let across = Vec3::new(-f64::sin(angle), f64::cos(angle), 0.0);
+            let plane: Surface = Plane::new(Point3::new(0.0, 0.0, 0.7), across, Vec3::Z)
+                .unwrap()
+                .into();
+            let found = curves(&plane, &surface, WIDE);
+            assert_eq!(found.len(), 2, "{angle}");
+            let mut sides = Vec::new();
+            for meridian in splines(&found) {
+                assert!(!meridian.is_periodic());
+                let domain = meridian.domain();
+                for i in 0..=64 {
+                    let p = meridian.point(domain.at(i as f64 / 64.0));
+                    assert!(p.dot(across).abs() < 1e-13);
+                    assert!(((p.x.hypot(p.y) - 3.0).powi(2) + p.z * p.z - 1.0).abs() < 1e-12);
+                }
+                let middle = meridian.point(domain.at(0.5));
+                sides.push(middle.dot(Vec3::new(across.y, -across.x, 0.0)) > 0.0);
+            }
+            assert_ne!(sides[0], sides[1], "{angle}");
+        }
+    }
+
+    #[test]
+    fn exact_sections_are_found_only_where_the_net_shows_them() {
+        let surface = turned();
+        let plane = |point: Point3, normal: Vec3| {
+            let x_axis = if normal.cross(Vec3::X).norm() > 0.5 {
+                Vec3::X
+            } else {
+                Vec3::Y
+            };
+            let x_axis = (x_axis - normal * x_axis.dot(normal)).normalized().unwrap();
+            Plane::new(point, normal, x_axis).unwrap()
+        };
+        // A plane at a slant, one off the axis, and one that touches the
+        // tube along its lowest ring are left to the general method.
+        let slant = Vec3::new(0.3, 0.0, 1.0).normalized().unwrap();
+        assert!(iso_sections(&plane(Point3::ZERO, slant), &surface, TOL).is_none());
+        assert!(iso_sections(&plane(Point3::new(0.0, 0.5, 0.0), Vec3::Y), &surface, TOL).is_none());
+        assert!(
+            iso_sections(&plane(Point3::new(0.0, 0.0, -1.0), Vec3::Z), &surface, TOL).is_none()
+        );
+        assert!(iso_sections(&plane(Point3::new(0.0, 0.0, 0.3), Vec3::Z), &surface, TOL).is_some());
+
+        // A ruled patch between two lines, of which the first is in the
+        // plane of no `x`. Planes across it cut it along a ruling.
+        let rule = |x: f64, z: f64| {
+            crate::NurbsCurve::segment(Point3::new(x, 0.0, 0.0), Point3::new(x, 1.0, z)).unwrap()
+        };
+        let patch = NurbsSurface::skin(&[rule(0.0, 0.5), rule(1.0, 0.7)], None, 1).unwrap();
+        let across = |x: f64| plane(Point3::new(x, 0.3, 0.1), Vec3::X);
+        let found = iso_sections(&across(0.25), &patch, TOL).unwrap();
+        assert_eq!(found.len(), 1);
+        for i in 0..=8 {
+            let p = found[0].point(found[0].range().interval.at(i as f64 / 8.0));
+            assert!((p.x - 0.25).abs() < 1e-15);
+        }
+        assert_eq!(iso_sections(&across(1.5), &patch, TOL).unwrap().len(), 0);
+        // The end of the patch is its section only when it is in the
+        // plane exactly: a little off, the plane is not shown to cut it.
+        let end = iso_sections(&across(0.0), &patch, TOL).unwrap();
+        assert_eq!(end.len(), 1);
+        assert!(end[0].point(0.5).x.abs() < 1e-15);
+        assert!(iso_sections(&across(-0.5 * TOL), &patch, TOL).is_none());
+        assert_eq!(
+            iso_sections(&across(0.5 * TOL), &patch, TOL).unwrap().len(),
+            1
+        );
+    }
+
+    #[test]
+    fn curve_boxes_hold_their_curves() {
+        let tilt = Vec3::new(0.3, -0.5, 0.8).normalized().unwrap();
+        let along = tilt.cross(Vec3::X).normalized().unwrap();
+        let centre = Point3::new(1.0, -2.0, 0.5);
+        let circle: Curve = Circle::new(centre, tilt, along, 1.7).unwrap().into();
+        let ellipse: Curve = Ellipse::new(centre, tilt, along, 2.5, 0.75).unwrap().into();
+        let line: Curve = Line::new(centre, tilt).unwrap().into();
+        let spline: Curve =
+            crate::NurbsCurve::arc(&Circle::new(centre, tilt, along, 1.7).unwrap(), 0.2, 2.9)
+                .unwrap()
+                .into();
+        for (curve, span) in [
+            (&circle, Interval::new(0.0, TAU)),
+            (&ellipse, Interval::new(0.0, TAU)),
+            (&line, Interval::new(-3.0, 4.5)),
+            (&spline, spline.range().interval),
+        ] {
+            let held = curve_box(curve, span).unwrap();
+            let mut touched = [false; 6];
+            for i in 0..=2000 {
+                let p = curve.point(span.at(i as f64 / 2000.0));
+                assert!(held.contains(p, 1e-12), "{curve:?}");
+                let gaps = [
+                    p.x - held.min.x,
+                    held.max.x - p.x,
+                    p.y - held.min.y,
+                    held.max.y - p.y,
+                    p.z - held.min.z,
+                    held.max.z - p.z,
+                ];
+                for (side, gap) in touched.iter_mut().zip(gaps) {
+                    *side |= gap < 1e-4;
+                }
+            }
+            // The boxes of whole circles, ellipses and lines are tight.
+            if !matches!(curve, Curve::Nurbs(_)) {
+                assert_eq!(touched, [true; 6], "{curve:?}");
+            }
+        }
+        assert!(curve_box(&line, Interval::new(0.0, f64::INFINITY)).is_none());
+
+        // A curve whose box is clear of a spline surface's does not meet
+        // it, and one that goes through it is still found.
+        let surface = Surface::Nurbs(turned());
+        let far: Curve = Line::new(Point3::new(4.5, -9.0, 0.0), Vec3::Y)
+            .unwrap()
+            .into();
+        let span = Interval::new(0.0, 18.0);
+        let none = intersect_curve_surface(&far, span, &surface, TOL);
+        assert!(none.parameters.is_empty() && !none.lies_on);
+        let through: Curve = Line::new(Point3::new(3.5, -9.0, 0.0), Vec3::Y)
+            .unwrap()
+            .into();
+        assert_eq!(
+            intersect_curve_surface(&through, span, &surface, TOL)
+                .parameters
+                .len(),
+            2
+        );
     }
 
     #[test]

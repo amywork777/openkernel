@@ -359,6 +359,54 @@ impl NurbsSurface {
         }
     }
 
+    /// The curve of the surface at one value of `v`, which runs along `u`,
+    /// or with `along_u` false the curve at one value of `u`, which runs
+    /// along `v`. The curve has the surface's own parameter along it.
+    pub fn iso_curve(&self, along_u: bool, at: f64) -> Result<NurbsCurve> {
+        // The direction the curve runs along, and the one held fixed.
+        let (run, held) = if along_u {
+            (
+                (self.u_degree, &self.u_knots, self.n_u),
+                (self.v_degree, &self.v_knots, self.n_v),
+            )
+        } else {
+            (
+                (self.v_degree, &self.v_knots, self.n_v),
+                (self.u_degree, &self.u_knots, self.n_u),
+            )
+        };
+        let (periodic, held_periodic) = if along_u {
+            (self.u_periodic, self.v_periodic)
+        } else {
+            (self.v_periodic, self.u_periodic)
+        };
+        let (degree, knots, count) = held;
+        let knots = knots.as_slice();
+        let at = bspline::settle(at, knots[degree], knots[count], held_periodic);
+        let span = bspline::find_span(knots, degree, count, at);
+        let shares = bspline::basis(knots, degree, span, at);
+        let mut points = Vec::with_capacity(run.2);
+        let mut weights = Vec::with_capacity(run.2);
+        for along in 0..run.2 {
+            let mut sum = [0.0; 4];
+            for (k, share) in shares.iter().enumerate() {
+                let across = span - degree + k;
+                let pole = if along_u {
+                    self.control(along, across)
+                } else {
+                    self.control(across, along)
+                };
+                for (total, part) in sum.iter_mut().zip(pole) {
+                    *total += share * part;
+                }
+            }
+            points.push(xyz(sum) / sum[3]);
+            weights.push(sum[3]);
+        }
+        let weights = self.weights.is_some().then_some(weights);
+        NurbsCurve::new(run.0, run.1.clone(), points, weights)?.with_periodic(periodic)
+    }
+
     /// The surface through `sections` in order: `u` runs along each
     /// section and `v` from the first to the last.
     ///
@@ -562,6 +610,33 @@ impl NurbsSurface {
 mod tests {
     use super::*;
     use crate::curve::Circle;
+
+    #[test]
+    fn iso_curves_lie_on_their_surface() {
+        // A rational surface of revolution, closed round `u`.
+        let arc = Circle::new(Point3::new(3.0, 0.0, 0.0), Vec3::Y, Vec3::X, 1.0).unwrap();
+        let profile = NurbsCurve::arc(&arc, -1.0, 2.0).unwrap();
+        let surface = NurbsSurface::revolve(&profile, Point3::ZERO, Vec3::Z).unwrap();
+        let (du, dv) = (surface.u_domain(), surface.v_domain());
+        for k in 0..=7 {
+            let v = dv.low + dv.length() * k as f64 / 7.0;
+            let ring = surface.iso_curve(true, v).unwrap();
+            assert!(ring.is_periodic());
+            assert_eq!(ring.domain(), du);
+            let u = du.low + du.length() * k as f64 / 7.0;
+            let meridian = surface.iso_curve(false, u).unwrap();
+            assert!(!meridian.is_periodic());
+            assert_eq!(meridian.domain(), dv);
+            for i in 0..=40 {
+                let s = i as f64 / 40.0;
+                let (uu, vv) = (du.low + du.length() * s, dv.low + dv.length() * s);
+                assert!(ring.point(uu).distance(surface.point(uu, v)) < 1e-13);
+                assert!(meridian.point(vv).distance(surface.point(u, vv)) < 1e-13);
+                let along = (ring.derivs(uu).d1 - surface.derivs(uu, v).du).norm();
+                assert!(along < 1e-12, "{along}");
+            }
+        }
+    }
 
     #[test]
     fn skinned_surfaces_go_through_their_sections() {

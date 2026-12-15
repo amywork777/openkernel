@@ -572,6 +572,9 @@ impl FaceOutline {
         if legs == [false, false] {
             return 0;
         }
+        if self.periods == [None, None] {
+            return Self::flat_crossings(traced, from, to, legs);
+        }
         for (a, base, shift) in Self::segments_of(traced) {
             let b = self.shifted(base, shift);
             // The leg along v, at u = from[0].
@@ -590,6 +593,51 @@ impl FaceOutline {
                     let u = a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
                     let passes = Self::copies_after(u, self.periods[0], from[0], to[0]);
                     net -= towards * direction[0] * passes as i32;
+                }
+            }
+        }
+        net
+    }
+
+    /// The crossings of one loop on a surface that does not close, for
+    /// the legs of the path that reach it.
+    ///
+    /// The corner of the path is on one side of each segment's line, and
+    /// both legs go by one finding of which: were each leg to work it out
+    /// for itself, a corner that is all but on a segment could be on one
+    /// side for the leg that arrives and on the other for the leg that
+    /// leaves, and the crossing be counted twice or not at all. Left
+    /// points of loops that mirror each other put the corner just there.
+    /// A corner exactly on a line counts as a hair beyond it in `u`, and
+    /// along a line of constant `v` as a hair above it.
+    fn flat_crossings(traced: &OutlineLoop, from: [f64; 2], to: [f64; 2], legs: [bool; 2]) -> i32 {
+        let corner = [from[0], to[1]];
+        let within = |x: f64, a: f64, b: f64| a.min(b) <= x && x < a.max(b);
+        let mut net = 0;
+        for (a, b, _) in Self::segments_of(traced) {
+            let side = (b[0] - a[0]) * (corner[1] - a[1]) - (b[1] - a[1]) * (corner[0] - a[0]);
+            // The leg along v, at u = from[0].
+            if legs[0] && within(corner[0], a[0], b[0]) {
+                let v = a[1] + (corner[0] - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+                let from_above = from[1] >= v;
+                let corner_above = if side != 0.0 {
+                    (side > 0.0) == (b[0] > a[0])
+                } else {
+                    b[1] == a[1] || (b[0] > a[0]) != (b[1] > a[1])
+                };
+                if from_above != corner_above {
+                    let towards = if b[0] > a[0] { 1 } else { -1 };
+                    net += if corner_above { towards } else { -towards };
+                }
+            }
+            // The leg along u, at v = to[1].
+            if legs[1] && within(corner[1], a[1], b[1]) {
+                let u = a[0] + (corner[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+                let to_right = to[0] >= u;
+                let corner_right = side == 0.0 || (side < 0.0) == (b[1] > a[1]);
+                if to_right != corner_right {
+                    let towards = if b[1] > a[1] { 1 } else { -1 };
+                    net -= if to_right { towards } else { -towards };
                 }
             }
         }
@@ -670,5 +718,54 @@ impl FaceOutline {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Body, BodyKind, Sense};
+    use openkernel_geom::{Curve, Line, Plane, Surface};
+    use openkernel_math::{Point3, Vec3};
+
+    #[test]
+    fn a_path_that_turns_on_a_segment_crosses_it_once() {
+        // A square standing on a corner, so that every side is at half a
+        // right angle to the legs of a path.
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let plane = Plane::new(Point3::ZERO, Vec3::Z, Vec3::X).unwrap();
+        let surface = body.add_surface(Surface::Plane(plane), Sense::Positive);
+        let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+        let corners = [Vec3::X, Vec3::Y, -Vec3::X, -Vec3::Y];
+        let vertices = corners.map(|p| {
+            let point = body.add_point(p);
+            body.add_vertex(point)
+        });
+        let uses: Vec<_> = (0..4)
+            .map(|i| {
+                let (a, b) = (corners[i], corners[(i + 1) % 4]);
+                let line = Line::new(a, (b - a).normalized().unwrap()).unwrap();
+                let curve = body.add_curve(Curve::Line(line), Sense::Positive);
+                let edge = body.add_edge(Some([vertices[i], vertices[(i + 1) % 4]]), Some(curve));
+                (edge, Sense::Positive)
+            })
+            .collect();
+        body.add_loop(face, &uses).unwrap();
+        let outline = body.face_outline(face, f64::INFINITY, 0.5).unwrap();
+        let inside = |p: [f64; 2]| (p[0].abs() + p[1].abs() < 1.0) as i32;
+        // Paths whose corner is exactly on a side, from either side of it
+        // to either side of it.
+        for (su, sv) in [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)] {
+            let corner = [0.75 * su, 0.25 * sv];
+            for dv in [0.375, -0.375] {
+                for du in [0.375, -0.375] {
+                    let (from, to) = ([corner[0], corner[1] + dv], [corner[0] + du, corner[1]]);
+                    let crossed = outline.crossings_by_loop(from, to);
+                    assert_eq!(crossed, [inside(to) - inside(from)], "{from:?} {to:?}");
+                    assert_eq!(outline.contains(from), inside(from) == 1);
+                    assert_eq!(outline.contains(to), inside(to) == 1);
+                }
+            }
+        }
     }
 }
