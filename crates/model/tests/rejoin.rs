@@ -199,3 +199,36 @@ fn cut_and_rejoin_rational_rims() {
         }
     }
 }
+
+#[test]
+fn cut_and_rejoin_a_spline_wall() {
+    use openkernel_geom::{KnotVector, NurbsCurve};
+    use openkernel_model::{extrude, Profile, ProfileSide};
+    let a = Vec3::new(-2., 0., 0.);
+    let b = Vec3::new(2., 0., 0.);
+    let arc = NurbsCurve::new(
+        2,
+        KnotVector::bezier(2, 0., 1.).unwrap(),
+        vec![a, -Vec3::Y, b],
+        None,
+    )
+    .unwrap();
+    let line = |to| ProfileSide::Line { to }.into();
+    let section = Profile::with_curves(
+        a,
+        Vec3::Z,
+        &[
+            arc.into(),
+            line(b + Vec3::Y * 2.),
+            line(a + Vec3::Y * 2.),
+            line(a),
+        ],
+    )
+    .unwrap();
+    let blank = extrude(&section, Vec3::Z * 2.).unwrap();
+    let [left, right] = parted(&blank, &beyond(0.4, false));
+    let whole = unite(&left, &right).unwrap();
+    sound(&whole, [6, 12, 8]);
+    close(size(&whole).0, size(&blank).0);
+    close(size(&whole).1, size(&blank).1);
+}

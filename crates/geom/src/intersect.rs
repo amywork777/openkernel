@@ -1168,6 +1168,11 @@ fn same_normal(a: &Surface, b: &Surface) -> bool {
 
 /// The meeting of two surfaces when it can be written down directly.
 fn closed_form(a: &Surface, b: &Surface, tolerance: f64) -> Option<SurfaceMeeting> {
+    // Two trims of exactly the same spline share a chart and normal.
+    // Contouring a zero distance field would be singular everywhere.
+    if matches!((a,b),(Surface::Nurbs(x), Surface::Nurbs(y)) if x==y) {
+        return Some(SurfaceMeeting::Coincident { same_normal: true });
+    }
     let coincident = || SurfaceMeeting::Coincident {
         same_normal: same_normal(a, b),
     };
