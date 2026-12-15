@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -16,6 +17,13 @@ class Resume(TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        # Simulate the original upload on this host. Last-bit differences
+        # in trig functions can change the XT digest across platforms.
+        original = {name: hashlib.sha256(r.fixture(name, "x_t")[1]).hexdigest()
+                    for name in ("block", "lens", "bore", "sector")}
+        history = patch.dict(batch.HISTORY, original)
+        history.start()
+        self.addCleanup(history.stop)
         self.base = self.root / ".referee"
         self.base.mkdir()
         self.studio = "/partstudios/d/" + "a"*24 + "/w/" + "b"*24 + "/e/" + "c"*24
