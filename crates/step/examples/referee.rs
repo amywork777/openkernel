@@ -71,7 +71,7 @@ fn build(name: Option<&str>) -> Result<Body> {
             let blank = block(&f, 0.04, 0.03, 0.02)?;
             blend_edges(&blank, &blank.edges().collect::<Vec<_>>(), 0.003)?
         }
-        Some(name @ ("dbar" | "dbarcut" | "rodfoot")) => {
+        Some(name @ ("dbar" | "dbarcut" | "rodfoot" | "dbarbevel" | "dbarrim")) => {
             use openkernel_geom::Curve;
             let (body, direction) = if name != "rodfoot" {
                 let rod = cylinder(&f, 0.01, 0.03)?;
@@ -92,6 +92,9 @@ fn build(name: Option<&str>) -> Result<Body> {
             // The straight edges along the rod where its cylinder meets a plane.
             let edges: Vec<_> = (body.edges())
                 .filter(|&e| {
+                    if matches!(name, "dbarbevel" | "dbarrim") {
+                        return matches!(body.edge_curve(e), Some((Curve::Circle(_), _)));
+                    }
                     let straight = matches!(body.edge_curve(e),
                         Some((Curve::Line(l), _)) if l.direction.cross(direction).norm() < 1e-12);
                     let Some([a, _]) = body.edge(e).ends else {
@@ -102,8 +105,8 @@ fn build(name: Option<&str>) -> Result<Body> {
                 })
                 .collect();
             match name {
-                "dbarcut" => chamfer_edges(&body, &edges, 0.002)?,
-                "dbar" => blend_edges(&body, &edges, 0.002)?,
+                "dbarcut" | "dbarbevel" => chamfer_edges(&body, &edges, 0.002)?,
+                "dbar" | "dbarrim" => blend_edges(&body, &edges, 0.002)?,
                 _ => blend_edges(&body, &edges, 0.0025)?,
             }
         }

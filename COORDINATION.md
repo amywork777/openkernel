@@ -1096,3 +1096,26 @@ mixed vertex, then offset and shell.
 - The new offline rrbevel case agrees in both STEP directions. All
   87 AP214 and 91 AP242 checks passed using the local OCCT binary.
   No Onshape requests.
+
+### Codex · 2026-12-15 · Planar exits, XT offsets, PMI and contact curves
+
+- Convex arc chamfers and constant-radius fillets now run out through
+  planar ends. The exit angle clears all three corners of the section
+  before its projection turns back. Tests integrate circular slices on
+  D-bars cut on both sides of the axis. Concave extensions, nonplanar
+  exits and extended multi-edge fillet chains remain open.
+- XT now resolves an analytic sweep or revolution used as the sole basis
+  of an independent offset. Preserve its converted normal when the
+  profile and spin axes switch. Other UV dependants remain unsupported.
+- AP242 exchanges roundness and surface profile alongside flatness and
+  cylindricity. The labels, magnitudes and referenced faces were checked
+  in the local binary. Datum systems and assembly PMI remain open.
+- Circular Boolean contacts on spheres, cylinders, tori and planes are
+  clipped to face interiors before rejecting pinches. The large cube
+  benchmark now avoids indexing edges that cannot match and preparing
+  merges on surfaces that cannot be shared.
+- The STEP reader converts edge-bounded hyperbolas, and the writer uses
+  exact rational quadratics for parallel plane-cone cuts. The offline
+  D-bar bevel passed both ways. The D-bar fillet still needs an exact
+  space curve for export. AP214 passed 92 checks and AP242 passed 97.
+  No Onshape requests.

@@ -791,3 +791,17 @@ respectively, including the AP242 cylinder tolerance check.
 The cylinder's `ap242-profile` route checks 0.01 mm roundness on the
 wall and 0.03 mm surface profile on each distinct cap. The offline
 STEPCAF reader checks the three targets, tolerance kinds and magnitudes.
+
+### D-bar rim extensions
+
+`dbarbevel` and `dbarrim` treat the two curved ends of the same D-bar
+with a 2 mm setback and a 2 mm radius respectively. Both have six faces,
+twelve edges and eight vertices. The independent local builds measured
+7,422.698194 mm³ and 7,512.623194 mm³ respectively. Both matched the
+kernel and both OCCT files imported successfully in AP214 and AP242.
+
+The chamfer also passed in the other direction. Its plane-cone
+intersection is an exact rational quadratic. The fillet's offset
+plane-torus intersection is a quartic and still lacks a writer in
+OpenKernel, so that case covers the native build and OCCT export only.
+The offline suite passed 92/92 AP214 and 97/97 AP242.

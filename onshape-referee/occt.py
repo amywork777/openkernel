@@ -120,9 +120,9 @@ def build(name):
         maker = BRepOffsetAPI_MakeOffsetShape()
         maker.PerformByJoin(build("cone"), 2., 1e-7, Join=GeomAbs_Intersection)
         return maker.Shape()
-    if name in ("dbar", "dbarcut", "rodfoot"):
+    if name in ("dbar", "dbarcut", "rodfoot", "dbarbevel", "dbarrim"):
         from OCP.BRepAdaptor import BRepAdaptor_Curve
-        from OCP.GeomAbs import GeomAbs_Line
+        from OCP.GeomAbs import GeomAbs_Line, GeomAbs_Circle
         if name != "rodfoot":
             blank = BRepAlgoAPI_Cut(BRepPrimAPI_MakeCylinder(10., 30.).Shape(),
                                     BRepPrimAPI_MakeBox(gp_Pnt(5, -20, -10), 20., 40., 50.).Shape()).Shape()
@@ -134,11 +134,15 @@ def build(name):
             union.SimplifyResult()
             blank = union.Shape()
             along, radius = (1, 0, 0), 2.5
-        maker = (BRepFilletAPI_MakeChamfer if name == "dbarcut" else BRepFilletAPI_MakeFillet)(blank)
+        maker = (BRepFilletAPI_MakeChamfer if name in ("dbarcut", "dbarbevel") else BRepFilletAPI_MakeFillet)(blank)
         edges = entities(blank, TopAbs_EDGE)
         for i in range(1, edges.Extent()+1):
             edge = TopoDS.Edge(edges.FindKey(i))
             curve = BRepAdaptor_Curve(edge)
+            if name in ("dbarbevel", "dbarrim"):
+                if curve.GetType() == GeomAbs_Circle:
+                    maker.Add(radius, edge)
+                continue
             if curve.GetType() != GeomAbs_Line:
                 continue
             d = curve.Line().Direction()
@@ -325,7 +329,7 @@ EXTRA = {
     "tilted": (2, 1), "bore": (1, 2), "shell": (6, 4), "rims": (3, 4),
     "chamfer": (3, 4), "lens": (4, 3), "union": (4, 3), "rounded": (8, 0),
     "dbar": (0, 0), "dbarcut": (0, 0), "rodfoot": (0, 0), "rrplate": (0, 0),
-    "rrbevel": (0, 0), "ellcorner": (0, 0),
+    "dbarrim": (0, 0), "dbarbevel": (0, 0), "rrbevel": (0, 0), "ellcorner": (0, 0),
 }
 
 
@@ -369,9 +373,15 @@ def run(names, cache, schema="ap214"):
     code = Path(__file__).read_bytes()
     passed = True
     for name in names:
-        expected, raw = r.fixture(name, "ap242" if schema == "ap242" else "step")
-        check_schema(raw, schema)
-        routes = {"build": name.encode(), "step": raw}
+        routes = {"build": name.encode()}
+        if name == "dbarrim":
+            # An off-axis plane cuts the toroidal fillet in a quartic.
+            # The exact STEP writer has no space curve for it yet.
+            expected, _ = r.fixture(name, "native")
+        else:
+            expected, raw = r.fixture(name, "ap242" if schema == "ap242" else "step")
+            check_schema(raw, schema)
+            routes["step"] = raw
         if schema == "ap242" and name in ("block", "cylinder", "dbarcut"):
             # A reader must not count the display mesh as a second body.
             _, mesh = r.fixture(name, "ap242-mesh")
