@@ -218,6 +218,37 @@ impl NurbsSurface {
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
         let su = bspline::find_span(uk, self.u_degree, self.n_u, u);
         let sv = bspline::find_span(vk, self.v_degree, self.n_v, v);
+        if self.u_degree < Row::INLINE && self.v_degree < Row::INLINE {
+            // Each active control point times its basis function each
+            // way, or the slope of one of them.
+            let (nu, du) = bspline::basis_and_slopes(uk, self.u_degree, su, u);
+            let (nv, dv) = bspline::basis_and_slopes(vk, self.v_degree, sv, v);
+            let mut sums = [[0.0; 4]; 3];
+            for a in 0..=self.u_degree {
+                let i = su - self.u_degree + a;
+                // The row's sums along v, of values and of slopes.
+                let mut row = [[0.0; 4]; 2];
+                for b in 0..=self.v_degree {
+                    let pole = self.control(i, sv - self.v_degree + b);
+                    for k in 0..4 {
+                        row[0][k] += nv[b] * pole[k];
+                        row[1][k] += dv[b] * pole[k];
+                    }
+                }
+                for k in 0..4 {
+                    sums[0][k] += nu[a] * row[0][k];
+                    sums[1][k] += du[a] * row[0][k];
+                    sums[2][k] += nu[a] * row[1][k];
+                }
+            }
+            return sums;
+        }
+        self.homogeneous_derivs_by_rows(u, v, su, sv)
+    }
+
+    /// The same by de Boor's algorithm, for any degree.
+    fn homogeneous_derivs_by_rows(&self, u: f64, v: f64, su: usize, sv: usize) -> [Homogeneous; 3] {
+        let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
         // Evaluate each active row in u, then treat the results as the
         // control points of a curve in v.
         let (mut value_row, mut du_row) = (Row::new(), Row::new());
@@ -760,6 +791,63 @@ impl NurbsSurface {
 mod tests {
     use super::*;
     use crate::curve::Circle;
+
+    #[test]
+    fn both_ways_of_evaluating_agree() {
+        // A rational surface of mixed degree with uneven knots.
+        let arc = Circle::new(Point3::new(3.0, 0.0, 0.0), Vec3::Y, Vec3::X, 1.0).unwrap();
+        let turned = NurbsSurface::revolve(
+            &NurbsCurve::arc(&arc, -1.0, 2.0).unwrap(),
+            Point3::ZERO,
+            Vec3::Z,
+        )
+        .unwrap();
+        // A cubic by quartic patch with uneven knots, some of them double,
+        // and uneven weights.
+        let u = NurbsDirection {
+            degree: 3,
+            knots: KnotVector::new(vec![0.0, 0.0, 0.0, 0.0, 0.3, 0.3, 1.1, 2.0, 2.0, 2.0, 2.0])
+                .unwrap(),
+            count: 7,
+        };
+        let v = NurbsDirection {
+            degree: 4,
+            knots: KnotVector::new(vec![
+                -1.0, -1.0, -1.0, -1.0, -1.0, 0.2, 0.9, 3.0, 3.0, 3.0, 3.0, 3.0,
+            ])
+            .unwrap(),
+            count: 7,
+        };
+        let net = |i: usize, j: usize| {
+            let (x, y) = (i as f64, j as f64);
+            Point3::new(
+                x + 0.2 * (1.7 * y).sin(),
+                y - 0.3 * (0.9 * x).cos(),
+                (0.8 * x + 0.5 * y).sin(),
+            )
+        };
+        let points: Vec<Point3> = (0..7)
+            .flat_map(|i| (0..7).map(move |j| net(i, j)))
+            .collect();
+        let weights: Vec<f64> = (0..49).map(|k| 1.0 + 0.5 * (k as f64).sin()).collect();
+        let patch = NurbsSurface::new(u, v, points, Some(weights)).unwrap();
+        for surface in [turned, patch] {
+            let (du, dv) = (surface.u_domain(), surface.v_domain());
+            for i in 0..=40 {
+                for j in 0..=40 {
+                    let (u, v) = (du.at(i as f64 / 40.0), dv.at(j as f64 / 40.0));
+                    let (uk, vk) = (surface.u_knots.as_slice(), surface.v_knots.as_slice());
+                    let su = bspline::find_span(uk, surface.u_degree, surface.n_u, u);
+                    let sv = bspline::find_span(vk, surface.v_degree, surface.n_v, v);
+                    let fast = surface.homogeneous_derivs(u, v);
+                    let slow = surface.homogeneous_derivs_by_rows(u, v, su, sv);
+                    for (a, b) in fast.iter().flatten().zip(slow.iter().flatten()) {
+                        assert!((a - b).abs() <= 1e-12 * (1.0 + b.abs()), "{u} {v}: {a} {b}");
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn iso_curves_lie_on_their_surface() {

@@ -179,6 +179,53 @@ pub(crate) fn settle(t: f64, low: f64, high: f64, periodic: bool) -> f64 {
     }
 }
 
+/// The basis functions that are not zero at `t` and their first
+/// derivatives, for a degree below [`Row::INLINE`]: the first
+/// `degree + 1` of each array, for control points `span - degree ..= span`.
+///
+/// The values come by the Cox–de Boor recurrence, and the derivatives from
+/// the values one degree down, which the recurrence passes through: the
+/// derivative of a basis function is the difference of the two below it,
+/// each over the width of its support, times the degree.
+pub(crate) fn basis_and_slopes(
+    knots: &[f64],
+    degree: usize,
+    span: usize,
+    t: f64,
+) -> ([f64; Row::INLINE], [f64; Row::INLINE]) {
+    debug_assert!(degree < Row::INLINE);
+    let mut values = [0.0; Row::INLINE];
+    let mut slopes = [0.0; Row::INLINE];
+    let (mut left, mut right) = ([0.0; Row::INLINE], [0.0; Row::INLINE]);
+    values[0] = 1.0;
+    for j in 1..=degree {
+        if j == degree {
+            // The values are now those of one degree down.
+            let scale = degree as f64;
+            for r in 0..=degree {
+                let mut slope = 0.0;
+                if r > 0 {
+                    slope += values[r - 1] / (knots[span + r] - knots[span + r - degree]);
+                }
+                if r < degree {
+                    slope -= values[r] / (knots[span + r + 1] - knots[span + r + 1 - degree]);
+                }
+                slopes[r] = scale * slope;
+            }
+        }
+        left[j] = t - knots[span + 1 - j];
+        right[j] = knots[span + j] - t;
+        let mut saved = 0.0;
+        for r in 0..j {
+            let share = values[r] / (right[r + 1] + left[j - r]);
+            values[r] = saved + right[r + 1] * share;
+            saved = left[j - r] * share;
+        }
+        values[j] = saved;
+    }
+    (values, slopes)
+}
+
 /// The `degree + 1` basis functions that are not zero at `t`, those of
 /// control points `span - degree ..= span`, by the Cox–de Boor recurrence.
 pub(crate) fn basis(knots: &[f64], degree: usize, span: usize, t: f64) -> Vec<f64> {
