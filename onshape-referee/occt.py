@@ -1,6 +1,7 @@
 """Offline black-box referee. Only generated synthetic fixtures enter OCCT."""
 import argparse
 import json
+from io import BytesIO
 from importlib.metadata import version
 from math import dist, pi
 import hashlib
@@ -18,7 +19,7 @@ from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
 from OCP.GeomAbs import GeomAbs_Intersection
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
-from OCP.STEPControl import STEPControl_Reader
+from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader, STEPControl_Writer
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID, TopAbs_VERTEX
 from OCP.TopExp import TopExp
 from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as ShapeIndex
@@ -130,6 +131,15 @@ def build(name):
     raise ValueError(name)
 
 
+def export_step(shape):
+    writer = STEPControl_Writer()
+    stream = BytesIO()
+    if (writer.Transfer(shape, STEPControl_AsIs) != IFSelect_RetDone
+            or writer.WriteStream(stream) != IFSelect_RetDone):
+        raise ValueError("OCCT export failed")
+    return stream.getvalue()
+
+
 def read_step(raw):
     with TemporaryDirectory() as tmp:
         file = Path(tmp) / "fixture.step"
@@ -185,6 +195,10 @@ def compare(name, route, expected, valid, actual):
         de = 0  # OCCT's native fillet has eight extra degenerate edges.
     if name == "hemisphere" and route == "step":
         de = 2  # a single latitude instead of two meridians
+    if route == "return":
+        # Preserve the two explicit meridians of the intersection,
+        # while dropping paired coordinate seams.
+        de, dv = (1, 2) if name == "hemisphere" else (0, 0)
     reference = expected.copy()
     reference[1] += de
     reference[2] += dv
@@ -204,13 +218,18 @@ def run(names, cache):
             key = hashlib.sha256(release.encode() + code + data).hexdigest()
             path = cache / f"{name}-{route}-{key}.json"
             try:
-                if path.exists():
+                exchange = path.with_suffix(".step")
+                if path.exists() and (route == "step" or exchange.exists()):
                     result = json.loads(path.read_text())
                 else:
                     shape = build(name) if route == "build" else read_step(raw)
                     valid, values = measure(shape)
                     if name == "imprint":
                         valid &= imprint_disc(shape)
+                    if route == "build":
+                        tmp = path.with_suffix(".step.tmp")
+                        tmp.write_bytes(export_step(shape))
+                        tmp.replace(exchange)
                     result = dict(version=release, valid=valid, values=values)
                     tmp = path.with_suffix(".tmp")
                     tmp.write_text(json.dumps(result, allow_nan=False))
@@ -218,6 +237,13 @@ def run(names, cache):
                 ok, row = compare(name, route, expected, result["valid"], result["values"])
                 print(f"| {name} | {route} | {row} |", flush=True)
                 passed &= ok
+                if route == "build":
+                    # Always exercise the current Rust reader on the cached file.
+                    route = "return"
+                    back = r.decode(exchange.read_bytes(), "step")
+                    ok, row = compare(name, route, expected, True, back)
+                    print(f"| {name} | {route} | {row} |", flush=True)
+                    passed &= ok
             except Exception as exc:
                 print(f"{name} {route} ERROR {type(exc).__name__}: {exc}", flush=True)
                 passed = False

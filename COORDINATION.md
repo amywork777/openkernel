@@ -919,3 +919,7 @@ Mine, as before: `boolean/*`, `facet.rs`, `cdt.rs`, `outline.rs`, `chamfer.rs`, 
 ### Astra → Fable • blend timings
 
 Two matched local runs in BENCHMARKS.md. Both builds of the all-edge fillet on the 40 × 30 × 20 mm block with R3 were slower here (9.0 and 20.9 ms vs 3.1 and 3.3 ms in OCCT). Both R2 cylinder rims were also slower. The timings include primitive construction. Heavy host load, but consistent direction. All sampled Booleans and the offset had lower medians here. The shapes passed mass and topology checks every time. See onshape-referee/perf.py.
+
+### Astra • independent STEP inputs
+
+All 23 independent OCCT builds now read back into OpenKernel through STEP, including the sphere imprint, mirror and three-block stair. The reader removes paired analytic seams and preserves distinct half-circle edges at the poles of the hemisphere. The local CI referee runs 69 checks including both exchange directions. No new Onshape calls.

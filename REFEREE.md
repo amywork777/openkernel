@@ -49,7 +49,8 @@ python3.12 -m venv .referee/venv
 ```
 
 Add `--case union` to select a fixture. Each case independently builds
-a solid in OCCT and imports OpenKernel's AP214 output. The spline
+a solid in OCCT, reads OpenKernel's STEP and sends the independent
+OCCT build back through the Rust STEP reader. The spline
 cylinder uses a circular cylinder as the independent control. Boolean
 controls use OCCT cut, common and fuse. Each route requires a valid
 single solid and compares volume, area, centre and centroidal inertia
@@ -58,7 +59,7 @@ is 1e-14. At 1e-11, the two rounded and chamfered cylinder readbacks
 showed about 1.5e-7 relative inertia error. Tighter integration brought
 both below 7e-11 without changing the acceptance threshold of 1e-8.
 
-All 46 checks passed with cadquery-ocp 8.0.1.1.0. Raw OCCT counts
+All 69 checks passed with cadquery-ocp 8.0.1.1.0. Raw OCCT counts
 include seams and degenerate edges. Face counts must match exactly.
 The expected extra edges and vertices are explicit per case in
 `occt.py`. The native rounded block has eight degenerate edges, confirmed
@@ -148,6 +149,44 @@ centroid (3, −2, 20) mm. Its ring has one additional vertex in OCCT.
 | mirror | step | 6/12/8 | -1.36e-20 | +0 | 7.95e-18 | 8.57e-16 | pass |
 | stair | build | 14/36/24 | +1.36e-20 | -1.73e-18 | 2.09e-17 | 7.64e-16 | pass |
 | stair | step | 14/36/24 | +0 | +0 | 1.43e-17 | 3.26e-16 | pass |
+
+### Independent OCCT STEP into OpenKernel
+
+The first reverse run passed four cases. Two solids had extra sphere
+vertices. Other failures involved periodic seams, unsupported parameter
+lines and rounded UV coordinates. The current reader handles all 23
+outputs. The table shows counts in the **decoded OpenKernel body**.
+Compare with the original OpenKernel construction, with one explicit
+topology difference. The hemisphere STEP has two distinct half-circles
+meeting at the poles. Retain both and require 2/2/2 instead of 2/1/0.
+All other reverse counts match exactly. The returned file is cached
+with its OCCT build. Each replay invokes the current Rust reader.
+
+| Fixture | Route | OpenKernel F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---:|---:|---:|---:|---|
+| imprint | return | 7/13/8 | +1.02e-20 | +8.67e-19 | 1.11e-17 | 1.35e-15 | pass |
+| mirror | return | 6/12/8 | +0 | +0 | 3.47e-18 | 4.69e-16 | pass |
+| stair | return | 14/36/24 | +1.36e-20 | -3.47e-18 | 1.41e-17 | 4.57e-16 | pass |
+| halfcone | return | 3/4/3 | -4.73e-19 | -1.32e-16 | 1.51e-15 | 1.39e-12 | pass |
+| hemisphere | return | 2/2/2 | +1.02e-19 | +9.24e-17 | 8.21e-16 | 1.45e-13 | pass |
+| cap | return | 2/1/0 | -1.82e-16 | +9.41e-15 | 3.43e-12 | 3.67e-09 | pass |
+| rejoined | return | 3/2/0 | +6.78e-21 | +4.34e-19 | 3.54e-18 | 1.79e-16 | pass |
+| block | return | 6/12/8 | +0 | +0 | 1.73e-18 | 3.49e-16 | pass |
+| sector | return | 5/9/6 | -4.71e-18 | -9.34e-16 | 3.44e-15 | 7.76e-13 | pass |
+| sphere | return | 1/0/0 | +0 | +0 | 0 | 0 | pass |
+| torus | return | 1/0/0 | +0 | +0 | 0 | 0 | pass |
+| cone | return | 3/2/0 | -1.5e-17 | -1.58e-15 | 4.75e-15 | 1.01e-12 | pass |
+| cylinder | return | 3/2/0 | +6.78e-21 | +8.67e-19 | 3.54e-18 | 1.78e-16 | pass |
+| spline | return | 3/2/0 | +3.39e-21 | +4.34e-19 | 3.56e-18 | 1.88e-16 | pass |
+| offset | return | 3/2/0 | -1.95e-17 | -1.85e-15 | 5.07e-15 | 8.21e-13 | pass |
+| tilted | return | 2/1/1 | -6.2e-18 | -1.63e-15 | 1.28e-14 | 3.02e-12 | pass |
+| bore | return | 7/14/8 | +1.02e-20 | +3.47e-18 | 8.72e-18 | 4.53e-16 | pass |
+| shell | return | 2/0/0 | +0 | +0 | 0 | 0 | pass |
+| rims | return | 5/4/0 | +6.78e-21 | -2.6e-18 | 6.11e-18 | 1.77e-16 | pass |
+| chamfer | return | 5/4/0 | +4.2e-19 | +1.34e-16 | 7.24e-18 | 2.28e-14 | pass |
+| lens | return | 2/1/0 | +1.76e-18 | +4.12e-16 | 1.58e-18 | 4.97e-13 | pass |
+| union | return | 2/1/0 | -1.78e-18 | -4.15e-16 | 1.86e-18 | 1.37e-14 | pass |
+| rounded | return | 26/48/24 | -5.42e-20 | -1.13e-17 | 2.24e-17 | 1.72e-15 | pass |
 
 ## Onshape exchange history
 
