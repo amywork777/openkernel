@@ -366,7 +366,7 @@ fn ray_meets_box(p: Point3, direction: Vec3, bounds: &Aabb, margin: f64) -> bool
 }
 
 /// A box that holds a face: its edges, and for a curved surface a grid of
-/// points across it, grown by how far the surface can bulge between them.
+/// points across it, each grown by how far the face can be from them.
 fn face_bounds(
     surface: &Surface,
     outline: &FaceOutline,
@@ -374,6 +374,15 @@ fn face_bounds(
     edges: &BTreeMap<EdgeId, EdgeData>,
     tolerance: f64,
 ) -> Result<Aabb, BooleanError> {
+    let grown = |points: &[Point3], by: f64| {
+        let tight = Aabb::from_points(points.iter().copied())?;
+        let grow = Vec3::new(by, by, by);
+        Some(Aabb {
+            min: tight.min - grow,
+            max: tight.max + grow,
+        })
+    };
+    // The edges are within their sag and tolerance of their polylines.
     let mut points: Vec<Point3> = Vec::new();
     let mut slack = tolerance;
     for (edge, _) in fins {
@@ -381,6 +390,7 @@ fn face_bounds(
         points.extend(edge.line.points.iter().copied());
         slack = slack.max(edge.sag + edge.tolerance);
     }
+    let mut bounds = grown(&points, slack);
     if !matches!(surface, Surface::Plane(_)) {
         const STEPS: usize = 8;
         let natural = [surface.u_range().interval, surface.v_range().interval];
@@ -409,23 +419,67 @@ fn face_bounds(
                 )
             })
             .collect();
-        let step = (0..STEPS)
-            .flat_map(|i| (0..STEPS).map(move |j| (i, j)))
-            .map(|(i, j)| {
-                let at = |i: usize, j: usize| grid[i * (STEPS + 1) + j];
-                at(i, j)
-                    .distance(at(i + 1, j))
-                    .max(at(i, j).distance(at(i, j + 1)))
-                    .max(at(i + 1, j + 1).distance(at(i, j)))
-            })
-            .fold(0.0, f64::max);
-        slack = slack.max(0.5 * step);
-        points.extend(grid);
+        // Within a cell of the grid the surface is no further from the
+        // cell's corners, joined up straight, than an eighth of the square
+        // of each step times the most the surface bends that way. Those
+        // bends are radii: `u` is an angle on all of these, and so is `v`
+        // on a sphere and a torus, while a cylinder and a cone are
+        // straight in `v`.
+        let (du, dv) = (
+            spans[0].length() / STEPS as f64,
+            spans[1].length() / STEPS as f64,
+        );
+        let from_axis = |point: Point3, axis: Vec3| {
+            let most = |p: &Point3| {
+                let offset = *p - point;
+                (offset - axis * offset.dot(axis)).norm()
+            };
+            grid.iter().map(most).fold(0.0, f64::max)
+        };
+        let bulge = match surface {
+            Surface::Cylinder(s) => Some(s.radius * du * du / 8.0),
+            Surface::Cone(s) => Some(from_axis(s.point, s.axis) * du * du / 8.0),
+            Surface::Sphere(s) => Some(s.radius * (du * du + dv * dv) / 8.0),
+            Surface::Torus(s) => {
+                Some(((s.major_radius + s.minor_radius) * du * du + s.minor_radius * dv * dv) / 8.0)
+            }
+            _ => None,
+        };
+        let by = match bulge {
+            // The spans are those of the loops' polylines, which the true
+            // edges may pass by as much as their sag, on either side.
+            Some(bulge) => bulge + 2.0 * slack,
+            // Any other surface: half the longest way across a cell.
+            None => {
+                let step = (0..STEPS)
+                    .flat_map(|i| (0..STEPS).map(move |j| (i, j)))
+                    .map(|(i, j)| {
+                        let at = |i: usize, j: usize| grid[i * (STEPS + 1) + j];
+                        at(i, j)
+                            .distance(at(i + 1, j))
+                            .max(at(i, j).distance(at(i, j + 1)))
+                            .max(at(i + 1, j + 1).distance(at(i, j)))
+                    })
+                    .fold(0.0, f64::max);
+                slack.max(0.5 * step)
+            }
+        };
+        let across = grown(&grid, by).ok_or(BooleanError::Unbounded)?;
+        bounds = Some(match bounds {
+            Some(held) => Aabb {
+                min: Vec3::new(
+                    held.min.x.min(across.min.x),
+                    held.min.y.min(across.min.y),
+                    held.min.z.min(across.min.z),
+                ),
+                max: Vec3::new(
+                    held.max.x.max(across.max.x),
+                    held.max.y.max(across.max.y),
+                    held.max.z.max(across.max.z),
+                ),
+            },
+            None => across,
+        });
     }
-    let tight = Aabb::from_points(points).ok_or(BooleanError::Unbounded)?;
-    let grow = Vec3::new(slack, slack, slack);
-    Ok(Aabb {
-        min: tight.min - grow,
-        max: tight.max + grow,
-    })
+    bounds.ok_or(BooleanError::Unbounded)
 }

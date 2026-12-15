@@ -12,7 +12,7 @@ use super::BooleanError;
 use openkernel_geom::{
     intersect_curve_surface, intersect_surfaces, Curve, SurfaceMeeting, TrimmedCurve,
 };
-use openkernel_math::{Interval, Point3};
+use openkernel_math::{Aabb, Interval, Point3, Vec3};
 use openkernel_topo::{EdgeId, VertexId};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
@@ -195,6 +195,39 @@ fn overlapping(bodies: [&Prepared; 2], margin: f64) -> Vec<(usize, usize)> {
     pairs
 }
 
+/// Whether two faces whose boxes overlap can be seen not to meet without
+/// intersecting their surfaces. Whatever the faces share, an edge of one
+/// crossing the other included, is in both boxes, so if either surface
+/// keeps clear of the part the boxes share, there is nothing to find.
+fn keep_apart(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
+    let data = [&bodies[0].faces[faces[0]], &bodies[1].faces[faces[1]]];
+    // An edge may be as far off its faces' surfaces as its tolerance.
+    let mut margin = merge;
+    for k in 0..2 {
+        for (edge, _) in &data[k].fins {
+            margin = margin.max(bodies[k].edges[edge].tolerance);
+        }
+    }
+    let (a, b) = (&data[0].bounds, &data[1].bounds);
+    let grow = Vec3::new(margin, margin, margin);
+    let shared = Aabb {
+        min: Vec3::new(
+            a.min.x.max(b.min.x),
+            a.min.y.max(b.min.y),
+            a.min.z.max(b.min.z),
+        ) - grow,
+        max: Vec3::new(
+            a.max.x.min(b.max.x),
+            a.max.y.min(b.max.y),
+            a.max.z.min(b.max.z),
+        ) + grow,
+    };
+    data.iter().any(|face| {
+        (face.surface.distance_range(&shared))
+            .is_some_and(|range| range.low > margin || range.high < -margin)
+    })
+}
+
 /// The cuts of `curve` at those of `points` that are on it, each point
 /// with how far off the curve it may be. A point further off than `merge`
 /// is on a tolerant edge, and the cut is made to end there.
@@ -231,6 +264,9 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
     for (fa, fb) in overlapping(bodies, merge) {
         let faces = [fa, fb];
         let surfaces = [bodies[0].faces[fa].surface, bodies[1].faces[fb].surface];
+        if keep_apart(bodies, faces, merge) {
+            continue;
+        }
         let meeting = intersect_surfaces(surfaces[0], surfaces[1], bodies[0].window(fa), tolerance)
             .map_err(BooleanError::Intersection)?;
         let curves = match meeting {
