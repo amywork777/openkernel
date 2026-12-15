@@ -666,33 +666,113 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
     if mixed.is_empty() {
         return blend_once(body, edges, radius);
     }
-    let odd: BTreeSet<EdgeId> = mixed.iter().map(|m| m.odd).collect();
-    let first = blend_once(body, &odd.iter().copied().collect::<Vec<_>>(), radius)?;
+    staged(body, &chosen, &mixed, radius, radius)
+}
+
+/// Round the three full edges at a trivalent planar corner. The first
+/// radius applies to the primary edge and the second to both neighbours.
+/// For unequal radii the primary edge must meet their plane at right
+/// angles. Round it first, then carry the second ball around its end arc.
+/// The primary radius must be larger unless the other two edges have
+/// the opposite convexity.
+/// Equal radii retain the ordinary spherical or mixed corner treatment.
+pub fn blend_vertex(
+    body: &Body,
+    vertex: VertexId,
+    primary: EdgeId,
+    radii: [f64; 2],
+) -> Result<Body, BlendError> {
+    let [first, side] = radii;
+    if !radii.iter().all(|r| r.is_finite() && *r > 0.) {
+        return Err(BlendError::BadRadius);
+    }
+    if !body.contains(primary) {
+        return Err(BlendError::NotAnEdge(primary));
+    }
+    let bad = |what| BlendError::Unsupported(primary, what);
+    if !body
+        .edge_ends(primary)
+        .is_some_and(|ends| ends.contains(&vertex))
+    {
+        return Err(bad("a vertex outside the primary edge"));
+    }
+    let around = body.edges_at(vertex);
+    if around.len() != 3 {
+        return Err(bad("a non-trivalent vertex"));
+    }
+    if first == side {
+        return blend_edges(body, &around, first);
+    }
+    let held = analyse(body, primary)?;
+    let along = ahead_at(body, &held, vertex).ok_or(bad("no primary direction"))?;
+    let mut opposite = 0;
+    for &edge in &around {
+        let wall = analyse(body, edge)?;
+        if !matches!(wall.shape, Shape::Straight { .. }) || wall.has_round_wall() {
+            return Err(bad("a vertex with curved walls"));
+        }
+        if edge != primary
+            && !ahead_at(body, &wall, vertex).is_some_and(|d| d.dot(along).abs() < FLAT)
+        {
+            return Err(bad("a non-square end of the primary edge"));
+        }
+        opposite += usize::from(wall.convex != held.convex);
+    }
+    // On like edges the centreline of the second ball turns on a
+    // circle of radius first-side. On opposite edges it is first+side.
+    if opposite == 1 {
+        return Err(bad("a side pair with different convexities"));
+    }
+    if opposite == 0 && first < side {
+        return Err(bad("a smaller primary radius"));
+    }
+    let corner = StagedCorner {
+        primary,
+        along,
+        centre: body.position(vertex) + held.to_centre(first),
+    };
+    staged(body, &around.into_iter().collect(), &[corner], first, side)
+}
+
+fn staged(
+    body: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    corners: &[StagedCorner],
+    first_radius: f64,
+    radius: f64,
+) -> Result<Body, BlendError> {
+    let primary: BTreeSet<EdgeId> = corners.iter().map(|m| m.primary).collect();
+    let first = blend_once(
+        body,
+        &primary.iter().copied().collect::<Vec<_>>(),
+        first_radius,
+    )?;
     // The rest of the edges as they are in the new body, and the arcs the
-    // odd edges left between them.
+    // primary edges left between them.
     let mut rest = Vec::new();
-    for &edge in chosen.difference(&odd) {
+    for &edge in chosen.difference(&primary) {
         let found = descendants(body, edge, &first);
         if found.is_empty() {
             return Err(BlendError::Unsupported(
                 edge,
-                "an edge that a blend at a mixed corner takes away",
+                "an edge that a blend at a staged corner takes away",
             ));
         }
         rest.extend(found);
     }
-    for corner in &mixed {
+    for corner in corners {
         let arc = (first.edges())
             .find(|&e| match first.edge_curve(e) {
                 Some((Curve::Circle(c), _)) => {
-                    c.normal.cross(corner.along).norm() < 1e-7
-                        && c.centre.distance(corner.centre) <= 1e-7 * (1.0 + radius)
+                    (c.radius - first_radius).abs() <= 1e-7 * (1. + first_radius)
+                        && c.normal.cross(corner.along).norm() < 1e-7
+                        && c.centre.distance(corner.centre) <= 1e-7 * (1.0 + first_radius)
                 }
                 _ => false,
             })
             .ok_or(BlendError::Unsupported(
-                corner.odd,
-                "a mixed corner whose blend leaves no arc",
+                corner.primary,
+                "a staged corner whose blend leaves no arc",
             ))?;
         rest.push(arc);
     }
@@ -743,11 +823,10 @@ fn descendants(before: &Body, edge: EdgeId, after: &Body) -> Vec<EdgeId> {
         .collect()
 }
 
-/// A corner of three planes where all three edges are to be blended, two
-/// of them convex and one concave or the other way round.
-struct Mixed {
-    /// The edge that differs.
-    odd: EdgeId,
+/// A corner where one edge is blended ahead of the other two.
+struct StagedCorner {
+    /// The edge blended first.
+    primary: EdgeId,
     /// Its direction, and where its ball's centre crosses the plane of the
     /// other two.
     along: Vec3,
@@ -758,8 +837,8 @@ fn mixed_corners(
     body: &Body,
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
-) -> Result<Vec<Mixed>, BlendError> {
-    let mut found: Vec<Mixed> = Vec::new();
+) -> Result<Vec<StagedCorner>, BlendError> {
+    let mut found: Vec<StagedCorner> = Vec::new();
     let mut seen = BTreeSet::new();
     // Edges that must be blended in the second pass: those that are not
     // odd at some mixed corner, or meet others at a corner all alike.
@@ -817,16 +896,16 @@ fn mixed_corners(
             }
         }
         if seen.insert((held.edge, vertex)) {
-            found.push(Mixed {
-                odd: held.edge,
+            found.push(StagedCorner {
+                primary: held.edge,
                 along,
                 centre,
             });
         }
     }
-    if let Some(m) = found.iter().find(|m| later.contains(&m.odd)) {
+    if let Some(m) = found.iter().find(|m| later.contains(&m.primary)) {
         return Err(BlendError::Unsupported(
-            m.odd,
+            m.primary,
             "an edge that is odd at one mixed corner and not at another",
         ));
     }

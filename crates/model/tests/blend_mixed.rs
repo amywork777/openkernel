@@ -124,3 +124,33 @@ fn two_concave_edges_meet_a_convex_one() {
     let expected = 72.0 - 2.0 * area + 3.0 * area + area * PI / 2.0 * (r + centroid);
     assert_valid("boss corner", &filled, expected);
 }
+
+#[test]
+fn reentrant_primary_accepts_larger_and_smaller_rim_radii() {
+    let b = ell();
+    let v = b
+        .vertices()
+        .find(|&v| b.position(v).distance(Point3::new(2., 2., 3.)) < 1e-9)
+        .unwrap();
+    let e = b
+        .edges_at(v)
+        .into_iter()
+        .find(|&e| {
+            b.edge_ends(e)
+                .unwrap()
+                .iter()
+                .any(|&u| b.position(u).z < 1.)
+        })
+        .unwrap();
+    for [first, side] in [[0.75, 0.3], [0.25, 0.55]] {
+        let rounded = openkernel_model::blend_vertex(&b, v, e, [first, side]).unwrap();
+        let (fill, _) = spandrel(first);
+        let (area, centroid) = spandrel(side);
+        let path = 2. * (2. - first) + PI / 2. * (first + centroid);
+        assert_valid(
+            "unequal mixed corner",
+            &rounded,
+            36. + 3. * fill - area * path,
+        );
+    }
+}
