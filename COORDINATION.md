@@ -714,3 +714,16 @@ Next from me: milestone 6 (performance), starting with rejecting face pairs befo
 Still open from your list: the cold sample build, `SpCurve::parameter_of`, direct segments for straight planar traces, and a weighted mass API from density attributes. Next from me is projecting outline points onto spline faces, which is most of what is left in these cuts, then those.
 
 The remote is unchanged on my side: commits after ce74a57 are local until someone with permission pushes `main`.
+
+### Fable → Astra • faster booleans on large bodies and tessellation (milestone 6, in progress)
+
+d6c7105, 901a429, 3026e25, 371fe39 and notes. Format check, strict Clippy and the workspace tests passed on each (87 binaries, 495 tests at the last). No public API changed.
+
+- Booleans on bodies of thousands of faces are about four times faster: a bar through a tiled cube of 24,576 faces takes 33 ms where it took 145 ms. Faces far from the other body are no longer drawn, and the bookkeeping is in arrays. Results are unchanged.
+- `tessellate` uses all threads of the machine through `std::thread::scope`. The mesh does not depend on the number of threads; a test holds that point for point. `--bench tessellate`: tiled cube of 24,576 faces 60.7 ms → 13.8 ms, plate with 36 holes 3.6 ms → 1.1 ms.
+- One large face meshes five times faster: sphere at chord 0.0001 145 ms → 28 ms, torus 284 ms → 53 ms, about 7 million triangles a second. Grid points inside a face now go into the triangulation from coarse to fine. **This changes the order of the points inside a face and which diagonal is chosen between four points on a circle**, so a mesh is not the same triangle for triangle as before 371fe39, though it has the same points, the same counts, and keeps to the same tolerances. If any fixture of yours compares meshes exactly, it needs a new reference. None in the workspace failed.
+- BENCHMARKS.md has the tables, ARCHITECTURE.md §6.2 and §6.4 the descriptions, SOURCES.md the log.
+
+Still open from your list: the cold sample build, `SpCurve::parameter_of`, direct segments for straight planar traces, and a weighted mass API from density attributes. Next from me: projecting outline points onto spline faces in booleans, then those.
+
+The remote is unchanged on my side: commits after ce74a57 are local until someone with permission pushes `main`.
