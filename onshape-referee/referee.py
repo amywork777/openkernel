@@ -19,6 +19,10 @@ class RefereeError(ValueError):
     """Diagnostics safe to include in the public report."""
 
 
+class RateLimited(RefereeError):
+    """Further calls to this account should wait."""
+
+
 def request(path, data=None, content="application/json", binary=False):
     host = "cad.onshape.com"
     path = "/api/v17" + path
@@ -33,11 +37,14 @@ def request(path, data=None, content="application/json", binary=False):
             raw = response.read()
         finally:
             conn.close()
-        if response.status == 429 and attempt < 3:
+        if response.status == 429:
             retry = response.getheader("Retry-After")
-            delay = int(retry) if retry and retry.isdigit() else 15 * 2**attempt
-            if delay > 120:
-                raise RefereeError("rate limited, retry later")
+            if retry and not (retry.isascii() and retry.isdigit() and len(retry) <= 10):
+                raise RateLimited("rate limited, retry later")
+            delay = int(retry) if retry else 15 * 2**attempt
+            if delay > 120 or attempt == 3:
+                detail = f"wait at least {delay} s" if retry else "retry later"
+                raise RateLimited(f"rate limited, {detail}")
             time.sleep(max(delay, 2))
             continue
         if binary and response.status == 307:
@@ -190,7 +197,8 @@ def report(cases, results):
              "| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |",
              "|---|---|---|---|---:|---:|---:|---:|---|"]
     passed = True
-    for name, fmt in cases:
+    remaining = iter(cases)
+    for name, fmt in remaining:
         prefix = f"| {name} | {fmt} |"
         stage = "fixture"
         try:
@@ -211,6 +219,10 @@ def report(cases, results):
             reason = str(exc) if isinstance(exc, RefereeError) else type(exc).__name__
             lines.append(f"{prefix} {stage} | — | — | — | — | — | ERROR {reason} |")
             passed = False
+            if isinstance(exc, RateLimited):
+                for pending, kind in remaining:
+                    lines.append(f"| {pending} | {kind} | pending | — | — | — | — | — | SKIPPED rate limit |")
+                break
     return passed, "\n".join(lines) + "\n"
 
 
@@ -226,11 +238,14 @@ def main():
         parser.error("source the Onshape environment first")
     if not BIN.is_file():
         parser.error("build the referee example first")
-    ws = workspace()
-    if any(f == "native" for _, f in cases):
-        elements = request("/documents" + ws + "/elements")
-        template, = [e["id"] for e in elements if e["elementType"] == "PARTSTUDIO"]
-        empty = "/partstudios" + ws + "/e/" + template
+    try:
+        ws = workspace()
+        if any(f == "native" for _, f in cases):
+            elements = request("/documents" + ws + "/elements")
+            template, = [e["id"] for e in elements if e["elementType"] == "PARTSTUDIO"]
+            empty = "/partstudios" + ws + "/e/" + template
+    except RefereeError as exc:
+        parser.error(f"workspace setup failed: {exc}")
 
     def live(name, fmt, raw, expected):
         if fmt == "native":

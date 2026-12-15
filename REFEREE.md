@@ -84,6 +84,9 @@ Each run creates a new **public** Onshape document. Only generated
 synthetic fixtures from the Rust example are uploaded. The command appends
 rows here and exits nonzero on a mismatch or failed check. Omit both
 filters for the full matrix. Each translation takes several API calls.
+After a long or repeated HTTP 429, the referee ends the batch, retains
+completed measurements and marks remaining fixture inputs as skipped.
+Short numeric retry delays are honoured up to three times per request.
 
 ```sh
 (set +x; set -a; source ~/.onshape.env && python3 -B onshape-referee/referee.py --live --case sphere --format x_t)

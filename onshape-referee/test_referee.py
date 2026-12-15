@@ -140,3 +140,39 @@ class Referee(unittest.TestCase):
         values, _ = r.fixture("sector", "native")
         passed, row = r.compare(values, [5, 9, 6, volume, area])
         self.assertTrue(passed, row)
+
+    @patch.dict(r.os.environ, {"ONSHAPE_ACCESS_KEY": "test", "ONSHAPE_SECRET_KEY": "test"})
+    @patch("referee.time.sleep")
+    @patch("referee.http.client.HTTPSConnection")
+    def test_long_limit_stops_batch_and_preserves_results(self, connect, sleep):
+        response = connect.return_value.getresponse.return_value
+        response.status = 429
+        response.getheader.return_value = "3600"
+        response.read.return_value = b"unlogged diagnostic"
+
+        def results(name, fmt, raw, expected):
+            yield "REST", expected[:5]
+            yield "return", r.decode(r.export("/studio"))
+
+        cases = [("sector", "x_t"), ("sector", "step"), ("block", "native")]
+        ok, table = r.report(cases, results)
+        self.assertFalse(ok)
+        self.assertIn("REST | 5/9/6", table)
+        self.assertIn("wait at least 3600 s", table)
+        self.assertEqual(table.count("SKIPPED rate limit"), 2)
+        self.assertNotIn("unlogged diagnostic", table)
+        connect.assert_called_once()
+        sleep.assert_not_called()
+
+    @patch.dict(r.os.environ, {"ONSHAPE_ACCESS_KEY": "test", "ONSHAPE_SECRET_KEY": "test"})
+    @patch("referee.time.sleep")
+    @patch("referee.http.client.HTTPSConnection")
+    def test_short_limit_retries_with_a_cap(self, connect, sleep):
+        response = connect.return_value.getresponse.return_value
+        response.status = 429
+        response.getheader.return_value = "5"
+        with self.assertRaises(r.RateLimited):
+            r.request("/studio")
+        self.assertEqual(connect.call_count, 4)
+        self.assertEqual(sleep.call_count, 3)
+        sleep.assert_called_with(5)
