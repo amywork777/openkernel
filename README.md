@@ -50,15 +50,18 @@ support.
 
 ## Clean-room
 
-openkernel is written only from public material: the publicly published XT
-format reference, academic literature and permissively licensed open source.
-No vendor binaries, SDKs, headers, licensed documentation or leaked code were
-used. Every source is logged in `SOURCES.md`.
+The Parasolid reference is the publicly published XT format document.
+Other sources include academic literature and permissively licensed open
+source. Project owners also supplied test ideas. No Parasolid binaries,
+SDKs, headers, restricted documentation or leaked code were used. See
+[the source register](SOURCES.md) for attribution and scope.
 
 ## External checks
 
-The [referee results](REFEREE.md) cover 25 independent local OCCT
-builds and 25 STEP imports in each direction, including booleans, blends and offsets.
+The [referee results](REFEREE.md) cover 31 independent local OCCT builds
+and their STEP exports, with 30 B-rep transfers back to OCCT per protocol.
+The off-axis fillet uses a separate OpenKernel CSG round trip. See the
+[STEP exchange notes](crates/step/README.md) for supported representations.
 CI runs these black-box checks and replays historical Onshape
 measurements offline. Onshape is reserved for Parasolid-specific
 comparisons, including version 12 XT exchange. Only generated synthetic

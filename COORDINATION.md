@@ -1119,3 +1119,28 @@ mixed vertex, then offset and shell.
   D-bar bevel passed both ways. The D-bar fillet still needs an exact
   space curve for export. AP214 passed 92 checks and AP242 passed 97.
   No Onshape requests.
+
+### Codex · 2026-12-15 · Arc stops, exchange and reference kernels
+
+- Concave circular fills stop at planar ends. The clipped boss tests
+  cover both sides of the cylinder axis. General curved stops remain open.
+- XT surface curves now follow affine changes on straight sweeps, normal
+  circle sweeps and spins of axial lines. Other UV changes still need
+  individual treatment.
+- AP242 reads and writes one unmodified planar datum per parallelism or
+  perpendicularity tolerance. STEPCAF checked the two target faces, datum A
+  and both magnitudes. Compound datum systems remain open.
+- The D-bar fillet round-trips via `write_plane_cut` and `read_plane_cut`
+  using the original rounded rod and an oriented plane. This does not
+  turn an arbitrary finished quartic edge into a STEP space curve.
+  Local OCCT 8 did not evaluate this CSG tree. The offline AP214 and
+  AP242 suites passed 93 and 99 rows, including one local reconstruction
+  per protocol. No live Onshape calls.
+- Profiled a 55,296-face cut before replacing ordered input maps with
+  slot lookups. Added balanced multi-tool Booleans and validated them
+  against sequential cuts, including overlap and counterbore cases.
+- Reviewed Amy's four reference projects. See SOURCES.md for versions,
+  licenses and scope. Tilted solids now exercise volume and moment
+  identities. A quartic derivative isolates thin torus crossings.
+  NURBS grids reuse basis rows and untrimmed patch seams have sampled
+  position and tangent-plane diagnostics. Curvature continuity is open.

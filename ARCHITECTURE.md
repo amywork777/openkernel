@@ -189,13 +189,28 @@ surface curves with on that side turns the fit inside out and is refused.
 Still to come as variants: foreign geometry, offset, swept, spun and blend
 surfaces. The enums are `#[non_exhaustive]` for that reason.
 
+`NurbsSurface::points_on_grid` evaluates a rectangular grid with the
+second parameter varying fastest. For ordinary degrees the homogeneous
+row values computed for a block of columns are reused until the first
+parameter leaves its knot span. The search cloud uses this path.
+`seam_deviation` checks both directions of an untrimmed boundary pair
+at the combined knot breaks and inside each span. It reports the largest
+sampled gap and unsigned tangent-plane angle. A singularity leaves the
+angle unknown. The comparison assumes linear parameter correspondence.
+
 ### 4.1 Intersections
 
 `intersect_curve_surface(curve, span, surface, tolerance)` gives the
 parameters where a curve meets a surface, or says that it lies on it.
-Lines against planes, spheres and cylinders are closed form. Anything else
-is the zeros of the signed distance along the curve: crossings by
-bracketing between samples, touches by following each dip that could reach
+Lines against planes, spheres and cylinders are closed form. For a
+ring torus, shift the line origin to the closest point to the centre.
+The derivative of the implicit quartic is then a depressed cubic. Its
+roots partition the line into intervals with at most one crossing each.
+The signed tube distance resolves each crossing. A line parallel to the
+axis reduces directly to a circle in the meridian plane.
+
+The general search brackets crossings between samples of signed distance
+along the curve. It finds touches by following each dip that could reach
 zero. B-curves and SP-curves are searched one knot span at a time. At
 each end of the span, where there is no sample beyond to show a dip, the
 stretch to the next sample is searched as well when the curve starts
@@ -244,7 +259,14 @@ its meridians cut through the axis, the rulings of a ruled surface. A
 spline that changes sign fewer times than its factors do, or comes to
 zero without crossing, is not decided this way.
 
-Every other pair is marched:
+A plane parallel to the axis of a ring torus can cut one or two complete
+ovals away from tangencies. The meridian radius and the plane offset
+determine the transverse coordinate. A half-angle substitution joins
+the two sides of a single oval at its turns. The chart follows each
+whole oval before clipping to the face boundaries, so a parameter seam
+inside a face cannot stop a cut.
+
+Other pairs use the following marching procedure.
 
 1. the signed distance from `a` to `b` is sampled on a 32 by 32 grid over
    the window, and sign changes along grid lines give points on the curves;
@@ -797,8 +819,14 @@ stages:
 8. **Annotate and check.** Attributes and groups are carried over
    (§5.11), and the checker runs.
 
-Errors are typed (`BooleanError`). The operation refuses what it cannot
-do and never returns a body that fails the checker.
+Errors are typed (`BooleanError`). The default options reject a result
+that fails the topology checker. Benchmarks can disable this check.
+
+`boolean_many(stock, tools, op, options)` reduces the tools in a balanced
+tree and combines the result with the stock once. For subtraction, the
+tool represents the union of the removed volumes. Pairwise operations
+still have to succeed on the intermediate bodies. Keep sequential calls
+when the order of attribute transfers matters.
 
 `imprint(a, b)` stops after the split: every part of every face of the
 first body is kept as it faces, and nothing of the second. The result
@@ -1032,12 +1060,16 @@ in a plate. Across the edge each face is then a line or a circle, the
 ball's centre is where the two, each moved the radius towards the ball,
 cross nearest the edge (line and circle, or two circles), and the tool's
 side on the cylinder is an arc of it, so the extruded tool has a face on
-the body's own cylinder. Corner tools are not made where such an edge
-meets two others, and chamfers of such edges are refused.
+the body's own cylinder. A chamfer measures the setback on a cylindrical
+wall by chord length. Corner tools are not made where such an edge meets
+two others.
 
-Refused for now, as `BlendError::Unsupported`: edges with vertices that
-are not straight, faces other than planes and cylinders along the edge
-beside a straight edge, and
+A partial circular rim can run through a planar stop. For a concave
+rim the additive tool is first clipped to the stop planes, so the
+extended tool cannot add material beyond the flats. Extended chains
+and general curved stops are still limited.
+
+`BlendError::Unsupported` covers unsupported face combinations and
 vertices where blended edges of different convexity or more than three
 edges meet. A radius too large for the faces is `BlendError::TooLarge`.
 
