@@ -12,7 +12,7 @@ adds an AP242 triangulated surface set linked to the exact shape. Pass the
 mesh from `openkernel_model::tessellate` in the same coordinates. Import
 reads the exact shape only. Independent conformance testing is pending.
 
-### Semantic AP242 form tolerances
+### Semantic AP242 tolerances
 
 `write_with_pmi(&body, &specs)` writes a single solid with `FormTolerance`
 entries. Each specifies a face and a positive magnitude in metres.
@@ -23,7 +23,14 @@ share one shape aspect.
 `read_with_pmi(&text)` returns the solid and these face references with
 magnitudes converted to metres. This covers simple tolerances on one
 advanced face with an explicit length measure and product shape link.
-Dimensions, datum systems, modifiers, presentation graphics and assembly
+
+`write_with_datums(&body, &forms, &orientations)` and
+`read_with_datums(&text)` also exchange parallelism and perpendicularity.
+Each `DatumTolerance` references a planar target and a distinct planar
+datum feature on the same solid. A single uppercase letter identifies
+the primary datum. Multiple tolerances can share that datum. The caller
+chooses the design requirement. No conformance test is performed on the
+nominal geometry. Multiple compartments, dimensions, modifiers, graphics and assembly
 PMI are outside the subset. Ordinary `read_text` reads geometry only.
 
 - Each material region exports as its own solid with optional enclosed

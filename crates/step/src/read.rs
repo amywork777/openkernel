@@ -864,7 +864,7 @@ impl<'a> Model<'a> {
 }
 
 mod pmi;
-pub use pmi::read_with_pmi;
+pub use pmi::{read_with_datums, read_with_pmi};
 mod units;
 use units::units;
 

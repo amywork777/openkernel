@@ -2,7 +2,7 @@
 mod section;
 mod traces;
 mod trim;
-use crate::{Component, Error, FormTolerance, Instance, Result};
+use crate::{Component, DatumTolerance, Error, FormTolerance, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
@@ -565,7 +565,7 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
 /// Write independent components of one product in a common metre context.
 /// Identical body-local node IDs across components are allowed.
 pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
-    write_product(bodies, None, schema, None, None, &[])
+    write_product(bodies, None, schema, None, None, &[], &[])
 }
 
 /// A root product with one body per child and one rigid placement per occurrence.
@@ -585,6 +585,7 @@ pub fn write_assembly(a: &crate::Assembly, schema: Schema) -> Result<String> {
         None,
         None,
         &[],
+        &[],
     )
 }
 
@@ -596,6 +597,7 @@ pub fn write_graph(a: &crate::AssemblyGraph, schema: Schema) -> Result<String> {
         schema,
         None,
         None,
+        &[],
         &[],
     )
 }
@@ -612,7 +614,7 @@ pub fn write_with_traces(body: &Body, schema: Schema) -> Result<String> {
     if !linear.is_finite() {
         return Err(Error::Invalid(0, "excessive uncertainty"));
     }
-    write_product(&[body], None, schema, Some(linear), None, &[])
+    write_product(&[body], None, schema, Some(linear), None, &[], &[])
 }
 
 /// Write an exact AP242 body with an associated triangulated surface set.
@@ -644,6 +646,7 @@ pub fn write_with_tessellation(
         Schema::Ap242,
         None,
         Some(Tessellation { points, triangles }),
+        &[],
         &[],
     )
 }
@@ -703,18 +706,27 @@ impl File {
 /// Attach semantic form tolerances to a single AP242 product. No
 /// graphical presentation is generated.
 pub fn write_with_pmi(body: &Body, pmi: &[FormTolerance]) -> Result<String> {
-    if !pmi.is_empty()
+    write_with_datums(body, pmi, &[])
+}
+
+/// Write form and planar orientation tolerances on one AP242 solid.
+/// A repeated datum letter refers to the same datum system.
+pub fn write_with_datums(
+    body: &Body,
+    pmi: &[FormTolerance],
+    datums: &[DatumTolerance],
+) -> Result<String> {
+    crate::validate_datums(body, datums)?;
+    if (!pmi.is_empty() || !datums.is_empty())
         && (body.kind() != BodyKind::Solid
             || body.regions().filter(|&r| body.region(r).solid).count() != 1)
     {
-        return Err(Error::Unsupported(
-            "form tolerances require one solid".into(),
-        ));
+        return Err(Error::Unsupported("tolerances require one solid".into()));
     }
     for spec in pmi {
         spec.validate(body, 0)?;
     }
-    write_product(&[body], None, Schema::Ap242, None, None, pmi)
+    write_product(&[body], None, Schema::Ap242, None, None, pmi, datums)
 }
 
 fn write_product(
@@ -724,6 +736,7 @@ fn write_product(
     accuracy: Option<f64>,
     mesh: Option<Tessellation<'_>>,
     pmi: &[FormTolerance],
+    datums: &[DatumTolerance],
 ) -> Result<String> {
     if let Some(graph) = instances {
         crate::validate_graph(graph, bodies.len())?;
@@ -744,7 +757,7 @@ fn write_product(
         ),
     };
     let mut file = File::default();
-    if !pmi.is_empty() {
+    if !pmi.is_empty() || !datums.is_empty() {
         file.pmi_faces = Some(HashMap::new());
     }
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
@@ -851,21 +864,51 @@ fn write_product(
         );
         if let Some(faces) = file.pmi_faces.take() {
             let mut aspects = HashMap::new();
-            for spec in pmi {
-                let aspect = *aspects.entry(spec.face).or_insert_with(|| {
+            let mut systems = HashMap::new();
+            for (face, magnitude, kind, reference) in pmi
+                .iter()
+                .map(|s| (s.face, s.magnitude, s.kind.entity(), None))
+                .chain(datums.iter().map(|s| {
+                    (
+                        s.face,
+                        s.magnitude,
+                        s.kind.entity(),
+                        Some((s.datum, s.datum_face)),
+                    )
+                }))
+            {
+                let aspect = *aspects.entry(face).or_insert_with(|| {
                     let id = file.add(format!("SHAPE_ASPECT('',$,#{shape},.T.)"));
-                    let face = faces[&spec.face];
+                    let item = faces[&face];
                     file.add(format!(
-                        "GEOMETRIC_ITEM_SPECIFIC_USAGE('','',#{id},#{exact},#{face})"
+                        "GEOMETRIC_ITEM_SPECIFIC_USAGE('','',#{id},#{exact},#{item})"
                     ));
                     id
                 });
-                let kind = spec.kind.entity();
                 let value = file.add(format!(
                     "LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE({}),#{length})",
-                    number(spec.magnitude)
+                    number(magnitude)
                 ));
-                file.add(format!("{kind}('',$,#{value},#{aspect})"));
+                if let Some((letter, base)) = reference {
+                    let system = *systems.entry(letter).or_insert_with(|| {
+                        let feature = file.add(format!("DATUM_FEATURE('',$,#{shape},.T.)"));
+                        let item = faces[&base];
+                        file.add(format!(
+                            "GEOMETRIC_ITEM_SPECIFIC_USAGE('','',#{feature},#{exact},#{item})"
+                        ));
+                        let datum = file.add(format!("DATUM('',$,#{shape},.F.,'{letter}')"));
+                        file.add(format!(
+                            "SHAPE_ASPECT_RELATIONSHIP('',$,#{feature},#{datum})"
+                        ));
+                        let compartment = file.add(format!(
+                            "DATUM_REFERENCE_COMPARTMENT('',$,#{shape},.F.,#{datum},$)"
+                        ));
+                        file.add(format!("DATUM_SYSTEM('',$,#{shape},.F.,(#{compartment}))"))
+                    });
+                    file.add(format!("(GEOMETRIC_TOLERANCE('',$,#{value},#{aspect}) GEOMETRIC_TOLERANCE_WITH_DATUM_REFERENCE((#{system})) {kind}())"));
+                } else {
+                    file.add(format!("{kind}('',$,#{value},#{aspect})"));
+                }
             }
         }
         if let Some(mesh) = mesh {

@@ -235,8 +235,8 @@ def read_step(raw):
         return reader.OneShape()
 
 
-def check_cylinder_pmi(raw, route):
-    """Check the imported annotations and the three distinct faces they target."""
+def check_pmi(raw, route):
+    """Check the imported annotations and the distinct faces they target."""
     from math import isclose
     from OCP.BRepAdaptor import BRepAdaptor_Surface
     from OCP.collections import Sequence_TDF_Label
@@ -246,17 +246,19 @@ def check_cylinder_pmi(raw, route):
     from OCP.TDF import TDF_AttributeIterator
     from OCP.TDocStd import TDocStd_Document
     from OCP.XCAFDimTolObjects import (
+        XCAFDimTolObjects_GeomToleranceType_Parallelism as parallel,
+        XCAFDimTolObjects_GeomToleranceType_Perpendicularity as perpendicular,
         XCAFDimTolObjects_GeomToleranceType_Flatness as flatness,
         XCAFDimTolObjects_GeomToleranceType_CircularityOrRoundness as roundness,
         XCAFDimTolObjects_GeomToleranceType_ProfileOfSurface as profile,
         XCAFDimTolObjects_GeomToleranceType_Cylindricity as cylindricity,
     )
     from OCP.XCAFDoc import (XCAFDoc_DocumentTool, XCAFDoc_DimTolTool,
-                             XCAFDoc_GeomTolerance, XCAFDoc_ShapeTool)
+                             XCAFDoc_Datum, XCAFDoc_GeomTolerance, XCAFDoc_ShapeTool)
 
     doc = TDocStd_Document(TCollection_ExtendedString("BinXCAF"))
     with TemporaryDirectory() as tmp:
-        file = Path(tmp) / "cylinder.step"
+        file = Path(tmp) / "pmi.step"
         file.write_bytes(raw)
         reader = STEPCAFControl_Reader()
         reader.SetGDTMode(True)
@@ -264,14 +266,21 @@ def check_cylinder_pmi(raw, route):
             raise ValueError("STEPCAF transfer failed")
     labels = Sequence_TDF_Label()
     XCAFDoc_DocumentTool.DimTolTool_s(doc.Main()).GetGeomToleranceLabels(labels)
-    if labels.Length() != 3:
-        raise ValueError(f"expected three tolerances, found {labels.Length()}")
+    count = 2 if route == "datum" else 3
+    if labels.Length() != count:
+        raise ValueError(f"expected {count} tolerances, found {labels.Length()}")
     seen = []
     expected = {
+        "datum": {(0, 0, 20): (parallel, 0.02), (20, 0, 10): (perpendicular, 0.03)},
         "pmi": {GeomAbs_Plane: (flatness, 0.02), GeomAbs_Cylinder: (cylindricity, 0.04)},
         "profile": {GeomAbs_Plane: (profile, 0.03), GeomAbs_Cylinder: (roundness, 0.01)},
     }[route]
-    for i in range(1, 4):
+    def centre(face):
+        props = GProp_GProps()
+        BRepGProp.SurfaceProperties_s(face, props, 1e-11)
+        return tuple(round(v, 7) for v in props.CentreOfMass().Coord())
+
+    for i in range(1, count + 1):
         label = labels.Value(i)
         first, second = Sequence_TDF_Label(), Sequence_TDF_Label()
         if (not XCAFDoc_DimTolTool.GetRefShapeLabel_s(label, first, second)
@@ -281,7 +290,25 @@ def check_cylinder_pmi(raw, route):
         if face.ShapeType() != TopAbs_FACE or any(face.IsSame(f) for f in seen):
             raise ValueError("missing or repeated PMI face")
         seen.append(face)
-        kind, mm = expected[BRepAdaptor_Surface(TopoDS.Face(face)).GetType()]
+        if route == "datum":
+            kind, mm = expected[centre(face)]
+            refs = Sequence_TDF_Label()
+            XCAFDoc_DimTolTool.GetDatumOfTolerLabels_s(label, refs)
+            if refs.Length() != 1:
+                raise ValueError(f"expected one datum, found {refs.Length()}")
+            base = refs.Value(1)
+            attrs = TDF_AttributeIterator(base)
+            while attrs.More() and not isinstance(attrs.Value(), XCAFDoc_Datum):
+                attrs.Next()
+            if not attrs.More() or attrs.Value().GetObject().GetName().ToCString() != "A":
+                raise ValueError("missing datum A")
+            targets = Sequence_TDF_Label()
+            if (not XCAFDoc_DimTolTool.GetRefShapeLabel_s(base, targets, second)
+                    or targets.Length() != 1 or second.Length()
+                    or centre(XCAFDoc_ShapeTool.GetShape_s(targets.Value(1))) != (0, 0, 0)):
+                raise ValueError("datum A must reference the bottom face")
+        else:
+            kind, mm = expected[BRepAdaptor_Surface(TopoDS.Face(face)).GetType()]
         attrs = TDF_AttributeIterator(label)
         while attrs.More() and not isinstance(attrs.Value(), XCAFDoc_GeomTolerance):
             attrs.Next()
@@ -389,6 +416,10 @@ def run(names, cache, schema="ap214"):
             if b"TRIANGULATED_SURFACE_SET(" not in mesh:
                 raise ValueError("missing AP242 tessellation")
             routes["mesh"] = mesh
+        if schema == "ap242" and name == "block":
+            _, datum = r.fixture(name, "ap242-datum")
+            check_schema(datum, schema)
+            routes["datum"] = datum
         if schema == "ap242" and name == "cylinder":
             for kind in ("pmi", "profile"):
                 _, pmi = r.fixture(name, "ap242-" + kind)
@@ -403,8 +434,8 @@ def run(names, cache, schema="ap214"):
                     result = json.loads(path.read_text())
                 else:
                     shape = build(name) if route == "build" else read_step(data)
-                    if route in ("pmi", "profile"):
-                        check_cylinder_pmi(data, route)
+                    if route in ("pmi", "profile", "datum"):
+                        check_pmi(data, route)
                     valid, values = measure(shape)
                     if name == "imprint":
                         valid &= imprint_disc(shape)

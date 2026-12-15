@@ -190,3 +190,83 @@ fn roundness_on_cone_and_sphere() {
         assert_eq!(write_with_pmi(&copy, &specs).unwrap(), text);
     }
 }
+
+#[test]
+fn two_orientation_tolerances_share_a_primary_datum() {
+    use openkernel_step::{
+        read_with_datums, write_with_datums, DatumKind, DatumTolerance, FormKind, FormTolerance,
+    };
+    let body = openkernel_model::block(&Frame::world(), 0.01, 0.02, 0.03).unwrap();
+    let f = body.faces().collect::<Vec<_>>();
+    let parallel = DatumTolerance {
+        face: f[5],
+        datum_face: f[4],
+        datum: 'A',
+        kind: DatumKind::Parallelism,
+        magnitude: 0.00002,
+    };
+    let perp = DatumTolerance {
+        face: f[1],
+        kind: DatumKind::Perpendicularity,
+        magnitude: 0.00003,
+        ..parallel
+    };
+    let flat = FormTolerance {
+        face: f[5],
+        kind: FormKind::Flatness,
+        magnitude: 0.00001,
+    };
+    let file = write_with_datums(&body, &[flat], &[parallel, perp]).unwrap();
+    for tag in [
+        "DATUM_SYSTEM(",
+        "DATUM_FEATURE(",
+        "DATUM_REFERENCE_COMPARTMENT(",
+    ] {
+        assert_eq!(file.matches(tag).count(), 1);
+    }
+    let (copy, forms, oriented) = read_with_datums(&file).unwrap();
+    assert_eq!(forms, [flat]);
+    assert_eq!(oriented, [parallel, perp]);
+    let saved = write_with_datums(&copy, &forms, &oriented).unwrap();
+    let (_, forms2, oriented2) = read_with_datums(&saved).unwrap();
+    assert_eq!((forms2, oriented2), (forms, oriented));
+    assert_eq!(openkernel_step::read_with_pmi(&file).unwrap().1, [flat]);
+    for bad in [
+        file.replace("DATUM_FEATURE(", "SHAPE_ASPECT("),
+        file.replace("SHAPE_ASPECT_RELATIONSHIP(", "MISSING("),
+        file.replace("'A'", "'AA'"),
+        file.lines()
+            .map(|l| {
+                if l.contains("=DATUM_REFERENCE_COMPARTMENT(") {
+                    l.replace(",$);", ",(.BASIC.));")
+                } else {
+                    l.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        file.replace(
+            "GEOMETRIC_TOLERANCE_WITH_DATUM_REFERENCE((#",
+            "GEOMETRIC_TOLERANCE_WITH_DATUM_REFERENCE((#99999,#",
+        ),
+    ] {
+        assert!(read_with_datums(&bad).is_err());
+    }
+    for bad in [
+        DatumTolerance {
+            datum_face: f[5],
+            ..parallel
+        },
+        DatumTolerance {
+            datum_face: f[3],
+            ..perp
+        },
+        DatumTolerance {
+            magnitude: f64::NAN,
+            ..perp
+        },
+        DatumTolerance { datum: '?', ..perp },
+    ] {
+        assert!(write_with_datums(&body, &[], &[parallel, bad]).is_err());
+    }
+}

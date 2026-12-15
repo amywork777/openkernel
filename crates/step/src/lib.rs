@@ -24,8 +24,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 mod hyperbola;
 mod write;
 pub use write::{
-    write_assembly, write_graph, write_parts, write_text, write_with_pmi, write_with_tessellation,
-    write_with_traces, Schema,
+    write_assembly, write_graph, write_parts, write_text, write_with_datums, write_with_pmi,
+    write_with_tessellation, write_with_traces, Schema,
 };
 /// Flat product structure. Definitions are shared by occurrences.
 pub struct Assembly {
@@ -47,7 +47,9 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
     }
 }
 mod read;
-pub use read::{read_assembly, read_graph, read_text, read_with_pmi, read_with_traces};
+pub use read::{
+    read_assembly, read_graph, read_text, read_with_datums, read_with_pmi, read_with_traces,
+};
 
 /// Local occurrences by assembly. Index zero is the root.
 pub struct AssemblyGraph {
@@ -182,4 +184,67 @@ impl FormTolerance {
             _ => Err(Error::Invalid(id, "form tolerance does not match face")),
         }
     }
+}
+
+/// A planar orientation tolerance in metres, relative to one planar datum.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DatumTolerance {
+    pub face: openkernel_topo::FaceId,
+    pub kind: DatumKind,
+    pub magnitude: f64,
+    pub datum_face: openkernel_topo::FaceId,
+    pub datum: char,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DatumKind {
+    Parallelism,
+    Perpendicularity,
+}
+
+impl DatumKind {
+    fn entity(self) -> &'static str {
+        match self {
+            Self::Parallelism => "PARALLELISM_TOLERANCE",
+            Self::Perpendicularity => "PERPENDICULARITY_TOLERANCE",
+        }
+    }
+    fn from_entity(name: &str) -> Option<Self> {
+        [Self::Parallelism, Self::Perpendicularity]
+            .into_iter()
+            .find(|k| k.entity() == name)
+    }
+}
+
+fn validate_datums(body: &openkernel_topo::Body, specs: &[DatumTolerance]) -> Result<()> {
+    let mut labels = std::collections::BTreeMap::new();
+    for spec in specs {
+        if !spec.datum.is_ascii_uppercase()
+            || spec.face == spec.datum_face
+            || labels
+                .insert(spec.datum, spec.datum_face)
+                .is_some_and(|f| f != spec.datum_face)
+        {
+            return Err(Error::Invalid(0, "invalid or ambiguous datum"));
+        }
+        for face in [spec.face, spec.datum_face] {
+            if !body.contains(face)
+                || !matches!(
+                    body.face(face)
+                        .surface
+                        .and_then(|s| body.surface(s).def.as_basic()),
+                    Some(openkernel_geom::Surface::Plane(_))
+                )
+            {
+                return Err(Error::Invalid(
+                    0,
+                    "orientation tolerance requires planar faces",
+                ));
+            }
+        }
+        if !(spec.magnitude.is_finite() && spec.magnitude > 0.) {
+            return Err(Error::Invalid(0, "invalid orientation tolerance"));
+        }
+    }
+    Ok(())
 }

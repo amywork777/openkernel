@@ -288,6 +288,24 @@ fn main() -> Result<()> {
                 .collect::<Vec<_>>();
             print!("{}", openkernel_step::write_with_pmi(&body, &specs)?);
         }
+        Some("ap242-datum") if name.as_deref() == Some("block") => {
+            use openkernel_step::{write_with_datums, DatumKind, DatumTolerance};
+            let f = body.faces().collect::<Vec<_>>();
+            let parallel = DatumTolerance {
+                face: f[5],
+                datum_face: f[4],
+                datum: 'A',
+                kind: DatumKind::Parallelism,
+                magnitude: 0.00002,
+            };
+            let perp = DatumTolerance {
+                face: f[1],
+                kind: DatumKind::Perpendicularity,
+                magnitude: 0.00003,
+                ..parallel
+            };
+            print!("{}", write_with_datums(&body, &[], &[parallel, perp])?);
+        }
         Some("ap242-mesh") => {
             let mesh = openkernel_model::tessellate(&body, &Default::default())?;
             print!(
