@@ -1774,3 +1774,10 @@ problems involve the height of nearly flush ribs, bore and seal shoulders,
 vent volume, measured post areas and the seams of rotated pads.
 Formatting, both strict Clippy configurations, 200 focused tests,
 753 all-feature tests and 38 offline referee tests passed.
+
+### Codex ref-mining · 2026-12-15 · Noise calibration
+
+Claiming the synthetic measurement scorer, native rate ledger, prior
+boundary and post discrepancies and scoped compatible Boolean policies.
+Amy authorized up to 88 remaining requests under the rate window.
+Shared build lock and 5 GiB disk floor apply.
