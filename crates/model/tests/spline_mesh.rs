@@ -257,3 +257,136 @@ fn crossing_ridges_share_one_position_and_four_normals() {
     assert!(seen.into_iter().all(|s| s));
     assert!(count < 1000, "{count}");
 }
+
+// A through opening clips both orthogonal ridge lines. The biquadratic
+// height vanishes on all eight boundary segments, including the hole.
+#[test]
+fn two_crease_families_stop_at_a_hole() {
+    use openkernel_geom::NurbsDirection;
+    use openkernel_model::{block, subtract};
+    let slab = block(&Frame::world(), 2., 2., 1.).unwrap();
+    let tool = block(&Frame::at(-Vec3::Z), 0.8, 1., 3.).unwrap();
+    let mut b = subtract(&slab, &tool).unwrap();
+    let dir = NurbsDirection {
+        degree: 2,
+        knots: KnotVector::from_distinct(&[0., 0.5, 1.], &[3, 2, 3]).unwrap(),
+        count: 5,
+    };
+    let mut pts = vec![];
+    for (i, a) in [0., 0.3, -0.4, 0.3, 0.].into_iter().enumerate() {
+        for (j, c) in [0., 0.25, -0.5, 0.25, 0.].into_iter().enumerate() {
+            pts.push(Vec3::new(
+                i as f64 * 0.5 - 1.,
+                j as f64 * 0.5 - 1.,
+                1. + a * c,
+            ));
+        }
+    }
+    let net = NurbsSurface::new(dir.clone(), dir, pts, None).unwrap();
+    let top = b
+        .faces()
+        .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+        .unwrap();
+    let id = b.add_surface(Surface::Nurbs(net.clone()), Sense::Positive);
+    b.set_face_surface(top, Some(id), Sense::Positive);
+    assert_eq!(check(&b), []);
+    let mesh = tessellate(&b, &FacetOptions::new(0.005, 0.2)).unwrap();
+    assert!(mesh.is_closed());
+    let mut count = 0;
+    for (&f, t) in mesh.faces.iter().zip(&mesh.triangles) {
+        if f != top {
+            continue;
+        }
+        count += 1;
+        let pts = t.map(|i| mesh.points[i as usize]);
+        let c = (pts[0] + pts[1] + pts[2]) / 3.;
+        assert!(c.x.abs() >= 0.4 - 1e-8 || c.y.abs() >= 0.5 - 1e-8);
+        for (j, p) in pts.iter().enumerate() {
+            assert!(p.x * c.x >= -1e-10 && p.y * c.y >= -1e-10, "{pts:?}");
+            for q in [c, (*p + pts[(j + 1) % 3]) * 0.5] {
+                let (u, v) = net.parameters_of(q);
+                assert!(net.point(u, v).distance(q) <= 0.005);
+            }
+        }
+    }
+    assert!(count > 0 && count < 5000, "{count}");
+    for p in [Vec3::X * 0.4, -Vec3::X * 0.4, Vec3::Y * 0.5, -Vec3::Y * 0.5] {
+        assert_eq!(
+            mesh.points
+                .iter()
+                .filter(|q| q.distance(p + Vec3::Z) < 1e-8)
+                .count(),
+            1
+        );
+    }
+}
+
+// Four longitudinal ridges, including a sharp periodic seam, cross
+// the circumferential ridge of a square double frustum.
+#[test]
+fn creases_cross_a_periodic_seam() {
+    for offset in [0, 1, 3] {
+        square_drum(offset);
+    }
+}
+
+fn square_drum(offset: usize) {
+    use openkernel_geom::{Curve, NurbsDirection};
+    let mut b = cylinder(&Frame::world(), 1., 2.).unwrap();
+    let u = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::from_distinct(&[0., 1., 2., 3., 4.], &[2, 1, 1, 1, 2]).unwrap(),
+        count: 5,
+    };
+    let v = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::from_distinct(&[0., 0.37, 1.], &[2, 1, 2]).unwrap(),
+        count: 3,
+    };
+    let around = [Vec3::X, Vec3::Y, -Vec3::X, -Vec3::Y, Vec3::X];
+    let points = around
+        .into_iter()
+        .flat_map(|p| [p, p * 1.25 + Vec3::Z * 0.8, p + Vec3::Z * 2.])
+        .collect();
+    let net = NurbsSurface::new(u, v, points, None)
+        .unwrap()
+        .with_periodic(true, false)
+        .unwrap();
+    let wall = b.faces().find(|&f| b.face(f).loops.len() == 2).unwrap();
+    for e in b.edges().collect::<Vec<_>>() {
+        let z = b.edge_curve(e).unwrap().0.point(0.).z;
+        let section = net.iso_curve(true, z / 2.).unwrap();
+        let poles = (0..=4)
+            .map(|i| section.points()[(i + offset) % 4])
+            .collect();
+        let c = NurbsCurve::new(1, section.knots().clone(), poles, None)
+            .unwrap()
+            .with_periodic(true)
+            .unwrap();
+        let id = b.add_curve(Curve::Nurbs(c), Sense::Positive);
+        b.set_edge_curve(e, Some(id));
+    }
+    let id = b.add_surface(Surface::Nurbs(net), Sense::Positive);
+    b.set_face_surface(wall, Some(id), Sense::Positive);
+    assert_eq!(check(&b), []);
+    let mesh = tessellate(&b, &FacetOptions::new(0.005, 0.2)).unwrap();
+    assert!(mesh.is_closed());
+    for p in &around[..4] {
+        let q = *p * 1.25 + Vec3::Z * 0.8;
+        assert_eq!(
+            mesh.points.iter().filter(|x| x.distance(q) < 1e-8).count(),
+            1
+        );
+    }
+    for (i, t) in mesh.triangles.iter().enumerate() {
+        if mesh.faces[i] != wall {
+            continue;
+        }
+        let [a, b, c] = t.map(|i| mesh.points[i as usize]);
+        let n = (b - a).cross(c - a).normalized().unwrap();
+        for m in mesh.normals[i] {
+            assert!(n.distance(m) < 1e-6, "{n:?} {m:?}");
+        }
+    }
+    assert!(mesh.triangles.len() < 250, "{}", mesh.triangles.len());
+}

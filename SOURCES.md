@@ -427,3 +427,7 @@ consulted or adapted.
 ### Curved blend stops
 
 - Replaced the planar residual for the fitted strip with the support surface's signed distance. Checked the section on a synthetic cylindrical roof and an independently bowed spline end.
+
+### Trim and seam crossings
+
+- Split directed trim cycles in the unwrapped parameter plane and paired successive transverse hits along each crease. The test surfaces are an original biquadratic panel with a rectangular through opening and a periodic square double frustum.

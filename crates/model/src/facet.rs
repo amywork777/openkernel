@@ -555,11 +555,10 @@ fn edge_line(body: &Body, options: &FacetOptions, edge: EdgeId) -> Option<EdgePo
     Some(line)
 }
 
-// When a crease dies out at a straight boundary there may be no
-// geometric reason for the edge itself to have a vertex there.
-// Insert it in the shared polyline before either face is meshed.
+// Locate crease endpoints on the original edge, including inner
+// trims. Both adjacent faces receive exactly the same new samples.
 fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
-    let Some((curve @ openkernel_geom::Curve::Line(_), _)) = body.edge_curve(edge) else {
+    let Some((curve, _)) = body.edge_curve(edge) else {
         return;
     };
     let tol = body.res_linear();
@@ -572,23 +571,53 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
             continue;
         };
         for axis in 0..2 {
-            let domain = if axis == 0 {
-                s.v_domain()
-            } else {
+            let cuts = creases(s, axis);
+            if cuts.is_empty() {
+                continue;
+            }
+            let d = if axis == 0 {
                 s.u_domain()
+            } else {
+                s.v_domain()
             };
-            for t in creases(s, axis) {
-                for end in [domain.low, domain.high] {
-                    let p = if axis == 0 {
-                        s.point(t, end)
-                    } else {
-                        s.point(end, t)
-                    };
-                    let u = curve.parameter_of(p);
-                    if p.distance(curve.point(u)) <= tol {
-                        stops.push(u);
+            let periodic = s.is_periodic();
+            let wrap = [periodic.0, periodic.1][axis];
+            let parameter = |t| {
+                let (u, v) = s.parameters_of(curve.point(t));
+                [u, v][axis]
+            };
+            let lift = |x: f64, near: f64| {
+                if wrap {
+                    x + ((near - x) / d.length()).round() * d.length()
+                } else {
+                    x
+                }
+            };
+            let mut before = parameter(line.parameters[0]);
+            for pair in line.parameters.windows(2) {
+                let after = lift(parameter(pair[1]), before);
+                for &cut in &cuts {
+                    let k = lift(cut, (before + after) * 0.5);
+                    let eps = d.length() * 1e-10;
+                    if k <= before.min(after) + eps || k >= before.max(after) - eps {
+                        continue;
+                    }
+                    let (mut a, mut b) = (pair[0], pair[1]);
+                    for _ in 0..48 {
+                        let mid = (a + b) * 0.5;
+                        let value = lift(parameter(mid), k);
+                        if (value < k) == (before < k) {
+                            a = mid
+                        } else {
+                            b = mid
+                        }
+                    }
+                    let t = (a + b) * 0.5;
+                    if (lift(parameter(t), k) - k).abs() <= eps {
+                        stops.push(t);
                     }
                 }
+                before = after;
             }
         }
     }
@@ -610,8 +639,9 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
         while (line.parameters[i] - start) / span < f {
             i += 1;
         }
-        if (t - line.parameters[i - 1]).abs() > tol && (t - line.parameters[i]).abs() > tol {
-            line.points.insert(i, curve.point(t));
+        let p = curve.point(t);
+        if p.distance(line.points[i - 1]) > tol && p.distance(line.points[i]) > tol {
+            line.points.insert(i, p);
             line.parameters.insert(i, t);
         }
     }
@@ -651,6 +681,30 @@ fn creases(s: &openkernel_geom::NurbsSurface, axis: usize) -> Vec<f64> {
             cuts.push(t);
         }
     }
+    let periodic = s.is_periodic();
+    if [periodic.0, periodic.1][axis] {
+        let d = if axis == 0 {
+            s.u_domain()
+        } else {
+            s.v_domain()
+        };
+        let h = d.length() * 1e-10;
+        if (0..=8).any(|i| {
+            let a = across.at(i as f64 / 8.);
+            let normal = |t| {
+                if axis == 0 {
+                    s.normal(t, a)
+                } else {
+                    s.normal(a, t)
+                }
+            };
+            matches!((normal(d.low+h),normal(d.high-h)),(Some(n),Some(m)) if n.distance(m)>1e-5)
+        }) {
+            cuts.push(d.low);
+            cuts.sort_by(f64::total_cmp);
+            cuts.dedup();
+        }
+    }
     cuts
 }
 
@@ -680,23 +734,110 @@ impl Band {
     }
 }
 
+type Contours = Vec<Vec<Node>>;
+
+// Each trim is directed with material on its left. Keep those
+// directions, closing the two halves with opposite copies of each
+// occupied interval of the cut. Pairing hits in order skips holes.
+fn divide(
+    rings: Contours,
+    axis: usize,
+    value: f64,
+    eps: f64,
+    mut between: impl FnMut([f64; 2], [f64; 2]) -> Vec<Node>,
+) -> Option<[Contours; 2]> {
+    let mut nodes = Vec::new();
+    let mut next = [BTreeMap::new(), BTreeMap::new()];
+    let mut hits = vec![];
+    for ring in rings {
+        let start = nodes.len();
+        let n = ring.len();
+        if n < 3 {
+            return None;
+        }
+        nodes.extend(ring);
+        for (i, node) in nodes.iter_mut().enumerate().skip(start) {
+            if (node.uv[axis] - value).abs() <= eps {
+                node.uv[axis] = value;
+                hits.push(i);
+            }
+        }
+        for k in 0..n {
+            let (i, j) = (start + k, start + (k + 1) % n);
+            let a = nodes[i].uv[axis] - value;
+            let b = nodes[j].uv[axis] - value;
+            // Refuse unmarked trim crossings, collinear segments and
+            // tangencies. Splitting one face alone would leave cracks.
+            if a * b < 0. || (a == 0. && b == 0.) {
+                return None;
+            }
+            if a == 0. && (nodes[start + (k + n - 1) % n].uv[axis] - value) * b >= 0. {
+                return None;
+            }
+            next[usize::from(a + b > 0.)].insert(i, j);
+        }
+    }
+    if !hits.chunks_exact(2).remainder().is_empty() {
+        return None;
+    }
+    hits.sort_by(|&i, &j| nodes[i].uv[1 - axis].total_cmp(&nodes[j].uv[1 - axis]));
+    for pair in hits.chunks_exact(2) {
+        let (mut i, j) = (pair[axis], pair[1 - axis]);
+        let start = nodes.len();
+        let cut = between(nodes[i].uv, nodes[j].uv);
+        nodes.extend(cut);
+        for k in (start..nodes.len()).chain(std::iter::once(j)) {
+            if next[0].insert(i, k).is_some() || next[1].insert(k, i).is_some() {
+                return None;
+            }
+            i = k;
+        }
+    }
+    let trace = |mut links: BTreeMap<usize, usize>| {
+        let mut rings = vec![];
+        while let Some((&first, _)) = links.first_key_value() {
+            let mut ring = vec![];
+            let mut at = first;
+            loop {
+                ring.push(nodes[at]);
+                at = links.remove(&at)?;
+                if at == first {
+                    break;
+                }
+            }
+            if ring.len() < 3 {
+                return None;
+            }
+            rings.push(ring);
+        }
+        Some(rings)
+    };
+    let [left, right] = next;
+    Some([trace(left)?, trace(right)?])
+}
+
 impl Faceter<'_> {
-    // Split a single contour at knot lines that run from rim to rim.
+    // Split the directed trim loops at each occupied knot interval.
     // Each side has its own local normal indices and the same position
     // indices along the split. An artificial periodic seam counts twice.
     fn bands(
         &mut self,
         surface: &Surface,
         outline: &FaceOutline,
-        ring: &[Node],
+        rings: &[Vec<Node>],
         axis: usize,
         cuts: &[Vec<f64>; 2],
         parent: Band,
-    ) -> Option<Vec<(Band, Steps, Vec<Node>)>> {
-        let mut rim = ring.to_vec();
-        let mut bounds = vec![rim.iter().map(|n| n.uv[axis]).fold(f64::INFINITY, f64::min)];
+    ) -> Option<Vec<(Band, Steps, Contours)>> {
+        let mut rim = rings.to_vec();
+        let mut bounds = vec![rim
+            .iter()
+            .flatten()
+            .map(|n| n.uv[axis])
+            .fold(f64::INFINITY, f64::min)];
         let high = rim
             .iter()
+            .flatten()
             .map(|n| n.uv[axis])
             .fold(f64::NEG_INFINITY, f64::max);
         let eps = (high - bounds[0]) * 1e-9;
@@ -719,72 +860,54 @@ impl Faceter<'_> {
             let contour;
             if ab[1] < high {
                 let value = ab[1];
-                let mut hits = vec![];
-                for (i, n) in rim.iter_mut().enumerate() {
-                    if (n.uv[axis] - value).abs() <= eps {
-                        hits.push(i);
-                        n.uv[axis] = value;
-                    }
-                }
-                let [i, j] = *hits.as_slice() else {
-                    return None;
-                };
-                let mut left = rim[i..=j].to_vec();
-                let mut right = rim[j..]
-                    .iter()
-                    .chain(&rim[..=i])
-                    .copied()
-                    .collect::<Vec<_>>();
-                if left.iter().any(|n| n.uv[axis] > value) {
-                    std::mem::swap(&mut left, &mut right);
-                }
-                if left.len() < 3
-                    || right.len() < 3
-                    || left.iter().any(|n| n.uv[axis] > value)
-                    || right.iter().any(|n| n.uv[axis] < value)
-                {
-                    return None;
-                }
-                // Split the first family at every crossing before copying
-                // the cut into the two rims. Subsequent splits reuse
-                // those exact ids, including on nonuniform knot grids.
-                let (from, to) = (left.last()?.uv, left.first()?.uv);
-                let other = 1 - axis;
-                let mut cut = vec![];
-                if axis == 0 && !cuts[other].is_empty() {
-                    let (x, y) = (from[other], to[other]);
-                    let mut stops = vec![x];
-                    stops.extend(
-                        cuts[other]
-                            .iter()
-                            .copied()
-                            .filter(|&t| t > x.min(y) && t < x.max(y)),
-                    );
-                    stops.push(y);
-                    if x > y {
-                        let n = stops.len();
-                        stops[1..n - 1].reverse();
-                    }
-                    for span in stops.windows(2) {
-                        let (a, b) = (span[0], span[1]);
-                        let local = band.with(other, [a.min(b), a.max(b)]);
-                        let sizes = measure(surface, outline, &self.options, true, Some(local));
-                        if a != x {
-                            cut.push(self.surface_node(surface, outline, [value, a]));
+                let [left, right] = divide(rim, axis, value, eps, |from, to| {
+                    // Split the first family at every crossing before copying
+                    // the cut into the two rims. Subsequent splits reuse
+                    // those exact ids, including on nonuniform knot grids.
+                    let other = 1 - axis;
+                    let mut cut = vec![];
+                    if axis == 0 && !cuts[other].is_empty() {
+                        let (x, y) = (from[other], to[other]);
+                        let mut stops = vec![x];
+                        stops.extend(
+                            cuts[other]
+                                .iter()
+                                .copied()
+                                .filter(|&t| t > x.min(y) && t < x.max(y)),
+                        );
+                        stops.push(y);
+                        if x > y {
+                            let n = stops.len();
+                            stops[1..n - 1].reverse();
                         }
-                        cut.extend(self.between(surface, outline, &sizes, [value, a], [value, b]));
+                        for span in stops.windows(2) {
+                            let (a, b) = (span[0], span[1]);
+                            let local = band.with(other, [a.min(b), a.max(b)]);
+                            let sizes = measure(surface, outline, &self.options, true, Some(local));
+                            if a != x {
+                                cut.push(self.surface_node(surface, outline, [value, a]));
+                            }
+                            cut.extend(self.between(
+                                surface,
+                                outline,
+                                &sizes,
+                                [value, a],
+                                [value, b],
+                            ));
+                        }
+                    } else {
+                        cut = self.between(surface, outline, &steps, from, to);
                     }
-                } else {
-                    cut = self.between(surface, outline, &steps, from, to);
-                }
-                left.extend(cut.iter().copied());
-                right.extend(cut.into_iter().rev());
+                    cut
+                })?;
                 contour = left;
                 rim = right;
             } else {
                 contour = std::mem::take(&mut rim);
             }
-            charts.push((band, steps, contour));
+            if !contour.is_empty() {
+                charts.push((band, steps, contour));
+            }
         }
         Some(charts)
     }
@@ -850,16 +973,41 @@ impl Faceter<'_> {
         } else {
             self.rings(face, surface, &outline, &steps)?
         };
+        // The bridge can start anywhere around the surface. Lift knots
+        // into the same unwrapped parameter range as its two copies.
+        for (axis, values) in cuts.iter_mut().enumerate() {
+            if let Some(period) = outline.periods[axis] {
+                let lo = rings
+                    .iter()
+                    .flatten()
+                    .map(|n| n.uv[axis])
+                    .fold(f64::INFINITY, f64::min);
+                let hi = rings
+                    .iter()
+                    .flatten()
+                    .map(|n| n.uv[axis])
+                    .fold(f64::NEG_INFINITY, f64::max);
+                *values = values
+                    .iter()
+                    .flat_map(|&t| {
+                        let first = t + ((lo - t) / period).ceil() * period;
+                        [first, first + period]
+                            .into_iter()
+                            .filter(move |&x| x <= hi)
+                    })
+                    .collect();
+                values.sort_by(f64::total_cmp);
+            }
+        }
         if regular
-            && rings.len() == 1
             && !adaptive
-            && (0..2).all(|axis| cuts[axis].is_empty() || outline.periods[axis].is_none())
+            && !rings.is_empty()
             && (cuts[0].len() + 1).saturating_mul(cuts[1].len() + 1) <= 1024
         {
             let mark = self.added.len();
             let first = usize::from(cuts[0].is_empty());
             let charts = self
-                .bands(surface, &outline, &rings[0], first, &cuts, Band::default())
+                .bands(surface, &outline, &rings, first, &cuts, Band::default())
                 .and_then(|rows| {
                     if first == 1 || cuts[1].is_empty() {
                         return Some(rows);
@@ -879,7 +1027,7 @@ impl Faceter<'_> {
                 };
                 for (band, steps, rim) in bands {
                     let chart =
-                        self.chart(surface, &outline, &steps, vec![rim], true, None, Some(band))?;
+                        self.chart(surface, &outline, &steps, rim, true, None, Some(band))?;
                     let base = result.points.len() as u32;
                     result.points.extend(chart.points);
                     result.normals.extend(chart.normals);
