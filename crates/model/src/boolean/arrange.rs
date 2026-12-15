@@ -8,7 +8,7 @@
 //! not already a piece of an edge becomes a piece of its own.
 
 use super::prepare::{EdgeData, Prepared, Where};
-use super::BooleanError;
+use super::{BooleanError, BooleanOp};
 use openkernel_geom::{
     intersect_curve_surface, intersect_surfaces, Curve, IntersectError, Plane, Surface,
     SurfaceMeeting, TrimmedCurve,
@@ -333,7 +333,45 @@ fn cuts_on(curve: &Curve, points: &[(Point3, f64)], merge: f64) -> Vec<Cut> {
         .collect()
 }
 
-pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangement, BooleanError> {
+/// A plane tangent along a cylinder does not cross it. In a section
+/// normal to the ruling, the curved wall lies just below the plane
+/// (taking the outward radial direction as up). If only the thin gap
+/// between them changes membership in the result, four sheets meet at
+/// the ruling. Return that line for clipping to the actual face interiors.
+fn pinch_line(bodies: [&Prepared; 2], faces: [usize; 2], op: BooleanOp, tol: f64) -> Option<Curve> {
+    let data = [&bodies[0].faces[faces[0]], &bodies[1].faces[faces[1]]];
+    let (p, c, plane, cyl) = match (data[0].surface, data[1].surface) {
+        (Surface::Plane(p), Surface::Cylinder(c)) => (0, 1, p, c),
+        (Surface::Cylinder(c), Surface::Plane(p)) => (1, 0, p, c),
+        _ => return None,
+    };
+    let h = (plane.point - cyl.point).dot(plane.normal);
+    if (h.abs() - cyl.radius).abs() > tol || plane.normal.dot(cyl.axis).abs() > 1e-10 {
+        return None;
+    }
+    let mut below = [false; 2];
+    below[p] = h * data[p].orientation.sign() > 0.;
+    below[c] = data[c].orientation.sign() > 0.;
+    let mut gap = below;
+    gap[c] = !gap[c];
+    let keep = |[a, b]: [bool; 2]| match op {
+        BooleanOp::Unite => a || b,
+        BooleanOp::Intersect => a && b,
+        BooleanOp::Subtract => a && !b,
+    };
+    if keep(below) == keep(gap) || keep(below.map(|v| !v)) == keep(gap) {
+        return None;
+    }
+    openkernel_geom::Line::new(cyl.point + plane.normal * h, cyl.axis)
+        .ok()
+        .map(Curve::from)
+}
+
+pub(crate) fn arrange(
+    bodies: [&Prepared; 2],
+    tolerance: f64,
+    op: Option<BooleanOp>,
+) -> Result<Arrangement, BooleanError> {
     // One distance decides everything: points this close are one point,
     // and surfaces this close all over are one surface.
     let merge = tolerance;
@@ -375,9 +413,15 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             }
             SurfaceMeeting::Curves(curves) => curves,
         };
-        if curves.is_empty() {
-            continue;
-        }
+        let tangent = curves.is_empty();
+        let curves = if tangent {
+            let Some(line) = op.and_then(|op| pinch_line(bodies, faces, op, merge)) else {
+                continue;
+            };
+            vec![line]
+        } else {
+            curves
+        };
         // Everywhere a boundary of either face could cross a curve.
         let mut candidates: Vec<(Point3, f64)> = Vec::new();
         for k in 0..2 {
@@ -523,6 +567,14 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                 let middle = curve.point(0.5 * (from + to));
                 let places = [bodies[0].locate(fa, middle), bodies[1].locate(fb, middle)];
                 if places.contains(&Where::Outside) {
+                    continue;
+                }
+                if tangent {
+                    if places == [Where::Inside; 2] {
+                        return Err(BooleanError::Unsupported(
+                            "four sheets meeting along a ruling",
+                        ));
+                    }
                     continue;
                 }
                 // A stretch inside both faces that stops where the curve

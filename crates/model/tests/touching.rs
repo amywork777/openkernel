@@ -143,3 +143,31 @@ fn a_ball_in_a_cone_and_a_plug_in_a_ring() {
     // The outer half of the tube, by the theorem of Pappus.
     close(volume(&both), 36.0 * PI + 3.0 * PI * PI + 4.0 * PI / 3.0);
 }
+
+#[test]
+fn a_bore_that_pinches_the_slab_is_refused() {
+    let slab = block(&Frame::world(), 6.0, 6.0, 2.0).unwrap();
+    let rod = rod_along(X);
+    // The top and bottom both meet the bore along a line. Deleting the
+    // lines would hide four sheets meeting there and leave an open mesh.
+    assert!(matches!(
+        subtract(&slab, &rod),
+        Err(BooleanError::Unsupported(_))
+    ));
+    // A little material on either side makes a regular through hole.
+    let thin = cylinder(&Frame::from_z(Vec3::new(-4., 0., 1.), X).unwrap(), 0.9, 8.).unwrap();
+    let cut = subtract(&slab, &thin).unwrap();
+    sound(&cut, [7, 14, 8]);
+    close(volume(&cut), 72.0 - 6.0 * PI * 0.9 * 0.9);
+}
+
+#[test]
+fn a_rod_resting_on_a_plate_has_no_solid_joint() {
+    let plate = block(&Frame::world(), 6., 6., 2.).unwrap();
+    let rod = cylinder(&Frame::from_z(Vec3::new(-4., 0., 3.), X).unwrap(), 1., 8.).unwrap();
+    for (a, b) in [(&plate, &rod), (&rod, &plate)] {
+        assert!(matches!(unite(a, b), Err(BooleanError::Unsupported(_))));
+        assert!(matches!(intersect(a, b), Err(BooleanError::Empty)));
+        close(volume(&subtract(a, b).unwrap()), volume(a));
+    }
+}

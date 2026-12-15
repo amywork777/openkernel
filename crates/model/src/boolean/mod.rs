@@ -192,7 +192,7 @@ pub fn boolean(
     }
     let prepared = Prepared::pair(a, b, tolerance)?;
     let bodies = [&prepared[0], &prepared[1]];
-    let arrangement = arrange(bodies, tolerance)?;
+    let arrangement = arrange(bodies, tolerance, Some(op))?;
 
     let mut parts = split(&arrangement, bodies, tolerance)?;
     classify(&arrangement, bodies, &mut parts, tolerance)?;
@@ -220,7 +220,7 @@ pub fn imprint(a: &Body, b: &Body) -> Result<Body, BooleanError> {
     }
     let prepared = Prepared::pair(a, b, tolerance)?;
     let bodies = [&prepared[0], &prepared[1]];
-    let arrangement = arrange(bodies, tolerance)?;
+    let arrangement = arrange(bodies, tolerance, None)?;
     // Every part of every face of the first body, as it faces now.
     let faces: Vec<NewFace> = split(&arrangement, bodies, tolerance)?
         .into_iter()
