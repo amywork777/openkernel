@@ -171,3 +171,33 @@ fn a_rod_resting_on_a_plate_has_no_solid_joint() {
         close(volume(&subtract(a, b).unwrap()), volume(a));
     }
 }
+
+#[test]
+fn tangent_parallel_cylinders_only_refuse_pinched_results() {
+    let large = cylinder(&Frame::world(), 2., 4.).unwrap();
+    // The smaller rod extends beyond both caps, with reversed axis.
+    let small = |x| {
+        cylinder(
+            &Frame::from_z(Vec3::new(x, 0., 5.), -Vec3::Z).unwrap(),
+            1.,
+            6.,
+        )
+        .unwrap()
+    };
+    let outside = small(3.);
+    let inside = small(1.);
+    for (a, b) in [(&large, &outside), (&outside, &large)] {
+        assert!(matches!(unite(a, b), Err(BooleanError::Unsupported(_))));
+        assert!(matches!(intersect(a, b), Err(BooleanError::Empty)));
+        close(volume(&subtract(a, b).unwrap()), volume(a));
+    }
+    assert!(matches!(
+        subtract(&large, &inside),
+        Err(BooleanError::Unsupported(_))
+    ));
+    close(volume(&intersect(&large, &inside).unwrap()), 4. * PI);
+    close(volume(&subtract(&large, &small(0.98)).unwrap()), 12. * PI);
+    // Supporting cylinders touch but their trimmed faces are disjoint.
+    let above = cylinder(&Frame::at(Vec3::new(3., 0., 5.)), 1., 2.).unwrap();
+    close(volume(&unite(&large, &above).unwrap()), 18. * PI);
+}

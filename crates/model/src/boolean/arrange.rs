@@ -360,24 +360,52 @@ fn cuts_on(curve: &Curve, points: &[(Point3, f64)], merge: f64) -> Vec<Cut> {
         .collect()
 }
 
-/// A plane tangent along a cylinder does not cross it. In a section
-/// normal to the ruling, the curved wall lies just below the plane
-/// (taking the outward radial direction as up). If only the thin gap
-/// between them changes membership in the result, four sheets meet at
-/// the ruling. Return that line for clipping to the actual face interiors.
+/// In a normal section, take the tighter cylinder's outward radius
+/// as up. Its wall is just below the other wall near the contact.
+/// When only the gap between them changes membership in the result,
+/// four sheets meet. Clip that ruling to the trimmed face interiors.
 fn pinch_line(bodies: [&Prepared; 2], faces: [usize; 2], op: BooleanOp, tol: f64) -> Option<Curve> {
     let data = [&bodies[0].faces[faces[0]], &bodies[1].faces[faces[1]]];
-    let (p, c, plane, cyl) = match (data[0].surface, data[1].surface) {
-        (Surface::Plane(p), Surface::Cylinder(c)) => (0, 1, p, c),
-        (Surface::Cylinder(c), Surface::Plane(p)) => (1, 0, p, c),
+    let surfaces = data.map(|f| f.surface);
+    let c = match surfaces {
+        [Surface::Cylinder(a), Surface::Cylinder(b)] if a.radius > b.radius => 1,
+        [Surface::Cylinder(_), _] => 0,
+        [_, Surface::Cylinder(_)] => 1,
         _ => return None,
     };
-    let h = (plane.point - cyl.point).dot(plane.normal);
-    if (h.abs() - cyl.radius).abs() > tol || plane.normal.dot(cyl.axis).abs() > 1e-10 {
+    let p = 1 - c;
+    let Surface::Cylinder(cyl) = surfaces[c] else {
         return None;
-    }
+    };
+    let (radial, aligned) = match surfaces[p] {
+        Surface::Plane(plane) if plane.normal.dot(cyl.axis).abs() <= 1e-10 => {
+            let h = (plane.point - cyl.point).dot(plane.normal);
+            if (h.abs() - cyl.radius).abs() > tol {
+                return None;
+            }
+            (plane.normal * h, h > 0.)
+        }
+        Surface::Cylinder(other) if other.axis.cross(cyl.axis).norm() <= 1e-10 => {
+            let d = other.point - cyl.point;
+            let offset = d - cyl.axis * d.dot(cyl.axis);
+            let dist = offset.norm();
+            if dist <= tol {
+                return None;
+            }
+            // For internal tangency the common point is on the side
+            // away from the larger cylinder's centre.
+            if (dist - (other.radius - cyl.radius)).abs() <= tol {
+                (offset * (-cyl.radius / dist), true)
+            } else if (dist - (other.radius + cyl.radius)).abs() <= tol {
+                (offset * (cyl.radius / dist), false)
+            } else {
+                return None;
+            }
+        }
+        _ => return None,
+    };
     let mut below = [false; 2];
-    below[p] = h * data[p].orientation.sign() > 0.;
+    below[p] = aligned == data[p].orientation.is_positive();
     below[c] = data[c].orientation.sign() > 0.;
     let mut gap = below;
     gap[c] = !gap[c];
@@ -389,7 +417,7 @@ fn pinch_line(bodies: [&Prepared; 2], faces: [usize; 2], op: BooleanOp, tol: f64
     if keep(below) == keep(gap) || keep(below.map(|v| !v)) == keep(gap) {
         return None;
     }
-    openkernel_geom::Line::new(cyl.point + plane.normal * h, cyl.axis)
+    openkernel_geom::Line::new(cyl.point + radial, cyl.axis)
         .ok()
         .map(Curve::from)
 }
