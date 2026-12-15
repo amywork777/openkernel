@@ -12,6 +12,9 @@
 //! ones with the ordinary boolean operations, so a blend runs out
 //! through whatever it meets at its ends.
 
+mod variable;
+pub use variable::blend_variable;
+
 use crate::boolean::{subtract, unite, BooleanError};
 use crate::primitives::{ModelError, Solid};
 use crate::rolled::{is_ring, roll_ring};
