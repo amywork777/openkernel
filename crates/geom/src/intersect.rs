@@ -89,6 +89,11 @@ pub fn intersect_curve_surface(
             return found;
         }
     }
+    if let Surface::Cylinder(c) = surface {
+        if let Some(found) = axial_conic(curve, span, c, tolerance) {
+            return found;
+        }
+    }
     if let Surface::Nurbs(spline) = surface {
         if clear_of_net(curve, span, spline, tolerance) {
             return CurveMeeting {
@@ -315,6 +320,45 @@ fn line_surface(
         }
         _ => None,
     }
+}
+
+/// A plane parallel to the cylinder axis cuts the cylinder in two
+/// generators. Intersect a conic in that plane with each generator
+/// analytically. Distance sampling can split a tangency into two roots
+/// separated by the square root of a rounding error.
+fn axial_conic(
+    curve: &Curve,
+    span: Interval,
+    c: &crate::Cylinder,
+    tolerance: f64,
+) -> Option<CurveMeeting> {
+    let (centre, normal, size) = match curve {
+        Curve::Circle(a) => (a.centre, a.normal, a.radius),
+        Curve::Ellipse(a) => (a.centre, a.normal, a.major_radius),
+        _ => return None,
+    };
+    let tilt = normal.dot(c.axis).abs();
+    if tilt > 8. * f64::EPSILON || tilt * size > tolerance {
+        return None;
+    }
+    let across = normal.cross(c.axis).normalized()?;
+    let offset = c.point - centre;
+    let distance = offset.dot(normal).abs();
+    // Leave near-tangent cutting planes to the general solver.
+    if c.radius - distance <= tolerance {
+        return None;
+    }
+    let reach = ((c.radius - distance) * (c.radius + distance)).sqrt();
+    let mut parameters = Vec::new();
+    for h in [offset.dot(across) - reach, offset.dot(across) + reach] {
+        let plane = Plane::new(centre + across * h, across, c.axis).ok()?;
+        parameters.extend(conic_plane(curve, span, &plane, tolerance)?.parameters);
+    }
+    parameters.sort_by(f64::total_cmp);
+    Some(CurveMeeting {
+        parameters,
+        lies_on: false,
+    })
 }
 
 /// The plane equation on an elliptical or circular edge is
@@ -1844,6 +1888,22 @@ mod tests {
                 assert!(b.signed_distance(p).abs() < 1e-12, "{curve:?}");
             }
         }
+    }
+
+    #[test]
+    fn axial_arc_keeps_tangent_ends_and_close_secants_distinct() {
+        let centre = Vec3::new(-2.45, -3.45, 0.55);
+        let arc = Curve::Circle(Circle::new(centre, Vec3::Y, -Vec3::Z, 0.55).unwrap());
+        let cuts = |r| {
+            let wall = Surface::Cylinder(
+                Cylinder::new(centre + Vec3::X * 5.45, -Vec3::X, r, -Vec3::Y).unwrap(),
+            );
+            intersect_curve_surface(&arc, Interval::new(0., PI), &wall, 1e-9).parameters
+        };
+        assert_eq!(cuts(0.5499999999999998), vec![0., PI]);
+        let hits = cuts(0.55 - 1e-7);
+        assert_eq!(hits.len(), 2);
+        assert!(hits[0] > 0. && hits[1] < PI && (hits[0] + hits[1] - PI).abs() < 1e-10);
     }
 
     #[test]
