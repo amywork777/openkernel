@@ -526,6 +526,41 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
         });
     let h = |uv: [f64; 2]| integrate(u_from, uv[0], &u_panels, |s| g([s, uv[1]]));
 
+    // The same integral can be taken the other way, summing along `v`
+    // from a fixed `v` and then going round the loops in `u`:
+    //
+    //   ∫∫ g du dv = −∮ G(u, v) du,   G(u, v) = ∫ g(u, t) dt from a fixed v to v
+    //
+    // Where the surface does not close along `v` and the loops bound the
+    // whole face, a face round a surface that closes along `u` needs no
+    // seam this way, and a rim that keeps to one `v` costs a short sum
+    // at each of its points and not a sum all the way round. It is used
+    // where it is the shorter of the two.
+    let wound: i32 = (outline.loops.iter()).map(|traced| traced.winding[0]).sum();
+    let bounded = outline
+        .loops
+        .iter()
+        .any(|traced| traced.winding[0] != 0 || traced.signed_area() > 0.0);
+    let simple = outline.poles == [None, None]
+        && outline.periods[1].is_none()
+        && wound == 0
+        && bounded
+        && (outline.loops.iter()).all(|traced| {
+            traced.winding[1] == 0
+                && traced.winding[0].abs() <= 1
+                && traced.points.iter().all(|point| !point.pole_run)
+        });
+    let panel_count = |panels: &Panels, span: f64| match panels {
+        Panels::Whole => 1.0,
+        Panels::Width(width) => (span / width).ceil(),
+        Panels::Breaks(breaks, _) => breaks.len() as f64,
+    };
+    let across = simple
+        && panel_count(&v_panels, surface.v_range().interval.length())
+            < panel_count(&u_panels, surface.u_range().interval.length());
+    let v_from = (outline.loops.first()).map_or(0.0, |traced| traced.points[0].uv[1]);
+    let along_v = |uv: [f64; 2]| integrate(v_from, uv[1], &v_panels, |t| g([uv[0], t]));
+
     let mut total = [0.0; TERMS];
     for traced in &outline.loops {
         let n = traced.points.len();
@@ -565,7 +600,21 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
                 let (uu, uv_, vv) = (d.du.dot(d.du), d.du.dot(d.dv), d.dv.dot(d.dv));
                 let (cu, cv) = (c.d1.dot(d.du), c.d1.dot(d.dv));
                 let det = uu * vv - uv_ * uv_;
-                let v_rate = if det > 1e-20 * (uu * vv).max(f64::MIN_POSITIVE) {
+                let regular = det > 1e-20 * (uu * vv).max(f64::MIN_POSITIVE);
+                if across {
+                    // How fast the outline's u changes along the curve.
+                    let u_rate = if regular {
+                        (vv * cu - uv_ * cv) / det
+                    } else if uu > 0.0 {
+                        cu / uu
+                    } else {
+                        0.0
+                    };
+                    let weight = -w * 0.5 * (t1 - t0) * u_rate * side;
+                    add(&mut total, &along_v(uv), weight);
+                    continue;
+                }
+                let v_rate = if regular {
                     (uu * cv - uv_ * cu) / det
                 } else if vv > 0.0 {
                     cv / vv
@@ -575,6 +624,10 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3) -> Result<Terms, MassEr
                 add(&mut total, &h(uv), w * 0.5 * (t1 - t0) * v_rate);
             }
         }
+    }
+
+    if across {
+        return Ok(total);
     }
 
     // Loops that wind round the surface, and faces with no outer loop, are

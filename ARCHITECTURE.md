@@ -677,6 +677,17 @@ as the loops make, over the `v` between the points the loops were started
 from. Which copies of the loops were followed is then settled by the
 face's area, which is positive and less than the whole surface's.
 
+The same integral can be taken the other way,
+`∫∫ g du dv = −∮ G du` with `G(u, v) = ∫ g dv` from a fixed `v`. Where the
+surface does not close along `v`, has no poles, and the loops bound the
+whole face, that form needs no seams: `G` has one value at every point of
+a surface that closes along `u`. It is used when `v` has fewer panels than
+`u`, which is the case for every band round a cylinder, a lofted wall, an
+offset wall or a blend: a rim that keeps to one `v` then costs a short sum
+across the band at each of its points, not a sum all the way round it.
+The rounded spline prism of the blend tests went from 2.8 s to 20 ms
+(BENCHMARKS.md).
+
 Panels end at the knots of a spline surface. Where the surface is
 periodic the knots are repeated every period, because a face that looks
 against its surface's normal is outlined in `−u`, a period away from the

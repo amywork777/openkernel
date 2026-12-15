@@ -1191,3 +1191,22 @@ Mean process user CPU fell 17.7%. The one-minute load average was
 benchmarks passed validation on both builds. Their wall times varied
 too widely for a general speed claim. There is no matched Parasolid
 timing in this comparison.
+
+## Mass properties of bands · 2026-12-14 (Fable)
+
+`mass_properties` in a release build, mean of 20 runs on one thread, before
+(2813db2) and after summing across the shorter parameter direction. The
+machine was under heavy load from other work (load average 65 to 100), so
+the ratios mean more than the times. Volumes agree to 14 digits.
+
+| Body | Faces of note | Before | After |
+|---|---|---|---|
+| Cylinder, radius 1, height 2 | one cylinder, two planes | 0.933 ms | 0.096 ms |
+| Prism lofted through a lobed cubic outline | wall of 15 × 2 control points | 4.87 ms | 1.17 ms |
+| The prism offset outwards by 0.1 | fitted wall of degree 5 × 1 | 774 ms | 9.2 ms |
+| The prism with its top rim rounded, radius 0.2 | fitted blend of 294 × 3 control points | 2,838 ms | 20.4 ms |
+
+Before, every quadrature point on a rim summed the integrand all the way
+round the face to reach it: the cost grew as the square of the number of
+spans round a band. Now a rim that keeps to one value of the other
+parameter sums across the band only.
