@@ -643,3 +643,8 @@ consulted or adapted.
 
 - New synthetic seeded constructions in `crates/bench/examples/part_fuzz/spherical.rs` and independent local binary OCCT calls in `onshape-referee/spherical.py`. Used public OCP constructors for spherical zones and applied common, cut or fuse as required. No external models.
 - For sphere radius R the section at height z has area π(R² − z²). Integrated the section and its first moment, used lateral area 2πR times axial height, then translated the cap moments for compound parts. Clipped spherical walls and flat areas are counted separately.
+
+### Rational quadratic contacts
+
+- Derived a conic equation directly from the three quadratic Bézier basis functions. Dividing a point’s barycentric coordinates in the control triangle by the pole weights gives a multiple of ((1−u)², 2u(1−u), u²). The square of the middle term equals four times the product of the others. Off the plane, the signed plane distance gives a lower degree equation.
+- Reused the local Bernstein product and root routines. Verified degree elevation against every homogeneous pole and checked candidate pairs on the original curves in space. The synthetic quarter circle uses (1−u², 2u, 0)/(1+u²) with a fourth-order displacement after substituting u = t².

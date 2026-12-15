@@ -169,14 +169,7 @@ fn equation(trim: &Curve, points: &[Vec3], weights: &[f64], tol: f64) -> Option<
         .collect();
     // B_i^p B_j^p = C(p,i) C(p,j) / C(2p,i+j) B_{i+j}^{2p}.
     let n = points.len() - 1;
-    let row = |p: usize| {
-        let mut c = vec![1.; p + 1];
-        for i in 1..=p {
-            c[i] = c[i - 1] * (p + 1 - i) as f64 / i as f64;
-        }
-        c
-    };
-    let (choose, product) = (row(n), row(2 * n));
+    let (choose, product) = (binomial(n), binomial(2 * n));
     let mut c = vec![0.; 2 * n + 1];
     for (i, &(x, y)) in xy.iter().enumerate() {
         for (j, &(u, v)) in xy.iter().enumerate() {
@@ -189,6 +182,14 @@ fn equation(trim: &Curve, points: &[Vec3], weights: &[f64], tol: f64) -> Option<
     c.iter()
         .any(|v| v.abs() > 64. * f64::EPSILON * scale * scale)
         .then_some(c)
+}
+
+fn binomial(n: usize) -> Vec<f64> {
+    let mut row = vec![1.; n + 1];
+    for i in 1..=n {
+        row[i] = row[i - 1] * (n + 1 - i) as f64 / i as f64;
+    }
+    row
 }
 
 // Isolate stationary points first. Between consecutive extrema a

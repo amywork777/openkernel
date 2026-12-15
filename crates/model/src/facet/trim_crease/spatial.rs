@@ -391,6 +391,99 @@ mod tests {
     }
 
     #[test]
+    fn small_endpoint_weight_preserves_a_nearby_crossing() {
+        // Two roots on the full circle, only (+0.8, 0.6) on this quadrant.
+        // The first coefficient has a factor of w0², even for an exact miss
+        // at t=0. A global threshold can snap the first root onto that end.
+        let conic = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![Vec3::X, Vec3::X + Vec3::Y, Vec3::Y],
+            Some(vec![1., 1., 2.]),
+        )
+        .unwrap();
+        let line = NurbsCurve::new(
+            1,
+            KnotVector::bezier(1, 0., 1.).unwrap(),
+            vec![Vec3::new(0.800000001, 0.6, 0.), Vec3::new(-0.9, 0.6, 0.)],
+            Some(vec![0.001, 1.]),
+        )
+        .unwrap();
+        for (trim, iso) in [(&conic, &line), (&line, &conic)] {
+            let mut out = vec![];
+            hits(trim, iso, 0.5, 1e-8, &mut out);
+            assert_eq!(out.len(), 1, "{out:?}");
+            assert!(trim.point(out[0]).distance(Vec3::new(0.8, 0.6, 0.)) < 1e-12);
+        }
+    }
+
+    #[test]
+    fn quadratic_crease_and_quartic_trim_with_independent_speeds() {
+        // C(u) = (1-u², 2u, 0)/(1+u²). Displace C(t²) in or out
+        // of the conic plane by (t-r)^4/(1+t^4). Neither span has
+        // an affine coordinate, even though they touch at u = r².
+        let r = 0.61_f64;
+        let conic = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![Vec3::X, Vec3::X + Vec3::Y, Vec3::Y],
+            Some(vec![1., 1., 2.]),
+        )
+        .unwrap();
+        for axis in [Vec3::X, Vec3::Z] {
+            let weights = vec![1., 1., 1., 1., 2.];
+            let points = [0., 0., 1. / 3., 1., 2.]
+                .into_iter()
+                .enumerate()
+                .map(|(i, y)| {
+                    let delta = (-r).powi(4 - i as i32) * (1. - r).powi(i as i32);
+                    (Vec3::new(if i == 4 { 0. } else { 1. }, y, 0.) + axis * delta) / weights[i]
+                })
+                .collect();
+            let other = NurbsCurve::new(
+                4,
+                KnotVector::bezier(4, 0., 1.).unwrap(),
+                points,
+                Some(weights),
+            )
+            .unwrap();
+            let miss = NurbsCurve::new(
+                4,
+                other.knots().clone(),
+                other.points().iter().map(|&p| p + axis * 1e-6).collect(),
+                other.weights().map(|w| w.to_vec()),
+            )
+            .unwrap();
+            let mut misses = vec![];
+            hits(&conic, &miss, 0.5, 1e-8, &mut misses);
+            assert!(misses.is_empty());
+            for (a, b) in [
+                (conic.clone(), other.clone()),
+                (
+                    conic.insert_knot(r * r).unwrap(),
+                    other.insert_knot(r).unwrap(),
+                ),
+                (conic.elevated(5).unwrap(), other.clone()),
+                (
+                    conic.insert_knot(0.81).unwrap(),
+                    other.insert_knot(0.16).unwrap(),
+                ),
+            ] {
+                for (trim, iso, expected) in [
+                    (&a, &b, r * r),
+                    (&b, &a, r),
+                    (&b.reversed(), &a.reversed(), 1. - r),
+                ] {
+                    let mut out = Vec::new();
+                    hits(trim, iso, 0.5, 1e-8, &mut out);
+                    assert_eq!(out.len(), 1, "{axis:?} {out:?}");
+                    assert!((out[0] - expected).abs() < 1e-8, "{out:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn nonlinear_rational_speed_matches_a_parabolic_crease() {
         // (x, x², 0) meets (t²/W, t⁴/W², (t-r)⁴/W²), W = 1+t.
         let r = 0.43_f64;
