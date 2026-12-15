@@ -1,9 +1,43 @@
 import json
+from math import cos, hypot, pi, sin, sqrt
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 import referee as r
+
+
+def gauss(a, b):
+    """Points and weights for a degree-five polynomial integral."""
+    half = (b-a)/2
+    for t, w in [(-sqrt(0.6), 5/9), (0, 8/9), (sqrt(0.6), 5/9)]:
+        yield a + half*(1+t), half*w
+
+
+def moments(slices, angle=2*pi):
+    """Centre and unit-density inertia from (height, radius, dz) slices."""
+    volume = x = y = z = xx = yy = zz = xy = xz = yz = 0
+    for h, radius, dz in slices:
+        # Integrate x, y, x², y² and xy in polar coordinates on each sector.
+        dv = dz * angle * radius**2 / 2
+        dx = dz * sin(angle) * radius**3 / 3
+        dy = dz * (1-cos(angle)) * radius**3 / 3
+        volume += dv
+        x += dx
+        y += dy
+        z += h * dv
+        xx += dz * (angle/2 + sin(2*angle)/4) * radius**4 / 4
+        yy += dz * (angle/2 - sin(2*angle)/4) * radius**4 / 4
+        xy += dz * sin(angle)**2 * radius**4 / 8
+        xz += h * dx
+        yz += h * dy
+        zz += h**2 * dv
+    xx -= x*x/volume
+    yy -= y*y/volume
+    zz -= z*z/volume
+    ixy, ixz, iyz = x*y/volume-xy, x*z/volume-xz, y*z/volume-yz
+    return [x/volume, y/volume, z/volume, yy+zz, ixy, ixz,
+            ixy, xx+zz, iyz, ixz, iyz, xx+yy]
 
 
 class Referee(unittest.TestCase):
@@ -97,13 +131,11 @@ class Referee(unittest.TestCase):
     def test_lens_against_disk_integrals(self):
         # At z above the midplane each disk has squared radius R²-(a+z)².
         # Three-point Gauss integrates the quartic moments exactly.
-        from math import pi, sqrt
         radius, a, h = 0.02, 0.012, 0.008
         transverse = axial = 0
-        for t, w in [(-sqrt(0.6), 5/9), (0, 8/9), (sqrt(0.6), 5/9)]:
-            z = h * (1+t) / 2
+        for z, w in gauss(0, h):
             r2 = radius**2 - (a+z)**2
-            dm = pi * r2 * h * w
+            dm = 2 * pi * r2 * w
             transverse += dm * (r2/4 + z*z)
             axial += dm * r2/2
         expected = [2, 1, 0, 2*pi*h*h*(radius-h/3), 4*pi*radius*h,
@@ -134,14 +166,12 @@ class Referee(unittest.TestCase):
         self.assertIn("297 samples", table)
 
     def test_sector_against_frustum_and_two_cut_faces(self):
-        from math import hypot, pi
         base, top, height = 0.02, 0.01, 0.03
         slant = hypot(height, base - top)
         volume = pi * height * (base**2 + base*top + top**2) / 9
         area = pi * (base**2 + top**2 + (base+top)*slant) / 3 + (base+top)*height
-        values, _ = r.fixture("sector", "native")
-        passed, row = r.compare(values, [5, 9, 6, volume, area])
-        self.assertTrue(passed, row)
+        slices = [(z, base + (top-base)*z/height, w) for z, w in gauss(0, height)]
+        self.check_operation("sector", [5, 9, 6], volume, area, moments(slices, 2*pi/3))
 
     @patch.dict(r.os.environ, {"ONSHAPE_ACCESS_KEY": "test", "ONSHAPE_SECRET_KEY": "test"})
     @patch("referee.time.sleep")
@@ -179,8 +209,8 @@ class Referee(unittest.TestCase):
         self.assertEqual(sleep.call_count, 3)
         sleep.assert_called_with(5)
 
-    def check_operation(self, name, counts, volume, area, z):
-        ref = counts + [volume, area, 0, 0, z]
+    def check_operation(self, name, counts, volume, area, properties):
+        ref = counts + [volume, area] + properties
         for fmt in r.FORMATS:
             with self.subTest(case=name, fmt=fmt):
                 local, raw = r.fixture(name, fmt)
@@ -190,25 +220,30 @@ class Referee(unittest.TestCase):
                 self.assertTrue(r.compare(local, observed)[0])
 
     def test_union_of_two_equal_spheres(self):
-        from math import pi
         radius, half_distance = 0.02, 0.012
         cap = radius - half_distance
         v = 8 * pi * radius**3 / 3 - 2 * pi * cap**2 * (radius - cap / 3)
         a = 4 * pi * radius * (radius + half_distance)
-        self.check_operation("union", [2, 1, 0], v, a, half_distance)
+        slices = [(half_distance + sign*z, sqrt(radius**2 - (z-half_distance)**2), w)
+                  for z, w in gauss(0, radius+half_distance) for sign in (-1, 1)]
+        self.check_operation("union", [2, 1, 0], v, a, moments(slices))
 
     def test_fillet_both_rims(self):
-        from math import pi
         radius, height, d = 0.02, 0.03, 0.002
         q = radius - d
         # Each end has disk radius q + sqrt(d² - z²) over 0 <= z <= d.
         end = q*q*d + pi*q*d*d/2 + 2*d**3/3
         v = pi * (radius**2 * (height - 2*d) + 2 * end)
         a = 2 * pi * (q*q + radius * (height - 2*d) + 2*d*(pi*q/2 + d))
-        self.check_operation("rims", [5, 4, 0], v, a, height/2)
+        slices = [(z, radius, w) for z, w in gauss(d, height-d)]
+        # Use the angle to keep dz and the radius smooth at each end.
+        for i in range(16):
+            for t, w in gauss(i*pi/32, (i+1)*pi/32):
+                h = d*(1-sin(t))
+                slices.extend((z, q+d*cos(t), w*d*cos(t)) for z in (h, height-h))
+        self.check_operation("rims", [5, 4, 0], v, a, moments(slices))
 
     def test_offset_cone_and_both_caps(self):
-        from math import hypot, pi
         height, d, slope = 0.03, 0.002, 1/3
         # At fixed z, a normal offset increases radius by d / cos(angle).
         shift = d * hypot(1, slope)
@@ -218,4 +253,6 @@ class Referee(unittest.TestCase):
         v = pi * h * total / 3
         a = pi * (b*b + t*t + (b+t) * hypot(b-t, h))
         z = -d + h * (b*b + 2*b*t + 3*t*t) / (4 * total)
-        self.check_operation("offset", [3, 2, 0], v, a, z)
+        props = moments((u-d, b-slope*u, w) for u, w in gauss(0, h))
+        self.assertAlmostEqual(z, props[2], places=14)
+        self.check_operation("offset", [3, 2, 0], v, a, props)

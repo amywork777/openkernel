@@ -459,7 +459,11 @@ requests on another case.
 
 The following cases passed local model, XT and STEP checks. They have
 no Onshape observations yet. Their independent controls check topology,
-volume, surface area and centre. Inertia is compared between formats.
+volume, surface area, centre and all nine entries of the inertia tensor.
+For these three cases and the sector, the independent calculation
+integrates horizontal slices in polar coordinates, then shifts the
+moments to the centre. The sector exercises all three products of
+inertia. Each check covers the model and both decoded files.
 
 | Case | Construction (mm) | F/E/V | Independent control |
 |---|---|---|---|
