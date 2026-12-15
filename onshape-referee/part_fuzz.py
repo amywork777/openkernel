@@ -11,6 +11,7 @@ from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Line
 import occt as o
 import production
+import clearance
 
 KINDS = ("breakout", "boss", "common", "fuse", "cross", "round", "plate", "rim")
 
@@ -20,7 +21,7 @@ EXTRA = ("tray", "cup", "bevel", "hub", "barrel", "slice", "lobed", "pierced")
 
 MACHINED = ("counterbore", "countersink", "flange", "overlap", "socket", "reducer", "slant", "dish")
 SUITES = {"classic": KINDS, "extended": EXTRA, "machined": MACHINED,
-          "production": production.KINDS, "contact": ("jaws",)}
+          "production": production.KINDS, "contact": ("jaws",), "clearance": clearance.KINDS}
 
 
 def generate(seed, index, stress, suite="classic"):
@@ -38,6 +39,8 @@ def generate(seed, index, stress, suite="classic"):
         step = 10**u(-4.5, -2) if stress else r*q
         x = w/2+r+(1-index%3)*step
         return kind, [w, d, h, r, x, .05*min(w, d), q]
+    if kind in clearance.KINDS:
+        return kind, clearance.dimensions(kind, w, d, h, q, rng, stress)
     if kind in production.KINDS:
         return kind, production.dimensions(kind, w, d, h, q, rng, stress)
     if kind in MACHINED:
@@ -162,6 +165,8 @@ def spline(kind, args):
 
 
 def reference(kind, args):
+    if kind in clearance.KINDS:
+        return clearance.reference(kind, args)
     if kind in production.KINDS:
         return production.reference(kind, args)
     w, d, h, r, x, y, q = args

@@ -592,3 +592,7 @@ consulted or adapted.
 
 - The mitered sleeve passed direct OCCT comparisons and internal round trips. Local OCCT readback of the exported STEP assembly disagreed on volume, surface area and centroid. Supplying the cylinder parameter curve alongside the exact ellipse resolved this in the seeded cases.
 - Derived the height sinusoid by projection onto the cylinder axis and used piecewise quintic Hermite interpolation with a sixth-derivative remainder bound. Tested 1,025 lifted samples per direction, checked rejection on a different cylinder and compared the solid against integrated disk areas and wall lengths. Used only public OCP calls for the external check.
+
+### Curved clearance families
+
+- Original synthetic parameter sets in `onshape-referee/clearance.py` and independent OpenKernel constructions in `crates/bench/examples/part_fuzz/clearance.rs`. Used the local OCCT black box for construction, validity, mass and STEP checks. Reversed the cutting order for the miter and register, built the link from a plate and two disks and formed the molded button with a recessed core.

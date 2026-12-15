@@ -2367,3 +2367,39 @@ assert missed == 55
 
 All 600 contact constructions passed both the analytic check and
 the kernel comparison. All 600 associated exchange checks passed.
+
+### Narrow walls between curves
+
+Use `--suite clearance --count 64` in the five-seed machined loop above.
+Displace the smaller feature toward the circular or semicircular rim at
+a randomized angle. Ordinary gaps are 4–16% of the local outside radius.
+Stress gaps are 0.1–10 μm. Each seed repeats these eight cases in order.
+
+| Index modulo 8 | Family | Feature near the rim |
+| --- | --- | --- |
+| 0 | Eccentric bushing | Through bore |
+| 1 | Mitered sleeve | Elliptical opening in the slanted end |
+| 2 | Register plate | Off-center bore on a recessed shoulder |
+| 3 | Sheet gasket | Four ports around a central opening |
+| 4 | Stamped link | Two holes in semicircular ends |
+| 5 | Tapered nozzle | Bore near the small end |
+| 6 | Molded standpipe | Bore near the drafted boss lip |
+| 7 | Molded button | Pin beside the drafted cavity wall |
+
+The initial 320 stress constructions had 38 failures. The Boolean and
+validation paths could put a sample on the wrong side of a neighboring
+curve when coarse chords crossed. Counting the distance to the neighboring
+outline when selecting the sample eliminated those failures. The broader
+stress sweep through index 95 also passed all 480 construction checks.
+These runs overlap.
+
+To replay the separate STEP discrepancy use `--suite clearance --seed 777
+--start 1 --count 1 --exchange`. The first mitered tube matched OCCT
+directly. On imported STEP the volume differed by about six parts per
+million. The writer now includes a cylinder parameter curve for compatible
+full ellipses. The 3D ellipse stays authoritative. The external comparison
+uses the original tolerances.
+
+All 320 ordinary and 320 stress constructions passed on the final
+implementation. All 640 corresponding XT and STEP exchange checks
+passed, including OCCT readback of the STEP assemblies.

@@ -9,6 +9,8 @@ use openkernel_model::{
 };
 use openkernel_topo::{check, Sense};
 use std::env;
+#[path = "part_fuzz/clearance.rs"]
+mod clearance;
 #[path = "part_fuzz/exchange.rs"]
 mod exchange;
 #[path = "part_fuzz/production.rs"]
@@ -190,6 +192,8 @@ fn build(kind: &str, [w, d, h, r, x, y, q]: [f64; 7]) -> Body {
             let hub = cylinder(&origin, w / 2., h).unwrap();
             blend_edges(&hub, &hub.edges().collect::<Vec<_>>(), r).unwrap()
         }
+        "eccentric" | "miter" | "register" | "gasket" | "link" | "nozzle" | "standpipe"
+        | "button" => clearance::build(kind, [w, d, h, r, x, y, q]),
         _ => production::build(kind, [w, d, h, r, x, y, q]),
     }
 }
