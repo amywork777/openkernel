@@ -23,10 +23,22 @@ pub(crate) fn checked_part(body: &Body) -> Result<Part> {
 
 pub(crate) fn with_reserved_ids(body: &Body, reserved: u32) -> Result<Part> {
     crate::check_body(body)?;
-    encode(body, reserved.max(body.highest_node_id()))
+    encode(body, reserved.max(body.highest_node_id()), &[])
 }
 
-fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
+/// Write one body and the auxiliary fin attributes returned by
+/// [crate::read_with_vertex_loop_attributes]. Reject stale owners or IDs.
+pub fn write_with_vertex_loop_attributes(
+    body: &Body,
+    extra: &[crate::VertexLoopAttribute],
+    _options: &WriteOptions,
+) -> Result<String> {
+    crate::check_body(body)?;
+    let highest = extra.iter().map(|a| a.node_id.get()).max().unwrap_or(0);
+    encode(body, highest.max(body.highest_node_id()), extra)?.write()
+}
+
+fn encode(b: &Body, mut highest_id: u32, extra: &[crate::VertexLoopAttribute]) -> Result<Part> {
     // Reserve indices 1..=3 for the body and its empty attribute list.
     let mut map: HashMap<EntityRef, Index> = HashMap::new();
     let mut register = |id: EntityRef| -> Result<()> {
@@ -866,6 +878,6 @@ fn encode(b: &Body, mut highest_id: u32) -> Result<Part> {
         nodes,
         arrays: nets.arrays,
     };
-    part.write_annotations(b, &map)?;
+    part.write_annotations(b, &map, extra)?;
     Ok(part)
 }

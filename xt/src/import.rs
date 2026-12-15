@@ -107,10 +107,33 @@ impl Part {
 pub fn read_text(input: &str) -> Result<Vec<Body>> {
     Part::read_all(input)?.iter().map(plain).collect()
 }
+/// A vertex loop is represented directly in the core, without a fin.
+/// Return attributes of that file-only fin separately, keyed by loop ID.
+pub fn read_with_vertex_loop_attributes(
+    input: &str,
+) -> Result<Vec<(Body, Vec<crate::VertexLoopAttribute>)>> {
+    Part::read_all(input)?
+        .iter()
+        .map(|part| {
+            let mut extra = Vec::new();
+            let body = decode_part(part, true, Some(&mut extra))?;
+            Ok((body, extra))
+        })
+        .collect()
+}
+
 pub(crate) fn plain(p: &Part) -> Result<Body> {
     decode(p, true)
 }
 pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
+    decode_part(part, annotations, None)
+}
+
+fn decode_part(
+    part: &Part,
+    annotations: bool,
+    extra: Option<&mut Vec<crate::VertexLoopAttribute>>,
+) -> Result<Body> {
     let nodes = &part.nodes;
     let Node::Body {
         kind,
@@ -408,7 +431,15 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
             let mut cursor = fin;
             for pos in 0..ring.len() {
                 let handle = body.loop_(l).fins()[pos];
-                if kind == 6 {
+                if kind == 6
+                    || matches!(
+                        nodes[&cursor],
+                        Node::Fin {
+                            attributes: 1..,
+                            ..
+                        }
+                    )
+                {
                     fin_map.insert(cursor, handle);
                 }
                 let Node::Fin { next, curve, .. } = part.node(cursor)? else {
@@ -460,7 +491,7 @@ pub(crate) fn decode(part: &Part, annotations: bool) -> Result<Body> {
         && matches!(nodes[&1],Node::Body{attributes,lists,..}
         if attributes!=0 || matches!(nodes.get(&lists),Some(Node::List{length:1..,..})))
     {
-        part.restore_annotations(&mut body, &ids)?;
+        part.restore_annotations(&mut body, &ids, &fin_map, extra)?;
     }
     for (_, entity, id) in ids {
         body.set_node_id(entity, id);

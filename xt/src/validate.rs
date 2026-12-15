@@ -379,7 +379,9 @@ impl Part {
         let mut references = std::collections::HashSet::new();
         for (&i, &node) in self.nodes.iter() {
             let head = match node {
-                Shell { attributes, .. } | Group { attributes, .. } => attributes,
+                Shell { attributes, .. } | Group { attributes, .. } | Fin { attributes, .. } => {
+                    attributes
+                }
                 _ => node.member_links().map_or(0, |(_, head)| head),
             };
             if head != 0 {
@@ -393,7 +395,7 @@ impl Part {
                 | CurveData { .. }
                 | SurfaceData { .. } => continue,
                 Body { .. }
-                | List { .. }
+                | List { id: 0, .. }
                 | PointerBlock { .. }
                 | Name { .. }
                 | Definition { .. }
@@ -407,7 +409,7 @@ impl Part {
                 | Tags {}
                 | Unicode {}
                 | FieldNames {} => continue,
-                Group { id, .. } | Attribute { id, .. } => id,
+                Group { id, .. } | Attribute { id, .. } | List { id, .. } => id,
                 Member { .. } => continue,
                 Chart { .. } | Limit { .. } | GeometricOwner { .. } => continue,
                 Region {
@@ -574,7 +576,7 @@ impl Part {
                     id
                 }
                 Fin {
-                    attributes: 0,
+                    attributes: _,
                     other,
                     edge,
                     vertex,

@@ -49,8 +49,10 @@ mod user;
 mod validate;
 pub use user::{read_with_user_fields, UserFields};
 
+pub use annotations::VertexLoopAttribute;
+pub use export::write_with_vertex_loop_attributes;
 pub use export::{write_text, WriteOptions};
-pub use import::read_text;
+pub use import::{read_text, read_with_vertex_loop_attributes};
 
 use records::*;
 use seen::Seen;

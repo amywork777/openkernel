@@ -11,6 +11,16 @@ use openkernel_topo::{
 };
 use std::collections::HashMap;
 
+/// An attribute of the auxiliary fin of an isolated vertex. The definition
+/// handle belongs to the returned body. The loop ID is its persistent node ID.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VertexLoopAttribute {
+    pub loop_id: NodeId,
+    pub node_id: NodeId,
+    pub def: topo::AttributeDefId,
+    pub fields: Vec<FieldValue>,
+}
+
 impl Part {
     fn field_value(&self, kind: FieldKind, i: Index) -> Result<FieldValue> {
         use FieldValue::*;
@@ -107,16 +117,37 @@ impl Part {
         &self,
         b: &mut topo::Body,
         ids: &[(Index, EntityRef, NodeId)],
+        fins: &HashMap<Index, topo::FinId>,
+        mut extra: Option<&mut Vec<VertexLoopAttribute>>,
     ) -> Result<()> {
         let mut owners: std::collections::BTreeMap<_, _> =
             ids.iter().map(|&(i, e, _)| (i, Owner::Entity(e))).collect();
         owners.insert(1, Owner::Body);
+        owners.extend(fins.iter().map(|(&i, &f)| (i, Owner::Entity(f.into()))));
+        #[derive(Clone, Copy)]
+        enum Target {
+            Core(Owner),
+            VertexLoop(NodeId),
+        }
+        let mut detached = 0;
+        let mut isolated = Vec::new();
         let mut groups = vec![];
         let mut attributes = vec![];
         let mut defs = HashMap::new();
         let node_id = |id| NodeId::new(id).ok_or(Error::InvalidNode(id, "attribute or group ID"));
         for (&i, &n) in self.nodes.iter() {
             match n {
+                Fin {
+                    edge: 0,
+                    attributes: 1..,
+                    parent_loop,
+                    ..
+                } => {
+                    let Loop { id, .. } = self.node(parent_loop)? else {
+                        return Err(Error::InvalidNode(i, "missing vertex loop"));
+                    };
+                    isolated.push((i, Target::VertexLoop(node_id(id)?)));
+                }
                 Definition { .. } => {
                     let def = self.definition(i)?;
                     if b.find_attribute_def(&def.name).is_some() {
@@ -158,11 +189,16 @@ impl Part {
             }
         }
         // Preserve the per-owner order even for arbitrary file index order.
-        for (&owner, &handle) in &owners {
+        for (owner, handle) in owners
+            .into_iter()
+            .map(|(i, h)| (i, Target::Core(h)))
+            .chain(isolated)
+        {
             let mut cursor = match self.node(owner)? {
-                Body { attributes, .. } | Shell { attributes, .. } | Group { attributes, .. } => {
-                    attributes
-                }
+                Body { attributes, .. }
+                | Shell { attributes, .. }
+                | Group { attributes, .. }
+                | Fin { attributes, .. } => attributes,
                 n => n.member_links().map_or(0, |(_, head)| head),
             };
             while cursor != 0 {
@@ -183,10 +219,28 @@ impl Part {
                             .zip(self.links(cursor)?)
                             .map(|(&kind, &i)| self.field_value(kind, i))
                             .collect::<Result<_>>()?;
-                        let handle = b
-                            .add_attribute(def, handle, values)
-                            .map_err(|_| Error::InvalidNode(cursor, "invalid attribute"))?;
-                        attributes.push((handle, node_id(id)?));
+                        match handle {
+                            Target::Core(owner) => {
+                                let a = b
+                                    .add_attribute(def, owner, values)
+                                    .map_err(|_| Error::InvalidNode(cursor, "invalid attribute"))?;
+                                attributes.push((a, node_id(id)?));
+                            }
+                            Target::VertexLoop(loop_id) => {
+                                extra
+                                    .as_deref_mut()
+                                    .ok_or(Error::Unsupported(
+                                        "use read_with_vertex_loop_attributes",
+                                    ))?
+                                    .push(VertexLoopAttribute {
+                                        loop_id,
+                                        node_id: node_id(id)?,
+                                        def,
+                                        fields: values,
+                                    });
+                                detached += 1;
+                            }
+                        }
                         cursor = next;
                     }
                     Group { next, .. } | Member { next, .. } => cursor = next,
@@ -194,7 +248,7 @@ impl Part {
                 }
             }
         }
-        if attributes.len()
+        if attributes.len() + detached
             != self
                 .nodes
                 .values()
@@ -274,6 +328,7 @@ impl Writer<'_> {
                     | Face { attributes, .. }
                     | Loop { attributes, .. }
                     | Edge { attributes, .. }
+                    | Fin { attributes, .. }
                     | Vertex { attributes, .. }
                     | Point { attributes, .. }
                     | Group { attributes, .. }
@@ -369,8 +424,9 @@ impl Part {
         &mut self,
         b: &topo::Body,
         map: &HashMap<EntityRef, Index>,
+        extra: &[VertexLoopAttribute],
     ) -> Result<()> {
-        if b.attributes().next().is_none() && b.groups().next().is_none() {
+        if extra.is_empty() && b.attributes().next().is_none() && b.groups().next().is_none() {
             return Ok(());
         }
         let last = *self
@@ -435,27 +491,62 @@ impl Part {
         }
         let mut types = HashMap::new();
         let mut heads = vec![];
-        for id in b.attributes() {
+        let ordinary = b.attributes().map(|id| {
             let a = b.attribute(id);
             let owner = match a.owner {
                 Owner::Body => 1,
                 Owner::Group(g) => *groups.get(&g).ok_or(Error::Unsupported("missing group"))?,
                 Owner::Entity(e) => entity(e)?,
             };
+            Ok((owner, a.node_id, a.def, &a.fields))
+        });
+        let mut loops = HashMap::new();
+        if !extra.is_empty() {
+            for (&i, &node) in w.file.nodes.iter() {
+                if let Fin {
+                    edge: 0,
+                    parent_loop,
+                    ..
+                } = node
+                {
+                    if let Loop { id, .. } = w.file.node(parent_loop)? {
+                        loops.insert(id, i);
+                    }
+                }
+            }
+        }
+        let detached = extra.iter().map(|a| {
+            let &owner = loops
+                .get(&a.loop_id.get())
+                .ok_or(Error::Unsupported("missing vertex loop"))?;
+            if !b.attribute_defs().any(|d| d == a.def)
+                || !b
+                    .attribute_def(a.def)
+                    .fields
+                    .iter()
+                    .copied()
+                    .eq(a.fields.iter().map(FieldValue::kind))
+            {
+                return Err(Error::Unsupported("vertex loop attribute definition"));
+            }
+            Ok((owner, a.node_id, a.def, &a.fields))
+        });
+        for item in ordinary.chain(detached) {
+            let (owner, node_id, def_id, values) = item?;
             let i = w.allocate()?;
             let previous = w.attach(owner, i)?;
-            let (definition, previous_type) = if let Some(&(def, tail)) = types.get(&a.def) {
+            let (definition, previous_type) = if let Some(&(def, tail)) = types.get(&def_id) {
                 if let Some(Attribute { next_type, .. }) = w.file.nodes.get_mut(&tail) {
                     *next_type = i;
                 }
                 (def, tail)
             } else {
                 heads.push(i);
-                (w.write_def(b.attribute_def(a.def))?, 0)
+                (w.write_def(b.attribute_def(def_id))?, 0)
             };
-            types.insert(a.def, (definition, i));
+            types.insert(def_id, (definition, i));
             let mut fields = vec![];
-            for field in &a.fields {
+            for field in values {
                 let link = match field_record(field) {
                     Some((node, data)) if data.len() != 0 => w.variable(node, data)?,
                     _ => 0,
@@ -465,7 +556,7 @@ impl Part {
             w.file.nodes.insert(
                 i,
                 Attribute {
-                    id: a.node_id.get(),
+                    id: node_id.get(),
                     definition,
                     owner,
                     next: 0,

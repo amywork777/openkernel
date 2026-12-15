@@ -277,7 +277,6 @@ impl Part {
             return Ok(());
         }
         let List {
-            id: 0,
             owner: 1,
             next: 0,
             previous: 0,
@@ -328,6 +327,9 @@ fn owner_slot(n: Node) -> Option<usize> {
     Some(match n {
         Body { .. } => 2,
         Shell { .. } => 3,
+        Fin {
+            parent_loop: 1.., ..
+        } => 13,
         Group { .. } => 8,
         _ => match n.member_links()?.0 {
             2 => 4,

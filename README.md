@@ -58,9 +58,10 @@ used. Every source is logged in `SOURCES.md`.
 ## External checks
 
 The [Onshape referee](REFEREE.md) compares independently built solids,
-XT and STEP imports and Parasolid version 12 text exports. Ten
+XT and STEP imports and Parasolid version 12 text exports. Eleven
 synthetic fixtures passed the live comparisons, including an off-centre
-bore and two chamfered rims. This covers a subset of schema 12006.
+bore, two chamfered rims and a tilted pointed cone. A twelfth case
+exercises a rational spline wall and records numerical differences. This covers a subset of schema 12006.
 Newer schemas and general interoperability remain unverified.
 
 CI replays numerical measurements offline. Live tests create public

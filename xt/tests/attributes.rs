@@ -209,3 +209,59 @@ fn a_single_definition_serves_multiple_independent_parts() {
         .remove(0);
     assert!(openkernel_xt::write_text(&[&b, &changed], &Default::default()).is_err());
 }
+
+#[test]
+fn directed_and_vertex_loop_fin_attributes() {
+    use openkernel_math::Frame;
+    use openkernel_topo::{compare, AttributeDef, FieldKind, FieldValue, NodeId, OwnerKind};
+    use openkernel_xt::{
+        read_with_vertex_loop_attributes as read, write_with_vertex_loop_attributes as write,
+        VertexLoopAttribute,
+    };
+
+    let mut b = openkernel_model::cone(&Frame::world(), 0.011, 0., 0.039).unwrap();
+    let fin = b.fins().next().unwrap();
+    let vertex_loop = b
+        .loops()
+        .find(|&l| b.loop_(l).isolated_vertex().is_some())
+        .unwrap();
+    let def = b
+        .add_attribute_def(AttributeDef::new(
+            "Fixture/topology",
+            4,
+            &[OwnerKind::Fin],
+            vec![FieldKind::Int],
+        ))
+        .unwrap();
+    b.add_attribute(def, fin, vec![FieldValue::Ints(vec![7])])
+        .unwrap();
+    let ordinary = openkernel_xt::write_text(&[&b], &Default::default()).unwrap();
+    compare(&b, &read_text(&ordinary).unwrap()[0]).unwrap();
+
+    let mut a = VertexLoopAttribute {
+        loop_id: b.node_id(vertex_loop).unwrap(),
+        node_id: NodeId::new(100).unwrap(),
+        def,
+        fields: vec![FieldValue::Ints(vec![8])],
+    };
+    let emit = |a| write(&b, &[a], &Default::default());
+    let file = emit(a.clone()).unwrap();
+    assert!(read_text(&file).is_err());
+    let (body, fields) = read(&rewrite_text(&file).unwrap()).unwrap().remove(0);
+    compare(&b, &body).unwrap();
+    assert_eq!(fields.len(), 1);
+    assert_eq!(fields[0].loop_id, a.loop_id);
+    assert_eq!(fields[0].node_id, a.node_id);
+    assert_eq!(fields[0].fields, a.fields);
+    assert_eq!(body.attribute_def(fields[0].def).name, "Fixture/topology");
+
+    let numbered = file.replace("70 2 0 1 ", "70 2 90 1 ");
+    assert_ne!(file, numbered);
+    assert!(read(&numbered).is_ok());
+    assert!(read(&numbered.replace("70 2 90 1 ", "70 2 100 1 ")).is_err());
+    a.node_id = a.loop_id;
+    assert!(emit(a.clone()).is_err());
+    a.node_id = NodeId::new(100).unwrap();
+    a.loop_id = NodeId::new(500).unwrap();
+    assert!(emit(a).is_err());
+}

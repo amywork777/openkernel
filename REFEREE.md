@@ -323,3 +323,22 @@ just the sense on its isolated apex fin from + to ? produced one solid
 with counts 2/1/1, ΔV −1.69e−21 m³ and ΔA +2.17e−19 m². The direct
 XT return now decodes. Its STEP return additionally carries metadata
 on the isolated fin, which has no handle in the core.
+
+## 2026-12-14 · Live Onshape comparisons
+
+F/E/V are observed counts. Differences are observed minus local.
+A dash marks unavailable mass properties.
+
+| Fixture | Input | Stage | F/E/V | ΔV m³ | ΔA m² | Centre error m | Relative inertia error | Result |
+|---|---|---|---|---:|---:|---:|---:|---|
+| tilted | native | build | 2/1/1 | -7.62e-21 | -1.3e-18 | 5.28e-18 | 2.26e-15 | pass |
+| tilted | x_t | REST | 2/1/1 | -1.69e-21 | +2.17e-19 | — | — | pass |
+| tilted | x_t | return | 2/1/1 | +5.08e-21 | +1.95e-18 | 1.13e-17 | 2.33e-15 | pass |
+| tilted | step | REST | 2/1/1 | +2.54e-21 | +1.52e-18 | — | — | pass |
+| tilted | step | return | 2/1/1 | +5.93e-21 | +2.6e-18 | 7.76e-18 | 2.42e-15 | pass |
+
+The last table remeasured the two translated solids and fetched fresh
+version 12 returns after the reader fixes. The STEP route preserved an
+attribute on the auxiliary apex fin. Numbered attribute lists and the
+isolated fin now pass validation. Offline tests exercise both kinds of
+fin owner and reject a duplicated list ID.

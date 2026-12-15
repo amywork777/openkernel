@@ -76,9 +76,9 @@ array sizes, domains, weights, closure and periodic flags against the core.
 Construction curves, surfaces and points are kept on their own body chains.
 
 The implementation uses V-fastest control nets and expanded periodic
-representations with repeated poles as described on p. 37. Independent
-interoperability for control-net ordering and compact periodic layouts
-remains unverified. The reader accepts optional self-intersection
+representations with repeated poles as described on p. 37. A rational
+9 × 2 net returned in that order from Onshape. Interoperability for
+compact periodic layouts remains unverified. The reader accepts optional self-intersection
 classifications and unextended B-surface domains (records 135 and 125,
 pp. 43 and 70–72). It checks the domain and closure flags against the net.
 The null extended intervals use four unset scalar fields. Classification
@@ -99,9 +99,19 @@ definition is omitted. Group member dummy labels are regenerated as zero.
 Character values and definition names must be printable ASCII. Use
 Unicode fields for arbitrary UTF-16 code units. Unicode field labels
 must decode as strings. Empty arrays and absent field links both map
-to empty values. Pointer fields are always empty. Fin attributes and
-user-defined tag fields are unsupported. Only one colour per owner is
+to empty values. Pointer fields are always empty. User-defined tag
+fields are unsupported. Only one colour per owner is
 accepted. Body edits use the core's attribute actions.
+
+Attributes on directed fins attach to their core handles. A loop with
+one isolated vertex uses an auxiliary fin in XT with no edge and a null
+sense (?). Older positive placeholders also read. For attributes on that
+auxiliary fin, use `read_with_vertex_loop_attributes` and pass the
+returned attributes with their body to `write_with_vertex_loop_attributes`.
+Each entry retains its loop ID, attribute ID, definition handle and
+values. Ordinary `read_text` reports unsupported metadata on these
+auxiliary fins. Record rewriting retains numbered attribute lists,
+while body export regenerates the list with ID zero.
 
 The material records on pp. 123–127 cover body and region density, mass
 per unit area or length, vertex mass and face transparency. These are

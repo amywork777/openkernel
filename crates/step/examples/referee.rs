@@ -65,8 +65,9 @@ fn main() -> Result<()> {
             boolean(&a, &b, BooleanOp::Intersect, &Default::default())?
         }
         Some("read") => {
-            let parts = xt::read_text(&std::io::read_to_string(std::io::stdin())?)?;
-            let [body] = parts.as_slice() else {
+            let parts =
+                xt::read_with_vertex_loop_attributes(&std::io::read_to_string(std::io::stdin())?)?;
+            let [(body, _)] = parts.as_slice() else {
                 return Err("expected one exported body".into());
             };
             return describe(body);
