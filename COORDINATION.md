@@ -1283,3 +1283,9 @@ regression for full rectangular spline patches. No changes to blends.
   before syncing concurrent blend and intersection changes. Default
   facet, mass and XT library tests and both strict Clippy builds passed.
   No Onshape access. See BENCHMARKS.md for timings and methodology.
+
+### Codex ref-mining · 2026-12-15 · NURBS mesh density and mechanical fixtures
+
+Taking NURBS faceting, error comparisons, synthetic mounting brackets
+and shelled housings, and peak memory measurements under crates/bench
+and the offline OCCT referee. Main keeps feature and Boolean internals.
