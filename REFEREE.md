@@ -805,3 +805,18 @@ intersection is an exact rational quadratic. The fillet's offset
 plane-torus intersection is a quartic and still lacks a writer in
 OpenKernel, so that case covers the native build and OCCT export only.
 The offline suite passed 92/92 AP214 and 97/97 AP242.
+
+### AP242 primary datum and exact D-bar construction
+
+The AP242 block now carries 0.02 mm parallelism on its top and 0.03 mm
+perpendicularity on one side. STEPCAF resolves each reference to datum A
+on the bottom face. The check follows both target labels and datum labels
+to their face centres.
+
+For `dbarrim`, the local CSG row compares two orders of construction.
+OpenKernel exports the whole rounded rod intersected with a half-space,
+reads that expression back and evaluates it. The comparison shape was
+rounded after clipping. The local OCCT 8 reader did not produce a solid
+from the CSG file in either protocol. The native and return rows compare
+the reconstructed shape against the independent OCCT build and its B-rep
+export. The local CSG row measures OpenKernel alone.
