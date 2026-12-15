@@ -12,7 +12,7 @@ fn round_trip(body: &Body, entity: &str) {
     for schema in [Schema::Ap214, Schema::Ap242] {
         let step = write_text(&copy, schema).unwrap();
         assert!(step.contains(entity));
-        assert!(!step.contains("B_SPLINE"));
+        assert_eq!(step.contains("B_SPLINE"), entity.starts_with("B_SPLINE"));
         let back = read_text(&step).unwrap().remove(0);
         assert_eq!(check(&back), []);
         assert_eq!(body.census().faces, back.census().faces);
@@ -56,5 +56,37 @@ fn analytic_blends_through_xt_and_step() {
     round_trip(
         &hollow(&rounded, 0.001, &[top]).unwrap(),
         "SPHERICAL_SURFACE(",
+    );
+}
+
+#[test]
+fn curved_and_setback_blends_through_xt_and_step() {
+    use openkernel_model::{blend_corner, revolve_through, Profile};
+    let b = block(&Frame::world(), 0.04, 0.03, 0.02).unwrap();
+    let v = b.vertices().next().unwrap();
+    let edges = b.edges_at(v);
+    let corner = blend_corner(
+        &b,
+        v,
+        [(edges[0], 0.003), (edges[1], 0.005), (edges[2], 0.004)],
+    )
+    .unwrap();
+    round_trip(&corner, "B_SPLINE_SURFACE_WITH_KNOTS");
+    let profile = Profile::polygon(
+        -Vec3::Y,
+        &[
+            Vec3::ZERO,
+            Vec3::X * 0.03,
+            Vec3::new(0.03, 0., 0.02),
+            Vec3::Z * 0.02,
+        ],
+    )
+    .unwrap();
+    let quarter =
+        revolve_through(&profile, Vec3::ZERO, Vec3::Z, std::f64::consts::FRAC_PI_2).unwrap();
+    let arc=quarter.edges().find(|&e|matches!(quarter.edge_curve(e),Some((openkernel_geom::Curve::Circle(c),_)) if c.centre.z>0.01)).unwrap();
+    round_trip(
+        &blend_variable(&quarter, arc, [0.002, 0.006]).unwrap(),
+        "B_SPLINE_SURFACE_WITH_KNOTS",
     );
 }
