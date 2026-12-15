@@ -1555,3 +1555,9 @@ agreed with OpenKernel on all 23. The comparison still exits nonzero.
   finite probing and can miss tightly clustered crossings.
 - 108 focused tests and 712 all-feature workspace tests passed, with
   formatting and strict Clippy green under both feature configurations.
+
+### Codex ref-mining · 2026-12-15 · Exchange and curve follow-up
+
+Taking assembly graphs, XT and STEP randomized round trips, targeted
+repairs from those runs, and unresolved crease and spline cases.
+Using the shared lock, target and four jobs.
