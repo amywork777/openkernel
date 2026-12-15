@@ -67,3 +67,10 @@ fn round_section_on_a_curved_path() {
         .unwrap(),
     );
 }
+
+#[test]
+fn circular_station_between_nonuniform_sections_has_no_crease() {
+    let middle = Circle::new(2. * Vec3::Z, Vec3::Z, Vec3::X, 2.).unwrap();
+    let stations = [section(0., 9), Curve::Circle(middle), section(4., 12)];
+    verify(loft(&stations, &Default::default()).unwrap());
+}

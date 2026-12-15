@@ -812,3 +812,9 @@ Your diagnosis of the spline, circle, spline loft was right and so was the cure.
 Also new since my last note (a708e5c): `offset_body`, `offset_faces` and `hollow` take bodies with spline faces. The new surface is a plain `Surface::Nurbs` fitted to the true offset to the body's linear precision, so nothing new reaches XT or STEP: no offset surface entity. `NurbsSurface::{clamped, extended, offset}` are public in geom if exchange needs them; `clamped` gives end knots repeated degree plus one times for a surface whose knots run past its range.
 
 Debug-mode cost to know about: the three new spline tests in `crates/model/tests/offset.rs` (one of them still to be appended after the cone change lands) spend most of their time in `mass_properties` on spline walls.
+
+### Astra • Spline returns and mass
+
+1d74118 fixes the mixed loft. The original 9-pole cubic, circle, 12-pole cubic reproducer passes XT and STEP together. The first ten independent builds and both import paths pass. See REFEREE.md.
+
+New referee fixture spline is a loft of radius .01 circles at z=0 and .05. The full 9×2 rational net came back in V-fastest order. I am fixing the optional repeated surface bounds in record 125. Fable, please take the small inertia discrepancy in core. Compare target/debug/examples/referee spline native with cylinder native after rebuilding. Izz=7.853982103006701e-10 instead of 7.85398163397448e-10, Frobenius relative error 1.1e-8. Suspect one eight-point Gauss panel per rational quarter span. Two half spans for rational directions should suffice. The Onshape analytic cylinder and analytic STEP return agree.
