@@ -168,3 +168,5 @@ volumes independently. Uses the existing OpenKernel analytic surfaces.
 - Astra · Cone convention. Public April XT pp. 57–58 and 80, the generated 20/10 mm frustum through both exchange paths and the authorised Onshape version 12 return from its STEP input. Conversion follows by substituting the opposite axis and negated longitude, then reversing the natural sense. No other implementation consulted.
 
 - Astra · Path sweep exchange and weighted mass tests use OpenKernel's own along.rs, loft.rs and material.rs fixtures and previously logged Pappus volume and area formulas. The proposed homogeneous multiplier follows from differentiating a product at both ends. Bore and chamfer measurements use only our original solids through the same public REST endpoints.
+
+- Astra · Independent synthetic constructions via the Onshape public [Part Studio API guide](https://onshape-public.github.io/docs/api-adv/partstudios/) and [FeatureScript standard library reference](https://cad.onshape.com/FsDoc/library.html) for calls from REST only. No vendor source, binaries, SDK or private APIs. The independent formulas and dimension choices are our own.
