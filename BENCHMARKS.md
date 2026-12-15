@@ -1383,3 +1383,23 @@ These are local elapsed medians of nine samples after one warmup per
 case. The 2,048-side ranges before and after both changes were
 118.720–153.208 ms and 37.199–39.533 ms. Machine load varied. On the
 smallest case the extra cleanup change alone showed no clear benefit.
+
+## Matching edges and merging faces in Boolean cuts · 2026-12-15
+
+`cargo bench --locked -p openkernel-bench --bench boolean` subtracts
+a square bar from each tiled cube in release mode. The operation has
+the topology checker disabled. Each result is checked against the
+expected volume outside the timed region. Local elapsed medians of
+nine operations per case were as follows.
+
+| Cube faces | Before (ms) | After (ms) |
+| ---: | ---: | ---: |
+| 1,536 | 3.614 | 3.129 |
+| 6,144 | 13.008 | 11.575 |
+| 24,576 | 53.867 | 48.808 |
+
+The largest case ranged from 53.276 to 57.109 ms before and 47.194
+to 51.987 ms after. The edge index omits pieces with an endpoint
+exclusive to one body. Face merging skips surfaces with no counterpart
+on the other body. Timings depend on load and the overlap pattern.
+A single hole in a six-face plate took 0.147 ms in both runs.

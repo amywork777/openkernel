@@ -82,9 +82,13 @@ impl ByEnds {
     }
 
     /// Takes in the next piece, which every piece must be in its turn.
-    fn add(&mut self, ends: Option<[usize; 2]>, id: usize) {
+    fn add(&mut self, ends: Option<[usize; 2]>, id: usize, index: bool) {
         debug_assert_eq!(id, self.before.len());
-        let before = self.latest.insert(ByEnds::key(ends), id);
+        let before = if index {
+            self.latest.insert(ByEnds::key(ends), id)
+        } else {
+            None
+        };
         self.before.push(before.unwrap_or(usize::MAX));
     }
 }
@@ -739,10 +743,14 @@ pub(crate) fn arrange(
     for &c in &cluster[..originals] {
         arrangement.original[c] = true;
     }
+    // A piece can have a twin only when both its ends are shared by the
+    // two bodies or lie on intersection segments. Rings have no ends.
+    let mut owners = vec![0u8; arrangement.vertices.len()];
     let mut vertex_of: [BTreeMap<VertexId, usize>; 2] = [BTreeMap::new(), BTreeMap::new()];
     let mut next = 0;
     for k in 0..2 {
         for &v in &own[k] {
+            owners[cluster[next]] |= 1 << k;
             vertex_of[k].insert(v, cluster[next]);
             next += 1;
         }
@@ -753,6 +761,9 @@ pub(crate) fn arrange(
             segment_ends.push(None);
         } else {
             let ends = [cluster[next], cluster[next + 1]];
+            for v in ends {
+                owners[v] = 3;
+            }
             // A vertex is as wide as the curves that end at it are far.
             for (vertex, t) in ends.into_iter().zip([segment.span.0, segment.span.1]) {
                 let off = segment
@@ -808,11 +819,18 @@ pub(crate) fn arrange(
                 // one piece. The edges of one body are never along each
                 // other, so only the second body's are compared, and only
                 // with the first body's.
-                let twin = (by_ends.held(piece.ends).filter(|_| k == 1)).find(|&id| {
-                    let other = &pieces[id];
-                    other.sources.first().is_some_and(|s| s.0 == 0)
-                        && same_piece(other, &piece, merge)
-                });
+                let shared = piece
+                    .ends
+                    .map_or(true, |ends| ends.iter().all(|&v| owners[v] == 3));
+                let twin = if shared && k == 1 {
+                    by_ends.held(piece.ends).find(|&id| {
+                        let other = &pieces[id];
+                        other.sources.first().is_some_and(|s| s.0 == 0)
+                            && same_piece(other, &piece, merge)
+                    })
+                } else {
+                    None
+                };
                 let used = match twin {
                     Some(id) => {
                         let held = &mut pieces[id];
@@ -834,7 +852,7 @@ pub(crate) fn arrange(
                         Use { piece: id, forward }
                     }
                     None => {
-                        by_ends.add(piece.ends, pieces.len());
+                        by_ends.add(piece.ends, pieces.len(), shared);
                         pieces.push(piece);
                         Use {
                             piece: pieces.len() - 1,
@@ -902,7 +920,7 @@ pub(crate) fn arrange(
                 id
             }
             None => {
-                by_ends.add(ends, arrangement.pieces.len());
+                by_ends.add(ends, arrangement.pieces.len(), true);
                 arrangement.pieces.push(piece);
                 arrangement.pieces.len() - 1
             }

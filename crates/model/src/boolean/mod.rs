@@ -581,9 +581,16 @@ fn merge_shared(
     faces: Vec<NewFace>,
     tolerance: f64,
 ) -> Result<Vec<NewFace>, BooleanError> {
-    let mut of_face: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
+    if arrangement.coincident[0].iter().all(Vec::is_empty) {
+        return Ok(faces);
+    }
+    // Only the second body's faces can be looked up, and only on
+    // surfaces shared with the first.
+    let mut of_face: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for (i, face) in faces.iter().enumerate() {
-        of_face.entry((face.body, face.face)).or_default().push(i);
+        if face.body == 1 && !arrangement.coincident[1][face.face].is_empty() {
+            of_face.entry(face.face).or_default().push(i);
+        }
     }
     // Whether the uses of a face of the second body run the same way
     // round as those of a face of the first that it shares a surface with.
@@ -601,10 +608,13 @@ fn merge_shared(
     let mut turned: BTreeMap<usize, bool> = BTreeMap::new();
     let mut any = false;
     for (i, face) in faces.iter().enumerate().filter(|(_, f)| f.body == 0) {
+        if arrangement.coincident[0][face.face].is_empty() {
+            continue;
+        }
         let own = uses_of(face, false);
         for &(fb, same_normal) in &arrangement.coincident[0][face.face] {
             let runs_with = agree(face.face, fb, same_normal);
-            for &j in of_face.get(&(1, fb)).into_iter().flatten() {
+            for &j in of_face.get(&fb).into_iter().flatten() {
                 // Facing the same way in the result.
                 if runs_with != (face.flip == faces[j].flip) {
                     continue;
