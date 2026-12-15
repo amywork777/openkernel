@@ -35,6 +35,19 @@ fn main() {
         text.len()
     );
     let mut save = Samples::default();
+    let mib = text.len() as f64 / 1048576.;
+    // Keep validation and the timed workload identical when comparing
+    // whole-process CPU counters on hosts with noisy elapsed times.
+    if let Ok(count) = std::env::var("XT_WRITES") {
+        let count: usize = count.parse().expect("numeric write count");
+        assert!(count >= 5);
+        for _ in 0..count {
+            let out = save.time(|| write_text(&[black_box(&body)], &options).unwrap());
+            assert_eq!(out.as_bytes(), text.as_bytes());
+        }
+        save.report("save", mib, "MiB");
+        return;
+    }
     let mut load = Samples::default();
     let mut both = Samples::default();
     for _ in 0..7 {
@@ -46,7 +59,6 @@ fn main() {
             both.time(|| read_text(&write_text(&[black_box(&body)], &options).unwrap()).unwrap());
         verify(&decoded);
     }
-    let mib = text.len() as f64 / 1048576.;
     save.report("save", mib, "MiB");
     load.report("load", mib, "MiB");
     both.report("round trip", 1., "models");

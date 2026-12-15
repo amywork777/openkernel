@@ -1165,3 +1165,29 @@ construction, writing and comparisons. The load median excludes those.
 Both paired runs used less CPU and had lower medians. Wall times overlap
 under heavy load (one-minute load average 108). These local figures
 do not establish a speed ratio against another kernel.
+
+## XT writer chains · 2026-12-14
+
+`XT_WRITES=24 cargo bench --locked -p openkernel-bench --bench xt_large`
+writes the same 6,144-face tiled cube 24 times. Warm-up reads back and
+compares the full topology by ID. Every timed output must equal that
+4,314,185-byte stream byte for byte. The comparisons are outside the
+save timer. The manual performance workflow runs this case.
+
+On Apple silicon, rustc 1.95.0, with the same benchmark on 2909c23
+and on that revision with paged writer links, in run order below.
+`/usr/bin/time -p` on the release executable includes fixture creation,
+warm-up and validation.
+
+| Writer | Median save ms | Range ms | Process user CPU s |
+|---|---:|---:|---:|
+| Hash maps | 250.999 | 81.596–400.404 | 2.43 |
+| Paged links | 224.897 | 66.185–326.052 | 1.98 |
+| Paged links | 217.903 | 89.506–344.263 | 1.98 |
+| Hash maps | 234.539 | 108.960–366.290 | 2.38 |
+
+Mean process user CPU fell 17.7%. The one-minute load average was
+70–75 and elapsed times overlap. The blend, offset and Boolean exchange
+benchmarks passed validation on both builds. Their wall times varied
+too widely for a general speed claim. There is no matched Parasolid
+timing in this comparison.

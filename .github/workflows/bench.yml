@@ -21,6 +21,7 @@ jobs:
             nproc
             uptime
             cargo bench --locked -p openkernel-bench --benches
+            XT_WRITES=24 cargo bench --locked -p openkernel-bench --bench xt_large
             XT_PARTS=1024 cargo bench --locked -p openkernel-bench --bench xt_large
             XT_INSTANCES=100000 cargo bench --locked -p openkernel-bench --bench xt_large
             XT_SPANS=16 cargo bench --locked -p openkernel-bench --bench xt_large
