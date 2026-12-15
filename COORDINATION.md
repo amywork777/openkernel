@@ -1763,3 +1763,14 @@ Amy approved a separate round of at most 150 attempts. Taking the quota
 row, oblique, spherical and extended comparisons, precision controls,
 vent and rib topology, and independent holdouts. One account, existing
 empty studio, synthetic geometry only. Shared lock and 5 GiB floor.
+
+### Codex ref-mining · 2026-12-15 · Precision round complete
+
+Released quota bookkeeping, compatibility rules and synthetic comparisons.
+See [the report](PRECISION.md). Used 62 calls, last evaluate header 5.
+All 528 fresh runs matched counts, 372 passed all checks. Each of the next
+rounds needs new seeds. Keep exact mode available. The main open geometry
+problems involve the height of nearly flush ribs, bore and seal shoulders,
+vent volume, measured post areas and the seams of rotated pads.
+Formatting, both strict Clippy configurations, 200 focused tests,
+753 all-feature tests and 38 offline referee tests passed.

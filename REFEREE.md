@@ -2,19 +2,19 @@
 
 ## Which referee to use
 
-Use the [native Onshape results](PARITY.md) as the primary behavior
+Use the [native holdouts](PRECISION.md) and [original sweep](PARITY.md) as the primary behavior
 reference for Parasolid compatibility. Replay the cached measurements
 before considering new requests. Use local Open CASCADE and independent
 geometry for secondary checks, exact mode and STEP readback. The
-December 15 family round is complete. Further live calls need new approval.
+December 15 precision round used 62 of the 150 approved calls. All 62 evaluated synthetic inputs on one account and were cached. The final rate header showed five remaining. The replay tools run offline.
 
 ## Onshape annual budget · estimated 2026-12-14 Pacific
 
 | Account | Estimated starting usage | Subsequent charged or uncertain | Annual remaining (estimate) | Last X-Rate-Limit-Remaining | Assumed reset |
 |---|---:|---:|---:|---:|---|
-| Onshape Free | 1038 | 36 | 1426 | 67 | 2027-12-14 |
+| Onshape Free | 1038 | 98 | 1364 | 5 | 2027-12-14 |
 
-Endpoint holds (remaining): create=200, evaluate=67
+Endpoint holds (remaining): create=200, evaluate=5
 
 The 2,500-call allowance includes a 300-call reserve. The starting
 estimate uses the 15 earlier live tables below. Budget 13 requests

@@ -1,5 +1,7 @@
 # Native Onshape comparison · 2026-12-15
 
+**Historical baseline.** See the [fresh holdouts and measurement controls](PRECISION.md) for the subsequent slot and rib changes and the latest scores.
+
 On the 660-case main sweep, `parasolid-compat` matched all five checks on
 **476 cases (72.1%)**, up from **462 (70.0%)** in exact mode. Solid counts
 agreed in all 660. Face counts also agreed in 650. Volume and area together
