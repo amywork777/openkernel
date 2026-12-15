@@ -1667,3 +1667,10 @@ cylinders exposed by the mitered sleeve. No XT coverage changes.
   with formatting and strict Clippy in both feature configurations.
   See BENCHMARKS.md for the offline runs. No Onshape calls. The 23
   historical near-parallel block disputes remain open.
+
+### Codex ref-mining · 2026-12-15 · Spline partitions and curved walls
+
+Taking mismatched spline partitions and speeds, curved support
+clearance in tessellation and new offline part families with fixes
+for issues they expose. Shared target and lock, four jobs, 5 GiB
+floor. Local OCCT only. Onshape remains on hold.
