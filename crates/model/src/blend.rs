@@ -12,6 +12,8 @@
 //! ones with the ordinary boolean operations, so a blend runs out
 //! through whatever it meets at its ends.
 
+mod corner;
+pub use corner::blend_corner;
 mod variable;
 pub use variable::blend_variable;
 

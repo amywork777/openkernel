@@ -6,12 +6,12 @@ use openkernel_geom::{intersect_surfaces, Cone, Curve, Plane, Surface, SurfaceMe
 use openkernel_math::{Interval, Vec3};
 use openkernel_topo::{Body, EdgeId, Sense, VertexId};
 
-struct End {
-    plane: Plane,
+pub(super) struct End {
+    pub(super) plane: Plane,
     neighbours: [EdgeId; 2],
 }
 
-fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> {
+pub(super) fn stop(body: &Body, held: &Rolled, vertex: VertexId) -> Option<End> {
     let adjacent = body.edges_at(vertex);
     if adjacent.len() != 3 {
         return None;
