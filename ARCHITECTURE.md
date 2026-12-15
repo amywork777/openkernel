@@ -845,7 +845,17 @@ inside both faces with nothing there to end on, which is what a curve
 followed numerically into the apex of some other surface would be, fails
 the boolean (`Intersection(Singular)`) and never leaves an open cut.
 
-Not handled yet: surfaces that cross and touch along the same curve,
+Two curves in which one pair of faces meet may cross each other: equal
+cylinders whose axes meet share two ellipses that pass through each other
+where the cylinders touch. `arrange` cuts both there. Where both are
+circles or ellipses the points are those where the first meets the plane
+of the second and lies on it. The common part of two such rods has four
+faces, four edges and two vertices, and a volume of `16 r³ / (3 sin t)`
+for an angle `t` between the axes. One rod less the other is pinched to
+nothing at the two points and is refused as `Invalid`.
+
+Not handled yet: curves of intersection other than circles and ellipses
+that cross each other, surfaces that cross and touch along the same curve,
 spline edges of the two bodies that carry on from each other are not
 joined into one edge, bodies that touch at one point and would be joined
 there (a corner of a block on the apex of a cone), and
