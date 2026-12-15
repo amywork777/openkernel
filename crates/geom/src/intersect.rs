@@ -294,8 +294,11 @@ fn line_surface(
             // distance rounds to zero across a short interval.
             let delta = p - t.centre;
             let radial = delta - t.axis * delta.dot(t.axis);
-            let unit = radial.normalized()?;
+            let unit = radial.normalized().unwrap_or(t.x_axis);
             Some(round(delta - unit * t.major_radius, d, t.minor_radius))
+        }
+        Surface::Torus(t) if t.major_radius > t.minor_radius => {
+            Some(line_ring(line, t, span, tolerance))
         }
         Surface::Nurbs(spline) => {
             let parameters = spline.line_meetings(p, d, span, tolerance)?;
@@ -305,6 +308,86 @@ fn line_surface(
             })
         }
         _ => None,
+    }
+}
+
+/// Isolate the roots of a line through a ring torus. Measure distance x
+/// along the line from its closest point q to the torus centre, so that
+/// the squared radius is q² + x². In coordinates relative to that centre,
+/// the implicit equation is
+/// (q² + x² - R² - r²)² + 4 R² ((q_z + x d_z)² - r²) = 0.
+/// Its derivative divided by four is a depressed cubic. Partition that
+/// cubic at its extrema, then the quartic at its stationary points.
+/// On a ring torus the signed tube distance has the same sign as the
+/// quartic and avoids subtracting nearly equal fourth powers.
+fn line_ring(line: &Line, torus: &crate::Torus, span: Interval, tolerance: f64) -> CurveMeeting {
+    let (big, small) = (torus.major_radius, torus.minor_radius);
+    let speed = line.direction.norm();
+    let d = line.direction / speed;
+    let offset = line.point - torus.centre;
+    let middle = -offset.dot(d);
+    let q = offset + d * middle;
+    let (z, slope) = (q.dot(torus.axis), d.dot(torus.axis));
+    let reach = big + small;
+    let mut parameters = Vec::new();
+    if q.norm() > reach + tolerance
+        || middle + reach + tolerance < span.low * speed
+        || middle - reach - tolerance > span.high * speed
+    {
+        return CurveMeeting {
+            parameters,
+            lies_on: false,
+        };
+    }
+    let a = q.norm_squared() - big * big - small * small + 2. * big * big * slope * slope;
+    let b = 2. * big * big * z * slope;
+    let derivative = |x: f64| (x * x + a) * x + b;
+    let distance = |x: f64| {
+        let p = q + d * x;
+        let height = p.dot(torus.axis);
+        ((p - torus.axis * height).norm() - big).hypot(height) - small
+    };
+    // Use a strict enclosure so the ends are outside even for a line
+    // through the equator. Clip to the requested span after isolation.
+    let bound = 2. * reach;
+    let turn = (-a / 3.).max(0.).sqrt();
+    let mut cuts = vec![-bound];
+    for [l, h] in [[-bound, -turn], [-turn, turn], [turn, bound]] {
+        let (fl, fh) = (derivative(l), derivative(h));
+        if fl == 0. || fl.is_sign_positive() != fh.is_sign_positive() {
+            let root = bracketed(&derivative, l, h, fl, fh);
+            if root > *cuts.last().unwrap() {
+                cuts.push(root);
+            }
+        }
+    }
+    cuts.push(bound);
+    let values: Vec<_> = cuts.iter().map(|&x| distance(x)).collect();
+    let mut add = |x: f64| {
+        let t = (middle + x) / speed;
+        if span.low <= t && t <= span.high {
+            parameters.push(t);
+        }
+    };
+    let roundoff = 32. * f64::EPSILON * reach;
+    for i in 1..cuts.len() {
+        let (f, g) = (values[i - 1], values[i]);
+        let crosses = |x: f64, y: f64| {
+            x.abs() > roundoff && y.abs() > roundoff && x.is_sign_positive() != y.is_sign_positive()
+        };
+        if crosses(f, g) {
+            add(bracketed(&distance, cuts[i - 1], cuts[i], f, g));
+        } else if i + 1 < cuts.len()
+            && g.abs() <= tolerance.max(roundoff)
+            && !crosses(g, values[i + 1])
+        {
+            add(cuts[i]);
+        }
+    }
+    parameters.dedup_by(|b, a| (*b - *a) * speed <= tolerance);
+    CurveMeeting {
+        parameters,
+        lies_on: false,
     }
 }
 
@@ -1595,6 +1678,45 @@ mod tests {
     }
 
     #[test]
+    fn long_rays_resolve_both_sides_of_a_thin_tube() {
+        let ring = Surface::Torus(Torus::new(Vec3::ZERO, Vec3::Z, 3., 0.0001, Vec3::X).unwrap());
+        let line = Curve::Line(Line::new(Vec3::X * (-701.), Vec3::X).unwrap());
+        let hits = intersect_curve_surface(&line, Interval::new(0., 1493.), &ring, 1e-10);
+        assert_eq!(hits.parameters.len(), 4, "{:?}", hits.parameters);
+        for (&x, expected) in hits
+            .parameters
+            .iter()
+            .zip([697.9999, 698.0001, 703.9999, 704.0001])
+        {
+            assert!((x - expected).abs() < 1e-10);
+        }
+        let hit = intersect_curve_surface(&line, Interval::new(698., 702.), &ring, 1e-10);
+        assert_eq!(hit.parameters.len(), 1);
+        assert!((hit.parameters[0] - 698.0001).abs() < 1e-10);
+    }
+
+    #[test]
+    fn oblique_torus_secants_and_tangent_roots() {
+        let torus = Surface::Torus(Torus::new(Vec3::ZERO, Vec3::Z, 3., 1., Vec3::X).unwrap());
+        let direction = Vec3::new(1., 0., 0.1).normalized().unwrap();
+        for (point, dir, n) in [
+            (Vec3::ZERO, direction, 4),
+            (Vec3::Y * 2., Vec3::X, 3),
+            (Vec3::Y * 4., Vec3::X, 1),
+            (Vec3::Z, Vec3::X, 2),
+            (Vec3::Y * 4.00001, Vec3::X, 0),
+            (Vec3::ZERO, Vec3::Z, 0),
+        ] {
+            let line = Curve::Line(Line::new(point, dir).unwrap());
+            let hits = intersect_curve_surface(&line, Interval::new(-8., 9.), &torus, 1e-10);
+            assert_eq!(hits.parameters.len(), n, "{point:?} {:?}", hits.parameters);
+            assert!(hits.parameters.windows(2).all(|w| w[1] > w[0]));
+            for x in hits.parameters {
+                assert!(torus.signed_distance(line.point(x)).abs() < 1e-11);
+            }
+        }
+    }
+    #[test]
     fn axial_torus_sections_close_across_trim_windows() {
         let ring = Surface::Torus(Torus::new(Vec3::Y, Vec3::X, 0.008, 0.002, Vec3::Z).unwrap());
         for (offset, count) in [
@@ -2026,7 +2148,7 @@ mod tests {
         let hit = intersect_curve_surface(&circle, Interval::new(-1.0, 1.0), &tangent, TOL);
         assert_eq!(hit.parameters.len(), 1);
         assert!(hit.parameters[0].abs() < 1e-3);
-        // A torus against a line needs the general search: four crossings.
+        // A diametral line meets the ring four times.
         let torus: Surface = Torus::new(Vec3::ZERO, Vec3::Z, 2.0, 0.5, Vec3::X)
             .unwrap()
             .into();

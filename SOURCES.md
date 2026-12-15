@@ -307,3 +307,7 @@ consulted or adapted.
 ### Codex · NURBS sampling
 
 - [TRELLIS NURBS fork](https://github.com/amywork777/trellis-nurbs-share/tree/afbdbe5fa1194a01495e6a3715ed9557169ecefd/trellis/modules/nurbs), MIT, Microsoft copyright notice in the repository license. Reviewed the tensor evaluation and basis cache in `surface.py` and `basis.py`, boundary sampling in `adjacency.py`, seam diagnostics in `continuity.py`, and the sampling tests. Used the ideas of caching basis values and evaluating rectangular grids in batches. OpenKernel reuses homogeneous rows within one span and one block of columns. Original Rust, no Python code or third-party submodules imported.
+
+### Codex · Ring torus crossings
+
+- [Kerf line–torus and polynomial routines](https://github.com/amywork777/kerf/tree/6a45def3b54f95133c4abbfec4bf206fafc6e64d/crates/kerf-geom/src/intersect), Amy Zhou, MIT or Apache-2.0 per Cargo. The line–torus quartic motivated a thin-tube regression. OpenKernel centres the line, partitions the quartic using its cubic derivative, and brackets zeros using signed distance. No solver code copied.
