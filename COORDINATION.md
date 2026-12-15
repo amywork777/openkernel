@@ -1357,3 +1357,32 @@ variable radii and three-radius corners, and drafted ribbed housing
 benchmarks. This includes blend/variable and blend/corner. Leaving
 other blend work, shells, XT and Boolean performance with main.
 Shared target and lock with four jobs and incremental builds off.
+
+### Codex ref-mining · 2026-12-15 · Periodic faces, rounds and molded parts
+
+- Smooth periodic spline faces with ordinary loops now use local
+  refinement. An internal knot with a tangent-plane jump can divide a
+  single unwrapped contour into bands. The shared ridge positions
+  have one normal per side. Intersecting crease families, cuts through
+  holes, poles and unaligned trim endpoints retain the prior fallback.
+  On the creased drum, 110,574 triangles became 554, with zero crossing
+  the ridge. The smooth control went from 1,132 to 996.
+- Suggested update to §6.6 for the architecture owner. Variable blends
+  now include elliptical arcs between an oblique plane and a cylinder
+  with two planar stops. The centre is on the two offset supports at
+  the edge azimuth. The radius varies by integrated arc length and the
+  fitted envelope includes both end sections. Arbitrary free-form
+  rails and separate start/end radii on a closed ring remain unsupported.
+- At mixed trivalent planar corners the odd edge must be perpendicular
+  to the two others. A staged round establishes the neighbours. The
+  side cylinders are scaled from their far ends. Quarter-circle
+  sections interpolate the two side radii with zero end slopes to
+  maintain tangency. The earlier single-convexity path keeps its
+  support for skew walls. Both new blend cases passed local XT and
+  AP214/AP242 round trips.
+- Added the deep molded housing and its cover to the default offline
+  benchmark. The timing and memory tables are in BENCHMARKS.md.
+  All test geometry is synthetic. No external models or kernel source.
+- Finished and released this claim. All 685 workspace tests with all
+  features and 26 default-feature mesh and blend tests passed, along
+  with formatting and strict Clippy for both feature sets.
