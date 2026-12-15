@@ -203,14 +203,12 @@ pub fn boolean(
 
     // Faces that share a piece of edge bound the same lump or hollow.
     let mut sets = Sets::new(faces.len());
-    let mut owner: BTreeMap<usize, usize> = BTreeMap::new();
+    let mut owner = vec![usize::MAX; arrangement.pieces.len()];
     for (i, face) in faces.iter().enumerate() {
         for used in face.loops.iter().flatten() {
-            match owner.get(&used.piece) {
-                Some(&j) => sets.join(i, j),
-                None => {
-                    owner.insert(used.piece, i);
-                }
+            match owner[used.piece] {
+                usize::MAX => owner[used.piece] = i,
+                j => sets.join(i, j),
             }
         }
     }
@@ -392,7 +390,7 @@ fn classify(
     // Parts joined by an edge that the other body's boundary does not
     // pass through are on the same side of it.
     let mut sets = Sets::new(parts.len());
-    let mut owner: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+    let mut owner = [0, 1].map(|_| vec![usize::MAX; arrangement.pieces.len()]);
     for (i, part) in parts.iter().enumerate() {
         if part.class.is_some() {
             continue;
@@ -401,11 +399,9 @@ fn classify(
             if arrangement.pieces[used.piece].cut {
                 continue;
             }
-            match owner.get(&(part.body, used.piece)) {
-                Some(&j) => sets.join(i, j),
-                None => {
-                    owner.insert((part.body, used.piece), i);
-                }
+            match owner[part.body][used.piece] {
+                usize::MAX => owner[part.body][used.piece] = i,
+                j => sets.join(i, j),
             }
         }
     }
@@ -489,6 +485,16 @@ fn choose(
         };
         // A cut with a kept part on both sides is not needed.
         let across = &arrangement.interior[k][face];
+        if across.is_empty() {
+            faces.extend(chosen.into_iter().map(|(p, flip)| NewFace {
+                body: k,
+                face,
+                flip,
+                loops: p.loops.clone(),
+                isolated: p.isolated.clone(),
+            }));
+            continue;
+        }
         let uses: BTreeSet<Use> = chosen
             .iter()
             .flat_map(|(p, _)| p.loops.iter().flatten().copied())
@@ -667,11 +673,13 @@ fn build(
             )
         })
         .collect();
-    let mut vertices: BTreeMap<usize, VertexId> = BTreeMap::new();
-    let mut edges: BTreeMap<usize, EdgeId> = BTreeMap::new();
+    // The vertex made for each vertex of the arrangement and the edge
+    // made for each piece, for those that are used.
+    let mut vertices: Vec<Option<VertexId>> = vec![None; arrangement.vertices.len()];
+    let mut edges: Vec<Option<EdgeId>> = vec![None; arrangement.pieces.len()];
     let mut made = Vec::with_capacity(faces.len());
     let mut vertex = |body: &mut Body, v: usize| -> VertexId {
-        *vertices.entry(v).or_insert_with(|| {
+        *vertices[v].get_or_insert_with(|| {
             let point = body.add_point(arrangement.vertices[v]);
             body.add_vertex(point)
         })
@@ -691,14 +699,14 @@ fn build(
             let mut uses = Vec::with_capacity(ring.len());
             for used in ring {
                 let piece = &arrangement.pieces[used.piece];
-                let edge = match edges.get(&used.piece) {
-                    Some(&edge) => edge,
+                let edge = match edges[used.piece] {
+                    Some(edge) => edge,
                     None => {
                         // The edge gets its curve once it is known how
                         // far it runs: see below.
                         let ends = piece.ends.map(|ends| ends.map(|v| vertex(&mut body, v)));
                         let edge = body.add_edge(ends, None);
-                        edges.insert(used.piece, edge);
+                        edges[used.piece] = Some(edge);
                         edge
                     }
                 };
@@ -725,10 +733,21 @@ fn build(
     }
     // A vertex made by a cut that now only joins two pieces of one curve
     // is not needed.
-    let mut meeting: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
-    for &piece in edges.keys() {
+    let used: Vec<usize> = (0..edges.len()).filter(|&p| edges[p].is_some()).collect();
+    let edge_of = |piece: usize| edges[piece].expect("an edge was made for the piece");
+    // How many pieces meet at each vertex, and the first two of them.
+    let mut meeting: Vec<(usize, [usize; 2])> = vec![(0, [usize::MAX; 2]); vertices.len()];
+    for &piece in &used {
         for v in arrangement.pieces[piece].ends.into_iter().flatten() {
-            meeting.entry(v).or_default().insert(piece);
+            let (count, held) = &mut meeting[v];
+            if *count > 0 && held[(*count - 1).min(1)] == piece {
+                // A closed piece, here at both its ends.
+                continue;
+            }
+            if *count < 2 {
+                held[*count] = piece;
+            }
+            *count += 1;
         }
     }
     let loose: BTreeSet<usize> = faces
@@ -738,15 +757,20 @@ fn build(
     // The pieces each edge is made of: more than one after a join.
     let mut runs = Sets::new(arrangement.pieces.len());
     // The vertices that were vertices of each body.
-    let own =
-        [0, 1].map(|k| -> BTreeSet<usize> { arrangement.vertex_of[k].values().copied().collect() });
+    let own = [0, 1].map(|k| {
+        let mut own = vec![false; vertices.len()];
+        for &v in arrangement.vertex_of[k].values() {
+            own[v] = true;
+        }
+        own
+    });
     // The edges that run against the piece they were made for.
     let mut turned: BTreeSet<EdgeId> = BTreeSet::new();
-    for (v, pieces) in meeting {
-        if loose.contains(&v) {
+    for (v, &(count, held)) in meeting.iter().enumerate() {
+        if count == 0 || count > 2 || loose.contains(&v) {
             continue;
         }
-        let pieces: Vec<usize> = pieces.into_iter().collect();
+        let pieces = &held[..count];
         let (same_curve, turn) = match pieces[..] {
             [p, q] => {
                 let (first, second) = (&arrangement.pieces[p], &arrangement.pieces[q]);
@@ -755,7 +779,7 @@ fn build(
                 // ended, on an edge that runs on through it, is of no use
                 // to the result.
                 let kept = (0..2).any(|k| {
-                    own[k].contains(&v)
+                    own[k][v]
                         && first.sources.iter().any(|s| s.0 == k)
                         && second.sources.iter().any(|s| s.0 == k)
                 });
@@ -780,10 +804,10 @@ fn build(
         if !same_curve {
             continue;
         }
-        let at = vertices[&v];
+        let at = vertices[v].expect("a vertex was made where pieces meet");
         if turn {
             // Edges of different bodies may run opposite ways.
-            let [p, q] = [edges[&pieces[0]], edges[&pieces[1]]];
+            let [p, q] = [edge_of(pieces[0]), edge_of(pieces[1])];
             let ends = |body: &Body, e: EdgeId| body.edge(e).ends;
             if let (Some([s, e]), Some([t, f])) = (ends(&body, p), ends(&body, q)) {
                 if (e == at && f == at && s != at && t != at)
@@ -803,18 +827,30 @@ fn build(
             }
         }
     }
-    let mut made_of: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-    for &piece in edges.keys() {
-        made_of.entry(runs.root(piece)).or_default().push(piece);
+    // Most edges are made of one piece. The others are listed.
+    let mut size = vec![0_u32; arrangement.pieces.len()];
+    for &piece in &used {
+        size[runs.root(piece)] += 1;
     }
-    for pieces in made_of.values() {
+    let mut joined: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for &piece in &used {
+        let root = runs.root(piece);
+        if size[root] > 1 {
+            joined.entry(root).or_default().push(piece);
+        }
+    }
+    for root in 0..size.len() {
+        let mut pieces = match size[root] {
+            0 => continue,
+            1 => vec![root],
+            _ => joined[&root].clone(),
+        };
         // The piece whose edge the others were joined to comes first.
-        let Some(lead) = pieces.iter().position(|p| body.contains(edges[p])) else {
+        let Some(lead) = pieces.iter().position(|&p| body.contains(edge_of(p))) else {
             continue;
         };
-        let mut pieces = pieces.clone();
         pieces.swap(0, lead);
-        let edge = edges[&pieces[0]];
+        let edge = edge_of(pieces[0]);
         shape_edge(
             &mut body,
             arrangement,
@@ -844,10 +880,10 @@ fn build(
             }
         }
     }
-    for (&v, &id) in &vertices {
-        if !body.contains(id) {
+    for (v, id) in vertices.iter().enumerate() {
+        let Some(id) = id.filter(|&id| body.contains(id)) else {
             continue;
-        }
+        };
         let mut tolerance: f64 = 0.0;
         let spread = arrangement.spread[v];
         if spread > body.res_linear() {
@@ -861,10 +897,18 @@ fn build(
             let _ = body.set_vertex_tolerance(id, Some(tolerance));
         }
     }
+    let listed = |held: &[Option<EdgeId>]| {
+        held.iter()
+            .enumerate()
+            .filter_map(|(i, e)| Some((i, (*e)?)))
+            .collect()
+    };
     let built = Built {
         faces: made,
-        edges,
-        vertices,
+        edges: listed(&edges),
+        vertices: (vertices.iter().enumerate())
+            .filter_map(|(i, v)| Some((i, (*v)?)))
+            .collect(),
     };
     Ok((body, built))
 }
@@ -937,7 +981,7 @@ fn shape_edge(
     let curve = arrange::bounded(&first.curve, low, high);
     let loosest = pieces
         .iter()
-        .flat_map(|&p| &arrangement.pieces[p].sources)
+        .flat_map(|&p| arrangement.pieces[p].sources.iter())
         .filter_map(|&(k, source)| bodies[k].body.edge(source).tolerance)
         .fold(None, |held: Option<f64>, t| {
             Some(held.map_or(t, |h| h.max(t)))

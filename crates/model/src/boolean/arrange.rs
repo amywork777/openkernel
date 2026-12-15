@@ -27,7 +27,65 @@ pub(crate) struct Piece {
     /// Whether the piece lies where the two bodies' boundaries meet.
     pub cut: bool,
     /// The edges the piece is part of, each with the index of its body.
-    pub sources: Vec<(usize, EdgeId)>,
+    pub sources: Sources,
+}
+
+/// The edges a piece is part of, each with the index of its body: one of
+/// each body at most as a rule, which are held in place.
+#[derive(Clone, Default)]
+pub(crate) struct Sources {
+    held: [Option<(usize, EdgeId)>; 2],
+    more: Vec<(usize, EdgeId)>,
+}
+
+impl Sources {
+    pub fn push(&mut self, source: (usize, EdgeId)) {
+        match self.held.iter_mut().find(|slot| slot.is_none()) {
+            Some(slot) => *slot = Some(source),
+            None => self.more.push(source),
+        }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &(usize, EdgeId)> {
+        self.held.iter().flatten().chain(&self.more)
+    }
+
+    pub fn first(&self) -> Option<&(usize, EdgeId)> {
+        self.iter().next()
+    }
+}
+
+/// The pieces that end at each pair of vertices, the closed pieces with
+/// no vertex together: each piece remembers the one before it with the
+/// same ends.
+#[derive(Default)]
+struct ByEnds {
+    latest: HashMap<(usize, usize), usize, Mixed>,
+    before: Vec<usize>,
+}
+
+impl ByEnds {
+    fn key(ends: Option<[usize; 2]>) -> (usize, usize) {
+        match ends {
+            Some([a, b]) => (a.min(b), a.max(b)),
+            None => (usize::MAX, usize::MAX),
+        }
+    }
+
+    /// The pieces with these ends, the latest first.
+    fn held(&self, ends: Option<[usize; 2]>) -> impl Iterator<Item = usize> + '_ {
+        let first = self.latest.get(&ByEnds::key(ends)).copied();
+        std::iter::successors(first, |&id| {
+            Some(self.before[id]).filter(|&b| b != usize::MAX)
+        })
+    }
+
+    /// Takes in the next piece, which every piece must be in its turn.
+    fn add(&mut self, ends: Option<[usize; 2]>, id: usize) {
+        debug_assert_eq!(id, self.before.len());
+        let before = self.latest.insert(ByEnds::key(ends), id);
+        self.before.push(before.unwrap_or(usize::MAX));
+    }
 }
 
 /// A piece taken in one direction.
@@ -461,33 +519,33 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             }
         }
     }
-    let mut by_ends: BTreeMap<Option<(usize, usize)>, Vec<usize>> = BTreeMap::new();
-    let key = |ends: Option<[usize; 2]>| ends.map(|[a, b]| (a.min(b), a.max(b)));
-    let mut edge_pieces: [BTreeMap<EdgeId, Vec<Use>>; 2] = [BTreeMap::new(), BTreeMap::new()];
+    let mut by_ends = ByEnds::default();
+    // The pieces of each edge in order along it, one body's after
+    // another's, and where each edge's are among them.
+    let mut edge_uses: [Vec<Use>; 2] = [Vec::new(), Vec::new()];
+    let mut edge_ranges: [Vec<(usize, usize)>; 2] = [Vec::new(), Vec::new()];
     for k in 0..2 {
+        let most = (bodies[k].edges.keys().next_back()).map_or(0, |edge| edge.index() + 1);
+        edge_ranges[k] = vec![(0, 0); most];
         for (&edge, data) in &bodies[k].edges {
-            let pieces = split_edge(
-                data,
-                data.ends.map(|ends| ends.map(|v| vertex_of[k][&v])),
-                splits[k].get(&edge),
-                &arrangement.vertices,
-            );
-            let mut ids = Vec::with_capacity(pieces.len());
-            for mut piece in pieces {
+            let from = edge_uses[k].len();
+            let uses = &mut edge_uses[k];
+            let pieces = &mut arrangement.pieces;
+            let ends = data.ends.map(|ends| ends.map(|v| vertex_of[k][&v]));
+            let each = |mut piece: Piece| {
                 piece.sources.push((k, edge));
                 // An edge of one body lying along an edge of the other is
                 // one piece. The edges of one body are never along each
                 // other, so only the second body's are compared, and only
                 // with the first body's.
-                let twin = (by_ends.get(&key(piece.ends)).filter(|_| k == 1)).and_then(|held| {
-                    held.iter().copied().find(|&id| {
-                        let other = &arrangement.pieces[id];
-                        other.sources[0].0 == 0 && same_piece(other, &piece, merge)
-                    })
+                let twin = (by_ends.held(piece.ends).filter(|_| k == 1)).find(|&id| {
+                    let other = &pieces[id];
+                    other.sources.first().is_some_and(|s| s.0 == 0)
+                        && same_piece(other, &piece, merge)
                 });
                 let used = match twin {
                     Some(id) => {
-                        let held = &mut arrangement.pieces[id];
+                        let held = &mut pieces[id];
                         held.cut = true;
                         held.sources.push((k, edge));
                         // The other body's edge may run the other way.
@@ -506,22 +564,30 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                         Use { piece: id, forward }
                     }
                     None => {
-                        by_ends
-                            .entry(key(piece.ends))
-                            .or_default()
-                            .push(arrangement.pieces.len());
-                        arrangement.pieces.push(piece);
+                        by_ends.add(piece.ends, pieces.len());
+                        pieces.push(piece);
                         Use {
-                            piece: arrangement.pieces.len() - 1,
+                            piece: pieces.len() - 1,
                             forward: true,
                         }
                     }
                 };
-                ids.push(used);
-            }
-            edge_pieces[k].insert(edge, ids);
+                uses.push(used);
+            };
+            split_edge(
+                data,
+                ends,
+                splits[k].get(&edge),
+                &arrangement.vertices,
+                each,
+            );
+            edge_ranges[k][edge.index()] = (from, edge_uses[k].len());
         }
     }
+    let pieces_of = |k: usize, edge: EdgeId| {
+        let (from, to) = edge_ranges[k][edge.index()];
+        &edge_uses[k][from..to]
+    };
 
     // ---- Faces on one surface cut each other along their edges ---------
     // Where two faces share a surface, the edge of one that runs across
@@ -531,7 +597,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
         for &(fb, _) in &arrangement.coincident[0][fa].clone() {
             for (k, face, other) in [(0, fa, fb), (1, fb, fa)] {
                 for &(edge, _) in &bodies[k].faces[face].fins {
-                    for used in &edge_pieces[k][&edge] {
+                    for used in pieces_of(k, edge) {
                         let middle = arrangement.pieces[used.piece].midpoint();
                         if bodies[1 - k].locate(other, middle) == Where::Inside {
                             arrangement.pieces[used.piece].cut = true;
@@ -550,7 +616,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
             span: segment.span,
             ends,
             cut: true,
-            sources: Vec::new(),
+            sources: Sources::default(),
         };
         if let Some([a, b]) = ends {
             // Too short to be anything but one vertex.
@@ -558,21 +624,15 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                 continue;
             }
         }
-        let twin = by_ends.get(&key(ends)).and_then(|held| {
-            held.iter()
-                .copied()
-                .find(|&id| same_piece(&arrangement.pieces[id], &piece, merge))
-        });
+        let twin =
+            (by_ends.held(ends)).find(|&id| same_piece(&arrangement.pieces[id], &piece, merge));
         let id = match twin {
             Some(id) => {
                 arrangement.pieces[id].cut = true;
                 id
             }
             None => {
-                by_ends
-                    .entry(key(ends))
-                    .or_default()
-                    .push(arrangement.pieces.len());
+                by_ends.add(ends, arrangement.pieces.len());
                 arrangement.pieces.push(piece);
                 arrangement.pieces.len() - 1
             }
@@ -599,7 +659,7 @@ pub(crate) fn arrange(bodies: [&Prepared; 2], tolerance: f64) -> Result<Arrangem
                 let mut uses = Vec::new();
                 for &fin in held.fins() {
                     let fin = body.body.fin(fin);
-                    let pieces = &edge_pieces[k][&fin.edge];
+                    let pieces = pieces_of(k, fin.edge);
                     if fin.sense.is_positive() {
                         uses.extend(pieces.iter().copied());
                     } else {
@@ -731,13 +791,24 @@ fn split_edge(
     ends: Option<[usize; 2]>,
     splits: Option<&BTreeSet<usize>>,
     vertices: &[Point3],
-) -> Vec<Piece> {
+    mut each: impl FnMut(Piece),
+) {
     let curve = Arc::new(data.curve.clone());
     let (start, end) = data.span;
+    let piece = |span: (f64, f64), ends: Option<[usize; 2]>| Piece {
+        curve: curve.clone(),
+        span,
+        ends,
+        cut: false,
+        sources: Sources::default(),
+    };
+    let Some(splits) = splits.filter(|splits| !splits.is_empty()) else {
+        // The whole edge, which most edges of a body stay.
+        return each(piece((start, end), ends));
+    };
     let along = if end >= start { 1.0 } else { -1.0 };
     let mut stops: Vec<(f64, usize)> = splits
-        .into_iter()
-        .flatten()
+        .iter()
         .map(|&vertex| (data.nearest(vertices[vertex]).parameter, vertex))
         .collect();
     stops.sort_by(|a, b| ((a.0 - start) * along).total_cmp(&((b.0 - start) * along)));
@@ -746,30 +817,12 @@ fn split_edge(
             stops.insert(0, (start, first));
             stops.push((end, last));
         }
-        None => match stops.first() {
-            // A ring edge with vertices on it now starts at the first.
-            Some(&(t, vertex)) => stops.push((t + (end - start), vertex)),
-            None => {
-                return vec![Piece {
-                    curve,
-                    span: (start, end),
-                    ends: None,
-                    cut: false,
-                    sources: Vec::new(),
-                }]
-            }
-        },
+        // A ring edge with vertices on it now starts at the first.
+        None => stops.push((stops[0].0 + (end - start), stops[0].1)),
     }
-    stops
-        .windows(2)
-        .map(|pair| Piece {
-            curve: curve.clone(),
-            span: (pair[0].0, pair[1].0),
-            ends: Some([pair[0].1, pair[1].1]),
-            cut: false,
-            sources: Vec::new(),
-        })
-        .collect()
+    for pair in stops.windows(2) {
+        each(piece((pair[0].0, pair[1].0), Some([pair[0].1, pair[1].1])));
+    }
 }
 
 /// Whether two pieces with the same ends are the same stretch of curve.
