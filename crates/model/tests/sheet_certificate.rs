@@ -1,0 +1,98 @@
+use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+use openkernel_math::{Interval, Transform, Vec3};
+use openkernel_model::*;
+fn patch(fold: bool, rational: bool, scale: f64, pose: &Transform) -> Body {
+    let d = NurbsDirection {
+        degree: 3,
+        knots: KnotVector::bezier(3, 0., 1.).unwrap(),
+        count: 4,
+    };
+    let points = (0..4)
+        .flat_map(|i| {
+            (0..4).map(move |j| {
+                if fold {
+                    let (x, y) = [(-1., 0.), (2., 2.), (-2., 2.), (1., 0.)][i];
+                    Vec3::new(x, y, j as f64 / 3.)
+                } else {
+                    Vec3::new(i as f64, j as f64, 0.02 * ((i * i + j * j) as f64))
+                }
+            })
+        })
+        .map(|p| pose.point(p * scale))
+        .collect();
+    let weights = rational.then(|| (0..16).map(|i| 1. + 0.001 * i as f64).collect());
+    surface_sheet(
+        &NurbsSurface::new(d.clone(), d, points, weights)
+            .unwrap()
+            .into(),
+        Interval::new(0., 1.),
+        Interval::new(0., 1.),
+    )
+    .unwrap()
+}
+#[test]
+fn continuous_certificate_is_pose_scale_and_rational_safe() {
+    for rational in [false, true] {
+        for scale in [0.01, 1., 100., 1000.] {
+            let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 0.7)
+                .unwrap()
+                .then(&Transform::translation(Vec3::new(10., -20., 5.)));
+            let sheet = patch(false, rational, scale, &pose);
+            assert_eq!(
+                certify_sheet_injective(&sheet).unwrap(),
+                SheetInjectivity::Certified
+            );
+            assert_eq!(
+                certify_sheet_injective(&patch(true, rational, scale, &pose)).unwrap(),
+                SheetInjectivity::Unresolved
+            );
+        }
+    }
+}
+#[test]
+fn multiple_faces_are_unresolved_even_when_mesh_is_clear() {
+    let solid = block(&openkernel_math::Frame::world(), 1., 1., 1.).unwrap();
+    let faces: Vec<_> = solid
+        .faces()
+        .enumerate()
+        .filter_map(|(i, f)| [0, 2].contains(&i).then_some(f))
+        .collect();
+    assert_eq!(
+        certify_sheet_injective(&extract_sheet(&solid, &faces).unwrap()).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+    assert!(certify_sheet_injective(&solid).is_err());
+}
+
+#[test]
+fn multi_span_graph_with_internal_knots_is_certified() {
+    let u = NurbsDirection {
+        degree: 2,
+        knots: KnotVector::new(vec![0., 0., 0., 0.5, 1., 1., 1.]).unwrap(),
+        count: 4,
+    };
+    let v = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        count: 2,
+    };
+    let points = [0., 0.25, 0.75, 1.]
+        .into_iter()
+        .flat_map(|x| {
+            [
+                Vec3::new(x, 0., 0.02 * x * x),
+                Vec3::new(x, 1., 0.02 * x * x),
+            ]
+        })
+        .collect();
+    let body = surface_sheet(
+        &NurbsSurface::new(u, v, points, None).unwrap().into(),
+        Interval::new(0., 1.),
+        Interval::new(0., 1.),
+    )
+    .unwrap();
+    assert_eq!(
+        certify_sheet_injective(&body).unwrap(),
+        SheetInjectivity::Certified
+    );
+}

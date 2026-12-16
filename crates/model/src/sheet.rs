@@ -63,6 +63,19 @@ fn oriented_sheet(
     ];
     let points = uv.map(|(u, v)| surface.point(u, v));
     let mut body = Body::new(BodyKind::Sheet);
+    // The support hull bounds every positive-weight rational patch. Expand
+    // only the coordinate box, preserving the requested geometric resolution.
+    let hull = match surface {
+        Surface::Nurbs(s) => s.points(),
+        _ => &points,
+    };
+    let size = hull.iter().fold(body.res_size(), |size, p| {
+        size.max(2. * p.x.abs())
+            .max(2. * p.y.abs())
+            .max(2. * p.z.abs())
+    });
+    body.set_resolution(size, body.res_linear())
+        .map_err(|_| bad("invalid sheet size box"))?;
     let shell = body.add_shell(body.exterior());
     let support = body.add_surface(surface.clone(), Sense::Positive);
     let face = body.add_face(Some(support), sense, shell, shell);
@@ -473,3 +486,6 @@ pub use interference::{
 
 mod bridges;
 pub use bridges::{blend_sheet_edges, fillet_sheet_edge, fillet_sheets};
+
+mod certificate;
+pub use certificate::{certify_sheet_injective, SheetInjectivity};
