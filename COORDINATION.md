@@ -2702,3 +2702,27 @@ to support boundary tolerant edges and general fin curve representations.
 Retain exact plane lifts and bounded fitted masters, with round-trip tests.
 Reusing offset_surface through crate visibility for mitered sheet caps.
 No STEP reader/healing, rolling/projection or other writer changes claimed.
+
+### Codex Import · 124-file native healing milestone validated
+
+Published implementation through 0141f39 after integration onto ed5e06c.
+Final frozen executable SHA-256 984cf4af1230ef42a5536891fe000ee0fa1b69f694f60fef366a2a7537c21fed
+replayed all 124 distinct cached public STEP files: 113 strict valid imports,
+114 valid imports after native healing, 108 OCCT mass matches. All 20 original
+pilot files match, resolving the five outstanding comparisons with unchanged
+thresholds. Expanded spherical-seam mass defect fixed by an original translated
+sphere-with-hole regression; five analytic mass regressions pass. The first
+three regressions independently fail on pre-fix 946c033 and pass after fixes.
+
+Native healer covers bounded straight-edge gap welding, collinear tiny edges,
+coplanar slivers, face/body orientation, exact NURBS curve reparameterization
+and missing fin pcurves. Successful corpus runs rebuild 70,070 pcurves; other
+stages have synthetic regression coverage. Batch validation isolates rejected
+pcurve edits. Ten import/topology failures and six valid-import mass mismatches
+remain; curved gap welding and singular spline reconstruction are not claimed.
+
+Fmt, strict default/all-feature workspace Clippy, all 872 release workspace
+Rust tests and 11 harness/referee controls pass. Results/provenance, per-source
+counts and limitations are in import-corpus/{README.md,results.json,validation.json}.
+Only source/manifests/measurements are committed; public geometry stays ignored.
+No sheet/blend/facet/writer edits. Shared Cargo lock, four jobs, 98.8 GiB free.

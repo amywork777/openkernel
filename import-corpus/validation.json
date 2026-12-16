@@ -1,6 +1,11 @@
 {
-  "source_commit": "4305c0309744b5bc141e230cc8d77fdeb34203e9",
+  "source_commit": "0141f396bff20f29230d890c41b5f88a811dede3",
+  "integrated_main_commit": "ed5e06c03d60e0fd724bcde6f8a364aa4656e673",
   "commands": [
+    {
+      "command": "cargo build --release -p openkernel-step --example import_corpus",
+      "status": "passed"
+    },
     {
       "command": "cargo fmt --all -- --check",
       "status": "passed"
@@ -16,31 +21,125 @@
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 832
+      "tests": 872
     },
     {
       "command": "python -m unittest discover -s import-corpus -v",
       "status": "passed",
-      "tests": 6,
-      "environments": [
-        "system Python/OCP",
-        "Python 3.12.14 / OCP 8.0.1.1"
-      ]
+      "tests": 11,
+      "environment": "Python 3.12.14 / OCP 8.0.1.1"
+    },
+    {
+      "command": "python3 import-corpus/run.py --binary <frozen release executable> --occt-python <OCP interpreter> --reuse-occt --timeout 60 --output import-corpus/results.json",
+      "status": "completed",
+      "files": 124
     }
   ],
   "cargo_build_jobs": 4,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 109.4,
-  "gate_log_sha256": "11a39d79a4388f18e230d3c9710faadd9236b1ddaf24d46ae8f6c1ab6596c319",
+  "free_disk_gib": 98.3,
+  "gate_log_sha256": "a6dddb00d89dc3ebdbad403e1111f2240c5162debbf3aa1ef2a8cd28d140786b",
+  "python_controls_log_sha256": "5322205ddca319175bfa4910ab407020575f7be98492909fa1985908650dcbaf",
+  "corpus_log_sha256": "c532797f2920dbbf896682bd283c49b3cda3d19d5f6f9810294586f62306675f",
+  "results_sha256": "53f9dda7cf48132dab1e010ec0fa0ad35097fc77a69a0c2861bc4e4fef15a1a2",
+  "corpus_provenance": {
+    "git_commit": "0141f396bff20f29230d890c41b5f88a811dede3",
+    "binary_sha256": "984cf4af1230ef42a5536891fe000ee0fa1b69f694f60fef366a2a7537c21fed",
+    "manifest_sha256": "4666f6597e29b8cd41f682593f60d8f25ec42051adb082ade12ecf35483a5c72",
+    "working_tree_dirty": false,
+    "timeout_seconds": 60.0,
+    "native_repair_budget_m": 1e-07,
+    "pipeline_version": 2,
+    "occt_probe_sha256": "61f432f034872b544522594fd2a269ba75990ad74012bbe8fb25b37670348758"
+  },
   "corpus_summary": {
-    "total": 20,
-    "imported_after_native_repair": 20,
-    "mass_match_after_native_repair": 15,
-    "native_repair_imported": 17,
-    "native_repair_mass_match": 12,
-    "native_imported": 19,
-    "native_mass_match": 15,
-    "occt_healed_imported": 5,
-    "occt_healed_mass_match": 5
+    "total": 124,
+    "imported_after_native_repair": 114,
+    "mass_match_after_native_repair": 108,
+    "native_repair_imported": 114,
+    "native_repair_mass_match": 108,
+    "native_imported": 113,
+    "native_mass_match": 107,
+    "occt_healed_imported": 41,
+    "occt_healed_mass_match": 41
+  },
+  "source_summaries": {
+    "ABC": {
+      "total": 1,
+      "imported_after_native_repair": 1,
+      "mass_match_after_native_repair": 1,
+      "native_repair_imported": 1,
+      "native_repair_mass_match": 1,
+      "native_imported": 0,
+      "native_mass_match": 0,
+      "occt_healed_imported": 0,
+      "occt_healed_mass_match": 0
+    },
+    "Fusion 360 Gallery": {
+      "total": 92,
+      "imported_after_native_repair": 89,
+      "mass_match_after_native_repair": 83,
+      "native_repair_imported": 89,
+      "native_repair_mass_match": 83,
+      "native_imported": 89,
+      "native_mass_match": 83,
+      "occt_healed_imported": 40,
+      "occt_healed_mass_match": 40
+    },
+    "NIST MBE PMI": {
+      "total": 28,
+      "imported_after_native_repair": 21,
+      "mass_match_after_native_repair": 21,
+      "native_repair_imported": 21,
+      "native_repair_mass_match": 21,
+      "native_imported": 21,
+      "native_mass_match": 21,
+      "occt_healed_imported": 1,
+      "occt_healed_mass_match": 1
+    },
+    "u-blox": {
+      "total": 3,
+      "imported_after_native_repair": 3,
+      "mass_match_after_native_repair": 3,
+      "native_repair_imported": 3,
+      "native_repair_mass_match": 3,
+      "native_imported": 3,
+      "native_mass_match": 3,
+      "occt_healed_imported": 0,
+      "occt_healed_mass_match": 0
+    }
+  },
+  "pilot": {
+    "files": 20,
+    "valid_native_after_healing": 20,
+    "occt_mass_matches": 20,
+    "previous_mass_matches": 15,
+    "comparison_thresholds_changed": false
+  },
+  "accepted_healing_run_counters": {
+    "sewn_edges": 0,
+    "merged_tiny_edges": 0,
+    "merged_sliver_faces": 0,
+    "repaired_orientations": 0,
+    "reparameterized_splines": 0,
+    "rebuilt_pcurves": 70070,
+    "rejected_repairs": 2186
+  },
+  "referee_cache": {
+    "reused_hash_verified_reports": 123,
+    "unavailable_tessellated_only_files": 1
+  },
+  "regression_controls": {
+    "projected_mass_tests": 5,
+    "healing_integration_tests": 8,
+    "pre_fix_mass_commit": "946c0338c8e22af808dec9f99c6a2f8efa6518df",
+    "projected_trim_regressions_failing_before_fix": 3,
+    "same_regressions_passing_after_fix": 3,
+    "baseline_log_sha256": "1e6dce6a39c22ed28b83b83e0b34cb217f21be9724ad03911203ab7c000083b9"
+  },
+  "remaining": {
+    "native_import_or_topology_failures": 10,
+    "valid_import_mass_mismatches": 6,
+    "healing_limits": "Straight same-shell gap welding, collinear tiny-edge merging, coplanar sliver merging, face/body orientation, exact NURBS curve parameter normalization and sampled pcurve rebuilding. Curved-gap welding, arbitrary feature collapse, singular spline reconstruction and inter-body shell assembly are not implemented by heal_body."
   }
 }

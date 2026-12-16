@@ -34,6 +34,35 @@ and rewritten-output hashes; the cached referee's version remains recorded.
 The native executable also supports `--export PATH` and `--face-mass` for
 reproducible geometry and per-face diagnostics.
 
+## Recorded expanded replay
+
+| Source | Files | Strict valid imports | Valid after native healing | OCCT mass matches after native healing |
+| --- | ---: | ---: | ---: | ---: |
+| NIST MBE PMI | 28 | 21 | 21 | 21 |
+| Fusion 360 Gallery | 92 | 89 | 89 | 83 |
+| ABC sample | 1 | 0 | 1 | 1 |
+| u-blox manufacturer parts | 3 | 3 | 3 | 3 |
+| **Total** | **124** | **113 (91.1%)** | **114 (91.9%)** | **108 (87.1%)** |
+
+Strict import alone matches 107/124. Importing OCCT's rewritten outputs
+matches 41/124; these are a separate diagnostic and do not increase the native
+counts. All 20 original pilot files match after native healing, including all
+five previously failing comparisons. The denominator includes unsupported
+and invalid inputs, timeouts and missing reference measurements.
+
+The ten unresolved imports comprise five NIST models with edge/support
+deviations beyond the explicit repair budget, one tessellated-only NIST file,
+one unsupported NIST mapping, and three Fusion models with nonmanifold vertex
+fans or unresolved loop orientation. Six additional Fusion files import and
+validate but fail the fixed mass comparison thresholds. Per-file errors,
+mass differences and topology deltas remain in `results.json`.
+
+Successful native-healing runs rebuild 70,070 missing fin pcurves and reject
+2,186 candidate repairs. The other native repair stages are exercised by
+synthetic regressions; these public originals did not trigger accepted edits
+in those stages. Rebuilding pcurves validates batches and recursively isolates
+rejected candidates, avoiding a full-body clone and check for every edge.
+
 ## Stages and acceptance
 
 - **native**: strict import, validation and mass properties in metres.
@@ -95,10 +124,19 @@ All five formerly failing comparisons pass the original thresholds:
 - CTC05: close gaps between projected trim endpoints in the Green integral,
   including spline supports and either integration direction.
 
+The expanded corpus also exposed a spherical surface whose artificial seam
+loop was being counted as a physical boundary. Removing balanced opposite
+uses of the same cuts from closed-support mass boundaries preserves the
+full-surface contribution while subtracting real holes. An original analytic
+sphere-with-hole regression tests tiny seam rotations after translation; the
+public Fusion case now matches OCCT with a 5.72 nm centroid difference.
+
 Synthetic regressions cover the native fixes, including analytic projected
 cylinders, rigid-motion consistency and a spline sheet with a toleranced trim
-gap. Referee controls cover per-solid centroids, auxiliary sheets, generic
-shape representations, units and open-face mass. Reader regressions distinguish
+gap. All three original projected-trim regressions fail on the pre-fix mass
+implementation and pass with the corrections. Referee controls cover per-solid
+centroids, auxiliary sheets, generic shape representations, units and open-face
+mass. Reader regressions distinguish
 complex presentation mappings from geometric instances and exercise explicit
 repair decoding. General fixes contain no model identifiers or corpus-specific
 acceptance exceptions.
