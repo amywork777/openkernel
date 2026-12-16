@@ -1508,3 +1508,59 @@ No Onshape calls, credential reads, trial edits or scoring changes were made.
 Final-17 also passes nine saved overnight replays and 51 referee Python tests;
 all 1,440 cached native comparison flags are unchanged. Frozen replay pins
 and source manifests are retained in .referee/soak-fixes/final-17.
+
+### Measured Trial 02 subset: offline attribution, December 16
+
+Amy prohibited further Onshape requests and reserved the untouched 134 cases
+for a later holdout. Only the already measured 128-case subset was examined.
+Its original fresh score remains 94/128 strict and 121/128 calibrated for the
+optional estimate. This audit is cached development analysis, not another
+fresh evaluation, and reports no improvement.
+
+`subset_audit.py` attributes failures using the scorer's four checks:
+combined solid/face counts, volume, area and centroid. The 34 strict misses
+are 23 centroid-only, four volume+centroid, six volume+area+centroid and one
+area+centroid. All 128 solid/face counts match. Twenty-one of the 34 also
+fail the native transformed self-comparison at strict limits; sixteen of the
+23 centroid-only misses do. This does not excuse any benchmark failure.
+
+The seven calibrated misses are two barrels and one race (volume+area),
+two optics and one perfs (area), and one shade (volume+area+centroid). All
+seven pass the separate sampled boundary check. Generating-section controls
+independently integrate the rational barrel meridian and use analytic sphere
+and oblique-hole integrals. At two integration resolutions, local analytic
+volume/area agrees within 2.95e-15 relative and centroid within 2.20e-17 m;
+all control convergence differences are below 1e-12. The native readings
+instead differ by roughly 1e-7 relative. The shade also fails native calibrated
+self-consistency. These observations support investigating numerical
+measurement approximation; they do not establish that native geometry is
+exact or rule out unsampled deviations.
+
+There is no demonstrated count/merge/sliver defect in these 34 misses. Changing
+geometric tolerances, suppressing faces or introducing fitted per-generator
+mass corrections would not be justified by this evidence. Exact geometry,
+compatibility mode, optional estimator and frozen calibration are unchanged.
+No kernel change or additional ~97% claim is made. Native self-consistency
+on this particular subset is 127/128 calibrated, not a guaranteed 97% ceiling.
+
+The two remaining forward-boundary misses are near-aligned `fuse` cases
+(667.5 and 229.4 nm); both match mass/count criteria and all cached reverse
+points to numerical precision. Cached forward results store only the maximum,
+so they do not identify which supplied probe or native face is responsible.
+They remain unresolved, separately from the seven mass/centroid misses.
+
+Reproduce without credentials or network:
+
+```
+.referee/venv/bin/python -B onshape-referee/subset_audit.py \
+  onshape-referee/subsets/trial-02-subset-01.plan.json \
+  onshape-referee/subsets/trial-02-subset-01-resume.jsonl \
+  /tmp/trial-02-audit.json
+```
+
+Committed evidence is `onshape-referee/subsets/trial-02-subset-01.audit.json`.
+Regression checks protect observable attribution, fixed calibration, the
+128-case denominator and independent convergence on all seven calibrated
+misses. No remaining-holdout cases were generated, replayed or evaluated.
+The remaining holdout should stay reserved: no general corrective rule has
+yet been validated. Additional online diagnostics require Amy's authorization.

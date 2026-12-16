@@ -3301,3 +3301,14 @@ probe separate. All HTTP200, last evaluation quota94, 75 approved attempts
 remain. General floor exception ends here. Full evidence in TRIALS.md and
 onshape-referee/subsets/trial-02-subset-01-resume.*; scorer replay exact and
 53 tests pass. No kernel source changes or additional sessions.
+
+Amy's current instruction: NO Onshape calls; reserve the untouched 134 frozen
+cases for a later user-approved holdout. Treat the stated 94-call remainder
+conservatively; no prior exception authorizes new traffic. Offline measured-
+subset audit only: 23/34 strict misses centroid-only; all 128 counts match;
+21/34 strict misses also fail strict native self-comparison. All seven
+calibrated misses agree with independent volume/area integrals within 3e-15
+relative and pass sampled boundaries. No supported merge/sliver correction
+identified; no kernel/estimator/calibration edits or claimed score gain.
+Two forward fuse boundary misses remain separately unresolved. Audit tool,
+regressions and per-case evidence added; 134-case holdout left untouched.
