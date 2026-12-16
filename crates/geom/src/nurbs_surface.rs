@@ -32,10 +32,14 @@ impl SurfaceDerivs2 {
 }
 
 fn unit_normal(du: Vec3, dv: Vec3) -> Option<Vec3> {
-    // Degeneracy is angular, independent of model units or parameter
-    // speed. Comparing a cross product with an absolute length threshold
-    // loses regular small patches when exchange converts mm to metres.
-    let n = du.normalized()?.cross(dv.normalized()?);
+    // Compare area with area. A dimensionless Jacobian test retains
+    // regular small patches but rejects collapsed pole directions whose
+    // tiny residual derivative is only coordinate roundoff.
+    let scale = du.norm().max(dv.norm());
+    if !scale.is_finite() || scale == 0. {
+        return None;
+    }
+    let n = (du / scale).cross(dv / scale);
     (n.norm() > tol::ANGULAR).then(|| n.normalized()).flatten()
 }
 
@@ -557,13 +561,22 @@ impl NurbsSurface {
     /// degenerate, for example at a pole.
     pub fn normal(&self, u: f64, v: f64) -> Option<Vec3> {
         let d = self.derivs(u, v);
-        unit_normal(d.du, d.dv)
+        unit_normal(
+            d.du * self.u_domain().length(),
+            d.dv * self.v_domain().length(),
+        )
     }
 
     /// Share the homogeneous evaluation when projection needs both values.
     pub(crate) fn point_and_normal(&self, u: f64, v: f64) -> (Point3, Option<Vec3>) {
         let d = self.derivs(u, v);
-        (d.point, unit_normal(d.du, d.dv))
+        (
+            d.point,
+            unit_normal(
+                d.du * self.u_domain().length(),
+                d.dv * self.v_domain().length(),
+            ),
+        )
     }
 
     /// The parameters that searches start from: several to each knot
