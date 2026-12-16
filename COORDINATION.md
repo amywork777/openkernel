@@ -1841,3 +1841,34 @@ Validation passed: formatting, strict workspace/all-target Clippy with
 and without all features, all-feature workspace tests (test opt-level 2),
 and 51 offline Python tests. Asset preflight correctly rejects only the
 Mac executable hash while accepting all four reconstructed scripts.
+
+### Codex Mac · Offline weak suites and rational meshing
+
+Claiming smooth spline facet seeding and its regression tests after an
+offline high-weight revolved profile returned TooFine. All six remaining
+recent misses match independent sections, so no measurement fitting is
+planned. The 192 new weak-suite builds and 96 exchange checks pass local
+OCCT. No Onshape calls; eight-job limit, shared build lock, 10 GiB floor.
+
+Also claiming `NurbsSurface::settle_on` and its unit regression: the
+low-weight control exposed endpoint oscillation in undamped inversion.
+Backtracking reduces actual distance. A distinct low-weight constrained
+mesh-seam angular limit remains documented in OFFLINE.md.
+
+The final build passes formatting, strict Clippy in both configurations,
+765 all-feature workspace tests and 51 offline Python tests. Rechecked
+all 192 weak-suite builds and 96 exchanges with no failures. Two extra
+weighted barrel exchanges (weights 100 and 10,000) also pass OCCT import.
+The original source fails both new regressions: excess mesh size and
+surface inversion ending at the wrong cap. Rounding allowance in the
+backtracking check preserves the spline blend regressions.
+
+Recent and targeted calibrated scores remain 183/197 and 9/21 analytic,
+191/197 and 21/21 estimated, with no reverse-boundary misses. No fresh
+native observations, calibration changes or compatibility rules were
+introduced. The six unresolved readings and separate low-weight seam
+limit are documented in OFFLINE.md. Releasing these scoped changes.
+
+History replay also remains 1,085/1,243 analytic and 1,151/1,243
+estimated calibrated. All per-case strict/calibrated/count pass flags
+are unchanged across recent, targeted and history populations.

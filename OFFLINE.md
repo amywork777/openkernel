@@ -146,3 +146,63 @@ one lobed part. This reproduction adds no fresh observations and does
 not raise the held-out score. No additional geometry or estimator rules
 were introduced. The trial asset check and machine handoff are recorded
 in [TRIALS.md](TRIALS.md).
+
+## Remaining misses and wider spline limits · December 15
+
+[Independent section checks](onshape-referee/offline-remaining-controls.csv)
+cover the six recent estimated misses without changing thresholds or
+native readings. Exact volume and area agree with the generating sections
+to 2.6e-12 relative or better; centroid distance is below 2.1e-16 m.
+The native residuals are approximately 0.09–0.37 ppm in volume,
+0.09–0.20 ppm in area and 0.047–0.474 µm in centroid. These measurements
+do not justify changing the exact geometry. All six remain failures in
+the frozen scoring scheme. Finite section and boundary checks do not
+prove complete geometric equivalence.
+
+New offline seed 20261215 covers oblique, spherical and extended at
+indices 0–31, ordinary and stress: 192 builds pass local OCCT comparisons.
+Indices 0–15 under both settings also pass 96 XT/STEP assembly exchanges
+and OCCT reimports. These are development checks, not native holdouts.
+Reproduce each suite with `onshape-referee/part_fuzz.py EXE --seed 20261215
+--suite SUITE --count 32`, with and without `--stress`; use `--exchange
+--count 16` for exchange checks. Raw local logs are under
+`.referee/offline-2026-12-15/`.
+
+Beyond the generated ranges, a weighted quadratic revolved wall exposed
+excessive tessellation from global parameter-derivative estimates. The
+normalized regression with middle weight 100 previously made 348,172
+triangles; a weight-10,000 barrel returned `TooFine`. Smooth spline charts
+whose initial estimate exceeds 65,536 grid cells now start with at most
+64 divisions per parameter and refine locally. Refinement checks still
+use the requested chord and normal-angle limits, with a point budget and
+an error if the smooth chart has not converged after 24 passes. Creased
+charts retain their original seeding.
+
+The meshing regression exercises weights 1, 100 and 10,000, closed meshes,
+volume, surface distances at triangle midpoints and centroids, and normal
+angles. Each mesh has fewer than 50,000 triangles. This fixes a general
+meshing limit; it does not alter analytic mass properties or compatibility
+estimates. Reproduce the original barrel with `part_fuzz barrel 100 80 20
+22 5 0 10000`. Trial 01 and its staged scripts remain unchanged.
+
+A separate projection regression covers weights 0.0001 through 10,000.
+Undamped surface inversion could jump between clamped parameter endpoints
+and return the cap instead of a nearby interior point. Gauss–Newton steps
+now backtrack when the actual distance increases. Tests cover both ends,
+both sides of the periodic seam, and points on or just off the surface.
+
+An additional low-weight mesh limit remains: the same normalized drum
+(radius 1, height 2, middle pole radius 1.25 and height 1, weight 0.0001)
+can emit a 0.24448-radian normal change across a constrained chart seam
+with a requested angle of 0.16. That seam is sampled before local triangle
+refinement, which cannot split constrained segments. The seed-budget fix
+does not resolve this separate seam-sampling limit; it is not counted as
+a passing angular-control case.
+
+Final validation: 765 all-feature workspace tests, formatting, both strict
+Clippy configurations and 51 Python tests pass. The final executable
+passes the same 192 builds and 96 exchanges, plus weighted barrel
+exchanges at weights 100 and 10,000. Recent and targeted cached parity
+scores and reverse-boundary results are unchanged.
+History remains 1,085/1,243 analytic and 1,151/1,243 estimated calibrated;
+all per-case pass flags are unchanged across all three populations.
