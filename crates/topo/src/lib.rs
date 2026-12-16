@@ -13,6 +13,7 @@ mod check;
 mod compare;
 mod entity;
 mod euler;
+mod healing;
 mod id;
 mod outline;
 

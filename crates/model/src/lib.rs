@@ -13,6 +13,7 @@ mod cdt;
 mod chamfer;
 mod draft;
 mod facet;
+mod heal;
 mod loft;
 mod mass;
 mod offset;
@@ -35,6 +36,7 @@ pub use boolean::{
 pub use chamfer::{chamfer_edges, chamfer_edges_at_angle, chamfer_edges_by};
 pub use draft::{draft_faces, DraftError};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
+pub use heal::{heal_body, HealOptions, HealReport, HealedBody};
 pub use loft::{loft, LoftOptions};
 pub use mass::{
     mass_properties, weighted_mass, Densities, MassError, MassProperties, WeightedMass,

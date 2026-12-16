@@ -1,0 +1,371 @@
+//! Conservative, transactional native repairs of imported boundary models.
+use crate::{mass_properties, ModelError};
+use openkernel_geom::{Curve, SpCurve, Surface};
+use openkernel_topo::{check, Body, EdgeId, EntityRef, Fault, FaultCode, Sense};
+
+/// Explicit geometric budgets in model units. No file-specific rules are used.
+#[derive(Clone, Copy, Debug)]
+pub struct HealOptions {
+    pub tolerance: f64,
+    pub tiny_edge: f64,
+    pub sliver_width: f64,
+    pub rebuild_pcurves: bool,
+}
+impl Default for HealOptions {
+    fn default() -> Self {
+        Self {
+            tolerance: 1e-7,
+            tiny_edge: 1e-7,
+            sliver_width: 1e-7,
+            rebuild_pcurves: true,
+        }
+    }
+}
+#[derive(Clone, Debug, Default)]
+pub struct HealReport {
+    pub before_faults: Vec<Fault>,
+    pub after_faults: Vec<Fault>,
+    pub sewn_edges: usize,
+    pub merged_tiny_edges: usize,
+    pub merged_sliver_faces: usize,
+    pub repaired_orientations: usize,
+    pub reparameterized_splines: usize,
+    pub rebuilt_pcurves: usize,
+    pub rejected_repairs: usize,
+}
+/// Returned bodies can still have unresolved faults; consult `report.after_faults`.
+/// The input is never modified. Each accepted edit must not introduce faults.
+pub struct HealedBody {
+    pub body: Body,
+    pub report: HealReport,
+}
+
+fn acceptable(before: &[Fault], body: &Body) -> bool {
+    check(body).iter().all(|f| {
+        before
+            .iter()
+            .any(|old| old.code == f.code && old.entity == f.entity)
+    })
+}
+fn compatible_lines(body: &Body, a: EdgeId, b: EdgeId, tolerance: f64) -> bool {
+    let (Some((Curve::Line(x), _)), Some((Curve::Line(y), _))) =
+        (body.edge_curve(a), body.edge_curve(b))
+    else {
+        return false;
+    };
+    x.direction.cross(y.direction).norm() < 1e-12
+        && (y.point - x.point).cross(x.direction).norm() <= tolerance
+}
+
+/// Repair compatible straight-edge gaps, redundant collinear tiny edges,
+/// coplanar slivers, reversed orientation, ill-scaled spline curve parameters,
+/// and absent fin pcurves. Curved gap welding and non-coplanar sliver removal
+/// are deliberately not approximated. Validity is reported, never assumed.
+pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, ModelError> {
+    if [options.tolerance, options.tiny_edge, options.sliver_width]
+        .iter()
+        .any(|v| !v.is_finite() || *v <= 0.)
+    {
+        return Err(ModelError::BadProfile(
+            "healing budgets must be finite and positive",
+        ));
+    }
+    let mut body = input.clone();
+    let mut report = HealReport {
+        before_faults: check(input),
+        ..Default::default()
+    };
+    // Fix a surface sense only when it resolves an existing orientation fault.
+    let orientation = check(&body);
+    for fault in orientation {
+        let (FaultCode::LoopOrientation, Some(EntityRef::Face(face))) = (fault.code, fault.entity)
+        else {
+            continue;
+        };
+        let before = check(&body);
+        let mut candidate = body.clone();
+        let held = candidate.face(face).clone();
+        candidate.set_face_surface(face, held.surface, held.sense.flipped());
+        if check(&candidate).len() < before.len() && acceptable(&before, &candidate) {
+            body = candidate;
+            report.repaired_orientations += 1;
+        } else {
+            report.rejected_repairs += 1;
+        }
+    }
+    // Welding only proves whole-curve proximity for parallel line segments.
+    let mut origins = body
+        .vertices()
+        .map(|v| (v, vec![body.position(v)]))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let edges = body.edges().collect::<Vec<_>>();
+    for (i, &a) in edges.iter().enumerate() {
+        if !body.contains(a) || body.edge(a).fins.len() != 1 {
+            continue;
+        }
+        for &b in &edges[i + 1..] {
+            if !body.contains(b)
+                || body.edge(b).fins.len() != 1
+                || !compatible_lines(&body, a, b, options.tolerance)
+            {
+                continue;
+            }
+            let (Some(aa), Some(bb)) = (body.edge(a).ends, body.edge(b).ends) else {
+                continue;
+            };
+            let near = |reversed: bool| {
+                (0..2).all(|j| {
+                    body.position(aa[j])
+                        .distance(body.position(bb[if reversed { 1 - j } else { j }]))
+                        <= options.tolerance
+                })
+            };
+            let reversed = if near(false) {
+                false
+            } else if near(true) {
+                true
+            } else {
+                continue;
+            };
+            if (0..2).any(|j| {
+                origins[&bb[if reversed { 1 - j } else { j }]]
+                    .iter()
+                    .any(|&p| p.distance(body.position(aa[j])) > options.tolerance)
+            }) {
+                continue;
+            }
+            let before = check(&body);
+            let mut candidate = body.clone();
+            if candidate.weld_boundary_edges(a, b, reversed).is_err() {
+                continue;
+            }
+            for v in aa {
+                candidate
+                    .set_vertex_tolerance(
+                        v,
+                        Some(options.tolerance.max(candidate.vertex_tolerance(v))),
+                    )
+                    .expect("validated positive tolerance");
+            }
+            if acceptable(&before, &candidate) {
+                for j in 0..2 {
+                    let source = bb[if reversed { 1 - j } else { j }];
+                    if source != aa[j] {
+                        if let Some(points) = origins.remove(&source) {
+                            origins
+                                .get_mut(&aa[j])
+                                .expect("retained vertex")
+                                .extend(points);
+                        }
+                    }
+                }
+                body = candidate;
+                report.sewn_edges += 1;
+                break;
+            }
+            report.rejected_repairs += 1;
+        }
+    }
+    // Normalize knot coordinates exactly, with no fit or control-point movement.
+    for edge in body.edges().collect::<Vec<_>>() {
+        let Some((Curve::Nurbs(n), sense)) = body.edge_curve(edge) else {
+            continue;
+        };
+        let d = n.domain();
+        if d.length() >= 1e-4 && d.length() <= 1e4 && d.low.abs() <= 1e4 {
+            continue;
+        }
+        if n.is_periodic() {
+            continue;
+        }
+        let before = check(&body);
+        let normalized = n.clamped()?.over(0., 1.)?;
+        let mut candidate = body.clone();
+        let old = candidate.edge(edge).curve;
+        let c = candidate.add_curve(normalized, sense);
+        candidate.set_edge_curve(edge, Some(c));
+        if let Some(c) = old {
+            candidate.discard_if_unused(c);
+        }
+        if acceptable(&before, &candidate) {
+            body = candidate;
+            report.reparameterized_splines += 1;
+        } else {
+            report.rejected_repairs += 1;
+        }
+    }
+    // A degree-two collinear corner has an exact straight replacement.
+    for vertex in body.vertices().collect::<Vec<_>>() {
+        if !body.contains(vertex) {
+            continue;
+        }
+        let incident = body
+            .edges()
+            .filter(|&e| body.edge(e).ends.is_some_and(|v| v.contains(&vertex)))
+            .collect::<Vec<_>>();
+        let [a, b] = incident.as_slice() else {
+            continue;
+        };
+        let tiny = |e| {
+            body.edge(e).ends.is_some_and(|v| {
+                body.position(v[0]).distance(body.position(v[1])) <= options.tiny_edge
+            })
+        };
+        if !(tiny(*a) || tiny(*b)) || !compatible_lines(&body, *a, *b, options.tolerance) {
+            continue;
+        }
+        let before = check(&body);
+        let mut candidate = body.clone();
+        if candidate.join_edges(vertex).is_err() {
+            continue;
+        }
+        if acceptable(&before, &candidate) {
+            body = candidate;
+            report.merged_tiny_edges += 1;
+        } else {
+            report.rejected_repairs += 1;
+        }
+    }
+    // Remove only coplanar split faces, never an actual thin wall or bevel.
+    for edge in body.edges().collect::<Vec<_>>() {
+        if !body.contains(edge) {
+            continue;
+        }
+        let fins = body.edge(edge).fins.clone();
+        let [a, b] = fins.as_slice() else { continue };
+        let (f, g) = (body.fin_face(*a), body.fin_face(*b));
+        if f == g {
+            continue;
+        }
+        let plane = |f| {
+            body.face(f)
+                .surface
+                .and_then(|s| body.surface(s).def.as_basic())
+        };
+        let (Some(Surface::Plane(p)), Some(Surface::Plane(q))) = (plane(f), plane(g)) else {
+            continue;
+        };
+        if p.normal.cross(q.normal).norm() > 1e-12
+            || (p.point - q.point).dot(p.normal).abs() > 1e-14
+        {
+            continue;
+        }
+        let thin = |f| {
+            let Ok(sheet) = crate::extract_sheet(&body, &[f]) else {
+                return false;
+            };
+            let Ok(m) = mass_properties(&sheet) else {
+                return false;
+            };
+            let perimeter: f64 = sheet
+                .edges()
+                .filter_map(|e| {
+                    sheet
+                        .edge(e)
+                        .ends
+                        .map(|v| sheet.position(v[0]).distance(sheet.position(v[1])))
+                })
+                .sum();
+            perimeter > 0. && 2. * m.area / perimeter <= options.sliver_width
+        };
+        if !thin(f) && !thin(g) {
+            continue;
+        }
+        let before = check(&body);
+        let mut candidate = body.clone();
+        if candidate.kill_edge_face(edge).is_err() {
+            continue;
+        }
+        if acceptable(&before, &candidate) {
+            body = candidate;
+            report.merged_sliver_faces += 1;
+        } else {
+            report.rejected_repairs += 1;
+        }
+    }
+    if check(&body).is_empty() && mass_properties(&body).is_ok_and(|m| m.volume < 0.) {
+        let mut candidate = body.clone();
+        candidate.reverse_orientation();
+        if check(&candidate).is_empty() && mass_properties(&candidate).is_ok_and(|m| m.volume > 0.)
+        {
+            body = candidate;
+            report.repaired_orientations += 1;
+        }
+    }
+    if options.rebuild_pcurves {
+        for edge in body.edges().collect::<Vec<_>>() {
+            let fins = body.edge(edge).fins.clone();
+            if fins.iter().all(|&f| body.fin(f).curve.is_some()) {
+                continue;
+            }
+            let (Some((curve, _)), Some(interval)) =
+                (body.edge_curve(edge), body.edge_interval(edge))
+            else {
+                continue;
+            };
+            let mut projections = Vec::new();
+            for &fin in &fins {
+                if body.fin(fin).curve.is_some() {
+                    continue;
+                }
+                let face = body.face(body.fin_face(fin));
+                let Some(surface) = face.surface.and_then(|s| body.surface(s).def.as_basic())
+                else {
+                    break;
+                };
+                if (0..=32).any(|i| {
+                    surface.distance_to(curve.point(interval.at(i as f64 / 32.)))
+                        > options.tolerance
+                }) {
+                    break;
+                }
+                let (start, end) = if body.fin(fin).sense.is_positive() {
+                    (interval.start, interval.end)
+                } else {
+                    (interval.end, interval.start)
+                };
+                let Ok(pc) = SpCurve::project(surface, curve, start, end, options.tolerance / 4.)
+                else {
+                    break;
+                };
+                projections.push((fin, pc));
+            }
+            let needed = fins
+                .iter()
+                .filter(|&&f| body.fin(f).curve.is_none())
+                .count();
+            if projections.len() != needed {
+                report.rejected_repairs += 1;
+                continue;
+            }
+            let before = check(&body);
+            let mut candidate = body.clone();
+            for (fin, pc) in projections {
+                let c = candidate.add_curve(pc, Sense::Positive);
+                candidate.set_fin_curve(fin, Some(c));
+            }
+            let old = candidate.edge(edge).curve;
+            candidate.set_edge_curve(edge, None);
+            if let Some(c) = old {
+                candidate.discard_if_unused(c);
+            }
+            candidate
+                .set_edge_tolerance(
+                    edge,
+                    Some(options.tolerance.max(candidate.edge_tolerance(edge))),
+                )
+                .expect("validated positive tolerance");
+            if candidate.edge_interval(edge).is_some()
+                && fins.iter().all(|&f| candidate.fin_interval(f).is_some())
+                && acceptable(&before, &candidate)
+            {
+                body = candidate;
+                report.rebuilt_pcurves += needed;
+            } else {
+                report.rejected_repairs += 1;
+            }
+        }
+    }
+    report.after_faults = check(&body);
+    Ok(HealedBody { body, report })
+}
