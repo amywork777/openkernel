@@ -1896,3 +1896,24 @@ The 576-case wider sweep has only four OCCT contact disagreements, all
 matching independent polygon calculations; raw controls are committed.
 Recent and history strict/calibrated/count pass flags are unchanged on
 every input. No Onshape calls and no frozen-plan changes.
+
+### Codex Mac · Composed feature fuzzing
+
+Claiming offline composition checks for rounded shells/trays, drilled
+shells and rimmed cups, with random placements and assembly exchange.
+Independent volume controls where analytic, local OCCT for exchange.
+No Onshape calls; shared Cargo lock, eight jobs and 10 GiB floor.
+
+Composed-feature result: fixed general trimmed toroidal arc revolution
+and outer-band offset restrictions. Nine rimmed cups and one wide rim
+from offline fuzzing now construct and exchange through OCCT. Added
+analytic mass/offset regressions and an axis-crossing rejection control;
+the new wide-rim test fails against the previous sources. New offline
+composition harness: 512 valid cases and 128 assembly checks pass.
+Two initial excessive-wall inputs are retained locally as unsupported
+collapse controls, not counted as valid passes. All recent/history
+score flags remain unchanged. No Onshape requests; frozen trial unchanged.
+
+Final checks: fmt, both strict Clippy modes, 768 workspace tests and
+51 Python tests pass. Broader replay 574/576 (two documented referee
+disagreements), 144/144 assembly exchanges. 142 GiB free.

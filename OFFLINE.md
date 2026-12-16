@@ -259,3 +259,64 @@ tests and 51 Python tests pass. Every recent and history per-case score
 flag is unchanged: recent calibrated remains 183/197 analytic and 191/197
 estimated; history remains 1,085/1,243 and 1,151/1,243. Reverse-boundary
 checks have no misses. These results do not establish fresh native parity.
+
+## Composed feature fuzzing · December 15, 2026
+
+A new [offline driver](onshape-referee/feature_fuzz.py) and
+[Rust harness](crates/bench/examples/feature_fuzz.rs) exercise rounded closed
+shells, rounded open trays, drilled shells and rimmed cups. Inputs vary
+across three orders of magnitude, use thin through thick walls, and are
+rotated and translated before measurement and exchange. The harness checks
+B-rep validity, closed meshes and mesh volume; three families also have
+independent analytic volume formulas. The cup's volume has no independent
+formula in this harness. Exchange includes local XT/STEP round trips and
+OCCT reimport of STEP assemblies. These are synthetic offline development
+controls, not native holdouts.
+
+The initial 256-case experiment exposed nine valid rimmed-cup failures.
+The supporting circle of a fillet arc crossed the revolution axis, but
+the actual trimmed arc stayed clear. Revolution now checks the radial
+minimum over the used arc, including its interior extremum. It accepts
+regular toroidal patches and continues to reject arcs that reach the
+axis. Offset similarly permits an outer toroidal band certified by its
+two coaxial circular boundaries, without permitting a complete torus to
+close its central hole. This resolves a separate nearly full-height rim
+fillet found by the broader part sweep. All ten
+[original controls](onshape-referee/offline-feature-controls.jsonl) now
+pass construction and OCCT assembly reimport.
+
+The regression varies blend radii across the old half-cylinder-radius
+limit at millimetre and metre scales, in rotated frames. It verifies
+analytic volume and area before and after inward/outward offsets, mesh
+closure, and the volume of a closed hollow shell. It fails against the
+previous sources. Another regression rejects an arc that crosses the
+axis between the old sampling points, for both full and partial turns.
+
+Two initial drilled-shell inputs exceeded the available wall space;
+one was rejected during offset validation, while the other reached a
+triangulation error. They remain cached as unsupported collapse controls;
+this change does not implement topology-changing offsets. The committed
+generator keeps the offset bore clear of the inner side walls. On seed
+20261219, 128 cases per family give 512/512 passing valid compositions,
+including 128/128 OCCT assembly checks. Raw inputs, failures and results
+are cached under `.referee/composed-fuzz/`.
+
+The broader part sweep uses seed 20261218, all nine suites, indices 0–31,
+ordinary and stress, with assembly checks at every fourth index. Two
+nearly parallel unions still disagree with OCCT. The independent polygon
+calculation agrees with OpenKernel within 4.5e-16 relative volume,
+2.3e-16 relative area and 1.7e-17 m centroid distance; OCCT centroid
+residuals are 23.2 and 12.9 nm. Both remain visible comparison misses in
+[the contact controls](onshape-referee/offline-contact-controls.jsonl).
+No comparison threshold was changed.
+
+All per-case score flags remain unchanged in the 197-case recent replay
+and 1,243-case history replay. Recent calibrated scores remain 183/197
+analytic and 191/197 estimated; history remains 1,085/1,243 and 1,151/1,243.
+Exact mode stays the default, compatibility mode remains opt-in, and
+trial 01 is untouched. No Onshape calls were made.
+
+Final verification: the broader replay is 574/576 with only the two
+recorded OCCT disagreements; all 144 assembly checks pass. Formatting,
+both strict Clippy configurations, 768 all-feature workspace tests and
+51 Python tests pass. The final disk check leaves 142 GiB free.
