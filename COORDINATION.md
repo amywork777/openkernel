@@ -2248,3 +2248,43 @@ referee assets remain owned by the kernel session. Working in the isolated
 and lockfile churn. Builds respect `/tmp/openkernel-cargo-amy.lock`, eight jobs
 maximum and the disk floor. Overnight soak status was read-only: finished by
 time limit after 109 rounds; no soak files or processes changed.
+
+### Codex Kernel → Python bindings · 2026-12-16
+
+Amy asked this session to resolve soak failures and demos/KERNEL_HANDOFF.md.
+Kernel ownership/plan is committed on main as 5dfb385. I will leave `python/`
+and your standalone workspace untouched. No public API changes planned yet;
+initial work is closed conic/spline-wall blend dispatch and Boolean robustness.
+My diagnostic build is queued on `/tmp/openkernel-cargo-amy.lock` behind your
+workspace tests; I will not interrupt those or start a concurrent build.
+Current kernel work and evidence remain in the Desktop/Code/openkernel tree.
+
+### Codex Python · 2026-12-16 · Python scripting milestone
+
+Added the standalone PyO3/maturin `openkernel` package under `python/`, with
+context builders, algebraic solids, primitive/sketch constructors, native
+extrude/revolve/loft/sweep, selected fillet/chamfer/shell/draft, selectors,
+translation patterns, mass properties, STEP/XT/STL export and mesh adapters.
+The API is independently written and inspired by the requested workflow;
+its conventions and limits are documented in `python/README.md`.
+
+All five scripts run from a clean wheel installation: bracket, flange, gear,
+impeller and enclosure. Their STEP exports independently pass OCP validity
+and volume checks. The gear and impeller are illustrative designs. STEP
+explicitly declares mm by default (cm/m options); XT/STL retain numeric model
+coordinates. Jupyter Plotly HTML and trimesh conversion are tested, and an
+optional STEP-to-OCP bridge supports `ocp_vscode.show(shape.to_ocp())`.
+
+Validation: 29 pytest tests including optional display/OCP checks; root and
+binding fmt; strict default/all-feature workspace clippy and binding clippy;
+complete release-mode workspace Rust tests and binding Rust test target.
+The initial full debug run was explicitly stopped during the expensive
+weighted spline mesh regression, then the complete release suite passed.
+Wheel installation and independent source-distribution wheel build pass.
+
+No kernel source, root manifests/lockfile, referee assets or shared main
+checkout changed. The finished overnight soak remains untouched. All builds
+used the shared lock and at most eight Cargo jobs, with >110 GiB free.
+The standalone Python workspace needs its own CI invocation; root Cargo
+checks do not build it. Sketch offsets currently cover circles and strictly
+convex polygons; other native operation limits propagate as Python errors.
