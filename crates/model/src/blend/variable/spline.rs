@@ -75,7 +75,7 @@ pub(super) fn roll(
     breaks.sort_by(f64::total_cmp);
     let integral = |u: f64, v: f64| {
         length(
-            |s| curve.derivs(span.at(u + s)).d1.norm() * delta.abs(),
+            |s| curve.derivative(span.at(u + s)).norm() * delta.abs(),
             v - u,
         )
     };

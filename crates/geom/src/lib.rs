@@ -143,9 +143,19 @@ impl Curve {
         }
     }
 
+    /// The first derivative at `t`. Spline rails evaluate only the needed
+    /// derivative order; trim and periodic parameter conventions are unchanged.
+    pub fn derivative(&self, t: f64) -> Vec3 {
+        match self {
+            Curve::Nurbs(c) => c.derivative(t),
+            Curve::Trimmed(c) => c.basis().derivative(t),
+            _ => self.derivs(t).d1,
+        }
+    }
+
     /// The natural unit tangent at `t`, or `None` where the first derivative vanishes.
     pub fn tangent(&self, t: f64) -> Option<Vec3> {
-        self.derivs(t).d1.normalized()
+        self.derivative(t).normalized()
     }
 
     pub fn range(&self) -> ParamRange {

@@ -212,6 +212,14 @@ impl NurbsCurve {
         xyz(a) / a[3]
     }
 
+    /// The first derivative, without evaluating the second derivative spline.
+    /// Parameters use the same clamping and periodic wrapping as `derivs`.
+    pub fn derivative(&self, t: f64) -> Vec3 {
+        let a = self.homogeneous_derivs(t, 1);
+        let point = xyz(a[0]) / a[0][3];
+        (xyz(a[1]) - point * a[1][3]) / a[0][3]
+    }
+
     /// The point and first two derivatives at `t`.
     pub fn derivs(&self, t: f64) -> CurveDerivs {
         let a = self.homogeneous_derivs(t, 2);
@@ -821,6 +829,30 @@ mod tests {
             .map(|i| i as f64 - degree as f64)
             .collect();
         NurbsCurve::new(degree, KnotVector::new(knots).unwrap(), points, weights).unwrap()
+    }
+
+    #[test]
+    fn first_derivative_preserves_rational_knots_clamping_and_wrapping() {
+        use crate::{Curve, TrimmedCurve};
+        for degree in 1..=9 {
+            for rational in [false, true] {
+                let spline = wrapped(degree, rational).with_periodic(true).unwrap();
+                let domain = spline.domain();
+                let low = domain.at(0.23);
+                let high = domain.at(0.81);
+                let trim = TrimmedCurve::new(Curve::Nurbs(spline.clone()), low, high).unwrap();
+                for curve in [Curve::Nurbs(spline), Curve::Trimmed(trim)] {
+                    for i in -2..=102 {
+                        let t = domain.at(i as f64 / 100.);
+                        assert_eq!(curve.derivative(t), curve.derivs(t).d1);
+                    }
+                }
+            }
+        }
+        let open = wave(1.);
+        for t in [-1., 0., 0.13, 0.5, 1., 100.] {
+            assert_eq!(open.derivative(t), open.derivs(t).d1);
+        }
     }
 
     #[test]
