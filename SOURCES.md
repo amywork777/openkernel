@@ -867,3 +867,23 @@ original volume controls cover bevel removal, cavity closure and tolerant caps.
 Source pin 66e10e8, artifact hashes and measurements are retained under
 .referee/sheet-joining/{validation,gate-manifest}.json. OCCT was a read-only
 referee; no OCCT-generated modeling output enters the implementation.
+## Public import repairs and expanded corpus · 2026-12-16
+
+Fusion 360 Gallery selection now includes the first STEP member of the first
+222 sorted design IDs, preserving pilot extras: 224 Gallery files, 256 total.
+The pinned archive and research-only terms are unchanged; geometry remains
+cached, not redistributed. License: https://github.com/AutodeskAILab/Fusion360GalleryDataset/blob/master/LICENSE.md .
+
+Public STEP schema references (accessed 2026-12-16):
+https://steptools.com/docs/stp_aim/html/t_valid_identified_item_in_representation.html
+and https://downloads.steptools.com/docs/stp_aim/html/t_item_identified_representation_usage_definition.html
+for feature associations versus physical representation membership;
+https://steptools.com/docs/stp_aim/html/t_complex_triangulated_face.html
+for classifying tessellated-only input without claiming exact B-rep recovery.
+
+Native implementations use original control-hull deviation bounds, knot
+insertion, analytic support intersections, vertex-fan connectivity and
+orientation-preserving parameter changes. Regression geometry is authored
+for this project. Local OCP APIs are used only for external measurement,
+pcurve projection and integration-seam controls; no OCCT implementation or
+proprietary kernel material was consulted.
