@@ -52,6 +52,14 @@ class RefereeTests(unittest.TestCase):
             path.write_text(path.read_text().replace('ADVANCED_BREP_SHAPE_REPRESENTATION','SHAPE_REPRESENTATION'))
             generic,_=occt_probe.read_shape(path)
             self.assertAlmostEqual(occt_probe.measure(generic)['volume'],m['volume'],places=14)
+            import re
+            text, count = re.subn(r'UNCERTAINTY_MEASURE_WITH_UNIT\s*\(\s*LENGTH_MEASURE\([^)]*\)',
+                                  'UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(0.001)', path.read_text())
+            self.assertGreater(count, 0)
+            path.write_text(text.replace('SI_UNIT(.MILLI.,.METRE.)', 'SI_UNIT(.CENTI.,.METRE.)'))
+            preparation = {}
+            occt_probe.read_shape(path, preparation)
+            self.assertAlmostEqual(preparation['declared_connection_uncertainty_m'], 1e-5, places=14)
         self.assertIn('independent',selection)
         self.assertTrue(m['valid'])
         self.assertEqual(m['faces'],8)
@@ -105,6 +113,28 @@ class RefereeTests(unittest.TestCase):
         self.assertLess(repair['after_m'], 1e-9)
         self.assertAlmostEqual(occt_probe.measure(reference)['area'],
                                100*2.6*(math.sin(.7)-math.sin(-.3))/1e6, places=14)
+
+    def test_declared_uncertainty_changes_validity_without_moving_geometry(self):
+        from OCP.BRep import BRep_Tool, BRep_Builder
+        from OCP.BRepCheck import BRepCheck_Analyzer
+        from OCP.TopExp import TopExp_Explorer
+        from OCP.TopAbs import TopAbs_EDGE
+        from OCP.TopoDS import TopoDS
+        from OCP.gp import gp_Vec2d
+        shape = BRepBuilderAPI_MakeFace(gp_Pln(gp_Pnt(),gp_Dir(0,0,1)), 0.,10.,0.,20.).Face()
+        edge = TopoDS.Edge(TopExp_Explorer(shape, TopAbs_EDGE).Current())
+        pc = BRep_Tool.CurveOnSurface_s(edge, shape, 0.,0.).Copy()
+        pc.Translate(gp_Vec2d(.0005, 0.))
+        BRep_Builder().UpdateEdge(edge, pc, shape, 1e-7)
+        curve = BRep_Tool.Curve_s(edge,0.,0.)
+        point = curve.Value(.5)
+        area = occt_probe.measure(shape)['area']
+        occt_probe.apply_declared_uncertainty(shape, 1e-5)
+        self.assertFalse(BRepCheck_Analyzer(shape).IsValid())
+        occt_probe.apply_declared_uncertainty(shape, 1e-3)
+        self.assertTrue(BRepCheck_Analyzer(shape).IsValid())
+        self.assertEqual(occt_probe.measure(shape)['area'], area)
+        self.assertEqual(curve.Value(.5).Distance(point), 0.)
 
     def test_open_face_has_area_but_no_enclosed_volume(self):
         plane = gp_Pln(gp_Pnt(0., 0., 30.), gp_Dir(0., 0., 1.))

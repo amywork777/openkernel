@@ -47,7 +47,27 @@ def measure(shape):
     return result
 
 
-def read_shape(source):
+def apply_declared_uncertainty(shape, tolerance_mm):
+    """Honor STEP connection uncertainty without moving curves or vertices."""
+    from OCP.BRep import BRep_Tool, BRep_Builder
+    from OCP.TopExp import TopExp
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_VERTEX
+    from OCP.TopoDS import TopoDS
+    from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as Index
+    builder = BRep_Builder()
+    for kind in [TopAbs_EDGE, TopAbs_VERTEX]:
+        index = Index()
+        TopExp.MapShapes_s(shape, kind, index)
+        for i in range(1, index.Extent()+1):
+            if kind == TopAbs_EDGE:
+                edge = TopoDS.Edge(index.FindKey(i))
+                builder.UpdateEdge(edge, max(tolerance_mm, BRep_Tool.Tolerance_s(edge)))
+            else:
+                vertex = TopoDS.Vertex(index.FindKey(i))
+                builder.UpdateVertex(vertex, max(tolerance_mm, BRep_Tool.Tolerance_s(vertex)))
+
+
+def read_shape(source, preparation=None):
     """Match native definition selection for independent parts; preserve assemblies."""
     from OCP.STEPControl import STEPControl_Reader
     from OCP.IFSelect import IFSelect_RetDone
@@ -66,6 +86,7 @@ def read_shape(source):
     from OCP.BRep import BRep_Builder
     from OCP.TopoDS import TopoDS_Compound
     units = set()
+    uncertainties = set()
     for e in entities:
         if e.DynamicType().Name() not in ('StepShape_AdvancedBrepShapeRepresentation', 'StepShape_ManifoldSurfaceShapeRepresentation', 'StepShape_ShapeRepresentation'):
             continue
@@ -80,6 +101,14 @@ def read_shape(source):
         if convert.ComputeFactors(context.GlobalUnitAssignedContext()) != 0:
             raise ValueError('OCCT unit conversion failed')
         units.add((convert.LengthFactor(), convert.PlaneAngleFactor(), convert.SolidAngleFactor()))
+        if preparation is not None and hasattr(context, 'GlobalUncertaintyAssignedContext'):
+            assigned = context.GlobalUncertaintyAssignedContext()
+            if assigned is not None:
+                for i in range(1, assigned.NbUncertainty()+1):
+                    uncertainty = assigned.UncertaintyValue(i)
+                    unit = STEPConstruct_UnitContext()
+                    if unit.ComputeFactors(uncertainty.UnitComponent().NamedUnit()) == 0 and unit.LengthDone():
+                        uncertainties.add(uncertainty.ValueComponent()*unit.LengthFactor())
     if len(units) != 1:
         raise ValueError('independent-definition comparison requires one geometry unit context')
     factors = StepData_Factors()
@@ -109,6 +138,12 @@ def read_shape(source):
         count += 1
     if count == 0:
         raise ValueError('no independently transferable B-rep')
+    if preparation is not None and len(uncertainties) == 1:
+        import math
+        tolerance_mm = next(iter(uncertainties))
+        if math.isfinite(tolerance_mm) and tolerance_mm > 0:
+            apply_declared_uncertainty(compound, tolerance_mm)
+            preparation['declared_connection_uncertainty_m'] = tolerance_mm/1000
     return compound, 'all independent B-rep definitions; OCCT ShapeFix transfer preparation'
 
 
@@ -216,8 +251,10 @@ def probe(source, healed, tolerance):
     report = {'occt_version': getattr(OCP, '__version__', 'unknown'), 'selection': selection, 'original': measure(shape), 'tolerance_m': tolerance, 'stages': []}
     # Use an independent transfer: OCCT shape copies can change periodic
     # pcurve sharing and thus the closed-edge splitter's integration result.
-    reference_input, _ = read_shape(source)
+    context_preparation = {}
+    reference_input, _ = read_shape(source, context_preparation)
     reference, preparation = prepare_measurement(reference_input)
+    preparation.update(context_preparation)
     report['reference_candidate'] = measure(reference)
     report['reference'] = report['reference_candidate'] if preparation['accepted'] else report['original']
     report['reference_preparation'] = preparation
