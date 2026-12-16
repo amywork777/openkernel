@@ -149,6 +149,15 @@ pub fn offset_faces(
         moved.insert(face, offset_surface(surface, by, face, reach, tolerance)?);
     }
 
+    rebuild_surfaces(body, moved, tolerance)
+}
+
+/// Reconstruct edges and vertices after replacing supporting surfaces.
+pub(crate) fn rebuild_surfaces(
+    body: &Body,
+    moved: BTreeMap<FaceId, Surface>,
+    tolerance: f64,
+) -> Result<Body, OffsetError> {
     let mut result = body.clone();
     // Vertices go to where the new surfaces round them meet.
     let mut at: BTreeMap<VertexId, Point3> = BTreeMap::new();

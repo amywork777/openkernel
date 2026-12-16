@@ -11,6 +11,7 @@ mod blend;
 mod boolean;
 mod cdt;
 mod chamfer;
+mod draft;
 mod facet;
 mod loft;
 mod mass;
@@ -31,6 +32,7 @@ pub use boolean::{
     BooleanOp, BooleanOptions, Measurements,
 };
 pub use chamfer::{chamfer_edges, chamfer_edges_at_angle, chamfer_edges_by};
+pub use draft::{draft_faces, DraftError};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
 pub use loft::{loft, LoftOptions};
 pub use mass::{

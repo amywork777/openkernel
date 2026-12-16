@@ -5,7 +5,7 @@ The long-term goal is full `.x_t` compatibility: the same model, tolerances
 and behaviour that the public Parasolid XT format reference describes.
 
 The kernel includes analytic and NURBS geometry, topology checking,
-booleans, blends, chamfers, offsets, sweeps, lofts, tessellation and mass
+booleans, blends, chamfers, offsets, drafts, sweeps, lofts, tessellation and mass
 properties. See the [roadmap and limitations](ARCHITECTURE.md#8-roadmap)
 and [measured workloads](BENCHMARKS.md).
 
@@ -100,3 +100,12 @@ Within that reader, real pole and knot arrays of at least 16,384 values
 can be decoded in parallel independently of record layout. Failed checks
 replay serially. Validation and topology construction for one body still
 run serially.
+
+`model::draft_faces(&body, &faces, &neutral_plane, pull, angle)` adds
+neutral-plane draft to planar walls and cylinders/cones parallel to pull.
+Angles are radians; positive draft removes material along pull, widening
+bores. The neutral plane is perpendicular to pull and holds its section
+fixed. Selected walls, their shared edges, and vertices are rebuilt while
+unselected supports remain fixed. The operation preserves topology and
+rejects unsupported walls or collapses. It also supports negative angles
+and adding draft to an already tapered wall.
