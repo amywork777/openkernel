@@ -58,7 +58,16 @@ impl Solid {
         match format {
             "xt" => xt::write_text(&[&self.body], &xt::WriteOptions::default()).map_err(err),
             "step" => {
-                openkernel_step::write_text(&self.body, openkernel_step::Schema::Ap242).map_err(err)
+                let write = if self
+                    .body
+                    .edges()
+                    .any(|e| self.body.edge(e).tolerance.is_some())
+                {
+                    openkernel_step::write_with_traces
+                } else {
+                    openkernel_step::write_text
+                };
+                write(&self.body, openkernel_step::Schema::Ap242).map_err(err)
             }
             _ => Err(err("unknown format")),
         }

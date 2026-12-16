@@ -1,8 +1,8 @@
 mod sheet_checks;
-use sheet_checks::exchange;
-use openkernel_model::*;
 use openkernel_geom::Surface;
 use openkernel_math::Frame;
+use openkernel_model::*;
+use sheet_checks::exchange;
 #[test]
 fn three_plane_miters_and_round_cap_joins() {
     let cube = block(&Frame::world(), 1., 1., 1.).unwrap();

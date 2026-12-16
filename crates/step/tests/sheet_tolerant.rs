@@ -1,8 +1,8 @@
 mod sheet_checks;
-use sheet_checks::exchange;
+use openkernel_geom::{Plane, Surface};
+use openkernel_math::{Frame, Interval, Vec3};
 use openkernel_model::*;
-use openkernel_geom::{Plane,Surface};
-use openkernel_math::{Frame,Interval,Vec3};
+use sheet_checks::exchange;
 fn plane(u: [f64; 2], v: [f64; 2], z: f64) -> Body {
     surface_sheet(
         &Plane::new(Vec3::Z * z, Vec3::Z, Vec3::X).unwrap().into(),
@@ -119,4 +119,17 @@ fn tolerant_ring_splits_away_from_its_parameter_seam() {
     let top=half.faces().find(|&f|matches!(half.surface(half.face(f).surface.unwrap()).def.as_basic(),Some(Surface::Plane(p)) if (p.point.z-3.).abs()<1e-9)).unwrap();
     let joined = sew_sheets(&[&wall, &extract_sheet(&half, &[top]).unwrap()]).unwrap();
     exchange(&joined);
+}
+
+#[test]
+fn tolerant_sewing_closed_solid_exchange() {
+    let cube = block(&Frame::world(), 1., 1., 1.).unwrap();
+    let sheets: Vec<_> = cube
+        .faces()
+        .map(|f| tolerant_sheet(&extract_sheet(&cube, &[f]).unwrap(), 1e-6).unwrap())
+        .collect();
+    let body = sew_sheets(&sheets.iter().collect::<Vec<_>>()).unwrap();
+    assert_eq!(body.kind(), openkernel_topo::BodyKind::Solid);
+    assert!((mass_properties(&body).unwrap().volume - 1.).abs() < 1e-8);
+    exchange(&body);
 }

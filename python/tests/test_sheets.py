@@ -226,3 +226,15 @@ def test_tolerant_partial_sewing_and_exchange(tmp_path):
                 assert Sheet.read(path,unit=unit).is_valid
     with pytest.raises(ValueError):
         a.with_tolerance(1e-6)
+
+
+def test_tolerant_sewing_closed_solid_exports(tmp_path):
+    from openkernel import Box
+    cube=Box(1,1,1)
+    solid=sew_sheets([Sheet.from_faces(cube,[i]).with_tolerance(1e-5) for i in range(6)])
+    assert solid.is_valid()
+    assert abs(solid.volume-1)<1e-8
+    for extension in ['step','x_t']:
+        path=tmp_path/f'tolerant-cube.{extension}'
+        (solid.export_step if extension=='step' else solid.export_xt)(path)
+        assert path.stat().st_size>0

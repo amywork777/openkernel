@@ -1,8 +1,8 @@
 mod sheet_checks;
-use sheet_checks::exchange;
-use openkernel_model::*;
 use openkernel_geom::Surface;
-use openkernel_math::{Interval,Vec3};
+use openkernel_math::{Interval, Vec3};
+use openkernel_model::*;
+use sheet_checks::exchange;
 fn spline_patch() -> Body {
     use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
     let d = NurbsDirection {

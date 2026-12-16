@@ -1,4 +1,4 @@
-use openkernel_model::{Body, mass_properties};
+use openkernel_model::{mass_properties, Body};
 pub fn exchange(body: &Body) {
     assert!(openkernel_topo::check(body).is_empty());
     let text = openkernel_xt::write_text(&[body], &Default::default()).unwrap();

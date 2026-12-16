@@ -370,21 +370,12 @@ impl Sheet {
         check(&self.body).is_empty()
     }
     fn text(&self, format: &str) -> PyResult<String> {
-        if format == "step"
-            && self
-                .body
-                .edges()
-                .any(|e| self.body.edge(e).tolerance.is_some())
-        {
-            openkernel_step::write_with_traces(&self.body, openkernel_step::Schema::Ap242)
-                .map_err(err)
-        } else {
-            Solid {
-                body: self.body.clone(),
-            }
-            .text(format)
+        Solid {
+            body: self.body.clone(),
         }
+        .text(format)
     }
+
     fn mesh(&self, chord: f64, angle: f64) -> PyResult<MeshData> {
         Solid {
             body: self.body.clone(),
