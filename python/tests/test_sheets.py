@@ -120,3 +120,10 @@ def test_n_sided_fill():
         tangents.append([(nx,ny,0.4*u*nx+0.6*v*ny) for u,v in [a,b]])
         curvatures.append([(0,0,0.4*nx*nx+0.6*ny*ny)]*2)
     assert Sheet.fill(polygon,positions,tangents,curvatures).is_valid
+
+
+def test_trim_polygon_then_thicken():
+    base=Sheet.plane((-5,5),(-5,5))
+    sheet=base.trim_polygon([(0,0),(3,0),(3,1),(1,1),(1,3),(0,3)])
+    for distance in [-2,2]:
+        assert sheet.thicken(distance).volume==pytest.approx(10)

@@ -325,3 +325,25 @@ fn smooth_closed_bezier_trim_and_nonmatching_curved_edges() {
     .unwrap();
     assert!(sew_sheets(&[&a, &b]).is_err());
 }
+
+#[test]
+fn planar_polygon_spline_trims_thicken_without_losing_concavity() {
+    let base = surface_sheet(&plane(), range(-5., 5.), range(-5., 5.)).unwrap();
+    let corners = [
+        Vec3::ZERO,
+        Vec3::new(3., 0., 0.),
+        Vec3::new(3., 1., 0.),
+        Vec3::new(1., 1., 0.),
+        Vec3::new(1., 3., 0.),
+        Vec3::new(0., 3., 0.),
+    ];
+    let wire = (0..corners.len())
+        .map(|i| NurbsCurve::segment(corners[i], corners[(i + 1) % corners.len()]).unwrap())
+        .collect();
+    let sheet = trim_sheet_wires(&base, &[wire]).unwrap();
+    for distance in [-2., 2.] {
+        let solid = thicken_sheet(&sheet, distance).unwrap();
+        assert!((mass_properties(&solid).unwrap().volume - 10.).abs() < 1e-9);
+        exchange(&solid);
+    }
+}

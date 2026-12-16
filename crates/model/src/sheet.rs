@@ -198,6 +198,42 @@ pub fn offset_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     ))
 }
 
+// Straight spline trims retain their spline representation through exchange.
+// Recognize their geometry before building a polygonal extrusion profile.
+fn straight_edge(sheet: &Body, edge: openkernel_topo::EdgeId) -> bool {
+    let Some((mut curve, _)) = sheet.edge_curve(edge) else {
+        return false;
+    };
+    while let Curve::Trimmed(trim) = curve {
+        curve = trim.basis();
+    }
+    match curve {
+        Curve::Line(_) => true,
+        Curve::Nurbs(n) => {
+            let Some([a, b]) = sheet.edge(edge).ends else {
+                return false;
+            };
+            let origin = sheet.position(a);
+            let Some(direction) = (sheet.position(b) - origin).normalized() else {
+                return false;
+            };
+            if n.points()
+                .iter()
+                .any(|p| (*p - origin).cross(direction).norm() > sheet.res_linear())
+            {
+                return false;
+            }
+            let distances: Vec<_> = n
+                .points()
+                .iter()
+                .map(|p| (*p - origin).dot(direction))
+                .collect();
+            distances.windows(2).all(|p| p[1] >= p[0]) || distances.windows(2).all(|p| p[1] <= p[0])
+        }
+        _ => false,
+    }
+}
+
 fn polygon(sheet: &Body) -> Result<(Plane, Vec<Vec3>), ModelError> {
     let Surface::Plane(plane) = support(sheet)? else {
         return Err(ModelError::Unsupported(
@@ -211,7 +247,7 @@ fn polygon(sheet: &Body) -> Result<(Plane, Vec<Vec3>), ModelError> {
     let mut points = Vec::new();
     for &fin in sheet.loop_(face.loops[0]).fins() {
         let edge = sheet.fin(fin).edge;
-        if !matches!(sheet.edge_curve(edge), Some((Curve::Line(_), _))) {
+        if !straight_edge(sheet, edge) {
             return Err(ModelError::Unsupported("nonlinear polygon boundary"));
         }
         points.push(sheet.position(sheet.fin_start_vertex(fin).ok_or(bad("missing corner"))?));
