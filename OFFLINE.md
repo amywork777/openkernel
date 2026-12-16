@@ -1564,3 +1564,35 @@ Regression checks protect observable attribution, fixed calibration, the
 misses. No remaining-holdout cases were generated, replayed or evaluated.
 The remaining holdout should stay reserved: no general corrective rule has
 yet been validated. Additional online diagnostics require Amy's authorization.
+
+### Experimental measurement backend and boundary targets
+
+The measured128 supports fitting a hypothesis, not identifying a vendor
+algorithm. Three generic candidates were tested: coarse-mesh integration
+residuals, surface-class flux/area moments, and both. Entire generators were
+withheld across five deterministic validation folds. The best fitted mesh
+candidate scores122/128 calibrated on its training population but118/128 in
+grouped validation, versus the existing121/128. It is not holdout-ready and
+is not promoted. `BooleanMode::measure_with_mesh` now exposes explicit global
+coefficients for experiments only; `measure()` and exact defaults remain
+unchanged. See onshape-referee/measurement-model/README.md for full protocol,
+all rejected candidates, predictions and reproduction commands.
+
+The two forward fuse discrepancies reproduce locally when stored tolerant
+vertices are excluded from the distance target. The probes coincide with
+cached native vertices within0.1nm request rounding, while both systems'
+face/trim residuals agree to 2e-15m. New `Probe::nearest_trim` measures that
+surface/trim target; existing nearest-point queries still include stored
+tolerant vertices. No geometry was altered. Frozen boundary score126/128
+remains unchanged; finite samples still do not establish full equivalence.
+No Onshape calls and no use of the remaining134 holdout cases.
+
+Final gate 18 passes fmt, strict default/all-feature clippy and 937 workspace
+Rust tests ; 56 referee tests pass. The compiled experimental API reproduces
+all 128 prototype readings within 1.27e-29 absolute and scores94 strict/122
+calibrated on fitted seen data. This is not a fresh score and does not replace
+frozen94/121 or the weaker grouped-validation93/118. Both native face-distance
+residuals are reproduced by the compiled trim query. Evidence and coefficients
+are committed under onshape-referee/measurement-model; binaries and logs are
+retained under .referee/measurement-model and .referee/soak-fixes/validation-18.log.
+Shared build lock, four jobs, >59 GiB free. No holdout evaluation recommended.

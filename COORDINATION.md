@@ -3312,3 +3312,21 @@ relative and pass sampled boundaries. No supported merge/sliver correction
 identified; no kernel/estimator/calibration edits or claimed score gain.
 Two forward fuse boundary misses remain separately unresolved. Audit tool,
 regressions and per-case evidence added; 134-case holdout left untouched.
+
+Measurement follow-up claim: experimental explicit `measure_with_mesh` API
+in compat/mesh_measure.rs and Probe::nearest_trim in query.rs; exact/default
+measurement unchanged. Fit only the seen128, grouped-by-generator 5-fold CV.
+Global mesh residual model improves training121->122 calibrated but CV118;
+surface-feature alternatives are worse. Not promoted as default or holdout-
+ready. Two forward fuse misses reproduce when excluding stored tolerant
+vertices: native face distance equals local trim distance within2e-15m.
+Original frozen boundary misses remain recorded. Shared lock/four jobs;
+no Onshape traffic or untouched134 case use. Full gate 18 running.
+
+Measurement/query milestone validated: gate 18 fmt, both strict clippy modes,
+937 Rust tests, 56 referee tests. Explicit mesh-model API matches128 prototype
+readings within 1.27e-29; both boundary trim residuals match cache to 2e-15m.
+Experimental fit94/122 is seen-data only; grouped validation93/118 degrades
+baseline94/121. Not promoted, not holdout-ready. Exact/default and frozen
+scores unchanged. API/evidence claims released after publication. No Onshape
+calls;134 holdout cases untouched. Shared build lock/four jobs, >59 GiB free.

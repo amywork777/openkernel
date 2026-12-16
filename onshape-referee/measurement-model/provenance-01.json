@@ -1,0 +1,20 @@
+{
+  "input_scope": "Only measured subset128; remaining134 unused",
+  "source_baseline": "d42f65c",
+  "sha256": {
+    "onshape-referee/subsets/trial-02-subset-01.plan.json": "c110fe120f803441fcae75c1ea4aac68aa5649b1df7ba5cd396c57701cbc904a",
+    "onshape-referee/subsets/trial-02-subset-01-resume.jsonl": "183787ce8591f3d831a282a4cd7e2e945b766de88546aff18c31343dd9e41a67",
+    "onshape-referee/noise.py": "badf202116dc1e2dd6260a24a9e287055d304447237e1292e1b3ab1bb3d3fa31",
+    "/tmp/ok-measure-probe-01": "0b27028c08192291bf41a0e847d1a69b4d360a59e6f747bd2e1f0063c60abc7b",
+    "onshape-referee/measurement-model/boundary-01.json": "85d73866f209b293f251bcc38ca3417df13ec1ce22894bc4c41273c74b198f8d",
+    "onshape-referee/measurement-model/fits-01.json": "27ea4f3606998ab6b20633b8fb30724ec58022935a49f1566430f010fb8b7528",
+    "onshape-referee/measurement-model/features-01.json": "40bdbd2c546f41120b35ab5821888c2cea94abd5d465a41e408c5b9e866a56f0",
+    "onshape-referee/measurement-model/changes-01.json": "24e8885de5b033eee71f2101badef22228f608ddc45201e6037f602b94b9c3a7",
+    "onshape-referee/measurement-model/api-verification-02.json": "2463bd373f7862bc3f1a728b1b0469b8a9fa8ae4e5274b7134d0a518a0bbe967"
+  },
+  "api_validation_source_sha256": {
+    "crates/model/src/boolean/compat/mesh_measure.rs": "3e24e84cbf16c47ea14579fec4504b32697341ca63bed9b660959f45c37a7614",
+    "crates/model/src/query.rs": "dbe77eae32a05364fc34a7405dc83cbd2a1c2abf54521e54412d1fbff51ac29f",
+    "crates/model/tests/measurement_model.rs": "036d2dd77147085e96177ac4d8b9726cf29e70820c76fd9ee5433f6e21dec751"
+  }
+}
