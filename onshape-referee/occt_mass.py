@@ -1,6 +1,7 @@
 """Independent mass integration on OCCT's imported geometry.
 
-OCCT's ordinary surface quadrature can underestimate rational B-spline areas
+OCCT's ordinary quadrature can mismeasure B-spline faces, including polynomial
+ones with complex trims. It can underestimate rational B-spline areas
 even when its reported error is tiny. Integrate their actual parameter curves
 with an adaptive Green integral, splitting the inner integral at surface knots.
 Volume, centroid and inertia use the divergence theorem on those same faces.
@@ -35,11 +36,19 @@ RULE = ((.9914553711208126, .02293532201052922, 0.),
         (0., .2094821410847278, .4179591836734694))
 
 
-def integrate(function, low, high, budget):
+# Linear polynomial rulings have at most cubic volume-moment densities.
+# The smaller embedded rule still checks the nonpolynomial area density.
+LINEAR_RULE = ((.9604912687080203, .1046562260264673, 0.),
+               (.7745966692414834, .2684880898683334, 5./9.),
+               (.4342437493468026, .4013974147759622, 0.),
+               (0., .4509165386584741, 8./9.))
+
+
+def integrate(function, low, high, budget, rule=RULE):
     def refine(a, b, absolute, depth):
         half, middle = (b-a)/2, (a+b)/2
         values = [(kw, gw, function(middle+half*x*sign))
-                  for x, kw, gw in RULE for sign in ([1.] if x == 0. else [-1., 1.])]
+                  for x, kw, gw in rule for sign in ([1.] if x == 0. else [-1., 1.])]
         fine = [half*math.fsum(w*value[i] for w, _, value in values) for i in range(11)]
         coarse = [half*math.fsum(w*value[i] for _, w, value in values if w) for i in range(11)]
         if all(math.isfinite(a) and abs(a-b) <= e+1e-11*abs(a)
@@ -55,12 +64,16 @@ def integrate(function, low, high, budget):
     return refine(low, high, budget, 0)
 
 
-def rational(face):
+def needs_span_integration(face):
     surface = BRepAdaptor_Surface(face, True)
     if surface.GetType() != GeomAbs_BSplineSurface:
         return False
     spline = surface.BSpline()
-    return spline.IsURational() or spline.IsVRational()
+    # Extend the rational-face correction to polynomial ruled patches.
+    # General high-degree polynomial patches can exhaust this integrator's
+    # work budget; retain OCCT's ordinary path for that separate class.
+    return (spline.IsURational() or spline.IsVRational()
+            or spline.UDegree() == 1 or spline.VDegree() == 1)
 
 
 def spline_terms(face, origin, length):
@@ -75,6 +88,9 @@ def spline_terms(face, origin, length):
     v_low, v_high = ((surface.FirstUParameter(), surface.LastUParameter()) if transpose
                      else (surface.FirstVParameter(), surface.LastVParameter()))
     knots = u_knots if transpose else v_knots
+    linear = ((spline.UDegree() == 1 and not spline.IsURational()) if transpose
+              else (spline.VDegree() == 1 and not spline.IsVRational()))
+    inner_rule = LINEAR_RULE if linear else RULE
     scales = [length**2, length**3] + [length**4]*3 + [length**5]*6
     face_sign = -1 if face.Orientation() == TopAbs_REVERSED else 1
     point, du, dv = gp_Pnt(), gp_Vec(), gp_Vec()
@@ -98,7 +114,7 @@ def spline_terms(face, origin, length):
             return [0.]*11
         stops = [low] + [k for k in knots if low < k < high] + [high]
         parts = [integrate(lambda t: density(u, t), a, b,
-                           [s*1e-13*(b-a)/(v_high-v_low) for s in scales])
+                           [s*1e-13*(b-a)/(v_high-v_low) for s in scales], inner_rule)
                  for a, b in zip(stops, stops[1:])]
         sign = 1 if v >= v_low else -1
         return [sign*math.fsum(p[i] for p in parts) for i in range(11)]
@@ -109,7 +125,7 @@ def spline_terms(face, origin, length):
         edges.append(TopoDS.Edge(iterator.Current()))
         iterator.Next()
     if not edges or not (v_high > v_low and length > 0):
-        raise ValueError("unbounded or degenerate rational face")
+        raise ValueError("unbounded or degenerate B-spline face")
     terms = []
     for edge in edges:
         curve = BRepAdaptor_Curve2d(edge, face)
@@ -154,7 +170,7 @@ def spline_terms(face, origin, length):
             terms.append([sign*x for x in part])
     result = [math.fsum(part[i] for part in terms) for i in range(11)]
     if not math.isfinite(result[0]) or result[0] <= 0:
-        raise ValueError("invalid integrated rational face area")
+        raise ValueError("invalid integrated B-spline face area")
     return result
 
 
@@ -187,9 +203,9 @@ def properties(shape):
     while iterator.More():
         faces.append(TopoDS.Face(iterator.Current()))
         iterator.Next()
-    weighted = [rational(face) for face in faces]
+    integrated = [needs_span_integration(face) for face in faces]
     volume, area = GProp_GProps(), GProp_GProps()
-    if not any(weighted):
+    if not any(integrated):
         BRepGProp.VolumeProperties_s(shape, volume, 1e-14)
         BRepGProp.SurfaceProperties_s(shape, area, 1e-11)
         matrix = volume.MatrixOfInertia()
@@ -199,8 +215,8 @@ def properties(shape):
 
     origin, length = reference(shape)
     terms = []
-    for face, is_rational in zip(faces, weighted):
-        if is_rational:
+    for face, is_spline in zip(faces, integrated):
+        if is_spline:
             terms.append(spline_terms(face, origin, length))
             continue
         # Every face bounds a signed cone with the same apex. Its central
@@ -227,4 +243,4 @@ def properties(shape):
     xy, xz, yz = mass*x*y-xy, mass*x*z-xz, mass*y*z-yz
     centre = tuple(origin.Coord(i)+v for i, v in enumerate((x, y, z), 1))
     return Properties(mass, area, centre,
-                      (yy+zz, xy, xz, xy, xx+zz, yz, xz, yz, xx+yy), "rational-span")
+                      (yy+zz, xy, xz, xy, xx+zz, yz, xz, yz, xx+yy), "spline-span")

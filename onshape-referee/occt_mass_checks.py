@@ -17,7 +17,7 @@ from OCP.TopoDS import TopoDS
 from OCP.collections import Array1_double, Array1_int, Array2_double, Array2_gp_Pnt
 from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf
 
-from occt_mass import RULE, properties, spline_area
+from occt_mass import LINEAR_RULE, RULE, properties, spline_area
 
 
 def array(values, kind):
@@ -46,13 +46,53 @@ def face(net):
 
 class RationalMass(unittest.TestCase):
     def test_embedded_rule_polynomial_moments(self):
-        for column, maximum in [(1, 23), (2, 13)]:
-            for degree in range(maximum+1):
-                actual = math.fsum(row[column]*(sign*row[0])**degree
-                                   for row in RULE
-                                   for sign in ([1.] if row[0] == 0. else [-1., 1.]))
-                expected = 0. if degree % 2 else 2./(degree+1)
-                self.assertAlmostEqual(actual, expected, delta=2e-15)
+        for rule, degrees in [(RULE, (23, 13)), (LINEAR_RULE, (11, 5))]:
+            for column, maximum in enumerate(degrees, 1):
+                for degree in range(maximum+1):
+                    actual = math.fsum(row[column]*(sign*row[0])**degree
+                                       for row in rule
+                                       for sign in ([1.] if row[0] == 0. else [-1., 1.]))
+                    expected = 0. if degree % 2 else 2./(degree+1)
+                    self.assertAlmostEqual(actual, expected, delta=2e-15)
+
+    def test_linear_rulings_keep_nonpolynomial_area_accuracy(self):
+        # S(u,v) = (u,v,2uv), whose Jacobian is sqrt(1+4u^2+4v^2).
+        poles = Array2_gp_Pnt(1, 2, 1, 2)
+        for i in range(2):
+            for j in range(2):
+                poles.SetValue(i+1, j+1, gp_Pnt(float(i), float(j), float(2*i*j)))
+        knots, multiplicities = array([0., 1.], Array1_double), array([2, 2], Array1_int)
+        net = Geom_BSplineSurface(poles, knots, knots, multiplicities, multiplicities, 1, 1)
+        expected = (12.+14.*math.asinh(2./math.sqrt(5.))-math.atan(4./3.))/12.
+        self.assertAlmostEqual(spline_area(face(net)), expected, delta=1e-11)
+
+    def test_polynomial_parabolic_prism_has_analytic_moments(self):
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+        from OCP.Geom import Geom_BezierCurve
+        from OCP.collections import Array1_gp_Pnt
+        from OCP.gp import gp_Vec
+        # 0 <= x,y <= 1 and 0 <= z <= x^2; all moments have closed forms.
+        poles = array([gp_Pnt(0., 0., 0.), gp_Pnt(.5, 0., 0.), gp_Pnt(1., 0., 1.)],
+                      Array1_gp_Pnt)
+        wire = BRepBuilderAPI_MakeWire()
+        wire.Add(BRepBuilderAPI_MakeEdge(Geom_BezierCurve(poles)).Edge())
+        wire.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(1., 0., 1.), gp_Pnt(1., 0., 0.)).Edge())
+        wire.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(1., 0., 0.), gp_Pnt(0., 0., 0.)).Edge())
+        prism = BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(wire.Wire()).Face(),
+                                    gp_Vec(0., 1., 0.)).Shape()
+        body = BRepBuilderAPI_NurbsConvert(prism, True).Shape()
+        self.assertTrue(BRepCheck_Analyzer(body).IsValid())
+        props = properties(body)
+        self.assertEqual(props.method, 'spline-span')
+        self.assertAlmostEqual(props.volume, 1./3., delta=1e-11)
+        area = 8./3. + math.sqrt(5.)/2. + math.asinh(2.)/4.
+        self.assertAlmostEqual(props.area, area, delta=1e-10)
+        self.assertLess(math.dist(props.centre, (.75, .5, .3)), 1e-10)
+        xx, yy, zz = 1./80., 1./36., 1./21.-.03
+        expected = (yy+zz, 0., -1./120., 0., xx+zz, 0., -1./120., 0., xx+yy)
+        for actual, exact in zip(props.inertia, expected):
+            self.assertAlmostEqual(actual, exact, delta=1e-11)
 
     def test_periodic_rational_surfaces_and_poles(self):
         for body, volume, area in [
@@ -62,7 +102,7 @@ class RationalMass(unittest.TestCase):
             converted = BRepBuilderAPI_NurbsConvert(body, True).Shape()
             self.assertTrue(BRepCheck_Analyzer(converted).IsValid())
             result = properties(converted)
-            self.assertEqual(result.method, 'rational-span')
+            self.assertEqual(result.method, 'spline-span')
             self.assertAlmostEqual(result.volume, volume, delta=volume*1e-9)
             self.assertAlmostEqual(result.area, area, delta=area*1e-9)
             self.assertLess(math.dist(result.centre, (0., 0., 0.)), 1e-9)
@@ -141,7 +181,7 @@ class RationalMass(unittest.TestCase):
 
     def test_weighted_box_volume_centroid_and_inertia(self):
         props = properties(self.box())
-        self.assertEqual(props.method, 'rational-span')
+        self.assertEqual(props.method, 'spline-span')
         self.assertAlmostEqual(props.volume, 3000., delta=3e-7)
         self.assertAlmostEqual(props.area, 1300., delta=1.3e-7)
         self.assertLess(math.dist(props.centre, (7.5, 10., 5.)), 1e-8)
