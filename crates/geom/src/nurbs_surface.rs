@@ -482,6 +482,17 @@ impl NurbsSurface {
                 self.u_periodic,
             )
         };
+        // Contract in a local frame. World-coordinate cancellation can swamp
+        // the derivative of a narrow rational strip and trigger spurious
+        // adaptive integration all the way to its subdivision limit.
+        let origin = self.points[0];
+        let local_control = |i, j| {
+            let index = i * self.n_v + j;
+            homogeneous(
+                self.points[index] - origin,
+                self.weights.as_ref().map_or(1., |w| w[index]),
+            )
+        };
         let held = held_knots.as_slice();
         let at = bspline::settle(at, held[held_degree], held[held_count], held_periodic);
         let span = bspline::find_span(held, held_degree, held_count, at);
@@ -491,9 +502,9 @@ impl NurbsSurface {
             let mut controls = Row::new();
             for j in span - held_degree..=span {
                 controls.push(if along_u {
-                    self.control(i, j)
+                    local_control(i, j)
                 } else {
-                    self.control(j, i)
+                    local_control(j, i)
                 });
             }
             let mut out = [[0.; 4]; 2];
@@ -527,7 +538,9 @@ impl NurbsSurface {
             if !along_u {
                 sums.swap(1, 2);
             }
-            Self::first_partials(sums)
+            let mut result = Self::first_partials(sums);
+            result.point += origin;
+            result
         }
     }
 
