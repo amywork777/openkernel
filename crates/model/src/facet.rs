@@ -1489,7 +1489,7 @@ impl Faceter<'_> {
         let refinements = if flat {
             0
         } else if adaptive {
-            24
+            32
         } else {
             12
         };
@@ -1663,14 +1663,14 @@ impl Faceter<'_> {
                         round.pop().expect("two loops").0,
                         round.pop().expect("two loops").0,
                     );
-                    self.bridged(surface, outline, steps, axis, period, plus, minus, &holes)
+                    self.bridged(surface, outline, steps, axis, period, plus, minus, &holes)?
                 }
                 1 if axis == 0 => {
                     let (nodes, winding) = round.pop().expect("one loop");
                     let pole = outline.poles[if winding > 0 { 1 } else { 0 }].ok_or(
                         unsupported("one loop round a surface that does not close beyond it"),
                     )?;
-                    self.capped(surface, outline, steps, period, nodes, winding, pole)
+                    self.capped(surface, outline, steps, period, nodes, winding, pole)?
                 }
                 _ => return Err(unsupported("loops round the surface that do not pair up")),
             }
@@ -1752,6 +1752,86 @@ impl Faceter<'_> {
             .collect()
     }
 
+    /// Sample a smooth artificial seam before it becomes a constraint.
+    /// Both copies of a periodic seam must share these same point ids;
+    /// refining just one copy later would open the mesh.
+    fn seam_between(
+        &mut self,
+        surface: &Surface,
+        outline: &FaceOutline,
+        steps: &Steps,
+        from: [f64; 2],
+        to: [f64; 2],
+    ) -> Result<Vec<Node>, FacetError> {
+        let smooth = matches!(surface, Surface::Nurbs(s)
+            if creases(s, 0).is_empty() && creases(s, 1).is_empty());
+        if !smooth {
+            return Ok(self.between(surface, outline, steps, from, to));
+        }
+        let n = Self::segments(steps, from, to);
+        let at = |t: f64| {
+            if t == 0. {
+                from
+            } else if t == 1. {
+                to
+            } else {
+                [0, 1].map(|axis| from[axis] + t * (to[axis] - from[axis]))
+            }
+        };
+        let sample = |uv| {
+            let (u, v) = outline.surface_uv(uv);
+            (surface.point(u, v), surface.normal(u, v))
+        };
+        let mut pending: Vec<_> = (0..n)
+            .rev()
+            .map(|i| (at(i as f64 / n as f64), at((i + 1) as f64 / n as f64), 0))
+            .collect();
+        let mut accepted = Vec::new();
+        while let Some((a, b, depth)) = pending.pop() {
+            let middle = [0, 1].map(|axis| (a[axis] + b[axis]) * 0.5);
+            let (p, na) = sample(a);
+            let (q, nb) = sample(b);
+            let chord = q - p;
+            let length = chord.norm_squared();
+            let turns = |a: Option<Vec3>, b: Option<Vec3>| {
+                matches!((a, b), (Some(a), Some(b))
+                    if a.cross(b).norm().atan2(a.dot(b)) > self.options.angle)
+            };
+            let mut split = turns(na, nb);
+            let mut previous = na;
+            for t in [0.25, 0.5, 0.75] {
+                let uv = [0, 1].map(|axis| a[axis] + t * (b[axis] - a[axis]));
+                let (point, normal) = sample(uv);
+                let along = if length > 0. {
+                    ((point - p).dot(chord) / length).clamp(0., 1.)
+                } else {
+                    0.
+                };
+                split |= point.distance(p + chord * along) > 0.9 * self.options.chord
+                    || turns(previous, normal);
+                previous = normal;
+            }
+            split |= turns(previous, nb);
+            if split {
+                if depth == 32
+                    || middle == a
+                    || middle == b
+                    || pending.len() + accepted.len() >= 65_536
+                {
+                    return Err(FacetError::TooFine(outline.face));
+                }
+                pending.push((middle, b, depth + 1));
+                pending.push((a, middle, depth + 1));
+            } else if b != to {
+                accepted.push(b);
+            }
+        }
+        Ok(accepted
+            .into_iter()
+            .map(|uv| self.surface_node(surface, outline, uv))
+            .collect())
+    }
+
     /// One ring from two loops that wind round the surface in opposite
     /// directions, joined by a cut from one to the other that the ring runs
     /// along once each way, a period apart.
@@ -1766,7 +1846,7 @@ impl Faceter<'_> {
         plus: Vec<Node>,
         minus: Vec<Node>,
         holes: &[Vec<Node>],
-    ) -> Vec<Node> {
+    ) -> Result<Vec<Node>, FacetError> {
         let other = 1 - axis;
         // The face is on the left of the loop that winds forwards: at
         // greater `v` for a loop round `u`, at lesser `u` for one round `v`.
@@ -1849,7 +1929,7 @@ impl Faceter<'_> {
         let lower = unrolled(&plus, i, 1.0, [0.0, 0.0]);
         let upper = unrolled(&minus, j, -1.0, shift);
         let (a, b) = (lower[0], upper[0]);
-        let mut cut = self.between(surface, outline, steps, a.uv, b.uv);
+        let mut cut = self.seam_between(surface, outline, steps, a.uv, b.uv)?;
         if let Surface::Nurbs(s) = surface {
             let span = b.uv[other] - a.uv[other];
             for knot in creases(s, other) {
@@ -1877,7 +1957,7 @@ impl Faceter<'_> {
         ring.extend(upper.iter().map(|node| node.shifted(axis, period)));
         ring.push(b);
         ring.extend(cut.iter().rev());
-        ring
+        Ok(ring)
     }
 
     /// One ring from a loop that winds round `u` and the pole beyond it:
@@ -1893,11 +1973,11 @@ impl Faceter<'_> {
         nodes: Vec<Node>,
         winding: i32,
         pole: f64,
-    ) -> Vec<Node> {
+    ) -> Result<Vec<Node>, FacetError> {
         let a = nodes[0];
         let far_u = a.uv[0] + winding as f64 * period;
         let tip = self.surface_node(surface, outline, [a.uv[0], pole]).point;
-        let seam = self.between(surface, outline, steps, a.uv, [a.uv[0], pole]);
+        let seam = self.seam_between(surface, outline, steps, a.uv, [a.uv[0], pole])?;
         let across = ((period / steps.h[0]).ceil().min(MOST_STEPS) as usize)
             .max(nodes.len().min(8))
             .max(3);
@@ -1915,7 +1995,7 @@ impl Faceter<'_> {
             point: tip,
         }));
         ring.extend(seam.iter().rev());
-        ring
+        Ok(ring)
     }
 
     /// A ring round the whole parameter range of a closed surface, for a

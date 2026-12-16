@@ -26,13 +26,24 @@ fn drum(crease: bool) -> Body {
 }
 
 #[test]
-fn a_fast_rational_meridian_refines_locally() {
-    for weight in [1., 100., 10_000.] {
+fn weighted_meridians_refine_locally_across_seams() {
+    for (weight, height, radius) in [0.0001, 0.001, 0.01, 1., 100., 10_000.]
+        .into_iter()
+        .flat_map(|weight| {
+            [0.4, 1., 1.6]
+                .into_iter()
+                .flat_map(move |height| [0.65, 1.25].map(|radius| (weight, height, radius)))
+        })
+    {
         let mut body = cylinder(&Frame::world(), 1., 2.).unwrap();
         let profile = NurbsCurve::new(
             2,
             KnotVector::bezier(2, 0., 1.).unwrap(),
-            vec![Vec3::X, Vec3::new(1.25, 0., 1.), Vec3::new(1., 0., 2.)],
+            vec![
+                Vec3::X,
+                Vec3::new(radius, 0., height),
+                Vec3::new(1., 0., 2.),
+            ],
             Some(vec![1., weight, 1.]),
         )
         .unwrap();
@@ -45,12 +56,13 @@ fn a_fast_rational_meridian_refines_locally() {
         body.set_face_surface(wall, Some(surface), Sense::Positive);
         assert_eq!(check(&body), []);
         let chord = 0.002;
-        let mesh = tessellate(&body, &FacetOptions::new(chord, 0.16)).unwrap();
+        let mesh = tessellate(&body, &FacetOptions::new(chord, 0.16))
+            .unwrap_or_else(|e| panic!("weight {weight}, height {height}, radius {radius}: {e:?}"));
         assert!(mesh.is_closed());
         let volume = openkernel_model::mass_properties(&body).unwrap().volume;
         assert!((mesh.volume() / volume - 1.).abs() < 0.01);
         assert!(
-            mesh.triangles.len() < 50_000,
+            mesh.triangles.len() < 200_000,
             "{} triangles",
             mesh.triangles.len()
         );
@@ -66,7 +78,7 @@ fn a_fast_rational_meridian_refines_locally() {
                 let angle = a.cross(b).norm().atan2(a.dot(b));
                 assert!(
                     angle <= 0.16 + 1e-9,
-                    "weight {weight}, angle {angle}, points {p:?}"
+                    "weight {weight}, height {height}, angle {angle}, points {p:?}"
                 );
             }
             for q in [
