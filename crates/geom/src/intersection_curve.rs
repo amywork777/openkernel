@@ -207,16 +207,13 @@ impl IntersectionCurve {
         // the distance along the chart tangent.
         let mut p = from.point + (to.point - from.point) * fraction;
         for _ in 0..24 {
+            let [(da, na), (db, nb)] = [0, 1].map(|i| self.surfaces[i].distance_and_normal(p));
             let rows = [
-                self.surfaces[0].normal_near(p).unwrap_or(from.tangent),
-                self.surfaces[1].normal_near(p).unwrap_or(from.tangent),
+                na.unwrap_or(from.tangent),
+                nb.unwrap_or(from.tangent),
                 from.tangent,
             ];
-            let residual = [
-                -self.surfaces[0].signed_distance(p),
-                -self.surfaces[1].signed_distance(p),
-                along - (p - from.point).dot(from.tangent),
-            ];
+            let residual = [-da, -db, along - (p - from.point).dot(from.tangent)];
             let Some(step) = solve3(rows, residual) else {
                 break;
             };

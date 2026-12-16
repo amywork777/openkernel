@@ -263,23 +263,42 @@ pub(crate) fn basis_and_slopes(
     span: usize,
     t: f64,
 ) -> ([f64; Row::INLINE], [f64; Row::INLINE]) {
+    basis_inline::<true>(knots, degree, span, t)
+}
+
+/// Only the basis values, with the same arithmetic as `basis_and_slopes`.
+pub(crate) fn basis_values(
+    knots: &[f64],
+    degree: usize,
+    span: usize,
+    t: f64,
+) -> [f64; Row::INLINE] {
+    basis_inline::<false>(knots, degree, span, t).0
+}
+
+fn basis_inline<const SLOPES: bool>(
+    knots: &[f64],
+    degree: usize,
+    span: usize,
+    t: f64,
+) -> ([f64; Row::INLINE], [f64; Row::INLINE]) {
     // Ordinary degrees are known at compile time in each branch. This lets
     // the recurrence unroll and removes bounds checks in hot surface/strip
     // evaluations without changing its arithmetic or knot conventions.
     match degree {
-        0 => basis_fixed::<0>(knots, span, t),
-        1 => basis_fixed::<1>(knots, span, t),
-        2 => basis_fixed::<2>(knots, span, t),
-        3 => basis_fixed::<3>(knots, span, t),
-        4 => basis_fixed::<4>(knots, span, t),
-        5 => basis_fixed::<5>(knots, span, t),
-        6 => basis_fixed::<6>(knots, span, t),
-        7 => basis_fixed::<7>(knots, span, t),
+        0 => basis_fixed::<0, SLOPES>(knots, span, t),
+        1 => basis_fixed::<1, SLOPES>(knots, span, t),
+        2 => basis_fixed::<2, SLOPES>(knots, span, t),
+        3 => basis_fixed::<3, SLOPES>(knots, span, t),
+        4 => basis_fixed::<4, SLOPES>(knots, span, t),
+        5 => basis_fixed::<5, SLOPES>(knots, span, t),
+        6 => basis_fixed::<6, SLOPES>(knots, span, t),
+        7 => basis_fixed::<7, SLOPES>(knots, span, t),
         _ => unreachable!("degree exceeds inline basis capacity"),
     }
 }
 
-fn basis_fixed<const DEGREE: usize>(
+fn basis_fixed<const DEGREE: usize, const SLOPES: bool>(
     knots: &[f64],
     span: usize,
     t: f64,
@@ -290,7 +309,7 @@ fn basis_fixed<const DEGREE: usize>(
     let (mut left, mut right) = ([0.0; Row::INLINE], [0.0; Row::INLINE]);
     values[0] = 1.0;
     for j in 1..=degree {
-        if j == degree {
+        if SLOPES && j == degree {
             // The values are now those of one degree down.
             let scale = degree as f64;
             for r in 0..=degree {
@@ -473,6 +492,7 @@ mod tests {
             ] {
                 let span = find_span(&knots, degree, count, t);
                 let (values, slopes) = basis_and_slopes(&knots, degree, span, t);
+                assert_eq!(basis_values(&knots, degree, span, t), values);
                 for active in 0..=degree {
                     let mut poles = vec![[0.; 4]; degree + 1];
                     poles[active][0] = 1.;

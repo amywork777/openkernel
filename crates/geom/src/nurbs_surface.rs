@@ -242,13 +242,27 @@ impl NurbsSurface {
     /// wrapped into its domain where the surface is periodic and clamped
     /// to it otherwise.
     fn homogeneous_derivs(&self, u: f64, v: f64) -> [Homogeneous; 3] {
+        self.homogeneous_orders::<true>(u, v)
+    }
+
+    fn homogeneous_orders<const FIRST: bool>(&self, u: f64, v: f64) -> [Homogeneous; 3] {
         let (u, v, su, sv) = self.active_spans(u, v);
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
         if self.u_degree < Row::INLINE && self.v_degree < Row::INLINE {
             // Each active control point times its basis function each
             // way, or the slope of one of them.
-            let (nu, du) = bspline::basis_and_slopes(uk, self.u_degree, su, u);
-            let (nv, dv) = bspline::basis_and_slopes(vk, self.v_degree, sv, v);
+            let basis = |knots: &[f64], degree, span, t| {
+                if FIRST {
+                    bspline::basis_and_slopes(knots, degree, span, t)
+                } else {
+                    (
+                        bspline::basis_values(knots, degree, span, t),
+                        [0.; Row::INLINE],
+                    )
+                }
+            };
+            let (nu, du) = basis(uk, self.u_degree, su, u);
+            let (nv, dv) = basis(vk, self.v_degree, sv, v);
             let mut sums = [[0.0; 4]; 3];
             for a in 0..=self.u_degree {
                 let i = su - self.u_degree + a;
@@ -258,18 +272,26 @@ impl NurbsSurface {
                     let pole = self.control(i, sv - self.v_degree + b);
                     for k in 0..4 {
                         row[0][k] += nv[b] * pole[k];
-                        row[1][k] += dv[b] * pole[k];
+                        if FIRST {
+                            row[1][k] += dv[b] * pole[k];
+                        }
                     }
                 }
                 for k in 0..4 {
                     sums[0][k] += nu[a] * row[0][k];
-                    sums[1][k] += du[a] * row[0][k];
-                    sums[2][k] += nu[a] * row[1][k];
+                    if FIRST {
+                        sums[1][k] += du[a] * row[0][k];
+                        sums[2][k] += nu[a] * row[1][k];
+                    }
                 }
             }
             return sums;
         }
-        self.homogeneous_derivs_by_rows(u, v, su, sv)
+        if FIRST {
+            self.homogeneous_derivs_by_rows(u, v, su, sv)
+        } else {
+            [self.partial_rows::<1>(u, v, su, sv)[0][0], [0.; 4], [0.; 4]]
+        }
     }
 
     /// The same by de Boor's algorithm, for any degree.
@@ -324,7 +346,7 @@ impl NurbsSurface {
     }
 
     pub fn point(&self, u: f64, v: f64) -> Point3 {
-        let a = self.homogeneous_derivs(u, v)[0];
+        let a = self.homogeneous_orders::<false>(u, v)[0];
         xyz(a) / a[3]
     }
 
@@ -535,6 +557,12 @@ impl NurbsSurface {
     pub fn normal(&self, u: f64, v: f64) -> Option<Vec3> {
         let d = self.derivs(u, v);
         unit_normal(d.du, d.dv)
+    }
+
+    /// Share the homogeneous evaluation when projection needs both values.
+    pub(crate) fn point_and_normal(&self, u: f64, v: f64) -> (Point3, Option<Vec3>) {
+        let d = self.derivs(u, v);
+        (d.point, unit_normal(d.du, d.dv))
     }
 
     /// The parameters that searches start from: several to each knot
@@ -1664,6 +1692,59 @@ impl NurbsSurface {
 mod tests {
     use super::*;
     use crate::curve::Circle;
+
+    #[test]
+    fn point_only_evaluation_preserves_full_evaluator() {
+        let direction = |degree| {
+            let mut knots = vec![0.; degree + 1];
+            knots.push(0.13);
+            knots.extend(std::iter::repeat(0.37).take(degree));
+            knots.push(0.81);
+            knots.extend(std::iter::repeat(1.).take(degree + 1));
+            NurbsDirection {
+                degree,
+                count: knots.len() - degree - 1,
+                knots: KnotVector::new(knots).unwrap(),
+            }
+        };
+        let mut surfaces = vec![];
+        for degree in 1..=9 {
+            for rational in [false, true] {
+                let (u, v) = (direction(degree), direction(1 + degree % 4));
+                let points: Vec<_> = (0..u.count)
+                    .flat_map(|i| {
+                        (0..v.count)
+                            .map(move |j| Vec3::new(i as f64, j as f64, ((i + j * 3) as f64).sin()))
+                    })
+                    .collect();
+                let weights =
+                    rational.then(|| (0..points.len()).map(|i| 0.3 + (i % 7) as f64).collect());
+                surfaces.push(NurbsSurface::new(u, v, points, weights).unwrap());
+            }
+        }
+        let circle = Circle::new(Vec3::ZERO, -Vec3::Y, Vec3::X, 2.).unwrap();
+        let profile = NurbsCurve::arc(&circle, -1., 1.).unwrap();
+        surfaces.push(NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap());
+        for surface in surfaces {
+            let samples = [
+                -0.1,
+                0.,
+                0.13,
+                0.37 - 1e-10,
+                0.37,
+                0.37 + 1e-10,
+                0.81,
+                1.,
+                1.1,
+            ];
+            for u in samples {
+                for v in samples {
+                    let (u, v) = (surface.u_domain().at(u), surface.v_domain().at(v));
+                    assert_eq!(surface.point(u, v), surface.derivs(u, v).point);
+                }
+            }
+        }
+    }
 
     #[test]
     fn fitting_local_curvature_changes_does_not_refine_the_whole_tensor_grid() {

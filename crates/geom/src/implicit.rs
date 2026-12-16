@@ -109,6 +109,22 @@ impl Surface {
         let (u, v) = self.parameters_of(p);
         self.normal(u, v)
     }
+
+    /// The same distance and normal as the separate queries, sharing the
+    /// nearest-point search and final evaluation for free-form surfaces.
+    pub(crate) fn distance_and_normal(&self, p: Point3) -> (f64, Option<Vec3>) {
+        if let Surface::Nurbs(s) = self {
+            let (u, v) = s.parameters_of(p);
+            let (point, normal) = s.point_and_normal(u, v);
+            let offset = p - point;
+            (
+                normal.map_or_else(|| offset.norm(), |n| offset.dot(n)),
+                normal,
+            )
+        } else {
+            (self.signed_distance(p), self.normal_near(p))
+        }
+    }
 }
 
 /// The corners of a box. Two corners whose indices differ in one bit are
@@ -188,6 +204,50 @@ pub(crate) fn solve3(rows: [Vec3; 3], rhs: [f64; 3]) -> Option<Vec3> {
 mod tests {
     use super::*;
     use crate::{Cone, Cylinder, Plane, Sphere, Torus};
+
+    #[test]
+    fn shared_projection_preserves_distance_and_normal() {
+        use crate::{KnotVector, NurbsDirection, NurbsSurface};
+        for rational in [false, true] {
+            for degree in [1, 3, 9] {
+                let dir = NurbsDirection {
+                    degree,
+                    knots: KnotVector::bezier(degree, -2., 3.).unwrap(),
+                    count: degree + 1,
+                };
+                for degenerate in [false, true] {
+                    let points: Vec<_> = (0..=degree)
+                        .flat_map(|i| {
+                            (0..=degree).map(move |j| {
+                                if degenerate {
+                                    Vec3::new(0.3, -0.2, 0.7)
+                                } else {
+                                    Vec3::new(i as f64, j as f64, ((i + 2 * j) as f64).sin())
+                                }
+                            })
+                        })
+                        .collect();
+                    let weights =
+                        rational.then(|| (0..points.len()).map(|i| 0.5 + (i % 5) as f64).collect());
+                    let surface = Surface::Nurbs(
+                        NurbsSurface::new(dir.clone(), dir.clone(), points, weights).unwrap(),
+                    );
+                    for u in [-2.1, -2., -1., 0.3, 2.8, 3., 3.1] {
+                        for v in [-2., -0.4, 3.] {
+                            let point = surface.point(u, v);
+                            for offset in [Vec3::ZERO, Vec3::new(0.01, -0.03, 0.02)] {
+                                let p = point + offset;
+                                assert_eq!(
+                                    surface.distance_and_normal(p),
+                                    (surface.signed_distance(p), surface.normal_near(p))
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn distance_ranges_hold_every_point_of_their_box() {
