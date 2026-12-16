@@ -463,7 +463,7 @@ fn outer_torus_band(body: &Body, face: FaceId, torus: &Torus, tolerance: f64) ->
 /// The surface a signed distance `by` from `surface` along its own
 /// normal. A spline surface is carried on by about `reach` past its edges
 /// first, and its offset is within `tolerance` of the true one.
-fn offset_surface(
+pub(crate) fn offset_surface(
     surface: &Surface,
     by: f64,
     face: FaceId,

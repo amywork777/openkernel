@@ -259,8 +259,8 @@ fn polygon(sheet: &Body) -> Result<(Plane, Vec<Vec3>), ModelError> {
 }
 
 /// Thicken a regular trimmed sheet, retaining holes and periodic boundaries.
-/// Same-support partitions are coalesced; different-support corner joins are
-/// unsupported. Global intersections between distant walls are not certified.
+/// Same-support partitions are coalesced; regular different-support junctions
+/// use miter joins. Global intersections between distant walls are not certified.
 /// The returned solid has a cap at the original sheet and one at `distance`.
 pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if !distance.is_finite() || distance == 0. {
@@ -292,9 +292,7 @@ pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
                 .map_err(|_| ModelError::Unsupported("coalescing sheet partition"))?;
         }
         if joined.faces().count() != 1 {
-            return Err(ModelError::Unsupported(
-                "thickening across different supports requires corner joins",
-            ));
+            return joins::thicken(&joined, distance);
         }
         return thicken_sheet(&joined, distance);
     }
@@ -444,3 +442,5 @@ pub fn revolved_sheet(profile: &NurbsCurve, origin: Vec3, axis: Vec3) -> Result<
     let top = NurbsCurve::segment(Vec3::new(u.high, v.high, 0.), Vec3::new(u.low, v.high, 0.))?;
     trimming::wire_sheet(&s.into(), &[vec![bottom], vec![top]])
 }
+
+mod joins;

@@ -253,7 +253,7 @@ fn revolved_sheet_and_round_trim_thickening() {
 }
 
 #[test]
-fn thicken_same_support_partition_and_reject_creased_join() {
+fn thicken_same_support_partition_and_creased_join() {
     let a = planar([0., 2.], [0., 1.]);
     let b = planar([0.5, 1.5], [1., 2.]);
     let sewn = sew_sheets(&[&a, &b]).unwrap();
@@ -265,7 +265,7 @@ fn thicken_same_support_partition_and_reject_creased_join() {
     let cube = block(&Frame::world(), 1., 1., 1.).unwrap();
     let faces = cube.faces_of_edge(cube.edges().next().unwrap());
     let sheet = extract_sheet(&cube, &faces).unwrap();
-    assert!(thicken_sheet(&sheet, 0.1).is_err());
+    assert!(thicken_sheet(&sheet, 0.1).is_ok());
     let mut invalid = sewn.clone();
     let edge = invalid.edges().next().unwrap();
     invalid.set_edge_curve(edge, None);
