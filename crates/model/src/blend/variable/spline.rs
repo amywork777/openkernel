@@ -192,12 +192,13 @@ pub(super) fn roll(
             }
         }
     }
-    // Repeated trial grids share stations. Bound the scratch space
-    // for fits that fail to converge (for example at a cusp).
+    // Repeated trial grids share stations. Bound memoization storage without
+    // turning a full cache into a geometric failure. The fitter separately
+    // bounds its control grid and still rejects folds and unmet accuracy.
     let mut cache = BTreeMap::new();
     let mut section = |u: f64, v: f64| -> Option<Vec3> {
         if cache.len() >= 65_536 && !cache.contains_key(&u.to_bits()) {
-            return None;
+            cache.clear();
         }
         let b = (*cache.entry(u.to_bits()).or_insert_with(|| station(u)))?;
         Some(b.centre + arc::envelope(b.velocity, b.dr, b.contacts, v)? * b.r)

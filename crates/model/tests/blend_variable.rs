@@ -1004,8 +1004,9 @@ fn trimmed_spatial_blend_mass_is_invariant_under_reflection() {
 fn small_spatial_blends_refine_to_preserve_wall_tangency() {
     use openkernel_math::Transform;
     use openkernel_model::copy_under;
-    // One patch needs finer fitting to meet tangency; the other already
-    // meets every check and must not exhaust its station budget by refitting.
+    // One patch needs finer fitting; another already meets every check.
+    // The final valid fit crosses the station cache's storage limit, which
+    // must not be treated as a geometric failure.
     for [w, d, h, r, x, y, q] in [
         [
             3.3711581646151965,
@@ -1024,6 +1025,15 @@ fn small_spatial_blends_refine_to_preserve_wall_tangency() {
             -0.13668165137093158,
             -1.7594036902534296,
             2.2158965883834347,
+        ],
+        [
+            91.98689039306345,
+            50.43429214685144,
+            315.4062434088005,
+            8.224814001127495,
+            27.477539495746367,
+            45.057306824037916,
+            2.764665948165914,
         ],
     ] {
         let (w, d, h, r, x, y) = (
