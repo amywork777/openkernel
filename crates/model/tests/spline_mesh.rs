@@ -26,6 +26,68 @@ fn drum(crease: bool) -> Body {
 }
 
 #[test]
+fn a_fast_rational_meridian_refines_locally() {
+    for weight in [1., 100., 10_000.] {
+        let mut body = cylinder(&Frame::world(), 1., 2.).unwrap();
+        let profile = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![Vec3::X, Vec3::new(1.25, 0., 1.), Vec3::new(1., 0., 2.)],
+            Some(vec![1., weight, 1.]),
+        )
+        .unwrap();
+        let wall = body
+            .faces()
+            .find(|&f| body.face(f).loops.len() == 2)
+            .unwrap();
+        let net = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+        let surface = body.add_surface(Surface::Nurbs(net.clone()), Sense::Positive);
+        body.set_face_surface(wall, Some(surface), Sense::Positive);
+        assert_eq!(check(&body), []);
+        let chord = 0.002;
+        let mesh = tessellate(&body, &FacetOptions::new(chord, 0.16)).unwrap();
+        assert!(mesh.is_closed());
+        let volume = openkernel_model::mass_properties(&body).unwrap().volume;
+        assert!((mesh.volume() / volume - 1.).abs() < 0.01);
+        assert!(
+            mesh.triangles.len() < 50_000,
+            "{} triangles",
+            mesh.triangles.len()
+        );
+        for ((triangle, &face), normals) in
+            mesh.triangles.iter().zip(&mesh.faces).zip(&mesh.normals)
+        {
+            if face != wall {
+                continue;
+            }
+            let p = triangle.map(|i| mesh.points[i as usize]);
+            for k in 0..3 {
+                let (a, b) = (normals[k], normals[(k + 1) % 3]);
+                let angle = a.cross(b).norm().atan2(a.dot(b));
+                assert!(
+                    angle <= 0.16 + 1e-9,
+                    "weight {weight}, angle {angle}, points {p:?}"
+                );
+            }
+            for q in [
+                (p[0] + p[1] + p[2]) / 3.,
+                (p[0] + p[1]) / 2.,
+                (p[1] + p[2]) / 2.,
+                (p[2] + p[0]) / 2.,
+            ] {
+                let (u, v) = net.parameters_of(q);
+                let error = net.point(u, v).distance(q);
+                assert!(
+                    error <= chord,
+                    "weight {weight}, chord error {error}, q {q:?}, uv ({u},{v}), projected {:?}",
+                    net.point(u, v)
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn closed_spline_band() {
     for crease in [false, true] {
         let b = drum(crease);

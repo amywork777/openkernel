@@ -1486,7 +1486,17 @@ impl Faceter<'_> {
         // side gets a point at its middle, unless it lies along an edge,
         // whose points are shared with the next face.
         let mut normal_at: Vec<Option<Option<Vec3>>> = Vec::new();
-        for _ in 0..if flat { 0 } else { 12 } {
+        let refinements = if flat {
+            0
+        } else if adaptive {
+            24
+        } else {
+            12
+        };
+        for pass in 0..=refinements {
+            if flat {
+                break;
+            }
             normal_at.resize(nodes.len(), None);
             let mut normal = |i: u32| {
                 *normal_at[i as usize].get_or_insert_with(|| {
@@ -1535,6 +1545,15 @@ impl Faceter<'_> {
             }
             if middles.is_empty() {
                 break;
+            }
+            if pass == refinements {
+                if adaptive {
+                    return Err(FacetError::TooFine(face));
+                }
+                break;
+            }
+            if nodes.len() + middles.len() > 4_000_000 {
+                return Err(FacetError::TooFine(face));
             }
             for uv in middles.into_values() {
                 let p = scaled(uv);
@@ -2286,6 +2305,18 @@ fn measure(
         .sqrt();
     let h = if across > options.angle {
         h.map(|step| step * options.angle / across)
+    } else {
+        h
+    };
+    // A rational parameter can run very quickly near one end without
+    // bending the whole patch there. For smooth spline charts this is
+    // only a starting grid: the local triangle checks refine the bends.
+    // Do not spread an endpoint's parameter acceleration over the face.
+    let seed_cells = (0..2)
+        .map(|axis| (span[axis] / h[axis]).ceil().max(1.))
+        .product::<f64>();
+    let h = if adaptive && seed_cells > 65_536. {
+        [0, 1].map(|axis| h[axis].max(span[axis] / 64.))
     } else {
         h
     };
