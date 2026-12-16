@@ -14,6 +14,7 @@
 
 mod corner;
 mod network;
+pub use network::{blend_setback_network, blend_variable_network};
 mod rectangular;
 pub use corner::blend_corner;
 mod variable;
@@ -37,6 +38,8 @@ const FLAT: f64 = 1e-9;
 pub enum BlendError {
     /// The radius is zero, negative or not finite.
     BadRadius,
+    /// The setback distance is zero, negative or not finite.
+    BadSetback,
     /// The edge is not in the body.
     NotAnEdge(EdgeId),
     /// The faces at the edge already run smoothly into each other.
@@ -55,6 +58,7 @@ pub enum BlendError {
 impl fmt::Display for BlendError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            BlendError::BadSetback => write!(f, "the setback must be positive and finite"),
             BlendError::BadRadius => write!(f, "the radius must be positive and finite"),
             BlendError::NotAnEdge(_) => write!(f, "an edge is not in the body"),
             BlendError::Smooth(_) => write!(f, "the faces at an edge already meet smoothly"),

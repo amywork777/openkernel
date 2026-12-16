@@ -1,4 +1,4 @@
-//! Equal-radius rolling strips and spherical caps on complete trivalent networks.
+//! Variable-radius rolling strips and spherical caps on complete trivalent networks.
 //!
 //! Solve the three signed offset supports at each vertex first. These balls
 //! provide common endpoints for all incident strips. The resulting contact
@@ -6,7 +6,10 @@
 //! No boolean tool intersections or geometry-specific junction templates are
 //! needed. Mixed corners and incomplete networks retain the existing paths.
 
+mod law;
 use super::{solve, BlendError};
+pub use law::{blend_setback_network, blend_variable_network};
+use law::{Law, Radii};
 use openkernel_geom::{KnotVector, NurbsSurface, Sphere, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{
@@ -50,7 +53,7 @@ pub(super) fn try_round(
     }
     let edge = *chosen.first()?;
     Some(
-        round(body, &chosen.iter().copied().collect::<Vec<_>>(), radius).map_err(|e| match e {
+        round(body, &Radii::constant(body, chosen, radius)).map_err(|e| match e {
             Failure::Unsupported(why) => BlendError::Unsupported(edge, why),
             Failure::Overflow => BlendError::TooLarge(edge),
         }),
@@ -84,6 +87,7 @@ struct Corner {
     centre: Vec3,
     contacts: BTreeMap<FaceId, Vec3>,
     side: f64,
+    radius: f64,
 }
 #[derive(Clone, Copy)]
 struct Edge {
@@ -172,6 +176,7 @@ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64)
         centre: c,
         contacts,
         side,
+        radius: r,
     })
 }
 
@@ -180,7 +185,7 @@ fn strip(
     id: EdgeId,
     e: Edge,
     corners: &BTreeMap<VertexId, Corner>,
-    r: f64,
+    law: Law,
 ) -> Result<Strip> {
     let curve = need(body.edge_curve(id), "curve")?.0;
     let span = need(body.edge_interval(id), "span")?;
@@ -229,17 +234,46 @@ fn strip(
     );
     knots.push(1.);
     knots.sort_by(f64::total_cmp);
+    let measure = (!matches!(law, Law::Constant(_))).then(|| {
+        law::Measure::new(
+            curve,
+            ts,
+            &knots.iter().map(|&u| parameter(u)).collect::<Vec<_>>(),
+        )
+    });
+    let total = measure.as_ref().map_or(1., |m| m.total);
+    let distance_at = |t| measure.as_ref().map_or(0., |m| m.at(t));
+    law.check(total)?;
+    for distance in law.breaks(total) {
+        let (mut low, mut high) = (0., 1.);
+        for _ in 0..48 {
+            let middle = (low + high) * 0.5;
+            if distance_at(parameter(middle)) < distance {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        knots.push((low + high) * 0.5);
+    }
+    knots.sort_by(f64::total_cmp);
+    knots.dedup_by(|a, b| (*a - *b).abs() < 1e-12);
     let mut multiplicities = vec![4; knots.len()];
     multiplicities[0] = 6;
     *multiplicities.last_mut().unwrap() = 6;
     let along =
         KnotVector::from_distinct(&knots, &multiplicities).map_err(|_| Failure::Overflow)?;
-    let station = |u: f64| -> Option<(Vec3, [Vec3; 2])> {
+    let station = |u: f64| -> Option<(Vec3, [Vec3; 2], f64)> {
         if u == 0. || u == 1. {
             let corner = &corners[&e.ends[u as usize]];
-            return Some((corner.centre, e.faces.map(|f| corner.contacts[&f])));
+            return Some((
+                corner.centre,
+                e.faces.map(|f| corner.contacts[&f]),
+                corner.radius,
+            ));
         }
         let t = parameter(u);
+        let (r, dr) = law.at(distance_at(t), total);
         let (p, d) = curve.point_and_derivative(t);
         let along = d.normalized()?;
         let na = surfaces[0].normal_near(p)? * signs[0];
@@ -270,22 +304,55 @@ fn strip(
             let (u, v) = s.parameters_of(c);
             s.point(u, v)
         });
-        contacts
-            .iter()
-            .enumerate()
-            .all(|(i, p)| {
-                (p.distance(c) - r).abs() < 0.01 * body.res_linear()
-                    && (surfaces[i].distance_and_normal(c).0 * signs[i] - e.side * r).abs()
-                        < 0.01 * body.res_linear()
-            })
-            .then_some((c, contacts))
+        if !contacts.iter().enumerate().all(|(i, p)| {
+            (p.distance(c) - r).abs() < 0.01 * body.res_linear()
+                && (surfaces[i].distance_and_normal(c).0 * signs[i] - e.side * r).abs()
+                    < 0.01 * body.res_linear()
+        }) {
+            return None;
+        }
+        if dr == 0. {
+            return Some((c, contacts, r));
+        }
+        // Characteristic circle of the moving spheres. A great-circle arc
+        // about C is tangent only for constant radius; its displaced centre
+        // H and smaller radius are essential for variable-radius contacts.
+        // Obtain geometric curvature from the supports, not finite
+        // differences across the intersection curve's parameter charts.
+        let curvature = solve(
+            [na, nb, along],
+            [
+                normal_curvature(surfaces[0], p, along)? * signs[0],
+                normal_curvature(surfaces[1], p, along)? * signs[1],
+                0.,
+            ],
+        )?;
+        let tangent = along * (ts[1] - ts[0]).signum();
+        let normals = [
+            surfaces[0].normal_near(c)? * signs[0],
+            surfaces[1].normal_near(c)? * signs[1],
+            tangent,
+        ];
+        let velocity = solve(
+            normals,
+            [e.side * dr, e.side * dr, 1. - (c - p).dot(curvature)],
+        )?;
+        let speed2 = velocity.norm_squared();
+        if !speed2.is_finite() || speed2 <= dr * dr {
+            return None;
+        }
+        Some((
+            c - velocity * (r * dr / speed2),
+            contacts,
+            r * (1. - dr * dr / speed2).sqrt(),
+        ))
     };
     let mut cache = BTreeMap::new();
     let mut arc = |u: f64, v: f64| -> Option<(Vec3, f64)> {
         if cache.len() >= 65_536 && !cache.contains_key(&u.to_bits()) {
             cache.clear();
         }
-        let (c, touch) = (*cache.entry(u.to_bits()).or_insert_with(|| station(u)))?;
+        let (c, touch, r) = (*cache.entry(u.to_bits()).or_insert_with(|| station(u)))?;
         let half = ((touch[0] - c) + (touch[1] - c)) * 0.5;
         let cosine = half.norm() / r;
         if cosine <= 1e-3 {
@@ -343,8 +410,8 @@ fn strip(
     })
 }
 
-fn round(body: &Body, selected: &[EdgeId], r: f64) -> Result<Body> {
-    let chosen: BTreeSet<_> = selected.iter().copied().collect();
+fn round(body: &Body, radii: &Radii) -> Result<Body> {
+    let chosen: BTreeSet<_> = radii.edges.keys().copied().collect();
     let mut edges = BTreeMap::new();
     let mut vertices = BTreeMap::<VertexId, Vec<EdgeId>>::new();
     for &e in &chosen {
@@ -364,11 +431,11 @@ fn round(body: &Body, selected: &[EdgeId], r: f64) -> Result<Body> {
             return Err("mixed corner".into());
         }
         let faces = incident.iter().flat_map(|e| edges[e].faces).collect();
-        corners.insert(v, corner(body, v, &faces, side, r)?);
+        corners.insert(v, corner(body, v, &faces, side, radii.vertices[&v])?);
     }
     let mut strips = BTreeMap::new();
     for (&e, &info) in &edges {
-        strips.insert(e, strip(body, e, info, &corners, r)?);
+        strips.insert(e, strip(body, e, info, &corners, radii.edges[&e])?);
     }
 
     let mut images = BTreeMap::<EntityRef, Vec<EntityRef>>::new();
@@ -582,7 +649,8 @@ fn round(body: &Body, selected: &[EdgeId], r: f64) -> Result<Body> {
             "cap middle",
         )?;
         let axis = need(middle.any_perpendicular(), "cap axis")?;
-        let sphere = Sphere::new(c.centre, r, axis, -middle).map_err(|_| Failure::Overflow)?;
+        let sphere =
+            Sphere::new(c.centre, c.radius, axis, -middle).map_err(|_| Failure::Overflow)?;
         let surf = out.add_surface(sphere, Sense::Positive);
         let source = body.face(*c.contacts.keys().next().unwrap());
         let f = out.add_face(
@@ -672,6 +740,99 @@ fn annotate(source: &Body, out: &mut Body, images: &BTreeMap<EntityRef, Vec<Enti
         }
         for &id in source.attributes_of(g) {
             copy(out, id, &[Owner::Group(new)]);
+        }
+    }
+}
+
+/// Signed normal curvature of a unit world-space tangent. Analytic supports
+/// avoid chart-dependent finite differences; free-form supports use their
+/// rational second partials and the first fundamental form.
+fn normal_curvature(s: &Surface, p: Vec3, t: Vec3) -> Option<f64> {
+    let k = match s {
+        Surface::Plane(_) => 0.,
+        Surface::Sphere(s) => -1. / s.radius,
+        Surface::Cylinder(s) => -(1. - t.dot(s.axis).powi(2)) / s.radius,
+        Surface::Cone(s) => {
+            let radial = p - s.point - s.axis * (p - s.point).dot(s.axis);
+            let around = s.axis.cross(radial.normalized()?);
+            -s.cos_half_angle * t.dot(around).powi(2) / radial.norm()
+        }
+        Surface::Torus(s) => {
+            let (u, v) = s.parameters_of(p);
+            let d = s.derivs(u, v);
+            let rho = s.major_radius + s.minor_radius * v.cos();
+            -rho.signum()
+                * (v.cos() / rho * t.dot(d.du.normalized()?).powi(2)
+                    + t.dot(d.dv.normalized()?).powi(2) / s.minor_radius)
+        }
+        Surface::Nurbs(s) => {
+            let (u, v) = s.parameters_of(p);
+            let d = s.derivs2(u, v);
+            let a = d.first.du;
+            let b = d.first.dv;
+            let aa = a.norm_squared();
+            let bb = b.norm_squared();
+            let ab = a.dot(b);
+            let det = aa * bb - ab * ab;
+            if det <= 1e-18 * aa * bb {
+                return None;
+            }
+            d.normal_curvature(
+                (bb * a.dot(t) - ab * b.dot(t)) / det,
+                (aa * b.dot(t) - ab * a.dot(t)) / det,
+            )?
+        }
+        _ => return None,
+    };
+    k.is_finite().then_some(k)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::{Cone, Cylinder, NurbsDirection, Plane, Torus};
+    #[test]
+    fn support_curvature_matches_normal_variation() {
+        let dir = || NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+            count: 2,
+        };
+        let rational = NurbsSurface::new(
+            dir(),
+            dir(),
+            vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::new(1., 1., 1.)],
+            Some(vec![1., 1.3, 0.8, 1.2]),
+        )
+        .unwrap();
+        let surfaces: Vec<Surface> = vec![
+            Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap().into(),
+            Cylinder::new(Vec3::ZERO, Vec3::Z, 7., Vec3::X)
+                .unwrap()
+                .into(),
+            Sphere::new(Vec3::ZERO, 8., Vec3::Z, Vec3::X)
+                .unwrap()
+                .into(),
+            Cone::new(Vec3::ZERO, Vec3::Z, 4., 0.4, Vec3::X)
+                .unwrap()
+                .into(),
+            Torus::new(Vec3::ZERO, Vec3::Z, 10., 2., Vec3::X)
+                .unwrap()
+                .into(),
+            rational.into(),
+        ];
+        for s in surfaces {
+            for (u, v) in [(0.2, 0.3), (0.6, 0.7)] {
+                let d = s.derivs(u, v);
+                let t = d.du + d.dv * 0.37;
+                let h = 1e-5;
+                let dn = (s.normal(u + h, v + 0.37 * h).unwrap()
+                    - s.normal(u - h, v - 0.37 * h).unwrap())
+                    / (2. * h);
+                let expected = -dn.dot(t) / t.norm_squared();
+                let actual = normal_curvature(&s, d.point, t.normalized().unwrap()).unwrap();
+                assert!((actual - expected).abs() < 1e-8, "{actual} vs {expected}");
+            }
         }
     }
 }

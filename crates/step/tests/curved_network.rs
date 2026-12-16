@@ -108,3 +108,40 @@ fn multiple_spherical_holes_keep_surface_parameter_traces() {
     // the four oblique holes require their checked sphere traces.
     assert_eq!(holes, 4);
 }
+
+#[test]
+fn variable_and_setback_caps_survive_step_exchange() {
+    use openkernel_model::{blend_setback_network, blend_variable_network, block};
+    let source = block(&Frame::world(), 10., 13., 16.).unwrap();
+    let edges: Vec<_> = source.edges().collect();
+    let vertices: std::collections::BTreeMap<_, _> = source
+        .vertices()
+        .enumerate()
+        .map(|(i, v)| (v, 0.3 + 0.05 * (i % 4) as f64))
+        .collect();
+    let variable: Vec<_> = edges
+        .iter()
+        .map(|&e| (e, source.edge_ends(e).unwrap().map(|v| vertices[&v])))
+        .collect();
+    let setback: Vec<_> = edges
+        .iter()
+        .enumerate()
+        .map(|(i, &e)| (e, 0.3 + 0.05 * (i % 3) as f64))
+        .collect();
+    for body in [
+        blend_variable_network(&source, &variable).unwrap(),
+        blend_setback_network(&source, &setback, 1.5).unwrap(),
+    ] {
+        let step = write_text(&body, Schema::Ap242).unwrap();
+        let out = read_text(&step).unwrap().remove(0);
+        assert_eq!(check(&out), []);
+        assert!(tessellate(&out, &FacetOptions::new(0.05, 0.15))
+            .unwrap()
+            .is_closed());
+        assert_eq!(out.census().faces, body.census().faces);
+        let a = mass_properties(&body).unwrap();
+        let b = mass_properties(&out).unwrap();
+        assert!((a.volume - b.volume).abs() < 5e-8 * a.volume);
+        assert!((a.area - b.area).abs() < 5e-8 * a.area);
+    }
+}

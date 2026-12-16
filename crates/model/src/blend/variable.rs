@@ -3,6 +3,7 @@ mod arc;
 pub(super) mod chain;
 pub use chain::blend_variable_chain;
 mod ellipse;
+pub(super) use ellipse::length as arc_length;
 mod spline;
 use super::{analyse, surface_of, BlendError, Rolled, Sewing, Shape};
 use crate::{subtract, unite, ModelError};

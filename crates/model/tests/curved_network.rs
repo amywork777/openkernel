@@ -212,3 +212,175 @@ fn unequal_bores_roll_through_intersection_chart_joins() {
     verify(&result, 48);
     assert!(mass_properties(&result).unwrap().volume < mass_properties(&body).unwrap().volume);
 }
+
+fn endpoint_radii(body: &Body, edges: &[EdgeId], base: f64) -> Vec<(EdgeId, [f64; 2])> {
+    let vertices: std::collections::BTreeMap<_, _> = body
+        .vertices()
+        .enumerate()
+        .map(|(i, v)| (v, base * (1. + (i % 4) as f64 * 0.2)))
+        .collect();
+    edges
+        .iter()
+        .map(|&e| (e, body.edge_ends(e).unwrap().map(|v| vertices[&v])))
+        .collect()
+}
+#[test]
+fn variable_network_caps_are_tangent_on_convex_and_concave_supports() {
+    use openkernel_model::blend_variable_network;
+    for body in [
+        sphere_junction(),
+        unite(
+            &unite(&pipe(Vec3::X, 7.), &pipe(Vec3::Y, 7.)).unwrap(),
+            &pipe(Vec3::Z, 7.),
+        )
+        .unwrap(),
+    ] {
+        let edges = open_edges(&body);
+        let values = endpoint_radii(&body, &edges, 0.3);
+        let result = blend_variable_network(&body, &values).unwrap();
+        verify(&result, edges.len() * 4);
+        let low = mass_properties(&blend_edges(&body, &edges, 0.3).unwrap())
+            .unwrap()
+            .volume;
+        let high = mass_properties(&blend_edges(&body, &edges, 0.48).unwrap())
+            .unwrap()
+            .volume;
+        let volume = mass_properties(&result).unwrap().volume;
+        assert!(volume > low.min(high) && volume < low.max(high));
+    }
+}
+#[test]
+fn setback_network_joins_different_edge_radii_to_common_caps() {
+    use openkernel_model::blend_setback_network;
+    let body = sphere_junction();
+    let edges = open_edges(&body);
+    let values: Vec<_> = edges
+        .iter()
+        .enumerate()
+        .map(|(i, &e)| (e, 0.3 + i as f64 * 0.1))
+        .collect();
+    let result = blend_setback_network(&body, &values, 3.).unwrap();
+    verify(&result, 12);
+    let spheres: Vec<_> = result
+        .faces()
+        .filter_map(|f| {
+            match result
+                .surface(result.face(f).surface.unwrap())
+                .def
+                .as_basic()
+            {
+                Some(Surface::Sphere(s)) if s.radius < 1. => Some(s.radius),
+                _ => None,
+            }
+        })
+        .collect();
+    assert_eq!(spheres, vec![0.5; 2]);
+    assert!(matches!(
+        blend_setback_network(&body, &values, 1e-5),
+        Err(BlendError::TooLarge(_))
+    ));
+    assert!(matches!(
+        blend_setback_network(&body, &values, 100.),
+        Err(BlendError::TooLarge(_))
+    ));
+}
+#[test]
+fn network_radius_validation_is_transactional() {
+    use openkernel_model::{blend_setback_network, blend_variable_network};
+    let body = sphere_junction();
+    let before = body.clone();
+    let edges = open_edges(&body);
+    let mut values = endpoint_radii(&body, &edges, 0.3);
+    values[0].1[0] *= 1.1;
+    assert!(matches!(
+        blend_variable_network(&body, &values),
+        Err(BlendError::Unsupported(_, _))
+    ));
+    values[0].1[0] = f64::NAN;
+    assert_eq!(
+        blend_variable_network(&body, &values).unwrap_err(),
+        BlendError::BadRadius
+    );
+    assert_eq!(
+        blend_setback_network(&body, &[], 0.).unwrap_err(),
+        BlendError::BadSetback
+    );
+    openkernel_topo::compare(&body, &before).unwrap();
+}
+
+#[test]
+fn variable_caps_cover_planar_cube_and_four_sphere_networks() {
+    use openkernel_model::{blend_setback_network, blend_variable_network, block};
+    let four = [
+        Vec3::new(1., -1., -1.),
+        Vec3::new(-1., 1., -1.),
+        Vec3::new(-1., -1., 1.),
+    ]
+    .into_iter()
+    .fold(
+        sphere(&Frame::at(Vec3::new(1., 1., 1.) * 1.5), 8.).unwrap(),
+        |b, v| intersect(&b, &sphere(&Frame::at(v * 1.5), 8.).unwrap()).unwrap(),
+    );
+    for (body, count) in [
+        (block(&Frame::world(), 10., 13., 16.).unwrap(), 12),
+        (four, 6),
+    ] {
+        let edges = open_edges(&body);
+        assert_eq!(edges.len(), count);
+        let result = blend_variable_network(&body, &endpoint_radii(&body, &edges, 0.3)).unwrap();
+        verify(&result, count * 4);
+        let rounds: Vec<_> = edges
+            .iter()
+            .enumerate()
+            .map(|(i, &e)| (e, 0.3 + 0.05 * (i % 3) as f64))
+            .collect();
+        let result = blend_setback_network(&body, &rounds, 1.5).unwrap();
+        verify(&result, count * 4);
+    }
+}
+
+#[test]
+fn variable_unequal_bores_cross_chart_joins() {
+    use openkernel_model::blend_variable_network;
+    let w = 4.148401114674083;
+    let variation = 0.00658129526714304;
+    let mut body = sphere(&Frame::world(), w * 0.8).unwrap();
+    for (i, axis) in [Vec3::X, Vec3::Y, Vec3::Z].into_iter().enumerate() {
+        body = subtract(
+            &body,
+            &cylinder(
+                &Frame::from_z(-axis * 2. * w, axis).unwrap(),
+                w * (0.3 + i as f64 * variation),
+                4. * w,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+    }
+    body.transform(
+        &Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 2.573267519809706)
+            .unwrap()
+            .then(&Transform::translation(Vec3::new(
+                -1.2415421517947625,
+                4.100226388807302,
+                w,
+            ))),
+    );
+    let vertices: std::collections::BTreeMap<_, _> = body
+        .vertices()
+        .enumerate()
+        .map(|(i, v)| {
+            (
+                v,
+                0.01921953634076743 * w * (1. + (i % 4) as f64 * variation * 5.),
+            )
+        })
+        .collect();
+    let edges = open_edges(&body);
+    let rounds: Vec<_> = edges
+        .iter()
+        .map(|&e| (e, body.edge_ends(e).unwrap().map(|v| vertices[&v])))
+        .collect();
+    let out = blend_variable_network(&body, &rounds).unwrap();
+    verify(&out, 48);
+}

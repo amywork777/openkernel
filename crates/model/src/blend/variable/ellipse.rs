@@ -6,7 +6,7 @@ use openkernel_geom::Surface;
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId};
 
-pub(super) fn length(speed: impl Fn(f64) -> f64, angle: f64) -> f64 {
+pub(in crate::blend) fn length(speed: impl Fn(f64) -> f64, angle: f64) -> f64 {
     // Composite eight-point Gauss quadrature also handles the short
     // signed extensions needed to trim against oblique end planes.
     let half = angle / 16.;
