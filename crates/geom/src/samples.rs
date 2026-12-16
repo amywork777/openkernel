@@ -59,6 +59,7 @@ pub(crate) struct Cloud {
     /// The indices of the points, block after block.
     order: Vec<u32>,
     blocks: Vec<Block>,
+    tree: Vec<Node>,
 }
 
 #[derive(Clone)]
@@ -67,6 +68,65 @@ struct Block {
     high: Point3,
     from: u32,
     to: u32,
+}
+
+#[derive(Clone)]
+struct Node {
+    bounds: Block,
+    children: Option<[usize; 2]>,
+}
+
+// A leaf keeps the original block's point range. Internal nodes enclose
+// both children. Median splitting bounds tree depth even on folded grids.
+fn hierarchy(blocks: &[Block]) -> Vec<Node> {
+    fn build(blocks: &[Block], ids: &mut [usize], nodes: &mut Vec<Node>) -> usize {
+        let mut bounds = blocks[ids[0]].clone();
+        for &id in &ids[1..] {
+            let b = &blocks[id];
+            bounds.low = Point3::new(
+                bounds.low.x.min(b.low.x),
+                bounds.low.y.min(b.low.y),
+                bounds.low.z.min(b.low.z),
+            );
+            bounds.high = Point3::new(
+                bounds.high.x.max(b.high.x),
+                bounds.high.y.max(b.high.y),
+                bounds.high.z.max(b.high.z),
+            );
+        }
+        let children = if ids.len() == 1 {
+            None
+        } else {
+            let span = bounds.high - bounds.low;
+            let axis = if span.x >= span.y && span.x >= span.z {
+                0
+            } else if span.y >= span.z {
+                1
+            } else {
+                2
+            };
+            let coordinate = |p: Point3| [p.x, p.y, p.z][axis];
+            let mid = ids.len() / 2;
+            ids.select_nth_unstable_by(mid, |&a, &b| {
+                let centre = |i: usize| coordinate(blocks[i].low) + coordinate(blocks[i].high);
+                centre(a).total_cmp(&centre(b)).then(a.cmp(&b))
+            });
+            let (left, right) = ids.split_at_mut(mid);
+            Some([build(blocks, left, nodes), build(blocks, right, nodes)])
+        };
+        let id = nodes.len();
+        nodes.push(Node { bounds, children });
+        id
+    }
+    let mut nodes = Vec::with_capacity(blocks.len().saturating_mul(2));
+    if !blocks.is_empty() {
+        build(
+            blocks,
+            &mut (0..blocks.len()).collect::<Vec<_>>(),
+            &mut nodes,
+        );
+    }
+    nodes
 }
 
 impl Block {
@@ -124,10 +184,12 @@ impl Cloud {
                 });
             }
         }
+        let tree = hierarchy(&blocks);
         Cloud {
             points,
             order,
             blocks,
+            tree,
         }
     }
 
@@ -138,6 +200,7 @@ impl Cloud {
             points,
             order: self.order.clone(),
             blocks: self.blocks.clone(),
+            tree: Vec::new(),
         };
         for block in &mut moved.blocks {
             let mut held = moved.order[block.from as usize..block.to as usize]
@@ -152,6 +215,7 @@ impl Cloud {
             });
             (block.low, block.high) = (low, high);
         }
+        moved.tree = hierarchy(&moved.blocks);
         moved
     }
 
@@ -212,22 +276,31 @@ impl Cloud {
                 }
             }
         };
-        // The block that could hold the nearest goes first: what it holds
-        // rules out most of the others.
-        let mut first = (f64::INFINITY, usize::MAX);
-        for (i, block) in self.blocks.iter().enumerate() {
-            let gap = block.gap(p);
-            if gap < first.0 {
-                first = (gap, i);
+        fn visit(
+            nodes: &[Node],
+            id: usize,
+            p: Point3,
+            best: &mut (f64, usize),
+            scan: &impl Fn(&Block, &mut (f64, usize)),
+        ) {
+            let node = &nodes[id];
+            if node.bounds.gap(p) > best.0 {
+                return;
+            }
+            if let Some([a, b]) = node.children {
+                let (near, far) = if nodes[a].bounds.gap(p) <= nodes[b].bounds.gap(p) {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
+                visit(nodes, near, p, best, scan);
+                visit(nodes, far, p, best, scan);
+            } else {
+                scan(&node.bounds, best);
             }
         }
-        if let Some(block) = self.blocks.get(first.1) {
-            scan(block, &mut best);
-        }
-        for (i, block) in self.blocks.iter().enumerate() {
-            if i != first.1 && block.gap(p) <= best.0 {
-                scan(block, &mut best);
-            }
+        if !self.tree.is_empty() {
+            visit(&self.tree, self.tree.len() - 1, p, &mut best, &scan);
         }
         if best.1 == usize::MAX {
             (0, f64::INFINITY)
@@ -240,6 +313,37 @@ impl Cloud {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_dense_folded_grid_keeps_nearest_ties_and_transformations_exact() {
+        let points: Vec<_> = (0..128)
+            .flat_map(|i| {
+                (0..128).map(move |j| {
+                    let (u, v) = (i as f64 / 15., j as f64 / 17.);
+                    Vec3::new(u.sin() * v.cos(), u.cos() * v.cos(), v.sin())
+                })
+            })
+            .collect();
+        let cloud = Cloud::grid(points, 128);
+        let transform = Transform::reflection(Vec3::X, Vec3::new(1., 2., 3.)).unwrap();
+        for cloud in [cloud.clone(), cloud.transformed(&transform)] {
+            for i in 0..128 {
+                let p = Vec3::new((i as f64).sin(), (i as f64 / 3.).cos(), 0.7);
+                let full = cloud
+                    .points()
+                    .iter()
+                    .enumerate()
+                    .map(|(j, q)| ((*q - p).norm_squared(), j))
+                    .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+                    .unwrap();
+                assert_eq!(cloud.nearest(p).0, full.1);
+            }
+        }
+        assert_eq!(
+            Cloud::grid(vec![Vec3::X; 16384], 128).nearest(Vec3::ZERO).0,
+            0
+        );
+    }
 
     #[test]
     fn the_nearest_sample_is_the_one_a_full_search_finds() {
