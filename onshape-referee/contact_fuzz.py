@@ -15,7 +15,9 @@ import subprocess
 KINDS = ("draft_fillet_round", "draft_fillet_block", "draft_rejoin", "pattern_pegs",
          "pattern_boxes", "tangent_cylinders", "tangent_spheres",
          "coincident_cylinder", "coincident_cone", "coincident_block",
-         "pattern_duplicate", "pattern_ring")
+         "pattern_duplicate", "pattern_ring", "tangent_line_chain",
+         "tangent_circle_pattern", "tangent_ring_chain", "tangent_plate",
+         "tangent_ring_plug", "tangent_shell_fill")
 
 
 def generate(seed, index):
@@ -65,7 +67,6 @@ def main():
             geometry_misses = 0
             exchanges = 0
             exchange_misses = 0
-            restrictions = 0
             for index in range(args.count):
                 params = generate(args.seed, index)
                 errors = check(exe, kind, params)
@@ -75,19 +76,15 @@ def main():
                     exchanges += 1
                     exchange_misses += bool(exchanged)
                 geometry_misses += bool(errors)
-                restricted = kind == "tangent_cylinders" and int(params[6] * 10) % 3 == 1
-                restrictions += restricted
                 row = dict(seed=args.seed, index=index, kind=kind, args=params,
-                           errors=errors, exchange=exchanged,
-                           expected_restriction="nonmanifold line-contact union" if restricted else None)
+                           errors=errors, exchange=exchanged)
                 print(json.dumps(row), file=out, flush=True)
                 if errors or exchanged:
                     misses += 1
                     print(json.dumps(row), flush=True)
             failed += misses
             print(f"{kind}: {args.count - geometry_misses}/{args.count} geometry; "
-                  f"{exchanges - exchange_misses}/{exchanges} exchange; "
-                  f"{restrictions} expected nonmanifold rejections", flush=True)
+                  f"{exchanges - exchange_misses}/{exchanges} exchange", flush=True)
     return int(failed != 0)
 
 

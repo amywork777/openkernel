@@ -3,8 +3,8 @@ use openkernel_geom::{Curve, Plane, Surface};
 use openkernel_math::{Frame, Transform, Vec3};
 use openkernel_model::{
     blend_edges, block, circular_pattern, cone, copy_under, cylinder, draft_faces, intersect,
-    linear_pattern, mass_properties, sphere, split_by_plane, subtract, tessellate, unite, Body,
-    BooleanError, FacetOptions,
+    linear_pattern, mass_properties, sphere, split_by_plane, subtract, tessellate, torus, unite,
+    Body, BooleanError, FacetOptions,
 };
 use openkernel_topo::check;
 use std::f64::consts::{PI, TAU};
@@ -128,6 +128,79 @@ fn main() {
                 rounded
             }
         }
+        "tangent_line_chain" | "tangent_circle_pattern" | "tangent_ring_chain" => {
+            let (body, count, expected) = if kind == "tangent_ring_chain" {
+                let ring = torus(&Frame::world(), w * 0.6, w * 0.12).unwrap();
+                let ring = copy_under(&ring, &t);
+                (
+                    linear_pattern(&ring, t.vector(Vec3::Z * w * 0.24), 4).unwrap(),
+                    4,
+                    4. * volume(&ring),
+                )
+            } else if kind == "tangent_circle_pattern" {
+                let rod = cylinder(&Frame::at(Vec3::X * w), w * 0.5, h).unwrap();
+                let rod = copy_under(&rod, &t);
+                (
+                    circular_pattern(&rod, t.point(Vec3::ZERO), t.vector(Vec3::Z), TAU / 6., 6)
+                        .unwrap(),
+                    6,
+                    6. * volume(&rod),
+                )
+            } else {
+                let rod = cylinder(&Frame::world(), w * 0.3, h).unwrap();
+                let rod = copy_under(&rod, &t);
+                (
+                    linear_pattern(&rod, t.vector(Vec3::X * w * 0.6), 5).unwrap(),
+                    5,
+                    5. * volume(&rod),
+                )
+            };
+            close(volume(&body), expected);
+            assert_eq!(
+                body.regions().filter(|&r| body.region(r).solid).count(),
+                count
+            );
+            body
+        }
+        "tangent_plate" | "tangent_ring_plug" | "tangent_shell_fill" => {
+            let (a, b) = if kind == "tangent_plate" {
+                let plate = block(&Frame::world(), 3. * w, 2. * d, h).unwrap();
+                let rod = cylinder(
+                    &Frame::from_z(Vec3::new(-w, 0., h + w * 0.1), Vec3::X).unwrap(),
+                    w * 0.1,
+                    2. * w,
+                )
+                .unwrap();
+                (plate, rod)
+            } else if kind == "tangent_ring_plug" {
+                (
+                    torus(&Frame::world(), w * 0.6, w * 0.12).unwrap(),
+                    cylinder(&Frame::at(-Vec3::Z * w * 0.18), w * 0.48, w * 0.36).unwrap(),
+                )
+            } else {
+                let tube = subtract(
+                    &cylinder(&Frame::world(), w, h).unwrap(),
+                    &cylinder(&Frame::world(), w * 0.8, h).unwrap(),
+                )
+                .unwrap();
+                (
+                    tube,
+                    cylinder(&Frame::at(Vec3::X * w * 0.6), w * 0.2, h).unwrap(),
+                )
+            };
+            let a = copy_under(&a, &t);
+            let b = copy_under(&b, &t);
+            let result = boolean_pair(&a, &b, 0., w);
+            close(
+                mass_properties(&result).unwrap().area,
+                mass_properties(&a).unwrap().area + mass_properties(&b).unwrap().area,
+            );
+            assert_eq!(
+                result.regions().filter(|&r| result.region(r).solid).count(),
+                2
+            );
+            result
+        }
         "pattern_ring" => {
             let radius = w * 0.3;
             let distance = 2. * w * (PI / 12.).sin();
@@ -165,20 +238,7 @@ fn main() {
             };
             let a = copy_under(&a, &t);
             let b = copy_under(&b, &t);
-            if kind == "tangent_cylinders" && perturb == 0. {
-                assert!(matches!(
-                    unite(&a, &b),
-                    Err(BooleanError::Unsupported(
-                        "four sheets meeting along a contact curve"
-                    ))
-                ));
-                assert!(matches!(intersect(&a, &b), Err(BooleanError::Empty)));
-                let remainder = subtract(&a, &b).unwrap();
-                close(volume(&remainder), volume(&a));
-                remainder
-            } else {
-                boolean_pair(&a, &b, common, w)
-            }
+            boolean_pair(&a, &b, common, w)
         }
         "coincident_cylinder" | "coincident_cone" | "coincident_block" => {
             let a = match kind.as_str() {

@@ -1987,3 +1987,21 @@ No Boolean policy changes; thin-lens mesh controls now request a chord
 small enough relative to lens thickness. Fmt, both strict clippy modes,
 781 Rust tests and 51 Python tests pass. See OFFLINE.md and local cache
 `.referee/contact-fuzz/`. No Onshape calls or frozen-trial changes.
+
+### Codex Mac · Exact tangent union results
+
+Claiming exact tangent/line-contact unions using separately bounded material
+regions where possible, with regressions, exchange and offline fuzzing.
+Retain checks for unrepresentable pinched cuts. No Onshape requests;
+shared Cargo lock, eight jobs and 10 GiB floor.
+
+Completed exact tangent unions as touching material regions. Contact
+provenance is checked after shell nesting and coincident-face merging;
+self-pinched connected results and pinched cuts remain explicit errors.
+Added regression coverage for continued modelling, containment, patterns,
+reflection and XT/STEP exchange. All 45 prior line-contact rejections now
+pass geometry and exchange. Expanded 18-family runs pass 576 and 1,152
+geometry cases with 72 exchange checks each. Cached recent/history parity
+flags are unchanged. Fmt, both strict clippy configurations, 786 workspace
+tests and 51 Python tests pass. Evidence: `.referee/tangent-union/`;
+reproduction and scope: `OFFLINE.md`. No Onshape calls or frozen-trial edits.

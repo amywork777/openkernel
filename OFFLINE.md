@@ -508,3 +508,59 @@ Evidence is cached under `.referee/contact-fuzz/`. Reproduction:
   target/release/examples/contact_fuzz .referee/contact-replay.jsonl \
   .referee/contact-native-replay.jsonl
 ```
+
+## Exact tangent unions as touching solids
+
+Union now retains separately bounded material regions at exact line and
+circular contacts. The contact classifier clips the analytic contact curve
+to both face interiors; it records contact provenance without adding a
+four-sheet edge. Assembly preserves independent closed boundaries and
+checks that the retained faces belong to different material regions,
+including after merging coincident faces. This changes the earlier
+expected cylinder-contact rejections into actual successful unions.
+No case IDs, generator names or compatibility thresholds enter the fix.
+
+The result is a `BodyKind::Solid` with multiple material regions. Volume
+and area are additive; the contact does not create a bridge. Regressions
+cover unequal and reversed cylinders, rods on plates, conical generators,
+torus/plane/cylinder/sphere contacts, transformations and reflection,
+point containment, repeated unions, patterns, clipping, intersection and
+subtraction. XT keeps the body; all three STEP schemas preserve the
+independent solid roots and their grouping in an assembly part over two
+exchange generations. The main regression fails on the previous code
+with the original four-sheet contact rejection.
+
+This is touching-solid support, not arbitrary non-manifold topology.
+A contact that pinches one connected material region still returns
+`Unsupported`, as do pinched cuts. A connected bridge regression checks
+that no invalid manifold result is silently accepted.
+
+Six new contact families extend the offline harness to eighteen families:
+linear and circular cylinder chains, stacked torus chains, rods resting
+on plates, torus plugs, and rods tangent inside a cylindrical cavity.
+Existing draft/fillet, pattern and tangent/coincident Boolean controls
+remain included, with independently varied dimensions and rigid poses.
+
+- Seed 20261226: 576/576 geometry cases and 72/72 exchange checks.
+- Fresh seed 20261227: 1,152/1,152 geometry cases and 72/72 exchange checks.
+- All 45 exact cylinder contacts previously recorded as expected
+  rejections now pass both geometry and exchange checks.
+- Every score flag is unchanged in the cached 197-case recent and
+  1,243-case history parity replays. Calibrated analytic/estimate totals
+  remain 183/191 and 1,085/1,151 respectively.
+
+Evidence is cached under `.referee/tangent-union/`. Reproduction:
+
+```sh
+.referee/venv/bin/python -B onshape-referee/contact_fuzz.py \
+  target/release/examples/contact_fuzz --seed 20261227 --count 64 \
+  --exchange-stride 16 --output .referee/tangent-replay.jsonl
+```
+
+Exact mode remains the default; parasolid-compat remains opt-in.
+No Onshape requests were made and frozen trial files were untouched.
+
+Validation: fmt, strict default and all-feature clippy, **786 workspace
+tests**, and **51 Python tests** pass. No numerical acceptance limits were
+relaxed. Cargo used the shared lock and at most eight jobs; free disk
+space remained above 150 GiB.
