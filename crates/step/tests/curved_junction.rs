@@ -93,10 +93,23 @@ fn a_rolled_loft_hub_intersection_survives_step() {
     openkernel_topo::compare(&rounded, &copy).unwrap();
     let before = mass_properties(&rounded).unwrap();
     let step = openkernel_step::write_text(&rounded, openkernel_step::Schema::Ap214).unwrap();
-    let back = openkernel_step::read_text(&step).unwrap().remove(0);
-    assert_eq!(check(&back), []);
-    let after = mass_properties(&back).unwrap();
-    assert!((before.volume / after.volume - 1.).abs() < 1e-7);
-    assert!((before.area / after.area - 1.).abs() < 1e-7);
-    assert!(before.centre.distance(after.centre) < 1e-6);
+    // Every curved patch carries explicit UV boundary data, so exchange
+    // consumers need not reconstruct all traces from dense space splines.
+    for surface in step.lines().filter(|l| l.contains("B_SPLINE_SURFACE")) {
+        let id = surface.split('=').next().unwrap();
+        assert!(step.contains(&format!("PCURVE('',{id},")));
+    }
+    for scale in [1.0_f64, 0.001] {
+        let declared = if scale == 1. {
+            step.clone()
+        } else {
+            step.replace("SI_UNIT($,.METRE.)", "SI_UNIT(.MILLI.,.METRE.)")
+        };
+        let back = openkernel_step::read_text(&declared).unwrap().remove(0);
+        assert_eq!(check(&back), []);
+        let after = mass_properties(&back).unwrap();
+        assert!((before.volume * scale.powi(3) / after.volume - 1.).abs() < 1e-7);
+        assert!((before.area * scale.powi(2) / after.area - 1.).abs() < 1e-7);
+        assert!((before.centre * scale).distance(after.centre) < 1e-6 * scale);
+    }
 }

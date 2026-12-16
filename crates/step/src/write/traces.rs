@@ -353,3 +353,72 @@ mod tests {
         }
     }
 }
+
+// A boundary iso-curve already uses the surface parameter. Preserve that
+// exact linear UV relation instead of asking an importer to project it.
+pub(super) fn iso_trace(curve: &NurbsCurve, surface: &Surface) -> Option<NurbsCurve> {
+    let Surface::Nurbs(net) = surface else {
+        return None;
+    };
+    for along_u in [true, false] {
+        let fixed = if along_u {
+            net.v_domain()
+        } else {
+            net.u_domain()
+        };
+        for at in [fixed.low, fixed.high] {
+            if net.iso_curve(along_u, at).ok().as_ref() != Some(curve) {
+                continue;
+            }
+            let d = curve.domain();
+            let point = |t| {
+                if along_u {
+                    Vec3::new(t, at, 0.)
+                } else {
+                    Vec3::new(at, t, 0.)
+                }
+            };
+            return NurbsCurve::new(
+                1,
+                KnotVector::bezier(1, d.low, d.high).ok()?,
+                vec![point(d.low), point(d.high)],
+                None,
+            )
+            .ok();
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod iso_tests {
+    use super::*;
+    use openkernel_geom::{Circle, NurbsSurface};
+    use openkernel_math::Transform;
+    #[test]
+    fn rational_iso_boundaries_have_exact_linear_uv_traces() {
+        let circle = Circle::new(3. * Vec3::X, Vec3::Y, Vec3::X, 1.).unwrap();
+        let arc = NurbsCurve::arc(&circle, -1., 1.).unwrap();
+        let net = NurbsSurface::revolve(&arc, Vec3::ZERO, Vec3::Z).unwrap();
+        let support = Surface::Nurbs(net.clone());
+        for along_u in [true, false] {
+            let fixed = if along_u {
+                net.v_domain()
+            } else {
+                net.u_domain()
+            };
+            for at in [fixed.low, fixed.high] {
+                let curve = net.iso_curve(along_u, at).unwrap();
+                let uv = iso_trace(&curve, &support).unwrap();
+                assert_eq!(uv.degree(), 1);
+                for i in 0..=128 {
+                    let t = curve.domain().at(i as f64 / 128.);
+                    let p = uv.point(t);
+                    assert!(net.point(p.x, p.y).distance(curve.point(t)) < 1e-12);
+                }
+                let moved = curve.transformed(&Transform::translation(Vec3::Z * 0.1));
+                assert!(iso_trace(&moved, &support).is_none());
+            }
+        }
+    }
+}

@@ -579,9 +579,7 @@ impl File {
                         let Some(surface) = b.surface(sid).def.as_basic() else {
                             continue;
                         };
-                        if matches!(surface, Surface::Nurbs(_))
-                            || supports.iter().any(|(s, _)| *s == surface)
-                        {
+                        if supports.iter().any(|(s, _)| *s == surface) {
                             continue;
                         }
                         let basis = adjacent(surface)?;
@@ -590,7 +588,10 @@ impl File {
                     let master = self.curve(c)?;
                     let mut ids = Vec::new();
                     for (surface, basis) in supports {
-                        if let Ok(uv) = approximate::trace(c, spline, surface, b.res_linear()) {
+                        let uv = traces::iso_trace(spline, surface).or_else(|| {
+                            approximate::trace(c, spline, surface, b.res_linear()).ok()
+                        });
+                        if let Some(uv) = uv {
                             ids.push(self.parameter_curve(basis, &uv, surface));
                         }
                     }
