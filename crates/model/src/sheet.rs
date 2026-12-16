@@ -89,8 +89,19 @@ fn oriented_sheet(
             ),
             Surface::Nurbs(s) => {
                 let c = s.iso_curve(i % 2 == 0, if i % 2 == 0 { uv[i].1 } else { uv[i].0 })?;
+                let curve = if u == s.u_domain() && v == s.v_domain() {
+                    c.into()
+                } else {
+                    let mut a = Vec3::new(uv[i].0, uv[i].1, 0.);
+                    let mut b = Vec3::new(uv[j].0, uv[j].1, 0.);
+                    if i >= 2 {
+                        std::mem::swap(&mut a, &mut b);
+                    }
+                    let uv = NurbsCurve::segment(a, b)?;
+                    openkernel_geom::SpCurve::new(surface.clone(), uv)?.into()
+                };
                 (
-                    c.into(),
+                    curve,
                     if i < 2 {
                         Sense::Positive
                     } else {
@@ -454,3 +465,8 @@ mod tolerance;
 pub use tolerance::tolerant_sheet;
 
 mod polyhedral;
+
+mod interference;
+pub use interference::{
+    sheet_self_intersections, thicken_sheet_checked, SurfaceIntersection, SurfaceIntersectionReport,
+};

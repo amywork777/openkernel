@@ -63,3 +63,7 @@ pub use sheet::{
     sew_sheets, surface_sheet, thicken_sheet, tolerant_sheet, trim_sheet, trim_sheet_wires,
     untrim_sheet, variable_offset_sheet, RationalSheetJet, SheetJet,
 };
+
+pub use sheet::{
+    sheet_self_intersections, thicken_sheet_checked, SurfaceIntersection, SurfaceIntersectionReport,
+};

@@ -287,6 +287,7 @@ fn partial_spline_sewing_and_trimmed_support_partition() {
     let right = trim_sheet(&base, Interval::new(0.25, 0.75), Interval::new(0.5, 1.)).unwrap();
     let joined = sew_sheets(&[&left, &right]).unwrap();
     assert_eq!(joined.census().edges, 9);
+    assert_eq!(joined.surfaces().count(), 1);
     exchange(&joined);
     let thick = thicken_sheet(&joined, 0.05).unwrap();
     assert!(mass_properties(&thick).unwrap().volume > 0.2);

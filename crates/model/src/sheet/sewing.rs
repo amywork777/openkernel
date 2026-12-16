@@ -196,7 +196,12 @@ fn sew(sheets: &[&Body], solid: bool) -> Result<Body, ModelError> {
             let face = source.face(face);
             let surface = face.surface.map(|id| {
                 let s = source.surface(id);
-                body.add_surface(s.def.clone(), s.sense)
+                // Identical carriers must share an entity: an SP-curve at the
+                // seam otherwise has two indistinguishable XT support owners.
+                let existing = body
+                    .surfaces()
+                    .find(|&id| body.surface(id).sense == s.sense && body.surface(id).def == s.def);
+                existing.unwrap_or_else(|| body.add_surface(s.def.clone(), s.sense))
             });
             let newface = body.add_face(surface, face.sense, front, back);
             for &lp in &face.loops {

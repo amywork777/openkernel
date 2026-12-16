@@ -4,7 +4,7 @@ use crate::body::{Arenas, Body};
 use crate::entity::*;
 use crate::id::{Arena, Id, NodeId};
 use crate::outline::OutlineFault;
-use openkernel_geom::Curve;
+use openkernel_geom::{Curve, Surface};
 use openkernel_math::Aabb;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -750,9 +750,16 @@ impl Checker<'_> {
             else {
                 continue;
             };
+            let on_carrier = exact_carrier(curve, surface);
             let worst = samples
                 .iter()
-                .map(|&t| surface.distance_to(curve.point(t)))
+                .map(|&t| {
+                    if on_carrier {
+                        0.
+                    } else {
+                        surface.distance_to(curve.point(t))
+                    }
+                })
                 .fold(0.0, f64::max);
             if worst.is_nan() || worst > body.res_linear().max(body.edge_tolerance(id)) {
                 self.fault(
@@ -806,8 +813,15 @@ impl Checker<'_> {
             let face = body.loop_(held.loop_id).face;
             let surface = (body.face(face).surface).and_then(|s| body.surface(s).def.as_basic());
             if let Some(surface) = surface {
+                let on_carrier = exact_carrier(curve, surface);
                 let worst = (samples.iter())
-                    .map(|&t| surface.distance_to(curve.point(t)))
+                    .map(|&t| {
+                        if on_carrier {
+                            0.
+                        } else {
+                            surface.distance_to(curve.point(t))
+                        }
+                    })
                     .fold(0.0, f64::max);
                 if worst.is_nan() || worst > body.res_linear() {
                     self.fault(
@@ -996,4 +1010,13 @@ fn edge_samples(curve: &Curve, start: f64, end: f64) -> Vec<f64> {
         }
     }
     samples
+}
+
+// A surface curve is defined by evaluation on this exact carrier. Inverting
+// the resulting 3D point is unnecessary and can select another local branch.
+fn exact_carrier(mut curve: &Curve, surface: &Surface) -> bool {
+    while let Curve::Trimmed(trim) = curve {
+        curve = trim.basis();
+    }
+    matches!(curve,Curve::Sp(sp) if sp.surface()==surface)
 }

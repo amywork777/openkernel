@@ -10,6 +10,8 @@
 //! the surface, `u` is negated. Periodic parameters are unwrapped, so a loop
 //! that runs round a cylinder ends one period away from where it starts.
 
+mod sheet_chart;
+
 use crate::body::Body;
 use crate::entity::{EdgeId, FaceId, FinId, LoopId, Sense};
 use openkernel_geom::{Curve, Surface};
@@ -447,7 +449,11 @@ impl Body {
                             None => surface.parameters_of(point),
                         },
                     };
-                    let uv = if let Some(entries) = &mut cache {
+                    let uv = if let Some(uv) =
+                        sheet_chart::uv(self, fin.edge, surface, line.parameters[index], point)
+                    {
+                        uv
+                    } else if let Some(entries) = &mut cache {
                         let key = if index == last && self.edge(fin.edge).ends.is_none() {
                             0
                         } else {
