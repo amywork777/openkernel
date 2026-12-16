@@ -475,6 +475,8 @@ def export_step(shape, path, unit="mm"):
     text = shape._solid.text("step")
     # The native writer declares metres. Only the declaration changes: coordinates
     # and uncertainty are already expressed in the user's chosen modeling unit.
+    if "SI_UNIT($,.METRE.)" not in text:
+        raise ValueError("native STEP export has an unrecognized length unit")
     text = text.replace("SI_UNIT($,.METRE.)", f"SI_UNIT({prefixes[unit]},.METRE.)")
     Path(path).write_text(text)
     return Path(path)
@@ -490,9 +492,14 @@ def export_stl(shape, path, tolerance=0.1):
     with Path(path).open("w") as f:
         f.write("solid openkernel\n")
         for triangle in triangles:
-            f.write("facet normal 0 0 0\nouter loop\n")
+            a, b, c = (vertices[i] for i in triangle)
+            u, v = tuple(y-x for x, y in zip(a, b)), tuple(y-x for x, y in zip(a, c))
+            n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+            length = math.sqrt(_dot(n, n))
+            normal = tuple(x/length for x in n) if length else (0., 0., 0.)
+            f.write("facet normal %.17g %.17g %.17g\nouter loop\n" % normal)
             for i in triangle:
-                f.write("vertex %g %g %g\n" % tuple(vertices[i]))
+                f.write("vertex %.17g %.17g %.17g\n" % tuple(vertices[i]))
             f.write("endloop\nendfacet\n")
         f.write("endsolid openkernel\n")
     return Path(path)

@@ -161,3 +161,35 @@ def test_step_units(tmp_path):
         assert f'SI_UNIT({prefix},.METRE.)' in path.read_text()
     with pytest.raises(ValueError):
         export_step(box, tmp_path/'invalid.step', 'unknown')
+
+
+def test_spline_profiles_and_spatial_paths():
+    closed = Spline((2, 0), (0, 2), (-2, 0), (0, -2), (2, 0))
+    solid = extrude(closed, amount=2)
+    assert solid.is_valid()
+    assert solid.volume == pytest.approx(25.6)
+    path = Spline((0, 0, 0), (0, 0, 2), (1, 0, 4), (2, 1, 6))
+    swept = sweep(Circle(.25), path)
+    assert swept.is_valid()
+    assert swept.volume > 6*math.pi*.25**2
+
+
+def test_optional_mesh_display():
+    pytest.importorskip('trimesh')
+    pytest.importorskip('plotly')
+    shape = Box(2, 3, 4)
+    mesh = shape.to_trimesh()
+    assert mesh.is_watertight
+    assert mesh.volume == pytest.approx(24)
+    html = shape._repr_html_()
+    assert 'Plotly.newPlot' in html
+    assert 'mesh3d' in html
+
+
+def test_stl_normals_and_precision(tmp_path):
+    shape = Box(.001, .002, .003).moved((123.456789, 0, 0))
+    text = export_stl(shape, tmp_path/'precise.stl', tolerance=.0001).read_text()
+    normals = [tuple(map(float, line.split()[2:])) for line in text.splitlines() if line.startswith('facet normal')]
+    assert all(sum(x*x for x in normal) == pytest.approx(1) for normal in normals)
+    xs = [float(line.split()[1]) for line in text.splitlines() if line.startswith('vertex')]
+    assert max(xs)-min(xs) == pytest.approx(.001, rel=1e-9)
