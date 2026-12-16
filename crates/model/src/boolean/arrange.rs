@@ -531,19 +531,45 @@ pub(crate) fn arrange(
         if keep_apart(bodies, faces, merge) {
             continue;
         }
-        let meeting =
-            match intersect_surfaces(surfaces[0], surfaces[1], bodies[0].window(fa), tolerance) {
-                Ok(meeting) => meeting,
-                // Faces whose boxes share no more than a sheet as thin as
-                // the tolerance can at most touch there, where the edges
-                // that cross the other face put the points they share.
-                // The surfaces may still touch at such a point, as a
-                // blend's cylinder does the round corner of a plate where
-                // the blend of the corner's arc begins, and be too
-                // singular there to follow.
-                Err(IntersectError::Singular) if only_touch(bodies, faces, merge) => continue,
-                Err(e) => return Err(BooleanError::Intersection(e)),
-            };
+        // Trace in the bounded spline chart when the other support is
+        // analytic. A spline's signed normal distance outside its parameter
+        // domain can vanish on an extension of a boundary tangent plane;
+        // tracing an analytic chart against that field can find false roots.
+        // The resulting curves are still clipped to both trimmed faces below.
+        let chart = usize::from(
+            matches!(surfaces[1], Surface::Nurbs(_)) && !matches!(surfaces[0], Surface::Nurbs(_)),
+        );
+        let intersect_in = |i: usize| {
+            intersect_surfaces(
+                surfaces[i],
+                surfaces[1 - i],
+                bodies[i].window(faces[i]),
+                tolerance,
+            )
+        };
+        let intersected = intersect_in(chart).or_else(|error| {
+            // A chart can meet a singularity beyond the other trimmed face.
+            // Search the other face's window before rejecting the pair.
+            if error == IntersectError::Singular
+                && surfaces.iter().any(|s| matches!(s, Surface::Nurbs(_)))
+            {
+                intersect_in(1 - chart)
+            } else {
+                Err(error)
+            }
+        });
+        let meeting = match intersected {
+            Ok(meeting) => meeting,
+            // Faces whose boxes share no more than a sheet as thin as
+            // the tolerance can at most touch there, where the edges
+            // that cross the other face put the points they share.
+            // The surfaces may still touch at such a point, as a
+            // blend's cylinder does the round corner of a plate where
+            // the blend of the corner's arc begins, and be too
+            // singular there to follow.
+            Err(IntersectError::Singular) if only_touch(bodies, faces, merge) => continue,
+            Err(e) => return Err(BooleanError::Intersection(e)),
+        };
         let curves = match meeting {
             SurfaceMeeting::Coincident { same_normal } => {
                 arrangement.coincident[0][fa].push((fb, same_normal));

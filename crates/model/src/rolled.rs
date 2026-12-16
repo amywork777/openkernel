@@ -154,8 +154,20 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
     // across each, and enough others to start from.
     let period = high - low;
     let mut knots: Vec<(f64, usize)> = vec![(low, DEGREE + 1), (high, DEGREE + 1)];
+    // An intersection chart is smooth in space but its parameter speed
+    // may jump at a chart join. Allow those one-sided speeds in the fit;
+    // forcing C1 parameter continuity needlessly refines a geometric G1 join.
+    let basis = match curve {
+        Curve::Trimmed(t) => t.basis(),
+        _ => curve,
+    };
+    let multiplicity = if matches!(basis, Curve::Intersection(_)) {
+        DEGREE
+    } else {
+        DEGREE - 1
+    };
     for t in curve.breaks_within(low, high) {
-        knots.push((t, DEGREE - 1));
+        knots.push((t, multiplicity));
     }
     for k in 1..8 {
         let t = low + period * k as f64 / 8.0;
