@@ -37,6 +37,17 @@ class HarnessTests(unittest.TestCase):
         rows = [{'native': {'status':'error'}, 'native_healing': {'status':'invalid_topology'}}]
         self.assertEqual(run.summarize(rows)['imported_after_native_repair'], 0)
 
+    def test_summary_reports_healing_losses_separately_from_best_import(self):
+        rows = [dict(native=dict(status='ok'), native_healing=dict(status='ok'),
+                     comparison=dict(status='match'),
+                     native_repair_comparison=dict(status=status))
+                for status in ['match', 'mismatch', 'unavailable']]
+        rows.append(dict(native=dict(status='ok'), comparison=dict(status='match')))
+        summary = run.summarize(rows)
+        self.assertEqual(summary['mass_match_after_native_repair'], 4)
+        self.assertEqual(summary['native_repair_mass_match'], 1)
+        self.assertEqual(summary['mass_matches_lost_by_healing'], 2)
+
     def test_sheet_comparison_uses_area_centroid(self):
         part = dict(volume=0.,area=3.,centre=[1.,2.,3.],faults=0,faces=1,edges=4,vertices=4)
         native = dict(status='ok',measurement=dict(parts=[part]))

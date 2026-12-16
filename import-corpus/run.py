@@ -134,6 +134,7 @@ def run(args):
 
 def summarize(rows):
     return {'total': len(rows),
+            'mass_matches_lost_by_healing': sum(r.get('comparison', {}).get('status') == 'match' and 'native_healing' in r and r.get('native_repair_comparison', {}).get('status') != 'match' for r in rows),
             'imported_after_native_repair': sum(r['native']['status'] == 'ok' or r.get('native_healing', {}).get('status') == 'ok' for r in rows),
             'mass_match_after_native_repair': sum(r.get('comparison', {}).get('status') == 'match' or r.get('native_repair_comparison', {}).get('status') == 'match' for r in rows),
             'native_repair_imported': sum(r.get('native_healing', {}).get('status') == 'ok' for r in rows),
