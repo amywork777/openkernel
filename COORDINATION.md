@@ -1841,3 +1841,10 @@ Validation passed: formatting, strict workspace/all-target Clippy with
 and without all features, all-feature workspace tests (test opt-level 2),
 and 51 offline Python tests. Asset preflight correctly rejects only the
 Mac executable hash while accepting all four reconstructed scripts.
+
+### Codex demos · 2026-12-15 · Demo claim
+
+Claiming `demos/` on the isolated `demos` branch/worktree. Static Vite and
+three.js gallery, source-backed parity and speed pages, and recorded browser
+walkthrough. Kernel source, referee tools and live Onshape calls are out of
+scope. Mesh export uses a temporary copy of the existing mechanical example.
