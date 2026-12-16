@@ -317,17 +317,82 @@ pub(super) fn ring_frame(
     // for each side of the cut. Count that piece only once.
     let mut pieces = std::collections::BTreeSet::new();
     let mut rims = Vec::new();
+    let mut circular = true;
     for ring in loops {
-        let [used] = ring.as_slice() else { return None };
-        if pieces.insert(used.piece) {
-            let piece = &arrangement.pieces[used.piece];
-            match piece.curve.as_ref() {
-                Curve::Circle(c) if piece.ends.is_none() => rims.push(c),
-                _ => return None,
+        for used in ring {
+            if pieces.insert(used.piece) {
+                let piece = &arrangement.pieces[used.piece];
+                match piece.curve.as_ref() {
+                    Curve::Circle(c) if piece.ends.is_none() => rims.push(c),
+                    _ => circular = false,
+                }
             }
         }
     }
-    s.frame_for_rims(&rims).map(Surface::Sphere)
+    if circular {
+        return s.frame_for_rims(&rims).map(Surface::Sphere);
+    }
+    // Noncircular cuts can pass just as close to a chart pole as circles.
+    // Use samples only to rank candidate axes, then check clearance against
+    // the actual space curves before changing the chart. Geometry is unchanged.
+    let clearance = |axis: Vec3| {
+        pieces
+            .iter()
+            .flat_map(|&i| {
+                [-1., 1.].map(|sign| {
+                    arrangement.pieces[i]
+                        .curve
+                        .distance_to(s.centre + axis * (sign * s.radius))
+                })
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    if clearance(s.axis) >= 0.1 * s.radius {
+        return None;
+    }
+    let points: Vec<_> = pieces
+        .iter()
+        .flat_map(|&i| {
+            let p = &arrangement.pieces[i];
+            (0..=64).map(move |j| {
+                (p.curve
+                    .point(p.span.0 + (p.span.1 - p.span.0) * j as f64 / 64.)
+                    - s.centre)
+                    / s.radius
+            })
+        })
+        .collect();
+    let y = s.axis.cross(s.x_axis);
+    let mut axes = Vec::new();
+    for i in -1..=1 {
+        for j in -1..=1 {
+            for k in -1..=1 {
+                if let Some(axis) =
+                    (s.x_axis * i as f64 + y * j as f64 + s.axis * k as f64).normalized()
+                {
+                    let score = points
+                        .iter()
+                        .map(|p| 1. - axis.dot(*p).abs())
+                        .fold(f64::INFINITY, f64::min);
+                    axes.push((score, axis));
+                }
+            }
+        }
+    }
+    axes.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (_, axis) in axes {
+        if clearance(axis) > 0.2 * s.radius {
+            return openkernel_geom::Sphere::new(
+                s.centre,
+                s.radius,
+                axis,
+                axis.any_perpendicular()?,
+            )
+            .ok()
+            .map(Surface::Sphere);
+        }
+    }
+    None
 }
 
 /// Sorts loops on a surface into the faces they bound, and finds a point
