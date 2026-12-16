@@ -11,8 +11,10 @@ npm run build
 DEMO_URL=http://127.0.0.1:5173 npm run verify
 ```
 
-The verification command records `artifacts/openkernel-demo.webm`, checks all
-routes and mobile overflow, and captures desktop/mobile screenshots. Browser
+The verification command checks all routes, exact timing endpoints, reduced
+motion and mobile overflow, and captures desktop/mobile screenshots. Run
+`npm run record` for the 78-second 1920 × 1080 walkthrough in
+`artifacts/openkernel-demo.webm`. Run `npm run review` for visual review captures. Browser
 binaries can be installed with `npx playwright install chromium`.
 
 ## Evidence boundaries
@@ -60,6 +62,23 @@ autorotation and race transitions. Deploy `dist/` to a static host; set Vite's
 ## Recorded delivery
 
 The checked-in [walkthrough](artifacts/openkernel-demo.webm) was captured with
-Playwright at 1440 × 1000. The [verification record](artifacts/verification.json)
+Playwright at 1920 × 1080. The [chapter list](artifacts/walkthrough.json) describes the recording.
+The [verification record](artifacts/verification.json)
 records the successful desktop and 390 px mobile run. Local development server
 for this delivery: http://127.0.0.1:58317/.
+
+## Cinematic edition
+
+The launch hero uses a metallic PBR material, generated studio environment map,
+soft shadow maps, edge outlines and desktop SSAO. Fonts are bundled locally;
+license notices are in `public/licenses/`. Stages pause rendering offscreen and
+dispose GPU resources when navigating. Mobile skips SSAO. Reduced motion turns
+off automatic rotation, count-up animations and timed visual reveals.
+
+Section view animates a display clipping plane; it does not compute a kernel
+Boolean or generate a cap. The split-screen race reveals the same OpenKernel
+mesh in both lanes against proportional recorded-time playback. Timers end at
+the exact published medians. These are neither live builds nor measured feature
+progress. The caption states this explicitly.
+
+Design direction and evidence constraints are documented in `DESIGN.md`.
