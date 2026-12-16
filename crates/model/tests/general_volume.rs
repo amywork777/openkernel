@@ -146,6 +146,29 @@ fn tangent_bore_clipping_and_cap_mesh_are_invariant_under_pose_and_scale() {
             0.7865101264224726,
         ),
     ));
+    // The cylindrical face uses the contact generator in both directions.
+    // A reference taken beside that seam can fall between its slightly
+    // different periodic projections after a rigid transform.
+    for delta in [-1e-7, 0., 1e-7] {
+        cases.push((
+            0.05541346613387891,
+            0.13298102539160564,
+            1.5199019107426721 + delta,
+            Vec3::new(
+                -0.00606426846001114,
+                -0.016025453471200667,
+                0.13298102539160564,
+            ),
+        ));
+    }
+    // A transformed circle/cylinder double root must not turn into two
+    // vertices enclosing a spurious arc just above linear resolution.
+    cases.push((
+        0.2833553287867539,
+        0.8301165101737952,
+        2.2801373138903593,
+        Vec3::new(0.12510962903779773, 0.12415625684036611, 0.8301165101737952),
+    ));
     for (size, height, angle, shift) in cases {
         let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), angle)
             .unwrap()

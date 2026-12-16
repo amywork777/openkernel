@@ -143,7 +143,7 @@ fn general_boundary_declares_local_vertex_accuracy_as_shared_uncertainty() {
             -0.037_319_047_486_375_99,
             h,
         )));
-    let body = subtract(
+    let mut body = subtract(
         &copy_under(&cylinder(&Frame::world(), 2. * w, h).unwrap(), &t),
         &copy_under(
             &cylinder(&Frame::at(Vec3::new(w, 0., -h)), w, 3. * h).unwrap(),
@@ -151,6 +151,12 @@ fn general_boundary_declares_local_vertex_accuracy_as_shared_uncertainty() {
         ),
     )
     .unwrap();
+    // Analytic tangency now avoids the former double-root roundoff here.
+    // Declare a local tolerance explicitly so this exchange test does not
+    // depend on the intersection solver producing an inaccurate vertex.
+    let vertex = body.vertices().next().unwrap();
+    body.set_vertex_tolerance(vertex, Some(4. * body.res_linear()))
+        .unwrap();
     let tolerance = body
         .vertices()
         .map(|v| body.vertex_tolerance(v))

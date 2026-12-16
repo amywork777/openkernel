@@ -531,6 +531,18 @@ fn pole_at(
 // Ignore the reverse use of the same cut on an imprinted face.
 fn left_of(traced: &OutlineLoop, loops: &[OutlineLoop]) -> Option<[f64; 2]> {
     let n = traced.points.len();
+    // A seam used twice by the same loop has material on both sides. Its
+    // periodic copies can differ by projection roundoff, so a tiny step
+    // beside it is not a reliable reference. Prefer a true boundary when
+    // one exists, retaining seam-only loops as a fallback.
+    let mut uses = std::collections::BTreeMap::new();
+    let mut repeated = std::collections::BTreeSet::new();
+    for p in &traced.points {
+        if uses.insert(p.edge, p.fin).is_some_and(|fin| fin != p.fin) {
+            repeated.insert(p.edge);
+        }
+    }
+    let boundary = traced.points.iter().any(|p| !repeated.contains(&p.edge));
     let mut best: Option<([f64; 2], f64)> = None;
     // Bound the number of clearance scans even on very fine meshes.
     // Keep the longest segment in each group as a candidate.
@@ -542,6 +554,9 @@ fn left_of(traced: &OutlineLoop, loops: &[OutlineLoop]) -> Option<[f64; 2]> {
     for start in (0..n).step_by(stride) {
         let mut i = start;
         let length2 = |j: usize| {
+            if boundary && repeated.contains(&traced.points[j].edge) {
+                return 0.;
+            }
             let a = traced.points[j].uv;
             let b = traced.points[(j + 1) % n].uv;
             (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)
@@ -552,6 +567,9 @@ fn left_of(traced: &OutlineLoop, loops: &[OutlineLoop]) -> Option<[f64; 2]> {
             }
         }
         let (a, b) = (traced.points[i].uv, traced.points[(i + 1) % n].uv);
+        if boundary && repeated.contains(&traced.points[i].edge) {
+            continue;
+        }
         // The closing segment is left out: its far end is a period away.
         if i + 1 == n && traced.winding != [0, 0] {
             continue;

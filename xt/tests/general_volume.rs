@@ -55,26 +55,24 @@ fn general_volume_regions_seams_and_radial_order_survive_exchange() {
 
 #[test]
 fn a_shifted_full_circle_trim_survives_parameter_subtraction_roundoff() {
-    let w = 0.1593174122337191;
-    let h = 0.21925192416283755;
-    let t = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 2.278742528043533)
-        .unwrap()
-        .then(&Transform::translation(Vec3::new(
-            -0.0703916657612319,
-            -0.037_319_047_486_375_99,
-            h,
-        )));
-    let outer = copy_under(&cylinder(&Frame::world(), 2. * w, h).unwrap(), &t);
-    let tool = copy_under(
-        &cylinder(&Frame::at(Vec3::new(w, 0., -h)), w, 3. * h).unwrap(),
-        &t,
-    );
-    let body = subtract(&outer, &tool).unwrap();
+    use openkernel_geom::TrimmedCurve;
+    use std::f64::consts::TAU;
+    // Construct the shifted trim explicitly: analytic tangent intersections
+    // no longer produce the inaccurate trim used by the original fixture.
+    let mut body = cylinder(&Frame::world(), 0.3, 0.2).unwrap();
+    let edge = body.edges().next().unwrap();
+    let (curve, sense) = body.edge_curve(edge).unwrap();
+    let low = 4.6548386559719;
+    let high = low + TAU;
+    assert!(high - low > TAU);
+    let trim = TrimmedCurve::new(curve.clone(), low, high).unwrap();
+    let curve = body.add_curve(trim, sense);
+    body.set_edge_curve(edge, Some(curve));
     let text = write_text(&[&body], &Default::default()).unwrap();
     let copy = read_text(&text).unwrap().remove(0);
     compare(&body, &copy).unwrap();
     // A real extra turn must not be accepted as floating-point noise.
-    let bad = text.replace("1.0938023963151487e1", "1.7221209270331073e1");
+    let bad = text.replace(&format!("{high:e}"), &format!("{:e}", high + TAU));
     assert_ne!(text, bad);
     assert!(read_text(&bad).is_err());
 }

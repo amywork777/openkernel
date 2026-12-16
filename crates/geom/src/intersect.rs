@@ -91,6 +91,9 @@ pub fn intersect_curve_surface(
         }
     }
     if let Surface::Cylinder(c) = surface {
+        if let Some(found) = transverse_circle(curve, span, c, tolerance) {
+            return found;
+        }
         if let Some(found) = axial_conic(curve, span, c, tolerance) {
             return found;
         }
@@ -360,6 +363,37 @@ fn axial_conic(
         parameters,
         lies_on: false,
     })
+}
+
+/// A circle perpendicular to a cylinder axis meets its circular section on
+/// their radical axis. Reuse the analytic circle/plane solver, including its
+/// roundoff bound at tangency, instead of finding zeros of a double root.
+fn transverse_circle(
+    curve: &Curve,
+    span: Interval,
+    cylinder: &crate::Cylinder,
+    tolerance: f64,
+) -> Option<CurveMeeting> {
+    let Curve::Circle(circle) = curve else {
+        return None;
+    };
+    let tilt = circle.normal.cross(cylinder.axis).norm();
+    if tilt > 8. * f64::EPSILON || tilt * circle.radius > tolerance {
+        return None;
+    }
+    let delta = cylinder.point - circle.centre;
+    let radial = delta - cylinder.axis * delta.dot(cylinder.axis);
+    let distance = radial.norm();
+    if distance <= tolerance {
+        return None;
+    }
+    let normal = radial / distance;
+    // Factor the difference of squares before subtracting nearby radii.
+    let offset = 0.5
+        * (distance
+            + (circle.radius - cylinder.radius) * (circle.radius + cylinder.radius) / distance);
+    let plane = Plane::new(circle.centre + normal * offset, normal, cylinder.axis).ok()?;
+    conic_plane(curve, span, &plane, tolerance)
 }
 
 /// The plane equation on an elliptical or circular edge is
@@ -1897,6 +1931,30 @@ mod tests {
                 let p = curve.point(span.at(i as f64 / 50.0));
                 assert!(a.signed_distance(p).abs() < 1e-12, "{curve:?}");
                 assert!(b.signed_distance(p).abs() < 1e-12, "{curve:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn transverse_circles_keep_tangencies_and_nearby_secants_distinct() {
+        use openkernel_math::Transform;
+        let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 2.2801373138903593)
+            .unwrap()
+            .then(&Transform::translation(Vec3::new(0.125, 0.124, 0.83)));
+        for size in [0.004, 0.2833553287867539, 2.] {
+            let ring = Curve::Circle(Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 2. * size).unwrap())
+                .transformed(&pose);
+            for (shift, count) in [(0., 1), (1e-7, 2), (-1e-7, 0)] {
+                let wall = Surface::Cylinder(
+                    Cylinder::new(Vec3::X * (size + shift), Vec3::Z, size, Vec3::X).unwrap(),
+                )
+                .transformed(&pose);
+                let hits = intersect_curve_surface(&ring, Interval::new(-0.5, 0.5), &wall, TOL);
+                assert!(!hits.lies_on);
+                assert_eq!(hits.parameters.len(), count, "size={size} shift={shift}");
+                for t in hits.parameters {
+                    assert!(wall.signed_distance(ring.point(t)).abs() < TOL);
+                }
             }
         }
     }
