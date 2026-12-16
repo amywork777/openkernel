@@ -1,7 +1,9 @@
 //! Opt-in approximations from native synthetic comparisons. The measured
 //! feature threshold is separate from the kernel's linear resolution.
 mod measure;
+mod mesh_measure;
 pub use measure::Measurements;
+pub use mesh_measure::{MeasurementError, MeshMeasurementModel};
 mod pad;
 mod rims;
 mod webs;

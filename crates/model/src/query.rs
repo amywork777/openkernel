@@ -261,21 +261,33 @@ impl<'a> Probe<'a> {
     /// from a spread of starting points over the face, and finds the
     /// nearest point unless the surface comes almost as close elsewhere.
     pub fn nearest(&self, p: Point3) -> Nearest {
+        self.nearest_with_vertices(p, true)
+    }
+
+    /// Nearest surface or bounded trim point, excluding stored tolerant vertices.
+    /// A tolerant topological vertex may lie between its incident face traces;
+    /// `nearest` includes that vertex, while this query measures the traces.
+    pub fn nearest_trim(&self, p: Point3) -> Nearest {
+        self.nearest_with_vertices(p, false)
+    }
+
+    fn nearest_with_vertices(&self, p: Point3, vertices: bool) -> Nearest {
         let prepared = &self.prepared;
         if let Some(tree) = self.index.repeated(prepared) {
-            return self.nearest_in_order(p, tree.nearest(prepared, p));
+            return self.nearest_in_order(p, tree.nearest(prepared, p), vertices);
         }
         let mut order: Vec<(f64, usize)> = (prepared.faces.iter().enumerate())
             .map(|(index, face)| (distance_to_box(&face.bounds, p), index))
             .collect();
         order.sort_by(|a, b| a.0.total_cmp(&b.0));
-        self.nearest_in_order(p, order)
+        self.nearest_in_order(p, order, vertices)
     }
 
     fn nearest_in_order(
         &self,
         p: Point3,
         order: impl IntoIterator<Item = (f64, usize)>,
+        vertices: bool,
     ) -> Nearest {
         let prepared = &self.prepared;
         let mut best: Option<Nearest> = None;
@@ -316,7 +328,7 @@ impl<'a> Probe<'a> {
                 // the stored point. It is itself a boundary candidate.
                 if let Some(ends) = held.ends {
                     for v in ends {
-                        if body.vertex(v).tolerance.is_some() {
+                        if vertices && body.vertex(v).tolerance.is_some() {
                             let point = body.position(v);
                             let distance = point.distance(p);
                             if closer(&best, distance) {

@@ -17,7 +17,7 @@
 mod arrange;
 mod compat;
 mod general;
-pub use compat::{BooleanMode, Measurements};
+pub use compat::{BooleanMode, MeasurementError, Measurements, MeshMeasurementModel};
 pub(crate) mod prepare;
 mod table;
 mod trace;
