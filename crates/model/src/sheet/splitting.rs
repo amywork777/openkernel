@@ -36,6 +36,15 @@ pub(super) fn split(sheets: &[&Body]) -> Result<Vec<Body>, ModelError> {
                     let Some(pair_tolerance) = pair_tolerance else {
                         continue;
                     };
+                    // A foreign endpoint already inside the weld budget belongs
+                    // to this corner; splitting there creates a spurious sliver.
+                    if body.edge(edge).ends.is_some_and(|ends| {
+                        ends.iter()
+                            .any(|&v| body.position(v).distance(point) <= pair_tolerance)
+                    }) {
+                        continue;
+                    }
+
                     let mut basis = curve;
                     while let Curve::Trimmed(t) = basis {
                         basis = t.basis();

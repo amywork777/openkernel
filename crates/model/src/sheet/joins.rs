@@ -1,26 +1,78 @@
 //! Mitered caps reuse the solid offset intersection solver, then add rim walls.
 use super::{bad, finish, Body, BodyKind, ModelError, NurbsSurface, Sense};
-use openkernel_geom::{KnotVector, Line};
+use openkernel_geom::{Curve, KnotVector, Line, Surface};
 use openkernel_topo::{EdgeId, VertexId};
 use std::collections::{BTreeMap, HashMap};
 
 pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
     let mut sheet = input.clone();
-    // Split boundary rings before reconstructing supports. The exact circles
-    // remain the edge bases; the new vertices delimit four bounded walls.
+    // Split all rings before reconstructing supports. Exact circles remain
+    // the bases; bounded fin intervals avoid ambiguous reversed full-ring
+    // parameter curves on the inner cap during exchange.
     let rings: Vec<_> = sheet
         .edges()
-        .filter(|&e| sheet.edge(e).ends.is_none() && sheet.edge(e).fins.len() == 1)
+        .filter(|&e| sheet.edge(e).ends.is_none())
         .collect();
     for edge in rings {
         let (c, _) = sheet.edge_curve(edge).ok_or(bad("missing rim curve"))?;
         let c = c.clone();
         let span = sheet.edge_interval(edge).ok_or(bad("unbounded rim"))?;
+        if sheet.edge(edge).tolerance.is_some() {
+            for fin in sheet.edge(edge).fins.clone() {
+                let (c, sense) = sheet.fin_curve(fin).ok_or(bad("missing ring fin"))?;
+                let mut c = c;
+                while let Curve::Trimmed(t) = c {
+                    c = t.basis();
+                }
+                let id = sheet.add_curve(c.clone(), sense);
+                sheet.set_fin_curve(fin, Some(id));
+            }
+        }
         let mut current = edge;
         for i in 0..4 {
-            let (_, next) = sheet.split_edge(current, c.point(span.at(i as f64 / 4.)));
+            let tolerance = sheet.edge(current).tolerance;
+            let data: Vec<_> = sheet
+                .edge(current)
+                .fins
+                .iter()
+                .map(|&f| sheet.fin_curve(f).map(|(c, s)| (c.clone(), s)))
+                .collect();
+            let (v, next) = sheet.split_edge(current, c.point(span.at(i as f64 / 4.)));
+            if tolerance.is_some() {
+                for e in std::iter::once(current).chain(next) {
+                    let fins = sheet.edge(e).fins.clone();
+                    for (f, data) in fins.into_iter().zip(&data) {
+                        let (curve, sense) = data.as_ref().ok_or(bad("missing split ring fin"))?;
+                        let id = sheet.add_curve(curve.clone(), *sense);
+                        sheet.set_fin_curve(f, Some(id));
+                    }
+                }
+            }
+            sheet
+                .set_vertex_tolerance(v, tolerance)
+                .map_err(|_| bad("invalid rim tolerance"))?;
             if let Some(next) = next {
                 current = next;
+            }
+        }
+    }
+    for fin in sheet.fins().collect::<Vec<_>>() {
+        if sheet.edge(sheet.fin(fin).edge).tolerance.is_none() {
+            continue;
+        }
+        let (curve, sense) = sheet.fin_curve(fin).ok_or(bad("missing cap fin"))?;
+        if !matches!(curve, Curve::Trimmed(_)) {
+            if let Some(period) = curve.range().period() {
+                let span = sheet
+                    .fin_interval(fin)
+                    .ok_or(bad("missing ring interval"))?;
+                let low = span.start.min(span.end);
+                let high = span.start.max(span.end);
+                let shift = ((low - curve.range().interval.low) / period).floor() * period;
+                let c =
+                    openkernel_geom::TrimmedCurve::new(curve.clone(), low - shift, high - shift)?;
+                let id = sheet.add_curve(c, sense);
+                sheet.set_fin_curve(fin, Some(id));
             }
         }
     }
@@ -47,7 +99,8 @@ pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
             .map_err(|_| ModelError::Unsupported("miter offset support"))?,
         );
     }
-    let shifted = crate::offset::rebuild_surfaces(&sheet, surfaces, sheet.res_linear())
+    let proxy = reconstruction_proxy(&sheet)?;
+    let shifted = crate::offset::rebuild_surfaces(&proxy, surfaces, sheet.res_linear())
         .map_err(|_| ModelError::Unsupported("offset supports cannot form a regular miter"))?;
     let mut body = Body::new(BodyKind::Solid);
     body.set_resolution(sheet.res_size(), sheet.res_linear())
@@ -68,19 +121,22 @@ pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
     {
         for v in source.vertices() {
             let p = body.add_point(source.position(v));
-            vertices[k].insert(v, body.add_vertex(p));
+            let vertex = body.add_vertex(p);
+            body.set_vertex_tolerance(vertex, source.vertex(v).tolerance)
+                .map_err(|_| bad("invalid cap vertex tolerance"))?;
+            vertices[k].insert(v, vertex);
         }
         for e in source.edges() {
-            if source.edge(e).tolerance.is_some() {
-                return Err(ModelError::Unsupported("miter caps with tolerant edges"));
-            }
             let (c, sense) = source.edge_curve(e).ok_or(bad("missing edge"))?;
             let c = body.add_curve(c.clone(), sense);
             let ends = source
                 .edge(e)
                 .ends
                 .map(|ends| ends.map(|v| vertices[k][&v]));
-            edges[k].insert(e, body.add_edge(ends, Some(c)));
+            let edge = body.add_edge(ends, Some(c));
+            body.set_edge_tolerance(edge, source.edge(e).tolerance)
+                .map_err(|_| bad("invalid cap tolerance"))?;
+            edges[k].insert(e, edge);
         }
         for f in source.faces() {
             let held = source.face(f);
@@ -101,8 +157,20 @@ pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
                 if orientation == Sense::Negative {
                     uses.reverse();
                 }
-                body.add_loop(face, &uses)
+                let new_loop = body
+                    .add_loop(face, &uses)
                     .map_err(|_| bad("invalid miter cap"))?;
+                let mut old_fins = source.loop_(lp).fins().to_vec();
+                if orientation == Sense::Negative {
+                    old_fins.reverse();
+                }
+                let new_fins = body.loop_(new_loop).fins().to_vec();
+                for (old, new) in old_fins.into_iter().zip(new_fins) {
+                    if let Some((curve, sense)) = source.fin_curve(old) {
+                        let id = body.add_curve(curve.clone(), sense * orientation);
+                        body.set_fin_curve(new, Some(id));
+                    }
+                }
             }
         }
     }
@@ -117,7 +185,16 @@ pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
                     Line::through(p, q).ok_or(bad("collapsed wall"))?,
                     Sense::Positive,
                 );
-                entry.insert(body.add_edge(Some([vertices[0][&v], vertices[1][&v]]), Some(c)));
+                let edge = body.add_edge(Some([vertices[0][&v], vertices[1][&v]]), Some(c));
+                let budget = sheet
+                    .edges_at(v)
+                    .iter()
+                    .filter_map(|&e| sheet.edge(e).tolerance)
+                    .chain(sheet.vertex(v).tolerance)
+                    .reduce(f64::max);
+                body.set_edge_tolerance(edge, budget)
+                    .map_err(|_| bad("invalid rim budget"))?;
+                entry.insert(edge);
             }
         }
         let (ca, _) = sheet.edge_curve(e).unwrap();
@@ -147,8 +224,40 @@ pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
                 *s = s.flipped();
             }
         }
-        body.add_loop(face, &uses)
+        let lp = body
+            .add_loop(face, &uses)
             .map_err(|_| bad("invalid miter wall"))?;
+        for fin in body.loop_(lp).fins().to_vec() {
+            let edge = body.fin(fin).edge;
+            if body.edge(edge).tolerance.is_none() {
+                continue;
+            }
+            use openkernel_math::Vec3;
+            let (a, b) = if edge == edges[0][&e] {
+                (Vec3::ZERO, Vec3::X)
+            } else if edge == edges[1][&e] {
+                (Vec3::Y, Vec3::X + Vec3::Y)
+            } else if edge == uprights[&a] {
+                (Vec3::ZERO, Vec3::Y)
+            } else {
+                (Vec3::X, Vec3::X + Vec3::Y)
+            };
+            let uv = super::NurbsCurve::segment(a, b)?;
+            let support = body.surface(sid).def.as_basic().unwrap().clone();
+            let sp = openkernel_geom::SpCurve::new(support, uv)?;
+            let id = body.add_curve(
+                openkernel_geom::TrimmedCurve::new(sp.into(), 0., 1.)?,
+                body.fin(fin).sense,
+            );
+            body.set_fin_curve(fin, Some(id));
+        }
+    }
+    let tolerant: Vec<_> = body
+        .edges()
+        .filter(|&e| body.edge(e).tolerance.is_some())
+        .collect();
+    for e in tolerant {
+        super::tolerance::convert_edge(&mut body, e)?;
     }
     let body = finish(body)?;
     if crate::mass_properties(&body)
@@ -159,4 +268,97 @@ pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
         return Err(bad("miter thickening collapsed"));
     }
     Ok(body)
+}
+
+// Only the reconstruction copy loses per-fin uncertainty. Original cap curves
+// and budgets are copied to the returned solid above. Positive rational control
+// hulls certify each linear reduction; cylinders use bounded isocurve reduction.
+fn reconstruction_proxy(sheet: &Body) -> Result<Body, ModelError> {
+    let mut proxy = sheet.clone();
+    for e in sheet.edges() {
+        if sheet.edge(e).tolerance.is_none() {
+            continue;
+        }
+        let (c, sense) = sheet.edge_curve(e).ok_or(bad("missing tolerant curve"))?;
+        let mut c = c;
+        while let Curve::Trimmed(t) = c {
+            c = t.basis();
+        }
+        let candidate = canonical(c, sheet.edge_tolerance(e))
+            .or_else(|| {
+                sheet.edge(e).fins.iter().find_map(|&f| {
+                    sheet
+                        .fin_curve(f)
+                        .and_then(|(c, _)| canonical(c, sheet.edge_tolerance(e)))
+                })
+            })
+            .ok_or(ModelError::Unsupported(
+                "tolerant miter boundary needs a bounded line/circle reduction",
+            ))?;
+        let span = sheet
+            .edge_interval(e)
+            .ok_or(bad("unbounded tolerant edge"))?;
+        let direction = c.derivative(span.at(0.5)) * sense.sign();
+        let at = c.point(span.at(0.5));
+        let sign = if candidate
+            .derivative(candidate.parameter_of(at))
+            .dot(direction)
+            > 0.
+        {
+            Sense::Positive
+        } else {
+            Sense::Negative
+        };
+        let id = proxy.add_curve(candidate, sign);
+        proxy.set_edge_curve(e, Some(id));
+        proxy
+            .set_edge_tolerance(e, None)
+            .map_err(|_| bad("invalid proxy tolerance"))?;
+        for &fin in &sheet.edge(e).fins {
+            proxy.set_fin_curve(fin, None);
+        }
+    }
+    for v in sheet.vertices() {
+        proxy
+            .set_vertex_tolerance(v, None)
+            .map_err(|_| bad("invalid proxy vertex"))?;
+    }
+    Ok(proxy)
+}
+fn linear(points: &[openkernel_math::Vec3], tolerance: f64) -> Option<Curve> {
+    let first = *points.first()?;
+    let last = *points
+        .iter()
+        .max_by(|a, b| a.distance(first).total_cmp(&b.distance(first)))?;
+    let line = Line::through(first, last)?;
+    points
+        .iter()
+        .all(|p| (*p - first).cross(line.direction).norm() <= tolerance)
+        .then_some(line.into())
+}
+
+fn canonical(c: &Curve, budget: f64) -> Option<Curve> {
+    let mut c = c;
+    while let Curve::Trimmed(t) = c {
+        c = t.basis();
+    }
+    match c {
+        Curve::Line(_) | Curve::Circle(_) => Some(c.clone()),
+        Curve::Sp(sp) => super::tolerance::support_curve(c, budget)
+            .map(|(c, _)| c)
+            .or_else(|| {
+                let Surface::Plane(p) = sp.surface() else {
+                    return None;
+                };
+                let points: Vec<_> = sp
+                    .uv_curve()
+                    .points()
+                    .iter()
+                    .map(|q| p.point + p.x_axis * q.x + p.y_axis() * q.y)
+                    .collect();
+                linear(&points, budget)
+            }),
+        Curve::Nurbs(n) => linear(n.points(), budget),
+        _ => None,
+    }
 }
