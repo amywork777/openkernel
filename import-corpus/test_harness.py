@@ -27,7 +27,9 @@ class HarnessTests(unittest.TestCase):
     def test_subprocess_timeout_crash_and_bad_json(self):
         self.assertEqual(run.execute([sys.executable, '-c', 'import time; time.sleep(10)'], .05)['status'], 'timeout')
         self.assertEqual(run.execute([sys.executable, '-c', 'raise ValueError()'], 5)['status'], 'error')
-        self.assertEqual(run.execute([sys.executable, '-c', 'print("bad")'], 5)['status'], 'invalid_output')
+        result=run.execute([sys.executable, '-c', 'print("bad")'], 5)
+        self.assertEqual(result['status'], 'invalid_output')
+        self.assertGreaterEqual(result['seconds'],0.)
 
     def test_unresolved_native_faults_are_not_import_success(self):
         code = 'import json; print(json.dumps({"parts":[{"faults":1}]}))'

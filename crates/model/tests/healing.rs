@@ -223,3 +223,37 @@ fn pcurve_repair_preserves_closed_edge_parameter_intervals() {
     assert!((measured.volume - original.volume).abs() < 1e-8);
     assert!((measured.area - original.area).abs() < 1e-8);
 }
+
+#[test]
+fn tiny_edge_merge_checks_deviation_over_the_whole_long_segment() {
+    let mut body = block(&Frame::world(), 100., 1., 1.).unwrap();
+    body.transform(&openkernel_math::Transform::scaling(Vec3::ZERO, 1e4).unwrap());
+    body.set_resolution(1e9, 1e-3).unwrap();
+    let edge = body
+        .edges()
+        .find(|&e| {
+            let v = body.edge(e).ends.unwrap();
+            body.position(v[0]).distance(body.position(v[1])) > 1e5
+        })
+        .unwrap();
+    let ends = body.edge(edge).ends.unwrap();
+    let p = body.position(ends[0]);
+    let q = body.position(ends[1]);
+    let axis = (q - p).normalized().unwrap();
+    let original = body.edge(edge).curve.unwrap();
+    let (_, long) = body.split_edge(edge, p + axis * 1e-6);
+    body.set_edge_curve(long.unwrap(), Some(original));
+    let tilted = Line::new(p, (axis + Vec3::Z * 1e-13).normalized().unwrap()).unwrap();
+    let curve = body.add_curve(tilted, Sense::Positive);
+    body.set_edge_curve(edge, Some(curve));
+    assert!(check(&body).is_empty(), "{:?}", check(&body));
+    let options = HealOptions {
+        tolerance: 1e-9,
+        tiny_edge: 2e-6,
+        rebuild_pcurves: false,
+        ..Default::default()
+    };
+    let healed = heal_body(&body, &options).unwrap();
+    assert_eq!(healed.report.merged_tiny_edges, 0);
+    assert!(healed.report.after_faults.is_empty());
+}

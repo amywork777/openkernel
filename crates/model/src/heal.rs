@@ -1,7 +1,7 @@
 //! Conservative, transactional native repairs of imported boundary models.
 use crate::{mass_properties, ModelError};
 use openkernel_geom::{Curve, SpCurve, Surface};
-use openkernel_topo::{check, Body, EdgeId, EntityRef, Fault, FaultCode, Sense};
+use openkernel_topo::{check, Body, EdgeId, EntityRef, Fault, FaultCode, FinId, Sense};
 
 /// Explicit geometric budgets in model units. No file-specific rules are used.
 #[derive(Clone, Copy, Debug)]
@@ -55,6 +55,70 @@ fn compatible_lines(body: &Body, a: EdgeId, b: EdgeId, tolerance: f64) -> bool {
     };
     x.direction.cross(y.direction).norm() < 1e-12
         && (y.point - x.point).cross(x.direction).norm() <= tolerance
+        && [a, b].iter().all(|&edge| {
+            body.edge(edge).ends.is_some_and(|ends| {
+                ends.iter().all(|&v| {
+                    let p = body.position(v);
+                    (p - x.point).cross(x.direction).norm() <= tolerance
+                        && (p - y.point).cross(y.direction).norm() <= tolerance
+                })
+            })
+        })
+}
+
+type PcurveRepair = (EdgeId, Vec<(FinId, SpCurve)>);
+
+// Validate independent pcurve edits together. Bisect rejected batches so one
+// unsupported edge cannot discard valid repairs on other edges. The common
+// successful case needs one body clone/check instead of one per edge.
+fn accept_pcurves(
+    body: &mut Body,
+    repairs: &[PcurveRepair],
+    options: &HealOptions,
+    report: &mut HealReport,
+) {
+    if repairs.is_empty() {
+        return;
+    }
+    let before = check(body);
+    let mut candidate = body.clone();
+    let mut count = 0;
+    for (edge, curves) in repairs {
+        for (fin, curve) in curves {
+            let c = candidate.add_curve(curve.clone(), Sense::Positive);
+            candidate.set_fin_curve(*fin, Some(c));
+            count += 1;
+        }
+        let old = candidate.edge(*edge).curve;
+        candidate.set_edge_curve(*edge, None);
+        if let Some(c) = old {
+            candidate.discard_if_unused(c);
+        }
+        candidate
+            .set_edge_tolerance(
+                *edge,
+                Some(options.tolerance.max(candidate.edge_tolerance(*edge))),
+            )
+            .expect("validated positive tolerance");
+    }
+    let intervals = repairs.iter().all(|(e, _)| {
+        candidate.edge_interval(*e).is_some()
+            && candidate
+                .edge(*e)
+                .fins
+                .iter()
+                .all(|&f| candidate.fin_interval(f).is_some())
+    });
+    if intervals && acceptable(&before, &candidate) {
+        *body = candidate;
+        report.rebuilt_pcurves += count;
+    } else if repairs.len() == 1 {
+        report.rejected_repairs += 1;
+    } else {
+        let middle = repairs.len() / 2;
+        accept_pcurves(body, &repairs[..middle], options, report);
+        accept_pcurves(body, &repairs[middle..], options, report);
+    }
 }
 
 /// Repair compatible straight-edge gaps, redundant collinear tiny edges,
@@ -293,6 +357,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         }
     }
     if options.rebuild_pcurves {
+        let mut repairs = Vec::new();
         for edge in body.edges().collect::<Vec<_>>() {
             let fins = body.edge(edge).fins.clone();
             if fins.iter().all(|&f| body.fin(f).curve.is_some()) {
@@ -338,34 +403,68 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
                 report.rejected_repairs += 1;
                 continue;
             }
-            let before = check(&body);
-            let mut candidate = body.clone();
-            for (fin, pc) in projections {
-                let c = candidate.add_curve(pc, Sense::Positive);
-                candidate.set_fin_curve(fin, Some(c));
-            }
-            let old = candidate.edge(edge).curve;
-            candidate.set_edge_curve(edge, None);
-            if let Some(c) = old {
-                candidate.discard_if_unused(c);
-            }
-            candidate
-                .set_edge_tolerance(
-                    edge,
-                    Some(options.tolerance.max(candidate.edge_tolerance(edge))),
-                )
-                .expect("validated positive tolerance");
-            if candidate.edge_interval(edge).is_some()
-                && fins.iter().all(|&f| candidate.fin_interval(f).is_some())
-                && acceptable(&before, &candidate)
+            // A fitted closed rim must retain a periodic parameter interval.
+            if body.edge(edge).ends.is_none()
+                && projections
+                    .iter()
+                    .any(|(_, c)| c.range().period().is_none())
             {
-                body = candidate;
-                report.rebuilt_pcurves += needed;
-            } else {
                 report.rejected_repairs += 1;
+                continue;
             }
+            repairs.push((edge, projections));
         }
+        accept_pcurves(&mut body, &repairs, options, &mut report);
     }
     report.after_faults = check(&body);
     Ok(HealedBody { body, report })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::Plane;
+    use openkernel_math::{Frame, Vec3};
+
+    #[test]
+    fn pcurve_batch_isolates_an_invalid_projection() {
+        let mut body = crate::block(&Frame::world(), 2., 3., 4.).unwrap();
+        let edges = body.edges().take(2).collect::<Vec<_>>();
+        let mut repairs = Vec::new();
+        for &edge in &edges {
+            let (curve, _) = body.edge_curve(edge).unwrap();
+            let interval = body.edge_interval(edge).unwrap();
+            let curves = body
+                .edge(edge)
+                .fins
+                .iter()
+                .map(|&fin| {
+                    let surface = body
+                        .surface(body.face(body.fin_face(fin)).surface.unwrap())
+                        .def
+                        .as_basic()
+                        .unwrap();
+                    let (a, b) = if body.fin(fin).sense.is_positive() {
+                        (interval.start, interval.end)
+                    } else {
+                        (interval.end, interval.start)
+                    };
+                    (fin, SpCurve::project(surface, curve, a, b, 1e-8).unwrap())
+                })
+                .collect();
+            repairs.push((edge, curves));
+        }
+        let mut repairs: Vec<PcurveRepair> = repairs;
+        let wrong = Plane::new(Vec3::Z * 100., Vec3::Z, Vec3::X).unwrap();
+        repairs[0].1[0].1 =
+            SpCurve::new(Surface::Plane(wrong), repairs[0].1[0].1.uv_curve().clone()).unwrap();
+        let mut report = HealReport::default();
+        accept_pcurves(&mut body, &repairs, &Default::default(), &mut report);
+        assert_eq!(report.rejected_repairs, 1);
+        assert_eq!(report.rebuilt_pcurves, 2);
+        assert!(body.edge(edges[0]).curve.is_some());
+        assert!(body.edge(edges[1]).curve.is_none());
+        assert!(check(&body).is_empty());
+        assert!((mass_properties(&body).unwrap().volume - 24.).abs() < 1e-10);
+    }
 }

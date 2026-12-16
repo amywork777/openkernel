@@ -6,6 +6,7 @@ import math
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +17,7 @@ def digest(path):
 
 
 def execute(command, timeout):
+    started=time.monotonic()
     try:
         p = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
         result = {'status': 'ok' if p.returncode == 0 else 'error',
@@ -27,9 +29,10 @@ def execute(command, timeout):
                     result['status'] = 'invalid_topology'
             except ValueError:
                 result.update(status='invalid_output', stdout=p.stdout[-2000:])
+        result['seconds']=time.monotonic()-started
         return result
     except subprocess.TimeoutExpired:
-        return {'status': 'timeout'}
+        return {'status': 'timeout', 'seconds': time.monotonic()-started}
 
 
 def compare(native, referee):
