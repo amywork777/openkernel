@@ -568,7 +568,10 @@ fn poles(surface: &Surface) -> [Option<f64>; 2] {
                 .iter()
                 .map(|p| p.distance(s.points()[0]))
                 .fold(0., f64::max);
-            let eps = 64. * f64::EPSILON * span;
+            // Decimal STEP coordinates can round coincident controls a few
+            // ulps apart. Include coordinate magnitude as well as local size.
+            let magnitude = s.points().iter().map(|p| p.norm()).fold(span, f64::max);
+            let eps = 64. * f64::EPSILON * magnitude;
             [0, nv - 1].map(|v| {
                 let clamped = if v == 0 {
                     k[0] == k[s.v_degree()]

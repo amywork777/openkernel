@@ -365,19 +365,24 @@ fn collapsed_spline_corner_area_is_independent_of_loop_start() {
         count: 2,
         knots: KnotVector::bezier(1, 0., 1.).unwrap(),
     };
-    for start in 0..3 {
-        let support = NurbsSurface::new(
-            d(),
-            d(),
-            vec![Vec3::ZERO, Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y],
-            None,
-        )
-        .unwrap();
+    for start in 0..6 {
+        let shift = if start < 3 {
+            Vec3::ZERO
+        } else {
+            Vec3::new(4., -3., 2.)
+        };
+        let size = if start < 3 { 1. } else { 1e-3 };
+        let mut net = vec![Vec3::ZERO, Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y]
+            .into_iter()
+            .map(|p| p * size + shift)
+            .collect::<Vec<_>>();
+        net[1].z += 2. * f64::EPSILON * shift.norm();
+        let support = NurbsSurface::new(d(), d(), net, None).unwrap();
         let mut body = Body::new(BodyKind::Sheet);
         let shell = body.add_shell(body.exterior());
         let s = body.add_surface(support, Sense::Positive);
         let f = body.add_face(Some(s), Sense::Positive, shell, shell);
-        let points = [Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y];
+        let points = [Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y].map(|p| p * size + shift);
         let vertices = points.map(|p| {
             let p = body.add_point(p);
             body.add_vertex(p)
@@ -394,10 +399,14 @@ fn collapsed_spline_corner_area_is_independent_of_loop_start() {
                 Sense::Positive,
             ));
         }
-        edges.rotate_left(start);
+        edges.rotate_left(start % 3);
         body.add_loop(f, &edges).unwrap();
         assert!(check(&body).is_empty(), "{:?}", check(&body));
         let m = mass_properties(&body).unwrap();
-        assert!((m.area - 0.5).abs() < 1e-11, "{start}: {}", m.area);
+        assert!(
+            (m.area - 0.5 * size * size).abs() < 1e-11 * size * size,
+            "{start}: {}",
+            m.area
+        );
     }
 }
