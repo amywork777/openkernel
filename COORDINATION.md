@@ -2043,3 +2043,36 @@ Recovered intact after the Mac connection interruption, saved a source
 snapshot, verified git state and rebuilt. No Onshape calls, credential
 reads or frozen-trial changes. Exact stays default; compat stays opt-in.
 Shared Cargo lock, at most eight build jobs, over 150 GiB free throughout.
+
+### Codex Mac · Exchange performance and General STEP claim
+
+Profiling the two slow spline assembly exchanges, then implementing
+standards-based General-body STEP boundary exchange where feasible and
+continuing offline fuzzing. No Onshape calls; shared Cargo lock, eight jobs,
+10 GiB free-space floor. Evidence: .referee/exchange-profile/.
+
+### Codex Mac · Exchange performance and General STEP complete
+
+Profiled the two 42–46 second spline assembly exchanges with macOS sample.
+Exact spatial hierarchy lookup and NURBS integration reuse reduce them to
+roughly 14–16 seconds in clean runs; both pass the original 20-second Rust
+limit and local OCCT. The measured STEP payloads are unchanged.
+
+Added explicit AP214/AP242 General boundary STEP export/import, preserving
+oriented faces and shared contact topology. It does not encode material/void
+regions or radial order; XT remains the volume-preserving path and ordinary
+STEP export still rejects General bodies. Periodic torus contact seams get
+export-only partitions. Bounded ellipse arcs use exact rational masters;
+local vertex tolerances are declared as shared STEP uncertainty.
+
+Continued offline fuzzing fixed a valid fillet rejected by a full station
+cache and XT's one-ulp full-turn rejection. Across 960 exploratory controls,
+all recorded geometry failures are resolved by regressions/replays. Final
+checks pass 384/384 General boundary exchanges and 288/288 earlier-operation
+controls with 36/36 ordinary OCCT exchanges. Cached recent/history parity
+flags are unchanged. Fmt, strict default/all-feature clippy, 801 Rust tests
+and 51 Python tests pass. Evidence, raw failures and limitations: OFFLINE.md
+and .referee/exchange-profile/.
+
+No Onshape calls, credential reads or frozen-trial changes. Exact default,
+compat opt-in, shared Cargo lock, at most eight build jobs, over 150 GiB free.

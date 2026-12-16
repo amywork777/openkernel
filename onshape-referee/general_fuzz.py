@@ -42,6 +42,42 @@ def check(exe, kind, params):
         return {"openkernel": str(exc)}
 
 
+def boundary_exchange(exe, kind, params, seed):
+    """Compare a non-manifold STEP boundary's faces and surface mass in OCCT."""
+    import occt as o
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    try:
+        run = subprocess.run([exe, kind, *map(str, params), "boundary", str(seed)],
+                             capture_output=True, timeout=20)
+        if run.returncode:
+            return {"openkernel": run.stderr[-1500:].decode(errors="replace")}
+        header, marker, data = run.stdout.partition(b"ISO-10303-21;")
+        count, area, *centre = map(float, header.split())
+        if not marker or len(centre) != 3:
+            return {"openkernel": "missing boundary metadata"}
+        shape = o.read_step(marker + data)
+        if o.entities(shape, o.TopAbs_SOLID).Extent() != 0:
+            return {"occt": "boundary import unexpectedly made solids"}
+        if o.entities(shape, o.TopAbs_FACE).Extent() != count:
+            return {"occt": "face count mismatch"}
+        faces = TopExp_Explorer(shape, o.TopAbs_FACE)
+        while faces.More():
+            if not o.BRepCheck_Analyzer(faces.Current()).IsValid():
+                return {"occt": "invalid imported face"}
+            faces.Next()
+        mass = GProp_GProps()
+        BRepGProp.SurfaceProperties_s(shape, mass, 1e-11)
+        p = mass.CentreOfMass()
+        if not math.isclose(mass.Mass()*1e-6, area, rel_tol=1e-7, abs_tol=1e-13) or math.dist([p.X()*1e-3,p.Y()*1e-3,p.Z()*1e-3],centre) > 1e-8:
+            return {"occt": {"surface_mass": [mass.Mass()*1e-6, p.X()*1e-3, p.Y()*1e-3, p.Z()*1e-3],
+                             "expected": [area, *centre]}}
+        return {}
+    except (ValueError, subprocess.TimeoutExpired) as exc:
+        return {"boundary": str(exc)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", type=Path)
@@ -68,14 +104,14 @@ def main():
                 params = generate(args.seed, index)
                 errors = check(exe, kind, params)
                 exchanged = None
-                if not errors and not kind.startswith("general_") and args.exchange_stride and index % args.exchange_stride == 0:
-                    exchanged = exchange(exe, kind, params, args.seed + index)
+                if not errors and args.exchange_stride and index % args.exchange_stride == 0:
+                    exchanged = (boundary_exchange if kind.startswith("general_") else exchange)(exe, kind, params, args.seed + index)
                     exchanges += 1
                     exchange_misses += bool(exchanged)
                 geometry_misses += bool(errors)
                 row = dict(seed=args.seed, index=index, kind=kind, args=params,
                            errors=errors, exchange=exchanged, xt=not bool(errors),
-                           step_supported=not kind.startswith("general_"))
+                           step_supported=True, step_boundary=kind.startswith("general_"))
                 print(json.dumps(row), file=out, flush=True)
                 if errors or exchanged:
                     misses += 1

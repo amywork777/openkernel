@@ -915,11 +915,31 @@ verifies adjacent radial uses agree on their intervening region.
 The supported profile consists of outward-oriented volume boundaries,
 with solid behind every face and void in front. It supports subsequent
 Booleans, mass properties, containment, transforms and XT round trips.
-This does not enable arbitrary cellular or mixed-dimensional operations,
-General STEP export, or general-body offsets and blends. Unresolved radial
+This does not enable arbitrary cellular or mixed-dimensional operations
+or general-body offsets and blends. Unresolved radial
 sectors and an order that changes within an edge remain explicit errors.
 Point contacts and conical generators use the existing arrangement and
 face classification paths.
+
+Explicit `step::write_general_boundary` / `read_general_boundary` APIs exchange
+General faces through AP214/AP242 `NON_MANIFOLD_SURFACE_SHAPE_REPRESENTATION`,
+`SHELL_BASED_SURFACE_MODEL` and `OPEN_SHELL`. Shared edges, contact vertices and
+face orientations survive. Material/void regions and cyclic radial order do
+not: the reader returns General surface bodies whose regions are all void.
+XT remains the volume-preserving path, and ordinary STEP writers still reject
+General inputs. Local vertex tolerances become half the shared STEP uncertainty;
+individual values are lost and the imported resolution may be coarser. General boundary assemblies, wire/acorn components and AP203
+are unsupported. A whole torus with opposite uses of one contact ring is split
+at the opposite parameter circle for export, avoiding a zero-width-band
+interpretation in OCCT. This changes face partitioning, not boundary geometry.
+
+Sample-cloud nearest queries use a balanced spatial hierarchy with exact
+branch-and-bound and stable nearest-index ties. NURBS mass integration contracts
+the held parameter once per isoparametric strip, then evaluates a 1D homogeneous
+control net for position and both surface partials. Adaptive boundary quadrature
+reuses computed child panels. Matching complete isoparametric spline sides can
+prove that a face covers the whole patch; corner coincidence alone cannot.
+These paths retain the existing integration tolerances.
 
 ### 6.5 Sweeps and lofts
 

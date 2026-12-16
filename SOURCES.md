@@ -677,3 +677,18 @@ consulted or adapted.
 ### Ref-mining · Offline trim and measurement follow-up · 2026-12-15
 
 - Only the previously attributed synthetic [resolution probes](onshape-referee/resolution-probes.csv), [paired observations](onshape-referee/precision-2026-12-15.jsonl), [native details](onshape-referee/noise-detail.jsonl) and [cached holdouts](onshape-referee/noise-holdout.jsonl) were used. The [replay](OFFLINE.md) describes the fitted reporting assumptions, their separation from analytic integrals and the remaining mismatches.
+
+
+### Offline exchange performance and General boundaries · 2026-12-15
+
+- macOS `sample` profiles of locally built synthetic spline-fillet exchanges
+  identified nearest-grid lookup and NURBS mass integration costs. The spatial
+  hierarchy and homogeneous isoparametric contraction are independent
+  implementations; no external kernel implementation was consulted.
+- Local OCCT public OCP APIs (`STEPControl_Writer`/`Reader`, non-manifold mode,
+  face sewing, `BRepCheck_Analyzer`, `BRepGProp`) on synthetic shared-line faces,
+  pinched cylinders and tangent toroidal cavities supplied interoperability
+  checks. Only generated STEP and public API behavior were inspected. No
+  Parasolid binaries, proprietary documents, customer geometry or Onshape calls
+  were used. Cached profiles, generated fixtures and outcomes are under
+  `.referee/exchange-profile/`; limitations are documented in OFFLINE.md.

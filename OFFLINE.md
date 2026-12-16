@@ -652,3 +652,110 @@ new Parasolid validation. Reproduction:
 
 Exact mode remains the default and parasolid-compat remains opt-in. No
 Onshape calls, credential reads, or frozen-trial modifications were made.
+
+## Exchange profiling and General boundary STEP · 2026-12-15
+
+The two slow spline-fillet assembly exchanges (seed 20261230, indices 25
+and 16) were profiled with macOS `sample`, using the pinned previous
+executable and identical synthetic inputs. About half the sampled stacks
+were in sample-cloud nearest lookup; about three quarters included mass
+integration. STEP serialization was not the dominant cost.
+
+The exact nearest lookup now uses a balanced spatial hierarchy, retaining
+first-index ties. NURBS integration contracts the held parameter once per
+strip, reuses child quadrature panels, and recognizes complete spline
+patch boundaries by their knots, poles and normalized weights. Regression
+checks compare nearest queries to brute force and prepared rational/high-
+degree/periodic derivatives to direct evaluation. Integration tolerances,
+mesh accuracy and exchange validation are unchanged.
+
+| Seed 20261230 index | Previous Rust exchange | Final Rust exchange, two runs |
+| --- | --- | --- |
+| 25 | 45.8 s | 16.14 / 15.69 s |
+| 16 | 41.6 s | 13.61 / 13.64 s |
+
+Both fit the original 20-second Rust subprocess limit. Profiles and staged
+benchmarks are in `.referee/exchange-profile/`, including the baseline and
+final STEP payloads. These timings include all existing Rust round-trip,
+assembly, mass and geometry checks, not just writing a string.
+
+General bodies now have an explicit AP214/AP242 boundary-only STEP path:
+`write_general_boundary` / `read_general_boundary`. It preserves oriented
+faces and shared edge/vertex contacts, using non-manifold surface shape
+representations. It does **not** preserve material/void regions or cyclic
+radial fin order: imported General surface bodies have zero material
+volume. XT remains the volume-preserving exchange. The ordinary STEP writer
+still rejects General bodies. Local vertex tolerances are declared through
+common STEP uncertainty (at least twice the largest local tolerance), so
+individual tolerances are lost and import resolution can be coarser. This
+supports the tolerant contact vertex found by the wider replay without
+moving its geometry. Edge tolerances, assemblies, wire/acorn components,
+inverted material faces and AP203 are outside the new boundary profile.
+
+A complete torus with opposite uses of a contact seam needs an export-only
+partition at the opposite parameter circle; otherwise OCCT interprets the
+two coincident loops as a zero-width band. Both periodic directions and
+curve senses have regressions. Round trips check shared contact topology,
+area, face orientation via signed mesh volume, and mesh boundary balance.
+The local OCCT checker separately verifies every imported face, absence
+of solids, surface area and surface centroid.
+
+Continued fuzzing found two more general exchange defects and one blend
+resource defect:
+
+- Partial ellipses export as exact bounded rational quadratics, with
+  parameter curves evaluated in the rational master's parameter domain.
+  This avoids OCCT reprojecting periodic ellipse arcs at shared junctions.
+  Identical supports used by split faces share one STEP surface entity.
+  No geometric approximation is introduced in the 3D ellipse master.
+  The original centroid and area thresholds are retained.
+- XT full-turn validation now allows arithmetic roundoff when subtracting
+  shifted parameters. One full circle had a span one ulp above 2π. The
+  allowance scales with machine epsilon, not geometric tolerance; endpoint
+  checks remain and a genuine extra turn is rejected by the regression.
+- A valid spline fillet exhausted its 65,536-entry station memoization
+  cache. A full cache now clears and continues instead of reporting invalid
+  geometry. The independent control-grid limit, fold rejection, tangency
+  and positional checks remain in force.
+
+The initial 320-case run (20270101) recorded one spline cache failure.
+Its first General STEP checks also exposed the torus partition issue and
+an OCCT checker unit-conversion error; those initial outcomes remain in
+the cache. A subsequent 640-case run (20270102) passed 639 geometry cases
+and 38/39 sampled exchanges, identifying the XT full-turn and partial
+ellipse issues above. Corrected replay evidence is recorded separately,
+not substituted for these original observations.
+
+Final corrected replay passes **384/384** General geometry and boundary
+exchanges across both seeds, plus the original spline cache failure.
+The fresh 288-case earlier-operation control (seed 20270103) passes
+**288/288** geometry checks and **36/36** sampled ordinary OCCT exchanges
+on the updated exporter. These cover draft/fillet combinations, patterns,
+coincident faces, touching solids and shells. Each General boundary replay
+uses two STEP generations and checks the second in OCCT. Intermediate
+replays and their remaining centroid failures are retained separately.
+
+Both optimized slow exchanges also pass OCCT under the original Rust
+subprocess timeout: 22.37 / 15.39 seconds including OCCT. The measured
+`candidate-03` STEP payloads are byte-for-byte identical to the previous
+slow exports. The recent 197-case and history 1,243-case cached parity
+flags remain unchanged (calibrated analytic/estimate totals 183/191 and
+1,085/1,151). All 51 Python tests pass. These are offline controls, not
+fresh native parity evidence.
+
+Reproduction for the wider General campaign:
+
+```sh
+.referee/venv/bin/python -B onshape-referee/general_fuzz.py \
+  target/release/examples/general_fuzz --seed 20270102 --count 64 \
+  --exchange-stride 16 --output .referee/general-exchange-replay.jsonl
+```
+
+No Onshape calls, credential reads or frozen-trial changes were made.
+Exact mode stays default and parasolid-compat stays opt-in. Builds used
+one shared Cargo lock, at most eight jobs and over 150 GiB free space.
+
+Final gates pass: fmt, strict default/all-feature clippy, **801 Rust
+workspace tests** and **51 Python tests**. Source and executable hashes,
+profiles, timings and all intermediate/final fuzz outcomes are retained
+under `.referee/exchange-profile/`.

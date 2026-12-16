@@ -319,8 +319,57 @@ fn main() {
         close(mass_properties(&again).unwrap().volume, m.volume, 1e-8);
     }
     if let Some(mode) = args.next() {
-        assert_eq!(mode, "exchange");
-        exchange::run(body, args.next().unwrap().parse().unwrap(), w);
+        let seed: u64 = args.next().unwrap().parse().unwrap();
+        if mode == "boundary" {
+            assert!(general);
+            let schema = if seed % 2 == 0 {
+                openkernel_step::Schema::Ap214
+            } else {
+                openkernel_step::Schema::Ap242
+            };
+            let mut text = openkernel_step::write_general_boundary(&body, schema).unwrap();
+            for _ in 0..2 {
+                let copy = openkernel_step::read_general_boundary(&text)
+                    .unwrap()
+                    .remove(0);
+                assert_eq!(check(&copy), []);
+                let c = body.census();
+                let d = copy.census();
+                assert!(d.faces >= c.faces && d.edges >= c.edges);
+                assert_eq!(d.vertices, c.vertices);
+                assert_eq!(
+                    body.edges()
+                        .filter(|&e| body.edge(e).fins.len() > 2)
+                        .count(),
+                    copy.edges()
+                        .filter(|&e| copy.edge(e).fins.len() > 2)
+                        .count()
+                );
+                let got = mass_properties(&copy).unwrap();
+                assert_eq!(got.volume, 0.);
+                close(got.area, m.area, 1e-8);
+                assert!(tessellate(&copy, &FacetOptions::new(chord, 0.14))
+                    .unwrap()
+                    .is_balanced());
+                text = openkernel_step::write_general_boundary(&copy, schema).unwrap();
+            }
+            let copy = openkernel_step::read_general_boundary(&text)
+                .unwrap()
+                .remove(0);
+            let m = mass_properties(&copy).unwrap();
+            println!(
+                "{} {} {} {} {}",
+                copy.faces().count(),
+                m.area,
+                m.centre.x,
+                m.centre.y,
+                m.centre.z
+            );
+            print!("{text}");
+        } else {
+            assert_eq!(mode, "exchange");
+            exchange::run(body, seed, w);
+        }
     } else {
         println!(
             "{} {} {} {} {}",

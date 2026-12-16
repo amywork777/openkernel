@@ -119,6 +119,11 @@ carry ordered radial face uses, and shared vertices can join several fans.
 Material and cavity regions remain distinct. These outward-oriented volume
 boundaries support mass properties, queries, subsequent Booleans and XT
 round trips. `Mesh::is_balanced()` checks their oriented triangle boundary;
-`is_closed()` retains its stricter two-triangles-per-edge meaning. General
-body STEP export, mixed-dimensional Booleans, and offsets/blends on general
-bodies remain unsupported.
+`is_closed()` retains its stricter two-triangles-per-edge meaning.
+`step::write_general_boundary` and `read_general_boundary` explicitly exchange
+oriented faces and shared contact topology through AP214/AP242 non-manifold
+surface representations. This boundary export does not encode material/void
+regions or radial fin order; the imported General surface body has zero volume.
+Use XT to preserve volume semantics. Ordinary STEP writers still reject General
+bodies. Mixed-dimensional Booleans and offsets/blends on general bodies remain
+unsupported.
