@@ -212,3 +212,17 @@ alongside run.log and registration-tests.log. All 53 referee tests passed
 before registration. No Rust/kernel code or frozen assets changed. A future
 attempt needs a verified empty evaluation context and a separately recorded
 operational budget before requests; this stopped run must remain visible.
+
+### Authorized setup correction, same subset
+
+Amy explicitly authorizes correcting the empty-context setup and completing
+the same preregistered subset. The bb68de1 invalid attempt remains preserved.
+The resume-registration JSON freezes the unchanged plan/registration hashes
+and a six-call budget: create one dedicated empty Part Studio in the existing
+synthetic workspace, verify its zero-solid context once, evaluate the four
+identical scripts once each. No existing geometry is changed or deleted.
+Budget six new calls against 99 observed, preserving >=10; no selection,
+calibration, prediction, script or denominator changes. Stop immediately on
+429; no blind retry loops. Raw first failure and corrected-run results are
+stored separately. This operational amendment does not replace the original
+preregistration or make the 128-case subset full 262-case coverage.

@@ -1,0 +1,18 @@
+{
+  "reason": "Amy authorizes non-destructive empty-context setup correction and completion of the same subset; preserve invalid attempt bb68de1",
+  "frozen_hashes": {
+    "onshape-referee/subsets/trial-02-subset-01.plan.json": "c110fe120f803441fcae75c1ea4aac68aa5649b1df7ba5cd396c57701cbc904a",
+    "onshape-referee/subsets/trial-02-subset-01.registration.json": "c6e8115d382b543a732d45da1fa0f8724dfd68d96f756118a1df5e4377e1ac0f"
+  },
+  "denominator": 128,
+  "remaining_observed": 99,
+  "reserve": 10,
+  "maximum_new_calls": 6,
+  "setup_calls": 2,
+  "evaluation_calls": 4,
+  "prior_invalid_calls": 1,
+  "authorized_attempts_before": 81,
+  "minimum_remaining_if_all_calls_share_quota": 93,
+  "policy": "Create one new dedicated Part Studio in existing synthetic workspace, validate zero solids using same guard query, run four unchanged batches. No geometry deletion/modification in existing tabs. Stop immediately 429; no blind retries. Original results remain preserved.",
+  "api_reference": "https://onshape-public.github.io/docs/api-adv/partstudios/"
+}
