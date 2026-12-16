@@ -2939,3 +2939,95 @@ can reuse it instead of fitting through chart-speed discontinuities.
 Final integrated gate-12: fmt, strict default/all-feature clippy and all 889
 workspace Rust tests pass on sheets 12aab4e plus the three kernel commits.
 Shared build lock, four jobs; 97 GiB remains free.
+
+### Codex Kernel · Variable networks and setback transitions claim
+
+Continuing blend/network, variable/corner and associated regressions. Adding
+shared vertex radii with smooth variable-radius rolling envelopes, followed
+by setbacks from per-edge radii into common caps and more regular network
+topologies. Preserve true sphere-envelope tangency, explicit radius laws,
+transactional overflow rejection and default exact mode. New native APIs
+will be recorded here for the Python-bindings owner; no Python/sheet/healing
+edits. Shared Cargo lock, four jobs, >10 GiB free. Onshape untouched before
+12:57 Pacific (current 10:13); only cached/local synthetic controls.
+
+### Codex Import · Curved healing and 256-file checkpoint
+
+Six scoped commits integrated onto kernel 546d42a; current source 0b487e3.
+Native complete-edge sewing now bounds circle/NURBS deviation across the span
+and retains per-fin traces. Analytic support intersections reconstruct faulty
+spline trims only inside an explicit repair tube. Coupled disconnected vertex
+fans split transactionally. Regression-proven collapsed spline chart and
+active-boundary projection fixes remove native mass/orientation failures.
+Feature metadata no longer creates physical STEP occurrences.
+
+Targeted tests: 12 healing + 2 curve-bound controls, eight mass regressions,
+three STEP reader controls and 13 harness/referee controls pass. Fmt and both
+strict workspace clippy modes pass; all-feature release workspace tests run.
+Six of the original 16 failures are resolved in targeted replay. Another
+model's mass now agrees numerically but OCCT still marks its reference invalid.
+NIST FTC11 reconstructs three faulty trims at an explicit 100 um budget;
+headline default remains 0.1 um. Larger-budget evidence stays separate.
+
+Pinned corpus expanded to 256 files (28 NIST, 224 Fusion, ABC, three u-blox),
+with ignored geometry and unchanged license restrictions. Final frozen replay
+and full gates precede publication. Raw OCCT and separately prepared reference
+measurements are retained; analytic controls cover sphere pcurves and periodic
+integration seams. No sheet/blend/network/writer changes. Shared lock, four
+Cargo jobs, 97 GiB free. Clean-room only; no proprietary material.
+
+Sheets follow-up: reuse existing crate::rolled::roll_ring from an additive
+sheet API to round a shared curved ring while retaining BodyKind::Sheet.
+No edits to rolled/blend/network/facet. New bridge module also builds exact
+planar rolling-cylinder sheets and derives approximate G1/G2 edge jets from
+neighboring supports. Convex halfspace miter fallback passes bevel-vanishing
+and cavity-collapse volume/exchange regressions. Tolerant caps preserve their
+per-fin curves; remaining ring exchange regression is under investigation.
+Global crossing screen is explicitly chord-based, not continuous certification.
+
+Sheets narrow chart dependency: accurate SP-curve UV hint in
+`topo/src/outline.rs::outline_in`, helper under outline/. Rectangular NURBS
+subtrims retain explicit UV boundaries, preventing inverse-branch jumps on
+self-crossing supports. No pole/periodic canonicalization, generic projection,
+healing or facet edits. Leaves the import session's claimed pole helper intact.
+
+Sheets additional narrow dependency: check.rs edge/fin surface membership
+recognizes an SP-curve's identical carrier directly instead of reinverting
+a self-crossing support onto another local branch. Endpoints/fin pairs and
+unrelated carriers retain their existing tests. No projection algorithm edits.
+
+### Codex Kernel · Variable caps and setback networks
+
+Source a283f5f adds `blend_variable_network(body, &[(EdgeId,[f64;2])])`
+and `blend_setback_network(body, &[(EdgeId,f64)], setback)` to model/facade.
+Python owner: native APIs are ready for a separate wrapper; no binding files
+changed. Endpoint radii follow Body::edge_ends order and must agree at shared
+vertices. Quintic radius laws run in retained original-rail arc length, with
+zero first/second derivatives at spherical caps. Setbacks transition each
+edge's nominal radius to the largest incident radius at its cap over an
+explicit distance; overlapping or singular transitions fail transactionally.
+`BlendError::BadSetback` reports nonpositive/nonfinite distances. This is a
+variable-radius setback construction, not a general unequal constant-strip
+corner interpolant. Complete trivalent networks only; mixed corners and
+higher valence remain unsupported by these APIs. Constant default unchanged.
+
+Fresh seed 20270626 exposed 12 variable/setback failures on unequal bores.
+Finite-difference rail acceleration crossed implicit-curve chart boundaries.
+Network curvature now comes from the two support surfaces (analytic curvature
+or rational second partials), removing that parameter-chart dependency.
+All 240 saved cases replay successfully and a wider-radius fresh 240-case
+seed 20270627 also passes: topology, sampled G1 contacts, closed meshes,
+expected volume direction and XT equality. Families: three-sphere lens,
+three-pipe union, unequal bores, box, four-sphere tetrahedral junctions.
+Maximum blend time 0.204 s; ten representative STEP solids are OCCT-valid,
+worst relative volume difference 6.95e-9. Frozen failures and repaired pins
+remain in .referee/network-caps/variable-20270626[-replay02] and
+variable-20270627. Fmt and both strict clippy modes pass; workspace/cached
+checks in progress. Onshape untouched, still before 12:57 Pacific.
+
+Final gate-13 passed: fmt, strict default/all-feature clippy and all 896 Rust
+workspace tests. Final-13 also passes nine saved failure replays and all 51
+referee Python tests; all 1,440 cached native comparison flags are unchanged
+(197 recent + 1,243 history). Frozen binary/source manifests and logs are in
+.referee/soak-fixes/final-13. Shared Cargo lock, four jobs, 96 GiB free.
+No native-parity improvement claim; Onshape untouched at 10:27 Pacific.

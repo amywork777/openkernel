@@ -1414,3 +1414,42 @@ No Onshape calls or native-parity improvement are claimed.
 Final integrated gate-12: fmt, strict default/all-feature clippy and all 889
 workspace Rust tests pass on sheets 12aab4e plus the three kernel commits.
 Shared build lock, four jobs; 97 GiB remains free.
+
+### Variable caps and explicit network setbacks (December 16)
+
+`blend_variable_network` assigns consistent endpoint radii to complete
+trivalent networks. A quintic radius law measured in original-rail arc length
+joins the spherical caps with zero first and second radius derivatives.
+`blend_setback_network` accepts nominal per-edge radii and a transition
+length: shared caps use the largest incident radius and each strip returns
+to its own nominal radius after the specified setback. Overlapping
+transitions, singular envelopes and invalid contact trims reject the whole
+operation. Inputs and metadata follow the existing transactional policy.
+These APIs support planar and curved supports, all-convex or all-concave
+vertices. Mixed-convexity corners and higher-valence caps remain unsupported.
+
+The varying-radius strip is the characteristic circle of the moving balls,
+whose centre is displaced from the ball centre; a great-circle interpolation
+would lose support tangency. A fresh unequal-bore fuzz failure also exposed
+parameter-chart contamination in estimated rail acceleration. Solving for
+geometric curvature from both support surfaces removes it. Analytic support
+curvatures and rational NURBS second partials have an independent normal-
+variation check. Regression coverage includes convex/concave caps, cube and
+four-sphere networks, radius validation, overflow rejection, a saved unequal-
+bore chart failure, and variable/setback STEP round trips.
+
+Frozen seed 20270626 contains 240 cases and 12 original failures. Every case
+passes with the corrected build; another 240 new cases (20270627, wider radius
+range) also passes topology, sampled G1 contacts, closed mesh, expected mass
+direction and XT equality. Maximum blend time is 0.204 s. Ten representative
+STEP exports are independently OCCT-valid; largest relative volume difference
+is 6.95e-9. Original and repaired pins, plans, source snapshots and outputs are
+under .referee/network-caps/variable-20270626, variable-20270626-replay02 and
+variable-20270627. These are synthetic offline controls, not native parity
+measurements. No Onshape requests were made.
+
+Final gate-13 passes fmt, both strict clippy configurations and all 896 Rust
+workspace tests. Final-13 passes nine saved regressions and 51 referee Python
+tests; all 1,440 cached native comparison flags are unchanged. Build and
+replay pins/manifests remain in .referee/soak-fixes/final-13. Shared build
+lock, four jobs, 96 GiB free; no Onshape calls before the 12:57 Pacific hold.
