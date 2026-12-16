@@ -1,12 +1,12 @@
 //! Pair two bounded surface curves with the exact lift of a planar one.
 use super::{trim, Curve, Error, File, HashMap, Result, Surface};
-use openkernel_geom::{KnotVector, NurbsCurve};
+use openkernel_geom::{KnotVector, NurbsCurve, NurbsSurface, SpCurve};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, SurfaceId};
 use std::f64::consts::TAU;
 
 fn unsupported() -> Error {
-    Error::Unsupported("paired fin splines including a plane required".into())
+    Error::Unsupported("bounded fin curves on one or two adjacent supports required".into())
 }
 
 // Use the same sense as the edge for both associated curves. Reversal
@@ -51,21 +51,39 @@ impl File {
         e: EdgeId,
         surfaces: &mut HashMap<SurfaceId, usize>,
     ) -> Result<(usize, openkernel_math::Vec3)> {
-        let [first, second] = b.edge(e).fins[..] else {
+        if b.edge(e).fins.is_empty() || b.edge(e).fins.len() > 2 {
             return Err(unsupported());
-        };
+        }
         let mut pcs = Vec::new();
         let mut master = None;
         let mut ids = Vec::new();
-        for fin in [first, second] {
+        let mut fallback = None;
+        for &fin in &b.edge(e).fins {
             let (curve, sense) = b.fin_curve(fin).ok_or_else(unsupported)?;
-            let Curve::Trimmed(t) = curve else {
-                return Err(unsupported());
-            };
-            let Curve::Sp(sp) = trim::extract(t)? else {
-                return Err(unsupported());
-            };
             let sid = b.face(b.fin_face(fin)).surface.ok_or_else(unsupported)?;
+            let support = b.surface(sid).def.as_basic().ok_or_else(unsupported)?;
+            let extracted = match curve {
+                Curve::Trimmed(t) => trim::extract(t).ok(),
+                _ => Some(curve.clone()),
+            };
+            let (sp, sense) = if let Some(Curve::Sp(sp)) =
+                extracted.filter(|c| matches!(c,Curve::Sp(sp) if sp.surface()==support))
+            {
+                (sp, sense)
+            } else {
+                let interval = b.fin_interval(fin).ok_or_else(unsupported)?;
+                (
+                    SpCurve::project(
+                        support,
+                        curve,
+                        interval.start,
+                        interval.end,
+                        b.res_linear() * 0.125,
+                    )
+                    .map_err(|_| unsupported())?,
+                    openkernel_topo::Sense::Positive,
+                )
+            };
             let s = sp.surface();
             if ids.contains(&sid) || b.surface(sid).def.as_basic() != Some(s) {
                 return Err(unsupported());
@@ -82,8 +100,12 @@ impl File {
                 flipped = reversed(sp.uv_curve())?;
                 &flipped
             };
-            crate::check_uv(s, uv)?;
-            let pc = self.parameter_curve(basis, uv, s);
+            let uv = uv.over(0., 1.).map_err(|_| unsupported())?;
+            crate::check_uv(s, &uv)?;
+            let pc = self.parameter_curve(basis, &uv, s);
+            if fallback.is_none() {
+                fallback = Some(SpCurve::new(s.clone(), uv.clone()).map_err(|_| unsupported())?);
+            }
             if let Surface::Plane(p) = s {
                 if master.is_none() {
                     let poles = uv
@@ -106,7 +128,23 @@ impl File {
             }
             pcs.push(pc);
         }
-        let (g, point) = master.ok_or_else(unsupported)?;
+        let (g, point) = if let Some(master) = master {
+            master
+        } else {
+            let sp = fallback.ok_or_else(unsupported)?;
+            let fit = NurbsSurface::approximating(
+                (5, KnotVector::bezier(5, 0., 1.).map_err(|_| unsupported())?),
+                (1, KnotVector::bezier(1, 0., 1.).map_err(|_| unsupported())?),
+                (false, false),
+                (true, false),
+                b.res_linear() * 0.125,
+                &mut |u, _| Some((sp.point(u), 1.)),
+            )
+            .map_err(|_| unsupported())?;
+            let c = fit.iso_curve(true, 0.).map_err(|_| unsupported())?;
+            let point = c.point(0.);
+            (self.curve(&Curve::Nurbs(c))?, point)
+        };
         let wrapper = self.add(format!(
             "SURFACE_CURVE('',#{g},{},.PCURVE_S1.)",
             super::refs(&pcs)

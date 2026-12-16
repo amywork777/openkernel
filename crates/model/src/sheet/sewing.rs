@@ -13,7 +13,39 @@ fn basis(c: &Curve) -> &Curve {
 // Equality of the entire support, not a finite set of point samples. The
 // endpoint and midpoint tests below then distinguish complementary arcs.
 pub(super) fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
+    if let Some((c, error)) = super::tolerance::support_curve(basis(a), eps) {
+        return same_support(&c, b, eps - error);
+    }
+    if let Some((c, error)) = super::tolerance::support_curve(basis(b), eps) {
+        return same_support(a, &c, eps - error);
+    }
+    if let Curve::Sp(sp) = basis(a) {
+        if let super::Surface::Plane(p) = sp.surface() {
+            let uv = sp.uv_curve();
+            if let Ok(c) = NurbsCurve::new(
+                uv.degree(),
+                uv.knots().clone(),
+                uv.points()
+                    .iter()
+                    .map(|q| p.point + p.x_axis * q.x + p.y_axis() * q.y)
+                    .collect(),
+                uv.weights().map(<[f64]>::to_vec),
+            ) {
+                return same_support(&c.into(), b, eps);
+            }
+        }
+    }
+    if matches!(basis(b),Curve::Sp(sp) if matches!(sp.surface(),super::Surface::Plane(_))) {
+        return same_support(b, a, eps);
+    }
     match (basis(a), basis(b)) {
+        (Curve::Circle(c), Curve::Nurbs(n)) | (Curve::Nurbs(n), Curve::Circle(c)) => {
+            NurbsCurve::circle(c).is_ok_and(|c| same_support(&c.into(), &n.clone().into(), eps))
+        }
+        (Curve::Line(line), Curve::Nurbs(n)) | (Curve::Nurbs(n), Curve::Line(line)) => n
+            .points()
+            .iter()
+            .all(|p| (*p - line.point).cross(line.direction).norm() <= eps),
         (Curve::Line(a), Curve::Line(b)) => {
             a.direction.cross(b.direction).norm() < 1e-12
                 && (a.point - b.point).cross(a.direction).norm() <= eps
@@ -62,6 +94,7 @@ pub(super) fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
 }
 
 pub(super) fn matching(a: &Body, ea: EdgeId, b: &Body, eb: EdgeId, eps: f64) -> Option<Sense> {
+    let eps = eps.max(a.edge_tolerance(ea)).max(b.edge_tolerance(eb));
     let (ca, sa) = a.edge_curve(ea)?;
     let (cb, sb) = b.edge_curve(eb)?;
     if !same_support(ca, cb, eps) {
@@ -116,7 +149,7 @@ pub(super) fn matching(a: &Body, ea: EdgeId, b: &Body, eb: EdgeId, eps: f64) -> 
 /// Sew connected, consistently oriented sheets along complete matching edges.
 /// Lines, circles and compatible NURBS are compared by their support geometry;
 /// other representations must be structurally identical. Partial overlaps
-/// split at coincident foreign endpoints; per-fin tolerant splits are rejected.
+/// split at coincident foreign endpoints, retaining per-fin tolerant curves.
 /// Curves and per-face trim curves are retained.
 /// Closed outward-oriented manifolds become solids; open ones remain sheets.
 pub fn sew_sheets(sheets: &[&Body]) -> Result<Body, ModelError> {
@@ -182,22 +215,48 @@ fn sew(sheets: &[&Body], solid: bool) -> Result<Body, ModelError> {
                             matching(source, fin.edge, sheets[sj], old, eps).map(|flip| (new, flip))
                         });
                         let pair = if let Some(pair) = matched {
+                            if source.edge(fin.edge).tolerance.is_some()
+                                || body.edge(pair.0).tolerance.is_some()
+                            {
+                                let tolerance = source
+                                    .edge_tolerance(fin.edge)
+                                    .max(body.edge_tolerance(pair.0));
+                                body.set_edge_tolerance(pair.0, Some(tolerance))
+                                    .map_err(|_| bad("invalid weld tolerance"))?;
+                            }
                             pair
                         } else {
                             let old = source.edge(fin.edge);
                             let ends = old.ends.map(|ends| {
                                 ends.map(|v| {
                                     let p = source.position(v);
-                                    if let Some(&id) = vertices
-                                        .iter()
-                                        .find(|&&id| body.position(id).distance(p) <= eps)
-                                    {
+                                    if let Some(&id) = vertices.iter().find(|&&id| {
+                                        body.position(id).distance(p)
+                                            <= eps
+                                                .max(source.vertex_tolerance(v))
+                                                .max(body.vertex_tolerance(id))
+                                    }) {
+                                        if source.vertex(v).tolerance.is_some()
+                                            || body.vertex(id).tolerance.is_some()
+                                        {
+                                            body.set_vertex_tolerance(
+                                                id,
+                                                Some(
+                                                    source
+                                                        .vertex_tolerance(v)
+                                                        .max(body.vertex_tolerance(id)),
+                                                ),
+                                            )
+                                            .expect("valid input tolerance");
+                                        }
                                         id
                                     } else {
                                         let p = body.add_point(p);
-                                        let v = body.add_vertex(p);
-                                        vertices.push(v);
-                                        v
+                                        let new = body.add_vertex(p);
+                                        body.set_vertex_tolerance(new, source.vertex(v).tolerance)
+                                            .expect("valid input tolerance");
+                                        vertices.push(new);
+                                        new
                                     }
                                 })
                             });
@@ -225,10 +284,24 @@ fn sew(sheets: &[&Body], solid: bool) -> Result<Body, ModelError> {
                         let c = source.curve(id);
                         let curve = body.add_curve(c.def.clone(), c.sense);
                         body.set_fin_curve(new, Some(curve));
+                    } else if body.edge(body.fin(new).edge).tolerance.is_some() {
+                        let held = source.fin(old);
+                        let (c, s) = source
+                            .edge_curve(held.edge)
+                            .ok_or(bad("missing source edge"))?;
+                        let id = body.add_curve(c.clone(), s * held.sense);
+                        body.set_fin_curve(new, Some(id));
                     }
                 }
             }
         }
+    }
+    let tolerant: Vec<_> = body
+        .edges()
+        .filter(|&e| body.edge(e).tolerance.is_some())
+        .collect();
+    for edge in tolerant {
+        super::tolerance::convert_edge(&mut body, edge)?;
     }
     let mut reached = HashSet::new();
     let mut pending = vec![body.faces().next().ok_or(bad("empty sheet"))?];

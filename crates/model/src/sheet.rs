@@ -449,3 +449,6 @@ mod extensions;
 pub use extensions::extend_sheet_g2;
 mod deformations;
 pub use deformations::{draft_sheet, variable_offset_sheet};
+
+mod tolerance;
+pub use tolerance::tolerant_sheet;
