@@ -140,10 +140,17 @@ impl Body {
     /// Reverse every oriented face boundary and its supporting-surface sense.
     /// Geometry and region membership stay fixed; a closed volume changes sign.
     pub fn reverse_orientation(&mut self) {
-        for face in self.faces().collect::<Vec<_>>() {
-            self.face_mut(face).sense = self.face(face).sense.flipped();
+        let faces = self.faces().collect::<Vec<_>>();
+        for face in faces {
+            self.reverse_face_orientation(face);
         }
-        for lp in self.loops().collect::<Vec<_>>() {
+    }
+
+    /// Reverse one face and its boundary without changing region membership.
+    /// Callers must reverse adjacent faces together to retain a closed shell.
+    pub fn reverse_face_orientation(&mut self, face: crate::FaceId) {
+        self.face_mut(face).sense = self.face(face).sense.flipped();
+        for lp in self.face(face).loops.clone() {
             let mut fins = self.loop_(lp).fins().to_vec();
             if fins.is_empty() {
                 continue;

@@ -507,13 +507,45 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
             report.rejected_repairs += 1;
         }
     }
-    if check(&body).is_empty() && mass_properties(&body).is_ok_and(|m| m.volume < 0.) {
-        let mut candidate = body.clone();
-        candidate.reverse_orientation();
-        if check(&candidate).is_empty() && mass_properties(&candidate).is_ok_and(|m| m.volume > 0.)
-        {
-            body = candidate;
-            report.repaired_orientations += 1;
+    // Region membership identifies outward exterior shells and inward cavity
+    // shells independently. A positive total volume can hide a reversed void.
+    if check(&body).is_empty() {
+        if let Ok(volumes) = crate::mass::face_volumes(&body) {
+            let contributions = body
+                .faces()
+                .zip(volumes)
+                .collect::<std::collections::BTreeMap<_, _>>();
+            for shell in body.shells().collect::<Vec<_>>() {
+                let region = body.shell(shell).region;
+                if body.region(region).solid {
+                    continue;
+                }
+                let faces = body
+                    .faces()
+                    .filter(|&f| {
+                        let face = body.face(f);
+                        face.front_shell == shell
+                            && body.region(body.shell(face.back_shell).region).solid
+                    })
+                    .collect::<Vec<_>>();
+                if faces.is_empty() || faces.len() != body.shell(shell).faces.len() {
+                    continue;
+                }
+                let sum: f64 = faces.iter().map(|f| contributions[f]).sum();
+                let magnitude: f64 = faces.iter().map(|f| contributions[f].abs()).sum();
+                let outward = region == body.exterior();
+                if (if outward { -sum } else { sum }) <= magnitude * 1e-10 {
+                    continue;
+                }
+                let mut candidate = body.clone();
+                for face in faces {
+                    candidate.reverse_face_orientation(face);
+                }
+                if check(&candidate).is_empty() {
+                    body = candidate;
+                    report.repaired_orientations += 1;
+                }
+            }
         }
     }
     if options.rebuild_pcurves {

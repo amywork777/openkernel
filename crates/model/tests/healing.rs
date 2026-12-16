@@ -603,3 +603,41 @@ fn coupled_vertex_pinches_are_repaired_as_one_transaction() {
         healed.report.after_faults
     );
 }
+
+#[test]
+fn repairs_cavity_and_exterior_shell_orientation_independently() {
+    use openkernel_model::subtract;
+    let outer = block(&Frame::world(), 10., 10., 10.).unwrap();
+    let inner = block(
+        &Frame::new(Vec3::new(1., 1., 3.), Vec3::X, Vec3::Y).unwrap(),
+        2.,
+        2.,
+        2.,
+    )
+    .unwrap();
+    let original = subtract(&outer, &inner).unwrap();
+    let expected = mass_properties(&original).unwrap();
+    for flip_outer in [false, true] {
+        for flip_inner in [false, true] {
+            let mut broken = original.clone();
+            for face in broken.faces().collect::<Vec<_>>() {
+                let exterior =
+                    broken.shell(broken.face(face).front_shell).region == broken.exterior();
+                if if exterior { flip_outer } else { flip_inner } {
+                    broken.reverse_face_orientation(face);
+                }
+            }
+            assert!(check(&broken).is_empty());
+            let result = heal_body(&broken, &HealOptions::default()).unwrap();
+            assert!(check(&result.body).is_empty());
+            let actual = mass_properties(&result.body).unwrap();
+            assert!((actual.volume - expected.volume).abs() < 1e-8);
+            assert!((actual.area - expected.area).abs() < 1e-8);
+            assert!(actual.centre.distance(expected.centre) < 1e-10);
+            assert_eq!(
+                result.report.repaired_orientations,
+                usize::from(flip_outer) + usize::from(flip_inner)
+            );
+        }
+    }
+}
