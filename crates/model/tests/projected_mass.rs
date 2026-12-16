@@ -124,3 +124,113 @@ fn tolerant_spline_trims_close_their_parameter_gap() {
         measured.area
     );
 }
+
+#[test]
+fn spherical_cap_areas_are_positive_when_a_split_trim_touches_a_pole() {
+    use openkernel_geom::Sphere;
+    let pi = std::f64::consts::PI;
+    for height in [0.0_f64, 0.5, -0.5] {
+        let axis = Vec3::new((1. - height * height).sqrt(), 0., height);
+        let circle =
+            Circle::new(axis * height, axis, Vec3::Y, (1. - height * height).sqrt()).unwrap();
+        for reversed in [false, true] {
+            let mut body = Body::new(BodyKind::Sheet);
+            let shell = body.add_shell(body.exterior());
+            let surface = body.add_surface(
+                Sphere::new(Vec3::ZERO, 1., Vec3::Z, Vec3::X).unwrap(),
+                Sense::Positive,
+            );
+            let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+            let curve = body.add_curve(circle, Sense::Positive);
+            let vertices = (0..4)
+                .map(|i| {
+                    let p = body.add_point(circle.point(i as f64 * pi / 2.));
+                    body.add_vertex(p)
+                })
+                .collect::<Vec<_>>();
+            let mut uses = (0..4)
+                .map(|i| {
+                    (
+                        body.add_edge(Some([vertices[i], vertices[(i + 1) % 4]]), Some(curve)),
+                        if reversed {
+                            Sense::Negative
+                        } else {
+                            Sense::Positive
+                        },
+                    )
+                })
+                .collect::<Vec<_>>();
+            if reversed {
+                uses.reverse();
+            }
+            body.add_loop(face, &uses).unwrap();
+            assert!(
+                check(&body).is_empty(),
+                "{height} {reversed}: {:?}",
+                check(&body)
+            );
+            let m = mass_properties(&body).unwrap();
+            let expected = 2. * pi * (1. - if reversed { -height } else { height });
+            assert!(
+                (m.area - expected).abs() < 1e-8,
+                "{height} {reversed}: {} {expected}",
+                m.area
+            );
+        }
+    }
+}
+
+#[test]
+fn spherical_seam_with_a_hole_keeps_the_complement_area() {
+    use openkernel_geom::Sphere;
+    for tilt in [0.0_f64, f64::EPSILON, -f64::EPSILON, 1e-7, -1e-7] {
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let surface = body.add_surface(
+            Sphere::new(Vec3::ZERO, 1., Vec3::Z, -Vec3::X).unwrap(),
+            Sense::Positive,
+        );
+        let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+        let poles = [Vec3::Z, -Vec3::Z].map(|p| {
+            let p = body.add_point(p);
+            body.add_vertex(p)
+        });
+        let meridian = body.add_curve(
+            Circle::new(
+                Vec3::ZERO,
+                Vec3::new(-tilt.sin(), tilt.cos(), 0.),
+                Vec3::new(tilt.cos(), tilt.sin(), 0.),
+                1.,
+            )
+            .unwrap(),
+            Sense::Positive,
+        );
+        let seam = body.add_edge(Some(poles), Some(meridian));
+        body.add_loop(face, &[(seam, Sense::Positive), (seam, Sense::Negative)])
+            .unwrap();
+        let height: f64 = 0.75;
+        let hole = Circle::new(
+            -Vec3::X * height,
+            Vec3::X,
+            Vec3::Z,
+            (1. - height * height).sqrt(),
+        )
+        .unwrap();
+        let circle = body.add_curve(hole, Sense::Positive);
+        let point = body.add_point(hole.point(std::f64::consts::FRAC_PI_2));
+        let vertex = body.add_vertex(point);
+        let rim = body.add_edge(Some([vertex, vertex]), Some(circle));
+        body.add_loop(face, &[(rim, Sense::Positive)]).unwrap();
+        assert!(check(&body).is_empty(), "{:?}", check(&body));
+        body.transform(&openkernel_math::Transform::translation(Vec3::new(
+            1.5, 0.25, -0.5,
+        )));
+        let m = mass_properties(&body).unwrap();
+        let expected = 2. * std::f64::consts::PI * (1. + height);
+        assert!(
+            (m.area - expected).abs() < 1e-9,
+            "{tilt}: {} {expected}",
+            m.area
+        );
+    }
+}

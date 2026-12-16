@@ -882,9 +882,27 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             }
         }
     }
-    let (basis, outline) = body
+    let (basis, mut outline) = body
         .face_chart_from(face, |edge| lines.get(&edge))
         .ok_or(missing)?;
+    // On a closed support, a loop made entirely of opposite uses of the
+    // same cuts is not a physical outer boundary. Its pole/period branches
+    // may enclose chart area even though the spatial integrals cancel.
+    // Remove these artificial loops before choosing the whole-support term;
+    // real holes must subtract from the same region in every chart or pose.
+    if outline.periods[0].is_some()
+        && (outline.periods[1].is_some() || outline.poles.iter().all(Option::is_some))
+    {
+        outline.loops.retain(|traced| {
+            let mut balance = BTreeMap::<EdgeId, i32>::new();
+            for &fin in body.loop_(traced.loop_id).fins() {
+                let fin = body.fin(fin);
+                *balance.entry(fin.edge).or_default() +=
+                    if fin.sense.is_positive() { 1 } else { -1 };
+            }
+            balance.values().any(|&uses| uses != 0)
+        });
+    }
     let surface = basis.as_ref();
     let side = if outline.u_negated { -1.0 } else { 1.0 };
     let [u_panels, v_panels] = panels(surface, outline.u_negated);
