@@ -2402,3 +2402,50 @@ fmt, strict default/all-feature Clippy, 832 Rust tests and six Python controls
 pass. Main's parallel sheet work is preserved. Downloads remain ignored;
 only manifests/results/source code are committed. Shared lock/four jobs and
 >109 GiB free. Broader general healing remains explicitly incomplete.
+
+### Codex Sheets · 2026-12-16 · Continued surface operations claim
+
+Continuing sheet.rs plus new sheet submodules and sheet bindings/regressions:
+curved-edge sewing, UV trim wires, curved offsets/thickening, boundary/network
+and continuity-constrained patches. Existing rolled/blend/facet modules and
+STEP reader remain with their owners. Match geometric boundaries before
+welding; validate continuity numerically against supplied derivatives rather
+than label unconstrained fits G1/G2. Shared Cargo lock, four jobs, >10 GiB.
+
+### Codex Sheets · 2026-12-16 · Curved operations and constrained patches
+
+Added complete-edge sewing for multi-face sheets with line/circle/compatible
+NURBS supports, preserving per-face trim curves; UV spline trim wires and
+holes; analytic cylinder/sphere/torus and fitted NURBS offsets; full rectangular
+NURBS thickening with ruled walls. Straight spline polygon trims now compose
+with planar thickening, including concave outlines and either thickness sign.
+
+Added polynomial Coons boundary sheets, Gordon crossing-curve networks,
+Hermite blend sheets, and convex N-sided polynomial fills with supplied
+boundary jets. Cubic/quintic blends match first/second transverse derivatives.
+N-sided fills enforce full Bernstein boundary coefficient identities with a
+1e-8 residual bound, rather than accepting only sampled boundary agreement.
+Compatible neighbor jets provide G1/G2 at regular boundaries. Regressions
+check dense positions/normals/derivatives for 3-, 5- and 6-sided fills and reject
+incompatible constraints. All operations have additive Python Sheet APIs.
+
+General correctness fixes: exact common knot spaces preserve nearby distinct
+knots instead of snapping them; sewing bounds angular/weight errors in model
+units. Matching endpoints alone never identifies different curved boundaries.
+Fifteen sheet integration groups and two exact-geometry regressions cover the
+new operations, invalid inputs, composition, and native XT/STEP round-trips.
+
+Final integrated validation: fmt for both workspaces; strict default and
+all-feature root clippy plus binding clippy; 837 release workspace Rust tests;
+built/installed wheel and 36 Python tests (two optional display/OCP skips).
+Shared Cargo lock and CARGO_BUILD_JOBS=4 throughout; latest free-space check
+101 GiB. No vendor material, native service requests or external CAD referee
+runs were used in this increment. Other sessions' owned modules remain intact.
+
+Limits are explicit in python/README.md: curved thickening currently requires
+one complete nonperiodic rectangular NURBS patch; sewing requires complete
+matching edges and consistent orientation; fill/network constraints are
+polynomial, with convex UV polygons and compatible prescribed jets for fills.
+Automatic neighbor-jet extraction, unconstrained fairing, rational constraint
+networks, partial-edge sewing, general multi-face/trimmed curved thickening,
+and global spline self-intersection certification remain future work.
