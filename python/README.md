@@ -278,8 +278,22 @@ that self-crossing surface as a valid manufactured part.
 continuous proof independent of tessellation: outward-rounded rational B-spline
 derivative bounds establish a strongly monotone fixed planar projection over
 the entire support rectangle. A trim subset inherits support injectivity.
-Planes are injective directly. Multi-face bodies, periodic supports and
+Planes are injective directly. Periodic supports and
 inconclusive bounds return unresolved; this does not mean a collision exists.
 The proof does not certify trim topology, offset regularity or an assembly.
 `python/examples/certified_fender.py` exports an original crowned fender skin
 with a certificate, STEP/XT geometry and SVG preview.
+
+Multi-face certificates combine support injectivity with continuous pair
+exclusion. Strictly separated positive-weight control hulls are certified using
+outward-rounded projections. Rectangular trims of an identical carrier may
+share an exactly owned UV edge; tolerant, merely coincident and unsupported
+trim contacts remain unresolved. `Sheet.certify_together([a, b, ...])` also
+checks pairs between distinct sheets; unsewn contacts are not certified.
+
+Inward thickening of accurate straight-sided prismatic wall sheets now clips
+wall strips and re-entrant miter wedges against the original cell and unions
+them. Nonconvex cavities may disappear or split without retaining inverted
+inner faces. This path requires two translated polygonal rims and outward
+planar walls. Curved walls, multiple profile loops, tolerant seams and outward
+topology changes retain the existing supported paths or return an error.

@@ -298,3 +298,15 @@ def test_continuous_injectivity_certificate():
     assert graph.certify_injective() == 'certified'
     folded = Sheet.bezier_surface([[(x,y,0),(x,y,.3)] for x,y in [(-1,0),(2,2),(-2,2),(1,0)]])
     assert folded.certify_injective() == 'unresolved'
+
+
+def test_continuous_multi_face_and_collection_certificates():
+    base = Sheet.bezier_surface([[(i,j,.02*(i*i+j*j)) for j in range(4)] for i in range(4)])
+    left, right = base.trim((0,.5),(0,1)), base.trim((.5,1),(0,1))
+    from openkernel import sew_sheets
+    joined = sew_sheets([left, right])
+    assert joined.certify_injective() == 'certified'
+    assert Sheet.certify_together([left,right]) == 'unresolved'
+    far = Sheet.bezier_surface([[(i,j,10+.02*(i*i+j*j)) for j in range(4)] for i in range(4)])
+    assert Sheet.certify_together([base,far]) == 'certified'
+    assert Sheet.certify_together([base,base]) == 'unresolved'

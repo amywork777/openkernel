@@ -53,6 +53,11 @@ impl Sheet {
             body: m::fillet_sheet_edge(&self.body, e, radius).map_err(err)?,
         })
     }
+    #[staticmethod]
+    fn certify_together(sheets: Vec<PyRef<'_, Sheet>>) -> PyResult<bool> {
+        let bodies: Vec<_> = sheets.iter().map(|s| &s.body).collect();
+        Ok(m::certify_sheets_injective(&bodies).map_err(err)? == m::SheetInjectivity::Certified)
+    }
     fn certify_injective(&self) -> PyResult<bool> {
         Ok(m::certify_sheet_injective(&self.body).map_err(err)? == m::SheetInjectivity::Certified)
     }
