@@ -3338,3 +3338,9 @@ and associated topo charts/checks for remaining default-budget failures and
 mass comparisons, then 500+ diverse public files. No Onshape calls. General
 fixes with original regressions; shared Cargo lock/four jobs, >10 GiB free.
 Other sessions retain blend/network, sheet, implicit and query ownership.
+
+Import phase4 first validated milestone: 2ced011, 938 Rust tests, fmt, both
+strict Clippy modes and 15 harness/referee controls pass. 512 distinct source
+hashes verify. General exterior/cavity shell repair and OCCT cavity transfer
+fix have independent analytic regressions. Expanded replay remains in progress;
+no new headline mass-match rate claimed. Import claim remains active.

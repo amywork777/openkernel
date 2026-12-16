@@ -1,10 +1,12 @@
 # Public STEP import and native healing corpus
 
-The manifest pins **256 distinct public files**: 28 NIST MBE PMI models,
-224 Fusion 360 Gallery files, the official ABC STEP sample, and three u-blox
-manufacturer models. It preserves the original 20-file pilot, adds all
+The manifest pins **512 distinct public files**: 28 NIST MBE PMI models,
+224 Fusion 360 Gallery files, the official ABC STEP sample, three u-blox
+manufacturer models, and 256 KiCad component models across 87 library categories. It preserves the original 20-file pilot, adds all
 remaining NIST archive STEP members, and takes the first STEP member of the
 first 222 sorted Fusion design IDs. Selection does not depend on outcomes.
+KiCad selection cycles through sorted categories and paths, excluding files over
+25 MiB and duplicate content, before observing import outcomes.
 This is an interoperability corpus, not an industry-wide pass-rate estimate.
 
 Geometry and archives stay in the gitignored `.referee/import-corpus/` cache.
@@ -36,6 +38,17 @@ reproducible geometry and per-face diagnostics. `--heal --budget 1e-4` explicitl
 permits up to 100 µm of repair. The reader's 0.1 µm minimum uncertainty remains
 fixed, so increasing the repair budget alone does not hide input faults.
 Larger-budget diagnostics are separate from default-budget pass rates.
+
+## Current 512-file milestone
+
+Source `2ced011` adds independent exterior/cavity-shell orientation repair and
+fixes OCCT overload selection that discarded cavity shells during independent
+STEP transfer. Original box-with-cavity controls verify topology, volume, area
+and centroid; native controls cover all four shell-orientation combinations.
+All 938 release workspace tests, both strict Clippy configurations, fmt and 15
+harness/referee controls pass. The 512-file replay is running; the historical
+256-file results below are not pass rates for the enlarged corpus. Reference
+changes are distinct from native repair gains. IGES import remains unsupported.
 
 ## Recorded 256-file replay
 
