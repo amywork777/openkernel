@@ -12,6 +12,33 @@ class Sheet:
         self._solid = native
 
     @classmethod
+    def bezier_surface(cls, points, weights=None):
+        """Tensor Bezier control net (u rows, v columns), optionally rational."""
+        return cls(_native.Sheet.bezier_surface([[_point(p) for p in row] for row in points], weights))
+
+    @classmethod
+    def revolve(cls, profile, origin=(0,0,0), axis=(0,0,1)):
+        """Revolve an open Bezier profile into an exact rational sheet with end rings."""
+        return cls(_native.Sheet.revolve([_point(p) for p in profile], _point(origin), _point(axis)))
+
+    @classmethod
+    def rational_fill(cls, polygon, numerators, weights, degree=3):
+        """Homogeneous fill. Each numerator/weight jet is (position, derivative,
+        second_derivative_or_None). Numerators are w*P, not Euclidean P;
+        derivative fields differentiate w*P and w. Positive weight net required.
+        """
+        return cls(_native.Sheet.rational_fill(polygon, numerators, weights, degree))
+
+    def tessellate(self, tolerance=0.1, angular_tolerance=15):
+        return self._solid.mesh(tolerance, angular_tolerance)
+
+    def to_trimesh(self, tolerance=0.1):
+        return Shape(self._solid).to_trimesh(tolerance)
+
+    def _repr_html_(self):
+        return Shape(self._solid)._repr_html_()
+
+    @classmethod
     def plane(cls, u=(0., 1.), v=(0., 1.), plane=Plane.XY):
         """Create a rectangular plane sheet with bounds in plane coordinates."""
         return cls(_native.Sheet.plane(plane.origin, plane.normal, plane.x_dir, u, v))
@@ -105,7 +132,7 @@ class Sheet:
         return Sheet(self._solid.offset(distance))
 
     def thicken(self, distance):
-        """Thicken a planar polygon or full rectangular NURBS patch."""
+        """Thicken a regular trimmed sheet, including holes and ring boundaries."""
         return Shape(self._solid.thicken(distance))
 
     @property
@@ -125,6 +152,6 @@ class Sheet:
 
 
 def sew_sheets(sheets):
-    """Sew matching complete edges; returns Sheet if open, Shape if closed."""
+    """Sew complete or partial matching edges; Sheet if open, Shape if closed."""
     native = _native.sew([s._solid for s in sheets])
     return Sheet(native) if isinstance(native, _native.Sheet) else Shape(native)

@@ -20,8 +20,88 @@ fn bezier(points: Vec<[f64; 3]>) -> PyResult<NurbsCurve> {
     )
     .map_err(err)
 }
+type VectorJet = (Vec<[f64; 3]>, Vec<[f64; 3]>, Option<Vec<[f64; 3]>>);
+type WeightJet = (Vec<f64>, Vec<f64>, Option<Vec<f64>>);
 #[pymethods]
 impl Sheet {
+    #[staticmethod]
+    fn rational_fill(
+        polygon: Vec<[f64; 2]>,
+        numerators: Vec<VectorJet>,
+        weights: Vec<WeightJet>,
+        degree: usize,
+    ) -> PyResult<Self> {
+        if numerators.len() != weights.len() {
+            return Err(err("homogeneous field counts differ"));
+        }
+        let scalar = |w: Vec<f64>| bezier(w.into_iter().map(|w| [w, 0., 0.]).collect());
+        let jets = numerators
+            .into_iter()
+            .zip(weights)
+            .map(|((p, d, k), (w, dw, kw))| {
+                Ok(m::RationalSheetJet {
+                    numerator: m::SheetJet {
+                        position: bezier(p)?,
+                        tangent: bezier(d)?,
+                        curvature: k.map(bezier).transpose()?,
+                    },
+                    weight: m::SheetJet {
+                        position: scalar(w)?,
+                        tangent: scalar(dw)?,
+                        curvature: kw.map(scalar).transpose()?,
+                    },
+                })
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(Self {
+            body: m::rational_fill_sheet(&polygon, &jets, degree).map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn bezier_surface(
+        points: Vec<Vec<[f64; 3]>>,
+        weights: Option<Vec<Vec<f64>>>,
+    ) -> PyResult<Self> {
+        let nu = points.len();
+        let nv = points.first().map_or(0, Vec::len);
+        if !(2..=17).contains(&nu)
+            || !(2..=17).contains(&nv)
+            || points.iter().any(|r| r.len() != nv)
+        {
+            return Err(err("expected rectangular 2..17 control rows and columns"));
+        }
+        if weights
+            .as_ref()
+            .is_some_and(|w| w.len() != nu || w.iter().any(|r| r.len() != nv))
+        {
+            return Err(err("weight grid differs from control net"));
+        }
+        let dir = |n| {
+            Ok::<_, PyErr>(NurbsDirection {
+                degree: n - 1,
+                knots: KnotVector::bezier(n - 1, 0., 1.).map_err(err)?,
+                count: n,
+            })
+        };
+        let s = NurbsSurface::new(
+            dir(nu)?,
+            dir(nv)?,
+            points.into_iter().flatten().map(v).collect(),
+            weights.map(|w| w.into_iter().flatten().collect()),
+        )
+        .map_err(err)?;
+        Ok(Self {
+            body: m::surface_sheet(&s.into(), Interval::new(0., 1.), Interval::new(0., 1.))
+                .map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn revolve(points: Vec<[f64; 3]>, origin: [f64; 3], axis: [f64; 3]) -> PyResult<Self> {
+        Ok(Self {
+            body: m::revolved_sheet(&bezier(points)?, v(origin), v(axis)).map_err(err)?,
+        })
+    }
+
     #[staticmethod]
     #[pyo3(signature=(polygon, positions, tangents, curvatures=None, degree=3))]
     fn fill(

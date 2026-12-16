@@ -127,3 +127,49 @@ def test_trim_polygon_then_thicken():
     sheet=base.trim_polygon([(0,0),(3,0),(3,1),(1,1),(1,3),(0,3)])
     for distance in [-2,2]:
         assert sheet.thicken(distance).volume==pytest.approx(10)
+
+
+def test_partial_sewing_and_same_support_thickening():
+    a=Sheet.plane((0,2),(0,1))
+    b=Sheet.plane((.5,1.5),(1,2))
+    sewn=sew_sheets([a,b])
+    assert sewn.is_valid
+    assert sewn.counts == (2,9,8)
+    assert sewn.thicken(.2).volume == pytest.approx(.6)
+    assert a.counts == (1,4,4)
+
+
+def test_bezier_controls_and_revolved_wall(tmp_path):
+    net=[[(0,0,0),(0,2,0)],[(2,0,0),(2,2,1)]]
+    sheet=Sheet.bezier_surface(net,[[1,1.2],[1.3,1]])
+    assert sheet.is_valid
+    assert sheet.trim_polygon([(.1,.1),(.9,.1),(.8,.8),(.1,.9)]).thicken(.05).volume>0
+    with pytest.raises(ValueError):
+        Sheet.bezier_surface(net,[[1,1]])
+    with pytest.raises(ValueError):
+        Sheet.bezier_surface([net[0],net[1][:1]])
+    tube=Sheet.revolve([(2,0,0),(2,0,3)])
+    import math
+    assert tube.thicken(.1).volume==pytest.approx(math.pi*(2.1**2-4)*3,abs=1e-6)
+    vertices,faces=tube.tessellate()
+    assert len(vertices)>0 and len(faces)>0
+    for ext in ['step','x_t']:
+        path=tmp_path/f'tube.{ext}'
+        (tube.export_step if ext=='step' else tube.export_xt)(path)
+        assert Sheet.read(path).is_valid
+
+
+def test_rational_fill_binding_and_invalid_fields():
+    polygon=[(0,0),(1,0),(1,1),(0,1)]
+    numerators=[];weights=[]
+    for i,a in enumerate(polygon):
+        b=polygon[(i+1)%4];nx,ny=-(b[1]-a[1]),b[0]-a[0]
+        numerators.append(([(u,v,0) for u,v in [a,b]],[(nx,ny,0)]*2,[(0,0,0)]*2))
+        weights.append(([1+.2*u+.3*v for u,v in [a,b]],[.2*nx+.3*ny]*2,[0,0]))
+    assert Sheet.rational_fill(polygon,numerators,weights).is_valid
+    with pytest.raises(ValueError):
+        Sheet.rational_fill(polygon,numerators,weights[:-1])
+    with pytest.raises(ValueError):
+        Sheet.rational_fill(polygon,numerators,[([-1,-1],[0,0],[0,0])]*4)
+    with pytest.raises(ValueError):
+        Sheet.rational_fill(polygon,numerators,[(w,d,None) for w,d,k in weights])
