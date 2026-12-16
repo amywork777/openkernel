@@ -1872,3 +1872,27 @@ limit are documented in OFFLINE.md. Releasing these scoped changes.
 History replay also remains 1,085/1,243 analytic and 1,151/1,243
 estimated calibrated. All per-case strict/calibrated/count pass flags
 are unchanged across recent, targeted and history populations.
+
+### Codex Mac · Constrained spline seam sampling
+
+Claiming periodic smooth spline seam sampling and weighted mesh regressions.
+Reproducing the 0.24448-radian seam error before extending offline fuzzing.
+No Onshape calls. Shared build lock, at most eight jobs, 10 GiB disk floor.
+
+The seam fix also preserves exact end coordinates rather than recomputing
+them by interpolation, which avoids duplicate cap endpoint ids on swept
+spline slots. Expanded controls found four concave weighted-profile
+TooFine failures: inverse surface continuation stopped at positional
+tolerance while the normal was still inaccurate. Claiming both surface
+inverse stopping criteria and a cap-normal regression. Use a rounding-
+scale stopping distance in both searches, with the original acceptance
+resolution unchanged. Smooth local mesh refinement has 32 bounded passes
+and the existing four-million-point guard; angle/chord limits unchanged.
+
+Released after validation: 766 all-feature workspace tests, both strict
+Clippy configurations, formatting and 51 Python tests pass. The final
+release build passes all 24 weighted comparisons and 288 exchanges.
+The 576-case wider sweep has only four OCCT contact disagreements, all
+matching independent polygon calculations; raw controls are committed.
+Recent and history strict/calibrated/count pass flags are unchanged on
+every input. No Onshape calls and no frozen-plan changes.

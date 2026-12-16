@@ -206,3 +206,56 @@ exchanges at weights 100 and 10,000. Recent and targeted cached parity
 scores and reverse-boundary results are unchanged.
 History remains 1,085/1,243 analytic and 1,151/1,243 estimated calibrated;
 all per-case pass flags are unchanged across all three populations.
+
+## Seam and inverse-coordinate follow-up · December 15
+
+The previously reported 0.24448-radian seam jump is resolved. Smooth
+NURBS band and cap seams now check surface normals and chord distances
+before becoming triangulation constraints. Subdivision happens once;
+both copies of a periodic seam reuse the same point ids. Exact endpoint
+coordinates are retained to avoid a duplicate cap endpoint caused by
+floating-point interpolation. Creased charts retain their separate
+one-sided handling. Seam refinement has explicit depth and point budgets.
+
+Wider controls exposed four concave low-weight barrel/slice failures.
+Their cap points were positionally close but their inverse surface
+parameters still gave inaccurate normals. Both inverse search paths now
+iterate to a rounding-scale stopping distance, while the public geometric
+acceptance tolerance remains unchanged. A regression compares cap normals
+against the meridian tangent independently; the old stopping criteria
+fail it. Smooth triangle refinement can take 32 passes, still under the
+four-million-point guard and with unchanged chord/angle criteria.
+
+The expanded mesh regression covers 36 combinations: weights 0.0001,
+0.001, 0.01, 1, 100 and 10,000; middle heights 0.4, 1 and 1.6; and middle
+radii 0.65 and 1.25, with end radii 1 and height 2. All pass closure,
+volume, sampled chord distance and the 0.16-radian normal-angle limit.
+Each stays below 200,000 triangles. The sharper concave shoulders need
+more triangles than the earlier convex-only controls.
+
+The wider offline experiment uses seeds 20261216 and 20261217 across all
+nine suites, indices 0–15, ordinary and stress: 576 build comparisons.
+Indices 0–7 also undergo 288 assembly exchange checks. Four nearly
+parallel block contacts disagree with OCCT; their
+[raw controls](onshape-referee/offline-contact-controls.jsonl) retain
+both readings and the independent polygon result. OpenKernel agrees
+with that polygon calculation to 6.7e-16 relative volume, 4.5e-16
+relative area and 1.4e-17 m centroid distance. The OCCT residuals reach
+0.30 ppm, 0.54 ppm and 87.2 nm respectively. The four remain reported
+comparison misses; no target values or thresholds were changed.
+
+The weighted sweep covers barrel and slice, arguments
+`[100,80,20,22,x,y,q]`, with x in {-8,8}, y in {-6,6} and q in
+{0.0001,1,10000}. Raw before/after logs are retained locally under
+`.referee/seam-followup/`. All these inputs are offline development data,
+not native holdouts. No Onshape requests were made, and trial 01 is
+unchanged.
+
+Final release verification: all 24 weighted cases now pass, including the
+four original TooFine failures; all 288 exchanges pass. The wider build
+comparison is 572/576, with only the four recorded OCCT disagreements.
+Formatting, both strict Clippy configurations, 766 all-feature workspace
+tests and 51 Python tests pass. Every recent and history per-case score
+flag is unchanged: recent calibrated remains 183/197 analytic and 191/197
+estimated; history remains 1,085/1,243 and 1,151/1,243. Reverse-boundary
+checks have no misses. These results do not establish fresh native parity.
