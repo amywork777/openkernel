@@ -19,6 +19,74 @@ use std::collections::BTreeMap;
 use std::f64::consts::{FRAC_PI_4, PI};
 use std::fmt;
 
+// Differentiate the actual parameter projection. A trim can lie off its
+// support within tolerance, so resolving velocity in the tangent metric alone
+// gives the wrong angular speed. Cone v is the axial projection by definition.
+fn projection_velocity(
+    surface: &Surface,
+    point: Point3,
+    velocity: Vec3,
+    u: f64,
+    v: f64,
+) -> (f64, f64) {
+    let frame = match surface {
+        Surface::Cylinder(s) => Some((s.point, s.axis, None)),
+        Surface::Cone(s) => Some((s.point, s.axis, None)),
+        Surface::Sphere(s) => Some((s.centre, s.axis, Some(0.))),
+        Surface::Torus(s) => Some((s.centre, s.axis, Some(s.major_radius))),
+        _ => None,
+    };
+    if let Some((origin, axis, major)) = frame {
+        let delta = point - origin;
+        let z = delta.dot(axis);
+        let radial = delta - axis * z;
+        let rho2 = radial.dot(radial);
+        let ur = if rho2 > 0. {
+            axis.dot(radial.cross(velocity)) / rho2
+        } else {
+            0.
+        };
+        let zr = velocity.dot(axis);
+        let vr = if let Some(major) = major {
+            let rho = rho2.sqrt();
+            let rr = if rho > 0. {
+                radial.dot(velocity) / rho
+            } else {
+                0.
+            };
+            let r = rho - major;
+            let den = r * r + z * z;
+            if den > 0. {
+                (r * zr - z * rr) / den
+            } else {
+                0.
+            }
+        } else {
+            zr
+        };
+        return (ur, vr);
+    }
+    let d = surface.derivs(u, v);
+    let (mut uu, mut uv, mut vv) = (d.du.dot(d.du), d.du.dot(d.dv), d.dv.dot(d.dv));
+    if let Surface::Nurbs(n) = surface {
+        let second = n.derivs2(u, v);
+        let residual = d.point - point;
+        uu += residual.dot(second.duu);
+        uv += residual.dot(second.duv);
+        vv += residual.dot(second.dvv);
+    }
+    let (cu, cv) = (velocity.dot(d.du), velocity.dot(d.dv));
+    let det = uu * vv - uv * uv;
+    if det > 1e-20 * (uu * vv).max(f64::MIN_POSITIVE) {
+        ((vv * cu - uv * cv) / det, (uu * cv - uv * cu) / det)
+    } else {
+        (
+            if uu > 0. { cu / uu } else { 0. },
+            if vv > 0. { cv / vv } else { 0. },
+        )
+    }
+}
+
 /// Signed volume contributions in a common local frame, in face iteration order.
 pub(crate) fn face_volumes(body: &Body) -> Result<Vec<f64>, MassError> {
     let origin = anchor(body);
@@ -851,8 +919,9 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             p.z * p.x * size,
         ];
         // For homogeneous m of degree k, div(p m) = (3+k)m.
-        // This treats all axes alike even when a small seam remains.
-        if radial {
+        // Treat all axes alike, including imported trims whose projected
+        // boundaries can retain a small seam within their declared tolerance.
+        {
             let first = p.dot(n) / 4.;
             let second = p.dot(n) / 5.;
             terms[2..11].copy_from_slice(&[
@@ -1058,26 +1127,28 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 }
                 _ => curve,
             };
-            // Bridge a gap between non-intersecting trims in a cap.
-            // Without this segment the Green integral of an open loop
-            // depends on the arbitrary plane parameter directions.
+            // Tolerant vertices can join trims whose surface projections do
+            // not meet. Close that chart gap as well: an open Green integral
+            // otherwise depends on the arbitrary primitive's origin. Use the
+            // same integration direction and periodic branch as the boundary.
             let following = &traced.points[(i + 1) % n];
-            if matches!(surface, Surface::Plane(_))
-                && start.fin != following.fin
-                && body
-                    .fin_vertex(start.fin)
-                    .is_some_and(|v| body.vertex(v).tolerance.is_some())
-            {
+            if start.fin != following.fin {
                 let (su, sv) = surface.parameters_of(curve.point(t1));
-                let a = outline.outline_uv(su, sv);
-                let dv = end[1] - a[1];
+                let mut a = outline.outline_uv(su, sv);
+                for axis in 0..2 {
+                    if let Some(period) = outline.periods[axis] {
+                        a[axis] += period * ((end[axis] - a[axis]) / period).round();
+                    }
+                }
+                let delta = [end[0] - a[0], end[1] - a[1]];
                 for (x, w) in GAUSS {
                     let t = (x + 1.) / 2.;
-                    add(
-                        &mut total,
-                        &h([a[0] + t * (end[0] - a[0]), a[1] + t * dv]),
-                        w * dv / 2.,
-                    );
+                    let uv = [a[0] + t * delta[0], a[1] + t * delta[1]];
+                    if across {
+                        add(&mut total, &along_v(uv), -w * delta[0] * side / 2.);
+                    } else {
+                        add(&mut total, &h(uv), w * delta[1] / 2.);
+                    }
                 }
             }
             let boundary = |s: f64| -> Terms {
@@ -1090,31 +1161,10 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                         uv[axis] += period * ((expected - uv[axis]) / period).round();
                     }
                 }
-                // How fast v changes along the curve: the curve's velocity
-                // resolved along the surface's parameter directions.
-                let d = surface.derivs(su, sv);
-                let (uu, uv_, vv) = (d.du.dot(d.du), d.du.dot(d.dv), d.dv.dot(d.dv));
-                let (cu, cv) = (velocity.dot(d.du), velocity.dot(d.dv));
-                let det = uu * vv - uv_ * uv_;
-                let regular = det > 1e-20 * (uu * vv).max(f64::MIN_POSITIVE);
+                let (u_rate, v_rate) = projection_velocity(surface, point, velocity, su, sv);
                 if across {
-                    // How fast the outline's u changes along the curve.
-                    let u_rate = if regular {
-                        (vv * cu - uv_ * cv) / det
-                    } else if uu > 0.0 {
-                        cu / uu
-                    } else {
-                        0.0
-                    };
                     return along_v(uv).map(|v| v * (-(t1 - t0) * u_rate * side));
                 }
-                let v_rate = if regular {
-                    (uu * cv - uv_ * cu) / det
-                } else if vv > 0.0 {
-                    cv / vv
-                } else {
-                    0.0
-                };
                 h(uv).map(|v| v * (t1 - t0) * v_rate)
             };
             let terms = if let Some(scales) = boundary_scales
