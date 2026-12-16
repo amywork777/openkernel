@@ -105,8 +105,58 @@ enum Panels {
     Breaks(Vec<f64>, Option<f64>),
 }
 
-/// Integrates `f` from `from` to `to`.
-fn integrate(from: f64, to: f64, panels: &Panels, mut f: impl FnMut(f64) -> Terms) -> Terms {
+/// Integrates `f` from `from` to `to` with the fixed rule.
+#[cfg(test)]
+fn integrate(from: f64, to: f64, panels: &Panels, f: impl FnMut(f64) -> Terms) -> Terms {
+    integrate_with(from, to, panels, false, f)
+}
+
+/// One panel, including the positive surface-area density in term zero.
+fn panel(from: f64, to: f64, f: &mut impl FnMut(f64) -> Terms) -> Terms {
+    let (half, middle) = (0.5 * (to - from), 0.5 * (from + to));
+    let mut sum = [0.0; TERMS];
+    for (x, w) in GAUSS {
+        let value = f(middle + half * x);
+        add(&mut sum, &value, w * half);
+    }
+    sum
+}
+
+fn refined_panel(
+    from: f64,
+    to: f64,
+    coarse: Terms,
+    depth: usize,
+    f: &mut impl FnMut(f64) -> Terms,
+) -> Terms {
+    let middle = 0.5 * (from + to);
+    let left = panel(from, middle, f);
+    let right = panel(middle, to, f);
+    let fine = std::array::from_fn(|i| left[i] + right[i]);
+    // Area has no sign cancellation. Polynomial moment terms can be
+    // identically zero but pick up roundoff from surface derivatives;
+    // testing those tiny residuals would refine indefinitely. The existing
+    // knot/weight panels still resolve rational moment variation.
+    let settled = (fine[0] - coarse[0]).abs() <= 2e-11 * fine[0].abs();
+    if settled || depth == 12 || middle == from || middle == to {
+        return fine;
+    }
+    let mut result = refined_panel(from, middle, left, depth + 1, f);
+    add(
+        &mut result,
+        &refined_panel(middle, to, right, depth + 1, f),
+        1.0,
+    );
+    result
+}
+
+fn integrate_with(
+    from: f64,
+    to: f64,
+    panels: &Panels,
+    adaptive: bool,
+    mut f: impl FnMut(f64) -> Terms,
+) -> Terms {
     let mut total = [0.0; TERMS];
     if from == to {
         return total;
@@ -138,9 +188,15 @@ fn integrate(from: f64, to: f64, panels: &Panels, mut f: impl FnMut(f64) -> Term
     cuts.push(high);
     let direction = if to >= from { 1.0 } else { -1.0 };
     for pair in cuts.windows(2) {
-        let (half, middle) = (0.5 * (pair[1] - pair[0]), 0.5 * (pair[0] + pair[1]));
-        for (x, w) in GAUSS {
-            add(&mut total, &f(middle + half * x), w * half * direction);
+        if adaptive {
+            let coarse = panel(pair[0], pair[1], &mut f);
+            let value = refined_panel(pair[0], pair[1], coarse, 0, &mut f);
+            add(&mut total, &value, direction);
+        } else {
+            let (half, middle) = (0.5 * (pair[1] - pair[0]), 0.5 * (pair[0] + pair[1]));
+            for (x, w) in GAUSS {
+                add(&mut total, &f(middle + half * x), w * half * direction);
+            }
         }
     }
     total
@@ -726,8 +782,11 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         if full_patch(body, face, s) {
             let (u, v) = (s.u_domain(), s.v_domain());
             let (a, b) = (side * u.low, side * u.high);
-            return Ok(integrate(v.low, v.high, &v_panels, |t| {
-                integrate(a.min(b), a.max(b), &u_panels, |x| g([x, t]))
+            // Even a linear ruling has a non-polynomial area density:
+            // the length of the normal cross product can vary sharply
+            // through a twist. Check quadrature error in both directions.
+            return Ok(integrate_with(v.low, v.high, &v_panels, true, |t| {
+                integrate_with(a.min(b), a.max(b), &u_panels, true, |x| g([x, t]))
             }));
         }
     }
@@ -741,7 +800,8 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         .map_or(if base[0].is_finite() { base[0] } else { 0.0 }, |traced| {
             traced.points[0].uv[0]
         });
-    let h = |uv: [f64; 2]| integrate(u_from, uv[0], &u_panels, |s| g([s, uv[1]]));
+    let adaptive = matches!(surface, Surface::Nurbs(_));
+    let h = |uv: [f64; 2]| integrate_with(u_from, uv[0], &u_panels, adaptive, |s| g([s, uv[1]]));
 
     // The same integral can be taken the other way, summing along `v`
     // from a fixed `v` and then going round the loops in `u`:
@@ -776,7 +836,8 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         && panel_count(&v_panels, surface.v_range().interval.length())
             < panel_count(&u_panels, surface.u_range().interval.length());
     let v_from = (outline.loops.first()).map_or(0.0, |traced| traced.points[0].uv[1]);
-    let along_v = |uv: [f64; 2]| integrate(v_from, uv[1], &v_panels, |t| g([uv[0], t]));
+    let along_v =
+        |uv: [f64; 2]| integrate_with(v_from, uv[1], &v_panels, adaptive, |t| g([uv[0], t]));
 
     let mut total = [0.0; TERMS];
     // The two uses of a tolerant trim can be on different lines.
@@ -913,8 +974,8 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
     let whole_turns = |from: f64, to: f64| -> Result<Terms, MassError> {
         let period = outline.periods[0]
             .ok_or(unsupported("no outer loop on a surface that is not closed"))?;
-        Ok(integrate(from, to, &v_panels, |v| {
-            integrate(u_from, u_from + period, &u_panels, |s| g([s, v]))
+        Ok(integrate_with(from, to, &v_panels, adaptive, |v| {
+            integrate_with(u_from, u_from + period, &u_panels, adaptive, |s| g([s, v]))
         }))
     };
     if (outline.loops.iter()).any(|traced| traced.winding[1] != 0 || traced.winding[0].abs() > 1) {

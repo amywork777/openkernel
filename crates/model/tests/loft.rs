@@ -516,3 +516,49 @@ fn lofts_that_cannot_be_made_are_refused() {
         ModelError::Geometry(_)
     ));
 }
+
+#[test]
+fn twisted_ruled_lofts_integrate_area_between_rulings() {
+    // Independent trigonometric tensor quadrature (128 and 256 nodes
+    // agree within 4e-15 relative). No NURBS parameterisation in the oracle.
+    let args = [
+        11.630526182671314,
+        10.52394544646666,
+        12.130013958401161,
+        1.380142374410073,
+        2.285567673026783,
+        5.556799960863351,
+    ];
+    for unit in [0.001, 1.0] {
+        let [a, b, h, r, x, y] = args.map(|v| v * unit);
+        let ratio = 0.5 + r / a;
+        let theta: f64 = 2.4868660503791444;
+        let sections = [
+            ellipse(Point3::ZERO, Z, X, a, b),
+            ellipse(
+                Point3::new(x, y, h),
+                Z,
+                Vec3::new(theta.cos(), theta.sin(), 0.0),
+                a * ratio,
+                b * ratio,
+            ),
+        ];
+        let body = loft(
+            &sections,
+            &LoftOptions {
+                align: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let mass = mass_properties(&body).unwrap();
+        let expected_area = 1192.1517125369737 * unit * unit;
+        let expected_volume = PI * a * b * h * (1.0 + ratio * theta.cos() + ratio * ratio) / 3.0;
+        assert!(
+            (mass.area / expected_area - 1.0).abs() < 1e-10,
+            "{} != {expected_area}",
+            mass.area
+        );
+        assert!((mass.volume / expected_volume - 1.0).abs() < 1e-10);
+    }
+}
