@@ -899,3 +899,16 @@ License: [CC-BY-SA 4.0 with KiCad libraries exception](https://github.com/KiCad/
 Exact file URLs, paths, sizes and hashes are in import-corpus/manifest.json.
 Unmodified downloaded models remain in the ignored local cache; no geometry
 is redistributed in this repository. No Onshape traffic was used.
+### Continuous sheet injectivity bounds · 2026-12-16
+
+Original implementation using B-spline derivative control hulls and rational
+quotient bounds with outward-rounded binary64 interval arithmetic. A uniformly
+positive symmetric Jacobian of a fixed planar projection proves injectivity
+by integrating along straight parameter-domain segments. Unsupported or
+inconclusive cases return unresolved. No finite sample or tessellation is
+used as proof. Authored scale/pose/rational/span/discontinuity regressions and
+crowned fender controls; no proprietary material or Onshape traffic.
+
+Local OCCT7.7.2 validates the original full-size crowned fender STEP sheet.
+Native XT/STEP roundtrips retain its continuous injectivity certificate and
+measurements. Frozen evidence/hashes: .referee/certified-fender.

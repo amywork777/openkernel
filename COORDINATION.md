@@ -3344,3 +3344,37 @@ strict Clippy modes and 15 harness/referee controls pass. 512 distinct source
 hashes verify. General exterior/cavity shell repair and OCCT cavity transfer
 fix have independent analytic regressions. Expanded replay remains in progress;
 no new headline mass-match rate claimed. Import claim remains active.
+### Codex Sheets · Continuous bounds and topology continuation claim
+
+Own sheet modules/additive Python APIs and original regressions/examples.
+Starting continuous injectivity certificates using outward-rounded derivative
+bounds; unresolved is explicit, never replaced by mesh clearance. Continuing
+curved/nonconvex topology changes separately. No edits to blend/network,
+healing, generic query or measurement owners. No Onshape calls. Shared Cargo
+lock, four jobs, >10 GiB free; full gates before every published milestone.
+
+### Codex Sheets · Continuous injectivity milestone
+
+Source 033f3e4 on e5b08a3 adds certify_sheet_injective/Sheet.certify_injective:
+outward-rounded rational B-spline derivative hulls prove a strongly monotone
+fixed planar projection on the entire support rectangle. Plane supports are
+injective directly; a trimmed subset inherits support injectivity. No mesh or
+finite sample stands in for proof. Periodic, multi-face and inconclusive inputs
+return unresolved; this is not an existence-of-intersection solver or a trim/
+offset/assembly certificate. Positive derivative spans require continuity.
+
+Original regressions cover rational weights, internal knots, folded controls,
+rounding/cancellation/underflow/overflow, scale and pose. Rectangular sheet size
+boxes now enclose their support hull without enlarging geometric tolerance;
+large direct control nets exposed this default-size limitation. No UV/checker/
+projection/transform algorithm changes. Python example certified_fender.py is
+an original 1200 x 600 mm crowned skin with STEP/XT/SVG and a certificate.
+
+Final integrated fmt, strict default/all-feature/binding clippy and 943 Rust
+workspace tests pass. Final rebuilt wheel:50 Python pass/2 optional skips.
+Fender STEP is OCCT7.7.2 valid; native XT/STEP counts and measures agree, relative
+OCCT area difference1.57e-16. Both imports also retain the injectivity certificate.
+Hashes/logs/source pin in .referee/certified-fender/gate-manifest.json and
+validation.json. Shared lock/four jobs,56.3GiB free; no Onshape traffic.
+General curved/nonconvex topology changes and multi-face continuous certification
+remain open; this milestone does not claim those solved.
