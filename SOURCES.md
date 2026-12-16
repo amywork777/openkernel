@@ -807,3 +807,14 @@ and .referee/showcase-fixes; see OFFLINE.md for validation scope and limits.
 - Fusion 360 Gallery: Lambourne et al., *BRepNet: A Topological Message Passing System for Solid Models*, CVPR 2021. https://github.com/AutodeskAILab/Fusion360GalleryDataset . Five STEP files sampled from s2.0.1 extended STEP archive for non-commercial interoperability research. Dataset license is research-only, distinct from this repository's code license; no downloaded geometry committed.
 - u-blox mechanical module models: https://github.com/u-blox/3D-Step-Models-Library . Manufacturer grants use, copying, modification and distribution for any purpose without fee. Three pinned module models substitute for community uploads without clear permissions.
 - Local OCCT/OCP STEP reader, ShapeFix, sewing and same-domain unification are used only as a black-box referee. No proprietary kernel libraries, binaries or documentation used. Kernel regressions are independently constructed.
+
+## Curved junction continuity and periodic meshes · 2026-12-16
+
+Original geometric constructions: segment-versus-periodic-polygon seam tests;
+monotone cubic parameter changes with unit endpoint speed across intersection
+charts; dimensionless NURBS normal tests retaining collapsed poles; exact
+linear UV traces of spline isoparametric boundaries and checked UV fits.
+Synthetic controls are the project-authored lofted rotor, rotated/scaled
+slotted sleeves and rational patches. Local OCP is a black-box STEP referee;
+its transfer profile is a timing diagnostic, not an implementation source.
+No proprietary kernel material or Onshape requests were used.

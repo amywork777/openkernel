@@ -1255,3 +1255,71 @@ replays, cached parity tables, fresh JSONL streams), referee-final*.json and
 The Python package milestone was rebased into main without changing validated
 kernel source hashes. New builds now use the shared lock with four jobs, as
 requested for the concurrent sheet and import sessions; free disk >110 GiB.
+
+## Closed curved junctions and exchange · 2026-12-16
+
+Periodic mesh seams now follow clear diagonal passages between trims instead
+of rejecting a route from angular bounds alone. A slotted sleeve regression
+fails on the isolated baseline and passes on the candidate. The new offline
+slotted_sleeve family covers count, lean, scale and pose: 32 geometry/XT
+controls and four independent STEP exchanges pass.
+
+Rolling fits now reparameterize intersection charts with monotone cubic maps
+that give matching endpoint speeds. C1 joins replace the earlier C0 speed
+optimization; strict XT continuity checks remain in force. NURBS normals use
+a dimensionless Jacobian test, including normalized parameter domains, so
+small regular patches survive mm-to-m exchange while true poles remain
+singular. Separate baseline builds confirm both the seam and normal failures.
+
+All 32 cambered blades fuse and accept 0.1 mm root blends into one material
+region. Native check, a closed 959,818-triangle mesh, strict XT round-trip and
+STEP round-trip pass. Mesh generation takes 1.56 s. Native STEP read takes
+2.27 s; volume, area and centroid agree with XT after unit conversion. The
+original full root batch takes 108.2 s; repeated whole-body validation is the
+largest sampled cost. A 0.4 mm radius makes neighboring contact trims cross
+and is rejected. This is not support for overlapping cap/setback networks.
+
+STEP export now supplies exact linear UV traces for NURBS isoparametric
+boundaries and tolerance-checked companions on other spline supports. The
+full rotor exports 128 pcurves in 2.59 s and reads back natively in 2.26 s.
+A single rounded blade junction imports into OCP in 0.84 s and passes its
+solid-validity check. Full-rotor OCP transfer still reaches a 180 s timeout;
+its profile spends time intersecting dense 2D trim curves. Independent full
+rotor exchange is explicitly unresolved. Timings are local observations
+under concurrent session load, not controlled throughput comparisons.
+
+The first integrated candidate passes fmt, strict default/all-feature clippy,
+837 Rust tests and 51 Python referee tests. Nine saved geometry/exchange
+replays pass; all 1,440 cached native count/strict/calibrated flags remain
+unchanged. All 544 fresh offline cases pass (seed 20270621). These controls
+establish no native parity gain. Evidence: .referee/soak-fixes/{gates-06.log,
+validation-06.log,final-06} and .referee/showcase-fixes. Earlier gates-04
+(pole regression) and gates-05 (test type ambiguity) are failed candidates,
+not successful full checks. Onshape remains held; no native calls or trial
+asset changes. Internal collector networks and more general corner/cap
+blends remain open with this kernel session.
+
+The subsequent closed-ring batch optimization checks the three changed face
+outlines immediately and validates the whole body before return. It preserves
+the oversized-root rejection. On the complete 32-root probe, batch and serial
+results compare exactly using the same source and input; measured blend time
+falls from 101.66 s to 73.70 s (27.5%). The current mesh has 965,246 triangles,
+is closed and takes 1.56 s. XT read is 1.86 s and STEP read 2.28 s; full native
+volume/area/centroid comparisons pass. The first deferred-check prototype is
+rejected because it changed overflow behavior; its logs and source remain
+cached. Comparing its adaptive control net directly with an older build was
+also not a passing geometry-equivalence control. Current-source exact batch
+versus serial comparison is the accepted control.
+
+An additional collector diagnostic tests every one of the 12 internal bore
+edges separately at radii 0.1, 0.2, 0.4 and 0.8 mm: all 48 pass. The connected
+12-edge request is still unsupported at all four radii. This isolates shared
+curved-vertex transitions as remaining work; external-first scope remains.
+
+Final integration through 03975fe includes the curved-sheet milestone 5fcaa5e:
+fmt, both strict clippy modes, 849 Rust tests and 51 Python referee tests pass.
+All nine saved replays, 544 fresh offline cases (seed 20270622) and unchanged
+flags for 1,440 cached native cases pass. Passing evidence is gates-08,
+validation-08, final-08 and showcase-fixes/milestone08-final-assets.json;
+all earlier failed prototypes remain excluded. No Onshape requests or trial
+changes. Shared build lock, four jobs and >99 GiB free throughout this finish.

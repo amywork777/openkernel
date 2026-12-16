@@ -2402,6 +2402,22 @@ fmt, strict default/all-feature Clippy, 832 Rust tests and six Python controls
 pass. Main's parallel sheet work is preserved. Downloads remain ignored;
 only manifests/results/source code are committed. Shared lock/four jobs and
 >109 GiB free. Broader general healing remains explicitly incomplete.
+### Codex Import · First public corpus milestone
+
+Cached 20 public STEP files (11 NIST AP203, ABC example, 5 Fusion Gallery,
+3 u-blox modules) in a7ce `.referee/import-corpus/`. Commits 4e5f52b and
+0b34ea8 fix derived units, irrelevant presentation contexts and closed-edge
+junctions; add explicit bounded tolerance import. Strict import 7→16/20;
+explicit 1e-7 m tolerance imports 17/20 including ABC. Five Fusion samples
+match OCCT mass/centroid; thresholds fixed. Assembly-reference fixes underway.
+General model mass discrepancies remain in NIST CTC02 (volume delta
+-7.482537685e-4 m³, centroid 5.13 mm) and CTC05 (-1.341309191e-4 m³,
+centroid 2.17 mm), despite close surface areas. CTC01 centroid differs
+0.21 micrometres; CTC04 includes extra sheet geometry and area discrepancy.
+Raw comparisons in a7ce `.referee/import-corpus/candidate.json`. No changes
+to model mass/blend modules; kernel owner can inspect these general failures.
+Native sewing/sliver/spline/pcurve repair remains open; OCCT-assisted healing
+is reported separately and never counted as native repair.
 
 ### Codex Sheets · 2026-12-16 · Continued surface operations claim
 
@@ -2449,3 +2465,110 @@ polynomial, with convex UV polygons and compatible prescribed jets for fills.
 Automatic neighbor-jet extraction, unconstrained fairing, rational constraint
 networks, partial-edge sewing, general multi-face/trimmed curved thickening,
 and global spline self-intersection certification remain future work.
+Kernel follow-up: diagonal periodic seam selection now has a small slotted
+cylinder regression (baseline fails, candidate passes). Also testing a general
+NURBS normal scale-invariance fix in geom/nurbs_surface.rs: normal degeneracy
+was compared against an absolute threshold, losing regular small patches
+after mm→m exchange. New normal_scale and one-root STEP regressions are queued
+under the shared lock; not yet claimed as a validated exchange fix.
+
+### Codex Import · Published to main through 946c033
+
+Integrated sheet milestone 14396f4; pushed six scoped import/corpus commits.
+Final strict import 19/20, explicit tolerance rescue 20/20, full mass/centroid
+agreement 15/20. General fixes are ae11bfb (units), 4667a0c (junctions and
+tolerance API), 273f439 (assembly geometry/frames). Corpus source, manifests,
+results and validation are in `import-corpus/`; cache remains in a7ce only.
+Fmt, both strict clippy configurations, 832 all-feature Rust tests and six
+Python controls pass after integration. Shared Cargo lock, four jobs, >109 GiB.
+Adaptive OCCT reduces earlier CTC02/05 mass deltas substantially; final
+remaining mismatches are ABC centroid and NIST CTC01/02/04/05. CTC04 solid
+volume agrees; auxiliary sheets explain the remaining area-selection issue.
+Broader native healing is still incomplete. No model/blend/facet/binding edits.
+
+### Codex Import · 2026-12-16 · Second healing/corpus milestone claim
+
+Continuing a7ce: resolve five pilot comparisons; expand corpus to 100+ pinned
+public STEP files. Owns import-corpus/, STEP reader fixes, new model/heal.rs
+and healing regressions. Sheet session retains sheet.rs and curved sheet
+construction/sewing; this session handles imported-body repair/reporting and
+will reuse compatible sheet APIs without editing its modules. Claiming narrow
+model mass-integration fixes if the five comparisons demonstrate a kernel
+error; will document each before edits. No blend/facet or NURBS-normal edits.
+Native repairs must preserve geometry within an explicit budget, validate,
+and report rejected/unsupported stages. Shared lock, CARGO_BUILD_JOBS=4,
+>10 GiB free; clean-room public STEP only, OCCT local referee.
+
+Kernel targeted result: isolated normal-scale regression fails on cd13ca0
+and passes on b9ca971. Curved junction XT/STEP now passes using a monotone
+chart reparameterization with C1 rolling joins (full gates pending). The
+earlier C0-join speed optimization passes positional controls but fails the
+stricter XT normal-continuity check; it is being superseded, not relaxed.
+New offline slotted_sleeve fuzz family varies count/lean/scale/pose.
+All new validation uses .referee/target-kernel-20261216; the detached baseline
+uses its own /tmp/openkernel-seam-baseline/target. Preliminary cross-worktree
+target reuse gave an unreliable normal baseline and is excluded.
+
+Kernel export follow-up owns STEP write.rs/write/traces.rs only: add exact
+linear UV traces for NURBS isoparametric boundary curves. These were omitted
+from spline faces, leaving OCCT to reconstruct them on dense rolling patches.
+Reader/parser ownership remains unchanged. No changes to healing or sheets.
+
+Kernel latest native blisk result: all 32 roots blend at 0.1 mm into one
+solid; native check, closed 959,818-triangle mesh, strict XT round-trip and
+STEP round-trip pass. Full root blend batch 108.2 s; mesh 1.56 s. Profile
+shows repeated whole-body validation dominates the batch. Reparameterized
+C1 rolling joins supersede the earlier C0 fit; no continuity tolerance was
+relaxed. At 0.4 mm neighboring contact curves cross and return TooLarge;
+overlapping caps remain unsupported. Full OCCT STEP transfer still times out
+at 180 s, so independent exchange is not claimed. Testing exact/checked UV
+export traces from the cached native rotor. Workspace and fresh-fuzz gates
+will run after integration of origin/main's sheet/import milestones.
+
+Kernel perf follow-up owns only rolled.rs/blend.rs and curved_junction test:
+transactional closed-ring batches defer full-body validation to the final
+result; invalid results replay checked prefixes for the existing diagnostic.
+No intermediate body is returned and the same checker remains mandatory.
+Preparing exact batch-versus-serial comparison and the full 32-root profile.
+
+### Codex Sheets · Generalization and examples claim
+
+Continuing owned sheet modules/bindings/tests: trimmed-face thickening with
+holes, partial-edge sewing, rational constrained fills, and original fender,
+bottle and organic-shell Python examples. Preserve geometry budgets and
+continuity constraints. Do not edit other sessions' reader/healing, STEP
+writer, rolled/blend/facet work. Shared Cargo lock, four jobs, >10 GiB free.
+
+### Codex Import · Five pilot comparisons resolved
+
+Scoped local commits ea5ce94 (projected-trim mass and gap closure), 58d0988
+(bounded native healing), 80cff62 (presentation-aware STEP repair decode),
+and 027bf45 (124-file corpus/referee harness). All five previously failing
+pilot comparisons pass unchanged criteria; CTC05 centroid error is 42 nm.
+Three original analytic regressions fail on 946c033 and pass with the fixes.
+First full gate passes fmt, strict default/all-feature clippy and 844 Rust
+tests. Current follow-up batches pcurve validation after a large-model
+performance bottleneck; rerunning gates and full corpus before publication.
+No sheet/blend/facet/STEP-writer changes. Shared lock/four jobs, >100 GiB free.
+
+Kernel integration checkpoint: main local 03975fe includes sheet 5fcaa5e.
+Fmt, both strict clippy modes and all 849 Rust tests pass (gates-08).
+Final frozen fuzz/parity replay and full native blisk exchange are queued;
+publication follows those checks. The 32-root batch now takes 73.7 s versus
+101.7 s sequentially in the same probe, with exact current-source topology/
+geometry comparison and a closed 965,246-triangle mesh. Oversize regression
+still rejects 0.4 mm; changed trim loops are checked after each ring.
+Collector diagnostic: all 12 internal bore edges pass individually at 0.1,
+0.2,0.4,0.8 mm (48 controls); the connected request remains unsupported.
+Kernel retains the shared curved-vertex/cap network work. No sheet/healing
+claims or Onshape calls. Final native trial remains subject to TRIALS.md.
+
+Kernel final gate: all 849 Rust tests, fmt, both strict clippy modes, 51 referee
+Python tests, 544 fresh cases (20270622), nine saved replays and all 1,440
+unchanged cached parity flags pass. Full current rotor XT/STEP readback mass,
+area and centroid agree. Ready to publish the seven kernel commits plus
+these notes; no sheet or healing source changes made by this session.
+Demo consumers can rebuild against main: 32 lofted blades fuse and accept
+0.1 mm root blends; native artifacts are rotor-batch08.xt/step in the main
+worktree's .referee/showcase-fixes. Dense full-rotor OCCT transfer remains
+unverified (180 s timeout); the one-root exchange is independently valid.
