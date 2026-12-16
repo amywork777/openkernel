@@ -1848,3 +1848,13 @@ Claiming `demos/` on the isolated `demos` branch/worktree. Static Vite and
 three.js gallery, source-backed parity and speed pages, and recorded browser
 walkthrough. Kernel source, referee tools and live Onshape calls are out of
 scope. Mesh export uses a temporary copy of the existing mechanical example.
+
+### Codex demos · Demo delivery
+
+Completed the eight-part static gallery, fresh parity dashboard with all 715
+historical referee records, and recorded build/mesh race. Exported real meshes
+in isolation; all eight triangle counts match BENCHMARKS.md. Published values
+are sourced, with absent mechanical mass values and native comparisons marked
+unavailable. No live referee calls or kernel edits. Vite build, zero-vulnerability
+npm audit, Playwright desktop/mobile checks and browser recording passed.
+Local server uses 127.0.0.1:58317. Reproduction and evidence notes: demos/README.md.

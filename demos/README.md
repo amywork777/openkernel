@@ -56,3 +56,10 @@ static artifact uses the requested precomputed fallback. WebGL is required for
 Routes are `#gallery`, `#parity` and `#race`. Reduced-motion preferences disable
 autorotation and race transitions. Deploy `dist/` to a static host; set Vite's
 `--base` when building for a subdirectory. No Onshape requests are made.
+
+## Recorded delivery
+
+The checked-in [walkthrough](artifacts/openkernel-demo.webm) was captured with
+Playwright at 1440 × 1000. The [verification record](artifacts/verification.json)
+records the successful desktop and 390 px mobile run. Local development server
+for this delivery: http://127.0.0.1:58317/.
