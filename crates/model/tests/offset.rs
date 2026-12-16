@@ -657,3 +657,70 @@ fn translated_edges_may_pass_the_old_midpoint_but_cannot_reverse() {
         Err(OffsetError::EdgeCollapsed(_))
     ));
 }
+
+#[test]
+fn close_spline_shell_walls_are_separated_without_exhausting_intersection_search() {
+    let (w, h, thickness) = (
+        0.05107101556800901,
+        0.17410858707991832,
+        0.0004070125864743524,
+    );
+    let section = |z, scale| {
+        let points = (0..15)
+            .map(|i| {
+                let a = 2. * PI * ((i + 11) % 12) as f64 / 12.;
+                let r = w * scale * (1. + 0.06965575873203942 * (3. * a).cos());
+                Point3::new(r * a.cos(), r * a.sin(), z)
+            })
+            .collect();
+        NurbsCurve::new(
+            3,
+            KnotVector::new((0..19).map(|i| i as f64 - 3.).collect()).unwrap(),
+            points,
+            None,
+        )
+        .unwrap()
+    };
+    let t = openkernel_math::Transform::rotation(
+        Point3::ZERO,
+        Vec3::new(1., 2., 3.),
+        1.482787936601971,
+    )
+    .unwrap()
+    .then(&openkernel_math::Transform::translation(Vec3::new(
+        -0.01204570660246224,
+        -0.014_758_362_736_978_46,
+        h,
+    )));
+    for taper in [1., 0.8] {
+        let source = loft(
+            &[
+                Curve::Nurbs(section(0., 1.)),
+                Curve::Nurbs(section(h, taper)),
+            ],
+            &LoftOptions::default(),
+        )
+        .unwrap();
+        let top = source
+            .faces()
+            .find(|&f| {
+                source
+                    .face_normal(f, 0., 0.)
+                    .is_some_and(|n| n.dot(Vec3::Z) > 1. - 1e-10)
+            })
+            .unwrap();
+        for transform in [openkernel_math::Transform::IDENTITY, t] {
+            let body = openkernel_model::copy_under(&source, &transform);
+            for open in [vec![], vec![top]] {
+                let shell = hollow(&body, thickness, &open).unwrap();
+                assert_eq!(check(&shell), []);
+                assert!(shell.is_volume_boundary());
+                let m = mass_properties(&shell).unwrap();
+                assert!(m.volume > 0. && m.volume < mass_properties(&body).unwrap().volume);
+                assert!(tessellate(&shell, &FacetOptions::new(w * 0.001, 0.15))
+                    .unwrap()
+                    .is_closed());
+            }
+        }
+    }
+}

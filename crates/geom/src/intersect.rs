@@ -16,6 +16,7 @@ use crate::{
 };
 use openkernel_math::{Aabb, Interval, Point3, Vec3};
 use std::fmt;
+mod separate;
 
 /// Sines of angles below this are zero: directions are parallel.
 const PARALLEL: f64 = 1e-10;
@@ -748,6 +749,11 @@ pub fn intersect_surfaces(
 ) -> Result<SurfaceMeeting, IntersectError> {
     if let Some(found) = closed_form(a, b, tolerance) {
         return Ok(found);
+    }
+    if let (Surface::Nurbs(first), Surface::Nurbs(second)) = (a, b) {
+        if separate::separated(first, second, tolerance) {
+            return Ok(SurfaceMeeting::Curves(Vec::new()));
+        }
     }
     if let (Surface::Plane(plane), Surface::Nurbs(spline))
     | (Surface::Nurbs(spline), Surface::Plane(plane)) = (a, b)
