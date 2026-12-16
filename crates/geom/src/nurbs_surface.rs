@@ -1278,13 +1278,13 @@ impl NurbsSurface {
     ///
     /// It starts on the knots given, which must be repeated at their
     /// ends, and goes through the points at the means of successive
-    /// knots. The knots of the directions marked in `refine` are then
-    /// halved, whichever is still out, until the surface is within
+    /// knots. Spans containing probe errors are then halved in the
+    /// directions marked in `refine`, until the surface is within
     /// `tolerance` of the points half way between those it goes through.
     /// In a `periodic` direction it closes on itself exactly, and with
     /// one slope if that direction is refined. Fails where `value` gives
-    /// no point, and if the tolerance cannot be met with a few hundred
-    /// thousand control points.
+    /// no point, and if the tolerance cannot be met within 64 refinements
+    /// and a few hundred thousand control points.
     pub fn approximating(
         u: (usize, KnotVector),
         v: (usize, KnotVector),
@@ -1297,16 +1297,18 @@ impl NurbsSurface {
         let unmet = GeomError::OutOfRange("tolerance of a fitted surface, which could not be met");
         let lost = GeomError::OutOfRange("point of a surface to fit, which could not be found");
         let smooth = (periodic.0 && refine.0, periodic.1 && refine.1);
-        let halved = |held: &(usize, KnotVector)| {
-            let (values, repeats) = held.1.distinct();
-            let mut finer = Vec::with_capacity(2 * held.1.len());
-            for (k, (&value, &m)) in values.iter().zip(&repeats).enumerate() {
-                finer.extend(std::iter::repeat(value).take(m));
-                if let Some(&next) = values.get(k + 1) {
-                    finer.push(0.5 * (value + next));
+        let refined = |held: &(usize, KnotVector), spans: &std::collections::BTreeSet<usize>| {
+            let mut knots = held.1.as_slice().to_vec();
+            for &span in spans {
+                let (a, b) = (knots[span], knots[span + 1]);
+                let middle = 0.5 * (a + b);
+                if middle == a || middle == b {
+                    return Err(unmet);
                 }
+                knots.push(middle);
             }
-            KnotVector::new(finer).map(|knots| (held.0, knots))
+            knots.sort_by(f64::total_cmp);
+            KnotVector::new(knots).map(|knots| (held.0, knots))
         };
         let between = |sites: &[f64]| {
             (sites.windows(2))
@@ -1315,7 +1317,7 @@ impl NurbsSurface {
                 .collect::<Vec<f64>>()
         };
         let (mut u, mut v) = (u, v);
-        loop {
+        for _ in 0..64 {
             let found = NurbsSurface::fitted(u.clone(), v.clone(), periodic, smooth, |u, v| {
                 let (point, weight) = value(u, v).ok_or(lost)?;
                 Ok(homogeneous(point, weight))
@@ -1325,43 +1327,60 @@ impl NurbsSurface {
                 bspline::sites(v.1.as_slice(), v.0),
             );
             let (mid_u, mid_v) = (between(&us), between(&vs));
-            let mut strays = |us: &[f64], vs: &[f64]| -> Result<f64> {
+            let mut strays = |us: &[f64], vs: &[f64]| -> Result<_> {
+                // Verification is a tensor grid too: share basis evaluations.
+                let samples = found.points_on_grid(us, vs);
+                let mut samples = samples.into_iter();
+                let (mut bad_u, mut bad_v) = (
+                    std::collections::BTreeSet::new(),
+                    std::collections::BTreeSet::new(),
+                );
                 let mut worst: f64 = 0.0;
-                for &u in us {
-                    for &v in vs {
-                        let (point, _) = value(u, v).ok_or(lost)?;
-                        worst = worst.max(found.point(u, v).distance(point));
+                for &at_u in us {
+                    for &at_v in vs {
+                        let (point, _) = value(at_u, at_v).ok_or(lost)?;
+                        let error = samples.next().unwrap().distance(point);
+                        worst = worst.max(error);
+                        if error > 0.5 * tolerance {
+                            bad_u.insert(bspline::find_span(u.1.as_slice(), u.0, found.n_u, at_u));
+                            bad_v.insert(bspline::find_span(v.1.as_slice(), v.0, found.n_v, at_v));
+                        }
                     }
                 }
-                Ok(worst)
+                Ok((worst, bad_u, bad_v))
             };
-            let (out_u, out_v) = (strays(&mid_u, &vs)?, strays(&us, &mid_v)?);
-            let out = strays(&mid_u, &mid_v)?;
+            let (out_u, bad_u, _) = strays(&mid_u, &vs)?;
+            let (out_v, _, bad_v) = strays(&us, &mid_v)?;
+            let (out, cross_u, cross_v) = strays(&mid_u, &mid_v)?;
             if out_u.max(out_v).max(out) <= tolerance {
                 return Ok(found);
             }
-            let (finer_u, finer_v) = match (
-                refine.0 && out_u > 0.5 * tolerance,
-                refine.1 && out_v > 0.5 * tolerance,
-            ) {
-                (false, false) => refine,
-                both => both,
-            };
-            let counts = found.counts();
-            let next = (
-                if finer_u { 2 * counts.0 } else { counts.0 },
-                if finer_v { 2 * counts.1 } else { counts.1 },
+            let (mut finer_u, mut finer_v) = (
+                if refine.0 { bad_u } else { Default::default() },
+                if refine.1 { bad_v } else { Default::default() },
             );
-            if !(finer_u || finer_v) || next.0 * next.1 > LIMIT {
+            // If only the mixed probes reveal the error, refine their spans
+            // in the permitted directions. All three grids are checked again.
+            if finer_u.is_empty() && finer_v.is_empty() {
+                if refine.0 {
+                    finer_u = cross_u;
+                }
+                if refine.1 {
+                    finer_v = cross_v;
+                }
+            }
+            let next = (found.n_u + finer_u.len(), found.n_v + finer_v.len());
+            if (finer_u.is_empty() && finer_v.is_empty()) || next.0 * next.1 > LIMIT {
                 return Err(unmet);
             }
-            if finer_u {
-                u = halved(&u)?;
+            if !finer_u.is_empty() {
+                u = refined(&u, &finer_u)?;
             }
-            if finer_v {
-                v = halved(&v)?;
+            if !finer_v.is_empty() {
+                v = refined(&v, &finer_v)?;
             }
         }
+        Err(unmet)
     }
 
     /// The curve of the surface at one value of `v`, which runs along `u`,
@@ -1645,6 +1664,41 @@ impl NurbsSurface {
 mod tests {
     use super::*;
     use crate::curve::Circle;
+
+    #[test]
+    fn fitting_local_curvature_changes_does_not_refine_the_whole_tensor_grid() {
+        let value = |u: f64, v: f64| {
+            Vec3::new(
+                u,
+                v,
+                (u - 0.37).abs().powi(3) + 0.6 * (v - 0.63).abs().powi(3),
+            )
+        };
+        let tolerance = 1e-10;
+        let surface = NurbsSurface::approximating(
+            (3, KnotVector::bezier(3, 0., 1.).unwrap()),
+            (3, KnotVector::bezier(3, 0., 1.).unwrap()),
+            (false, false),
+            (true, true),
+            tolerance,
+            &mut |u, v| Some((value(u, v), 1.)),
+        )
+        .unwrap();
+        assert!(surface.points().len() < 10000, "{:?}", surface.counts());
+        let mut us: Vec<_> = (0..=100).map(|i| i as f64 / 100.).collect();
+        let mut vs = us.clone();
+        for power in 1..=8 {
+            for sign in [-1., 1.] {
+                us.push(0.37 + sign * 10f64.powi(-power));
+                vs.push(0.63 + sign * 10f64.powi(-power));
+            }
+        }
+        for &u in &us {
+            for &v in &vs {
+                assert!(surface.point(u, v).distance(value(u, v)) < 2. * tolerance);
+            }
+        }
+    }
 
     #[test]
     fn prepared_isoparametric_partials_match_direct_rational_evaluation() {
