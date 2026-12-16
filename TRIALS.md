@@ -180,3 +180,35 @@ observations remain missing against denominator 128; no resampling or cached
 development results may replace them. The other 134 cases are outside this
 preregistered subset, not successes or failures. No target claim from an
 incomplete subset. This exception does not change the general quota policy.
+
+
+### Subset 01 result · setup failure, no fresh observations
+
+Registration was committed as 3482529 before the first request. At
+2026-12-16 13:19:33 Pacific, the first 32-case batch returned HTTP 200 and
+X-Rate-Limit-Remaining: 99, with no Retry-After or rate-reset header. The
+response array was `[-1]`: the frozen script's precondition rejects any
+context already containing a solid, before entering its case loop. The
+runner incorrectly selected the existing sector Part Studio instead of an
+empty Part Studio. This is a harness setup error, not a kernel parity miss,
+a quota failure or a reason to alter the frozen benchmark.
+
+Stopped after exactly one evaluation attempt, without retry or additional
+requests. Of the preregistered 128 cases, 32 were submitted but returned no
+measurements, and 96 were not requested: **0/128 valid observations**, all
+128 missing. The 134 randomly unselected parent cases remain outside this
+subset. Fresh strict and calibrated numerators are **unknown**, not zero
+passes; no percentage or target achievement is established. Exact, analytic,
+estimated, native-self and two-way boundary comparisons are all unavailable.
+No cached development values were substituted. Full Trial 02 remains 0/262
+observed. Native quota reports 99 remaining; 81 authorized attempts remain.
+The trial-only floor exception did not remove general endpoint holds.
+
+Committed evidence: `onshape-referee/subsets/trial-02-subset-01.result.json`
+and `trial-02-subset-01.response-00.json`; the registration records every
+selected identity and hash. Exact request/response and quota receipt are in
+`.referee/trial-02/subset-01/live/batch-00/`, with the executed runner saved
+alongside run.log and registration-tests.log. All 53 referee tests passed
+before registration. No Rust/kernel code or frozen assets changed. A future
+attempt needs a verified empty evaluation context and a separately recorded
+operational budget before requests; this stopped run must remain visible.

@@ -3278,3 +3278,13 @@ Amy authorized trial-only endpoint-floor exception. Random subset 01 of Trial
 no geometry/prediction/calibration changes. Maximum four calls, no overhead
 or retries; preserve >=10 observed calls. Registration and exact selected IDs
 are in onshape-referee/subsets. Live evaluation is owned by this session only.
+
+
+Subset 01 stopped after one HTTP 200 evaluation (13:19:33 Pacific, remaining
+99; no reset headers). Runner mistakenly selected nonempty sector Part Studio;
+frozen safety precondition returned [-1] before cases. No retry or extra calls.
+0/128 observed, 32 submitted-invalid, 96 unrequested, 134 parent cases randomly
+unselected. Strict/calibrated numerators unknown; not kernel failures. 81
+approved attempts remain. Selection/calibration unchanged. Result and raw
+response recorded under onshape-referee/subsets; empty context is required
+for a future authorized attempt. No kernel changes or unrelated work.

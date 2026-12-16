@@ -1,0 +1,19 @@
+{
+  "btType" : "BTFeatureScriptEvalResponse-1859",
+  "rejectMicroversionSkew" : false,
+  "microversionSkew" : false,
+  "console" : "",
+  "result" : {
+    "btType" : "com.belmonttech.serialize.fsvalue.BTFSValueArray",
+    "typeTag" : "",
+    "value" : [ {
+      "btType" : "com.belmonttech.serialize.fsvalue.BTFSValueNumber",
+      "typeTag" : "",
+      "value" : -1.0
+    } ]
+  },
+  "notices" : [ ],
+  "serializationVersion" : "1.2.23",
+  "libraryVersion" : 3149,
+  "sourceMicroversion" : "76f0c137a5df555c72c35fb6"
+}

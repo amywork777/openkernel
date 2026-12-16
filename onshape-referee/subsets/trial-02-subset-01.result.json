@@ -1,0 +1,45 @@
+{
+  "registered_denominator": 128,
+  "parent_population": 262,
+  "evaluated_cases": 0,
+  "unselected_cases": 134,
+  "missing_cases": 128,
+  "complete": false,
+  "attempts": 1,
+  "authorized_attempts_remaining": 81,
+  "blocker": "Nonempty existing Part Studio: frozen empty-context guard returned [-1] before any selected case ran; runner chose an unsuitable existing studio.",
+  "receipts": [
+    {
+      "batch": "new104729_0-subset01",
+      "cases": 32,
+      "started_utc": "2026-12-16T21:19:32.178507+00:00",
+      "request_sha256": "b046b3b0eb1c15265910442196ba907fa5f70af7b89a2ba971e00836964656f0",
+      "attempt": 1,
+      "status": 200,
+      "headers": {
+        "Date": "Wed, 16 Dec 2026 21:19:33 GMT",
+        "X-Rate-Limit-Remaining": "99"
+      },
+      "response_sha256": "41e000ca35ae347de548eb23bdb80ebaebc62cf69c3f3f1792b4f4880f25800d",
+      "retry_at_utc": null,
+      "blocker": "Nonempty existing Part Studio: frozen empty-context guard returned [-1] before any selected case ran; runner chose an unsuitable existing studio.",
+      "completed_utc": "2026-12-16T21:19:33.263276+00:00"
+    }
+  ],
+  "scores": {},
+  "boundary_passes": 0,
+  "passing_with_boundary_miss": {
+    "exact": 0,
+    "analytic": 0,
+    "estimate": 0,
+    "self": 0
+  },
+  "submitted_cases": 32,
+  "unrequested_cases": 96,
+  "invalid_response_cases": 32,
+  "strict_numerator": null,
+  "calibrated_numerator": null,
+  "remaining_header": 99,
+  "reset_time": null,
+  "reset_header_supplied": false
+}
