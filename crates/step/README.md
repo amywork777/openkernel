@@ -84,18 +84,34 @@ with a common length uncertainty. The result is suitable for disconnected
 components. Use the assembly API for repeated placements.
 
 For regular charts in the core, the writer can emit an intersection
-wrapper and reuse the adjacent faces' surfaces. Both supports must
-identify an analytic master curve. Supported cases are two planes
+wrapper and reuse the adjacent faces' surfaces. Exact reductions use an analytic master curve. Supported cases are two planes
 (line), two spheres or plane and sphere (circle), and a plane cutting a
 cylinder (line, circle or ellipse according to inclination). A plane
 normal to a ring torus axis gives two circles. A plane through a cone
 axis gives two generators. Bounded regular sections of the positive
 cone sheet give a circle or ellipse. For an offset plane parallel to
 the cone axis, the bounded portion of the hyperbola becomes an exact
-rational quadratic. Other hyperbolic cuts and parabolas remain outside
-the writer's subset. The chart selects a regular branch and its direction. Import uses the explicit space curve,
-so the XT chart parameterisation does not survive this conversion.
-Other intersections fail instead of being approximated from samples.
+rational quadratic. The chart selects a regular branch and its direction.
+Import uses the explicit space curve; analytic reductions can change the
+XT chart parameterisation.
+
+When no exact space curve is available, the writer fits a cubic B-spline
+to the solved intersection. It splits at chart joins, respects each span's
+one-sided parameter speed, and checks interior probes against the exact
+curve and both supports. Explicit trims can cross the periodic seam.
+The original in-memory body stays exact. Parameter-space companions are
+supplied where they can be fitted, including when re-exporting imported
+space splines, so readers need not reconstruct them by coarse projection.
+
+`write_text_with_options`, `write_parts_with_options` and
+`write_graph_with_options` accept `WriteOptions { intersection_tolerance:
+Some(tolerance_in_metres) }`. The default is 1% of body linear resolution,
+capped at 1e-10 times the chart extent for small features. An explicit
+larger tolerance increases the file uncertainty. Fitting uses adaptive
+subdivision with a fourfold margin at 15 interior probes per segment;
+this is a numerical fitting criterion, not a certified global error bound.
+Refinement and floating-point limits return an error rather than silently
+exceeding the requested fit tolerance. Exact reductions stay exact.
 
 The reader converts a 3D `HYPERBOLA` bounded by two edge vertices
 to a rational quadratic, using a separate interval for each edge.
@@ -161,8 +177,8 @@ the writer evaluates each row or column of the homogeneous net to get
 a B-curve in space. All resulting poles must be in the plane within the
 body resolution. With positive weights this bounds the entire curve.
 The exporter checks the chart positions and tangent directions and
-reverses the parameter when needed. This does not address arbitrary
-freeform intersections.
+reverses the parameter when needed. Other regular intersection charts
+use the tolerance-controlled approximation described above.
 
 For an explicitly trimmed spline the exporter inserts both endpoints
 to isolate the selected segment. It writes a bounded B-spline, retaining
@@ -202,8 +218,9 @@ The caller supplies one solid and a cut with a nonempty result.
 to evaluate the cut. This reader accepts one product with a single
 intersection and a planar half-space as the second operand. B-rep readers
 reject CSG so that the uncut operand cannot masquerade as the result.
-An already trimmed, noncircular quartic still has no explicit space
-curve in `write_text`. Recipients must support CSG for this route.
+An already trimmed, noncircular quartic uses a tolerance-controlled
+B-spline in `write_text`. This alternative preserves the analytic CSG
+operands; recipients must support CSG to use it.
 
 ## Paired parameter curves on tolerant edges
 

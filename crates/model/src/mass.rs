@@ -269,6 +269,21 @@ fn panels(surface: &Surface, u_negated: bool) -> [Panels; 2] {
 /// A point near the middle of the body, to measure from so that large
 /// coordinates do not cost accuracy.
 fn anchor(body: &Body) -> Point3 {
+    // Surface origins need not be near the trimmed body (a plane's origin
+    // is arbitrary). Keep the moment origin within the boundary's extents.
+    let mut center = Vec3::ZERO;
+    let mut samples = 0;
+    for edge in body.edges() {
+        if let Some(((curve, _), interval)) = body.edge_curve(edge).zip(body.edge_interval(edge)) {
+            for fraction in [0.0, 0.25, 0.5, 0.75] {
+                samples += 1;
+                center += (curve.point(interval.at(fraction)) - center) / samples as f64;
+            }
+        }
+    }
+    if samples > 0 {
+        return center;
+    }
     let mut sum = Vec3::ZERO;
     let mut count = 0.0;
     for surface in body.surfaces() {

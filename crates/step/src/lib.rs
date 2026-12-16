@@ -24,8 +24,9 @@ pub type Result<T> = std::result::Result<T, Error>;
 mod hyperbola;
 mod write;
 pub use write::{
-    write_assembly, write_graph, write_parts, write_plane_cut, write_text, write_with_datums,
-    write_with_pmi, write_with_tessellation, write_with_traces, Schema,
+    write_assembly, write_graph, write_graph_with_options, write_parts, write_parts_with_options,
+    write_plane_cut, write_text, write_text_with_options, write_with_datums, write_with_pmi,
+    write_with_tessellation, write_with_traces, Schema, WriteOptions,
 };
 /// Flat product structure. Definitions are shared by occurrences.
 pub struct Assembly {

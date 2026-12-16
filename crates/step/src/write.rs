@@ -1,4 +1,5 @@
 //! Deterministic Part 21 output in metres and radians.
+mod approximate;
 mod section;
 mod traces;
 mod trim;
@@ -15,6 +16,17 @@ pub enum Schema {
     Ap214,
     /// AP242 managed model-based 3D engineering, B-rep subset.
     Ap242,
+}
+
+/// Controls export-only approximation of implicit intersection curves.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WriteOptions {
+    /// Maximum positional fitting tolerance in metres. None uses one hundredth
+    /// of each body's linear resolution, capped at 1e-10 of the intersection
+    /// chart's extent to retain relative accuracy on small features.
+    /// Exact analytic reductions stay exact.
+    /// The file uncertainty is increased when necessary to cover this value.
+    pub intersection_tolerance: Option<f64>,
 }
 
 // Append directly to the file, keeping a decimal point on every real.
@@ -217,6 +229,7 @@ struct File {
     pmi_faces: Option<HashMap<openkernel_topo::FaceId, usize>>,
     // Read-only basis directions can be shared by lines and placements.
     axes: [Option<usize>; 6],
+    intersection_tolerance: Option<f64>,
 }
 impl File {
     fn add(&mut self, item: String) -> usize {
@@ -398,6 +411,19 @@ impl File {
             // inference is ambiguous on self-intersecting splines.
             let clipped;
             let c = match c {
+                Curve::Trimmed(t) if matches!(t.basis(), Curve::Intersection(_)) => {
+                    let Curve::Intersection(branch) = t.basis() else {
+                        unreachable!()
+                    };
+                    clipped = Curve::Nurbs(approximate::intersection(
+                        branch,
+                        t.interval(),
+                        self.intersection_tolerance.unwrap_or_else(|| {
+                            approximate::default_tolerance(branch, b.res_linear())
+                        }),
+                    )?);
+                    &clipped
+                }
                 Curve::Trimmed(t) if matches!(t.basis(), Curve::Nurbs(_) | Curve::Sp(_)) => {
                     clipped = trim::extract(t)?;
                     &clipped
@@ -470,14 +496,66 @@ impl File {
                     } else {
                         self.curve(c)?
                     }
+                } else if let Curve::Nurbs(spline) = c {
+                    let mut supports = Vec::new();
+                    for &fin in &b.edge(e).fins {
+                        let Some(sid) = b.face(b.fin_face(fin)).surface else {
+                            continue;
+                        };
+                        let Some(surface) = b.surface(sid).def.as_basic() else {
+                            continue;
+                        };
+                        if matches!(surface, Surface::Nurbs(_))
+                            || supports.iter().any(|(s, _)| *s == surface)
+                        {
+                            continue;
+                        }
+                        let basis = adjacent(surface)?;
+                        supports.push((surface, basis));
+                    }
+                    let master = self.curve(c)?;
+                    let mut ids = Vec::new();
+                    for (surface, basis) in supports {
+                        if let Ok(uv) = approximate::trace(c, spline, surface, b.res_linear()) {
+                            ids.push(self.parameter_curve(basis, &uv, surface));
+                        }
+                    }
+                    if ids.is_empty() {
+                        master
+                    } else {
+                        self.emit(format_args!(
+                            "SURFACE_CURVE('',#{master},{},.CURVE_3D.)",
+                            refs(&ids)
+                        ))
+                    }
                 } else if let Curve::Intersection(branch) = c {
                     let mut ids = Vec::new();
                     for support in branch.surfaces() {
                         ids.push(adjacent(support)?);
                     }
-                    let master = analytic_master(branch, b.res_linear()).ok_or_else(|| {
-                        Error::Unsupported("intersection without an exact STEP space curve".into())
-                    })?;
+                    let master = match analytic_master(branch, b.res_linear()) {
+                        Some(exact) => exact,
+                        None => Curve::Nurbs(approximate::intersection(
+                            branch,
+                            branch.domain(),
+                            self.intersection_tolerance.unwrap_or_else(|| {
+                                approximate::default_tolerance(branch, b.res_linear())
+                            }),
+                        )?),
+                    };
+                    if let Curve::Nurbs(spline) = &master {
+                        let tol = self.intersection_tolerance.unwrap_or_else(|| {
+                            approximate::default_tolerance(branch, b.res_linear())
+                        });
+                        for (id, support) in ids.iter_mut().zip(branch.surfaces()) {
+                            // An exact rational reduction can have a different
+                            // parameterisation from the implicit chart. Trace
+                            // the emitted master in its own knot domain.
+                            if let Ok(uv) = approximate::trace(&master, spline, support, tol) {
+                                *id = self.parameter_curve(*id, &uv, support);
+                            }
+                        }
+                    }
                     let master = self.curve(&master)?;
                     self.emit(format_args!(
                         "INTERSECTION_CURVE('',#{master},{},.CURVE_3D.)",
@@ -647,6 +725,38 @@ pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
 /// Identical body-local node IDs across components are allowed.
 pub fn write_parts(bodies: &[&Body], schema: Schema) -> Result<String> {
     write_product(bodies, None, schema, None, Extra::None)
+}
+
+/// Export a single body with explicit intersection fitting tolerance.
+pub fn write_text_with_options(
+    body: &Body,
+    schema: Schema,
+    options: &WriteOptions,
+) -> Result<String> {
+    write_parts_with_options(&[body], schema, options)
+}
+
+pub fn write_parts_with_options(
+    bodies: &[&Body],
+    schema: Schema,
+    options: &WriteOptions,
+) -> Result<String> {
+    write_product_options(bodies, None, schema, None, Extra::None, options)
+}
+
+pub fn write_graph_with_options(
+    a: &crate::AssemblyGraph,
+    schema: Schema,
+    options: &WriteOptions,
+) -> Result<String> {
+    write_product_options(
+        &a.parts.iter().collect::<Vec<_>>(),
+        Some(&a.assemblies),
+        schema,
+        None,
+        Extra::None,
+        options,
+    )
 }
 
 /// A root product with one body per child and one rigid placement per occurrence.
@@ -833,6 +943,32 @@ fn write_product(
     accuracy: Option<f64>,
     extra: Extra<'_>,
 ) -> Result<String> {
+    write_product_options(
+        bodies,
+        instances,
+        schema,
+        accuracy,
+        extra,
+        &WriteOptions::default(),
+    )
+}
+
+fn write_product_options(
+    bodies: &[&Body],
+    instances: Option<&[Vec<Instance<Component>>]>,
+    schema: Schema,
+    accuracy: Option<f64>,
+    extra: Extra<'_>,
+    options: &WriteOptions,
+) -> Result<String> {
+    if options
+        .intersection_tolerance
+        .is_some_and(|t| !t.is_finite() || t <= 0.0)
+    {
+        return Err(Error::Unsupported(
+            "invalid intersection export tolerance".into(),
+        ));
+    }
     if let Some(graph) = instances {
         crate::validate_graph(graph, bodies.len())?;
     }
@@ -851,7 +987,10 @@ fn write_product(
             2013,
         ),
     };
-    let mut file = File::default();
+    let mut file = File {
+        intersection_tolerance: options.intersection_tolerance,
+        ..File::default()
+    };
     if matches!(extra, Extra::Pmi(..)) {
         file.pmi_faces = Some(HashMap::new());
     }
@@ -894,7 +1033,11 @@ fn write_product(
     let solid_angle = file.add("(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())".into());
     let accuracy = file.add(format!(
         "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE({}),#{length},'distance_accuracy_value','')",
-        number(accuracy.unwrap_or(body.res_linear()))
+        number(
+            accuracy
+                .unwrap_or(body.res_linear())
+                .max(2.0 * options.intersection_tolerance.unwrap_or(0.0))
+        )
     ));
     let ctx=file.add(format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{accuracy})) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle})) REPRESENTATION_CONTEXT('','3D'))"));
     let placement = file.axes(Vec3::ZERO, Vec3::Z, Vec3::X);
