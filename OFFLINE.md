@@ -449,3 +449,62 @@ both the 197-case recent and 1,243-case history parity replays: calibrated
 analytic/estimate totals remain 183/191 and 1,085/1,151 respectively.
 Exact mode remains the default and parasolid-compat remains opt-in.
 No Onshape requests were made and the frozen trial files were untouched.
+
+## Draft blends, patterns and tangent/coincident controls
+
+Added `contact_fuzz` and `contact_native.py`. The twelve families cover
+planar and round draft followed by top-rim fillets, oblique split/rejoin,
+drafted and rounded pegs on a base, touching/overlapping/disconnected
+linear patterns, duplicate full-turn occurrences, overlapping circular
+patterns, nearly tangent cylinders and spheres, and coincident blocks,
+cylinders and cones with different parameter frames. Checks include
+independent overlap formulas, Boolean conservation and commutativity,
+rigid-motion mass invariance, topology, and closed mesh volume.
+
+The initial thin-lens volume checks used a mesh chord tolerance based on
+the uncut primitive size. That is too coarse to require 1% relative volume
+accuracy for a lens much thinner than that tolerance. The harness now
+also limits chord tolerance by `0.002 * volume / area`. This is a test
+sampling correction; no production meshing threshold was relaxed.
+
+Exact external cylinder line contacts still reject a union with four
+sheets meeting along the contact curve. These are explicit expected
+nonmanifold controls, not successful unions: intersection must be empty
+and subtraction must preserve the source solid. The production Boolean
+policy is unchanged. Point-contact spheres and regular separated or
+slightly overlapping inputs retain their ordinary checks.
+
+Fuzzing exposed the existing disconnected-pattern STEP assembly limit.
+The writer now keeps every solid root of one body in the same child
+product representation; the graph reader builds their material regions
+and enclosed voids into that one part definition. Repeated and nested
+placements keep sharing the definition. Flat `read_text` still returns
+independent solids. The exchange harness now checks their aggregate
+source mass and topology, meshes each imported solid, and compares
+individual placed solids with OCCT. No numerical acceptance limit changed.
+A regression covers all three schemas, enclosed cavities, repeated nested
+placements and two export generations, and fails against the old writer.
+
+Results:
+
+- Seed 20261224: 768/768 defined controls, including 20 expected line-contact
+  rejections. All 128 drafted/filleted models agree with independently
+  built OCCT cones or ruled planar lofts followed by filleting, on volume,
+  area and centroid.
+- Fresh seed 20261225: 768/768 defined controls, including 25 expected
+  line-contact rejections, and 48/48 second-generation assembly exchanges.
+- All seven earlier disconnected-pattern exchange failures now pass.
+- Fmt, strict default and all-feature clippy, 781 workspace tests and
+  51 Python tests pass. No production Boolean or compatibility policy
+  changed. No Onshape calls or frozen-trial modifications.
+
+Evidence is cached under `.referee/contact-fuzz/`. Reproduction:
+
+```sh
+.referee/venv/bin/python -B onshape-referee/contact_fuzz.py \
+  target/release/examples/contact_fuzz --seed 20261225 --count 64 \
+  --exchange-stride 16 --output .referee/contact-replay.jsonl
+.referee/venv/bin/python -B onshape-referee/contact_native.py \
+  target/release/examples/contact_fuzz .referee/contact-replay.jsonl \
+  .referee/contact-native-replay.jsonl
+```

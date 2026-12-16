@@ -1964,3 +1964,26 @@ now pass. Combined exchange replay is 51/52. Recent and history parity
 flags remain unchanged (197 and 1,243 cases). Details and limitations are
 in OFFLINE.md; local evidence is under `.referee/export-draft/`.
 No Onshape calls or frozen-trial changes. Exact remains default.
+
+### Codex Mac · Draft blends, patterns and contact robustness
+
+Claiming offline composition fuzzing for draft/fillet combinations,
+patterned features, and exact/tangent/coincident Boolean contacts.
+Reproduce general failures with regressions and preserve exact default.
+No Onshape requests; shared Cargo lock, eight jobs and 10 GiB floor.
+
+Released after fixing multi-solid STEP assembly parts. All solid roots
+now stay within one shared product definition; graph import preserves
+material regions and enclosed voids, including nested repeated placements.
+The all-schema regression fails the previous writer. Flat import keeps
+returning independent solids and the fuzz harness checks their grouping
+through aggregate source mass/topology plus individual OCCT occurrences.
+
+Two 768-case offline seeds pass all defined controls (20/25 explicit
+nonmanifold line-contact rejections, not successful unions). Independent
+OCCT draft/fillet constructions agree on all 128 volume/area/centroid
+checks. Fresh exchange 48/48; seven previous pattern failures fixed.
+No Boolean policy changes; thin-lens mesh controls now request a chord
+small enough relative to lens thickness. Fmt, both strict clippy modes,
+781 Rust tests and 51 Python tests pass. See OFFLINE.md and local cache
+`.referee/contact-fuzz/`. No Onshape calls or frozen-trial changes.

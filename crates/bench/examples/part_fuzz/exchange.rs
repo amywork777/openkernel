@@ -102,6 +102,41 @@ fn same_placement(a: Transform, b: Transform) {
 }
 
 fn same_parts(parts: &[Body], copies: &[Body], native: bool) {
+    // Flat STEP import returns one body per material region. Product-graph
+    // import preserves their grouping within a part definition.
+    if !native && parts.len() != copies.len() {
+        let mut cursor = 0;
+        for part in parts {
+            let n = part
+                .regions()
+                .filter(|&r| part.region(r).solid)
+                .count()
+                .max(1);
+            let group = &copies[cursor..cursor + n];
+            cursor += n;
+            let original = mass_properties(part).unwrap();
+            let (mut volume, mut area, mut first) = (0., 0., Vec3::ZERO);
+            let mut counts = [0; 3];
+            for copy in group {
+                assert_eq!(check(copy), []);
+                let m = mass_properties(copy).unwrap();
+                volume += m.volume;
+                area += m.area;
+                first += m.centre * m.volume;
+                let c = copy.census();
+                for (sum, n) in counts.iter_mut().zip([c.faces, c.edges, c.vertices]) {
+                    *sum += n;
+                }
+            }
+            let c = part.census();
+            assert_eq!(counts, [c.faces, c.edges, c.vertices]);
+            assert!((volume / original.volume - 1.).abs() < 1e-8);
+            assert!((area / original.area - 1.).abs() < 1e-8);
+            assert!((first / volume).distance(original.centre) < 1e-9);
+        }
+        assert_eq!(cursor, copies.len());
+        return;
+    }
     assert_eq!(parts.len(), copies.len());
     for (a, b) in parts.iter().zip(copies) {
         assert_eq!(check(b), []);
@@ -132,9 +167,22 @@ fn emit(graph: &step::AssemblyGraph, i: usize, parent: Transform) {
         match instance.part {
             Assembly(n) => emit(graph, n, world),
             Body(n) => {
-                let m = mass_properties(&graph.parts[n]).unwrap();
-                let p = world.point(m.centre);
-                println!("{} {} {} {} {}", m.volume, m.area, p.x, p.y, p.z);
+                let body = &graph.parts[n];
+                if body.regions().filter(|&r| body.region(r).solid).count() > 1 {
+                    // OCCT exposes each placed solid separately. The flat
+                    // roundtrip above already checked aggregate source mass
+                    // and topology; report those individual kernel solids.
+                    let text = step::write_text(body, Schema::Ap214).unwrap();
+                    for piece in step::read_text(&text).unwrap() {
+                        let m = mass_properties(&piece).unwrap();
+                        let p = world.point(m.centre);
+                        println!("{} {} {} {} {}", m.volume, m.area, p.x, p.y, p.z);
+                    }
+                } else {
+                    let m = mass_properties(body).unwrap();
+                    let p = world.point(m.centre);
+                    println!("{} {} {} {} {}", m.volume, m.area, p.x, p.y, p.z);
+                }
             }
         }
     }
@@ -185,8 +233,10 @@ pub(super) fn run(body: Body, seed: u64, h: f64) {
         (step::read_text(&neutral).expect("STEP body import"), false),
     ] {
         same_parts(&s.parts[..1], &copy, is_xt);
-        let mesh = tessellate(&copy[0], &FacetOptions::new(h * 0.001, 0.16)).unwrap();
-        assert!(mesh.is_closed(), "open imported mesh, XT={is_xt}");
+        for body in &copy {
+            let mesh = tessellate(body, &FacetOptions::new(h * 0.001, 0.16)).unwrap();
+            assert!(mesh.is_closed(), "open imported mesh, XT={is_xt}");
+        }
     }
     let mut native = xt::write_graph(&x).expect("XT graph export");
     let mut neutral = step::write_graph(&s, schema).expect("STEP graph export");
