@@ -795,15 +795,32 @@ impl NurbsSurface {
     /// became that short.
     fn settle_on(&self, p: Point3, mut u: f64, mut v: f64, stop: f64) -> (f64, f64, f64) {
         let (ud, vd) = (self.u_domain(), self.v_domain());
-        for _ in 0..50 {
+        for iteration in 0..50 {
             let d = self.derivs(u, v);
             let offset = d.point - p;
             // Normal equations of the linearised least-squares problem.
             let (a, b, c) = (d.du.norm_squared(), d.du.dot(d.dv), d.dv.norm_squared());
             let (f, g) = (d.du.dot(offset), d.dv.dot(offset));
-            let det = a * c - b * b;
-            let (mut step_u, mut step_v) = if det.abs() > f64::EPSILON * a * c {
-                ((b * g - c * f) / det, (b * f - a * g) / det)
+            // Off-surface Gauss--Newton convergence can be arbitrarily
+            // slow near a centre of curvature. Once close, include the
+            // curvature terms of the squared-distance Hessian. Accept only
+            // a positive-definite Hessian; the existing line search still
+            // checks every step against the actual distance.
+            let (mut aa, mut bb, mut cc) = (a, b, c);
+            if iteration >= 3 && offset.norm() > 4. * stop {
+                let second = self.derivs2(u, v);
+                let (x, y, z) = (
+                    a + offset.dot(second.duu),
+                    b + offset.dot(second.duv),
+                    c + offset.dot(second.dvv),
+                );
+                if x > 0. && z > 0. && x * z - y * y > f64::EPSILON * x * z {
+                    (aa, bb, cc) = (x, y, z);
+                }
+            }
+            let det = aa * cc - bb * bb;
+            let (mut step_u, mut step_v) = if det.abs() > f64::EPSILON * aa * cc {
+                ((bb * g - cc * f) / det, (bb * f - aa * g) / det)
             } else {
                 // A degenerate direction, as at a pole: move along whichever
                 // derivative has length.
