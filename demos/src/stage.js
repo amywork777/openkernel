@@ -14,13 +14,13 @@ export function stage(host, part, {hero=false, intro=false, ao=false, staticCame
  const api={
   wire(value){wire=value;},section(value){section=value;},rotate(value){rotate=value;},
   progress(value){progress=Math.max(0,Math.min(1,value));},
-  reset(){if(controls){controls.object.position.set(hero?3.25:3.8,-4.4,hero?3.4:3.4);if(staticCamera)controls.object.position.multiplyScalar(.84);controls.target.set(0,0,0);controls.update();}},
+  reset(){if(controls){controls.object.position.set(hero?3.25:3.8,-4.4,hero?3.4:3.4);if(staticCamera)controls.object.position.multiplyScalar(.84);if(hero&&part.meshFile&&part.id!=="blisk")controls.object.position.multiplyScalar(1.18);controls.target.set(0,0,0);controls.update();}},
   dispose(){dead=true;cancelAnimationFrame(raf);resize?.disconnect();visibility?.disconnect();controls?.dispose();aoPass?.dispose();composer?.dispose();environment?.dispose();geometry?.dispose();wireGeometry?.dispose();edgesGeometry?.dispose();material?.dispose();wireMaterial?.dispose();edgeMaterial?.dispose();floorGeometry?.dispose();floorMaterial?.dispose();shadowLight?.shadow.map?.dispose();renderer?.dispose();renderer?.forceContextLoss();},
   ready:null,
  };
  api.ready=(async()=>{
  try{
- if(!cache.has(part.id))cache.set(part.id,fetch(`${import.meta.env.BASE_URL}meshes/${part.id}.json`).then(r=>{if(!r.ok)throw Error('Mesh unavailable');return r.json();}));
+ if(!cache.has(part.id))cache.set(part.id,fetch(`${import.meta.env.BASE_URL}meshes/${part.meshFile||part.id+".json"}`).then(r=>{if(!r.ok)throw Error('Mesh unavailable');return part.meshFile?.endsWith('.gz')&&!r.headers.get('content-encoding')?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json():r.json();}));
  const data=await cache.get(part.id);if(dead)return;
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(devicePixelRatio,hero?1.35:1.15));renderer.setClearColor('#080a0b');renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.localClippingEnabled=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

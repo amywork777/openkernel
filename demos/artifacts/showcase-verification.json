@@ -1,0 +1,13 @@
+{
+  "models": 7,
+  "meshCounts": true,
+  "desktop": [
+    1920,
+    1080
+  ],
+  "mobile": [
+    390,
+    844
+  ],
+  "errors": []
+}

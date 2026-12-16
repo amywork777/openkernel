@@ -82,3 +82,20 @@ the exact published medians. These are neither live builds nor measured feature
 progress. The caption states this explicitly.
 
 Design direction and evidence constraints are documented in `DESIGN.md`.
+
+## Native geometry showcase
+
+Seven new hero models are built by `scripts/showcase.rs` using the checked-out
+OpenKernel modeling API. Run `python3 demos/scripts/showcase.py` to regenerate
+compressed mesh assets and `public/showcase.json`. The reported timings are
+single cold native release samples, separate from the historical comparison
+benchmarks. All component topology checks and mesh closure checks must pass.
+Assembly totals count overlapping bodies separately; they do not claim fused
+solids or production-ready geometry. Read `KERNEL_HANDOFF.md` for unsupported
+operations and deliberately omitted manufacturing details.
+
+`node demos/scripts/review-showcase.mjs` checks all assets and screenshots the
+seven selections; `node demos/scripts/record-showcase.mjs` records the new tour.
+The H.264 conversion uses FFmpeg: `ffmpeg -i artifacts/openkernel-demo.webm
+-c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -movflags +faststart
+artifacts/openkernel-demo.mp4` (run from demos/).

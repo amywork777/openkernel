@@ -8,3 +8,6 @@ body[data-page=race] main{padding-top:40px}body[data-page=race] .intro{margin-bo
 @media(max-width:700px){.duel-stage{height:190px}body[data-page=race] main{padding-top:35px}}
 .hero-stage{mask-image:linear-gradient(to right,transparent,#000 20%)}
 @media(max-width:700px){.hero-stage{mask-image:linear-gradient(to bottom,transparent,#000 15%,#000 90%,transparent)}}
+.hero-spec{right:3%;bottom:12%;max-width:330px;padding:18px;background:#080a0bd9;border:1px solid #ffffff18;backdrop-filter:blur(8px)}.hero-spec select{pointer-events:auto;font-size:14px;width:100%;background:#141c13;color:#e5f2d9}.hero-spec small{font-size:12px;line-height:1.8}.hero-spec .spec-line{display:none}.showcase-evidence{padding:25px 0;border-bottom:1px solid var(--line);color:#a4b39b;font-size:12px;line-height:1.7}.showcase-evidence p{max-width:1200px}.showcase-evidence a{font-size:11px}.hero-stage{z-index:0}.hero-spec{z-index:3}
+@media(max-width:700px){.hero{height:1090px}.hero-spec{bottom:70px;left:5%;right:5%;max-width:none;padding:13px}.hero-stage{height:440px;top:350px}.hero-spec small{font-size:10px}.hero-spec>span{display:none}.showcase-evidence{font-size:11px}}
+.hero-spec{width:330px;box-sizing:border-box}.hero-spec small{white-space:normal;overflow-wrap:anywhere;width:100%}.hero-spec select{min-width:0}@media(max-width:700px){.hero-spec{width:auto}}
