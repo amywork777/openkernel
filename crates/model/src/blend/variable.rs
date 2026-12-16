@@ -78,6 +78,9 @@ pub(super) fn fitted_edge(
     edge: EdgeId,
     radii: [f64; 2],
 ) -> Option<Result<Body, BlendError>> {
+    if radii[0] != radii[1] && free_form_ring(body, edge) {
+        return Some(spline::roll(body, edge, body.edge_curve(edge)?.0, radii));
+    }
     let [a, b] = body.edge_ends(edge)?;
     body.edge(edge).curve?;
     let (curve, _) = body.edge_curve(edge)?;
@@ -98,6 +101,16 @@ pub(super) fn fitted_edge(
     };
     (a != b && (spline::is_spline(curve) || curved(a) || curved(b)))
         .then(|| spline::roll(body, edge, curve, radii))
+}
+
+pub(super) fn free_form_ring(body: &Body, edge: EdgeId) -> bool {
+    crate::rolled::is_ring(body, edge)
+        && body.faces_of_edge(edge).iter().any(|&f| {
+            matches!(
+                surface_of(body, f),
+                Some(Surface::Nurbs(_) | Surface::Sphere(_) | Surface::Torus(_))
+            )
+        })
 }
 
 /// Blend an edge with rolling-ball radii at its two stored ends.
