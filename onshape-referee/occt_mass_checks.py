@@ -94,6 +94,44 @@ class RationalMass(unittest.TestCase):
         for actual, exact in zip(props.inertia, expected):
             self.assertAlmostEqual(actual, exact, delta=1e-11)
 
+    def test_analytic_torus_sector(self):
+        radius, tube, angle = 4., 1., 1.37
+        for sweep in [angle, 2.*math.pi]:
+            body = BRepPrimAPI_MakeTorus(radius, tube, sweep).Shape()
+            props = properties(body)
+            volume = sweep*math.pi*radius*tube**2
+            area = sweep*2.*math.pi*radius*tube
+            if sweep < 2.*math.pi:
+                area += 2.*math.pi*tube**2
+            radial = radius+tube**2/(4.*radius)
+            centre = (radial*math.sin(sweep)/sweep,
+                      radial*(1.-math.cos(sweep))/sweep, 0.)
+            self.assertAlmostEqual(props.volume, volume, delta=volume*1e-10)
+            self.assertAlmostEqual(props.area, area, delta=area*1e-10)
+            self.assertLess(math.dist(props.centre, centre), 1e-10)
+
+    def test_planar_spline_trim_area(self):
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+        from OCP.Geom import Geom_BezierCurve
+        from OCP.GeomConvert import GeomConvert
+        from OCP.collections import Array1_gp_Pnt
+        # Planar parabolic segment: 0 <= y <= x^2, 0 <= x <= 1.
+        poles = array([gp_Pnt(0., 0., 0.), gp_Pnt(.5, 0., 0.), gp_Pnt(1., 1., 0.)],
+                      Array1_gp_Pnt)
+        curve = GeomConvert.CurveToBSplineCurve_s(Geom_BezierCurve(poles))
+        wire = BRepBuilderAPI_MakeWire()
+        wire.Add(BRepBuilderAPI_MakeEdge(curve).Edge())
+        wire.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(1., 1., 0.), gp_Pnt(1., 0., 0.)).Edge())
+        wire.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(1., 0., 0.), gp_Pnt(0., 0., 0.)).Edge())
+        cap = BRepBuilderAPI_MakeFace(wire.Wire()).Face()
+        from occt_mass import needs_span_integration
+        self.assertTrue(needs_span_integration(cap))
+        self.assertAlmostEqual(spline_area(cap), 1./3., delta=1e-12)
+        transform = gp_Trsf()
+        transform.SetRotation(gp_Ax1(gp_Pnt(2., -3., 5.), gp_Dir(1., 2., 3.)), .91)
+        moved = TopoDS.Face(BRepBuilderAPI_Transform(cap, transform, True).Shape())
+        self.assertAlmostEqual(spline_area(moved), 1./3., delta=1e-12)
+
     def test_periodic_rational_surfaces_and_poles(self):
         for body, volume, area in [
             (BRepPrimAPI_MakeSphere(3.).Shape(), 36.*math.pi, 36.*math.pi),

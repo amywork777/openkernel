@@ -4,6 +4,7 @@ OCCT's ordinary quadrature can mismeasure B-spline faces, including polynomial
 ones with complex trims. It can underestimate rational B-spline areas
 even when its reported error is tiny. Integrate their actual parameter curves
 with an adaptive Green integral, splitting the inner integral at surface knots.
+The same integration covers torus faces and planar caps with spline trims.
 Volume, centroid and inertia use the divergence theorem on those same faces.
 No OpenKernel measurement or acceptance threshold enters either calculation.
 """
@@ -14,7 +15,7 @@ from OCP.BRepAdaptor import BRepAdaptor_Curve2d, BRepAdaptor_Surface
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face, BRepGProp_Domain, BRepGProp_Vinert
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
-from OCP.GeomAbs import GeomAbs_BSplineCurve, GeomAbs_BSplineSurface
+from OCP.GeomAbs import GeomAbs_BSplineCurve, GeomAbs_BSplineSurface, GeomAbs_Torus, GeomAbs_Plane
 from OCP.Geom2d import Geom2d_Line, Geom2d_TrimmedCurve
 from OCP.Geom2dAPI import Geom2dAPI_InterCurveCurve, Geom2dAPI_ProjectPointOnCurve
 from OCP.GProp import GProp_GProps
@@ -66,6 +67,15 @@ def integrate(function, low, high, budget, rule=RULE):
 
 def needs_span_integration(face):
     surface = BRepAdaptor_Surface(face, True)
+    if surface.GetType() == GeomAbs_Torus:
+        return True
+    if surface.GetType() == GeomAbs_Plane:
+        edges = TopExp_Explorer(face, TopAbs_EDGE)
+        while edges.More():
+            if BRepAdaptor_Curve2d(TopoDS.Edge(edges.Current()), face).GetType() == GeomAbs_BSplineCurve:
+                return True
+            edges.Next()
+        return False
     if surface.GetType() != GeomAbs_BSplineSurface:
         return False
     spline = surface.BSpline()
@@ -79,17 +89,34 @@ def needs_span_integration(face):
 def spline_terms(face, origin, length):
     """Area and signed volume moments about a common reference point."""
     surface = BRepAdaptor_Surface(face, True)
-    spline = surface.BSpline()
-    u_knots = [spline.UKnot(i) for i in range(1, spline.NbUKnots()+1)]
-    v_knots = [spline.VKnot(i) for i in range(1, spline.NbVKnots()+1)]
+    toroidal = surface.GetType() == GeomAbs_Torus
+    planar = surface.GetType() == GeomAbs_Plane
+    if planar:
+        u_knots = [surface.FirstUParameter(), surface.LastUParameter()]
+        v_knots = [surface.FirstVParameter(), surface.LastVParameter()]
+    elif toroidal:
+        def angular(low, high):
+            step = math.pi / 4
+            return [low] + [i*step for i in range(math.floor(low/step)+1, math.ceil(high/step))] + [high]
+        u_knots = angular(surface.FirstUParameter(), surface.LastUParameter())
+        v_knots = angular(surface.FirstVParameter(), surface.LastVParameter())
+    else:
+        spline = surface.BSpline()
+        u_knots = [spline.UKnot(i) for i in range(1, spline.NbUKnots()+1)]
+        v_knots = [spline.VKnot(i) for i in range(1, spline.NbVKnots()+1)]
+    # Dense sweep skins can contain thousands of knot cells before any
+    # adaptive refinement. Scale work with that explicit input complexity,
+    # retaining a hard ceiling and the same numerical error tolerances.
+    work_limit = min(8_000_000, max(2_000_000,
+                                  2048 * (len(u_knots)-1) * (len(v_knots)-1)))
     # Keep the primitive in the direction with fewer spans. Outer adaptive
     # refinement then repeats a short integral instead of the whole long rail.
     transpose = len(v_knots) > len(u_knots)
     v_low, v_high = ((surface.FirstUParameter(), surface.LastUParameter()) if transpose
                      else (surface.FirstVParameter(), surface.LastVParameter()))
     knots = u_knots if transpose else v_knots
-    linear = ((spline.UDegree() == 1 and not spline.IsURational()) if transpose
-              else (spline.VDegree() == 1 and not spline.IsVRational()))
+    linear = planar or (not toroidal and ((spline.UDegree() == 1 and not spline.IsURational()) if transpose
+                                        else (spline.VDegree() == 1 and not spline.IsVRational())))
     inner_rule = LINEAR_RULE if linear else RULE
     scales = [length**2, length**3] + [length**4]*3 + [length**5]*6
     face_sign = -1 if face.Orientation() == TopAbs_REVERSED else 1
@@ -99,7 +126,7 @@ def spline_terms(face, origin, length):
     def density(u, v):
         nonlocal evaluations
         evaluations += 1
-        if evaluations > 2_000_000:
+        if evaluations > work_limit:
             raise ValueError("OCCT surface quadrature exceeded its work limit")
         surface.D1(v, u, point, du, dv) if transpose else surface.D1(u, v, point, du, dv)
         normal = du.Crossed(dv)
@@ -125,7 +152,7 @@ def spline_terms(face, origin, length):
         edges.append(TopoDS.Edge(iterator.Current()))
         iterator.Next()
     if not edges or not (v_high > v_low and length > 0):
-        raise ValueError("unbounded or degenerate B-spline face")
+        raise ValueError("unbounded or degenerate integrated face")
     terms = []
     for edge in edges:
         curve = BRepAdaptor_Curve2d(edge, face)
@@ -170,7 +197,7 @@ def spline_terms(face, origin, length):
             terms.append([sign*x for x in part])
     result = [math.fsum(part[i] for part in terms) for i in range(11)]
     if not math.isfinite(result[0]) or result[0] <= 0:
-        raise ValueError("invalid integrated B-spline face area")
+        raise ValueError("invalid integrated face area")
     return result
 
 

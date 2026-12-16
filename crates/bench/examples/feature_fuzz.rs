@@ -95,7 +95,10 @@ fn main() {
             m.volume
         );
     }
-    let mesh = tessellate(&body, &FacetOptions::new(h * 0.001, 0.16)).unwrap();
+    // Thin material needs a chord bound relative to its enclosed volume,
+    // not just its overall dimensions, to support the relative-volume check.
+    let chord = (h * 0.001).min(0.005 * m.volume / m.area);
+    let mesh = tessellate(&body, &FacetOptions::new(chord, 0.16)).unwrap();
     assert!(mesh.is_closed(), "open mesh");
     assert!(
         (mesh.volume() / m.volume - 1.).abs() < 0.01,
