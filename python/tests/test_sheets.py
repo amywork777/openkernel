@@ -291,3 +291,10 @@ def test_curved_sheet_ring_fillet(tmp_path):
         path=tmp_path/f'rounded-sheet.{suffix}'
         (rounded.export_step if suffix=='step' else rounded.export_xt)(path)
         assert Sheet.read(path).is_valid
+
+
+def test_continuous_injectivity_certificate():
+    graph = Sheet.bezier_surface([[(i, j, .02*(i*i+j*j)) for j in range(4)] for i in range(4)])
+    assert graph.certify_injective() == 'certified'
+    folded = Sheet.bezier_surface([[(x,y,0),(x,y,.3)] for x,y in [(-1,0),(2,2),(-2,2),(1,0)]])
+    assert folded.certify_injective() == 'unresolved'

@@ -53,6 +53,9 @@ impl Sheet {
             body: m::fillet_sheet_edge(&self.body, e, radius).map_err(err)?,
         })
     }
+    fn certify_injective(&self) -> PyResult<bool> {
+        Ok(m::certify_sheet_injective(&self.body).map_err(err)? == m::SheetInjectivity::Certified)
+    }
     fn self_intersections(&self, chord: f64) -> PyResult<IntersectionData> {
         surface_report(&self.body, chord)
     }

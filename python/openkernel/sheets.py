@@ -166,6 +166,10 @@ class Sheet:
         """Round a shared closed ring, trimming neighbors and adding a blend band."""
         return Sheet(self._solid.fillet(edge, radius))
 
+    def certify_injective(self):
+        """Continuous support proof: 'certified' or 'unresolved', never a mesh test."""
+        return "certified" if self._solid.certify_injective() else "unresolved"
+
     def self_intersections(self, chord=0.01):
         """Global faceted crossing/contact report; not a continuous certificate."""
         return _intersection_report(self._solid, chord)

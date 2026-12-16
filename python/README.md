@@ -273,3 +273,13 @@ original join studies (STEP/XT/SVG), including a disappearing bevel, a closed
 inward cavity, tolerant caps, planar/curved fillets and a G2 bridge. Its folded
 ribbon control writes a separate intersection report rather than presenting
 that self-crossing surface as a valid manufactured part.
+
+`sheet.certify_injective()` returns `"certified"` or `"unresolved"`. This is a
+continuous proof independent of tessellation: outward-rounded rational B-spline
+derivative bounds establish a strongly monotone fixed planar projection over
+the entire support rectangle. A trim subset inherits support injectivity.
+Planes are injective directly. Multi-face bodies, periodic supports and
+inconclusive bounds return unresolved; this does not mean a collision exists.
+The proof does not certify trim topology, offset regularity or an assembly.
+`python/examples/certified_fender.py` exports an original crowned fender skin
+with a certificate, STEP/XT geometry and SVG preview.
