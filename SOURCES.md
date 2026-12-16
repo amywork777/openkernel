@@ -848,3 +848,22 @@ Local OCCT 7.7.2 independently validated six original generated STEP shapes
 variable normal offset and draft). Native XT/STEP readback and area/volume
 comparisons also pass. Artifact hashes and measurements are recorded in
 .referee/surface-ops/validation.json; no vendor execution or material used.
+
+### Codex Sheets · 2026-12-16 · Miter topology, interference and sheet bridges
+
+Original clean-room implementations: convex planar miter cells from intersected
+oriented halfspaces, original-cap tolerance preservation with exact rim UV
+curves, a triangle BVH with noncoplanar segment/triangle and coplanar polygon
+clipping tests, planar rolling-cylinder contacts, and support-derived Hermite
+boundary jets. Curved closed-ring sheet fillets reuse existing OpenKernel
+rolling construction without modifying that implementation. No external vendor
+material, binaries or services. Global faceted checks explicitly report their
+chord approximation and do not claim continuous-surface certification. Local
+OCCT checks and original analytic regression evidence are recorded separately.
+
+Local OCCT 7.7.2 validated all six generated joining examples (three solids,
+three sheets). Fresh native XT/STEP readback preserves counts and measurements;
+original volume controls cover bevel removal, cavity closure and tolerant caps.
+Source pin 66e10e8, artifact hashes and measurements are retained under
+.referee/sheet-joining/{validation,gate-manifest}.json. OCCT was a read-only
+referee; no OCCT-generated modeling output enters the implementation.

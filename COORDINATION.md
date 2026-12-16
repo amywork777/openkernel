@@ -3031,3 +3031,65 @@ referee Python tests; all 1,440 cached native comparison flags are unchanged
 (197 recent + 1,243 history). Frozen binary/source manifests and logs are in
 .referee/soak-fixes/final-13. Shared Cargo lock, four jobs, 96 GiB free.
 No native-parity improvement claim; Onshape untouched at 10:27 Pacific.
+
+### Codex Sheets · Topology-changing joins and sheet blends claim
+
+Continuing owned sheet modules, additive Python sheet APIs and regressions:
+topology-changing miter cases, tolerant miter caps, global self-intersection
+checks, and surface fillets/blends between sheets. Reuse existing Boolean,
+intersection, offset and rolling machinery through public/crate APIs; leave
+kernel blend/network/rolled/facet and import/healing/chart modules with their
+owners. Claim any narrow shared adapter before editing it. Clean-room only;
+OCCT local referee. Shared Cargo lock, CARGO_BUILD_JOBS=4, >10 GiB free;
+small commits and full integrated fmt/clippy/workspace tests before publishing.
+
+Narrow chart dependency: claiming an accurate SP-curve UV hint in
+`topo/src/outline.rs::outline_in`, with a helper under outline/. Rectangular
+NURBS subtrims retain explicit UV boundaries so a self-crossing support cannot
+select another inverse branch. No changes to pole recognition, periodic chart
+canonicalization, generic projection, healing, or tessellation. This is required
+by the global same-face/multiface crossing regression.
+
+The crossing regression also exposes a checker inverse-branch false failure:
+an SP-curve is, by definition, on its identical carrier, but reinversion can
+choose another local branch. Claiming only exact-carrier membership in
+`topo/src/check.rs` edge/fin surface checks. Endpoint, fin-pair and all other
+surface checks remain in force; unrelated carriers still use the distance test.
+
+### Codex Sheets · Joining milestone
+
+Adds convex planar topology-changing miter reconstruction (vanished faces and
+collapsed cavities), full cylindrical cavity closure, and tolerant planar/curved
+miter caps preserving each fin's geometry and declared uncertainty. Regressions
+include a real gap, signed thicknesses, oblique frames and scale changes.
+Accurate coincident carriers share an entity for XT; tolerant carriers retain
+face ownership for STEP paired traces, tested in both input orders.
+
+Adds a global BVH triangle crossing screen, same-face crossings, disconnected
+contacts and coplanar overlap, plus optional pre/post-screened thickening.
+The report exposes its chord tolerance and is NOT continuous certification:
+sub-chord contacts can be missed and near-tangent chord crossings can be false
+positives. Explicit SP trim charts avoid inverse-branch jumps on folded supports;
+checker membership uses identical carriers only, with unrelated-carrier negative
+controls. No generic projector, pole chart or tessellator changes.
+
+Adds exact planar rolling-cylinder sheet fillets, existing curved-ring rolling
+through a sheet API, and approximate support-derived G1/G2 Hermite bridges.
+Rational support normals/normal curvature, bridge thickening and XT/STEP are
+covered. Python exposes fillets, bridges, intersection reports and checked
+thickening; python/examples/sheet_joining.py exports six original studies.
+
+Remaining limits: nonconvex/general curved topology-changing miters and combined
+topology-changing tolerant cases; open/tolerant curved fillet chains; approximate
+bridge continuity rather than a global proof. Existing rolling implementation
+is reused unchanged. No vendor material or services used.
+
+Final frozen source 66e10e8 on ba9f225 passes workspace/Python fmt, strict
+workspace default/all-feature clippy, binding clippy, 907 workspace Rust tests,
+and rebuilt-wheel Python tests (49 passed, 2 optional skips). Six generated
+STEP examples are OCCT 7.7.2 valid; all 12 XT/STEP exports read back with equal
+topology counts and area/volume. Worst normalized OCCT area difference 1.67e-15,
+volume difference 2.78e-16. Analytic solid controls are 3340, 5980 and 820 mm^3.
+Evidence: .referee/sheet-joining/{validation,gate-manifest}.json and copied logs;
+reader SHA256 5ad81485abbeb91ecb106fd0f7f84b327243d80e6d1d9257d9be875a7c5bf883.
+Shared build lock/four jobs used throughout, 95.5 GiB free at completion.
