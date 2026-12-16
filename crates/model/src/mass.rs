@@ -1121,7 +1121,77 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 .as_ref()
                 .filter(|_| matches!(surface, Surface::Nurbs(_)) || complex_curve(curve))
             {
-                boundary_integral(0., 1., 0, scales, &mut { boundary })
+                // Surface knots and chart joins can lie between facet
+                // vertices. Split the Green integral there so two agreeing
+                // quadrature rules cannot both miss a narrow knot span.
+                let mut cuts = vec![0., 1.];
+                cuts.extend(
+                    curve
+                        .breaks_within(t0.min(t1), t0.max(t1))
+                        .into_iter()
+                        .map(|t| (t - t0) / (t1 - t0)),
+                );
+                cuts.sort_by(f64::total_cmp);
+                cuts.dedup();
+                if let Surface::Nurbs(_) = surface {
+                    let uv_at = |t: f64| {
+                        let (u, v) = surface.parameters_of(curve.point(t0 + t * (t1 - t0)));
+                        let mut uv = outline.outline_uv(u, v);
+                        for axis in 0..2 {
+                            if let Some(period) = outline.periods[axis] {
+                                let expected = start.uv[axis] + t * (end[axis] - start.uv[axis]);
+                                uv[axis] += period * ((expected - uv[axis]) / period).round();
+                            }
+                        }
+                        uv
+                    };
+                    let probes: Vec<_> = cuts
+                        .windows(2)
+                        .flat_map(|p| [p[0], (p[0] + p[1]) / 2.])
+                        .chain([1.])
+                        .map(|t| (t, uv_at(t)))
+                        .collect();
+                    for pair in probes.windows(2) {
+                        for (axis, panels) in [&u_panels, &v_panels].iter().enumerate() {
+                            let Panels::Breaks(knots, period) = panels else {
+                                continue;
+                            };
+                            let (a, b) = (pair[0].1[axis], pair[1].1[axis]);
+                            for &knot in knots {
+                                let knot = if let Some(period) = period {
+                                    knot + ((a.min(b) - knot) / period).ceil() * period
+                                } else {
+                                    knot
+                                };
+                                if !(a.min(b) < knot && knot < a.max(b)) {
+                                    continue;
+                                }
+                                let (mut lo, mut hi) = (pair[0].0, pair[1].0);
+                                for _ in 0..44 {
+                                    let mid = (lo + hi) / 2.;
+                                    if (uv_at(mid)[axis] < knot) == (a < knot) {
+                                        lo = mid;
+                                    } else {
+                                        hi = mid;
+                                    }
+                                }
+                                cuts.push((lo + hi) / 2.);
+                            }
+                        }
+                    }
+                    cuts.sort_by(f64::total_cmp);
+                    cuts.dedup();
+                }
+                let mut sum = [0.; TERMS];
+                let mut boundary = boundary;
+                for pair in cuts.windows(2) {
+                    add(
+                        &mut sum,
+                        &boundary_integral(pair[0], pair[1], 0, scales, &mut boundary),
+                        1.,
+                    );
+                }
+                sum
             } else {
                 panel(0., 1., &mut { boundary })
             };

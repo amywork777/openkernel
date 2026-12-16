@@ -157,6 +157,15 @@ fn spline_shell_planar_caps_keep_mass_across_two_step_generations() {
             0.001350565408255156,
             0.000019120458115157415,
         ),
+        // Thin tapered shell with trims crossing narrow surface-knot spans.
+        (
+            0.1275082193521926,
+            0.4790618103981685,
+            2.5387556533450986,
+            0.05628305657010557,
+            0.017704284933021214,
+            0.0005461888713202386,
+        ),
     ] {
         let section = |z, scale| {
             let points = (0..15)
