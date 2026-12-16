@@ -5,6 +5,11 @@ use openkernel_topo::{EdgeId, VertexId};
 use std::collections::{BTreeMap, HashMap};
 
 pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
+    match super::prismatic::thicken(input, distance) {
+        Ok(body) => return Ok(body),
+        Err(ModelError::Unsupported(_)) => (),
+        Err(error) => return Err(error),
+    }
     regular(input, distance).or_else(|original| {
         super::polyhedral::thicken(input, distance)
             .or_else(|_| super::polyhedral::cylindrical_closure(input, distance))

@@ -478,6 +478,7 @@ mod tolerance;
 pub use tolerance::tolerant_sheet;
 
 mod polyhedral;
+mod prismatic;
 
 mod interference;
 pub use interference::{
