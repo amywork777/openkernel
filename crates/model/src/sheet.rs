@@ -470,3 +470,6 @@ mod interference;
 pub use interference::{
     sheet_self_intersections, thicken_sheet_checked, SurfaceIntersection, SurfaceIntersectionReport,
 };
+
+mod bridges;
+pub use bridges::{blend_sheet_edges, fillet_sheet_edge, fillet_sheets};

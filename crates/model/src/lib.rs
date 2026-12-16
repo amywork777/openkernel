@@ -67,3 +67,5 @@ pub use sheet::{
 pub use sheet::{
     sheet_self_intersections, thicken_sheet_checked, SurfaceIntersection, SurfaceIntersectionReport,
 };
+
+pub use sheet::{blend_sheet_edges, fillet_sheet_edge, fillet_sheets};
