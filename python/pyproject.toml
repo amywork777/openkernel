@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.12,<2"]
+build-backend = "maturin"
+
+[project]
+name = "openkernel"
+version = "0.1.0"
+requires-python = ">=3.10"
+description = "Python builders for the OpenKernel B-rep CAD kernel"
+readme = "README.md"
+license = "Apache-2.0"
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+visualization = ["numpy", "trimesh", "plotly"]
+
+[tool.maturin]
+module-name = "openkernel._native"
+python-source = "."
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

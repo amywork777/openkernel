@@ -1,0 +1,311 @@
+use openkernel::{geom::*, math::*, model as m, topo::*, xt};
+use pyo3::{exceptions::PyValueError, prelude::*};
+fn err(e: impl std::fmt::Display) -> PyErr {
+    PyValueError::new_err(e.to_string())
+}
+fn v(p: [f64; 3]) -> Vec3 {
+    Vec3::new(p[0], p[1], p[2])
+}
+fn a(p: Vec3) -> [f64; 3] {
+    [p.x, p.y, p.z]
+}
+#[pyclass(frozen)]
+#[derive(Clone)]
+struct Solid {
+    body: Body,
+}
+type MassData = (f64, f64, [f64; 3], [[f64; 3]; 3]);
+type MeshData = (Vec<[f64; 3]>, Vec<[u32; 3]>);
+type EntityData = (usize, String, [f64; 3], [f64; 3]);
+#[pymethods]
+impl Solid {
+    fn boolean(&self, other: &Solid, op: &str) -> PyResult<Self> {
+        let body = match op {
+            "add" => m::unite(&self.body, &other.body),
+            "sub" => m::subtract(&self.body, &other.body),
+            "and" => m::intersect(&self.body, &other.body),
+            _ => return Err(err("unknown boolean")),
+        }
+        .map_err(err)?;
+        Ok(Self { body })
+    }
+    fn moved(&self, offset: [f64; 3]) -> Self {
+        Self {
+            body: m::copy_under(&self.body, &Transform::translation(v(offset))),
+        }
+    }
+    fn rotated(&self, origin: [f64; 3], axis: [f64; 3], degrees: f64) -> PyResult<Self> {
+        let t = Transform::rotation(v(origin), v(axis), degrees.to_radians())
+            .ok_or_else(|| err("invalid rotation"))?;
+        Ok(Self {
+            body: m::copy_under(&self.body, &t),
+        })
+    }
+    fn mass(&self) -> PyResult<MassData> {
+        let p = m::mass_properties(&self.body).map_err(err)?;
+        Ok((p.volume, p.area, a(p.centre), p.inertia))
+    }
+    fn mesh(&self, chord: f64, angle: f64) -> PyResult<MeshData> {
+        let mesh = m::tessellate(&self.body, &m::FacetOptions::new(chord, angle.to_radians()))
+            .map_err(err)?;
+        Ok((mesh.points.into_iter().map(a).collect(), mesh.triangles))
+    }
+    fn valid(&self) -> bool {
+        check(&self.body).is_empty()
+    }
+    fn text(&self, format: &str) -> PyResult<String> {
+        match format {
+            "xt" => xt::write_text(&[&self.body], &xt::WriteOptions::default()).map_err(err),
+            "step" => {
+                openkernel_step::write_text(&self.body, openkernel_step::Schema::Ap242).map_err(err)
+            }
+            _ => Err(err("unknown format")),
+        }
+    }
+    fn entities(&self, faces: bool) -> PyResult<Vec<EntityData>> {
+        if faces {
+            let mesh = m::tessellate(&self.body, &m::FacetOptions::new(0.05, 20_f64.to_radians()))
+                .map_err(err)?;
+            Ok(self
+                .body
+                .faces()
+                .map(|id| {
+                    let mut sum = Vec3::ZERO;
+                    let mut normal = Vec3::ZERO;
+                    let mut weight = 0.;
+                    for (i, t) in mesh.triangles.iter().enumerate() {
+                        if mesh.faces[i] != id {
+                            continue;
+                        }
+                        let p = t.map(|j| mesh.points[j as usize]);
+                        let n = (p[1] - p[0]).cross(p[2] - p[0]);
+                        let w = n.norm();
+                        sum += (p[0] + p[1] + p[2]) * (w / 3.);
+                        normal += n;
+                        weight += w;
+                    }
+                    let kind = self
+                        .body
+                        .face(id)
+                        .surface
+                        .and_then(|s| self.body.surface(s).def.as_basic())
+                        .map(|s| match s {
+                            Surface::Plane(_) => "PLANE",
+                            Surface::Cylinder(_) => "CYLINDER",
+                            Surface::Sphere(_) => "SPHERE",
+                            Surface::Cone(_) => "CONE",
+                            Surface::Torus(_) => "TORUS",
+                            _ => "SPLINE",
+                        })
+                        .unwrap_or("OTHER");
+                    (
+                        id.index(),
+                        kind.into(),
+                        a(if weight > 0. {
+                            sum / weight
+                        } else {
+                            Vec3::ZERO
+                        }),
+                        a(normal.normalized().unwrap_or(Vec3::ZERO)),
+                    )
+                })
+                .collect())
+        } else {
+            Ok(self
+                .body
+                .edges()
+                .map(|id| {
+                    let edge = self.body.edge(id);
+                    let curve = edge.curve.and_then(|c| self.body.curve(c).def.as_basic());
+                    let (kind, centre, dir) = match curve {
+                        Some(Curve::Circle(c)) => ("CIRCLE", c.centre, c.normal),
+                        Some(Curve::Line(c)) => {
+                            let centre = edge
+                                .ends
+                                .map(|ends| {
+                                    let p = ends.map(|e| {
+                                        self.body.point(self.body.vertex(e).point).position
+                                    });
+                                    (p[0] + p[1]) * 0.5
+                                })
+                                .unwrap_or(c.point);
+                            ("LINE", centre, c.direction)
+                        }
+                        Some(c) => {
+                            let t = self
+                                .body
+                                .edge_interval(id)
+                                .map(|i| i.at(0.5))
+                                .unwrap_or_else(|| c.range().interval.at(0.5));
+                            let (point, tangent) = c.point_and_derivative(t);
+                            ("SPLINE", point, tangent.normalized().unwrap_or(Vec3::ZERO))
+                        }
+                        None => ("OTHER", Vec3::ZERO, Vec3::ZERO),
+                    };
+                    (id.index(), kind.into(), a(centre), a(dir))
+                })
+                .collect())
+        }
+    }
+    fn feature(
+        &self,
+        kind: &str,
+        ids: Vec<usize>,
+        value: f64,
+        origin: [f64; 3],
+        axis: [f64; 3],
+    ) -> PyResult<Self> {
+        let edges: Vec<_> = self
+            .body
+            .edges()
+            .filter(|id| ids.contains(&id.index()))
+            .collect();
+        let faces: Vec<_> = self
+            .body
+            .faces()
+            .filter(|id| ids.contains(&id.index()))
+            .collect();
+        let body = match kind {
+            "fillet" => m::blend_edges(&self.body, &edges, value).map_err(err)?,
+            "chamfer" => m::chamfer_edges(&self.body, &edges, value).map_err(err)?,
+            "shell" => m::hollow(&self.body, value, &faces).map_err(err)?,
+            "offset" => m::offset_body(&self.body, value).map_err(err)?,
+            "draft" => {
+                let frame =
+                    Frame::from_z(v(origin), v(axis)).ok_or_else(|| err("invalid draft axis"))?;
+                let plane = Plane::new(frame.origin(), frame.z(), frame.x()).map_err(err)?;
+                m::draft_faces(&self.body, &faces, &plane, v(axis), value.to_radians())
+                    .map_err(err)?
+            }
+            _ => return Err(err("unknown feature")),
+        };
+        Ok(Self { body })
+    }
+}
+#[pyfunction]
+fn primitive(kind: &str, dimensions: Vec<f64>) -> PyResult<Solid> {
+    let d = dimensions;
+    let f = Frame::world();
+    let body = match (kind, d.as_slice()) {
+        ("box", [x, y, z]) => m::block(&Frame::at(Vec3::new(*x / 2., *y / 2., 0.)), *x, *y, *z),
+        ("cylinder", [r, h]) => m::cylinder(&f, *r, *h),
+        ("sphere", [r]) => m::sphere(&f, *r),
+        ("cone", [r, s, h]) => m::cone(&f, *r, *s, *h),
+        ("torus", [r, s]) => m::torus(&f, *r, *s),
+        _ => return Err(err("invalid primitive arguments")),
+    }
+    .map_err(err)?;
+    Ok(Solid { body })
+}
+#[pyclass(frozen)]
+#[derive(Clone)]
+struct Outline {
+    profile: Option<m::Profile>,
+    curve: Curve,
+}
+#[pymethods]
+impl Outline {
+    fn extrude(&self, along: [f64; 3]) -> PyResult<Solid> {
+        Ok(Solid {
+            body: m::extrude(
+                self.profile
+                    .as_ref()
+                    .ok_or_else(|| err("extrude needs a closed outline"))?,
+                v(along),
+            )
+            .map_err(err)?,
+        })
+    }
+    fn revolve(&self, origin: [f64; 3], axis: [f64; 3], degrees: f64) -> PyResult<Solid> {
+        Ok(Solid {
+            body: m::revolve_through(
+                self.profile
+                    .as_ref()
+                    .ok_or_else(|| err("revolve needs a closed outline"))?,
+                v(origin),
+                v(axis),
+                degrees.to_radians(),
+            )
+            .map_err(err)?,
+        })
+    }
+    fn sweep(&self, path: &Outline, start: f64, end: f64) -> PyResult<Solid> {
+        Ok(Solid {
+            body: m::sweep_along(
+                &self.curve,
+                &path.curve,
+                start,
+                end,
+                &m::SweepOptions::default(),
+            )
+            .map_err(err)?,
+        })
+    }
+}
+#[pyfunction]
+fn outline(kind: &str, points: Vec<[f64; 3]>, normal: [f64; 3], radius: f64) -> PyResult<Outline> {
+    let p: Vec<_> = points.into_iter().map(v).collect();
+    let n = v(normal);
+    if kind == "circle" {
+        let c = *p.first().ok_or_else(|| err("missing circle centre"))?;
+        let x = n.any_perpendicular().ok_or_else(|| err("invalid normal"))?;
+        let circle = Circle::new(c, n, x, radius).map_err(err)?;
+        let profile = m::Profile::new(
+            c + x * radius,
+            n,
+            &[
+                m::ProfileSide::Arc {
+                    to: c - x * radius,
+                    centre: c,
+                    anticlockwise: true,
+                },
+                m::ProfileSide::Arc {
+                    to: c + x * radius,
+                    centre: c,
+                    anticlockwise: true,
+                },
+            ],
+        )
+        .map_err(err)?;
+        return Ok(Outline {
+            profile: Some(profile),
+            curve: circle.into(),
+        });
+    }
+    if kind == "spline" {
+        let c = NurbsCurve::interpolate(&p, 3).map_err(err)?;
+        let profile = if p.first() == p.last() {
+            Some(m::Profile::with_curves(p[0], n, &[c.clone().into()]).map_err(err)?)
+        } else {
+            None
+        };
+        return Ok(Outline {
+            profile,
+            curve: c.into(),
+        });
+    }
+    let profile = m::Profile::polygon(n, &p).map_err(err)?;
+    let mut closed = p;
+    closed.push(closed[0]);
+    let c = NurbsCurve::interpolate(&closed, 1).map_err(err)?;
+    Ok(Outline {
+        profile: Some(profile),
+        curve: c.into(),
+    })
+}
+#[pyfunction]
+fn loft(outlines: Vec<PyRef<'_, Outline>>) -> PyResult<Solid> {
+    let curves: Vec<_> = outlines.iter().map(|o| o.curve.clone()).collect();
+    Ok(Solid {
+        body: m::loft(&curves, &m::LoftOptions::default()).map_err(err)?,
+    })
+}
+#[pymodule]
+fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<Solid>()?;
+    m.add_class::<Outline>()?;
+    m.add_function(wrap_pyfunction!(primitive, m)?)?;
+    m.add_function(wrap_pyfunction!(outline, m)?)?;
+    m.add_function(wrap_pyfunction!(loft, m)?)?;
+    Ok(())
+}

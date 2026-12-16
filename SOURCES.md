@@ -773,3 +773,13 @@ consulted or adapted.
   sampled path length. Public local OCP STEP and geometry APIs provide exchange
   controls. No proprietary material, credentials or native requests are used.
   Profiles, pins, inputs and results: `.referee/overnight-perf/`.
+
+## Python bindings · 2026-12-16
+
+- PyO3 public user guide, https://pyo3.rs/v0.30.0/ (accessed 2026-12-16):
+  extension module registration and supported Rust/Python versions.
+- Maturin public project layout guide, https://www.maturin.rs/project_layout.html
+  (accessed 2026-12-16): mixed Rust/Python package configuration.
+
+Python API code was written independently from the requested feature list and
+OpenKernel's existing source APIs. No build123d implementation was consulted.
