@@ -122,19 +122,27 @@ restored = Sheet.read("offset-sheet.step")
   use the kernel fitter at one quarter of the body's linear resolution.
   Parameter-space trims are retained. Curvature inversions/radius collapse
   are rejected. Cone offsets and reversed input faces remain unsupported.
-- `thicken(distance)` supports planar polygons without holes and complete,
-  regular, nonperiodic rectangular NURBS patches. Curved patches receive an
-  offset cap and ruled side walls. Arbitrarily trimmed curved thickening
-  and sheets with multiple faces remain unsupported.
+- `thicken(distance)` supports regular single-face sheets with arbitrary UV
+  spline boundaries and holes, including periodic ring boundaries. It builds
+  an offset cap and fitted ruled walls with shared topology. Closed boundaries
+  are split into bounded wall patches for exchange. Adjacent faces on an identical parametrized support are coalesced.
+  Different-support junctions still require corner joins and are rejected.
 - `sew_sheets(sheets)` accepts multi-face sheets, matching complete line,
-  circle and compatible NURBS edges by their support geometry. Other curve
-  representations must be structurally identical. Connected open results
+  circle and compatible NURBS edges by their support geometry. Partial overlaps
+  are split at foreign endpoints on the same support, including ring seams.
+  Other curve representations must be structurally identical. Connected open results
   remain `Sheet`; closed outward-oriented results become `Shape`. It rejects
-  nonmanifold/disconnected results. It does not split partial overlaps,
-  repair orientation or substitute nearby fitted edges.
+  nonmanifold/disconnected results. Partial splitting of edges with per-fin
+  tolerant curves is rejected. It does not repair orientation or substitute
+  nearby fitted edges.
 
 Surface construction uses explicit direction conventions:
 
+- `Sheet.bezier_surface(points, weights=None)` constructs a tensor Bezier patch
+  from a rectangular control grid (u rows, v columns), optionally rational.
+- `Sheet.revolve(profile, origin=(0,0,0), axis=(0,0,1))` revolves Bezier profile
+  controls into an exact rational open-ended sheet. The profile must stay
+  off the axis; this does not add end caps.
 - `Sheet.ruled(first_points, second_points, degree=1)` interpolates compatible
   rails and joins them with an exact ruled NURBS patch.
 - `Sheet.boundary(bottom, right, top, left)` takes **Bezier control points**
@@ -158,11 +166,35 @@ Surface construction uses explicit direction conventions:
   the maximum coefficient residual is limited to 1e-8 in model units. It
   rejects constraints incompatible with the requested polynomial space.
 
+- `Sheet.rational_fill(polygon, numerators, weights, degree=3)` solves the
+  same boundary constraints in homogeneous coordinates. Each numerator item
+  is `(position_controls, transverse_first_controls, transverse_second_controls)`
+  for **w*P**, and the corresponding weight item supplies scalar controls for
+  **w** and its derivatives. Second fields may be `None` on both. Derivatives
+  differentiate the homogeneous fields, not the Euclidean control points.
+  A common weight scale is normalized before residual checks. The solved
+  denominator must have strictly positive Bernstein coefficients.
+
 Blend/fill derivatives give C1/C2 matching and hence G1/G2 at regular boundaries
 when supplied from compatible neighboring supports. These are constrained
-polynomial constructions, not automatic extraction of neighboring-face jets
+polynomial/homogeneous constructions, not automatic extraction of neighboring-face jets
 or unrestricted fairing solvers. Coons/Gordon/blend constraints currently use
 nonperiodic polynomial curves; fill constraints use single Bezier segments.
 Rational constraint networks and unconstrained arbitrary N-sided fairing are
 not implemented. Global self-intersections of spline supports, trim wires and
 thickened results are not certified; callers must supply regular geometry.
+
+
+Run the original surface studies from `python/examples` after installing the
+package:
+
+```sh
+python python/examples/car_fender.py --out surface-output
+python python/examples/bottle_surface.py --out surface-output
+python python/examples/organic_shell.py --out surface-output
+```
+
+Each produces a skin and thickened body, STEP/XT files, a shaded SVG preview,
+and a JSON geometry report. The fender uses a cubic wheel-opening trim; the
+bottle is an open-ended revolved wall study; the organic shell uses six rational
+C2 boundary constraints. Preview rendering needs no optional packages.

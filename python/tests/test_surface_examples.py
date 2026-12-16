@@ -1,0 +1,34 @@
+"""Executable surface studies must produce valid, closed tessellated solids."""
+from collections import Counter
+from pathlib import Path
+import runpy
+
+import pytest
+from openkernel import Sheet
+
+
+@pytest.mark.parametrize('name', ['car_fender', 'bottle_surface', 'organic_shell'])
+def test_surface_study(name, tmp_path, monkeypatch):
+    examples = Path(__file__).resolve().parents[1] / 'examples'
+    monkeypatch.syspath_prepend(str(examples))
+    shapes = runpy.run_path(str(examples / f'{name}.py'))['build']()
+    skin = shapes['skin']
+    assert isinstance(skin, Sheet) and skin.is_valid
+    for extension in ['step', 'x_t']:
+        path = tmp_path / f'{name}.{extension}'
+        (skin.export_step if extension == 'step' else skin.export_xt)(path)
+        assert Sheet.read(path).is_valid
+    solid = next(shape for label, shape in shapes.items() if label != 'skin')
+    assert solid.is_valid() and solid.volume > 0
+    vertices, faces = solid.tessellate(.1, 10)
+    edges = Counter()
+    orientations = Counter()
+    for face in faces:
+        assert len(set(face)) == 3
+        for a, b in zip(face, face[1:] + face[:1]):
+            key = tuple(sorted((a, b)))
+            edges[key] += 1
+            orientations[key] += 1 if a < b else -1
+    assert vertices and edges
+    assert set(edges.values()) == {2}
+    assert set(orientations.values()) == {0}
