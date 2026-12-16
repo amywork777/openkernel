@@ -257,3 +257,349 @@ fn tiny_edge_merge_checks_deviation_over_the_whole_long_segment() {
     assert_eq!(healed.report.merged_tiny_edges, 0);
     assert!(healed.report.after_faults.is_empty());
 }
+
+#[test]
+fn disconnected_vertex_fans_split_without_moving_geometry() {
+    let mut body = Body::new(BodyKind::Sheet);
+    let surface = body.add_surface(
+        Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap(),
+        Sense::Positive,
+    );
+    let point = body.add_point(Vec3::ZERO);
+    let shared = body.add_vertex(point);
+    for sign in [1., -1.] {
+        let shell = body.add_shell(body.exterior());
+        let vertices = [
+            shared,
+            {
+                let p = body.add_point(Vec3::X * sign);
+                body.add_vertex(p)
+            },
+            {
+                let p = body.add_point(Vec3::Y * sign);
+                body.add_vertex(p)
+            },
+        ];
+        let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+        let mut uses = Vec::new();
+        for i in 0..3 {
+            let a = vertices[i];
+            let b = vertices[(i + 1) % 3];
+            let c = body.add_curve(
+                Line::new(
+                    body.position(a),
+                    (body.position(b) - body.position(a)).normalized().unwrap(),
+                )
+                .unwrap(),
+                Sense::Positive,
+            );
+            uses.push((body.add_edge(Some([a, b]), Some(c)), Sense::Positive));
+        }
+        body.add_loop(face, &uses).unwrap();
+    }
+    assert_eq!(check(&body).len(), 1);
+    let input = body.census();
+    let healed = heal_body(
+        &body,
+        &HealOptions {
+            rebuild_pcurves: false,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(healed.report.split_vertices, 1);
+    assert!(
+        healed.report.after_faults.is_empty(),
+        "{:?}",
+        healed.report.after_faults
+    );
+    assert_eq!(body.census(), input);
+    assert_eq!(healed.body.census().vertices, input.vertices + 1);
+    assert!((mass_properties(&healed.body).unwrap().area - 1.).abs() < 1e-12);
+    assert_eq!(
+        heal_body(&healed.body, &Default::default())
+            .unwrap()
+            .report
+            .split_vertices,
+        0
+    );
+}
+
+fn curved_sectors(gap: f64, splines: bool) -> Body {
+    use openkernel_geom::{Circle, NurbsCurve};
+    let mut body = Body::new(BodyKind::Sheet);
+    let shell = body.add_shell(body.exterior());
+    for (low, high, z) in [(0.5, 1., 0.), (1., 2., gap)] {
+        let origin = Vec3::Z * z;
+        let surface = body.add_surface(
+            Plane::new(origin, Vec3::Z, Vec3::X).unwrap(),
+            Sense::Positive,
+        );
+        let points = [
+            origin + Vec3::X * high,
+            origin + Vec3::Y * high,
+            origin + Vec3::Y * low,
+            origin + Vec3::X * low,
+        ];
+        let vertices = points.map(|p| {
+            let p = body.add_point(p);
+            body.add_vertex(p)
+        });
+        let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+        let mut uses = Vec::new();
+        for i in 0..4 {
+            let j = (i + 1) % 4;
+            let (curve, sense): (Curve, Sense) = if i == 0 || i == 2 {
+                let c =
+                    Circle::new(origin, Vec3::Z, Vec3::X, if i == 0 { high } else { low }).unwrap();
+                if splines {
+                    let n = NurbsCurve::arc(&c, 0., std::f64::consts::FRAC_PI_2).unwrap();
+                    (
+                        n.into(),
+                        if i == 0 {
+                            Sense::Positive
+                        } else {
+                            Sense::Negative
+                        },
+                    )
+                } else {
+                    (
+                        c.into(),
+                        if i == 0 {
+                            Sense::Positive
+                        } else {
+                            Sense::Negative
+                        },
+                    )
+                }
+            } else {
+                (
+                    Line::new(points[i], (points[j] - points[i]).normalized().unwrap())
+                        .unwrap()
+                        .into(),
+                    Sense::Positive,
+                )
+            };
+            let c = body.add_curve(curve, sense);
+            uses.push((
+                body.add_edge(Some([vertices[i], vertices[j]]), Some(c)),
+                Sense::Positive,
+            ));
+        }
+        body.add_loop(face, &uses).unwrap();
+    }
+    body
+}
+
+#[test]
+fn curved_sewing_preserves_both_traces_and_honors_the_gap_budget() {
+    for splines in [false, true] {
+        let input = curved_sectors(2e-8, splines);
+        assert!(check(&input)
+            .iter()
+            .all(|f| f.code == openkernel_topo::FaultCode::ShellNotConnected));
+        let opts = HealOptions {
+            rebuild_pcurves: false,
+            ..Default::default()
+        };
+        let healed = heal_body(&input, &opts).unwrap();
+        assert_eq!(healed.report.sewn_edges, 1, "{splines}");
+        assert!(
+            healed.report.after_faults.is_empty(),
+            "{:?}",
+            healed.report.after_faults
+        );
+        let joint = healed
+            .body
+            .edges()
+            .find(|&e| healed.body.edge(e).fins.len() == 2)
+            .unwrap();
+        assert!(healed.body.edge(joint).curve.is_none());
+        for &fin in &healed.body.edge(joint).fins {
+            assert!(healed.body.fin_curve(fin).is_some());
+        }
+        assert!(
+            (mass_properties(&healed.body).unwrap().area - mass_properties(&input).unwrap().area)
+                .abs()
+                < 1e-10
+        );
+        assert_eq!(
+            heal_body(&curved_sectors(2e-5, splines), &opts)
+                .unwrap()
+                .report
+                .sewn_edges,
+            0
+        );
+        assert_eq!(input.census().edges, 8);
+    }
+}
+
+#[test]
+fn invalid_spline_trim_reconstructed_from_supports_only_within_budget() {
+    use openkernel_geom::{KnotVector, NurbsCurve};
+    let mut body = openkernel_model::cylinder(&Frame::world(), 1., 2.).unwrap();
+    let edge = body.edges().next().unwrap();
+    let (Curve::Circle(circle), sense) = body.edge_curve(edge).unwrap() else {
+        panic!()
+    };
+    let (circle, sense) = (*circle, sense);
+    let k = 4. / 3. * (std::f64::consts::PI / 8.).tan();
+    let controls = [
+        (1., 0.),
+        (1., k),
+        (k, 1.),
+        (0., 1.),
+        (-k, 1.),
+        (-1., k),
+        (-1., 0.),
+        (-1., -k),
+        (-k, -1.),
+        (0., -1.),
+        (k, -1.),
+        (1., -k),
+        (1., 0.),
+    ];
+    let points = controls
+        .iter()
+        .map(|&(x, y)| {
+            circle.centre
+                + (circle.x_axis * x + circle.normal.cross(circle.x_axis) * y) * circle.radius
+        })
+        .collect();
+    let knots = KnotVector::from_distinct(&[0., 0.25, 0.5, 0.75, 1.], &[4, 3, 3, 3, 4]).unwrap();
+    let n = NurbsCurve::new(3, knots, points, None)
+        .unwrap()
+        .with_periodic(true)
+        .unwrap();
+    let c = body.add_curve(n, sense);
+    body.set_edge_curve(edge, Some(c));
+    assert!(check(&body)
+        .iter()
+        .any(|f| f.code == openkernel_topo::FaultCode::EdgeOffSurface));
+    let refused = heal_body(
+        &body,
+        &HealOptions {
+            rebuild_pcurves: false,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(refused.report.reconstructed_splines, 0);
+    assert!(!refused.report.after_faults.is_empty());
+    let healed = heal_body(
+        &body,
+        &HealOptions {
+            tolerance: 4e-4,
+            rebuild_pcurves: false,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(healed.report.reconstructed_splines, 1);
+    assert!(
+        healed.report.after_faults.is_empty(),
+        "{:?}",
+        healed.report.after_faults
+    );
+    assert!(
+        (mass_properties(&healed.body).unwrap().volume - 2. * std::f64::consts::PI).abs() < 1e-10
+    );
+}
+
+#[test]
+fn coupled_vertex_pinches_are_repaired_as_one_transaction() {
+    use std::collections::BTreeMap;
+    let mut body = Body::new(BodyKind::Solid);
+    let front = body.add_shell(body.exterior());
+    let region = body.add_region(true);
+    let back = body.add_shell(region);
+    let n = 8;
+    let mut vertices = Vec::new();
+    for i in 0..n {
+        for j in 0..n {
+            let u = std::f64::consts::TAU * i as f64 / n as f64;
+            let v = std::f64::consts::TAU * j as f64 / n as f64;
+            let p = Vec3::new((3. + v.cos()) * u.cos(), (3. + v.cos()) * u.sin(), v.sin());
+            if i == 4 && (j == 0 || j == 4) {
+                vertices.push(vertices[j]);
+            } else {
+                let p = body.add_point(p);
+                vertices.push(body.add_vertex(p));
+            }
+        }
+    }
+    let mut edges = BTreeMap::new();
+    for i in 0..n {
+        for j in 0..n {
+            let a = i * n + j;
+            let b = ((i + 1) % n) * n + j;
+            let c = ((i + 1) % n) * n + (j + 1) % n;
+            let d = i * n + (j + 1) % n;
+            for triangle in [[a, b, c], [a, c, d]] {
+                let points = triangle.map(|i| body.position(vertices[i]));
+                let normal = (points[1] - points[0])
+                    .cross(points[2] - points[0])
+                    .normalized()
+                    .unwrap();
+                let surface = body.add_surface(
+                    Plane::new(
+                        points[0],
+                        normal,
+                        (points[1] - points[0]).normalized().unwrap(),
+                    )
+                    .unwrap(),
+                    Sense::Positive,
+                );
+                let face = body.add_face(Some(surface), Sense::Positive, front, back);
+                let mut uses = Vec::new();
+                for k in 0..3 {
+                    let a = triangle[k];
+                    let b = triangle[(k + 1) % 3];
+                    let pair = (a.min(b), a.max(b));
+                    let edge = *edges.entry(pair).or_insert_with(|| {
+                        let p = body.position(vertices[pair.0]);
+                        let q = body.position(vertices[pair.1]);
+                        let curve = body.add_curve(
+                            Line::new(p, (q - p).normalized().unwrap()).unwrap(),
+                            Sense::Positive,
+                        );
+                        body.add_edge(Some([vertices[pair.0], vertices[pair.1]]), Some(curve))
+                    });
+                    uses.push((
+                        edge,
+                        if a < b {
+                            Sense::Positive
+                        } else {
+                            Sense::Negative
+                        },
+                    ));
+                }
+                body.add_loop(face, &uses).unwrap();
+            }
+        }
+    }
+    let faults = check(&body);
+    assert_eq!(faults.len(), 2, "{faults:?}");
+    assert!(faults
+        .iter()
+        .all(|f| f.code == openkernel_topo::FaultCode::VertexNotManifold));
+    let mut partial = body.clone();
+    partial.split_vertex_fans(vertices[0]).unwrap();
+    assert!(check(&partial)
+        .iter()
+        .any(|f| f.code == openkernel_topo::FaultCode::EulerPoincare));
+    let healed = heal_body(
+        &body,
+        &HealOptions {
+            rebuild_pcurves: false,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(healed.report.split_vertices, 2);
+    assert!(
+        healed.report.after_faults.is_empty(),
+        "{:?}",
+        healed.report.after_faults
+    );
+}

@@ -1,7 +1,70 @@
 //! Structural repair operations. Geometric acceptance belongs to the caller.
-use crate::{Body, EdgeId, EulerError, LoopBoundary};
+use crate::{Body, EdgeId, EulerError, LoopBoundary, VertexId};
+use std::collections::{BTreeMap, BTreeSet};
 
 impl Body {
+    /// Separate disconnected face fans at a shared vertex without moving geometry.
+    /// Edge ends, rather than edges, distinguish the two ends of a closed edge.
+    /// Isolated vertex loops and wire vertices are outside this operation's scope.
+    pub fn split_vertex_fans(&mut self, vertex: VertexId) -> Result<usize, EulerError> {
+        if !self.contains(vertex)
+            || self
+                .loops()
+                .any(|l| self.loop_(l).isolated_vertex() == Some(vertex))
+            || self.shells().any(|s| self.shell(s).vertex == Some(vertex))
+        {
+            return Err(EulerError::NotMergeable);
+        }
+        let mut graph = BTreeMap::<(EdgeId, usize), BTreeSet<(EdgeId, usize)>>::new();
+        for lp in self.loops() {
+            let fins = self.loop_(lp).fins();
+            for (i, &arriving) in fins.iter().enumerate() {
+                let leaving = fins[(i + 1) % fins.len()];
+                if self.fin_vertex(arriving) != Some(vertex)
+                    || self.fin_start_vertex(leaving) != Some(vertex)
+                {
+                    continue;
+                }
+                let a = self.fin(arriving);
+                let b = self.fin(leaving);
+                let a = (a.edge, usize::from(a.sense.is_positive()));
+                let b = (b.edge, usize::from(!b.sense.is_positive()));
+                graph.entry(a).or_default().insert(b);
+                graph.entry(b).or_default().insert(a);
+            }
+        }
+        if self
+            .edges_at(vertex)
+            .iter()
+            .any(|&e| self.edge(e).fins.is_empty())
+        {
+            return Err(EulerError::NotMergeable);
+        }
+        let mut remaining: BTreeSet<_> = graph.keys().copied().collect();
+        let mut groups = Vec::new();
+        while let Some(&seed) = remaining.first() {
+            let mut pending = vec![seed];
+            let mut group = Vec::new();
+            while let Some(end) = pending.pop() {
+                if remaining.remove(&end) {
+                    group.push(end);
+                    pending.extend(&graph[&end]);
+                }
+            }
+            groups.push(group);
+        }
+        let held = self.vertex(vertex).clone();
+        for group in groups.iter().skip(1) {
+            let new = self.add_vertex(held.point);
+            self.vertex_mut(new).tolerance = held.tolerance;
+            self.split_notes(vertex.into(), new.into());
+            for &(edge, end) in group {
+                self.edge_mut(edge).ends.as_mut().expect("incident edge")[end] = new;
+            }
+        }
+        Ok(groups.len().saturating_sub(1))
+    }
+
     /// Identify two singly used edges, retaining `keep` and its geometry.
     /// `reversed` pairs the removed edge's start with the retained edge's end.
     /// The caller must establish geometric coincidence and validate the result.

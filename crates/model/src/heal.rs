@@ -1,4 +1,5 @@
 //! Conservative, transactional native repairs of imported boundary models.
+mod curves;
 use crate::{mass_properties, ModelError};
 use openkernel_geom::{Curve, SpCurve, Surface};
 use openkernel_topo::{check, Body, EdgeId, EntityRef, Fault, FaultCode, FinId, Sense};
@@ -29,7 +30,9 @@ pub struct HealReport {
     pub merged_tiny_edges: usize,
     pub merged_sliver_faces: usize,
     pub repaired_orientations: usize,
+    pub split_vertices: usize,
     pub reparameterized_splines: usize,
+    pub reconstructed_splines: usize,
     pub rebuilt_pcurves: usize,
     pub rejected_repairs: usize,
 }
@@ -121,10 +124,10 @@ fn accept_pcurves(
     }
 }
 
-/// Repair compatible straight-edge gaps, redundant collinear tiny edges,
-/// coplanar slivers, reversed orientation, ill-scaled spline curve parameters,
-/// and absent fin pcurves. Curved gap welding and non-coplanar sliver removal
-/// are deliberately not approximated. Validity is reported, never assumed.
+/// Repair bounded line/circle/spline edge gaps, redundant collinear tiny edges,
+/// coplanar slivers, disconnected vertex fans, reversed orientation, ill-scaled
+/// spline parameters, reconstructible analytic trims and absent fin pcurves.
+/// Non-coplanar sliver removal is unsupported. Validity is reported, never assumed.
 pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, ModelError> {
     if [options.tolerance, options.tiny_edge, options.sliver_width]
         .iter()
@@ -139,6 +142,37 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         before_faults: check(input),
         ..Default::default()
     };
+    // Multiple pinches can be coupled by the shell's Euler characteristic.
+    // Validate the complete fan split transaction, not its odd intermediate
+    // vertex counts. If the batch is unsupported, retain independent repairs.
+    let vertices = report
+        .before_faults
+        .iter()
+        .filter_map(|f| match (f.code, f.entity) {
+            (FaultCode::VertexNotManifold, Some(EntityRef::Vertex(v))) => Some(v),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    let mut candidate = body.clone();
+    let count = vertices
+        .iter()
+        .map(|&v| candidate.split_vertex_fans(v).unwrap_or(0))
+        .sum::<usize>();
+    if count > 0 && acceptable(&report.before_faults, &candidate) {
+        body = candidate;
+        report.split_vertices = count;
+    } else {
+        for vertex in vertices {
+            let before = check(&body);
+            let mut candidate = body.clone();
+            if let Ok(count) = candidate.split_vertex_fans(vertex) {
+                if count > 0 && acceptable(&before, &candidate) {
+                    body = candidate;
+                    report.split_vertices += count;
+                }
+            }
+        }
+    }
     // Fix a surface sense only when it resolves an existing orientation fault.
     let orientation = check(&body);
     for fault in orientation {
@@ -157,7 +191,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
             report.rejected_repairs += 1;
         }
     }
-    // Welding only proves whole-curve proximity for parallel line segments.
+    // Pair complete boundary spans only after a whole-curve deviation bound.
     let mut origins = body
         .vertices()
         .map(|v| (v, vec![body.position(v)]))
@@ -168,10 +202,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
             continue;
         }
         for &b in &edges[i + 1..] {
-            if !body.contains(b)
-                || body.edge(b).fins.len() != 1
-                || !compatible_lines(&body, a, b, options.tolerance)
-            {
+            if !body.contains(b) || body.edge(b).fins.len() != 1 {
                 continue;
             }
             let (Some(aa), Some(bb)) = (body.edge(a).ends, body.edge(b).ends) else {
@@ -191,6 +222,24 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
             } else {
                 continue;
             };
+            let (Some((ca, _)), Some((cb, _)), Some(ia), Some(ib)) = (
+                body.edge_curve(a),
+                body.edge_curve(b),
+                body.edge_interval(a),
+                body.edge_interval(b),
+            ) else {
+                continue;
+            };
+            let ib = if reversed {
+                [ib.end, ib.start]
+            } else {
+                [ib.start, ib.end]
+            };
+            if !curves::bound(ca, [ia.start, ia.end], cb, ib)
+                .is_some_and(|d| d <= options.tolerance)
+            {
+                continue;
+            }
             if (0..2).any(|j| {
                 origins[&bb[if reversed { 1 - j } else { j }]]
                     .iter()
@@ -200,6 +249,26 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
             }
             let before = check(&body);
             let mut candidate = body.clone();
+            // Preserve each side's original trace. A tolerant welded edge has
+            // per-fin curves, so sewing never drags one boundary onto the other.
+            for edge in [a, b] {
+                if let Some(id) = candidate.edge(edge).curve {
+                    let c = candidate.curve(id).clone();
+                    for fin in candidate.edge(edge).fins.clone() {
+                        let curve =
+                            candidate.add_curve(c.def.clone(), c.sense * candidate.fin(fin).sense);
+                        candidate.set_fin_curve(fin, Some(curve));
+                    }
+                    candidate.set_edge_curve(edge, None);
+                    candidate.discard_if_unused(id);
+                }
+                candidate
+                    .set_edge_tolerance(
+                        edge,
+                        Some(options.tolerance.max(candidate.edge_tolerance(edge))),
+                    )
+                    .expect("validated positive tolerance");
+            }
             if candidate.weld_boundary_edges(a, b, reversed).is_err() {
                 continue;
             }
@@ -255,6 +324,97 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
             body = candidate;
             report.reparameterized_splines += 1;
         } else {
+            report.rejected_repairs += 1;
+        }
+    }
+    // Reconstruct an invalid spline trim from independent analytic supports.
+    // The old spline must remain inside the explicit repair tube; this is not
+    // permission to enlarge a file's uncertainty or guess missing geometry.
+    let broken = check(&body)
+        .into_iter()
+        .filter_map(|f| match (f.code, f.entity) {
+            (FaultCode::EdgeOffSurface, Some(EntityRef::Edge(e))) => Some(e),
+            _ => None,
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    for edge in broken {
+        let (Some((Curve::Nurbs(n), _)), Some(interval)) =
+            (body.edge_curve(edge), body.edge_interval(edge))
+        else {
+            continue;
+        };
+        let old = n.clone();
+        let faces = body.faces_of_edge(edge);
+        let [a, b] = faces.as_slice() else {
+            continue;
+        };
+        let support = |f| {
+            body.face(f)
+                .surface
+                .and_then(|s| body.surface(s).def.as_basic())
+                .cloned()
+        };
+        let (Some(a), Some(b)) = (support(*a), support(*b)) else {
+            continue;
+        };
+        if !matches!(
+            (&a, &b),
+            (
+                Surface::Plane(_),
+                Surface::Plane(_) | Surface::Cylinder(_) | Surface::Sphere(_) | Surface::Cone(_)
+            ) | (
+                Surface::Cylinder(_) | Surface::Sphere(_) | Surface::Cone(_),
+                Surface::Plane(_)
+            )
+        ) {
+            continue;
+        }
+        let window = [openkernel_math::Interval::new(-1., 1.); 2];
+        let Ok(openkernel_geom::SurfaceMeeting::Curves(found)) =
+            openkernel_geom::intersect_surfaces(&a, &b, window, body.res_linear())
+        else {
+            continue;
+        };
+        let before = check(&body);
+        for curve in found {
+            if !curves::within_support(
+                &old,
+                [interval.start, interval.end],
+                &curve,
+                options.tolerance,
+            ) {
+                report.rejected_repairs += 1;
+                continue;
+            }
+            let start = old.point(interval.start);
+            let direction = old.derivative(interval.start) * (interval.end - interval.start);
+            let sense = if curve.derivative(curve.parameter_of(start)).dot(direction) >= 0. {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            };
+            let mut candidate = body.clone();
+            let id = candidate.add_curve(curve.clone(), sense);
+            let held = candidate.edge(edge).curve;
+            candidate.set_edge_curve(edge, Some(id));
+            let Some(span) = candidate.edge_interval(edge) else {
+                continue;
+            };
+            // The reverse check excludes complementary arcs and extra turns.
+            let old_curve = Curve::Nurbs(old.clone());
+            if (0..=128).any(|i| {
+                old_curve.distance_to(curve.point(span.at(i as f64 / 128.))) > options.tolerance
+            }) {
+                continue;
+            }
+            if let Some(id) = held {
+                candidate.discard_if_unused(id);
+            }
+            if acceptable(&before, &candidate) && check(&candidate).len() < before.len() {
+                body = candidate;
+                report.reconstructed_splines += 1;
+                break;
+            }
             report.rejected_repairs += 1;
         }
     }
