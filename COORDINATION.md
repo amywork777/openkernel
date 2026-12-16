@@ -3254,3 +3254,13 @@ Evidence: OFFLINE.md, .referee/network-caps/validated-caps17.json and
 .referee/soak-fixes/final-17. Main was refreshed against a763b60; no concurrent
 remote changes. Kernel cap/geom/facet claims are released after publication.
 Onshape remained untouched, before the December 16 12:57 Pacific hold.
+
+
+Kernel · 13:05 hold-lift checkpoint: Trial 01 remains unevaluated; original
+binary unavailable. Authorized Trial 02 fallback is now frozen and verified:
+seeds 104729/130363, 262 cases, 4 scripts, all 9 suites/63 generators.
+Local quota preflight still blocks evaluate=0 despite elapsed timer; no
+verified endpoint reset evidence, so no holds cleared and no live attempts.
+83 attempts remain; coverage 0/262, fresh parity unavailable. See TRIALS.md
+and onshape-referee/trial-02.checkpoint.json. All 51 referee tests pass;
+no kernel edits, extra sessions, or broad fuzzing. Stopped on the blocker.

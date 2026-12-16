@@ -94,3 +94,39 @@ Observations add native values, forward and reverse maxima, alternate
 centroid, transformed readings and the full native sample list. A reading
 contains solid and face counts, volume, area and three centroid coordinates
 in SI units.
+
+
+## Trial 02 · December 16 hold-lift checkpoint
+
+[Registration](onshape-referee/trial-02.plan.json) uses unused seeds 104729
+and 130363: 262 distinct inputs, all nine suites and 63 generators, ordinary
+and stress cases. The four frozen scripts contain 66, 65, 66 and 65 cases,
+with 4,168 local samples and 14 estimator readings. Trial 01 is unchanged;
+its original executable remains unavailable on this Mac. This is Amy's
+authorized fallback, using the validated Mac build (kernel 19ee832, main
+6074575), frozen at `.referee/trial-02/frozen-02`. Script/binary hashes and
+calibration verified offline; all 51 referee unit tests pass. No Rust source
+changed since gate-17's 934 tests and strict clippy checks.
+
+At 13:06 Pacific the timed hold had expired, but the locked quota preflight
+still rejected evaluation: `Onshape endpoint on hold`. REFEREE.md retains
+`evaluate=0` and `create=200`; the annual remaining estimate is 1,360. The
+required endpoint reset reconciliation has no new verification evidence.
+No ledger hold was removed, no credentials were read, and no live requests
+or retries were made. All 83 authorized attempts remain. This is a local
+preflight blocker, not a newly observed server quota response.
+
+Coverage is **0/262**: the fresh calibrated numerator is unknown, and the
+trial is incomplete. Exact, analytic compatibility, estimated compatibility,
+native self-consistency and two-way boundary results are all unmeasured.
+The denominator remains 262; no partial or cached result establishes parity.
+The latest cached development replay remains 183/197 analytic calibrated
+and 191/197 estimated calibrated. Its six estimated misses are two shades,
+two miters, one lobed case and one race; fourteen analytic misses remain.
+Those are known-input diagnostics, not Trial 02 results or fresh parity.
+
+[Checkpoint](onshape-referee/trial-02.checkpoint.json) records the blocker.
+Local evidence: `.referee/trial-02/{provenance.json,quota-preflight.json,
+verify.log,tests.log}` plus the four frozen `.fs` files and executable.
+Resume only after verified endpoint-reset reconciliation under the quota
+lock; use these exact frozen assets and stop on any new hold/auth/quota error.

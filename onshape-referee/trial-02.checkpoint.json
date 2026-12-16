@@ -1,0 +1,22 @@
+{
+  "checked_at": "2026-12-16T21:06:38.570583+00:00",
+  "live_attempts": 0,
+  "authorized_attempts_remaining": 83,
+  "annual_remaining_estimate": 1360,
+  "endpoint_holds": {
+    "create": "200",
+    "evaluate": "0"
+  },
+  "last_remaining_header": "0",
+  "timed_hold_expired": true,
+  "evaluate_preflight": "blocked",
+  "reason": "Onshape endpoint on hold",
+  "trial": 2,
+  "registered_cases": 262,
+  "observed_cases": 0,
+  "calibrated_passes": null,
+  "asset_verification": "passed",
+  "referee_unit_tests": 51,
+  "cache": ".referee/trial-02",
+  "original_trial_preserved": true
+}
