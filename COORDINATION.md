@@ -3330,3 +3330,11 @@ Experimental fit94/122 is seen-data only; grouped validation93/118 degrades
 baseline94/121. Not promoted, not holdout-ready. Exact/default and frozen
 scores unchanged. API/evidence claims released after publication. No Onshape
 calls;134 holdout cases untouched. Shared build lock/four jobs, >59 GiB free.
+
+### Codex Import · Active phase 4 claim
+
+Continuing from 99955d8: claim import-corpus, STEP reader/healing, model heal/mass
+and associated topo charts/checks for remaining default-budget failures and
+mass comparisons, then 500+ diverse public files. No Onshape calls. General
+fixes with original regressions; shared Cargo lock/four jobs, >10 GiB free.
+Other sessions retain blend/network, sheet, implicit and query ownership.

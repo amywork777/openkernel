@@ -887,3 +887,15 @@ orientation-preserving parameter changes. Regression geometry is authored
 for this project. Local OCP APIs are used only for external measurement,
 pcurve projection and integration-seam controls; no OCCT implementation or
 proprietary kernel material was consulted.
+
+## KiCad public STEP import corpus expansion
+
+256 component models from KiCad/kicad-packages3D, commit
+`b8b3cfdfad88ba66f21002b3de51dc6f7d55ba5a`, selected round-robin across sorted
+library categories and paths before import outcomes, excluding duplicate
+content and files over 25 MiB. This covers connectors, semiconductors,
+passives, electromechanical parts and mounting hardware.
+License: [CC-BY-SA 4.0 with KiCad libraries exception](https://github.com/KiCad/kicad-packages3D/blob/b8b3cfdfad88ba66f21002b3de51dc6f7d55ba5a/LICENSE.md).
+Exact file URLs, paths, sizes and hashes are in import-corpus/manifest.json.
+Unmodified downloaded models remain in the ignored local cache; no geometry
+is redistributed in this repository. No Onshape traffic was used.
