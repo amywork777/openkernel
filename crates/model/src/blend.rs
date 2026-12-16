@@ -13,6 +13,7 @@
 //! through whatever it meets at its ends.
 
 mod corner;
+mod network;
 mod rectangular;
 pub use corner::blend_corner;
 mod variable;
@@ -659,6 +660,12 @@ impl Sewing {
 /// as one run, round the odd edge's blend on a torus. An isolated mixed
 /// corner with an oblique end instead turns on a fitted surface.
 ///
+/// Complete trivalent networks on curved supports use fitted rolling strips
+/// and spherical vertex caps. At each vertex the three selected edges must
+/// have the same convexity. Singular offset intersections, collapsed rails
+/// and crossing contact trims reject the transaction without changing the body.
+/// Mixed curved corners and incomplete curved networks remain unsupported.
+///
 /// The body is not changed: the result is a new body.
 pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
     if !(radius.is_finite() && radius > 0.0) {
@@ -700,6 +707,9 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
         if let Some(ordered) = variable::chain::ordered(body, &chosen) {
             return blend_variable_chain(body, &ordered, [radius; 2]);
         }
+    }
+    if let Some(result) = network::try_round(body, &chosen, radius) {
+        return result;
     }
     let mixed = mixed_corners(body, &chosen, radius)?;
     if mixed.is_empty() {

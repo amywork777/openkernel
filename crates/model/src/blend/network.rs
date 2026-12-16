@@ -1,0 +1,656 @@
+//! Equal-radius rolling strips and spherical caps on complete trivalent networks.
+//!
+//! Solve the three signed offset supports at each vertex first. These balls
+//! provide common endpoints for all incident strips. The resulting contact
+//! rails replace the original trims, and three circular arcs bound each cap.
+//! No boolean tool intersections or geometry-specific junction templates are
+//! needed. Mixed corners and incomplete networks retain the existing paths.
+
+use super::{solve, BlendError};
+use openkernel_geom::{KnotVector, NurbsSurface, Sphere, Surface};
+use openkernel_math::Vec3;
+use openkernel_topo::{
+    Action, Body, BodyKind, EdgeId, EntityRef, Event, FaceId, LoopBoundary, Owner, Sense, VertexId,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Recognize complete accurate networks with at least one curved support.
+/// Planar corners continue to use their exact analytic construction.
+pub(super) fn try_round(
+    body: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    radius: f64,
+) -> Option<std::result::Result<Body, BlendError>> {
+    if body.kind() != BodyKind::Solid || chosen.len() < 3 {
+        return None;
+    }
+    let mut vertices = BTreeSet::new();
+    let mut curved = false;
+    for &e in chosen {
+        let held = body.edge(e);
+        if held.tolerance.is_some() || held.fins.len() != 2 || held.curve.is_none() {
+            return None;
+        }
+        let ends = held.ends?;
+        vertices.extend(ends);
+        for &fin in &held.fins {
+            let f = body.fin_face(fin);
+            let s = support(body, f).ok()?;
+            curved |= !matches!(s, Surface::Plane(_));
+        }
+    }
+    if !curved
+        || vertices.iter().any(|&v| {
+            body.vertex(v).tolerance.is_some()
+                || body.edges_at(v).len() != 3
+                || body.edges_at(v).iter().any(|e| !chosen.contains(e))
+        })
+    {
+        return None;
+    }
+    let edge = *chosen.first()?;
+    Some(
+        round(body, &chosen.iter().copied().collect::<Vec<_>>(), radius).map_err(|e| match e {
+            Failure::Unsupported(why) => BlendError::Unsupported(edge, why),
+            Failure::Overflow => BlendError::TooLarge(edge),
+        }),
+    )
+}
+
+type Result<T> = std::result::Result<T, Failure>;
+#[derive(Debug)]
+enum Failure {
+    Unsupported(&'static str),
+    Overflow,
+}
+impl From<&'static str> for Failure {
+    fn from(s: &'static str) -> Self {
+        Self::Unsupported(s)
+    }
+}
+fn need<T>(value: Option<T>, why: &'static str) -> Result<T> {
+    value.ok_or(Failure::Unsupported(why))
+}
+fn support(body: &Body, f: FaceId) -> Result<&Surface> {
+    need(
+        body.face(f)
+            .surface
+            .and_then(|s| body.surface(s).def.as_basic()),
+        "support",
+    )
+}
+#[derive(Clone)]
+struct Corner {
+    centre: Vec3,
+    contacts: BTreeMap<FaceId, Vec3>,
+    side: f64,
+}
+#[derive(Clone, Copy)]
+struct Edge {
+    faces: [FaceId; 2],
+    ends: [VertexId; 2],
+    side: f64,
+}
+struct Strip {
+    edge: Edge,
+    patch: NurbsSurface,
+    sense: Sense,
+}
+
+fn inspect(body: &Body, e: EdgeId) -> Result<Edge> {
+    let [a, b] = *<&[_; 2]>::try_from(body.edge(e).fins.as_slice()).map_err(|_| "fins")?;
+    let faces = [body.fin_face(a), body.fin_face(b)];
+    let ends = need(body.edge_ends(e), "ring")?;
+    let span = need(body.edge_interval(e), "span")?;
+    let curve = need(body.edge_curve(e), "curve")?.0;
+    let (p, d) = curve.point_and_derivative(span.at(0.5));
+    let normals = faces.map(|f| {
+        support(body, f)
+            .ok()
+            .and_then(|s| s.normal_near(p))
+            .map(|n| n * body.face_orientation(f).unwrap().sign())
+    });
+    let [Some(na), Some(nb)] = normals else {
+        return Err("normal".into());
+    };
+    let along = need((d * (span.end - span.start)).normalized(), "tangent")?;
+    let rise = nb.dot(na.cross(along * body.fin(a).sense.sign()));
+    if rise.abs() < 1e-6 {
+        return Err("smooth".into());
+    }
+    Ok(Edge {
+        faces,
+        ends,
+        side: if rise < 0. { -1. } else { 1. },
+    })
+}
+
+fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64) -> Result<Corner> {
+    let fs: Vec<_> = faces.iter().copied().collect();
+    if fs.len() != 3 {
+        return Err("three supports required".into());
+    }
+    let surfaces: Vec<_> = fs
+        .iter()
+        .map(|&f| support(body, f))
+        .collect::<Result<_>>()?;
+    let signs: Vec<_> = fs
+        .iter()
+        .map(|&f| body.face_orientation(f).unwrap().sign())
+        .collect();
+    let mut c = body.position(v);
+    for _ in 0..40 {
+        let mut ns = [Vec3::ZERO; 3];
+        let mut rhs = [0.; 3];
+        for i in 0..3 {
+            let (d, n) = surfaces[i].distance_and_normal(c);
+            ns[i] = need(n, "corner normal")? * signs[i];
+            rhs[i] = side * r - d * signs[i];
+        }
+        let step = solve(ns, rhs).ok_or(Failure::Overflow)?;
+        if !step.norm().is_finite() {
+            return Err(Failure::Overflow);
+        }
+        c += step;
+        if step.norm() < (body.res_linear() * 1e-6).max(32. * f64::EPSILON * c.norm().max(r)) {
+            break;
+        }
+    }
+    let mut contacts = BTreeMap::new();
+    for i in 0..3 {
+        let (u, v) = surfaces[i].parameters_of(c);
+        let p = surfaces[i].point(u, v);
+        if (p.distance(c) - r).abs() > 0.01 * body.res_linear()
+            || (surfaces[i].distance_and_normal(c).0 * signs[i] - side * r).abs()
+                > 0.01 * body.res_linear()
+        {
+            return Err(Failure::Overflow);
+        }
+        contacts.insert(fs[i], p);
+    }
+    Ok(Corner {
+        centre: c,
+        contacts,
+        side,
+    })
+}
+
+fn strip(
+    body: &Body,
+    id: EdgeId,
+    e: Edge,
+    corners: &BTreeMap<VertexId, Corner>,
+    r: f64,
+) -> Result<Strip> {
+    let curve = need(body.edge_curve(id), "curve")?.0;
+    let span = need(body.edge_interval(id), "span")?;
+    let surfaces = [support(body, e.faces[0])?, support(body, e.faces[1])?];
+    let signs = e.faces.map(|f| body.face_orientation(f).unwrap().sign());
+    let mut ts = [0.; 2];
+    for i in 0..2 {
+        let centre = corners[&e.ends[i]].centre;
+        let mut t = curve.parameter_of(centre);
+        if let Some(period) = curve.range().period() {
+            t += ((span.at(i as f64) - t) / period).round() * period;
+        }
+        for _ in 0..12 {
+            let d = curve.derivs(t);
+            let f = (centre - d.point).dot(d.d1);
+            let df = (centre - d.point).dot(d.d2) - d.d1.norm_squared();
+            let speed = d.d1.norm();
+            if !speed.is_finite() || speed == 0. || df.abs() <= 1e-12 * speed * speed {
+                return Err(Failure::Overflow);
+            }
+            let step = f / df;
+            t -= step;
+            if step.abs() * speed < 1e-6 * body.res_linear() {
+                break;
+            }
+        }
+        ts[i] = t;
+    }
+    let fractions = ts.map(|t| (t - span.start) / (span.end - span.start));
+    if fractions[0] < -1e-9 || fractions[1] > 1. + 1e-9 || fractions[0] >= fractions[1] {
+        return Err(Failure::Overflow);
+    }
+    let station = |u: f64| -> Option<(Vec3, [Vec3; 2])> {
+        if u == 0. || u == 1. {
+            let corner = &corners[&e.ends[u as usize]];
+            return Some((corner.centre, e.faces.map(|f| corner.contacts[&f])));
+        }
+        let t = ts[0] + (ts[1] - ts[0]) * u;
+        let (p, d) = curve.point_and_derivative(t);
+        let along = d.normalized()?;
+        let na = surfaces[0].normal_near(p)? * signs[0];
+        let nb = surfaces[1].normal_near(p)? * signs[1];
+        let lean = 1. + na.dot(nb);
+        if lean <= 1e-9 {
+            return None;
+        }
+        let mut c = p + (na + nb) * (e.side * r / lean);
+        for _ in 0..40 {
+            let mut ns = [along; 3];
+            let mut rhs = [(p - c).dot(along); 3];
+            for i in 0..2 {
+                let (d, n) = surfaces[i].distance_and_normal(c);
+                ns[i] = n?;
+                rhs[i] = e.side * r * signs[i] - d;
+            }
+            let step = solve(ns, rhs)?;
+            if !step.norm().is_finite() {
+                return None;
+            }
+            c += step;
+            if step.norm() < (body.res_linear() * 1e-6).max(32. * f64::EPSILON * c.norm().max(r)) {
+                break;
+            }
+        }
+        let contacts = surfaces.map(|s| {
+            let (u, v) = s.parameters_of(c);
+            s.point(u, v)
+        });
+        contacts
+            .iter()
+            .enumerate()
+            .all(|(i, p)| {
+                (p.distance(c) - r).abs() < 0.01 * body.res_linear()
+                    && (surfaces[i].distance_and_normal(c).0 * signs[i] - e.side * r).abs()
+                        < 0.01 * body.res_linear()
+            })
+            .then_some((c, contacts))
+    };
+    let mut cache = BTreeMap::new();
+    let mut arc = |u: f64, v: f64| -> Option<(Vec3, f64)> {
+        if cache.len() >= 65_536 && !cache.contains_key(&u.to_bits()) {
+            cache.clear();
+        }
+        let (c, touch) = (*cache.entry(u.to_bits()).or_insert_with(|| station(u)))?;
+        let half = ((touch[0] - c) + (touch[1] - c)) * 0.5;
+        let cosine = half.norm() / r;
+        if cosine <= 1e-3 {
+            return None;
+        }
+        let between = c * cosine + half / cosine;
+        let (b0, b1, b2) = ((1. - v).powi(2), 2. * v * (1. - v), v * v);
+        let weight = b0 + b1 * cosine + b2;
+        Some((
+            (touch[0] * b0 + between * b1 + touch[1] * b2) / weight,
+            weight,
+        ))
+    };
+    let patch = NurbsSurface::approximating(
+        (5, KnotVector::bezier(5, 0., 1.).unwrap()),
+        (2, KnotVector::bezier(2, 0., 1.).unwrap()),
+        (false, false),
+        (true, false),
+        0.1 * body.res_linear(),
+        &mut arc,
+    )
+    .map_err(|_| Failure::Overflow)?;
+    let p = patch.point(0.5, 0.);
+    let n = need(surfaces[0].normal_near(p), "support normal")? * signs[0];
+    let facing = need(patch.normal(0.5, 0.), "patch normal")?.dot(n);
+    let sense = if facing > 0. {
+        Sense::Positive
+    } else {
+        Sense::Negative
+    };
+    for i in 0..=64 {
+        let u = i as f64 / 64.;
+        let along = curve.derivative(ts[0] + (ts[1] - ts[0]) * u) * (ts[1] - ts[0]);
+        for v in [0., 0.5, 1.] {
+            if patch.derivs(u, v).du.dot(along) <= 0. {
+                return Err(Failure::Overflow);
+            }
+        }
+        for (j, s) in surfaces.iter().enumerate() {
+            let p = patch.point(i as f64 / 64., j as f64);
+            let n = need(s.normal_near(p), "contact normal")? * signs[j];
+            if s.distance_to(p).abs() > body.res_linear()
+                || need(patch.normal(i as f64 / 64., j as f64), "strip normal")?.dot(n)
+                    * sense.sign()
+                    < 1. - 2e-10
+            {
+                return Err(Failure::Overflow);
+            }
+        }
+    }
+    Ok(Strip {
+        edge: e,
+        patch,
+        sense,
+    })
+}
+
+fn round(body: &Body, selected: &[EdgeId], r: f64) -> Result<Body> {
+    let chosen: BTreeSet<_> = selected.iter().copied().collect();
+    let mut edges = BTreeMap::new();
+    let mut vertices = BTreeMap::<VertexId, Vec<EdgeId>>::new();
+    for &e in &chosen {
+        let info = inspect(body, e)?;
+        for v in info.ends {
+            vertices.entry(v).or_default().push(e);
+        }
+        edges.insert(e, info);
+    }
+    let mut corners = BTreeMap::new();
+    for (&v, incident) in &vertices {
+        if incident.len() != 3 || body.edges_at(v).len() != 3 {
+            return Err("complete trivalent network required".into());
+        }
+        let side = edges[&incident[0]].side;
+        if incident.iter().any(|e| edges[e].side != side) {
+            return Err("mixed corner".into());
+        }
+        let faces = incident.iter().flat_map(|e| edges[e].faces).collect();
+        corners.insert(v, corner(body, v, &faces, side, r)?);
+    }
+    let mut strips = BTreeMap::new();
+    for (&e, &info) in &edges {
+        strips.insert(e, strip(body, e, info, &corners, r)?);
+    }
+
+    let mut images = BTreeMap::<EntityRef, Vec<EntityRef>>::new();
+    let mut out = Body::new(BodyKind::Solid);
+    out.set_resolution(body.res_size(), body.res_linear())
+        .unwrap();
+    let mut regions = BTreeMap::new();
+    regions.insert(body.exterior(), out.exterior());
+    for region in body.regions() {
+        if region != body.exterior() {
+            regions.insert(region, out.add_region(body.region(region).solid));
+        }
+    }
+    let mut shells = BTreeMap::new();
+    for shell in body.shells() {
+        shells.insert(shell, out.add_shell(regions[&body.shell(shell).region]));
+    }
+    let mut surfaces = BTreeMap::new();
+    for s in body.surfaces() {
+        let old = body.surface(s);
+        surfaces.insert(s, out.add_surface(old.def.clone(), old.sense));
+    }
+    let mut faces = BTreeMap::new();
+    for f in body.faces() {
+        let old = body.face(f);
+        faces.insert(
+            f,
+            out.add_face(
+                old.surface.map(|s| surfaces[&s]),
+                old.sense,
+                shells[&old.front_shell],
+                shells[&old.back_shell],
+            ),
+        );
+    }
+    for (&a, &b) in &regions {
+        images.insert(a.into(), vec![b.into()]);
+    }
+    for (&a, &b) in &shells {
+        images.insert(a.into(), vec![b.into()]);
+    }
+    for (&a, &b) in &surfaces {
+        images.insert(a.into(), vec![b.into()]);
+    }
+    for (&a, &b) in &faces {
+        images.insert(a.into(), vec![b.into()]);
+    }
+    let mut vs = BTreeMap::new();
+    for v in body.vertices() {
+        if !corners.contains_key(&v) {
+            let p = out.add_point(body.position(v));
+            let new = out.add_vertex(p);
+            out.set_vertex_tolerance(new, body.vertex(v).tolerance)
+                .unwrap();
+            vs.insert(v, new);
+            images.insert(v.into(), vec![new.into()]);
+            images
+                .entry(body.vertex(v).point.into())
+                .or_default()
+                .push(p.into());
+        }
+    }
+    let mut contacts = BTreeMap::new();
+    for (&v, c) in &corners {
+        for (&f, &p) in &c.contacts {
+            let p = out.add_point(p);
+            let new = out.add_vertex(p);
+            contacts.insert((v, f), new);
+            images.entry(v.into()).or_default().push(new.into());
+            images
+                .entry(body.vertex(v).point.into())
+                .or_default()
+                .push(p.into());
+        }
+    }
+    let mut old_edges = BTreeMap::new();
+    for e in body.edges() {
+        if chosen.contains(&e) {
+            continue;
+        }
+        let old = body.edge(e);
+        let curve = old.curve.map(|c| {
+            let c = body.curve(c);
+            out.add_curve(c.def.clone(), c.sense)
+        });
+        let new = out.add_edge(old.ends.map(|ends| ends.map(|v| vs[&v])), curve);
+        out.set_edge_tolerance(new, old.tolerance).unwrap();
+        old_edges.insert(e, new);
+        images.insert(e.into(), vec![new.into()]);
+        if let (Some(a), Some(b)) = (old.curve, curve) {
+            images.entry(a.into()).or_default().push(b.into());
+        }
+    }
+    let mut rails = BTreeMap::new();
+    let mut arcs = BTreeMap::<VertexId, Vec<(openkernel_topo::EdgeId, Sense)>>::new();
+    for (&id, s) in &strips {
+        let e = s.edge;
+        let mut rail_ids = Vec::new();
+        for j in 0..2 {
+            let c = out.add_curve(s.patch.iso_curve(true, j as f64).unwrap(), Sense::Positive);
+            let edge = out.add_edge(Some(e.ends.map(|v| contacts[&(v, e.faces[j])])), Some(c));
+            rails.insert((id, e.faces[j]), edge);
+            rail_ids.push(edge);
+            images.entry(id.into()).or_default().push(edge.into());
+            images
+                .entry(body.edge(id).curve.unwrap().into())
+                .or_default()
+                .push(c.into());
+        }
+        let mut cross = Vec::new();
+        for i in 0..2 {
+            let c = out.add_curve(s.patch.iso_curve(false, i as f64).unwrap(), Sense::Positive);
+            cross.push(out.add_edge(Some(e.faces.map(|f| contacts[&(e.ends[i], f)])), Some(c)));
+        }
+        let support = body.face(e.faces[0]);
+        let surf = out.add_surface(s.patch.clone(), Sense::Positive);
+        let f = out.add_face(
+            Some(surf),
+            s.sense,
+            shells[&support.front_shell],
+            shells[&support.back_shell],
+        );
+        let start = body.edge(id).fins[0];
+        let invert = body.fin(start).sense == Sense::Positive;
+        let mut ring = vec![
+            (rail_ids[0], Sense::Positive),
+            (cross[1], Sense::Positive),
+            (rail_ids[1], Sense::Negative),
+            (cross[0], Sense::Negative),
+        ];
+        if invert {
+            ring.reverse();
+            for (_, sense) in &mut ring {
+                *sense = if *sense == Sense::Positive {
+                    Sense::Negative
+                } else {
+                    Sense::Positive
+                };
+            }
+        }
+        for (i, &arc) in cross.iter().enumerate() {
+            let sense = ring.iter().find(|(e, _)| *e == arc).unwrap().1;
+            arcs.entry(e.ends[i]).or_default().push((
+                arc,
+                if sense == Sense::Positive {
+                    Sense::Negative
+                } else {
+                    Sense::Positive
+                },
+            ));
+        }
+        out.add_loop(f, &ring)
+            .map_err(|_| Failure::Unsupported("strip loop"))?;
+    }
+    for f in body.faces() {
+        for &l in &body.face(f).loops {
+            let loop_id = match &body.loop_(l).boundary {
+                LoopBoundary::Vertex(v) => {
+                    out.add_vertex_loop(faces[&f], *need(vs.get(v), "an isolated selected vertex")?)
+                }
+                LoopBoundary::Fins(fins) => {
+                    let ring: Vec<_> = fins
+                        .iter()
+                        .map(|&h| {
+                            let fin = body.fin(h);
+                            (
+                                if chosen.contains(&fin.edge) {
+                                    rails[&(fin.edge, f)]
+                                } else {
+                                    old_edges[&fin.edge]
+                                },
+                                fin.sense,
+                            )
+                        })
+                        .collect();
+                    let new = out
+                        .add_loop(faces[&f], &ring)
+                        .map_err(|_| Failure::Unsupported("wall loop"))?;
+                    let new_fins = out.loop_(new).fins().to_vec();
+                    for (&a, b) in fins.iter().zip(new_fins) {
+                        images.insert(a.into(), vec![b.into()]);
+                        if !chosen.contains(&body.fin(a).edge) {
+                            if let Some(c) = body.fin(a).curve {
+                                let held = body.curve(c);
+                                let curve = out.add_curve(held.def.clone(), held.sense);
+                                out.set_fin_curve(b, Some(curve));
+                                images.entry(c.into()).or_default().push(curve.into());
+                            }
+                        }
+                    }
+                    new
+                }
+            };
+            images.insert(l.into(), vec![loop_id.into()]);
+        }
+    }
+    for (&old, &new) in &shells {
+        let shell = body.shell(old);
+        for e in &shell.wire_edges {
+            out.add_wire_edge(new, old_edges[e]);
+        }
+        out.set_acorn_vertex(new, shell.vertex.map(|v| vs[&v]));
+    }
+    for (&v, c) in &corners {
+        let middle = need(
+            c.contacts
+                .values()
+                .map(|p| *p - c.centre)
+                .fold(Vec3::ZERO, |a, b| a + b)
+                .normalized(),
+            "cap middle",
+        )?;
+        let axis = need(middle.any_perpendicular(), "cap axis")?;
+        let sphere = Sphere::new(c.centre, r, axis, -middle).map_err(|_| Failure::Overflow)?;
+        let surf = out.add_surface(sphere, Sense::Positive);
+        let source = body.face(*c.contacts.keys().next().unwrap());
+        let f = out.add_face(
+            Some(surf),
+            if c.side < 0. {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            },
+            shells[&source.front_shell],
+            shells[&source.back_shell],
+        );
+        let mut remaining = arcs[&v].clone();
+        let mut ring = vec![remaining.remove(0)];
+        let ends = |edge, sense| {
+            let [a, b] = out.edge_ends(edge).unwrap();
+            if sense == Sense::Positive {
+                [a, b]
+            } else {
+                [b, a]
+            }
+        };
+        while !remaining.is_empty() {
+            let &(e, s) = ring.last().unwrap();
+            let end = ends(e, s)[1];
+            let i = need(
+                remaining.iter().position(|&(e, s)| ends(e, s)[0] == end),
+                "cap arc order",
+            )?;
+            ring.push(remaining.remove(i));
+        }
+        out.add_loop(f, &ring)
+            .map_err(|_| Failure::Unsupported("cap loop"))?;
+    }
+    annotate(body, &mut out, &images);
+    let faults = openkernel_topo::check(&out);
+    if !faults.is_empty() {
+        return Err(Failure::Overflow);
+    }
+    Ok(out)
+}
+
+/// Preserve ownership and the existing split policy when edges and vertices
+/// become several contacts. New strips and caps have no invented attributes.
+fn annotate(source: &Body, out: &mut Body, images: &BTreeMap<EntityRef, Vec<EntityRef>>) {
+    let mut defs = BTreeMap::new();
+    let mut copy = |out: &mut Body, id, owners: &[Owner]| {
+        let attr = source.attribute(id);
+        let def = source.attribute_def(attr.def);
+        let owners = match (owners.len() > 1, def.action(Event::Split)) {
+            (true, Action::Delete) => return,
+            (true, Action::Propagate) | (false, _) => owners,
+            (true, _) => &owners[..1],
+        };
+        let Some(def) = *defs
+            .entry(attr.def)
+            .or_insert_with(|| out.add_attribute_def(def.clone()).ok())
+        else {
+            return;
+        };
+        for &owner in owners {
+            let _ = out.add_attribute(def, owner, attr.fields.clone());
+        }
+    };
+    for &id in source.attributes_of(Owner::Body) {
+        copy(out, id, &[Owner::Body]);
+    }
+    for (&from, to) in images {
+        let owners: Vec<_> = to
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .map(Owner::Entity)
+            .collect();
+        for &id in source.attributes_of(from) {
+            copy(out, id, &owners);
+        }
+    }
+    for g in source.groups() {
+        let held = source.group(g);
+        let new = out.add_group(held.kind);
+        for member in &held.members {
+            for &image in images.get(member).into_iter().flatten() {
+                let _ = out.add_to_group(new, image);
+            }
+        }
+        for &id in source.attributes_of(g) {
+            copy(out, id, &[Owner::Group(new)]);
+        }
+    }
+}
