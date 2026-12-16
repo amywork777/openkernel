@@ -349,3 +349,6 @@ pub use trimming::trim_sheet_wires;
 
 mod patches;
 pub use patches::{blend_sheet, boundary_sheet, network_sheet, SheetJet};
+
+mod filling;
+pub use filling::fill_sheet;

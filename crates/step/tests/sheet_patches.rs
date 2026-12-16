@@ -129,3 +129,81 @@ fn gordon_network_interpolates_every_input_curve() {
     assert!(network_sheet(&us, &params, &wrong, &params).is_err());
 }
 
+#[test]
+fn n_sided_fills_match_compatible_first_and_second_order_jets() {
+    use openkernel_model::fill_sheet;
+    let point = |u: f64, v: f64| Vec3::new(u, v, 0.2 * u * u + 0.3 * v * v + 0.1 * u * v);
+    for n in [3, 5, 6] {
+        let polygon: Vec<_> = (0..n)
+            .map(|i| {
+                let t = std::f64::consts::TAU * i as f64 / n as f64;
+                [0.5 + 0.4 * t.cos(), 0.5 + 0.4 * t.sin()]
+            })
+            .collect();
+        for second in [false, true] {
+            let jets: Vec<_> = (0..n)
+                .map(|i| {
+                    let a = polygon[i];
+                    let b = polygon[(i + 1) % n];
+                    let (nx, ny) = (-(b[1] - a[1]), b[0] - a[0]);
+                    let p = point(a[0], a[1]);
+                    let q = point(b[0], b[1]);
+                    let mid = point((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5);
+                    let derivative = |u, v| {
+                        Vec3::new(
+                            nx,
+                            ny,
+                            0.4 * u * nx + 0.6 * v * ny + 0.1 * (v * nx + u * ny),
+                        )
+                    };
+                    let k = Vec3::new(0., 0., 0.4 * nx * nx + 0.6 * ny * ny + 0.2 * nx * ny);
+                    SheetJet {
+                        position: NurbsCurve::new(
+                            2,
+                            KnotVector::bezier(2, 0., 1.).unwrap(),
+                            vec![p, mid * 2. - (p + q) * 0.5, q],
+                            None,
+                        )
+                        .unwrap(),
+                        tangent: line(derivative(a[0], a[1]), derivative(b[0], b[1])),
+                        curvature: second.then(|| line(k, k)),
+                    }
+                })
+                .collect();
+            let patch = fill_sheet(&polygon, &jets, 3).unwrap();
+            let s = support(&patch);
+            for (i, jet) in jets.iter().enumerate() {
+                let a = polygon[i];
+                let b = polygon[(i + 1) % n];
+                let (nx, ny) = (-(b[1] - a[1]), b[0] - a[0]);
+                for k in 0..51 {
+                    let t = k as f64 / 50.;
+                    let u = a[0] + t * (b[0] - a[0]);
+                    let v = a[1] + t * (b[1] - a[1]);
+                    let d = s.derivs2(u, v);
+                    assert!(d.first.point.distance(jet.position.point(t)) < 1e-8);
+                    assert!(
+                        (d.first.du * nx + d.first.dv * ny).distance(jet.tangent.point(t)) < 1e-8
+                    );
+                    if second {
+                        assert!(
+                            (d.duu * (nx * nx) + d.duv * (2. * nx * ny) + d.dvv * (ny * ny))
+                                .distance(jet.curvature.as_ref().unwrap().point(t))
+                                < 1e-8
+                        );
+                    }
+                    let normal = Vec3::new(-(0.4 * u + 0.1 * v), -(0.6 * v + 0.1 * u), 1.)
+                        .normalized()
+                        .unwrap();
+                    assert!(s.normal(u, v).unwrap().distance(normal) < 1e-8);
+                }
+            }
+            exchange(&patch);
+            let mut bad = jets.clone();
+            bad[0].tangent = bad[0]
+                .tangent
+                .transformed(&openkernel_math::Transform::translation(Vec3::Z));
+            assert!(fill_sheet(&polygon, &bad, 3).is_err());
+        }
+    }
+}
