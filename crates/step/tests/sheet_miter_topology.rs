@@ -1,8 +1,8 @@
 mod sheet_checks;
-use sheet_checks::exchange;
 use openkernel_geom::Surface;
 use openkernel_math::Frame;
 use openkernel_model::*;
+use sheet_checks::exchange;
 #[test]
 fn inward_miter_removes_a_bevel_and_collapses_the_cavity() {
     use openkernel_math::Vec3;

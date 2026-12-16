@@ -37,6 +37,7 @@ fn tolerant_partial_sewing_retains_both_face_curves() {
         let b = plane([0.5, 1.5], [1., 2.], gap);
         let sewn = sew_sheets(&[&a, &b]).unwrap();
         assert_eq!(sewn.census().edges, 9);
+        assert_eq!(sewn.surfaces().count(), 2);
         let joined = sewn
             .edges()
             .find(|&e| sewn.edge(e).fins.len() == 2)
@@ -48,6 +49,10 @@ fn tolerant_partial_sewing_retains_both_face_curves() {
             .iter()
             .all(|&f| sewn.fin(f).curve.is_some()));
         exchange(&sewn);
+        // Carrier ownership must not depend on which input is copied first.
+        let reversed = sew_sheets(&[&b, &a]).unwrap();
+        assert_eq!(reversed.surfaces().count(), 2);
+        exchange(&reversed);
     }
     let far = plane([0.5, 1.5], [1., 2.], 2e-5);
     assert!(sew_sheets(&[&a, &far]).is_err());

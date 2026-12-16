@@ -194,13 +194,33 @@ fn sew(sheets: &[&Body], solid: bool) -> Result<Body, ModelError> {
         let mut edges = HashMap::new();
         for face in source.faces() {
             let face = source.face(face);
+            let tolerant = face.loops.iter().any(|&lp| {
+                source
+                    .loop_(lp)
+                    .fins()
+                    .iter()
+                    .any(|&f| source.edge(source.fin(f).edge).tolerance.is_some())
+            });
             let surface = face.surface.map(|id| {
                 let s = source.surface(id);
                 // Identical carriers must share an entity: an SP-curve at the
                 // seam otherwise has two indistinguishable XT support owners.
-                let existing = body
-                    .surfaces()
-                    .find(|&id| body.surface(id).sense == s.sense && body.surface(id).def == s.def);
+                // Tolerant fins instead retain distinct face-owned carriers
+                // for the paired STEP traces, even on coincident supports.
+                let existing = body.surfaces().find(|&id| {
+                    !tolerant
+                        && body.surface(id).sense == s.sense
+                        && body.surface(id).def == s.def
+                        && !body.faces().any(|f| {
+                            let f = body.face(f);
+                            f.surface == Some(id)
+                                && f.loops.iter().any(|&lp| {
+                                    body.loop_(lp).fins().iter().any(|&fin| {
+                                        body.edge(body.fin(fin).edge).tolerance.is_some()
+                                    })
+                                })
+                        })
+                });
                 existing.unwrap_or_else(|| body.add_surface(s.def.clone(), s.sense))
             });
             let newface = body.add_face(surface, face.sense, front, back);

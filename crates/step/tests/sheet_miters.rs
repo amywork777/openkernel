@@ -70,4 +70,3 @@ fn tolerant_miter_retains_a_real_gap_on_the_original_cap() {
         exchange(&solid);
     }
 }
-
