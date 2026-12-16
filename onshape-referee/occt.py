@@ -336,14 +336,12 @@ def imprint_disc(shape):
 def measure(shape):
     if shape.IsNull() or entities(shape, TopAbs_SOLID).Extent() != 1:
         raise ValueError("expected one solid")
-    volume, area = GProp_GProps(), GProp_GProps()
-    BRepGProp.VolumeProperties_s(shape, volume, 1e-14)
-    BRepGProp.SurfaceProperties_s(shape, area, 1e-11)
-    centre, tensor = volume.CentreOfMass(), volume.MatrixOfInertia()
+    from occt_mass import properties
+    mass = properties(shape)
     counts = [entities(shape, k).Extent() for k in (TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX)]
-    values = counts + [volume.Mass()*1e-9, area.Mass()*1e-6]
-    values.extend(centre.Coord(i)*1e-3 for i in range(1, 4))
-    values.extend(tensor.Value(i, j)*1e-15 for i in range(1, 4) for j in range(1, 4))
+    values = counts + [mass.volume*1e-9, mass.area*1e-6]
+    values.extend(x*1e-3 for x in mass.centre)
+    values.extend(x*1e-15 for x in mass.inertia)
     return BRepCheck_Analyzer(shape).IsValid(), values
 
 
