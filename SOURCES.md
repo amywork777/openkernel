@@ -722,3 +722,18 @@ consulted or adapted.
   fillet mass discrepancies; invalid split results are not passes. Raw
   evidence and pinned builds are under `.referee/spatial-ops/`. No Onshape
   calls or credential reads were made.
+
+### Offline tangent bores and rational mass controls · 2026-12-15
+
+- Synthetic transformed tangent bores exposed duplicated-seam reference and
+  circle/cylinder double-root failures. The fixes use topology and the analytic
+  radical axis of two circles; no external kernel implementation was read.
+- Local public OCP surface, pcurve, intersection, validity and mass APIs supplied
+  independent measurements of generated STEP. Weighted rectangles, trimmed
+  holes, boxes, spheres and tori provide analytic controls. Section integrals
+  and direct knot-span surface quadrature distinguish an ordinary OCCT
+  integration bias from an export error. The bounded Green/divergence integrator
+  is an independent mathematical implementation on imported OCCT geometry.
+  No proprietary documents, binaries, customer models or native requests were
+  used. Raw evidence and rejected experiments: `.referee/bore-rational/` and
+  OFFLINE.md.

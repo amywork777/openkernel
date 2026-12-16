@@ -2146,3 +2146,38 @@ Rust STEP assemblies improve 16.04→4.58 s and 14.03→4.72 s. Both final expor
 pass ordinary OCCT validity/mass checks, with external import/measurement
 workers taking 2.79/1.44 s versus 7.89/2.26 s on the baseline. The earlier
 intermediate OCCT integration stall does not reproduce on the final exports.
+
+### Codex Mac · Bore classification and rational exchange claim
+
+Reproducing the transformed tangent-bore classification failure (20270112/7)
+and strongly weighted cubic-fillet mass disagreements. Isolate geometry,
+export and integration causes before changing algorithms; preserve thresholds,
+exact defaults, frozen trials and cached evidence. Offline only before the
+Onshape hold, shared build lock, eight Cargo jobs, >10 GiB free.
+Evidence: `.referee/bore-rational/`.
+
+### Codex Mac · Bore and rational-mass milestone completed
+
+Committed doubled-seam reference selection and analytic transverse
+circle/cylinder contacts (`711344e`). Both original bore failures pass,
+including final General boundary exchange. STEP/XT regressions now construct
+their intended tolerance/trim conditions explicitly rather than depending on
+old intersection roundoff. No geometric acceptance limits were relaxed.
+
+The rational-cubic differences were ordinary OCCT quadrature bias; independent
+section and surface integrals confirm the exported geometry. The bounded
+rational-face referee integrator (`54995b8`) uses OCCT geometry alone, with
+embedded quadrature and chart-axis selection. Seven analytic/numerical OCP
+controls pass. Final exchange checks pass all five saved assemblies and all
+15 fresh assemblies (107 solid occurrences); raw earlier failures remain cached.
+
+The final pin passes 1,024/1,024 General-body cases with 32/32 sampled boundary
+exchanges, plus 240/240 fresh spline-fillet/spatial-sweep cases. Fmt, both strict
+clippy configurations, 811 Rust tests and 51 Python tests pass. All 1,440 cached
+native parity flags are unchanged. Paired kernel timings remain approximately
+1.76 s for the reference fillet and 4.49/4.66 s for the two slow STEP assemblies.
+Further cubic-fillet profiling and all raw evidence are in
+`.referee/bore-rational/`; detailed results and remaining limits are in OFFLINE.md.
+
+No Onshape calls, credential reads or frozen-trial changes. Exact stays default,
+compat opt-in, shared Cargo lock, eight jobs maximum and over 160 GiB free.

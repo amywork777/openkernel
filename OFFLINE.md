@@ -962,3 +962,97 @@ worker times improve from 7.89 to 2.79 s (index 25) and 2.26 to 1.44 s (index
 that raw diagnostic remains cached, but the final exports pass under a
 30-second worker limit. These two additional exchanges are separate from the
 28/30 new-family sample above.
+
+## Tangent-bore classification and rational mass integration · 2026-12-15
+
+The transformed tangent bore from seed 20270112/index 7 is fixed. The same
+cylindrical loop uses its contact generator twice. Projection roundoff placed
+the two periodic copies about 1.3e-10 radians apart; choosing a reference beside
+that seam left the face without a usable interior sample. Reference selection
+now prefers actual boundary edges over doubled seams, including within each
+bounded sampling group. Seam-only loops retain their fallback. The regression
+checks the original pose, two nearby rotations, topology, mass and meshing.
+
+Wider General-body fuzzing found a second baseline failure at 20270113/85.
+The generic circle/cylinder solver split an exact tangent into two roots about
+24 nm apart. The resulting tiny arc could not support reliable radial order.
+For a circle perpendicular to the cylinder axis, the new analytic path uses
+the radical axis of their circular sections and the existing conic/plane
+solver. It factors the radius difference before squaring and retains the
+machine-roundoff tangency bound. Tests distinguish a tangent from nearby
+secants and disjoint circles at several scales after a rigid transform. No
+linear tolerance or acceptance limit was relaxed. The STEP local-uncertainty
+regression now assigns its vertex tolerance explicitly: improved intersection
+accuracy removed the numerical error that its old fixture relied on. The XT
+full-circle regression likewise constructs its shifted trim explicitly and
+still rejects a real extra turn.
+
+The strongly weighted rational-cubic mass differences were **referee integration
+errors**, not incorrect OpenKernel geometry or STEP surfaces. They already
+occur on the unfilleted blank. Independent one-dimensional section integrals
+and direct two-dimensional Gauss integration of OCCT's imported surfaces,
+split at knots, agree with OpenKernel. For the 20270111/0 blank, volume is
+0.0003389406277072392 m³ and area is 0.032188837152863144 m²; ordinary OCCT gives
+0.0003389392191737829 m³ and 0.0321878487180187 m². Tightening its requested
+accuracy does not remove that bias. The earlier failed comparisons remain
+cached, and invalid continuity-split experiments remain rejected.
+
+The local referee now integrates rational B-spline faces directly through
+OCCT's public surface and trim APIs. An adaptive Green integral gives area;
+the divergence theorem supplies volume, centroid and inertia. Integration
+splits at surface knots, trim knots and trim/surface-knot crossings, uses a
+common local origin, and has a 20-level depth limit and a two-million-surface-
+evaluation limit per face. Embedded Gauss 7/Kronrod 15 shares the error-estimate
+evaluations; chart-axis selection keeps repeated primitive integrals short.
+Non-rational shapes
+retain the ordinary fast path; mixed bodies combine ordinary signed face
+moments with rational moments about the same origin. This calculation uses no
+OpenKernel expected values and changes no comparison threshold. Failure to
+converge is an error, never a successful comparison.
+
+Seven OCP regressions cover the embedded rule's polynomial moments, a weighted
+rectangle, a trimmed hole under rigid motion, a rational box with analytic
+moments, a mixed planar/rational box with rotated inertia, rational sphere/torus
+poles and seams, and dense knot spans in either chart direction. All pass:
+`.referee/venv/bin/python -B onshape-referee/occt_mass_checks.py`.
+All five previously failing rational-cubic STEP assemblies also pass the
+unchanged validity/mass/centroid checks, covering 32 solid occurrences. Their
+final import/measurement workers take 3.1–12.4 seconds under the 60-second limit
+(down from 5.3–20.5 seconds before embedded quadrature).
+These corrected referee results do not revise historical native scores or
+establish any fresh Parasolid parity improvement.
+
+Evidence, original failures, rejected diagnostics and immutable binaries are
+under `.referee/bore-rational/`. No Onshape calls, key reads, frozen-trial changes
+or scoring changes were made. Exact mode remains default and compatibility
+mode remains opt-in. The hold and replacement-trial procedure in TRIALS.md
+still apply.
+
+The final Rust pin passes **1,024/1,024** General-body cases (seeds 20270113 and
+20270115), including the new circular-root reproducer, with **32/32** sampled
+General boundary exchanges. Fresh seed 20270114 passes **240/240** geometry
+cases across six spline-fillet and nine spatial-path families, including
+reflection, mesh and XT checks. The first exchange replay exposed the new
+referee's work limit on two helical sweeps; embedded quadrature and choosing
+the primitive's chart direction address that integration cost. The original
+failed worker logs are preserved.
+
+Fmt, strict default/all-feature clippy, **811 Rust workspace tests**, **51
+Python tests** and the **7 OCP controls** pass. Every strict/calibrated and
+count flag on the 197 recent and 1,243 historical cached native rows remains
+unchanged; calibrated analytic/compat totals are still 183/191 and 1,085/1,151.
+
+Paired two-run timings against the previous release show no material kernel
+regression: the reference fillet is 1.756→1.760 s and the two slow Rust STEP
+assemblies are 4.499→4.493 s and 4.646→4.655 s. A native profile of the slowest
+fresh cubic fillet points to rolling-ball stations/surface fitting, followed
+by mass integration. The raw profile and phase timings are cached for further
+optimization; this round does not claim another kernel speedup. Shared-lock
+builds used at most eight jobs, with more than 160 GiB free throughout.
+
+The final optimized referee replay passes **20/20 STEP assemblies**: all five
+saved rational-cubic failures (32 solid occurrences) and all 15 fresh sampled
+assemblies (75 occurrences). Both previously work-limited helical sweeps now
+pass. Fresh import/measurement workers take 0.13–2.81 seconds. The two original
+bore reproducers also pass two additional General-boundary exchanges on the
+final Rust pin. These remain offline development controls, not native holdouts.
