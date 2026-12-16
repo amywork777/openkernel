@@ -783,3 +783,8 @@ consulted or adapted.
 
 Python API code was written independently from the requested feature list and
 OpenKernel's existing source APIs. No build123d implementation was consulted.
+- OCP CAD Viewer public plugin overview,
+  https://bernhard-42.github.io/ocp_viewer_docs/plugins/overview/
+  (accessed 2026-12-16): explicit conversion to OCCT for viewer compatibility.
+  The optional Python bridge uses STEPControl_Reader and was checked locally
+  with OCP validity and volume measurements; no viewer implementation copied.
