@@ -1811,3 +1811,33 @@ Registered trial 01 with all 262 predictions frozen before the first
 request. The four batches are queued locally for the next window.
 No new calls during offline work. The new query regression covers
 secondary surface curves, including a trim missed by 1.28 µm.
+
+### Codex Mac continuation · 2026-12-15 · Frozen trial readiness
+
+Parked local edits in `stash@{0}` (message
+`park-local-leftovers-before-parity-2026-12-15`) and divergent local main
+in `parked-main-2026-12-15`; new main starts at origin/main `e66d332`.
+Rebuilt on this Mac with at most eight jobs and the shared
+`/tmp/openkernel-cargo-amy.lock`; disk remains above 10 GiB free.
+
+Offline replays reproduce all reported totals: recent analytic 183/197
+and estimated 191/197 calibrated; history 1,085/1,243 and 1,151/1,243;
+targeted 9/21 and 21/21. All 12,345 archived native boundary points pass
+in the reverse direction. No new forward measurements or Onshape calls.
+Exact mode remains the default; no modeling thresholds changed.
+
+All four regenerated trial-01 scripts match their frozen hashes. The
+original executable is on the offline Vizcom Mac; this Mac's rebuild
+has a different hash. See TRIALS.md for its location and Amy's authorized
+fallback after the hold lifts. Added offline `trial.py --verify` to
+check all assets before evaluation and reject empty registrations.
+Corrected the local retry checkpoint to December 16 at 20:57 UTC.
+The credential file already has mode 600; credentials were not read.
+
+Strict Clippy on this Mac found an existing collapsible match in the
+STEP plane-cut reader; applied the equivalent match guard.
+
+Validation passed: formatting, strict workspace/all-target Clippy with
+and without all features, all-feature workspace tests (test opt-level 2),
+and 51 offline Python tests. Asset preflight correctly rejects only the
+Mac executable hash while accepting all four reconstructed scripts.

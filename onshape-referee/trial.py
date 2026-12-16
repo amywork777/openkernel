@@ -26,6 +26,8 @@ def cases(plan):
 
 def validate(plan, previous=()):
     rows = list(cases(plan))
+    if not rows or any(not batch["rows"] for batch in plan["batches"]):
+        raise ValueError("empty trial or batch")
     noise.validate_fresh(rows, include_holdout=True)
     seen = {noise.identity(row) for old in previous for row in cases(old)}
     if any(noise.identity(row) in seen for row in rows):
@@ -73,9 +75,27 @@ def register(exe, folder, seeds):
     return dict(binary=digest(exe), limits=vars(noise.frozen()[0]), batches=batches)
 
 
+def verify_assets(exe, folder, plan):
+    """Check every frozen artifact offline before spending an evaluation call."""
+    validate(plan)
+    problems = []
+    for path, expected, label in [
+        (exe, plan["binary"], "registered executable"),
+        *[
+            (folder / (batch["name"] + ".fs"), batch["sha256"], batch["name"])
+            for batch in plan["batches"]
+        ],
+    ]:
+        if not path.is_file():
+            problems.append(f"{label}: missing")
+        elif digest(path) != expected:
+            problems.append(f"{label}: SHA-256 mismatch")
+    if problems:
+        raise ValueError("frozen trial is not ready: " + "; ".join(problems))
+
+
 def capture(exe, folder, plan):
-    if digest(exe) != plan["binary"]:
-        raise ValueError("use the same executable for reverse distances")
+    verify_assets(exe, folder, plan)
     for batch in plan["batches"]:
         key = batch["sha256"]
         if digest(folder / (batch["name"] + ".fs")) != key:
@@ -175,6 +195,9 @@ if __name__ == "__main__":
     mode.add_argument("--register", type=int, nargs="+")
     mode.add_argument("--capture", type=Path)
     mode.add_argument("--score", type=Path)
+    mode.add_argument(
+        "--verify", action="store_true", help="check frozen assets offline before evaluation"
+    )
     args = p.parse_args()
     if not args.score and not (args.cache and args.exe):
         p.error("supply --exe and --cache")
@@ -189,6 +212,13 @@ if __name__ == "__main__":
     else:
         plan = json.loads(args.plan.read_text())
         validate(plan)
+        if args.verify:
+            verify_assets(args.exe, args.cache, plan)
+            print(
+                f"Verified {len(plan['batches'])} scripts and the registered executable; "
+                "no network calls"
+            )
+            raise SystemExit(0)
         if args.capture:
             observed = list(capture(args.exe, args.cache, plan))
         else:

@@ -136,3 +136,13 @@ against the transformed readings. Using those readings as targets,
 39 estimates and three analytic readings pass the calibrated test.
 Native original versus transformed passes on 40. Both readings of a
 given part remain development data. See [fresh trials](TRIALS.md).
+
+## Mac reproduction · December 15
+
+A release rebuild of `e66d332` on aarch64 macOS reproduces all three
+population totals above, including all reverse-distance checks. Recent
+estimated misses remain two mitered sleeves, two shades, one race and
+one lobed part. This reproduction adds no fresh observations and does
+not raise the held-out score. No additional geometry or estimator rules
+were introduced. The trial asset check and machine handoff are recorded
+in [TRIALS.md](TRIALS.md).

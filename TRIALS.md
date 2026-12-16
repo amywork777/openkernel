@@ -37,6 +37,22 @@ scripts identified by SHA-256, with 66, 65, 66 and 65 inputs. There are
 4,168 local point samples and 14 readings that use the estimator.
 Awaiting the end of the rate hold. No new calls at registration.
 
+Mac handoff, December 15: the original executable is on the offline
+Vizcom work Mac (MacBook Pro (8)), at
+`~/Code/openkernel-ref/.referee/noise/frozen-01`. This Mac rebuilt
+`e66d332` and reproduced all four registered script hashes, but its
+executable hash differs. Reconstructed scripts are staged locally in
+`.referee/trial-01-mac`. Trial 01 remains frozen and unevaluated.
+
+Do not evaluate before December 16, 2026, 12:57pm America/Los_Angeles
+(20:57 UTC). Amy authorized this fallback: if the original executable
+is still unavailable when the hold lifts, register a new trial from
+this Mac's build and use it instead. Use a new trial number and unused
+seeds, preserve trial 01, freeze the executable and all scripts, and
+run the offline asset verification before any request. The remaining
+83-attempt ceiling, one-account restriction, caching and stop-on-429
+rules still apply. This fallback has not yet been registered.
+
 ## Reproduction
 
 The [trial utility](onshape-referee/trial.py) only works offline.
@@ -52,6 +68,16 @@ python3 -B onshape-referee/trial.py onshape-referee/trial-NN.plan.json \
 Once all registered scripts have cached replies, capture the measurements
 using the pinned executable for reverse distances. Subsequent scoring
 reads only the numerical records and needs no CAD binaries.
+
+Before any evaluation, verify all frozen assets offline. Copy the original
+registered executable and scripts when moving machines. A rebuild of the
+same source is not the registered executable; do not replace its hash in
+the plan. Verification needs no replies, credentials or network access.
+
+```sh
+python3 -B onshape-referee/trial.py onshape-referee/trial-01.plan.json \
+  --verify --cache .referee/noise --exe .referee/noise/frozen-01
+```
 
 ```sh
 base=onshape-referee/trial-01

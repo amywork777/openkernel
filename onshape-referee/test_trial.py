@@ -33,6 +33,9 @@ class Trial(unittest.TestCase):
 
     def test_unseen_and_frozen(self):
         trial.validate(self.plan)
+        for batches in ([], [dict(rows=[])], [self.batch, dict(rows=[])]):
+            with self.assertRaisesRegex(ValueError, "empty trial or batch"):
+                trial.validate(dict(self.plan, batches=batches))
         with self.assertRaises(ValueError):
             trial.validate(self.plan, [self.plan])
         with self.assertRaises(ValueError):
@@ -94,3 +97,24 @@ class Trial(unittest.TestCase):
             if observed.exists():
                 results = list(trial.compare(plan, noise.read(observed)))
                 self.assertEqual(len(rows), len(results))
+
+    def test_preflight_reports_all_missing_or_changed_assets_without_replies(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            exe = folder / "frozen"
+            exe.write_bytes(b"pinned executable")
+            script = folder / "batch.fs"
+            script.write_bytes(b"pinned script")
+            self.plan["binary"] = trial.digest(exe)
+            self.batch["sha256"] = trial.digest(script)
+            trial.verify_assets(exe, folder, self.plan)
+            exe.write_bytes(b"rebuilt executable")
+            script.unlink()
+            with self.assertRaisesRegex(
+                ValueError, "registered executable: SHA-256 mismatch; batch: missing"
+            ):
+                trial.verify_assets(exe, folder, self.plan)
+            with patch("trial.witness.reverse") as reverse:
+                with self.assertRaises(ValueError):
+                    list(trial.capture(exe, folder, self.plan))
+                reverse.assert_not_called()
