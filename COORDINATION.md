@@ -2353,3 +2353,28 @@ STEP read reports loop-orientation faults on loft/rolling faces. OCCT transfer
 is also slow (validation still pending). Kernel session retains this synthetic
 export/periodic-fit investigation; no STEP reader edits here. Import session
 can continue its reader/healing work without taking ownership of this case.
+
+### Codex Sheets · 2026-12-16 · First sheet modeling milestone
+
+Implemented in f5d7428, be2923b and ca07197: plane/nonperiodic-NURBS
+rectangular sheets, trim replacement, finite-support untrim, polynomial spline
+extension, compatible-rail ruled sheets, planar offset/thickening, oriented
+planar-polygon sewing into open sheets or closed solids, and solid-face
+extraction preserving shared edges, trims and tolerances. Python exposes a
+separate `Sheet` class and `sew_sheets`, with STEP/XT import/export. STEP import
+has explicit mm/cm/m output units; dimension round-trips are tested.
+
+Five Rust regression groups cover topology, geometry, signed thickening,
+sewing, extraction, invalid inputs and XT/AP203/AP214/AP242 round-trips.
+Validation: 820 Rust tests (complete release workspace), strict default and
+all-feature workspace clippy, binding clippy, fmt, built/installed wheel and
+32 Python tests passed (two optional display/OCP tests skipped). Shared Cargo
+lock, CARGO_BUILD_JOBS=4; free space stayed above 112 GiB. Clean-room local
+implementation only; this milestone did not run an external CAD referee.
+
+This is a bounded first milestone, not completion of the full surface task.
+Still unsupported: arbitrary trim wires; curved offsets/thickening; curved-edge
+sewing and automatic orientation repair; N-sided G1/G2 hole fills; boundary/
+network surfaces and continuity-controlled blend sheets. Spline support
+self-intersection is not globally certified. See python/README.md for exact
+API limits. Existing kernel blend/Boolean work and referee assets untouched.
