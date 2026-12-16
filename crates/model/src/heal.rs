@@ -595,8 +595,10 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
                 report.rejected_repairs += 1;
                 continue;
             }
-            // A fitted closed rim must retain a periodic parameter interval.
-            if body.edge(edge).ends.is_none()
+            // Both vertex-free rings and single-vertex closed edges need a
+            // periodic fit. Otherwise endpoint inversion collapses the trim
+            // to a zero interval and can silently erase a face's hole.
+            if body.edge(edge).ends.map_or(true, |ends| ends[0] == ends[1])
                 && projections
                     .iter()
                     .any(|(_, c)| c.range().period().is_none())

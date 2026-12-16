@@ -641,3 +641,58 @@ fn repairs_cavity_and_exterior_shell_orientation_independently() {
         }
     }
 }
+
+#[test]
+fn pcurve_repair_does_not_collapse_a_single_vertex_hole() {
+    use openkernel_geom::Circle;
+    let mut body = Body::new(BodyKind::Sheet);
+    let shell = body.add_shell(body.exterior());
+    let surface = body.add_surface(
+        Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap(),
+        Sense::Positive,
+    );
+    let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+    let vertices = [(-2., -2.), (2., -2.), (2., 2.), (-2., 2.)].map(|(x, y)| {
+        let point = body.add_point(Vec3::new(x, y, 0.));
+        body.add_vertex(point)
+    });
+    let mut boundary = Vec::new();
+    for i in 0..4 {
+        let a = vertices[i];
+        let b = vertices[(i + 1) % 4];
+        let curve = body.add_curve(
+            Line::new(
+                body.position(a),
+                (body.position(b) - body.position(a)).normalized().unwrap(),
+            )
+            .unwrap(),
+            Sense::Positive,
+        );
+        boundary.push((body.add_edge(Some([a, b]), Some(curve)), Sense::Positive));
+    }
+    body.add_loop(face, &boundary).unwrap();
+    let point = body.add_point(Vec3::X);
+    let vertex = body.add_vertex(point);
+    let circle = body.add_curve(
+        Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 1.).unwrap(),
+        Sense::Positive,
+    );
+    let edge = body.add_edge(Some([vertex, vertex]), Some(circle));
+    body.add_loop(face, &[(edge, Sense::Negative)]).unwrap();
+    for scale in [1., 1e-3] {
+        let mut scaled = body.clone();
+        scaled.transform(&openkernel_math::Transform::scaling(Vec3::ZERO, scale).unwrap());
+        assert!(check(&scaled).is_empty());
+        let healed = heal_body(&scaled, &Default::default()).unwrap();
+        assert!(healed.report.after_faults.is_empty());
+        let interval = healed.body.edge_interval(edge).unwrap();
+        assert!((interval.end - interval.start).abs() > 1e-10);
+        let measured = mass_properties(&healed.body).unwrap();
+        assert!(
+            (measured.area - (16. - std::f64::consts::PI) * scale * scale).abs()
+                < 1e-8 * scale * scale,
+            "area {}",
+            measured.area
+        );
+    }
+}
