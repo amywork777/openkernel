@@ -55,6 +55,7 @@ pub use openkernel_math::Frame;
 pub use openkernel_topo::Body;
 
 pub use sheet::{
-    extend_sheet, extract_sheet, offset_sheet, ruled_sheet, sew_sheets, surface_sheet,
-    thicken_sheet, trim_sheet, trim_sheet_wires, untrim_sheet,
+    blend_sheet, boundary_sheet, extend_sheet, extract_sheet, network_sheet,
+    offset_sheet, ruled_sheet, sew_sheets, surface_sheet, thicken_sheet, trim_sheet,
+    trim_sheet_wires, untrim_sheet, SheetJet,
 };

@@ -346,3 +346,6 @@ fn copy_vertex(
 mod curved;
 mod trimming;
 pub use trimming::trim_sheet_wires;
+
+mod patches;
+pub use patches::{blend_sheet, boundary_sheet, network_sheet, SheetJet};
