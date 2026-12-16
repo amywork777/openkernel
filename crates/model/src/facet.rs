@@ -2038,12 +2038,28 @@ impl Faceter<'_> {
             _ => return Err(open),
         };
         let nu = Self::segments(steps, [u_low, v_low], [u_low + u_period, v_low]).max(3);
-        let nv = Self::segments(steps, [u_low, v_low], [u_low, v_high]).max(2);
+        let nv = Self::segments(steps, [u_low, v_low], [u_low, v_high]).max(3);
+        // A pole is one vertex, not a row of aliases. Repeated pole
+        // vertices let refinement create several fans on the same mesh
+        // edge. Keep the first regular row below every hole so shortening
+        // the parameter boundary at the pole cannot cut off a trim.
+        let mut collar = [
+            v_low + (v_high - v_low) / nv as f64,
+            v_high - (v_high - v_low) / nv as f64,
+        ];
+        if poles {
+            for node in loops.iter().flatten() {
+                collar[0] = collar[0].min(0.5 * (v_low + node.uv[1]));
+                collar[1] = collar[1].max(0.5 * (v_high + node.uv[1]));
+            }
+        }
         let at = |i: usize, j: usize| {
-            [
-                u_low + u_period * i as f64 / nu as f64,
-                v_low + (v_high - v_low) * j as f64 / nv as f64,
-            ]
+            let v = if poles && j > 0 && j < nv {
+                collar[0] + (collar[1] - collar[0]) * (j - 1) as f64 / (nv - 2) as f64
+            } else {
+                v_low + (v_high - v_low) * j as f64 / nv as f64
+            };
+            [u_low + u_period * i as f64 / nu as f64, v]
         };
 
         // Mesh points along the bottom and up the left side. The top and
@@ -2066,18 +2082,32 @@ impl Faceter<'_> {
             *point = self.surface_node(surface, outline, at(0, j)).point;
         }
         let mut ring = Vec::with_capacity(2 * (nu + nv));
-        ring.extend((0..=nu).map(|i| Node {
-            uv: at(i, 0),
-            point: bottom[i],
-        }));
+        if poles {
+            ring.push(Node {
+                uv: at(nu / 2, 0),
+                point: corner,
+            });
+        } else {
+            ring.extend((0..=nu).map(|i| Node {
+                uv: at(i, 0),
+                point: bottom[i],
+            }));
+        }
         ring.extend((1..nv).map(|j| Node {
             uv: at(nu, j),
             point: left[j],
         }));
-        ring.extend((0..=nu).rev().map(|i| Node {
-            uv: at(i, nv),
-            point: if poles { top_corner } else { bottom[i] },
-        }));
+        if poles {
+            ring.push(Node {
+                uv: at(nu / 2, nv),
+                point: top_corner,
+            });
+        } else {
+            ring.extend((0..=nu).rev().map(|i| Node {
+                uv: at(i, nv),
+                point: bottom[i],
+            }));
+        }
         ring.extend((1..nv).rev().map(|j| Node {
             uv: at(0, j),
             point: left[j],
