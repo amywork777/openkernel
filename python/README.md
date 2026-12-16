@@ -126,15 +126,24 @@ restored = Sheet.read("offset-sheet.step")
   spline boundaries and holes, including periodic ring boundaries. It builds
   an offset cap and fitted ruled walls with shared topology. Closed boundaries
   are split into bounded wall patches for exchange. Adjacent faces on an identical parametrized support are coalesced.
-  Different-support junctions still require corner joins and are rejected.
+  Different-support junctions use mitered offset-support intersections and
+  shared caps, including planar corners and plane/cylinder junctions. The
+  existing intersection solver must reconstruct every edge without changing
+  topology; collapsed corners and unsupported boundary-curve reconstructions
+  are rejected. Miter caps with tolerant edges and rounded corner joins remain
+  unsupported.
 - `sew_sheets(sheets)` accepts multi-face sheets, matching complete line,
   circle and compatible NURBS edges by their support geometry. Partial overlaps
   are split at foreign endpoints on the same support, including ring seams.
   Other curve representations must be structurally identical. Connected open results
   remain `Sheet`; closed outward-oriented results become `Shape`. It rejects
-  nonmanifold/disconnected results. Partial splitting of edges with per-fin
-  tolerant curves is rejected. It does not repair orientation or substitute
-  nearby fitted edges.
+  nonmanifold/disconnected results. Tolerant partial splits retain a separate
+  bounded curve on every incident face. `with_tolerance(value)` assigns an
+  explicit edge/vertex budget; it cannot reduce an existing larger budget.
+  Welding retains those budgets and validates every fin on its own support.
+  Tolerant STEP export carries per-face parameter curves and a common file
+  uncertainty; importing can therefore coarsen the body's global resolution.
+  Sewing does not repair inconsistent face orientations.
 
 Surface construction uses explicit direction conventions:
 
@@ -198,3 +207,25 @@ Each produces a skin and thickened body, STEP/XT files, a shaded SVG preview,
 and a JSON geometry report. The fender uses a cubic wheel-opening trim; the
 bottle is an open-ended revolved wall study; the organic shell uses six rational
 C2 boundary constraints. Preview rendering needs no optional packages.
+
+
+Further surface operations:
+
+- `sheet.variable_offset(values, u=(0,1), v=(0,1))` accepts a rectangular scalar
+  Bezier control grid in the support's UV chart. Values are signed normal
+  distances, not interpolation samples. A NURBS support requires matching
+  chart domains. Trims and holes are retained. The fitter uses one quarter
+  of the body's resolution, with independent quarter-span position and local
+  orientation checks. These checks do not certify global injectivity.
+- `sheet.extend_g2(u, v)` replaces the trim with a containing rectangle and
+  adds quadratic homogeneous continuation spans beyond a nonperiodic NURBS
+  support's natural boundaries. The original support remains exact. Position,
+  first derivatives and second derivatives match at the joins, giving G2 on
+  regular boundaries. Rational control weights must remain positive; folds
+  outside the original domain are not globally certified.
+- `Sheet.draft(profile, height, angle, pull=(0,0,1))` takes planar Bezier rail
+  controls perpendicular to pull. Each straight generator advances `height`
+  along pull and makes `angle` **degrees** with it. Positive angles taper
+  towards the rail's left when viewed along pull. The Rust `draft_sheet` API
+  accepts general NURBS rails, including periodic circles, and takes radians.
+  Singular rails, invalid angles and sampled cusp collapses are rejected.

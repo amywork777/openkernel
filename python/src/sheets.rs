@@ -24,6 +24,58 @@ type VectorJet = (Vec<[f64; 3]>, Vec<[f64; 3]>, Option<Vec<[f64; 3]>>);
 type WeightJet = (Vec<f64>, Vec<f64>, Option<Vec<f64>>);
 #[pymethods]
 impl Sheet {
+    fn with_tolerance(&self, tolerance: f64) -> PyResult<Self> {
+        Ok(Self {
+            body: m::tolerant_sheet(&self.body, tolerance).map_err(err)?,
+        })
+    }
+
+    fn variable_offset(&self, values: Vec<Vec<f64>>, u: [f64; 2], w: [f64; 2]) -> PyResult<Self> {
+        let nu = values.len();
+        let nv = values.first().map_or(0, Vec::len);
+        if !(2..=17).contains(&nu)
+            || !(2..=17).contains(&nv)
+            || values.iter().any(|r| r.len() != nv)
+        {
+            return Err(err(
+                "offset control grid must be rectangular, 2..17 rows/columns",
+            ));
+        }
+        let dir = |n, b: [f64; 2]| {
+            Ok::<_, PyErr>(NurbsDirection {
+                degree: n - 1,
+                knots: KnotVector::bezier(n - 1, b[0], b[1]).map_err(err)?,
+                count: n,
+            })
+        };
+        let field = NurbsSurface::new(
+            dir(nu, u)?,
+            dir(nv, w)?,
+            values.into_iter().flatten().map(|x| Vec3::X * x).collect(),
+            None,
+        )
+        .map_err(err)?;
+        Ok(Self {
+            body: m::variable_offset_sheet(&self.body, &field).map_err(err)?,
+        })
+    }
+    fn extend_g2(&self, u: [f64; 2], w: [f64; 2]) -> PyResult<Self> {
+        Ok(Self {
+            body: m::extend_sheet_g2(
+                &self.body,
+                Interval::new(u[0], u[1]),
+                Interval::new(w[0], w[1]),
+            )
+            .map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn draft(points: Vec<[f64; 3]>, pull: [f64; 3], height: f64, angle: f64) -> PyResult<Self> {
+        Ok(Self {
+            body: m::draft_sheet(&bezier(points)?, v(pull), height, angle.to_radians())
+                .map_err(err)?,
+        })
+    }
     #[staticmethod]
     fn rational_fill(
         polygon: Vec<[f64; 2]>,
@@ -243,7 +295,10 @@ impl Sheet {
                 "m" => 1.,
                 _ => return Err(err("STEP unit must be mm, cm, or m")),
             };
+            let resolution = (body.res_size() * factor, body.res_linear() * factor);
             body.transform(&Transform::scaling(Vec3::ZERO, factor).expect("positive scale"));
+            body.set_resolution(resolution.0, resolution.1)
+                .map_err(err)?;
         }
         Ok(Self { body })
     }
@@ -315,10 +370,20 @@ impl Sheet {
         check(&self.body).is_empty()
     }
     fn text(&self, format: &str) -> PyResult<String> {
-        Solid {
-            body: self.body.clone(),
+        if format == "step"
+            && self
+                .body
+                .edges()
+                .any(|e| self.body.edge(e).tolerance.is_some())
+        {
+            openkernel_step::write_with_traces(&self.body, openkernel_step::Schema::Ap242)
+                .map_err(err)
+        } else {
+            Solid {
+                body: self.body.clone(),
+            }
+            .text(format)
         }
-        .text(format)
     }
     fn mesh(&self, chord: f64, angle: f64) -> PyResult<MeshData> {
         Solid {

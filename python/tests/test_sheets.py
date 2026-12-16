@@ -173,3 +173,56 @@ def test_rational_fill_binding_and_invalid_fields():
         Sheet.rational_fill(polygon,numerators,[([-1,-1],[0,0],[0,0])]*4)
     with pytest.raises(ValueError):
         Sheet.rational_fill(polygon,numerators,[(w,d,None) for w,d,k in weights])
+
+
+def test_g2_variable_offset_and_draft(tmp_path):
+    net=[[(i/3,j/3,.1 if i==1 and j==2 else 0) for j in range(4)] for i in range(4)]
+    base=Sheet.bezier_surface(net,[[1+.02*(i*4+j) for j in range(4)] for i in range(4)])
+    sheets=[base.extend_g2((-.2,1.2),(-.15,1.3)),base.variable_offset([[.01,.04],[.03,.08]]),
+            Sheet.draft([(0,0,0),(.3,.2,0),(.7,-.1,0),(1,0,0)],2,8)]
+    for i,sheet in enumerate(sheets):
+        assert sheet.is_valid
+        for extension in ['step','x_t']:
+            path=tmp_path/f'advanced-{i}.{extension}'
+            (sheet.export_step if extension=='step' else sheet.export_xt)(path)
+            assert Sheet.read(path).is_valid
+    with pytest.raises(ValueError):
+        base.variable_offset([[0,0],[0]])
+    with pytest.raises(ValueError):
+        base.extend_g2((.1,1),(0,1))
+    with pytest.raises(ValueError):
+        Sheet.draft([(0,0,0),(1,0,0)],2,90)
+
+
+def test_mitered_sheet_corner():
+    from openkernel import Box
+    cube=Box(1,1,1)
+    # Pick adjacent faces by trying pairs; unsupported disconnected selections
+    # are excluded before the thickening assertion.
+    candidates=[]
+    for i in range(6):
+        for j in range(i+1,6):
+            try:
+                skin=Sheet.from_faces(cube,[i,j])
+                if skin.counts[1]==7:
+                    candidates.append(skin)
+            except ValueError:
+                pass
+    assert len(candidates)==12
+    for skin in candidates:
+        assert skin.thicken(.1).is_valid()
+
+
+def test_tolerant_partial_sewing_and_exchange(tmp_path):
+    a=Sheet.plane((0,2),(0,1)).with_tolerance(1e-5)
+    b=Sheet.plane((.5,1.5),(1,2),Plane((0,0,2e-6),(1,0,0),(0,0,1)))
+    sewn=sew_sheets([a,b])
+    assert sewn.is_valid and sewn.counts==(2,9,8)
+    for shape in [a,sewn]:
+        for extension in ['step','x_t']:
+            path=tmp_path/f'tolerant.{extension}'
+            (shape.export_step if extension=='step' else shape.export_xt)(path)
+            for unit in ['mm','cm','m']:
+                assert Sheet.read(path,unit=unit).is_valid
+    with pytest.raises(ValueError):
+        a.with_tolerance(1e-6)

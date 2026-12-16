@@ -11,6 +11,27 @@ class Sheet:
             raise TypeError("expected a native sheet")
         self._solid = native
 
+    def with_tolerance(self, tolerance):
+        """Assign an explicit sewing budget to edges and vertices; retain fin curves."""
+        return Sheet(self._solid.with_tolerance(tolerance))
+
+    def variable_offset(self, values, u=(0,1), v=(0,1)):
+        """Normal displacement from scalar Bezier controls in the support UV chart."""
+        return Sheet(self._solid.variable_offset(values, u, v))
+
+    def extend_g2(self, u, v):
+        """Extend with quadratic homogeneous end jets, preserving boundary C2."""
+        return Sheet(self._solid.extend_g2(u, v))
+
+    @classmethod
+    def draft(cls, profile, height, angle, pull=(0,0,1)):
+        """Draft a planar Bezier rail; angle is degrees, height is along pull.
+
+        The rail lies perpendicular to pull. Positive angle tapers towards
+        the rail's left when viewed along pull.
+        """
+        return cls(_native.Sheet.draft([_point(p) for p in profile], _point(pull), height, angle))
+
     @classmethod
     def bezier_surface(cls, points, weights=None):
         """Tensor Bezier control net (u rows, v columns), optionally rational."""
