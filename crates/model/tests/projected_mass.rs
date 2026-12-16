@@ -410,3 +410,66 @@ fn collapsed_spline_corner_area_is_independent_of_loop_start() {
         );
     }
 }
+
+#[test]
+fn collapsed_high_boundary_has_exact_area_with_warped_parameters() {
+    use openkernel_geom::{KnotVector, Line, NurbsCurve, NurbsDirection, NurbsSurface};
+    let apex = Vec3::Y;
+    let boundary = [Vec3::ZERO, Vec3::X * 0.5, Vec3::X + Vec3::Y];
+    let net = NurbsSurface::new(
+        NurbsDirection {
+            degree: 3,
+            count: 4,
+            knots: KnotVector::bezier(3, 0., 1.).unwrap(),
+        },
+        NurbsDirection {
+            degree: 2,
+            count: 3,
+            knots: KnotVector::bezier(2, 0., 1.).unwrap(),
+        },
+        [0., 0.001, 0.999, 1.]
+            .into_iter()
+            .flat_map(|t| boundary.map(|p| p * (1. - t) + apex * t))
+            .collect(),
+        None,
+    )
+    .unwrap();
+    for start in 0..3 {
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let s = body.add_surface(net.clone(), Sense::Positive);
+        let face = body.add_face(Some(s), Sense::Negative, shell, shell);
+        let points = [Vec3::ZERO, Vec3::X + Vec3::Y, apex];
+        let vertices = points.map(|p| {
+            let p = body.add_point(p);
+            body.add_vertex(p)
+        });
+        let curved = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            boundary.to_vec(),
+            None,
+        )
+        .unwrap();
+        let c = body.add_curve(curved, Sense::Positive);
+        let mut uses = vec![(
+            body.add_edge(Some([vertices[0], vertices[1]]), Some(c)),
+            Sense::Positive,
+        )];
+        for (i, j) in [(1, 2), (2, 0)] {
+            let c = body.add_curve(
+                Line::new(points[i], (points[j] - points[i]).normalized().unwrap()).unwrap(),
+                Sense::Positive,
+            );
+            uses.push((
+                body.add_edge(Some([vertices[i], vertices[j]]), Some(c)),
+                Sense::Positive,
+            ));
+        }
+        uses.rotate_left(start);
+        body.add_loop(face, &uses).unwrap();
+        assert!(check(&body).is_empty(), "{:?}", check(&body));
+        let m = mass_properties(&body).unwrap();
+        assert!((m.area - 2. / 3.).abs() < 1e-10, "{}", m.area);
+    }
+}

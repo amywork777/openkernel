@@ -900,9 +900,27 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             }
         }
     }
-    let (basis, mut outline) = body
+    let (mut basis, mut outline) = body
         .face_chart_from(face, |edge| lines.get(&edge))
         .ok_or(missing)?;
+    // At a single collapsed u boundary, anchor the Green primitive there.
+    // Its value is exactly zero along the entire pole, so the arbitrary v
+    // jump contributes nothing. Keeping the original chart avoids integrating
+    // a poorly conditioned transverse derivative near a tolerant pole trim.
+    let pole_base = match (&basis, surface, outline.poles) {
+        (
+            std::borrow::Cow::Owned(Surface::Nurbs(_)),
+            Surface::Nurbs(s),
+            [Some(pole), None] | [None, Some(pole)],
+        ) if s.is_periodic() == (false, false) => Some(pole),
+        _ => None,
+    };
+    if pole_base.is_some() {
+        basis = std::borrow::Cow::Borrowed(surface);
+        outline = body
+            .face_outline_from(face, |edge| lines.get(&edge))
+            .ok_or(missing)?;
+    }
     // On a closed support, a loop made entirely of opposite uses of the
     // same cuts is not a physical outer boundary. Its pole/period branches
     // may enclose chart area even though the spatial integrals cancel.
@@ -1010,12 +1028,14 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         surface.u_range().interval.low,
         surface.v_range().interval.low,
     );
-    let u_from = outline
-        .loops
-        .first()
-        .map_or(if base[0].is_finite() { base[0] } else { 0.0 }, |traced| {
-            traced.points[0].uv[0]
-        });
+    let u_from = pole_base.map(|u| side * u).unwrap_or_else(|| {
+        outline
+            .loops
+            .first()
+            .map_or(if base[0].is_finite() { base[0] } else { 0.0 }, |traced| {
+                traced.points[0].uv[0]
+            })
+    });
     let adaptive = matches!(surface, Surface::Nurbs(_));
     let h = |uv: [f64; 2]| strip(true, uv[1], u_from, uv[0], &u_panels);
 
@@ -1034,7 +1054,8 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         .loops
         .iter()
         .any(|traced| traced.winding[0] != 0 || traced.signed_area() > 0.0);
-    let simple = outline.poles == [None, None]
+    let simple = pole_base.is_none()
+        && outline.poles == [None, None]
         && outline.periods[1].is_none()
         && wound == 0
         && bounded
