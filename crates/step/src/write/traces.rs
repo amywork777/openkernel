@@ -245,7 +245,10 @@ pub(super) fn cone_trace(
     None
 }
 
-// A tilted ring winds once when its smaller cap contains a pole.
+// A tilted ring winds once when its smaller cap contains a pole, otherwise
+// its longitude returns to the same value. The projected circle is convex:
+// when it does not enclose the axis, its angular extent is less than pi.
+// Unwrap that case about its projected centre, rather than inventing a turn.
 // Differentiate longitude via atan2, and latitude via z = R sin(v).
 // Keep the circle as master. Leave constant latitudes and curves
 // near a pole to the exact 3D representation alone.
@@ -257,11 +260,13 @@ pub(super) fn sphere_trace(
     let axis = sphere.axis;
     let cosine = rim.normal.dot(axis);
     let offset = (rim.centre - sphere.centre).dot(rim.normal).abs();
-    if rim.normal.cross(axis).norm() <= 1e-12 || sphere.radius * cosine.abs() <= offset + tol {
+    let clearance = sphere.radius * cosine.abs() - offset;
+    if rim.normal.cross(axis).norm() <= 1e-12 || clearance.abs() <= tol {
         return None;
     }
-    let direction = cosine.signum();
-    let (mut start, _) = sphere.parameters_of(rim.point(0.));
+    let winding = clearance > 0.;
+    let direction = if winding { cosine.signum() } else { 0. };
+    let (mut start, _) = sphere.parameters_of(if winding { rim.point(0.) } else { rim.centre });
     if direction < 0. && start < TAU * 0.5 {
         start += TAU;
     }
@@ -286,7 +291,9 @@ pub(super) fn sphere_trace(
             Vec3::new(ddu, ddv, 0.),
         ])
     };
-    for n in [8, 16, 32, 64, 128, 256] {
+    // Near a pole, longitude can vary rapidly without the circle crossing it.
+    // Continue refining the checked trace while bounding its control polygon.
+    for n in [8, 16, 32, 64, 128, 256, 512, 1024, 2048] {
         let trace = quintic(n, jet)?;
         if trace.points().iter().all(|p| p.y.abs() < TAU / 4.)
             && (0..=4 * n).all(|i| {
@@ -334,6 +341,46 @@ fn quintic(n: usize, jet: impl Fn(f64) -> Option<[Vec3; 3]>) -> Option<NurbsCurv
 mod tests {
     use super::*;
     use openkernel_geom::{Cylinder, Ellipse};
+
+    #[test]
+    fn spherical_hole_traces_preserve_zero_and_single_winding() {
+        use openkernel_geom::{Circle, Sphere};
+        for radius in [0.03, 18.] {
+            let sphere = Sphere::new(Vec3::ZERO, radius, Vec3::Z, Vec3::X).unwrap();
+            for cosine in [0.2_f64, 0.8] {
+                let normal = Vec3::new((1. - cosine * cosine).sqrt(), 0., cosine);
+                for fraction in [0.2_f64, 0.5, 0.8] {
+                    let height = radius * (1. - fraction * fraction).sqrt();
+                    for side in [-1., 1.] {
+                        for direction in [-1., 1.] {
+                            let circle = Circle::new(
+                                normal * (side * height),
+                                normal * direction,
+                                Vec3::Y,
+                                radius * fraction,
+                            )
+                            .unwrap();
+                            let trace = sphere_trace(&circle, &sphere, 1e-8).unwrap_or_else(|| panic!("r={radius} cos={cosine} fraction={fraction} side={side} direction={direction}"));
+                            let turn = if radius * cosine > height {
+                                direction * TAU
+                            } else {
+                                0.
+                            };
+                            assert!((trace.point(TAU).x - trace.point(0.).x - turn).abs() < 1e-12);
+                            for i in 0..=2048 {
+                                let t = TAU * i as f64 / 2048.;
+                                let uv = trace.point(t);
+                                assert!(
+                                    sphere.derivs(uv.x, uv.y).point.distance(circle.point(t))
+                                        < 1e-9
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn tilted_cone_section_retains_the_space_curve_parameter() {

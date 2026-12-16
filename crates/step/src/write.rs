@@ -540,7 +540,6 @@ impl File {
                         let uv = match (c, surface) {
                             (Curve::Circle(rim), Surface::Sphere(s))
                                 if b.edge_ends(e).is_none()
-                                    && b.face(b.fin_face(fin)).loops.len() == 2
                                     && b.ring_sphere(b.fin_face(fin)).is_none() =>
                             {
                                 traces::sphere_trace(rim, s, b.res_linear())

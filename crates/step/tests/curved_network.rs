@@ -52,3 +52,59 @@ fn rolling_strips_and_vertex_caps_survive_native_exchange() {
         assert!(a.centre.distance(b.centre) < 1e-7);
     }
 }
+
+#[test]
+fn multiple_spherical_holes_keep_surface_parameter_traces() {
+    use openkernel_step::part21::{parse, Value};
+    let body = [Vec3::X, Vec3::Y, Vec3::Z].into_iter().fold(
+        sphere(&Frame::world(), 18.).unwrap(),
+        |b, axis| {
+            subtract(
+                &b,
+                &cylinder(&Frame::from_z(-axis * 50., axis).unwrap(), 7., 100.).unwrap(),
+            )
+            .unwrap()
+        },
+    );
+    let step = write_text(&body, Schema::Ap242).unwrap();
+    let document = parse(&step).unwrap();
+    let mut holes = 0;
+    for edge in document
+        .data
+        .values()
+        .flatten()
+        .filter(|r| r.name == "EDGE_CURVE")
+    {
+        let Value::Ref(curve) = &edge.args[3] else {
+            panic!("edge geometry")
+        };
+        let curve = &document.data[curve][0];
+        if curve.name != "SURFACE_CURVE" {
+            continue;
+        }
+        let Value::Ref(master) = &curve.args[1] else {
+            panic!("space curve")
+        };
+        if document.data[master][0].name != "CIRCLE" {
+            continue;
+        }
+        let Value::List(traces) = &curve.args[2] else {
+            panic!("associated geometry")
+        };
+        assert!(traces.iter().any(|trace| {
+            let Value::Ref(id) = trace else { return false };
+            let pc = &document.data[id][0];
+            if pc.name != "PCURVE" {
+                return false;
+            }
+            let Value::Ref(support) = &pc.args[1] else {
+                return false;
+            };
+            document.data[support][0].name == "SPHERICAL_SURFACE"
+        }));
+        holes += 1;
+    }
+    // The two aligned latitude circles are exact without added pcurves;
+    // the four oblique holes require their checked sphere traces.
+    assert_eq!(holes, 4);
+}
