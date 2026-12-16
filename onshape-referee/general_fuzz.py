@@ -19,7 +19,10 @@ KINDS = ("general_line", "general_bore", "general_cavity", "general_vertex",
          "shell_spline_taper", "spline_fillet_rational", "spline_fillet_reverse",
          "spatial_helix", "spatial_helix_ellipse", "spline_fillet_cubic",
          "spline_fillet_cubic_rational", "spline_fillet_tapered", "spatial_partial",
-         "spatial_reverse", "spatial_closed", "spatial_closed_ellipse", "spatial_closed_lobed")
+         "spatial_reverse", "spatial_closed", "spatial_closed_ellipse", "spatial_closed_lobed",
+         "loft_eccentric", "loft_lobed", "loft_reversed", "spatial_rational",
+         "spatial_inflection", "spatial_inflection_ellipse", "spatial_helix_reverse",
+         "shell_spline_tube", "shell_spline_taper_open")
 
 
 def generate(seed, index):

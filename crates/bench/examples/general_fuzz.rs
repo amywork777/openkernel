@@ -217,10 +217,14 @@ fn main() {
                 1e-8,
             )
         }
-        "shell_spline" | "shell_spline_open" | "shell_spline_taper" => {
+        "shell_spline"
+        | "shell_spline_open"
+        | "shell_spline_taper"
+        | "shell_spline_tube"
+        | "shell_spline_taper_open" => {
             let outline = lobed(0., w, 0.04 + 0.02 * q);
             let (area, length) = area_length(&outline);
-            let taper = kind == "shell_spline_taper";
+            let taper = kind.starts_with("shell_spline_taper");
             let top_scale = if taper { 0.7 + q * 0.05 } else { 1. };
             let blank = loft(
                 &[
@@ -238,17 +242,75 @@ fn main() {
                         .is_some_and(|n| n.dot(Vec3::Z) > 1. - 1e-10)
                 })
                 .unwrap();
-            let open = kind == "shell_spline_open";
+            let open = kind.ends_with("open");
+            let tube = kind == "shell_spline_tube";
             let wall = r * 0.1;
             let expected = (!taper).then_some(
                 area * h
                     - (area - length * wall + PI * wall * wall)
-                        * (h - if open { wall } else { 2. * wall }),
+                        * (h - if tube {
+                            0.
+                        } else if open {
+                            wall
+                        } else {
+                            2. * wall
+                        }),
             );
             mark("setup");
-            let opening = [top];
-            let result = hollow(&moved(blank), wall, if open { &opening } else { &[] }).unwrap();
+            let openings: Vec<_> = blank
+                .faces()
+                .filter(|&f| {
+                    (open && f == top)
+                        || (tube
+                            && blank
+                                .face_normal(f, 0., 0.)
+                                .is_some_and(|n| n.dot(Vec3::Z).abs() > 1. - 1e-10))
+                })
+                .collect();
+            let result = hollow(&moved(blank), wall, &openings).unwrap();
             (result, expected, 1e-5)
+        }
+        "loft_eccentric" | "loft_lobed" | "loft_reversed" => {
+            // A homothetic quadratic section law, interpolated exactly by
+            // the cubic skin. Lateral translation does not change volume.
+            let amplitude = 0.1 + 0.1 * q;
+            let outline = lobed(0., w, 0.05);
+            let area = if kind == "loft_lobed" {
+                area_length(&outline).0
+            } else {
+                PI * w * d
+            };
+            let mut sections: Vec<_> = (0..=4)
+                .map(|i| {
+                    let s = i as f64 / 4.;
+                    let scale = 1. + amplitude * s * (1. - s);
+                    let centre = Vec3::new(x * s * s, y * s, h * s);
+                    if kind == "loft_lobed" {
+                        Curve::Nurbs(lobed(0., w * scale, 0.05))
+                            .transformed(&Transform::translation(centre))
+                    } else {
+                        Curve::Ellipse(
+                            Ellipse::new(centre, Vec3::Z, Vec3::X, w * scale, d * scale).unwrap(),
+                        )
+                    }
+                })
+                .collect();
+            if kind == "loft_reversed" {
+                sections.reverse();
+            }
+            let result = loft(
+                &sections,
+                &LoftOptions {
+                    parameters: Some((0..=4).map(|i| i as f64 / 4.).collect()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            (
+                moved(result),
+                Some(area * h * (1. + amplitude / 3. + amplitude * amplitude / 30.)),
+                1e-8,
+            )
         }
         "spline_fillet"
         | "spline_fillet_rational"
@@ -340,7 +402,11 @@ fn main() {
         | "spatial_reverse"
         | "spatial_closed"
         | "spatial_closed_ellipse"
-        | "spatial_closed_lobed" => {
+        | "spatial_closed_lobed"
+        | "spatial_rational"
+        | "spatial_inflection"
+        | "spatial_inflection_ellipse"
+        | "spatial_helix_reverse" => {
             let helix = kind.starts_with("spatial_helix");
             let ellipse = kind.ends_with("ellipse");
             let points: Vec<_> = (0..9)
@@ -353,7 +419,18 @@ fn main() {
                     )
                 })
                 .collect();
-            let points = if helix {
+            let points = if kind.starts_with("spatial_inflection") {
+                (0..17)
+                    .map(|i| {
+                        let s = i as f64 / 16.;
+                        Vec3::new(
+                            w * 0.08 * (2. * PI * s).sin(),
+                            w * 0.04 * (4. * PI * s).sin(),
+                            h * s,
+                        )
+                    })
+                    .collect()
+            } else if helix {
                 (0..25)
                     .map(|i| {
                         let s = i as f64 / 24.;
@@ -365,7 +442,21 @@ fn main() {
                 points
             };
             let closed = kind.starts_with("spatial_closed");
-            let path = if closed {
+            let path = if kind == "spatial_rational" {
+                NurbsCurve::new(
+                    3,
+                    KnotVector::from_distinct(&[0., 0.25, 0.5, 0.75, 1.], &[4, 1, 1, 1, 4])
+                        .unwrap(),
+                    (0..7)
+                        .map(|i| {
+                            let s = i as f64 / 6.;
+                            Vec3::new(w * 0.1 * (q * s).sin(), y * s * s, h * s)
+                        })
+                        .collect(),
+                    Some(vec![1., 0.7, 1.3, 0.8, 1.4, 0.9, 1.]),
+                )
+                .unwrap()
+            } else if closed {
                 let points = (0..19)
                     .map(|i| {
                         let a = 2. * PI * (i % 16) as f64 / 16.;
@@ -390,7 +481,7 @@ fn main() {
             let span = path.range().interval;
             let (from, to) = match kind.as_str() {
                 "spatial_partial" => (span.at(0.13), span.at(0.87)),
-                "spatial_reverse" => (span.high, span.low),
+                "spatial_reverse" | "spatial_helix_reverse" => (span.high, span.low),
                 _ => (span.low, span.high),
             };
             let at = |s| from + (to - from) * s;
