@@ -134,3 +134,78 @@ fn invalid_offsets_do_not_create_substitute_surfaces() {
         assert!(read_text(&bad).is_err());
     }
 }
+
+#[test]
+fn spline_shell_planar_caps_keep_mass_across_two_step_generations() {
+    use openkernel_geom::{Curve, KnotVector, NurbsCurve};
+    use openkernel_math::Transform;
+    use openkernel_model::{copy_under, hollow, loft, LoftOptions};
+    for (w, h, q, x, y, wall) in [
+        (
+            0.0033826629172765053,
+            0.007362709331620194,
+            0.8932532182492228,
+            -0.00034929203650755475,
+            0.000408975807004351,
+            0.00003206410334734884,
+        ),
+        (
+            0.004042917584346536,
+            0.010160138012869632,
+            1.0339818114691532,
+            -0.0015006411825268435,
+            0.001350565408255156,
+            0.000019120458115157415,
+        ),
+    ] {
+        let section = |z, scale| {
+            let points = (0..15)
+                .map(|i| {
+                    let a = std::f64::consts::TAU * ((i + 11) % 12) as f64 / 12.;
+                    let r = w * scale * (1. + (0.04 + 0.02 * q) * (3. * a).cos());
+                    Vec3::new(r * a.cos(), r * a.sin(), z)
+                })
+                .collect();
+            Curve::Nurbs(
+                NurbsCurve::new(
+                    3,
+                    KnotVector::new((0..19).map(|i| i as f64 - 3.).collect()).unwrap(),
+                    points,
+                    None,
+                )
+                .unwrap(),
+            )
+        };
+        let source = loft(
+            &[section(0., 1.), section(h, 0.7 + 0.05 * q)],
+            &LoftOptions::default(),
+        )
+        .unwrap();
+        let t = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), q)
+            .unwrap()
+            .then(&Transform::translation(Vec3::new(x, y, h)));
+        let body = hollow(&copy_under(&source, &t), wall, &[]).unwrap();
+        let before = mass_properties(&body).unwrap();
+        let reflection = Transform::reflection(Vec3::new(x, y, h), Vec3::new(2., -1., 3.)).unwrap();
+        let reflected = mass_properties(&copy_under(&body, &reflection)).unwrap();
+        assert!(
+            (before.volume / reflected.volume - 1.).abs() < 1e-8,
+            "{before:?} != {reflected:?}"
+        );
+        assert!((before.area / reflected.area - 1.).abs() < 1e-8);
+        assert!(reflection.point(before.centre).distance(reflected.centre) < 1e-9);
+        let mut copy = body;
+        for _ in 0..2 {
+            let text = write_text(&copy, Schema::Ap214).unwrap();
+            copy = read_text(&text).unwrap().remove(0);
+            assert_eq!(check(&copy), []);
+            let after = mass_properties(&copy).unwrap();
+            assert!(
+                (after.volume / before.volume - 1.).abs() < 1e-8,
+                "{before:?} != {after:?}"
+            );
+            assert!((after.area / before.area - 1.).abs() < 1e-8);
+            assert!(after.centre.distance(before.centre) < 1e-9);
+        }
+    }
+}

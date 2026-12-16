@@ -948,6 +948,55 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
     let v_from = (outline.loops.first()).map_or(0.0, |traced| traced.points[0].uv[1]);
     let along_v = |uv: [f64; 2]| strip(false, uv[0], v_from, uv[1], &v_panels);
 
+    // Non-polynomial trims also need adaptive boundary quadrature on an
+    // analytic support: a planar cap bounded by an implicit intersection
+    // is not a polynomial in that curve's chart parameter.
+    let complex_curve = |c: &Curve| {
+        let c = match c {
+            Curve::Trimmed(t) => t.basis(),
+            _ => c,
+        };
+        matches!(c, Curve::Nurbs(_) | Curve::Sp(_) | Curve::Intersection(_))
+    };
+    let needs_boundary = matches!(surface, Surface::Nurbs(_))
+        || outline.loops.iter().flat_map(|l| &l.points).any(|p| {
+            body.edge_curve(p.edge)
+                .is_some_and(|(c, _)| complex_curve(c))
+        });
+    let boundary_scales = if needs_boundary {
+        let points: Vec<_> = match surface {
+            Surface::Nurbs(net) => net.points().to_vec(),
+            _ => outline
+                .loops
+                .iter()
+                .flat_map(|l| &l.points)
+                .map(|p| {
+                    let (u, v) = outline.surface_uv(p.uv);
+                    surface.point(u, v)
+                })
+                .collect(),
+        };
+        let bounds = openkernel_math::Aabb::from_points(points.iter().copied()).ok_or(missing)?;
+        let area = bounds.min.distance(bounds.max).powi(2);
+        let reach = points
+            .iter()
+            .map(|p| p.distance(origin))
+            .fold(f64::MIN_POSITIVE, f64::max);
+        let powers = [0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 1, 1, 1, 2, 2, 2, 2, 2, 2];
+        // Share the absolute error floor across the face boundary. Giving
+        // every short trim segment the whole-face budget accumulates error
+        // on finely segmented thin shells and can make it pose dependent.
+        let segments = outline
+            .loops
+            .iter()
+            .map(|l| l.points.len())
+            .sum::<usize>()
+            .max(1);
+        Some(powers.map(|p| area * reach.powi(p) / segments as f64))
+    } else {
+        None
+    };
+
     let mut total = [0.0; TERMS];
     // The two uses of a tolerant trim can be on different lines.
     // Intersect consecutive supports in this plane within the vertex
@@ -1067,18 +1116,11 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 };
                 h(uv).map(|v| v * (t1 - t0) * v_rate)
             };
-            let terms = if let Surface::Nurbs(net) = surface {
-                let bounds = openkernel_math::Aabb::from_points(net.points().iter().copied())
-                    .ok_or(missing)?;
-                let area = bounds.min.distance(bounds.max).powi(2);
-                let reach = net
-                    .points()
-                    .iter()
-                    .map(|p| p.distance(origin))
-                    .fold(f64::MIN_POSITIVE, f64::max);
-                let powers = [0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 1, 1, 1, 2, 2, 2, 2, 2, 2];
-                let scales = powers.map(|p| area * reach.powi(p));
-                boundary_integral(0., 1., 0, &scales, &mut { boundary })
+            let terms = if let Some(scales) = boundary_scales
+                .as_ref()
+                .filter(|_| matches!(surface, Surface::Nurbs(_)) || complex_curve(curve))
+            {
+                boundary_integral(0., 1., 0, scales, &mut { boundary })
             } else {
                 panel(0., 1., &mut { boundary })
             };
