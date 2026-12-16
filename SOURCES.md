@@ -788,3 +788,14 @@ OpenKernel's existing source APIs. No build123d implementation was consulted.
   (accessed 2026-12-16): explicit conversion to OCCT for viewer compatibility.
   The optional Python bridge uses STEPControl_Reader and was checked locally
   with OCP validity and volume measurements; no viewer implementation copied.
+
+## Soak recovery and showcase kernel fixes · 2026-12-16
+
+Original derivations and synthetic fixtures only: full squared-distance
+Newton Hessian, crossed-knot quadrature subdivision, bounded-chart Boolean
+tracing, rolling-ball contact fits and sphere pole selection. Inputs are
+the frozen local soak and project-authored showcase generator. Local public
+OCP APIs provide independent synthetic STEP/analytic controls. No vendor
+implementation, proprietary manuals, binaries, credentials or native requests
+were consulted. Evidence and rejected experiments remain in .referee/soak-fixes
+and .referee/showcase-fixes; see OFFLINE.md for validation scope and limits.

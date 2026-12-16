@@ -1209,3 +1209,49 @@ plan are in `.referee/overnight-perf/soak/`. An incomplete or still-running
 soak is not counted as a completed validation run. Onshape remains held until
 December 16, 2026, 12:57pm Pacific; the registered trial and fallback rules in
 TRIALS.md remain unchanged. Exact is default and compatibility mode opt-in.
+
+## Overnight soak recovery and showcase foundations · 2026-12-16
+
+The completed eight-hour soak recorded 58,689 geometry checks with eight
+failures and 7,335 exchange checks with ten failures. Original pins and outputs
+remain untouched. All 18 saved failures now pass their targeted replay/control.
+The first setup-only launch with missing OCP remains excluded.
+
+General corrections: sphere charts avoid noncircular trims near poles; spline
+blend stop roots converge below the fitted surface scale; mass boundary
+quadrature splits at crossed surface knots; thin-material mesh-volume fuzz
+controls request a chord proportional to V/A. Independent OCP integration
+retains its accuracy limits while budgeting for knot cells and integrating
+torus/curved-planar trims. Eleven independent analytic OCP controls pass.
+
+Showcase foundations: constant and variable free-form closed rims dispatch to
+the appropriate rolling solver. The organic loft accepts the [1,2] end blend;
+hollowing first (1.4, open end) and then blending also passes. Hollowing after
+the blend still reports a collapsed face; this is not a constant-thickness
+blend-offset solution. The five collector exterior sphere/pipe junctions
+blend at 1.2 in one solid. Internal bore network blending remains in progress.
+
+Bounded NURBS charts and an alternate-chart singular retry allow all 32
+lofted rotor blades to fuse to the hub in forward order. A guarded full
+Newton Hessian improves off-surface spline projection. Allowing one-sided
+parameter speeds at intersection chart joins reduces a saved single-root
+blend from about 18.5 s to 4.2 s, without changing the fit tolerance. A single
+root passes tangency/mesh checks. The full 0.1 root batch returns one solid,
+but mesh/independent export validation remains open. At 0.4 neighboring root
+contact curves physically cross; overlapping blends are not claimed supported.
+
+Validation at cd13ca0: fmt, strict default/all-feature clippy, 822 Rust tests,
+51 Python referee tests; 536/536 fresh offline cases (seed 20270617), plus
+536/536 at the prior candidate seed 20270616. All 197 recent and 1,243 historical
+cached native count/strict/calibrated flags are unchanged. These controls do
+not establish a native parity gain. Candidate gate failures were fixed and
+preserved as diagnostics; only gates-03/validation-03 are the passing full
+Rust run. A partial shape run with the wrong Python interpreter is excluded;
+the complete retries used the venv path with OCP and NumPy.
+
+Evidence: .referee/soak-fixes/final-03 (source/binary manifest, frozen pins,
+replays, cached parity tables, fresh JSONL streams), referee-final*.json and
+.referee/showcase-fixes. No Onshape requests, credentials or trial changes.
+The Python package milestone was rebased into main without changing validated
+kernel source hashes. New builds now use the shared lock with four jobs, as
+requested for the concurrent sheet and import sessions; free disk >110 GiB.

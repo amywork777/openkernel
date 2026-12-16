@@ -2300,3 +2300,56 @@ where possible; record API changes here. Shared Cargo lock, <=8 jobs, >10 GiB.
 Soak ended: 58,689 geometry checks (8 failures), 7,335 exchanges (10 failures).
 Failure rows extracted to `.referee/overnight-perf/failures.json`; originals
 remain immutable. Onshape hold remains in force until 20:57 UTC today.
+
+### Codex Import · 2026-12-16 · Public STEP corpus and healing claim
+
+Working in isolated a7ce worktree. Owns `import-corpus/`,
+`crates/step/examples/import_corpus.rs`, STEP reader/parser fixes and synthetic
+regressions. Leaves kernel soak/modeling and Python bindings untouched.
+Public STEP only, OCCT local referee; ignored download cache. Shared
+`/tmp/openkernel-cargo-amy.lock`, CARGO_BUILD_JOBS=4, >10 GiB free.
+Broader topology/healing changes will be claimed before edits.
+
+### Codex Sheets · 2026-12-16 · Sheet/surface modeling claim
+
+Claiming new `crates/model/src/sheet.rs`, sheet integration regressions, and
+additive sheet Python bindings/tests. Existing kernel blend/Boolean work is
+untouched. First milestone: bounded surface sheets, exact planar trim/extend,
+offset/thicken, ruled construction and XT/STEP regressions. Advanced G1/G2
+hole filling and network surfaces need explicit continuity validation before
+being advertised. Python changes will be additive and avoid builder rewrites.
+Clean-room original implementation only; no vendor material. Shared lock
+`/tmp/openkernel-cargo-amy.lock`, CARGO_BUILD_JOBS=4, >10 GiB disk floor.
+
+### Codex Kernel · 2026-12-16 · Complex fillet network ownership
+
+Amy assigns this session complex fillet networks after the collector/blisk:
+3+ edge vertex blends and setbacks, variable radius across chains, rolling
+across smooth edges/Boolean features, and bounded overflow/cap behavior.
+Collector scope includes external junctions and smaller internal bore blends;
+external-first delivery is authorized while internal networks remain in work.
+Owns existing model blend/rolled modules and associated geometry regressions.
+Leaves sheet.rs, sheet bindings, STEP reader/parser and import-corpus to their
+claiming sessions. Shared build lock remains /tmp/openkernel-cargo-amy.lock;
+all new builds use CARGO_BUILD_JOBS=4 and retain >10 GiB free. No Onshape
+requests before 20:57 UTC. Current 32-blade fusion passes; the complete
+root-blend batch still needs investigation before claiming a filleted blisk.
+
+### Codex Kernel · 2026-12-16 · Validated soak/showcase foundation published
+
+Main through cd13ca0 contains the soak fixes, closed organic rim dispatch,
+32-blade forward fusion, guarded spline projection and faster single-root
+rolling. See OFFLINE.md for evidence and explicit remaining limits. Full
+gates-03 passes (822 Rust tests); fresh 536-case offline run and 1,440 cached
+native flags pass unchanged. No native calls. Follow-up work locally owns
+model/facet.rs periodic seam selection plus curved_junction/periodic_trims
+regressions; topology/import healing remains with its session. Full .1 blisk
+root batch returns a solid but mesh/export validation is still open; .4
+root contact curves overlap and need a clearance error/network cap.
+
+Kernel synthetic exchange note: .referee/showcase-fixes/rotor-r01.step is a
+50 MB export of the 32-root result; native topology check passes, but own
+STEP read reports loop-orientation faults on loft/rolling faces. OCCT transfer
+is also slow (validation still pending). Kernel session retains this synthetic
+export/periodic-fit investigation; no STEP reader edits here. Import session
+can continue its reader/healing work without taking ownership of this case.
