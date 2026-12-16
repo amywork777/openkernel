@@ -120,6 +120,76 @@ pub(crate) fn derivs(
     out: &mut [Homogeneous],
 ) {
     debug_assert_eq!(active.len(), degree + 1);
+    // Ordinary evaluation orders/degrees have fixed-size work arrays. Keeping
+    // both dimensions visible to the compiler removes dynamic slice copies
+    // and lets it unroll the same de Boor arithmetic used by the fallback.
+    macro_rules! fixed {
+        ($n:literal) => {
+            match out.len() {
+                1 => derivs_fixed::<$n, 1>(knots, span, t, active, out.try_into().unwrap()),
+                2 => derivs_fixed::<$n, 2>(knots, span, t, active, out.try_into().unwrap()),
+                3 => derivs_fixed::<$n, 3>(knots, span, t, active, out.try_into().unwrap()),
+                _ => derivs_dynamic(knots, degree, span, t, active, out),
+            }
+        };
+    }
+    match degree {
+        0 => fixed!(1),
+        1 => fixed!(2),
+        2 => fixed!(3),
+        3 => fixed!(4),
+        4 => fixed!(5),
+        5 => fixed!(6),
+        6 => fixed!(7),
+        7 => fixed!(8),
+        _ => derivs_dynamic(knots, degree, span, t, active, out),
+    }
+}
+
+fn derivs_fixed<const N: usize, const ORDER: usize>(
+    knots: &[f64],
+    span: usize,
+    t: f64,
+    active: &[Homogeneous],
+    out: &mut [Homogeneous; ORDER],
+) {
+    let degree = N - 1;
+    let mut control: [Homogeneous; N] = std::array::from_fn(|i| active[i]);
+    let mut work = control;
+    for (d, value) in out.iter_mut().enumerate() {
+        if d > degree {
+            *value = [0.; 4];
+            continue;
+        }
+        if d > 0 {
+            let scale = (degree - d + 1) as f64;
+            for j in 0..=(degree - d) {
+                let width = knots[span + j + 1] - knots[span + j + d - degree];
+                control[j] =
+                    std::array::from_fn(|i| (control[j + 1][i] - control[j][i]) * scale / width);
+            }
+        }
+        let q = degree - d;
+        work[..=q].copy_from_slice(&control[..=q]);
+        for r in 1..=q {
+            for j in (r..=q).rev() {
+                let start = knots[j + span - q];
+                let alpha = (t - start) / (knots[j + 1 + span - r] - start);
+                work[j] = lerp(work[j - 1], work[j], alpha);
+            }
+        }
+        *value = work[q];
+    }
+}
+
+fn derivs_dynamic(
+    knots: &[f64],
+    degree: usize,
+    span: usize,
+    t: f64,
+    active: &[Homogeneous],
+    out: &mut [Homogeneous],
+) {
     // Control points of the d-th derivative spline that are active on the
     // span: the first `degree - d + 1` of these.
     let mut control = Row::from_slice(active);
@@ -349,6 +419,35 @@ pub(crate) fn fit_through(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixed_derivatives_preserve_de_boor_at_knots_and_all_orders() {
+        for degree in 0..=10 {
+            let mut knots = vec![0.; degree + 1];
+            knots.push(0.13);
+            knots.extend(std::iter::repeat(0.37).take(degree.max(1)));
+            knots.push(0.81);
+            knots.extend(std::iter::repeat(1.).take(degree + 1));
+            let count = knots.len() - degree - 1;
+            let poles: Vec<_> = (0..count)
+                .map(|i| {
+                    let x = i as f64;
+                    homogeneous(Vec3::new(x.sin(), x.cos(), x * x), 0.3 + x / 7.)
+                })
+                .collect();
+            for t in [0., 0.01, 0.13, 0.37 - 1e-10, 0.37, 0.37 + 1e-10, 0.81, 1.] {
+                let span = find_span(&knots, degree, count, t);
+                let active = &poles[span - degree..=span];
+                for order in 0..=degree + 3 {
+                    let mut expected = vec![[0.; 4]; order];
+                    let mut actual = expected.clone();
+                    derivs_dynamic(&knots, degree, span, t, active, &mut expected);
+                    derivs(&knots, degree, span, t, active, &mut actual);
+                    assert_eq!(actual, expected, "degree={degree}, order={order}, t={t}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn inline_basis_matches_de_boor_at_nonuniform_repeated_knots() {
