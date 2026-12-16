@@ -1917,3 +1917,26 @@ score flags remain unchanged. No Onshape requests; frozen trial unchanged.
 Final checks: fmt, both strict Clippy modes, 768 workspace tests and
 51 Python tests pass. Broader replay 574/576 (two documented referee
 disagreements), 144/144 assembly exchanges. 142 GiB free.
+
+### Codex Mac · Sweeps, lofts and curved operations
+
+Claiming offline fuzzing of sweeps, tapered lofts, spline sections,
+patterns and curved-face booleans. There is no dedicated draft API;
+tapered lofts provide draft-like geometry controls. Independent volume
+formulas and Boolean conservation checks, followed by local OCCT
+exchange. No Onshape calls; same Cargo lock, eight jobs and disk floor.
+
+Sweeps/lofts result: fixed collapsed polar chart aliases in meshing and
+under-resolved area quadrature on spline rulings. Both regressions fail
+old sources; polar controls include chord/angle checks, and loft controls
+use independent trigonometric integration. Final wider run: 512 geometry
+checks pass; 64 native OCCT eccentric bores agree; 64 twisted-loft areas
+agree to 1.7e-14 (previously 28 exceeded 1e-7). Exchange 23/32, with eight
+known exact-space-curve export restrictions and one independently checked
+OCCT area disagreement. Disconnected pattern exchange remains a gap.
+All recent/history score flags unchanged. No native network requests.
+
+Released after fmt, both strict Clippy configurations, 770 all-feature
+workspace tests and 51 Python tests. Both regressions fail old sources;
+area-driven refinement avoids the signed-moment performance failure.
+140 GiB free. Frozen trial and rate hold unchanged.

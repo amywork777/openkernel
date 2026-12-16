@@ -320,3 +320,73 @@ Final verification: the broader replay is 574/576 with only the two
 recorded OCCT disagreements; all 144 assembly checks pass. Formatting,
 both strict Clippy configurations, 768 all-feature workspace tests and
 51 Python tests pass. The final disk check leaves 142 GiB free.
+
+## Sweeps, lofts, patterns and curved cuts · December 15, 2026
+
+The [new driver](onshape-referee/shape_fuzz.py) and
+[Rust harness](crates/bench/examples/shape_fuzz.rs) cover tapered elliptic
+lofts, rational spline sections, twisted lofts, circular and spline-path
+sweeps, overlapping/disconnected sphere patterns, eccentric sphere bores
+and oblique torus cuts. There is no dedicated draft API yet; tapered lofts
+are the draft-like controls here. Independent volume formulas cover the
+lofts, sweeps and sphere patterns; Boolean partition conservation covers
+the cuts. Twisted-loft area is additionally checked by NumPy tensor
+quadrature of an independent trigonometric parameterisation.
+
+Two general defects were found and fixed:
+
+* A sphere with curved trims close to its pole could tessellate into
+  multiple triangle fans sharing the same physical edge. A closed surface
+  chart now represents each pole once, with its first regular boundary
+  row kept clear of all hole loops. The regression spans 27 bore/scale/
+  rotation combinations and checks closure, volume, sampled chord distance
+  and normal angle. It fails against the previous implementation.
+* Spline area integration treated a linear ruling as needing only one
+  quadrature panel. Surface-area density is nonlinear even on a ruled
+  loft. Refinement now compares one panel with two, driven by positive
+  area density; all mass terms are accumulated on the refined panels.
+  Existing knot/weight grading remains, and analytic surfaces retain their
+  fixed rule. Refinement is bounded at 12 levels. Testing near-zero signed
+  moments as a relative error initially caused excessive refinement; using
+  area density avoids that cancellation problem. The new loft regression
+  fails against the old integrator and passes at two scales.
+
+Seed 20261220 first produced 192 geometry cases and found the polar mesh
+failure. The wider seed 20261221 uses all eight families, indices 0–63:
+512/512 final geometry checks pass. Independent area checks found 28/64
+original twisted lofts over the existing 1e-7 tolerance, with maximum
+relative error 0.0004119. After the fix, all 64 agree within 1.7e-14.
+The independent 128- and 256-node rules agree within 3.4e-14. Separate
+native OCCT constructions agree on volume, area and centroid for all 64
+eccentric sphere bores. These controls are offline development data.
+
+Exchange remains a separate result: 23/32 final assembly checks pass.
+Eight encounter the existing STEP restriction on intersection curves
+without an exact space curve. One twisted loft retains an OCCT area
+comparison miss: OpenKernel and the independent integral agree at
+0.366164665249672 m², while OCCT reports 0.366164706052711 m², about
+0.111 ppm higher. No threshold was changed. The initial run also exposed
+three disconnected-pattern cases that the exchange harness cannot compare
+as one imported solid per part; multi-solid assembly handling remains a
+coverage/capability gap. These results are not counted as exchange passes.
+
+[Raw diagnostic controls](onshape-referee/offline-shape-controls.jsonl)
+retain the original mesh input, all 64 before/after area comparisons, and
+the exchange failures. Complete experiment logs are cached locally under
+`.referee/shape-fuzz/`. Reproduce the wider run with the OCP environment:
+
+```sh
+.referee/venv/bin/python -B onshape-referee/shape_fuzz.py \
+  target/release/examples/shape_fuzz --seed 20261221 --count 64 \
+  --exchange-stride 16 --output .referee/shape-replay.jsonl
+```
+
+All per-case recent/history score flags remain unchanged after both fixes:
+recent calibrated 183/197 analytic and 191/197 estimated; history
+1,085/1,243 and 1,151/1,243. Exact mode remains the default. No Onshape
+calls were made, and trial 01 remains unchanged.
+
+Final verification: formatting, both strict Clippy configurations, 770
+all-feature workspace tests and 51 Python tests pass. The sweep tests
+finish in 0.24 seconds with the corrected area-driven refinement. Both
+new regressions fail old sources. The final disk check leaves 140 GiB free.
