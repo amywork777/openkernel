@@ -1,0 +1,42 @@
+{
+  "recordedAt": "2026-12-16T02:30:17.347Z",
+  "width": 1920,
+  "height": 1080,
+  "approximateSeconds": 70,
+  "chapters": [
+    {
+      "seconds": 0,
+      "name": "Studio impeller / wire-to-metal"
+    },
+    {
+      "seconds": 6.7,
+      "name": "Measured evidence"
+    },
+    {
+      "seconds": 10.7,
+      "name": "Heat sink / mesh and section"
+    },
+    {
+      "seconds": 21.8,
+      "name": "Mechanical gallery"
+    },
+    {
+      "seconds": 32.4,
+      "name": "Native parity / explicit limits"
+    },
+    {
+      "seconds": 41.7,
+      "name": "Heat sink / build replay"
+    },
+    {
+      "seconds": 49.9,
+      "name": "Pin-fin cooler / mesh replay"
+    },
+    {
+      "seconds": 58.8,
+      "name": "Closing studio view"
+    }
+  ],
+  "encodedSeconds": 70.96,
+  "framesPerSecond": 25
+}

@@ -13,7 +13,7 @@ DEMO_URL=http://127.0.0.1:5173 npm run verify
 
 The verification command checks all routes, exact timing endpoints, reduced
 motion and mobile overflow, and captures desktop/mobile screenshots. Run
-`npm run record` for the 78-second 1920 × 1080 walkthrough in
+`npm run record` for the 70-second 1920 × 1080 walkthrough in
 `artifacts/openkernel-demo.webm`. Run `npm run review` for visual review captures. Browser
 binaries can be installed with `npx playwright install chromium`.
 

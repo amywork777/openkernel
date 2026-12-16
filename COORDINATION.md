@@ -1858,3 +1858,17 @@ are sourced, with absent mechanical mass values and native comparisons marked
 unavailable. No live referee calls or kernel edits. Vite build, zero-vulnerability
 npm audit, Playwright desktop/mobile checks and browser recording passed.
 Local server uses 127.0.0.1:58317. Reproduction and evidence notes: demos/README.md.
+
+### Codex demos · Cinematic presentation revision
+
+Retained the demos-only claim. Added a studio-lit metallic impeller hero,
+environment mapping, desktop SSAO, shadows and edge outlines; scroll-linked
+framing, animated evidence counters, display-only section sweep, and a
+split-screen recorded-time replay. Both race lanes deliberately use the same
+precomputed mesh and state this in the visible caption. No metrics changed.
+
+Reviewed desktop/mobile screenshots and iterated on lighting and composition.
+Build, source hashes, all eight meshes, interaction controls, exact race timer
+endpoints, mobile overflow and reduced-motion checks passed. Re-recorded at
+1920 × 1080 using Playwright with Metal acceleration. See demos/README.md.
+The local server remains at 127.0.0.1:58317. No kernel edits or Onshape calls.

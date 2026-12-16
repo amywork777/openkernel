@@ -14,7 +14,7 @@ export function stage(host, part, {hero=false, intro=false, ao=false, staticCame
  const api={
   wire(value){wire=value;},section(value){section=value;},rotate(value){rotate=value;},
   progress(value){progress=Math.max(0,Math.min(1,value));},
-  reset(){if(controls){controls.object.position.set(hero?3.25:3.8,-4.4,hero?3.4:3.4);if(staticCamera)controls.object.position.multiplyScalar(.75);controls.target.set(0,0,0);controls.update();}},
+  reset(){if(controls){controls.object.position.set(hero?3.25:3.8,-4.4,hero?3.4:3.4);if(staticCamera)controls.object.position.multiplyScalar(.84);controls.target.set(0,0,0);controls.update();}},
   dispose(){dead=true;cancelAnimationFrame(raf);resize?.disconnect();visibility?.disconnect();controls?.dispose();aoPass?.dispose();composer?.dispose();environment?.dispose();geometry?.dispose();wireGeometry?.dispose();edgesGeometry?.dispose();material?.dispose();wireMaterial?.dispose();edgeMaterial?.dispose();floorGeometry?.dispose();floorMaterial?.dispose();shadowLight?.shadow.map?.dispose();renderer?.dispose();renderer?.forceContextLoss();},
   ready:null,
  };

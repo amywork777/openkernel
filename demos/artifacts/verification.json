@@ -1,9 +1,18 @@
 {
-  "checkedAt": "2026-12-16T02:18:39.643Z",
+  "checkedAt": "2026-12-16T02:27:05.500Z",
   "parts": 8,
   "nativeRecords": 715,
   "suites": 9,
-  "mobileWidth": 390,
-  "browserErrors": [],
-  "video": "openkernel-demo.webm"
+  "desktop": [
+    1920,
+    1080
+  ],
+  "mobile": [
+    390,
+    844
+  ],
+  "reducedMotion": true,
+  "sourceHashes": true,
+  "raceEndpoints": true,
+  "browserErrors": []
 }
