@@ -656,7 +656,34 @@ impl Turning {
                 let minor = from.distance(centre);
                 if self.on_axis(centre) {
                     Sphere::new(centre, minor, axis, out)?.into()
-                } else if self.radius(centre) > minor + NEAR {
+                } else if (centre - self.foot(centre)).dot(out) > NEAR {
+                    // A trimmed arc can stay clear of the axis even when
+                    // its supporting circle crosses it. Check the radial
+                    // minimum over the actual arc, including its extremum.
+                    let radial = from - centre;
+                    let direction = if let Side::Arc {
+                        anticlockwise: true,
+                        ..
+                    } = side
+                    {
+                        1.0
+                    } else {
+                        -1.0
+                    };
+                    let a = radial.dot(out);
+                    let b = profile.normal.cross(radial).dot(out) * direction;
+                    let angle = profile.arc_angle(from, side);
+                    let minimum_at =
+                        (b.atan2(a) + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU);
+                    let mut low = a.min(a * angle.cos() + b * angle.sin());
+                    if minimum_at <= angle {
+                        low = low.min(-a.hypot(b));
+                    }
+                    if self.radius(centre) + low <= NEAR {
+                        return Err(ModelError::Unsupported(
+                            "a toroidal arc that reaches the axis",
+                        ));
+                    }
                     Torus::new(self.foot(centre), axis, self.radius(centre), minor, out)?.into()
                 } else {
                     return Err(ModelError::Unsupported(

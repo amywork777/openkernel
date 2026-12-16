@@ -546,3 +546,26 @@ fn outlines_that_are_not_closed_flat_outlines_are_refused() {
     ]));
     assert!(Profile::polygon(Vec3::Z, &[]).is_err());
 }
+
+#[test]
+fn a_revolved_arc_must_stay_clear_between_samples() {
+    // All corners and arc midpoints are to the right of the axis, but
+    // the arc's leftmost point crosses it between those samples.
+    let centre = p(0.9, 0.0, 0.0);
+    let at = |degrees: f64| {
+        let angle = degrees.to_radians();
+        centre + p(angle.cos(), 0.0, angle.sin())
+    };
+    let start = at(140.0);
+    let profile = Profile::new(
+        start,
+        -Vec3::Y,
+        &[
+            arc(at(300.0), centre, true),
+            ProfileSide::Line { to: start },
+        ],
+    )
+    .unwrap();
+    assert!(revolve(&profile, Point3::ZERO, Vec3::Z).is_err());
+    assert!(revolve_through(&profile, Point3::ZERO, Vec3::Z, 1.2).is_err());
+}

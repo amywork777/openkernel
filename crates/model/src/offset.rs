@@ -136,6 +136,16 @@ pub fn offset_faces(
             .face_orientation(face)
             .ok_or(unsupported("a face with no surface"))?;
         let by = distances.get(&face).copied().unwrap_or(distance) * outward.sign();
+        if let Surface::Torus(torus) = surface {
+            // A complete torus must not close its hole. A band on the
+            // outer half of its tube remains regular for any positive
+            // tube radius, including when the unused circle crosses the axis.
+            if torus.minor_radius.max(torus.minor_radius + by) >= torus.major_radius
+                && !outer_torus_band(body, face, torus, tolerance)
+            {
+                return Err(OffsetError::FaceCollapsed(face));
+            }
+        }
         moved.insert(face, offset_surface(surface, by, face, reach, tolerance)?);
     }
 
@@ -405,6 +415,42 @@ fn port(body: &Body, face: FaceId, n: Vec3, thickness: f64) -> Option<Body> {
     crate::extrude(&outline, n * thickness).ok()
 }
 
+/// Certify an outer tube band from its two coaxial circular boundaries.
+/// No sampled bound is used: each circle has constant tube latitude.
+fn outer_torus_band(body: &Body, face: FaceId, torus: &Torus, tolerance: f64) -> bool {
+    let loops = &body.face(face).loops;
+    if torus.major_radius <= 0.0 || loops.len() != 2 {
+        return false;
+    }
+    let mut latitude = [0.0; 2];
+    for (k, &ring) in loops.iter().enumerate() {
+        let &[fin] = body.loop_(ring).fins() else {
+            return false;
+        };
+        let edge = body.fin(fin).edge;
+        let Some((Curve::Circle(circle), _)) = body.edge_curve(edge) else {
+            return false;
+        };
+        let delta = circle.centre - torus.centre;
+        if body.edge(edge).ends.is_some()
+            || circle.normal.cross(torus.axis).norm() > 1e-12
+            || delta.cross(torus.axis).norm() > tolerance
+            || circle.radius < torus.major_radius - tolerance
+        {
+            return false;
+        }
+        latitude[k] = delta
+            .dot(torus.axis)
+            .atan2(circle.radius - torus.major_radius);
+    }
+    // On a periodic torus the other side of the same rings is possible.
+    // Require that the face contains the band through the outer tube.
+    body.face_outline(face, tolerance.max(0.01 * torus.minor_radius), 0.2)
+        .is_some_and(|outline| {
+            outline.contains_surface_point(0.0, 0.5 * (latitude[0] + latitude[1]))
+        })
+}
+
 /// The surface a signed distance `by` from `surface` along its own
 /// normal. A spline surface is carried on by about `reach` past its edges
 /// first, and its offset is within `tolerance` of the true one.
@@ -440,7 +486,7 @@ fn offset_surface(
         }
         Surface::Torus(s) => {
             let minor = s.minor_radius + by;
-            if minor <= 0.0 || minor >= s.major_radius {
+            if minor <= 0.0 {
                 return Err(OffsetError::FaceCollapsed(face));
             }
             Torus::new(s.centre, s.axis, s.major_radius, minor, s.x_axis)
