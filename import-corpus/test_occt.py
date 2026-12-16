@@ -66,6 +66,30 @@ class RefereeTests(unittest.TestCase):
         self.assertAlmostEqual(m['area'],.0026,places=14)
         self.assertAlmostEqual(m['volume'],6e-6,places=15)
 
+    def test_independent_void_transfer_preserves_cavity_shell(self):
+        import tempfile
+        from pathlib import Path
+        from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+        from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
+        from OCP.IFSelect import IFSelect_RetDone
+        outer = BRepPrimAPI_MakeBox(10., 10., 10.).Shape()
+        inner = BRepPrimAPI_MakeBox(gp_Pnt(1., 2., 3.), 2., 2., 2.).Shape()
+        shape = BRepAlgoAPI_Cut(outer, inner).Shape()
+        writer = STEPControl_Writer()
+        writer.Transfer(shape, STEPControl_AsIs)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'cavity.step'
+            self.assertEqual(writer.Write(str(path)), IFSelect_RetDone)
+            self.assertIn('BREP_WITH_VOIDS', path.read_text())
+            actual, _ = occt_probe.read_shape(path)
+        m = occt_probe.measure(actual)
+        self.assertTrue(m['valid'])
+        self.assertEqual(m['faces'], 12)
+        self.assertAlmostEqual(m['volume'], 992e-9, places=15)
+        self.assertAlmostEqual(m['area'], 624e-6, places=15)
+        for i, c in enumerate([2., 3., 4.]):
+            self.assertAlmostEqual(m['centre'][i], (5000.-8.*c)/992./1000., places=14)
+
     def test_periodic_spline_seam_preserves_analytic_disc_centroid(self):
         import math
         from OCP.Geom import Geom_Circle

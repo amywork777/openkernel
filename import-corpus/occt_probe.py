@@ -127,6 +127,10 @@ def read_shape(source, preparation=None):
         process.SetModel(model)
         if kind == 'StepShape_ShellBasedSurfaceModel':
             transfer.Init(e, process, StepToTopoDS_NMTool(), factors)
+        elif kind == 'StepShape_BrepWithVoids':
+            # OCP's positional overload resolution picks ManifoldSolidBrep
+            # first and silently drops cavity shells. Select the void overload.
+            transfer.Init(theBRepWithVoids=e, theTP=process, theLocalFactors=factors)
         else:
             transfer.Init(e, process, factors)
         if not transfer.IsDone() or transfer.Value().IsNull():
