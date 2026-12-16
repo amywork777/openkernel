@@ -1,5 +1,5 @@
 {
-  "source_commit": "1b3b53ff77ef706dca6e0f8d8ca633c5cab7e9a8",
+  "source_commit": "b8695da65e343a086efb9b82443cc7cab8555fa8",
   "commands": [
     {
       "command": "cargo fmt --all -- --check",
@@ -16,7 +16,7 @@
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 907
+      "tests": 918
     },
     {
       "command": "cargo build --release -p openkernel-step --example import_corpus",
@@ -31,14 +31,14 @@
   ],
   "cargo_build_jobs": 4,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 95.3,
-  "gate_log_sha256": "3d22288288f9ba44f057b82aab27ab9862f4f171c6f509bedc74f5552995fc20",
-  "python_controls_log_sha256": "82b261b30e4a1022fd751bd3c98ad022f7561710125981886e736a43baeb9389",
-  "corpus_log_sha256": "f1d2e26290c5c1843fd57007b30baea5357e6268336f193d2404f636e3eb2bb2",
-  "results_sha256": "94d4c3ea865033e02b44490c325bddf241c4ca33de5382b9d9f153c7ee841fc4",
+  "free_disk_gib": 93.5,
+  "gate_log_sha256": "09f46e75635edb13df9faadd4d2e46e9940135c91f3d171fab0ae26abfa2b10c",
+  "python_controls_log_sha256": "920778fdab764abc8410b0dcdfb0475a0b9b3711ed5faad2835eff5a1dd3ac2b",
+  "corpus_log_sha256": "5b07031058f0e732f069ce3bb05e626f7c27f2ff949ff6151f6bbd9af1e0b18f",
+  "results_sha256": "c5834f308591b07582caa6bf8fd22496ba35e71bc75df32a82727a078c4b4203",
   "corpus_provenance": {
-    "git_commit": "1b3b53ff77ef706dca6e0f8d8ca633c5cab7e9a8",
-    "binary_sha256": "d55e5fc00cc68731f250039298a512eacee75f4f4c07a5cca3e111d20bf79cdd",
+    "git_commit": "b8695da65e343a086efb9b82443cc7cab8555fa8",
+    "binary_sha256": "e72ed30d8ed2543e57bef0597a70cb4170ca4c5fdd28e201979af29571ef5746",
     "manifest_sha256": "461be5bd17db8378c6410807f1598217d6bdfb7d7400eb2cc764a293753754c3",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,

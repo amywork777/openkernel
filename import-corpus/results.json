@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_commit": "1b3b53ff77ef706dca6e0f8d8ca633c5cab7e9a8",
-    "binary_sha256": "d55e5fc00cc68731f250039298a512eacee75f4f4c07a5cca3e111d20bf79cdd",
+    "git_commit": "b8695da65e343a086efb9b82443cc7cab8555fa8",
+    "binary_sha256": "e72ed30d8ed2543e57bef0597a70cb4170ca4c5fdd28e201979af29571ef5746",
     "manifest_sha256": "461be5bd17db8378c6410807f1598217d6bdfb7d7400eb2cc764a293753754c3",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -18,7 +18,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(966, \"unexpected arguments or reference type\")\n",
-        "seconds": 0.260989084
+        "seconds": 0.33253645800000003
       },
       "native_healing": {
         "status": "ok",
@@ -107,7 +107,7 @@
             }
           ]
         },
-        "seconds": 0.11254145899999995
+        "seconds": 0.086451208
       },
       "occt": {
         "status": "ok",
@@ -277,7 +277,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(859, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.008212917000000042
+        "seconds": 0.012784416999999992
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -335,7 +335,7 @@
             }
           ]
         },
-        "seconds": 0.7472725
+        "seconds": 0.622464334
       },
       "native_healing": {
         "status": "ok",
@@ -424,7 +424,7 @@
             }
           ]
         },
-        "seconds": 6.847197625
+        "seconds": 5.411317792
       },
       "occt": {
         "status": "ok",
@@ -609,7 +609,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.19381379200000026
+        "seconds": 0.22208562500000006
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -823,7 +823,7 @@
             }
           ]
         },
-        "seconds": 0.10977483299999946
+        "seconds": 0.10980462499999977
       },
       "native_healing": {
         "status": "ok",
@@ -1224,7 +1224,7 @@
             }
           ]
         },
-        "seconds": 1.7311429999999994
+        "seconds": 1.760697875
       },
       "occt": {
         "status": "ok",
@@ -1409,7 +1409,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.0747299580000007
+        "seconds": 0.07102766600000088
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -2858,7 +2858,7 @@
             }
           ]
         },
-        "seconds": 0.043144124999999534
+        "seconds": 0.046126708999999266
       },
       "native_healing": {
         "status": "ok",
@@ -5729,7 +5729,7 @@
             }
           ]
         },
-        "seconds": 0.957850500000001
+        "seconds": 0.9452335830000003
       },
       "occt": {
         "status": "ok",
@@ -5914,7 +5914,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(9031, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.024221042000000637
+        "seconds": 0.025233165999999585
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -5946,7 +5946,7 @@
             }
           ]
         },
-        "seconds": 0.059972625000000335
+        "seconds": 0.06321187500000036
       },
       "native_healing": {
         "status": "ok",
@@ -5983,7 +5983,7 @@
             }
           ]
         },
-        "seconds": 1.8968054590000012
+        "seconds": 3.8085274159999987
       },
       "occt": {
         "status": "ok",
@@ -6169,7 +6169,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011805125000000416
+        "seconds": 0.025215166999998928
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -6201,7 +6201,7 @@
             }
           ]
         },
-        "seconds": 0.009171124999999947
+        "seconds": 0.01964599999999983
       },
       "native_healing": {
         "status": "ok",
@@ -6238,7 +6238,7 @@
             }
           ]
         },
-        "seconds": 0.048593165999999854
+        "seconds": 0.07442058400000029
       },
       "occt": {
         "status": "ok",
@@ -6432,23 +6432,23 @@
               "edges": 9,
               "vertices": 0,
               "faults": 0,
-              "volume": 2.374056829435981e-06,
-              "area": 0.0021215806604370935,
+              "volume": 2.3740568294359804e-06,
+              "area": 0.002121580660437093,
               "centre": [
-                -2.9883322379131716e-17,
-                -0.0017747070596532827,
-                -2.843413393437202e-16
+                -2.9741020843992994e-17,
+                -0.0017747070596532818,
+                -2.851476238679359e-16
               ]
             }
           ]
         },
-        "seconds": 0.020568416999999783
+        "seconds": 0.018498375000000067
       },
       "healed_comparison": {
         "status": "match",
-        "centre_distance_m": 9.986218025680542e-16,
-        "volume_delta_m3": -5.361718556119721e-19,
-        "area_delta_m2": -4.336808689942018e-19,
+        "centre_distance_m": 9.987977777892668e-16,
+        "volume_delta_m3": -5.365953720855993e-19,
+        "area_delta_m2": -8.673617379884035e-19,
         "topology_delta": {
           "faces": 0,
           "edges": -9,
@@ -6482,7 +6482,7 @@
             }
           ]
         },
-        "seconds": 0.009049917000000463
+        "seconds": 0.01654175000000002
       },
       "native_healing": {
         "status": "ok",
@@ -6519,7 +6519,7 @@
             }
           ]
         },
-        "seconds": 0.04421475000000008
+        "seconds": 0.0549909580000012
       },
       "occt": {
         "status": "ok",
@@ -6723,7 +6723,7 @@
             }
           ]
         },
-        "seconds": 0.012903290999998873
+        "seconds": 0.020581458000000552
       },
       "healed_comparison": {
         "status": "match",
@@ -6763,7 +6763,7 @@
             }
           ]
         },
-        "seconds": 0.008924042000000298
+        "seconds": 0.03611450000000005
       },
       "native_healing": {
         "status": "ok",
@@ -6800,7 +6800,7 @@
             }
           ]
         },
-        "seconds": 0.00942541700000099
+        "seconds": 0.02351266700000032
       },
       "occt": {
         "status": "ok",
@@ -7004,7 +7004,7 @@
             }
           ]
         },
-        "seconds": 0.007413250000000815
+        "seconds": 0.017363707999999534
       },
       "healed_comparison": {
         "status": "match",
@@ -7044,7 +7044,7 @@
             }
           ]
         },
-        "seconds": 0.007146542000000977
+        "seconds": 0.01780237500000048
       },
       "native_healing": {
         "status": "ok",
@@ -7081,7 +7081,7 @@
             }
           ]
         },
-        "seconds": 0.012320499999999512
+        "seconds": 0.0243969160000006
       },
       "occt": {
         "status": "ok",
@@ -7285,7 +7285,7 @@
             }
           ]
         },
-        "seconds": 0.007517083999999841
+        "seconds": 0.016767082999999516
       },
       "healed_comparison": {
         "status": "match",
@@ -7325,7 +7325,7 @@
             }
           ]
         },
-        "seconds": 0.020837666000000254
+        "seconds": 0.03143816699999924
       },
       "native_healing": {
         "status": "ok",
@@ -7362,7 +7362,7 @@
             }
           ]
         },
-        "seconds": 0.29899370800000113
+        "seconds": 0.7014867080000009
       },
       "occt": {
         "status": "ok",
@@ -7548,7 +7548,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.02079495800000153
+        "seconds": 0.01680570899999978
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -7593,7 +7593,7 @@
             }
           ]
         },
-        "seconds": 0.32055304200000023
+        "seconds": 0.33168958400000115
       },
       "native_healing": {
         "status": "ok",
@@ -7656,7 +7656,7 @@
             }
           ]
         },
-        "seconds": 1.879926417
+        "seconds": 1.854750000000001
       },
       "occt": {
         "status": "ok",
@@ -8132,7 +8132,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(44686, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.028831625000002248
+        "seconds": 0.029080959000001627
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -8164,7 +8164,7 @@
             }
           ]
         },
-        "seconds": 0.02095445799999851
+        "seconds": 0.015772083000001658
       },
       "native_healing": {
         "status": "ok",
@@ -8201,7 +8201,7 @@
             }
           ]
         },
-        "seconds": 0.24670912500000242
+        "seconds": 0.2191760830000007
       },
       "occt": {
         "status": "ok",
@@ -8387,7 +8387,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.015628916999997244
+        "seconds": 0.015302209000001454
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -8458,7 +8458,7 @@
             }
           ]
         },
-        "seconds": 0.058899290999999465
+        "seconds": 0.05048225000000173
       },
       "native_healing": {
         "status": "ok",
@@ -8573,7 +8573,7 @@
             }
           ]
         },
-        "seconds": 1.0364707909999993
+        "seconds": 0.9183208339999993
       },
       "occt": {
         "status": "ok",
@@ -8779,7 +8779,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(31097, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.021707540999997832
+        "seconds": 0.024559375000002603
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -8824,7 +8824,7 @@
             }
           ]
         },
-        "seconds": 0.05795729100000102
+        "seconds": 0.054244750000002284
       },
       "native_healing": {
         "status": "ok",
@@ -8887,7 +8887,7 @@
             }
           ]
         },
-        "seconds": 0.5991967920000008
+        "seconds": 0.5045843340000005
       },
       "occt": {
         "status": "ok",
@@ -9123,7 +9123,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(14004, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.012148208000002825
+        "seconds": 0.03586295799999917
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -9155,7 +9155,7 @@
             }
           ]
         },
-        "seconds": 0.01961466699999903
+        "seconds": 0.043549916999999994
       },
       "native_healing": {
         "status": "ok",
@@ -9192,7 +9192,7 @@
             }
           ]
         },
-        "seconds": 0.27613462500000097
+        "seconds": 0.21691762500000067
       },
       "occt": {
         "status": "ok",
@@ -9378,7 +9378,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.01566749999999928
+        "seconds": 0.01132700000000142
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -9410,7 +9410,7 @@
             }
           ]
         },
-        "seconds": 3.2163219580000018
+        "seconds": 1.9365928749999988
       },
       "native_healing": {
         "status": "ok",
@@ -9447,7 +9447,7 @@
             }
           ]
         },
-        "seconds": 5.236812334
+        "seconds": 5.672334582999998
       },
       "occt": {
         "status": "ok",
@@ -9761,7 +9761,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.01774679200000051
+        "seconds": 0.03316233299999993
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -9793,7 +9793,7 @@
             }
           ]
         },
-        "seconds": 0.023973333000000707
+        "seconds": 0.03663308400000176
       },
       "native_healing": {
         "status": "ok",
@@ -9830,7 +9830,7 @@
             }
           ]
         },
-        "seconds": 0.5442984160000002
+        "seconds": 0.6327892079999984
       },
       "occt": {
         "status": "ok",
@@ -10016,7 +10016,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.012907207999997894
+        "seconds": 0.025105582999998433
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -10048,7 +10048,7 @@
             }
           ]
         },
-        "seconds": 0.01761520800000227
+        "seconds": 0.026817999999998676
       },
       "native_healing": {
         "status": "ok",
@@ -10085,7 +10085,7 @@
             }
           ]
         },
-        "seconds": 0.38414129099999883
+        "seconds": 0.4538905
       },
       "occt": {
         "status": "ok",
@@ -10271,7 +10271,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.01206737500000088
+        "seconds": 0.030545458000002412
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -10303,7 +10303,7 @@
             }
           ]
         },
-        "seconds": 0.047706625
+        "seconds": 0.058006333999998105
       },
       "native_healing": {
         "status": "ok",
@@ -10340,7 +10340,7 @@
             }
           ]
         },
-        "seconds": 0.3372095829999999
+        "seconds": 0.34152841599999917
       },
       "occt": {
         "status": "ok",
@@ -10684,7 +10684,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.015181500000000625
+        "seconds": 0.0258794999999985
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -10716,7 +10716,7 @@
             }
           ]
         },
-        "seconds": 0.012304207999999761
+        "seconds": 0.020812417000001915
       },
       "native_healing": {
         "status": "ok",
@@ -10753,7 +10753,7 @@
             }
           ]
         },
-        "seconds": 0.04431879199999855
+        "seconds": 0.05098883400000176
       },
       "occt": {
         "status": "ok",
@@ -10957,7 +10957,7 @@
             }
           ]
         },
-        "seconds": 0.014950583000000961
+        "seconds": 0.024167291999997786
       },
       "healed_comparison": {
         "status": "match",
@@ -10997,7 +10997,7 @@
             }
           ]
         },
-        "seconds": 0.02265866600000166
+        "seconds": 0.03909329100000036
       },
       "native_healing": {
         "status": "ok",
@@ -11034,7 +11034,7 @@
             }
           ]
         },
-        "seconds": 0.2712980409999979
+        "seconds": 0.2662355830000003
       },
       "occt": {
         "status": "ok",
@@ -11220,7 +11220,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#84)), detail: \"is up to 7.084484147314875e-7 from the surface of Face#9\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#87)), detail: \"is up to 3.1415007140593636e-6 from the surface of Face#73\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#101)), detail: \"is up to 7.084867090179971e-7 from the surface of Face#14\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#104)), detail: \"is up to 3.1414897790893694e-6 from the surface of Face#59\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#117)), detail: \"is up to 7.084867173200813e-7 from the surface of Face#19\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#120)), detail: \"is up to 3.1414897223301884e-6 from the surface of Face#83\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#156)), detail: \"is up to 7.084484279264676e-7 from the surface of Face#36\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#159)), detail: \"is up to 3.141493578596999e-6 from the surface of Face#97\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#162)), detail: \"is up to 8.9210192855777e-7 from the surface of Face#55\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#163)), detail: \"is up to 8.90825561404187e-7 from the surface of Face#51\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#194)), detail: \"is up to 8.90825476089467e-7 from the surface of Face#52\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#195)), detail: \"is up to 8.90825552815904e-7 from the surface of Face#53\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#196)), detail: \"is up to 8.908255771411152e-7 from the surface of Face#54\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#197)), detail: \"is up to 8.90825458345976e-7 from the surface of Face#55\" }])\n",
-        "seconds": 0.011657374999998638
+        "seconds": 0.031006707999999605
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -11278,7 +11278,7 @@
             }
           ]
         },
-        "seconds": 4.6968770410000005
+        "seconds": 4.168605166999999
       },
       "native_healing": {
         "status": "ok",
@@ -11367,7 +11367,7 @@
             }
           ]
         },
-        "seconds": 13.960190792000006
+        "seconds": 9.616194958000001
       },
       "occt": {
         "status": "ok",
@@ -11663,7 +11663,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(43773, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.025306583000002547
+        "seconds": 0.03569966700000293
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -11695,7 +11695,7 @@
             }
           ]
         },
-        "seconds": 0.01727170899999919
+        "seconds": 0.026335500000001844
       },
       "native_healing": {
         "status": "ok",
@@ -11732,7 +11732,7 @@
             }
           ]
         },
-        "seconds": 0.2577654580000015
+        "seconds": 0.21437187500000476
       },
       "occt": {
         "status": "ok",
@@ -11918,7 +11918,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.010526916999999969
+        "seconds": 0.01894529100000142
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -11932,7 +11932,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#810)), detail: \"is up to 5.008277472485852e-5 from the surface of Face#343\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#810)), detail: \"is up to 5.008277472485716e-5 from the surface of Face#385\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#839)), detail: \"is up to 5.008277472480398e-5 from the surface of Face#354\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#839)), detail: \"is up to 5.008277472480398e-5 from the surface of Face#387\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#844)), detail: \"is up to 5.008277472485784e-5 from the surface of Face#357\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#844)), detail: \"is up to 5.008277472485784e-5 from the surface of Face#373\" }])\n",
-        "seconds": 0.03204379200000318
+        "seconds": 0.03546412499999718
       },
       "native_healing": {
         "status": "invalid_topology",
@@ -11995,7 +11995,7 @@
             }
           ]
         },
-        "seconds": 0.9696705000000065
+        "seconds": 0.807620957999994
       },
       "occt": {
         "status": "ok",
@@ -12169,7 +12169,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(43408, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.023837666999995122
+        "seconds": 0.03457300000000174
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -12183,7 +12183,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#85)), detail: \"is up to 2.0504618636415263e-5 from the surface of Face#93\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#87)), detail: \"is up to 2.0504618504683507e-5 from the surface of Face#97\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#91)), detail: \"is up to 2.0504618090616353e-5 from the surface of Face#112\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#93)), detail: \"is up to 2.0504618288714632e-5 from the surface of Face#109\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#113)), detail: \"is up to 2.0670854662088616e-5 from the surface of Face#93\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#120)), detail: \"is up to 2.0670854867843842e-5 from the surface of Face#97\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#130)), detail: \"is up to 2.0670854716735112e-5 from the surface of Face#112\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#132)), detail: \"is up to 2.0670854610474104e-5 from the surface of Face#109\" }])\n",
-        "seconds": 0.02130608299999892
+        "seconds": 0.017289542000000324
       },
       "native_healing": {
         "status": "invalid_topology",
@@ -12220,7 +12220,7 @@
             }
           ]
         },
-        "seconds": 0.46041445800000247
+        "seconds": 0.3814308749999995
       },
       "occt": {
         "status": "ok",
@@ -12424,7 +12424,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.011038415999998108
+        "seconds": 0.019756000000000995
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -12456,7 +12456,7 @@
             }
           ]
         },
-        "seconds": 0.036601583999996024
+        "seconds": 0.04240129100000445
       },
       "native_healing": {
         "status": "ok",
@@ -12493,7 +12493,7 @@
             }
           ]
         },
-        "seconds": 0.44695166700000044
+        "seconds": 0.357469334000001
       },
       "occt": {
         "status": "ok",
@@ -12679,7 +12679,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.017283333999998263
+        "seconds": 0.021568709000000297
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -12737,7 +12737,7 @@
             }
           ]
         },
-        "seconds": 5.5643616660000035
+        "seconds": 4.431518374999996
       },
       "native_healing": {
         "status": "ok",
@@ -12826,7 +12826,7 @@
             }
           ]
         },
-        "seconds": 6.481914000000003
+        "seconds": 6.344913000000005
       },
       "occt": {
         "status": "ok",
@@ -13056,7 +13056,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(42953, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.02134316699999772
+        "seconds": 0.03193820799999969
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -13088,7 +13088,7 @@
             }
           ]
         },
-        "seconds": 0.04020524999999964
+        "seconds": 0.0473885420000002
       },
       "native_healing": {
         "status": "ok",
@@ -13125,7 +13125,7 @@
             }
           ]
         },
-        "seconds": 0.3982255409999951
+        "seconds": 0.3781823750000015
       },
       "occt": {
         "status": "ok",
@@ -13311,7 +13311,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011951834000001327
+        "seconds": 0.01175237500000037
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -13325,13 +13325,13 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"no supported shape\")\n",
-        "seconds": 0.017369040999994922
+        "seconds": 0.017575833000002206
       },
       "native_healing": {
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"no supported shape\")\n",
-        "seconds": 0.017660624999997765
+        "seconds": 0.017709333999995636
       },
       "occt": {
         "status": "error",
@@ -13429,7 +13429,7 @@
             }
           ]
         },
-        "seconds": 0.07445079200000038
+        "seconds": 0.04309187500000178
       },
       "native_healing": {
         "status": "ok",
@@ -13596,7 +13596,7 @@
             }
           ]
         },
-        "seconds": 1.0426644169999975
+        "seconds": 0.3239180420000025
       },
       "occt": {
         "status": "ok",
@@ -13782,7 +13782,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.01529695799999331
+        "seconds": 0.008935957999995026
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -13970,7 +13970,7 @@
             }
           ]
         },
-        "seconds": 0.3222843749999953
+        "seconds": 0.25179108399999706
       },
       "native_healing": {
         "status": "ok",
@@ -14319,7 +14319,7 @@
             }
           ]
         },
-        "seconds": 1.2985573750000015
+        "seconds": 1.0448485840000004
       },
       "occt": {
         "status": "ok",
@@ -14505,7 +14505,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(46102, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.06158091700000057
+        "seconds": 0.034922833999999625
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -14519,7 +14519,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#4)), detail: \"is up to 1.3955283986375356e-5 from the surface of Face#35\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#12)), detail: \"is up to 5.159489017099069e-6 from the surface of Face#27\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#14)), detail: \"is up to 8.22170047509675e-6 from the surface of Face#25\" }])\n",
-        "seconds": 0.024228249999993068
+        "seconds": 0.024573375000002784
       },
       "native_healing": {
         "status": "invalid_topology",
@@ -14556,7 +14556,7 @@
             }
           ]
         },
-        "seconds": 0.11555008300000225
+        "seconds": 0.08883916699999617
       },
       "occt": {
         "status": "ok",
@@ -14710,7 +14710,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.015320333000005348
+        "seconds": 0.01258404099999666
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -14742,7 +14742,7 @@
             }
           ]
         },
-        "seconds": 0.024242624999999407
+        "seconds": 0.025907165999996096
       },
       "native_healing": {
         "status": "ok",
@@ -14779,7 +14779,7 @@
             }
           ]
         },
-        "seconds": 0.2539142920000046
+        "seconds": 0.2224731250000005
       },
       "occt": {
         "status": "ok",
@@ -14965,7 +14965,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.012676499999997759
+        "seconds": 0.01636754199999757
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -14979,7 +14979,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#151)), detail: \"is up to 5.162280496149213e-6 from the surface of Face#230\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#155)), detail: \"is up to 5.162280410742616e-6 from the surface of Face#285\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#157)), detail: \"is up to 5.162280377705825e-6 from the surface of Face#229\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#161)), detail: \"is up to 5.162280579676385e-6 from the surface of Face#284\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#163)), detail: \"is up to 5.162280579695241e-6 from the surface of Face#283\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#167)), detail: \"is up to 5.162280377694281e-6 from the surface of Face#228\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#169)), detail: \"is up to 5.162280496149213e-6 from the surface of Face#227\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#173)), detail: \"is up to 5.162280410742616e-6 from the surface of Face#282\" }])\n",
-        "seconds": 0.03655337499999689
+        "seconds": 0.026260666999995408
       },
       "native_healing": {
         "status": "invalid_topology",
@@ -15068,7 +15068,7 @@
             }
           ]
         },
-        "seconds": 0.8168420830000116
+        "seconds": 0.6690452090000036
       },
       "occt": {
         "status": "ok",
@@ -15266,7 +15266,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(28172, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.026921458000003895
+        "seconds": 0.02283679199999966
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -15311,7 +15311,7 @@
             }
           ]
         },
-        "seconds": 0.044878292000007036
+        "seconds": 0.03700458400000173
       },
       "native_healing": {
         "status": "ok",
@@ -15374,7 +15374,7 @@
             }
           ]
         },
-        "seconds": 0.6987434579999956
+        "seconds": 0.47595170800000375
       },
       "occt": {
         "status": "ok",
@@ -15574,7 +15574,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(19688, \"invalid or conflicting length uncertainty\")\n",
-        "seconds": 0.015737207999990233
+        "seconds": 0.01136687500000022
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -15671,7 +15671,7 @@
             }
           ]
         },
-        "seconds": 0.02752833399999588
+        "seconds": 0.02500854200000191
       },
       "native_healing": {
         "status": "ok",
@@ -15838,7 +15838,7 @@
             }
           ]
         },
-        "seconds": 0.3603201250000012
+        "seconds": 0.30296024999999815
       },
       "occt": {
         "status": "ok",
@@ -16024,7 +16024,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.013139124999995033
+        "seconds": 0.019016290999999796
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -16038,7 +16038,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#313)), detail: \"is up to 5.747759292262141e-6 from the surface of Face#58\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#314)), detail: \"is up to 5.747759292262141e-6 from the surface of Face#58\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#315)), detail: \"is up to 5.747759292262141e-6 from the surface of Face#58\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#317)), detail: \"is up to 5.747759292261104e-6 from the surface of Face#60\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#318)), detail: \"is up to 5.747759292261104e-6 from the surface of Face#60\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#319)), detail: \"is up to 5.747759292257793e-6 from the surface of Face#60\" }])\n",
-        "seconds": 0.06068520899999896
+        "seconds": 0.03843545900000578
       },
       "native_healing": {
         "status": "invalid_topology",
@@ -16075,7 +16075,7 @@
             }
           ]
         },
-        "seconds": 1.123915542000006
+        "seconds": 0.9733390419999992
       },
       "occt": {
         "status": "ok",
@@ -16243,7 +16243,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.013335208000000875
+        "seconds": 0.014039291999999648
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -16275,7 +16275,7 @@
             }
           ]
         },
-        "seconds": 0.08119066599999769
+        "seconds": 0.07450591599999967
       },
       "native_healing": {
         "status": "ok",
@@ -16312,7 +16312,7 @@
             }
           ]
         },
-        "seconds": 0.26211345800000174
+        "seconds": 0.2273459580000008
       },
       "occt": {
         "status": "ok",
@@ -16498,7 +16498,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.015598041999993484
+        "seconds": 0.005838625000002651
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -16530,7 +16530,7 @@
             }
           ]
         },
-        "seconds": 0.015751750000006837
+        "seconds": 0.008064249999996775
       },
       "native_healing": {
         "status": "ok",
@@ -16567,7 +16567,7 @@
             }
           ]
         },
-        "seconds": 0.025537083000003236
+        "seconds": 0.020126666999999543
       },
       "occt": {
         "status": "ok",
@@ -16753,7 +16753,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.011870250000001192
+        "seconds": 0.0059290000000018495
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -16785,7 +16785,7 @@
             }
           ]
         },
-        "seconds": 0.007051708999995299
+        "seconds": 0.006490499999998178
       },
       "native_healing": {
         "status": "ok",
@@ -16822,7 +16822,7 @@
             }
           ]
         },
-        "seconds": 0.025569083999997133
+        "seconds": 0.022337583999998856
       },
       "occt": {
         "status": "ok",
@@ -17026,7 +17026,7 @@
             }
           ]
         },
-        "seconds": 0.011209207999996806
+        "seconds": 0.00878641699999605
       },
       "healed_comparison": {
         "status": "match",
@@ -17066,7 +17066,7 @@
             }
           ]
         },
-        "seconds": 0.007591875000002801
+        "seconds": 0.005745791999999028
       },
       "native_healing": {
         "status": "ok",
@@ -17103,7 +17103,7 @@
             }
           ]
         },
-        "seconds": 0.012152416999995808
+        "seconds": 0.010521625000002643
       },
       "occt": {
         "status": "ok",
@@ -17307,7 +17307,7 @@
             }
           ]
         },
-        "seconds": 0.0073342499999995425
+        "seconds": 0.006338165999999035
       },
       "healed_comparison": {
         "status": "match",
@@ -17347,7 +17347,7 @@
             }
           ]
         },
-        "seconds": 0.024705041999993682
+        "seconds": 0.017832166000005145
       },
       "native_healing": {
         "status": "ok",
@@ -17384,7 +17384,7 @@
             }
           ]
         },
-        "seconds": 0.1194573750000103
+        "seconds": 0.09378137499999895
       },
       "occt": {
         "status": "ok",
@@ -17570,7 +17570,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.04844870899999876
+        "seconds": 0.014886416999999597
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -17602,7 +17602,7 @@
             }
           ]
         },
-        "seconds": 0.034854166999991776
+        "seconds": 0.022814124999996466
       },
       "native_healing": {
         "status": "ok",
@@ -17639,7 +17639,7 @@
             }
           ]
         },
-        "seconds": 0.11160424999999918
+        "seconds": 0.08411958399999975
       },
       "occt": {
         "status": "ok",
@@ -17839,7 +17839,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"open arc on periodic band\")\n",
-        "seconds": 0.0074281250000041155
+        "seconds": 0.016307957999998735
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -17871,7 +17871,7 @@
             }
           ]
         },
-        "seconds": 0.008499374999999532
+        "seconds": 0.014353499999998576
       },
       "native_healing": {
         "status": "ok",
@@ -17908,7 +17908,7 @@
             }
           ]
         },
-        "seconds": 0.01736758299999508
+        "seconds": 0.01809945800000179
       },
       "occt": {
         "status": "ok",
@@ -18112,7 +18112,7 @@
             }
           ]
         },
-        "seconds": 0.01089549999998951
+        "seconds": 0.012263957999998354
       },
       "healed_comparison": {
         "status": "match",
@@ -18152,7 +18152,7 @@
             }
           ]
         },
-        "seconds": 0.012479165999991437
+        "seconds": 0.0134211250000007
       },
       "native_healing": {
         "status": "ok",
@@ -18189,7 +18189,7 @@
             }
           ]
         },
-        "seconds": 0.03943954100000724
+        "seconds": 0.03790629099999876
       },
       "occt": {
         "status": "ok",
@@ -18393,7 +18393,7 @@
             }
           ]
         },
-        "seconds": 0.015205417000004218
+        "seconds": 0.015610584000000927
       },
       "healed_comparison": {
         "status": "match",
@@ -18433,7 +18433,7 @@
             }
           ]
         },
-        "seconds": 0.019048707999999692
+        "seconds": 0.015237249999998426
       },
       "native_healing": {
         "status": "ok",
@@ -18470,7 +18470,7 @@
             }
           ]
         },
-        "seconds": 0.8471048749999994
+        "seconds": 0.5522602920000068
       },
       "occt": {
         "status": "ok",
@@ -18674,7 +18674,7 @@
             }
           ]
         },
-        "seconds": 0.019085834000009072
+        "seconds": 0.020169709000001035
       },
       "healed_comparison": {
         "status": "match",
@@ -18714,7 +18714,7 @@
             }
           ]
         },
-        "seconds": 0.012398083000007887
+        "seconds": 0.016525250000000824
       },
       "native_healing": {
         "status": "ok",
@@ -18751,7 +18751,7 @@
             }
           ]
         },
-        "seconds": 0.04204870799999583
+        "seconds": 0.03938170799999341
       },
       "occt": {
         "status": "ok",
@@ -19029,7 +19029,7 @@
             }
           ]
         },
-        "seconds": 0.02284108299998877
+        "seconds": 0.024175541000005296
       },
       "healed_comparison": {
         "status": "match",
@@ -19069,7 +19069,7 @@
             }
           ]
         },
-        "seconds": 0.011717541999999526
+        "seconds": 0.015204124999996793
       },
       "native_healing": {
         "status": "ok",
@@ -19106,7 +19106,7 @@
             }
           ]
         },
-        "seconds": 0.022976874999997676
+        "seconds": 0.023403708000003576
       },
       "occt": {
         "status": "ok",
@@ -19310,7 +19310,7 @@
             }
           ]
         },
-        "seconds": 0.012096333000002346
+        "seconds": 0.01531883399999856
       },
       "healed_comparison": {
         "status": "match",
@@ -19350,7 +19350,7 @@
             }
           ]
         },
-        "seconds": 0.009402958000009676
+        "seconds": 0.014788959000000546
       },
       "native_healing": {
         "status": "ok",
@@ -19387,7 +19387,7 @@
             }
           ]
         },
-        "seconds": 0.031069375000001287
+        "seconds": 0.034439625000004526
       },
       "occt": {
         "status": "ok",
@@ -19573,7 +19573,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.0060440419999991946
+        "seconds": 0.01344474999999079
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -19605,7 +19605,7 @@
             }
           ]
         },
-        "seconds": 0.010958166999998298
+        "seconds": 0.013580750000002695
       },
       "native_healing": {
         "status": "ok",
@@ -19642,7 +19642,7 @@
             }
           ]
         },
-        "seconds": 0.03659100000000137
+        "seconds": 0.03554362500000252
       },
       "occt": {
         "status": "ok",
@@ -19828,7 +19828,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011803334000006771
+        "seconds": 0.007086041999997406
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -19860,7 +19860,7 @@
             }
           ]
         },
-        "seconds": 0.013132333000001495
+        "seconds": 0.013283749999999372
       },
       "native_healing": {
         "status": "ok",
@@ -19897,7 +19897,7 @@
             }
           ]
         },
-        "seconds": 0.04979604199999699
+        "seconds": 0.047507125000009864
       },
       "occt": {
         "status": "ok",
@@ -20083,7 +20083,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.014254457999996362
+        "seconds": 0.01595754199999533
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -20115,7 +20115,7 @@
             }
           ]
         },
-        "seconds": 0.012113415999991162
+        "seconds": 0.015485415999989982
       },
       "native_healing": {
         "status": "ok",
@@ -20152,7 +20152,7 @@
             }
           ]
         },
-        "seconds": 0.051751833000011516
+        "seconds": 0.047635958000000755
       },
       "occt": {
         "status": "ok",
@@ -20356,7 +20356,7 @@
             }
           ]
         },
-        "seconds": 0.007054416000002561
+        "seconds": 0.016751666999994086
       },
       "healed_comparison": {
         "status": "match",
@@ -20378,7 +20378,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: VertexNotManifold, entity: Some(Vertex(Vertex#183)), detail: \"its faces form 2 separate fans\" }, Fault { code: VertexNotManifold, entity: Some(Vertex(Vertex#184)), detail: \"its faces form 2 separate fans\" }])\n",
-        "seconds": 0.011847625000001472
+        "seconds": 0.020730416999995782
       },
       "native_healing": {
         "status": "ok",
@@ -20415,7 +20415,7 @@
             }
           ]
         },
-        "seconds": 2.0338526249999944
+        "seconds": 1.3269746670000018
       },
       "occt": {
         "status": "ok",
@@ -20605,7 +20605,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.02159487499999102
+        "seconds": 0.02022037499999385
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -20637,7 +20637,7 @@
             }
           ]
         },
-        "seconds": 0.028150207999999566
+        "seconds": 0.014258249999997474
       },
       "native_healing": {
         "status": "ok",
@@ -20674,7 +20674,7 @@
             }
           ]
         },
-        "seconds": 0.06629816699999935
+        "seconds": 0.023227792000000136
       },
       "occt": {
         "status": "ok",
@@ -20878,7 +20878,7 @@
             }
           ]
         },
-        "seconds": 0.019486833999991404
+        "seconds": 0.012262375000005932
       },
       "healed_comparison": {
         "status": "match",
@@ -20918,7 +20918,7 @@
             }
           ]
         },
-        "seconds": 0.028712209000005373
+        "seconds": 0.02072204099999908
       },
       "native_healing": {
         "status": "ok",
@@ -20955,7 +20955,7 @@
             }
           ]
         },
-        "seconds": 0.16810587500000906
+        "seconds": 0.10370787499999778
       },
       "occt": {
         "status": "ok",
@@ -21141,7 +21141,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: VertexOffCurve, entity: Some(Vertex(Vertex#33)), detail: \"is 1.7887274611965485e-9 from the curve of Edge#46, more than 5e-10\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#46)), detail: \"is up to 8.327204686118551e-9 from the surface of Face#21\" }, Fault { code: VertexOffCurve, entity: Some(Vertex(Vertex#33)), detail: \"is 1.7887274595612983e-9 from the curve of Edge#50, more than 5e-10\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#50)), detail: \"is up to 7.302809964044525e-9 from the surface of Face#21\" }])\n",
-        "seconds": 0.009638875000007374
+        "seconds": 0.01709291599999574
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -21173,7 +21173,7 @@
             }
           ]
         },
-        "seconds": 0.012430625000007467
+        "seconds": 0.017463833000007867
       },
       "native_healing": {
         "status": "ok",
@@ -21210,7 +21210,7 @@
             }
           ]
         },
-        "seconds": 0.2331257090000065
+        "seconds": 0.18416499999999303
       },
       "occt": {
         "status": "ok",
@@ -21396,7 +21396,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.012413875000007124
+        "seconds": 0.014527499999999804
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -21428,7 +21428,7 @@
             }
           ]
         },
-        "seconds": 0.48543549999999414
+        "seconds": 0.44091670800000315
       },
       "native_healing": {
         "status": "ok",
@@ -21465,7 +21465,7 @@
             }
           ]
         },
-        "seconds": 21.399034125
+        "seconds": 17.32650170800001
       },
       "occt": {
         "status": "ok",
@@ -21651,7 +21651,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.044520292000001405
+        "seconds": 0.020883416999993187
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -21683,7 +21683,7 @@
             }
           ]
         },
-        "seconds": 0.006554624999992598
+        "seconds": 0.0063812920000003714
       },
       "native_healing": {
         "status": "ok",
@@ -21720,7 +21720,7 @@
             }
           ]
         },
-        "seconds": 0.009998749999994061
+        "seconds": 0.010827915999996662
       },
       "occt": {
         "status": "ok",
@@ -21924,7 +21924,7 @@
             }
           ]
         },
-        "seconds": 0.006243625000010411
+        "seconds": 0.006260750000009807
       },
       "healed_comparison": {
         "status": "match",
@@ -21964,7 +21964,7 @@
             }
           ]
         },
-        "seconds": 0.006350416999993058
+        "seconds": 0.008440249999992488
       },
       "native_healing": {
         "status": "ok",
@@ -22001,7 +22001,7 @@
             }
           ]
         },
-        "seconds": 0.009790999999992778
+        "seconds": 0.010153166999998575
       },
       "occt": {
         "status": "ok",
@@ -22205,7 +22205,7 @@
             }
           ]
         },
-        "seconds": 0.0102736249999964
+        "seconds": 0.006261417000004599
       },
       "healed_comparison": {
         "status": "match",
@@ -22245,7 +22245,7 @@
             }
           ]
         },
-        "seconds": 0.0179957499999972
+        "seconds": 0.017053416999999627
       },
       "native_healing": {
         "status": "ok",
@@ -22282,7 +22282,7 @@
             }
           ]
         },
-        "seconds": 0.1681175420000045
+        "seconds": 0.1624117909999967
       },
       "occt": {
         "status": "ok",
@@ -22650,7 +22650,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.014726375000009284
+        "seconds": 0.019563417000000527
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -22682,7 +22682,7 @@
             }
           ]
         },
-        "seconds": 0.2878386669999884
+        "seconds": 0.2832202499999994
       },
       "native_healing": {
         "status": "ok",
@@ -22719,7 +22719,7 @@
             }
           ]
         },
-        "seconds": 0.6834779169999905
+        "seconds": 0.6564636250000007
       },
       "occt": {
         "status": "ok",
@@ -22905,7 +22905,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.01639045900000724
+        "seconds": 0.014234415999993644
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -22937,7 +22937,7 @@
             }
           ]
         },
-        "seconds": 0.019153375000001915
+        "seconds": 0.01783433299999615
       },
       "native_healing": {
         "status": "ok",
@@ -22974,7 +22974,7 @@
             }
           ]
         },
-        "seconds": 0.3886228749999958
+        "seconds": 0.34723420799998905
       },
       "occt": {
         "status": "ok",
@@ -23222,7 +23222,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.014981458999997699
+        "seconds": 0.013978083999987234
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -23254,7 +23254,7 @@
             }
           ]
         },
-        "seconds": 0.02082233299999814
+        "seconds": 0.019865124999995487
       },
       "native_healing": {
         "status": "ok",
@@ -23291,7 +23291,7 @@
             }
           ]
         },
-        "seconds": 0.06250983299999291
+        "seconds": 0.059075917000001255
       },
       "occt": {
         "status": "ok",
@@ -23485,7 +23485,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.017651999999998225
+        "seconds": 0.012800167000008855
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -23517,7 +23517,7 @@
             }
           ]
         },
-        "seconds": 0.01555220899999199
+        "seconds": 0.013440416000008781
       },
       "native_healing": {
         "status": "ok",
@@ -23554,7 +23554,7 @@
             }
           ]
         },
-        "seconds": 0.017106125000012185
+        "seconds": 0.016559041999997248
       },
       "occt": {
         "status": "ok",
@@ -23758,7 +23758,7 @@
             }
           ]
         },
-        "seconds": 0.011598915999996962
+        "seconds": 0.010920083000002023
       },
       "healed_comparison": {
         "status": "match",
@@ -23798,7 +23798,7 @@
             }
           ]
         },
-        "seconds": 1.6141238330000078
+        "seconds": 1.5372917910000012
       },
       "native_healing": {
         "status": "ok",
@@ -23835,7 +23835,7 @@
             }
           ]
         },
-        "seconds": 3.2523282920000014
+        "seconds": 3.115400749999992
       },
       "occt": {
         "status": "ok",
@@ -24021,7 +24021,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.014214334000001827
+        "seconds": 0.01524924999999655
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -24053,7 +24053,7 @@
             }
           ]
         },
-        "seconds": 0.023273166999999262
+        "seconds": 0.01549158299999931
       },
       "native_healing": {
         "status": "ok",
@@ -24090,7 +24090,7 @@
             }
           ]
         },
-        "seconds": 0.10024845799999582
+        "seconds": 0.08836254100000929
       },
       "occt": {
         "status": "ok",
@@ -24276,7 +24276,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.012087750000006281
+        "seconds": 0.013102958000004605
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -24308,7 +24308,7 @@
             }
           ]
         },
-        "seconds": 0.01031512500000531
+        "seconds": 0.013383208000007585
       },
       "native_healing": {
         "status": "ok",
@@ -24345,7 +24345,7 @@
             }
           ]
         },
-        "seconds": 0.02153795800001035
+        "seconds": 0.021860790999994606
       },
       "occt": {
         "status": "ok",
@@ -24549,7 +24549,7 @@
             }
           ]
         },
-        "seconds": 0.009748250000001235
+        "seconds": 0.01097287500000732
       },
       "healed_comparison": {
         "status": "match",
@@ -24589,7 +24589,7 @@
             }
           ]
         },
-        "seconds": 0.01232333299999766
+        "seconds": 0.008399957999998264
       },
       "native_healing": {
         "status": "ok",
@@ -24626,7 +24626,7 @@
             }
           ]
         },
-        "seconds": 0.07553995899999677
+        "seconds": 0.06760133299999893
       },
       "occt": {
         "status": "ok",
@@ -24812,7 +24812,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.016540792000000692
+        "seconds": 0.013704666999998949
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -24844,7 +24844,7 @@
             }
           ]
         },
-        "seconds": 0.010727250000002186
+        "seconds": 0.013521374999996283
       },
       "native_healing": {
         "status": "ok",
@@ -24881,7 +24881,7 @@
             }
           ]
         },
-        "seconds": 0.025674582999997142
+        "seconds": 0.027285583000008273
       },
       "occt": {
         "status": "ok",
@@ -25085,7 +25085,7 @@
             }
           ]
         },
-        "seconds": 0.010993333000001826
+        "seconds": 0.013125082999991378
       },
       "healed_comparison": {
         "status": "match",
@@ -25125,7 +25125,7 @@
             }
           ]
         },
-        "seconds": 0.01237670800000501
+        "seconds": 0.014843999999996527
       },
       "native_healing": {
         "status": "ok",
@@ -25162,7 +25162,7 @@
             }
           ]
         },
-        "seconds": 0.10227337500000999
+        "seconds": 0.09780616700000166
       },
       "occt": {
         "status": "ok",
@@ -25348,7 +25348,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.014598915999997075
+        "seconds": 0.0064826670000002196
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -25380,7 +25380,7 @@
             }
           ]
         },
-        "seconds": 0.012767999999994117
+        "seconds": 0.00825749999999914
       },
       "native_healing": {
         "status": "ok",
@@ -25417,7 +25417,7 @@
             }
           ]
         },
-        "seconds": 0.39747420800000555
+        "seconds": 0.35545229100000597
       },
       "occt": {
         "status": "ok",
@@ -25603,7 +25603,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.010745458000002373
+        "seconds": 0.006705041999993
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -25635,7 +25635,7 @@
             }
           ]
         },
-        "seconds": 0.012491917000005515
+        "seconds": 0.006944083000007595
       },
       "native_healing": {
         "status": "ok",
@@ -25672,7 +25672,7 @@
             }
           ]
         },
-        "seconds": 0.021253583000003573
+        "seconds": 0.01627791700001069
       },
       "occt": {
         "status": "ok",
@@ -25858,7 +25858,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.009462291999994932
+        "seconds": 0.006072083999995925
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -25890,7 +25890,7 @@
             }
           ]
         },
-        "seconds": 0.009721542000008299
+        "seconds": 0.006427874999999972
       },
       "native_healing": {
         "status": "ok",
@@ -25927,7 +25927,7 @@
             }
           ]
         },
-        "seconds": 0.014672500000003197
+        "seconds": 0.011169375000008586
       },
       "occt": {
         "status": "ok",
@@ -26131,7 +26131,7 @@
             }
           ]
         },
-        "seconds": 0.009437250000004838
+        "seconds": 0.005553332999994609
       },
       "healed_comparison": {
         "status": "match",
@@ -26171,7 +26171,7 @@
             }
           ]
         },
-        "seconds": 6.342063582999998
+        "seconds": 6.2079838749999965
       },
       "native_healing": {
         "status": "ok",
@@ -26208,7 +26208,7 @@
             }
           ]
         },
-        "seconds": 26.867704415999995
+        "seconds": 27.568935083
       },
       "occt": {
         "status": "ok",
@@ -26394,7 +26394,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.009114667000005738
+        "seconds": 0.017468124999993506
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -26426,7 +26426,7 @@
             }
           ]
         },
-        "seconds": 0.006414790999997422
+        "seconds": 0.012178875000003586
       },
       "native_healing": {
         "status": "ok",
@@ -26463,7 +26463,7 @@
             }
           ]
         },
-        "seconds": 0.028477750000007518
+        "seconds": 0.03283162500000003
       },
       "occt": {
         "status": "ok",
@@ -26667,7 +26667,7 @@
             }
           ]
         },
-        "seconds": 0.010763916999991352
+        "seconds": 0.0071497920000069826
       },
       "healed_comparison": {
         "status": "match",
@@ -26707,7 +26707,7 @@
             }
           ]
         },
-        "seconds": 0.01637195800000768
+        "seconds": 0.01699074999999084
       },
       "native_healing": {
         "status": "ok",
@@ -26744,7 +26744,7 @@
             }
           ]
         },
-        "seconds": 0.05777454099998636
+        "seconds": 0.06110029100000247
       },
       "occt": {
         "status": "ok",
@@ -26930,7 +26930,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.0072717500000010205
+        "seconds": 0.014430167000000438
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -26962,7 +26962,7 @@
             }
           ]
         },
-        "seconds": 0.013500125000007301
+        "seconds": 0.01860145799999202
       },
       "native_healing": {
         "status": "ok",
@@ -26999,7 +26999,7 @@
             }
           ]
         },
-        "seconds": 0.05168325000002483
+        "seconds": 0.05143662500000801
       },
       "occt": {
         "status": "ok",
@@ -27185,7 +27185,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.007540167000001929
+        "seconds": 0.010297334000000546
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -27217,7 +27217,7 @@
             }
           ]
         },
-        "seconds": 0.007292999999975791
+        "seconds": 0.007055665999999405
       },
       "native_healing": {
         "status": "ok",
@@ -27254,7 +27254,7 @@
             }
           ]
         },
-        "seconds": 0.017901208000012048
+        "seconds": 0.016658874999990303
       },
       "occt": {
         "status": "ok",
@@ -27440,7 +27440,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.006848165999997491
+        "seconds": 0.005841166999999814
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -27472,7 +27472,7 @@
             }
           ]
         },
-        "seconds": 0.009079417000009471
+        "seconds": 0.008455709000003253
       },
       "native_healing": {
         "status": "ok",
@@ -27509,7 +27509,7 @@
             }
           ]
         },
-        "seconds": 0.01736708299998213
+        "seconds": 0.017774916999997004
       },
       "occt": {
         "status": "ok",
@@ -27713,7 +27713,7 @@
             }
           ]
         },
-        "seconds": 0.007106625000005806
+        "seconds": 0.00835974999999678
       },
       "healed_comparison": {
         "status": "match",
@@ -27753,7 +27753,7 @@
             }
           ]
         },
-        "seconds": 0.006583417000001646
+        "seconds": 0.006558209000004922
       },
       "native_healing": {
         "status": "ok",
@@ -27790,7 +27790,7 @@
             }
           ]
         },
-        "seconds": 0.011497125000005326
+        "seconds": 0.011350249999992457
       },
       "occt": {
         "status": "ok",
@@ -27994,7 +27994,7 @@
             }
           ]
         },
-        "seconds": 0.0067704160000232605
+        "seconds": 0.007138791999992122
       },
       "healed_comparison": {
         "status": "match",
@@ -28034,7 +28034,7 @@
             }
           ]
         },
-        "seconds": 0.007455292000003055
+        "seconds": 0.007262457999999583
       },
       "native_healing": {
         "status": "ok",
@@ -28071,7 +28071,7 @@
             }
           ]
         },
-        "seconds": 0.04493437499999686
+        "seconds": 0.03450341699999626
       },
       "occt": {
         "status": "ok",
@@ -28275,7 +28275,7 @@
             }
           ]
         },
-        "seconds": 0.007822750000002543
+        "seconds": 0.013174666000011825
       },
       "healed_comparison": {
         "status": "match",
@@ -28315,7 +28315,7 @@
             }
           ]
         },
-        "seconds": 0.050353833000002624
+        "seconds": 0.05682050000000061
       },
       "native_healing": {
         "status": "ok",
@@ -28352,7 +28352,7 @@
             }
           ]
         },
-        "seconds": 0.22205729200001656
+        "seconds": 0.2206297500000005
       },
       "occt": {
         "status": "ok",
@@ -28538,7 +28538,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.007102416000009271
+        "seconds": 0.012209708000000319
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -28570,7 +28570,7 @@
             }
           ]
         },
-        "seconds": 0.008678374999988137
+        "seconds": 0.01510291700000721
       },
       "native_healing": {
         "status": "ok",
@@ -28607,7 +28607,7 @@
             }
           ]
         },
-        "seconds": 0.020778833999997914
+        "seconds": 0.025094832999997152
       },
       "occt": {
         "status": "ok",
@@ -28811,7 +28811,7 @@
             }
           ]
         },
-        "seconds": 0.00620458299999882
+        "seconds": 0.012956708999993793
       },
       "healed_comparison": {
         "status": "match",
@@ -28851,7 +28851,7 @@
             }
           ]
         },
-        "seconds": 0.006648332999986906
+        "seconds": 0.01423862500000439
       },
       "native_healing": {
         "status": "ok",
@@ -28888,7 +28888,7 @@
             }
           ]
         },
-        "seconds": 0.05955345799998213
+        "seconds": 0.061761625000002596
       },
       "occt": {
         "status": "ok",
@@ -29092,7 +29092,7 @@
             }
           ]
         },
-        "seconds": 0.006735334000012472
+        "seconds": 0.007267124999998487
       },
       "healed_comparison": {
         "status": "match",
@@ -29132,7 +29132,7 @@
             }
           ]
         },
-        "seconds": 0.30906170899999097
+        "seconds": 0.3022508749999986
       },
       "native_healing": {
         "status": "ok",
@@ -29169,7 +29169,7 @@
             }
           ]
         },
-        "seconds": 34.97907808299999
+        "seconds": 26.683241874999993
       },
       "occt": {
         "status": "ok",
@@ -29355,7 +29355,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.03417020800000614
+        "seconds": 0.027190291000010802
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -29387,7 +29387,7 @@
             }
           ]
         },
-        "seconds": 0.012511999999986756
+        "seconds": 0.012581915999987814
       },
       "native_healing": {
         "status": "ok",
@@ -29424,7 +29424,7 @@
             }
           ]
         },
-        "seconds": 0.060881584000014755
+        "seconds": 0.054700416999992285
       },
       "occt": {
         "status": "ok",
@@ -29610,7 +29610,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.009881540999998606
+        "seconds": 0.013477041999976791
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -29642,7 +29642,7 @@
             }
           ]
         },
-        "seconds": 0.009907416999993757
+        "seconds": 0.011456624999993892
       },
       "native_healing": {
         "status": "ok",
@@ -29679,7 +29679,7 @@
             }
           ]
         },
-        "seconds": 0.01540020900000627
+        "seconds": 0.018269416999999066
       },
       "occt": {
         "status": "ok",
@@ -29874,7 +29874,7 @@
               "vertices": 12,
               "faults": 0,
               "volume": 4.1686535384243947e-07,
-              "area": 0.0008811483263216861,
+              "area": 0.000881148326321686,
               "centre": [
                 -4.8775892653123745e-19,
                 -8.842072264896982e-08,
@@ -29883,13 +29883,13 @@
             }
           ]
         },
-        "seconds": 0.012621834000015042
+        "seconds": 0.012356707999998662
       },
       "healed_comparison": {
         "status": "match",
         "centre_distance_m": 1.1298287294907913e-16,
         "volume_delta_m3": -3.8534705144150326e-19,
-        "area_delta_m2": -1.6588293239028218e-17,
+        "area_delta_m2": -1.6696713456276768e-17,
         "topology_delta": {
           "faces": 0,
           "edges": 0,
@@ -29923,7 +29923,7 @@
             }
           ]
         },
-        "seconds": 0.010505917000017462
+        "seconds": 0.012029374999997344
       },
       "native_healing": {
         "status": "ok",
@@ -29960,7 +29960,7 @@
             }
           ]
         },
-        "seconds": 0.011850667000004478
+        "seconds": 0.013096417000014071
       },
       "occt": {
         "status": "ok",
@@ -30164,7 +30164,7 @@
             }
           ]
         },
-        "seconds": 0.006998166999977684
+        "seconds": 0.010647957999992741
       },
       "healed_comparison": {
         "status": "match",
@@ -30204,7 +30204,7 @@
             }
           ]
         },
-        "seconds": 1.7646176249999996
+        "seconds": 1.7305940840000176
       },
       "native_healing": {
         "status": "ok",
@@ -30241,7 +30241,7 @@
             }
           ]
         },
-        "seconds": 3.7495756250000056
+        "seconds": 3.6005619999999965
       },
       "occt": {
         "status": "ok",
@@ -30427,7 +30427,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.01736625000000913
+        "seconds": 0.019068167000000358
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -30459,7 +30459,7 @@
             }
           ]
         },
-        "seconds": 0.007328208000018321
+        "seconds": 0.016034208000007766
       },
       "native_healing": {
         "status": "ok",
@@ -30496,7 +30496,7 @@
             }
           ]
         },
-        "seconds": 0.024085792000022366
+        "seconds": 0.02377320900001223
       },
       "occt": {
         "status": "ok",
@@ -30682,7 +30682,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#7)), detail: \"is up to 1.375489999677626e-10 from the surface of Face#8\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#9)), detail: \"is up to 1.3754999916848476e-10 from the surface of Face#8\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#12)), detail: \"is up to 1.375495915084679e-10 from the surface of Face#8\" }, Fault { code: VertexOffCurve, entity: Some(Vertex(Vertex#1)), detail: \"is 1.375489999677626e-10 from the curve of Edge#19, more than 1e-10\" }, Fault { code: VertexOffCurve, entity: Some(Vertex(Vertex#4)), detail: \"is 1.375489999677626e-10 from the curve of Edge#24, more than 1e-10\" }])\n",
-        "seconds": 0.006630667000024459
+        "seconds": 0.01006287499998848
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -30714,7 +30714,7 @@
             }
           ]
         },
-        "seconds": 0.03831654200001822
+        "seconds": 0.030282749999997804
       },
       "native_healing": {
         "status": "ok",
@@ -30751,7 +30751,7 @@
             }
           ]
         },
-        "seconds": 0.8704913329999897
+        "seconds": 0.7607698330000119
       },
       "occt": {
         "status": "ok",
@@ -30937,7 +30937,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.01489658299999519
+        "seconds": 0.0165172499999926
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -30969,7 +30969,7 @@
             }
           ]
         },
-        "seconds": 1.152229874999989
+        "seconds": 1.0526885000000163
       },
       "native_healing": {
         "status": "ok",
@@ -31006,7 +31006,7 @@
             }
           ]
         },
-        "seconds": 2.4268132919999914
+        "seconds": 2.1528371249999907
       },
       "occt": {
         "status": "ok",
@@ -31192,7 +31192,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.011006166000015583
+        "seconds": 0.019246625000022277
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -31224,7 +31224,7 @@
             }
           ]
         },
-        "seconds": 0.012419542000003503
+        "seconds": 0.01611258299999463
       },
       "native_healing": {
         "status": "ok",
@@ -31261,7 +31261,7 @@
             }
           ]
         },
-        "seconds": 0.061851125000004004
+        "seconds": 0.056766207999999097
       },
       "occt": {
         "status": "ok",
@@ -31447,7 +31447,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.019725915999998733
+        "seconds": 0.015185500000001184
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -31479,7 +31479,7 @@
             }
           ]
         },
-        "seconds": 0.01134325000001013
+        "seconds": 0.01552550000002384
       },
       "native_healing": {
         "status": "ok",
@@ -31516,7 +31516,7 @@
             }
           ]
         },
-        "seconds": 0.11919583299999204
+        "seconds": 0.10249891699999125
       },
       "occt": {
         "status": "ok",
@@ -31702,7 +31702,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011799249999995709
+        "seconds": 0.013719207999997707
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -31734,7 +31734,7 @@
             }
           ]
         },
-        "seconds": 0.011757875000000695
+        "seconds": 0.017820917000022973
       },
       "native_healing": {
         "status": "ok",
@@ -31771,7 +31771,7 @@
             }
           ]
         },
-        "seconds": 0.07223666699999853
+        "seconds": 0.06394183300000122
       },
       "occt": {
         "status": "ok",
@@ -31957,7 +31957,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.01081775000000107
+        "seconds": 0.015409709000010707
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -31989,7 +31989,7 @@
             }
           ]
         },
-        "seconds": 0.01727187500000582
+        "seconds": 0.013377875000003314
       },
       "native_healing": {
         "status": "ok",
@@ -32026,7 +32026,7 @@
             }
           ]
         },
-        "seconds": 0.04530679199999099
+        "seconds": 0.043408292000009396
       },
       "occt": {
         "status": "ok",
@@ -32212,7 +32212,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.012864291999989064
+        "seconds": 0.013804542000002584
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -32244,7 +32244,7 @@
             }
           ]
         },
-        "seconds": 0.07268241700000999
+        "seconds": 0.0709621249999941
       },
       "native_healing": {
         "status": "ok",
@@ -32281,7 +32281,7 @@
             }
           ]
         },
-        "seconds": 0.3859708340000054
+        "seconds": 0.2838356249999947
       },
       "occt": {
         "status": "ok",
@@ -32468,7 +32468,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.013332458999997243
+        "seconds": 0.013315040999998473
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -32500,7 +32500,7 @@
             }
           ]
         },
-        "seconds": 0.013608124999990423
+        "seconds": 0.017370875000011665
       },
       "native_healing": {
         "status": "ok",
@@ -32537,7 +32537,7 @@
             }
           ]
         },
-        "seconds": 0.06381316700000639
+        "seconds": 0.05636112499999513
       },
       "occt": {
         "status": "ok",
@@ -32723,7 +32723,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011629499999997961
+        "seconds": 0.016836708999989014
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -32755,7 +32755,7 @@
             }
           ]
         },
-        "seconds": 0.013004875000007132
+        "seconds": 0.01703141599998048
       },
       "native_healing": {
         "status": "ok",
@@ -32792,7 +32792,7 @@
             }
           ]
         },
-        "seconds": 0.06163541700001929
+        "seconds": 0.05463712499999929
       },
       "occt": {
         "status": "ok",
@@ -32978,7 +32978,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.010822332999993023
+        "seconds": 0.012819915999983778
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -33010,7 +33010,7 @@
             }
           ]
         },
-        "seconds": 0.010452708999991955
+        "seconds": 0.017060958000001847
       },
       "native_healing": {
         "status": "ok",
@@ -33047,7 +33047,7 @@
             }
           ]
         },
-        "seconds": 0.023312542000013536
+        "seconds": 0.028593291999982284
       },
       "occt": {
         "status": "ok",
@@ -33251,7 +33251,7 @@
             }
           ]
         },
-        "seconds": 0.012137082999998938
+        "seconds": 0.013129208000009385
       },
       "healed_comparison": {
         "status": "match",
@@ -33291,7 +33291,7 @@
             }
           ]
         },
-        "seconds": 0.10985145799998008
+        "seconds": 0.09776858399999355
       },
       "native_healing": {
         "status": "ok",
@@ -33328,7 +33328,7 @@
             }
           ]
         },
-        "seconds": 8.351371125000014
+        "seconds": 5.398730167000025
       },
       "occt": {
         "status": "ok",
@@ -33514,7 +33514,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.02443016600000192
+        "seconds": 0.023153041000000485
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -33546,7 +33546,7 @@
             }
           ]
         },
-        "seconds": 0.030112707999990107
+        "seconds": 0.02450704100002099
       },
       "native_healing": {
         "status": "ok",
@@ -33583,7 +33583,7 @@
             }
           ]
         },
-        "seconds": 0.6444014589999938
+        "seconds": 0.5802913330000194
       },
       "occt": {
         "status": "ok",
@@ -33769,7 +33769,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.018511957999976403
+        "seconds": 0.010388208000023269
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -33801,7 +33801,7 @@
             }
           ]
         },
-        "seconds": 0.03302754199998503
+        "seconds": 0.022593958000015846
       },
       "native_healing": {
         "status": "ok",
@@ -33838,7 +33838,7 @@
             }
           ]
         },
-        "seconds": 0.4322089579999897
+        "seconds": 0.3946055829999864
       },
       "occt": {
         "status": "ok",
@@ -34042,7 +34042,7 @@
             }
           ]
         },
-        "seconds": 0.035069416999988334
+        "seconds": 0.03387508399998751
       },
       "healed_comparison": {
         "status": "match",
@@ -34082,7 +34082,7 @@
             }
           ]
         },
-        "seconds": 0.026204415999984576
+        "seconds": 0.028281208000009883
       },
       "native_healing": {
         "status": "ok",
@@ -34119,7 +34119,7 @@
             }
           ]
         },
-        "seconds": 0.11162779200000728
+        "seconds": 0.10907683299998894
       },
       "occt": {
         "status": "ok",
@@ -34427,7 +34427,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.014334332999993649
+        "seconds": 0.017253833000012264
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -34459,7 +34459,7 @@
             }
           ]
         },
-        "seconds": 0.01621124999999779
+        "seconds": 0.01797920800001407
       },
       "native_healing": {
         "status": "ok",
@@ -34496,7 +34496,7 @@
             }
           ]
         },
-        "seconds": 0.04247262500001625
+        "seconds": 0.03810566600000698
       },
       "occt": {
         "status": "ok",
@@ -34682,7 +34682,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.013482458999988012
+        "seconds": 0.01404620799999634
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -34714,7 +34714,7 @@
             }
           ]
         },
-        "seconds": 0.0155752920000225
+        "seconds": 0.017521916999982068
       },
       "native_healing": {
         "status": "ok",
@@ -34751,7 +34751,7 @@
             }
           ]
         },
-        "seconds": 0.049125416000009636
+        "seconds": 0.0461073329999806
       },
       "occt": {
         "status": "ok",
@@ -34955,7 +34955,7 @@
             }
           ]
         },
-        "seconds": 0.013972458000012011
+        "seconds": 0.018395791000017425
       },
       "healed_comparison": {
         "status": "match",
@@ -34995,7 +34995,7 @@
             }
           ]
         },
-        "seconds": 0.02563387500001113
+        "seconds": 0.023724791999995887
       },
       "native_healing": {
         "status": "ok",
@@ -35032,7 +35032,7 @@
             }
           ]
         },
-        "seconds": 0.0538128340000128
+        "seconds": 0.05023675000001049
       },
       "occt": {
         "status": "ok",
@@ -35218,7 +35218,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.012230625000000828
+        "seconds": 0.01261954199998172
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -35250,7 +35250,7 @@
             }
           ]
         },
-        "seconds": 0.10132883399998605
+        "seconds": 0.09858329200000071
       },
       "native_healing": {
         "status": "ok",
@@ -35287,7 +35287,7 @@
             }
           ]
         },
-        "seconds": 0.29044537499999024
+        "seconds": 0.2731292080000003
       },
       "occt": {
         "status": "ok",
@@ -35473,7 +35473,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.020169582999983504
+        "seconds": 0.014031667000011794
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -35505,7 +35505,7 @@
             }
           ]
         },
-        "seconds": 0.01593341599999576
+        "seconds": 0.015778958999987935
       },
       "native_healing": {
         "status": "ok",
@@ -35542,7 +35542,7 @@
             }
           ]
         },
-        "seconds": 1.1003441250000208
+        "seconds": 0.9401192920000199
       },
       "occt": {
         "status": "ok",
@@ -35874,7 +35874,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.0096647500000131
+        "seconds": 0.01908199999999738
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -35906,7 +35906,7 @@
             }
           ]
         },
-        "seconds": 0.012224416000009342
+        "seconds": 0.014940874999979314
       },
       "native_healing": {
         "status": "ok",
@@ -35943,7 +35943,7 @@
             }
           ]
         },
-        "seconds": 0.09428950000000214
+        "seconds": 0.08340954100000886
       },
       "occt": {
         "status": "ok",
@@ -36129,7 +36129,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.007153249999987565
+        "seconds": 0.017029250000007323
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -36161,7 +36161,7 @@
             }
           ]
         },
-        "seconds": 0.5846039170000097
+        "seconds": 0.49891491700000756
       },
       "native_healing": {
         "status": "ok",
@@ -36198,7 +36198,7 @@
             }
           ]
         },
-        "seconds": 1.1425831249999874
+        "seconds": 1.0498097500000085
       },
       "occt": {
         "status": "ok",
@@ -36384,7 +36384,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.030873041999996076
+        "seconds": 0.01232041600002276
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -36416,7 +36416,7 @@
             }
           ]
         },
-        "seconds": 0.00850945799999181
+        "seconds": 0.014608042000020305
       },
       "native_healing": {
         "status": "ok",
@@ -36453,7 +36453,7 @@
             }
           ]
         },
-        "seconds": 0.009884209000006194
+        "seconds": 0.015544916999999714
       },
       "occt": {
         "status": "ok",
@@ -36657,7 +36657,7 @@
             }
           ]
         },
-        "seconds": 0.007219832999993514
+        "seconds": 0.010557083000009015
       },
       "healed_comparison": {
         "status": "match",
@@ -36697,7 +36697,7 @@
             }
           ]
         },
-        "seconds": 0.009078791000007413
+        "seconds": 0.012486666999990348
       },
       "native_healing": {
         "status": "ok",
@@ -36734,7 +36734,7 @@
             }
           ]
         },
-        "seconds": 0.12268879200001948
+        "seconds": 0.10209387499998002
       },
       "occt": {
         "status": "ok",
@@ -36938,7 +36938,7 @@
             }
           ]
         },
-        "seconds": 0.011803832999987662
+        "seconds": 0.01765833300001418
       },
       "healed_comparison": {
         "status": "match",
@@ -36978,7 +36978,7 @@
             }
           ]
         },
-        "seconds": 0.013245791999992207
+        "seconds": 0.01668779099998119
       },
       "native_healing": {
         "status": "ok",
@@ -37015,7 +37015,7 @@
             }
           ]
         },
-        "seconds": 0.08690512500001546
+        "seconds": 0.08153200000000993
       },
       "occt": {
         "status": "ok",
@@ -37219,7 +37219,7 @@
             }
           ]
         },
-        "seconds": 0.017091499999992266
+        "seconds": 0.017476291999997784
       },
       "healed_comparison": {
         "status": "match",
@@ -37259,7 +37259,7 @@
             }
           ]
         },
-        "seconds": 0.014325208000002476
+        "seconds": 0.016798333999986426
       },
       "native_healing": {
         "status": "ok",
@@ -37296,7 +37296,7 @@
             }
           ]
         },
-        "seconds": 0.03347358400000644
+        "seconds": 0.030976041000002397
       },
       "occt": {
         "status": "ok",
@@ -37500,7 +37500,7 @@
             }
           ]
         },
-        "seconds": 0.014069667000001118
+        "seconds": 0.016025291999994806
       },
       "healed_comparison": {
         "status": "match",
@@ -37540,7 +37540,7 @@
             }
           ]
         },
-        "seconds": 0.012085416000019222
+        "seconds": 0.013627250000013191
       },
       "native_healing": {
         "status": "ok",
@@ -37577,7 +37577,7 @@
             }
           ]
         },
-        "seconds": 0.018550333999996838
+        "seconds": 0.018793083000019806
       },
       "occt": {
         "status": "ok",
@@ -37781,7 +37781,7 @@
             }
           ]
         },
-        "seconds": 0.012100457999991932
+        "seconds": 0.012543625000006386
       },
       "healed_comparison": {
         "status": "match",
@@ -37821,7 +37821,7 @@
             }
           ]
         },
-        "seconds": 0.011912124999980733
+        "seconds": 0.0067300419999867245
       },
       "native_healing": {
         "status": "ok",
@@ -37858,7 +37858,7 @@
             }
           ]
         },
-        "seconds": 0.024883208000005652
+        "seconds": 0.021073749999999336
       },
       "occt": {
         "status": "ok",
@@ -38062,7 +38062,7 @@
             }
           ]
         },
-        "seconds": 0.01242770900000778
+        "seconds": 0.010704500000002781
       },
       "healed_comparison": {
         "status": "match",
@@ -38102,7 +38102,7 @@
             }
           ]
         },
-        "seconds": 0.01319541600000207
+        "seconds": 0.013411499999989474
       },
       "native_healing": {
         "status": "ok",
@@ -38139,7 +38139,7 @@
             }
           ]
         },
-        "seconds": 0.028760707999992974
+        "seconds": 0.031385541999981115
       },
       "occt": {
         "status": "ok",
@@ -38325,7 +38325,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.009862333000000945
+        "seconds": 0.0061270420000028025
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -38357,7 +38357,7 @@
             }
           ]
         },
-        "seconds": 0.01088699999999676
+        "seconds": 0.016528082999997196
       },
       "native_healing": {
         "status": "ok",
@@ -38394,7 +38394,7 @@
             }
           ]
         },
-        "seconds": 0.02477379100000121
+        "seconds": 0.02717179199999009
       },
       "occt": {
         "status": "ok",
@@ -38598,7 +38598,7 @@
             }
           ]
         },
-        "seconds": 0.010753749999992124
+        "seconds": 0.013269291999989719
       },
       "healed_comparison": {
         "status": "match",
@@ -38638,7 +38638,7 @@
             }
           ]
         },
-        "seconds": 0.010804374999992206
+        "seconds": 0.01559991700000296
       },
       "native_healing": {
         "status": "ok",
@@ -38675,7 +38675,7 @@
             }
           ]
         },
-        "seconds": 0.041140833000014254
+        "seconds": 0.03728795800000739
       },
       "occt": {
         "status": "ok",
@@ -38879,7 +38879,7 @@
             }
           ]
         },
-        "seconds": 0.01349854100001835
+        "seconds": 0.011130000000008522
       },
       "healed_comparison": {
         "status": "match",
@@ -38919,7 +38919,7 @@
             }
           ]
         },
-        "seconds": 0.012559541999991097
+        "seconds": 0.014023874999992358
       },
       "native_healing": {
         "status": "ok",
@@ -38956,7 +38956,7 @@
             }
           ]
         },
-        "seconds": 0.01960100000002285
+        "seconds": 0.022768250000012813
       },
       "occt": {
         "status": "ok",
@@ -39160,7 +39160,7 @@
             }
           ]
         },
-        "seconds": 0.012543542000003072
+        "seconds": 0.01242520899998567
       },
       "healed_comparison": {
         "status": "match",
@@ -39200,7 +39200,7 @@
             }
           ]
         },
-        "seconds": 0.033232791000017414
+        "seconds": 0.03546116699999402
       },
       "native_healing": {
         "status": "ok",
@@ -39237,7 +39237,7 @@
             }
           ]
         },
-        "seconds": 0.08598179200001255
+        "seconds": 0.07066812499999742
       },
       "occt": {
         "status": "ok",
@@ -39423,7 +39423,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.0061885419999896385
+        "seconds": 0.014503292000000556
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -39455,7 +39455,7 @@
             }
           ]
         },
-        "seconds": 0.013742290999999796
+        "seconds": 0.010212125000009564
       },
       "native_healing": {
         "status": "ok",
@@ -39492,7 +39492,7 @@
             }
           ]
         },
-        "seconds": 0.39225116700001195
+        "seconds": 0.32519287499999905
       },
       "occt": {
         "status": "ok",
@@ -39678,7 +39678,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.011860791000003701
+        "seconds": 0.013293333000007124
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -39710,7 +39710,7 @@
             }
           ]
         },
-        "seconds": 0.013487582999999859
+        "seconds": 0.014909750000015265
       },
       "native_healing": {
         "status": "ok",
@@ -39747,7 +39747,7 @@
             }
           ]
         },
-        "seconds": 0.02004745900001126
+        "seconds": 0.019765082999981587
       },
       "occt": {
         "status": "ok",
@@ -39951,7 +39951,7 @@
             }
           ]
         },
-        "seconds": 0.010568124999991824
+        "seconds": 0.009662124999977095
       },
       "healed_comparison": {
         "status": "match",
@@ -39987,7 +39987,7 @@
             }
           ]
         },
-        "seconds": 0.623046875
+        "seconds": 0.5478337080000131
       },
       "native_healing": {
         "status": "ok",
@@ -40024,7 +40024,7 @@
             }
           ]
         },
-        "seconds": 2.0272310000000004
+        "seconds": 1.7263379160000056
       },
       "occt": {
         "status": "ok",
@@ -40194,7 +40194,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.01379454199999941
+        "seconds": 0.016018500000001268
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -40226,7 +40226,7 @@
             }
           ]
         },
-        "seconds": 0.011752999999998792
+        "seconds": 0.012760541999995212
       },
       "native_healing": {
         "status": "ok",
@@ -40263,7 +40263,7 @@
             }
           ]
         },
-        "seconds": 0.020073042000007035
+        "seconds": 0.017312959000008732
       },
       "occt": {
         "status": "ok",
@@ -40467,7 +40467,7 @@
             }
           ]
         },
-        "seconds": 0.011452792000000045
+        "seconds": 0.01042029199999206
       },
       "healed_comparison": {
         "status": "match",
@@ -40507,7 +40507,7 @@
             }
           ]
         },
-        "seconds": 0.016662832999998045
+        "seconds": 0.015063042000008409
       },
       "native_healing": {
         "status": "ok",
@@ -40544,7 +40544,7 @@
             }
           ]
         },
-        "seconds": 0.36518616599997245
+        "seconds": 0.2922541249999995
       },
       "occt": {
         "status": "ok",
@@ -40730,7 +40730,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.008386374999986401
+        "seconds": 0.0174633750000055
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -40762,7 +40762,7 @@
             }
           ]
         },
-        "seconds": 0.007435125000000653
+        "seconds": 0.01825004200000535
       },
       "native_healing": {
         "status": "ok",
@@ -40799,7 +40799,7 @@
             }
           ]
         },
-        "seconds": 0.01230070799999794
+        "seconds": 0.0158702079999955
       },
       "occt": {
         "status": "ok",
@@ -40985,7 +40985,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.00638783399998033
+        "seconds": 0.00986541699998611
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -41017,7 +41017,7 @@
             }
           ]
         },
-        "seconds": 0.010598874999999452
+        "seconds": 0.00646629199999893
       },
       "native_healing": {
         "status": "ok",
@@ -41054,7 +41054,7 @@
             }
           ]
         },
-        "seconds": 0.01791216699999154
+        "seconds": 0.013984375000006821
       },
       "occt": {
         "status": "ok",
@@ -41258,7 +41258,7 @@
             }
           ]
         },
-        "seconds": 0.010058041999997158
+        "seconds": 0.0058759580000185
       },
       "healed_comparison": {
         "status": "match",
@@ -41298,7 +41298,7 @@
             }
           ]
         },
-        "seconds": 0.027546916000005695
+        "seconds": 0.0223246250000102
       },
       "native_healing": {
         "status": "ok",
@@ -41335,7 +41335,7 @@
             }
           ]
         },
-        "seconds": 0.09021516699999665
+        "seconds": 0.07899054199998545
       },
       "occt": {
         "status": "ok",
@@ -41521,7 +41521,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.012847582999995666
+        "seconds": 0.017274458999992248
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -41553,7 +41553,7 @@
             }
           ]
         },
-        "seconds": 0.06631974999999102
+        "seconds": 0.06219104199999492
       },
       "native_healing": {
         "status": "ok",
@@ -41590,7 +41590,7 @@
             }
           ]
         },
-        "seconds": 0.21889216599998917
+        "seconds": 0.20664879099999212
       },
       "occt": {
         "status": "ok",
@@ -41776,7 +41776,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.007985458999996808
+        "seconds": 0.01218462500000328
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -41808,7 +41808,7 @@
             }
           ]
         },
-        "seconds": 0.006906166999982588
+        "seconds": 0.015741499999990083
       },
       "native_healing": {
         "status": "ok",
@@ -41845,7 +41845,7 @@
             }
           ]
         },
-        "seconds": 0.020494041999995716
+        "seconds": 0.022558625000016264
       },
       "occt": {
         "status": "ok",
@@ -42049,7 +42049,7 @@
             }
           ]
         },
-        "seconds": 0.008328540999997358
+        "seconds": 0.012008707999996204
       },
       "healed_comparison": {
         "status": "match",
@@ -42089,7 +42089,7 @@
             }
           ]
         },
-        "seconds": 0.34503145800002244
+        "seconds": 0.3327062079999905
       },
       "native_healing": {
         "status": "ok",
@@ -42126,7 +42126,7 @@
             }
           ]
         },
-        "seconds": 0.6761809589999928
+        "seconds": 0.6689363330000049
       },
       "occt": {
         "status": "ok",
@@ -42312,7 +42312,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.017400457999997343
+        "seconds": 0.01704120800002329
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -42344,7 +42344,7 @@
             }
           ]
         },
-        "seconds": 0.01027670799999214
+        "seconds": 0.01782024999999976
       },
       "native_healing": {
         "status": "ok",
@@ -42381,7 +42381,7 @@
             }
           ]
         },
-        "seconds": 1.031704375000004
+        "seconds": 0.865127957999988
       },
       "occt": {
         "status": "ok",
@@ -42585,7 +42585,7 @@
             }
           ]
         },
-        "seconds": 0.01971320799998466
+        "seconds": 0.020430750000002718
       },
       "healed_comparison": {
         "status": "match",
@@ -42625,7 +42625,7 @@
             }
           ]
         },
-        "seconds": 0.02418304099998636
+        "seconds": 0.013359917000002497
       },
       "native_healing": {
         "status": "ok",
@@ -42662,7 +42662,7 @@
             }
           ]
         },
-        "seconds": 0.46962049999999067
+        "seconds": 0.34890833299999713
       },
       "occt": {
         "status": "ok",
@@ -42898,7 +42898,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.00743162500000949
+        "seconds": 0.017109458000021505
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -42930,7 +42930,7 @@
             }
           ]
         },
-        "seconds": 0.02766933399999516
+        "seconds": 0.024771500000014157
       },
       "native_healing": {
         "status": "ok",
@@ -42967,7 +42967,7 @@
             }
           ]
         },
-        "seconds": 0.43845279200002096
+        "seconds": 0.35266212499999483
       },
       "occt": {
         "status": "ok",
@@ -43153,7 +43153,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.012094582999992554
+        "seconds": 0.015362582999983942
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -43185,7 +43185,7 @@
             }
           ]
         },
-        "seconds": 0.3871463750000146
+        "seconds": 0.37979033400000617
       },
       "native_healing": {
         "status": "ok",
@@ -43222,7 +43222,7 @@
             }
           ]
         },
-        "seconds": 1.1499807499999974
+        "seconds": 1.0904696249999972
       },
       "occt": {
         "status": "ok",
@@ -43408,7 +43408,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.014096582999997054
+        "seconds": 0.006894125000002305
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -43440,7 +43440,7 @@
             }
           ]
         },
-        "seconds": 0.012236416000007466
+        "seconds": 0.00681574999998702
       },
       "native_healing": {
         "status": "ok",
@@ -43477,7 +43477,7 @@
             }
           ]
         },
-        "seconds": 0.09127504099998873
+        "seconds": 0.08215687500000968
       },
       "occt": {
         "status": "ok",
@@ -43681,7 +43681,7 @@
             }
           ]
         },
-        "seconds": 0.01878200000001584
+        "seconds": 0.015545083000006343
       },
       "healed_comparison": {
         "status": "match",
@@ -43721,7 +43721,7 @@
             }
           ]
         },
-        "seconds": 0.0263424579999878
+        "seconds": 0.02806649999999422
       },
       "native_healing": {
         "status": "ok",
@@ -43758,7 +43758,7 @@
             }
           ]
         },
-        "seconds": 13.437749291999978
+        "seconds": 11.227009125000023
       },
       "occt": {
         "status": "ok",
@@ -43944,7 +43944,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011468415999985382
+        "seconds": 0.01619883299997582
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -43976,7 +43976,7 @@
             }
           ]
         },
-        "seconds": 0.008205333000006476
+        "seconds": 0.010787542000002759
       },
       "native_healing": {
         "status": "ok",
@@ -44013,7 +44013,7 @@
             }
           ]
         },
-        "seconds": 0.05595950000000016
+        "seconds": 0.05199454199998854
       },
       "occt": {
         "status": "ok",
@@ -44199,7 +44199,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011170333999984905
+        "seconds": 0.010189542000006213
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -44231,7 +44231,7 @@
             }
           ]
         },
-        "seconds": 0.0075912080000080095
+        "seconds": 0.011412458999984665
       },
       "native_healing": {
         "status": "ok",
@@ -44268,7 +44268,7 @@
             }
           ]
         },
-        "seconds": 0.03324454100001617
+        "seconds": 0.03511133300000324
       },
       "occt": {
         "status": "ok",
@@ -44454,7 +44454,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.006263500000017075
+        "seconds": 0.006402958999984776
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -44486,7 +44486,7 @@
             }
           ]
         },
-        "seconds": 0.006292416000007961
+        "seconds": 0.008461957999998049
       },
       "native_healing": {
         "status": "ok",
@@ -44523,7 +44523,7 @@
             }
           ]
         },
-        "seconds": 0.013916708000010658
+        "seconds": 0.01332541599998649
       },
       "occt": {
         "status": "ok",
@@ -44727,7 +44727,7 @@
             }
           ]
         },
-        "seconds": 0.006327666000004228
+        "seconds": 0.006415374999988899
       },
       "healed_comparison": {
         "status": "match",
@@ -44767,7 +44767,7 @@
             }
           ]
         },
-        "seconds": 0.006407624999980044
+        "seconds": 0.0071087080000040714
       },
       "native_healing": {
         "status": "ok",
@@ -44804,7 +44804,7 @@
             }
           ]
         },
-        "seconds": 0.009799459000021216
+        "seconds": 0.009769292000015639
       },
       "occt": {
         "status": "ok",
@@ -45008,7 +45008,7 @@
             }
           ]
         },
-        "seconds": 0.006356583000012961
+        "seconds": 0.005826833000014631
       },
       "healed_comparison": {
         "status": "match",
@@ -45048,7 +45048,7 @@
             }
           ]
         },
-        "seconds": 0.015616749999992408
+        "seconds": 0.010877250000021377
       },
       "native_healing": {
         "status": "ok",
@@ -45085,7 +45085,7 @@
             }
           ]
         },
-        "seconds": 0.023204625000005308
+        "seconds": 0.019590041999975938
       },
       "occt": {
         "status": "ok",
@@ -45271,7 +45271,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.0058843749999937245
+        "seconds": 0.010394542000000229
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -45303,7 +45303,7 @@
             }
           ]
         },
-        "seconds": 0.026169417000005524
+        "seconds": 0.031203292000014926
       },
       "native_healing": {
         "status": "ok",
@@ -45340,7 +45340,7 @@
             }
           ]
         },
-        "seconds": 0.5298619170000052
+        "seconds": 0.48197150000001443
       },
       "occt": {
         "status": "ok",
@@ -45552,7 +45552,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.02671541699999125
+        "seconds": 0.017820875000012393
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -45584,7 +45584,7 @@
             }
           ]
         },
-        "seconds": 0.015547040999990713
+        "seconds": 0.012192207999987659
       },
       "native_healing": {
         "status": "ok",
@@ -45621,7 +45621,7 @@
             }
           ]
         },
-        "seconds": 0.04442983300000947
+        "seconds": 0.03760775000000649
       },
       "occt": {
         "status": "ok",
@@ -45825,7 +45825,7 @@
             }
           ]
         },
-        "seconds": 0.007252040999986775
+        "seconds": 0.0134472500000129
       },
       "healed_comparison": {
         "status": "match",
@@ -45865,7 +45865,7 @@
             }
           ]
         },
-        "seconds": 0.09324633299999618
+        "seconds": 0.09954441700000416
       },
       "native_healing": {
         "status": "ok",
@@ -45902,7 +45902,7 @@
             }
           ]
         },
-        "seconds": 0.28763054099999863
+        "seconds": 0.27881762499998786
       },
       "occt": {
         "status": "ok",
@@ -46088,7 +46088,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.01647604199999364
+        "seconds": 0.018070125000008375
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -46120,7 +46120,7 @@
             }
           ]
         },
-        "seconds": 0.01926641599999357
+        "seconds": 0.022094084000002567
       },
       "native_healing": {
         "status": "ok",
@@ -46157,7 +46157,7 @@
             }
           ]
         },
-        "seconds": 0.12297345900000778
+        "seconds": 0.11210445800000457
       },
       "occt": {
         "status": "ok",
@@ -46361,7 +46361,7 @@
             }
           ]
         },
-        "seconds": 0.020567792000008467
+        "seconds": 0.02013483400000382
       },
       "healed_comparison": {
         "status": "match",
@@ -46401,7 +46401,7 @@
             }
           ]
         },
-        "seconds": 0.07694495800001278
+        "seconds": 0.07232733300000405
       },
       "native_healing": {
         "status": "ok",
@@ -46438,7 +46438,7 @@
             }
           ]
         },
-        "seconds": 0.21708533399998942
+        "seconds": 0.19608141700001624
       },
       "occt": {
         "status": "ok",
@@ -46624,7 +46624,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.018008667000003697
+        "seconds": 0.012706832999981543
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -46656,7 +46656,7 @@
             }
           ]
         },
-        "seconds": 0.015024291000003132
+        "seconds": 0.020040707999982033
       },
       "native_healing": {
         "status": "ok",
@@ -46693,7 +46693,7 @@
             }
           ]
         },
-        "seconds": 0.01979145799998605
+        "seconds": 0.01369670799999767
       },
       "occt": {
         "status": "ok",
@@ -46897,7 +46897,7 @@
             }
           ]
         },
-        "seconds": 0.006142041999993353
+        "seconds": 0.01312175000001048
       },
       "healed_comparison": {
         "status": "match",
@@ -46937,7 +46937,7 @@
             }
           ]
         },
-        "seconds": 0.014054458000003933
+        "seconds": 0.015189874999975927
       },
       "native_healing": {
         "status": "ok",
@@ -46974,7 +46974,7 @@
             }
           ]
         },
-        "seconds": 0.03430133399999136
+        "seconds": 0.035606457999989516
       },
       "occt": {
         "status": "ok",
@@ -47178,7 +47178,7 @@
             }
           ]
         },
-        "seconds": 0.012657208000007358
+        "seconds": 0.012825083999985054
       },
       "healed_comparison": {
         "status": "match",
@@ -47218,7 +47218,7 @@
             }
           ]
         },
-        "seconds": 0.012402541000000156
+        "seconds": 0.013992999999999256
       },
       "native_healing": {
         "status": "ok",
@@ -47255,7 +47255,7 @@
             }
           ]
         },
-        "seconds": 0.020265540999986342
+        "seconds": 0.02250270899997986
       },
       "occt": {
         "status": "ok",
@@ -47459,7 +47459,7 @@
             }
           ]
         },
-        "seconds": 0.010185583000009046
+        "seconds": 0.012359416999998984
       },
       "healed_comparison": {
         "status": "match",
@@ -47499,7 +47499,7 @@
             }
           ]
         },
-        "seconds": 0.01728512500000079
+        "seconds": 0.020768124999989368
       },
       "native_healing": {
         "status": "ok",
@@ -47536,7 +47536,7 @@
             }
           ]
         },
-        "seconds": 0.03561908300000027
+        "seconds": 0.03406712500000708
       },
       "occt": {
         "status": "ok",
@@ -47722,7 +47722,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#1)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#4)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#0)), detail: \"V + rings \u2212 E + 2F \u2212 L = 6 (V 4, rings 4, E 6, F 5, L 6), which no closed surface has\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#1)), detail: \"V + rings \u2212 E + 2F \u2212 L = 6 (V 4, rings 4, E 6, F 5, L 6), which no closed surface has\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#1)), detail: \"its loops do not keep the face on their left\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#3)), detail: \"its loops do not keep the face on their left\" }])\n",
-        "seconds": 0.012354125000001659
+        "seconds": 0.013544499999994741
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -47754,7 +47754,7 @@
             }
           ]
         },
-        "seconds": 0.013391875000024811
+        "seconds": 0.016066750000021557
       },
       "native_healing": {
         "status": "ok",
@@ -47791,7 +47791,7 @@
             }
           ]
         },
-        "seconds": 0.03804308299999093
+        "seconds": 0.036091292000008934
       },
       "occt": {
         "status": "ok",
@@ -47995,7 +47995,7 @@
             }
           ]
         },
-        "seconds": 0.01233795800001758
+        "seconds": 0.01635633399999392
       },
       "healed_comparison": {
         "status": "match",
@@ -48035,7 +48035,7 @@
             }
           ]
         },
-        "seconds": 0.05892629200002375
+        "seconds": 0.05218629200001601
       },
       "native_healing": {
         "status": "ok",
@@ -48072,7 +48072,7 @@
             }
           ]
         },
-        "seconds": 0.4066821670000138
+        "seconds": 0.3573503329999994
       },
       "occt": {
         "status": "ok",
@@ -48258,7 +48258,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.01736475000001292
+        "seconds": 0.014988625000000866
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -48290,7 +48290,7 @@
             }
           ]
         },
-        "seconds": 0.03385812499999474
+        "seconds": 0.015939916999997195
       },
       "native_healing": {
         "status": "ok",
@@ -48327,7 +48327,7 @@
             }
           ]
         },
-        "seconds": 0.010841208000016422
+        "seconds": 0.015168208000005734
       },
       "occt": {
         "status": "ok",
@@ -48531,7 +48531,7 @@
             }
           ]
         },
-        "seconds": 0.029041250000005903
+        "seconds": 0.010937083000015946
       },
       "healed_comparison": {
         "status": "match",
@@ -48571,7 +48571,7 @@
             }
           ]
         },
-        "seconds": 0.008170583999998371
+        "seconds": 0.016792833000010887
       },
       "native_healing": {
         "status": "ok",
@@ -48608,7 +48608,7 @@
             }
           ]
         },
-        "seconds": 0.018356000000011363
+        "seconds": 0.023269624999983307
       },
       "occt": {
         "status": "ok",
@@ -48812,7 +48812,7 @@
             }
           ]
         },
-        "seconds": 0.006485333999989962
+        "seconds": 0.013492666999979974
       },
       "healed_comparison": {
         "status": "match",
@@ -48852,7 +48852,7 @@
             }
           ]
         },
-        "seconds": 0.007489749999990636
+        "seconds": 0.017208500000009508
       },
       "native_healing": {
         "status": "ok",
@@ -48889,7 +48889,7 @@
             }
           ]
         },
-        "seconds": 0.02667066600000112
+        "seconds": 0.032577500000002146
       },
       "occt": {
         "status": "ok",
@@ -49093,7 +49093,7 @@
             }
           ]
         },
-        "seconds": 0.007545665999998619
+        "seconds": 0.01596341600000528
       },
       "healed_comparison": {
         "status": "match",
@@ -49133,7 +49133,7 @@
             }
           ]
         },
-        "seconds": 0.010613000000006423
+        "seconds": 0.021325167000014744
       },
       "native_healing": {
         "status": "ok",
@@ -49170,7 +49170,7 @@
             }
           ]
         },
-        "seconds": 0.026891833000007637
+        "seconds": 0.027477666000010004
       },
       "occt": {
         "status": "ok",
@@ -49356,7 +49356,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.006346999999976788
+        "seconds": 0.01041608400001337
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -49388,7 +49388,7 @@
             }
           ]
         },
-        "seconds": 0.01048308399998632
+        "seconds": 0.013893832999997358
       },
       "native_healing": {
         "status": "ok",
@@ -49425,7 +49425,7 @@
             }
           ]
         },
-        "seconds": 0.028457166999999117
+        "seconds": 0.027763958000008415
       },
       "occt": {
         "status": "ok",
@@ -49611,7 +49611,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.01103929200002085
+        "seconds": 0.012676416999994444
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -49643,7 +49643,7 @@
             }
           ]
         },
-        "seconds": 0.01191000000000031
+        "seconds": 0.01577829100000372
       },
       "native_healing": {
         "status": "ok",
@@ -49680,7 +49680,7 @@
             }
           ]
         },
-        "seconds": 0.011889916999990646
+        "seconds": 0.013806374999973059
       },
       "occt": {
         "status": "ok",
@@ -49884,7 +49884,7 @@
             }
           ]
         },
-        "seconds": 0.010325625000007221
+        "seconds": 0.01026795799998581
       },
       "healed_comparison": {
         "status": "match",
@@ -49924,7 +49924,7 @@
             }
           ]
         },
-        "seconds": 0.011225290999988147
+        "seconds": 0.01216400000001272
       },
       "native_healing": {
         "status": "ok",
@@ -49961,7 +49961,7 @@
             }
           ]
         },
-        "seconds": 0.017947832999993807
+        "seconds": 0.018437833999996656
       },
       "occt": {
         "status": "ok",
@@ -50147,7 +50147,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.009557125000014821
+        "seconds": 0.010674416999989944
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -50179,7 +50179,7 @@
             }
           ]
         },
-        "seconds": 0.037975541999998086
+        "seconds": 0.03941995799999631
       },
       "native_healing": {
         "status": "ok",
@@ -50216,7 +50216,7 @@
             }
           ]
         },
-        "seconds": 0.3317902500000116
+        "seconds": 0.28532795800001054
       },
       "occt": {
         "status": "ok",
@@ -50402,7 +50402,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.02037966700001448
+        "seconds": 0.018725833999980068
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -50434,7 +50434,7 @@
             }
           ]
         },
-        "seconds": 0.011414834000021301
+        "seconds": 0.017629709000004823
       },
       "native_healing": {
         "status": "ok",
@@ -50471,7 +50471,7 @@
             }
           ]
         },
-        "seconds": 0.02500324999999748
+        "seconds": 0.02730483400000594
       },
       "occt": {
         "status": "ok",
@@ -50657,7 +50657,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.0068849999999827105
+        "seconds": 0.015973250000001826
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -50689,7 +50689,7 @@
             }
           ]
         },
-        "seconds": 0.006808624999990798
+        "seconds": 0.006458750000007285
       },
       "native_healing": {
         "status": "ok",
@@ -50726,7 +50726,7 @@
             }
           ]
         },
-        "seconds": 0.018263125000004266
+        "seconds": 0.016375624999994898
       },
       "occt": {
         "status": "ok",
@@ -50912,7 +50912,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: VertexOffCurve, entity: Some(Vertex(Vertex#0)), detail: \"is 1.3973198737405462e-10 from the curve of Edge#9, more than 1e-10\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#9)), detail: \"is up to 1.7068598737093182e-10 from the surface of Face#10\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#11)), detail: \"is up to 1.7068599994767703e-10 from the surface of Face#10\" }, Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#14)), detail: \"is up to 1.7068599994767703e-10 from the surface of Face#10\" }, Fault { code: VertexOffCurve, entity: Some(Vertex(Vertex#8)), detail: \"is 1.706859998392568e-10 from the curve of Edge#18, more than 1e-10\" }])\n",
-        "seconds": 0.0069909580000171445
+        "seconds": 0.006932792000014842
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -50944,7 +50944,7 @@
             }
           ]
         },
-        "seconds": 0.010818125000014334
+        "seconds": 0.012059624999977814
       },
       "native_healing": {
         "status": "ok",
@@ -50981,7 +50981,7 @@
             }
           ]
         },
-        "seconds": 0.11581329099999493
+        "seconds": 0.10726091699999074
       },
       "occt": {
         "status": "ok",
@@ -51185,7 +51185,7 @@
             }
           ]
         },
-        "seconds": 0.01606904100000861
+        "seconds": 0.019379166999982544
       },
       "healed_comparison": {
         "status": "match",
@@ -51225,7 +51225,7 @@
             }
           ]
         },
-        "seconds": 0.028934917000015048
+        "seconds": 0.029415040999992925
       },
       "native_healing": {
         "status": "ok",
@@ -51262,7 +51262,7 @@
             }
           ]
         },
-        "seconds": 0.11653879200000006
+        "seconds": 0.10567695800000365
       },
       "occt": {
         "status": "ok",
@@ -51448,7 +51448,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.01720033300000523
+        "seconds": 0.015438499999987698
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -51480,7 +51480,7 @@
             }
           ]
         },
-        "seconds": 0.8231021670000018
+        "seconds": 0.7833408330000111
       },
       "native_healing": {
         "status": "ok",
@@ -51517,7 +51517,7 @@
             }
           ]
         },
-        "seconds": 2.9532753329999935
+        "seconds": 3.5849614170000166
       },
       "occt": {
         "status": "ok",
@@ -51703,7 +51703,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#15)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#0)), detail: \"V + rings \u2212 E + 2F \u2212 L = 3 (V 2, rings 8, E 9, F 9, L 16), which no closed surface has\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#1)), detail: \"V + rings \u2212 E + 2F \u2212 L = 3 (V 2, rings 8, E 9, F 9, L 16), which no closed surface has\" }])\n",
-        "seconds": 0.01689387499999384
+        "seconds": 0.012038208999996414
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -51735,7 +51735,7 @@
             }
           ]
         },
-        "seconds": 0.5411326669999994
+        "seconds": 0.5553637499999979
       },
       "native_healing": {
         "status": "ok",
@@ -51772,7 +51772,7 @@
             }
           ]
         },
-        "seconds": 1.2644644159999814
+        "seconds": 1.095599916999987
       },
       "occt": {
         "status": "ok",
@@ -51958,7 +51958,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.013230374999977812
+        "seconds": 0.013755459000009296
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -51990,7 +51990,7 @@
             }
           ]
         },
-        "seconds": 0.017525333000008914
+        "seconds": 0.02022650000000681
       },
       "native_healing": {
         "status": "ok",
@@ -52027,7 +52027,7 @@
             }
           ]
         },
-        "seconds": 0.029612208000003193
+        "seconds": 0.03224583399997982
       },
       "occt": {
         "status": "ok",
@@ -52213,7 +52213,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.010015458999987459
+        "seconds": 0.013723207999987608
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -52245,7 +52245,7 @@
             }
           ]
         },
-        "seconds": 0.013691792000003034
+        "seconds": 0.015815500000002203
       },
       "native_healing": {
         "status": "ok",
@@ -52282,7 +52282,7 @@
             }
           ]
         },
-        "seconds": 0.07666712500000017
+        "seconds": 0.047707583999994085
       },
       "occt": {
         "status": "ok",
@@ -52486,7 +52486,7 @@
             }
           ]
         },
-        "seconds": 0.009467665999977726
+        "seconds": 0.01600479199998972
       },
       "healed_comparison": {
         "status": "match",
@@ -52526,7 +52526,7 @@
             }
           ]
         },
-        "seconds": 0.007594750000009753
+        "seconds": 0.005982958000004146
       },
       "native_healing": {
         "status": "ok",
@@ -52563,7 +52563,7 @@
             }
           ]
         },
-        "seconds": 0.014151208000015458
+        "seconds": 0.010800625000001673
       },
       "occt": {
         "status": "ok",
@@ -52767,7 +52767,7 @@
             }
           ]
         },
-        "seconds": 0.008090708999986873
+        "seconds": 0.0053769999999815354
       },
       "healed_comparison": {
         "status": "match",
@@ -52807,7 +52807,7 @@
             }
           ]
         },
-        "seconds": 0.31642754199998535
+        "seconds": 0.26869183400000907
       },
       "native_healing": {
         "status": "ok",
@@ -52844,7 +52844,7 @@
             }
           ]
         },
-        "seconds": 0.6658592090000184
+        "seconds": 0.5623195409999937
       },
       "occt": {
         "status": "ok",
@@ -53030,7 +53030,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.012508666999991647
+        "seconds": 0.016126416999981075
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -53062,7 +53062,7 @@
             }
           ]
         },
-        "seconds": 0.008805458000011868
+        "seconds": 0.011888042000009591
       },
       "native_healing": {
         "status": "ok",
@@ -53099,7 +53099,7 @@
             }
           ]
         },
-        "seconds": 0.03819050000001312
+        "seconds": 0.037513291999999865
       },
       "occt": {
         "status": "ok",
@@ -53303,7 +53303,7 @@
             }
           ]
         },
-        "seconds": 0.012755999999995993
+        "seconds": 0.013167957999996815
       },
       "healed_comparison": {
         "status": "match",
@@ -53343,7 +53343,7 @@
             }
           ]
         },
-        "seconds": 0.013698374999989937
+        "seconds": 0.015996166999997286
       },
       "native_healing": {
         "status": "ok",
@@ -53380,7 +53380,7 @@
             }
           ]
         },
-        "seconds": 0.11263437499999895
+        "seconds": 0.09356700000000728
       },
       "occt": {
         "status": "ok",
@@ -53566,7 +53566,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.018056042000011985
+        "seconds": 0.015067417000011574
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -53598,7 +53598,7 @@
             }
           ]
         },
-        "seconds": 0.013279208000000153
+        "seconds": 0.013313750000008895
       },
       "native_healing": {
         "status": "ok",
@@ -53635,7 +53635,7 @@
             }
           ]
         },
-        "seconds": 0.02024329200000352
+        "seconds": 0.017210458999983302
       },
       "occt": {
         "status": "ok",
@@ -53839,7 +53839,7 @@
             }
           ]
         },
-        "seconds": 0.010540792000000465
+        "seconds": 0.015281250000015234
       },
       "healed_comparison": {
         "status": "match",
@@ -53879,7 +53879,7 @@
             }
           ]
         },
-        "seconds": 0.01565233300001978
+        "seconds": 0.0158160419999831
       },
       "native_healing": {
         "status": "ok",
@@ -53916,7 +53916,7 @@
             }
           ]
         },
-        "seconds": 0.026198042000004307
+        "seconds": 0.02061216700002433
       },
       "occt": {
         "status": "ok",
@@ -54120,7 +54120,7 @@
             }
           ]
         },
-        "seconds": 0.010368082999974604
+        "seconds": 0.006025708999999324
       },
       "healed_comparison": {
         "status": "match",
@@ -54160,7 +54160,7 @@
             }
           ]
         },
-        "seconds": 0.01189475000001039
+        "seconds": 0.011022416000002977
       },
       "native_healing": {
         "status": "ok",
@@ -54197,7 +54197,7 @@
             }
           ]
         },
-        "seconds": 0.016012750000015785
+        "seconds": 0.01549587499999916
       },
       "occt": {
         "status": "ok",
@@ -54401,7 +54401,7 @@
             }
           ]
         },
-        "seconds": 0.010544667000004893
+        "seconds": 0.009525209000003088
       },
       "healed_comparison": {
         "status": "match",
@@ -54441,7 +54441,7 @@
             }
           ]
         },
-        "seconds": 1.5383130829999914
+        "seconds": 1.390718540999984
       },
       "native_healing": {
         "status": "ok",
@@ -54478,7 +54478,7 @@
             }
           ]
         },
-        "seconds": 3.7112529999999992
+        "seconds": 3.266989916
       },
       "occt": {
         "status": "ok",
@@ -54664,7 +54664,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.019444875000004913
+        "seconds": 0.018880958000011105
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -54696,7 +54696,7 @@
             }
           ]
         },
-        "seconds": 0.0170794160000014
+        "seconds": 0.01626679099999251
       },
       "native_healing": {
         "status": "ok",
@@ -54733,7 +54733,7 @@
             }
           ]
         },
-        "seconds": 0.022079207999979644
+        "seconds": 0.02023129099998755
       },
       "occt": {
         "status": "ok",
@@ -54937,7 +54937,7 @@
             }
           ]
         },
-        "seconds": 0.010381749999993417
+        "seconds": 0.011694333999997752
       },
       "healed_comparison": {
         "status": "match",
@@ -54977,7 +54977,7 @@
             }
           ]
         },
-        "seconds": 0.02256049999999732
+        "seconds": 0.030212457999994058
       },
       "native_healing": {
         "status": "ok",
@@ -55014,7 +55014,7 @@
             }
           ]
         },
-        "seconds": 0.057443083000009665
+        "seconds": 0.05161862500000325
       },
       "occt": {
         "status": "ok",
@@ -55200,7 +55200,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.006683917000003703
+        "seconds": 0.014916416999994908
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -55232,7 +55232,7 @@
             }
           ]
         },
-        "seconds": 0.00884912499998336
+        "seconds": 0.01937895799997591
       },
       "native_healing": {
         "status": "ok",
@@ -55269,7 +55269,7 @@
             }
           ]
         },
-        "seconds": 0.01657625000001417
+        "seconds": 0.021511666999998624
       },
       "occt": {
         "status": "ok",
@@ -55455,7 +55455,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#3)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#0)), detail: \"V + rings \u2212 E + 2F \u2212 L = 4 (V 2, rings 4, E 5, F 5, L 7), which no closed surface has\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#1)), detail: \"V + rings \u2212 E + 2F \u2212 L = 4 (V 2, rings 4, E 5, F 5, L 7), which no closed surface has\" }])\n",
-        "seconds": 0.006699125000011463
+        "seconds": 0.005851374999991776
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -55487,7 +55487,7 @@
             }
           ]
         },
-        "seconds": 0.024856083000003082
+        "seconds": 0.028278999999997723
       },
       "native_healing": {
         "status": "ok",
@@ -55524,7 +55524,7 @@
             }
           ]
         },
-        "seconds": 3.144169665999982
+        "seconds": 2.8049125000000004
       },
       "occt": {
         "status": "ok",
@@ -55710,7 +55710,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.028304749999989554
+        "seconds": 0.026320042000008925
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -55742,7 +55742,7 @@
             }
           ]
         },
-        "seconds": 0.019792542000004687
+        "seconds": 0.025753499999979113
       },
       "native_healing": {
         "status": "ok",
@@ -55779,7 +55779,7 @@
             }
           ]
         },
-        "seconds": 1.29354195800002
+        "seconds": 1.1257161249999967
       },
       "occt": {
         "status": "ok",
@@ -55965,7 +55965,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.021052666999992198
+        "seconds": 0.012292583000004242
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -55997,7 +55997,7 @@
             }
           ]
         },
-        "seconds": 0.017578832999987526
+        "seconds": 0.016129083000009814
       },
       "native_healing": {
         "status": "ok",
@@ -56034,7 +56034,7 @@
             }
           ]
         },
-        "seconds": 0.10557466599999543
+        "seconds": 0.09524504099999831
       },
       "occt": {
         "status": "ok",
@@ -56220,7 +56220,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.02335949999999798
+        "seconds": 0.01115166599998929
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -56252,7 +56252,7 @@
             }
           ]
         },
-        "seconds": 0.006985082999989345
+        "seconds": 0.014711707999992996
       },
       "native_healing": {
         "status": "ok",
@@ -56289,7 +56289,7 @@
             }
           ]
         },
-        "seconds": 0.011541542000003346
+        "seconds": 0.014465833000002704
       },
       "occt": {
         "status": "ok",
@@ -56493,7 +56493,7 @@
             }
           ]
         },
-        "seconds": 0.006893165999997564
+        "seconds": 0.006327708000014809
       },
       "healed_comparison": {
         "status": "match",
@@ -56533,7 +56533,7 @@
             }
           ]
         },
-        "seconds": 0.008760749999993322
+        "seconds": 0.012257457999993449
       },
       "native_healing": {
         "status": "ok",
@@ -56570,7 +56570,7 @@
             }
           ]
         },
-        "seconds": 0.02551862499998947
+        "seconds": 0.011847291999998788
       },
       "occt": {
         "status": "ok",
@@ -56774,7 +56774,7 @@
             }
           ]
         },
-        "seconds": 0.010566750000009506
+        "seconds": 0.006763708000022461
       },
       "healed_comparison": {
         "status": "match",
@@ -56814,7 +56814,7 @@
             }
           ]
         },
-        "seconds": 0.42129441599999495
+        "seconds": 0.2846411250000074
       },
       "native_healing": {
         "status": "ok",
@@ -56851,7 +56851,7 @@
             }
           ]
         },
-        "seconds": 0.9208915000000104
+        "seconds": 0.7012520000000109
       },
       "occt": {
         "status": "ok",
@@ -57063,7 +57063,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.013825582999999142
+        "seconds": 0.012989250000003949
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -57095,7 +57095,7 @@
             }
           ]
         },
-        "seconds": 0.012001374999982772
+        "seconds": 0.009909832999994705
       },
       "native_healing": {
         "status": "ok",
@@ -57132,7 +57132,7 @@
             }
           ]
         },
-        "seconds": 0.037164708999995355
+        "seconds": 0.03450233300000605
       },
       "occt": {
         "status": "ok",
@@ -57318,7 +57318,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.01150999999998703
+        "seconds": 0.009185583999993696
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -57350,7 +57350,7 @@
             }
           ]
         },
-        "seconds": 0.12586579200001324
+        "seconds": 0.12321700000001101
       },
       "native_healing": {
         "status": "ok",
@@ -57387,7 +57387,7 @@
             }
           ]
         },
-        "seconds": 0.25507724999999937
+        "seconds": 0.2541341250000073
       },
       "occt": {
         "status": "ok",
@@ -57581,7 +57581,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.013547291000008954
+        "seconds": 0.009934291000007534
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -57613,7 +57613,7 @@
             }
           ]
         },
-        "seconds": 0.017953041999987818
+        "seconds": 0.012355332999987922
       },
       "native_healing": {
         "status": "ok",
@@ -57650,7 +57650,7 @@
             }
           ]
         },
-        "seconds": 0.024978374999989228
+        "seconds": 0.018441582999997763
       },
       "occt": {
         "status": "ok",
@@ -57836,7 +57836,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.011565458000006856
+        "seconds": 0.008686333000014201
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -57868,7 +57868,7 @@
             }
           ]
         },
-        "seconds": 0.02800425000000928
+        "seconds": 0.03046420800001215
       },
       "native_healing": {
         "status": "ok",
@@ -57905,7 +57905,7 @@
             }
           ]
         },
-        "seconds": 0.09728524999999877
+        "seconds": 0.09181529099998897
       },
       "occt": {
         "status": "ok",
@@ -58091,7 +58091,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.01745158400001401
+        "seconds": 0.014370959000018502
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -58123,7 +58123,7 @@
             }
           ]
         },
-        "seconds": 0.019309166999988747
+        "seconds": 0.011955042000010963
       },
       "native_healing": {
         "status": "ok",
@@ -58160,7 +58160,7 @@
             }
           ]
         },
-        "seconds": 0.06622016600002212
+        "seconds": 0.05600233300000923
       },
       "occt": {
         "status": "ok",
@@ -58346,7 +58346,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.015328707999998414
+        "seconds": 0.009651458000007551
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -58378,7 +58378,7 @@
             }
           ]
         },
-        "seconds": 0.04455458300000714
+        "seconds": 0.04223954200000435
       },
       "native_healing": {
         "status": "ok",
@@ -58415,7 +58415,7 @@
             }
           ]
         },
-        "seconds": 0.27340237500001763
+        "seconds": 0.25457991700000093
       },
       "occt": {
         "status": "ok",
@@ -58601,7 +58601,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.018804041000009875
+        "seconds": 0.011488834000005
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -58633,7 +58633,7 @@
             }
           ]
         },
-        "seconds": 0.045945541000008916
+        "seconds": 0.017059917000011637
       },
       "native_healing": {
         "status": "ok",
@@ -58670,7 +58670,7 @@
             }
           ]
         },
-        "seconds": 0.15070775000000936
+        "seconds": 0.13879358299999467
       },
       "occt": {
         "status": "ok",
@@ -58856,7 +58856,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.009473958000000948
+        "seconds": 0.011924332999996068
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -58888,7 +58888,7 @@
             }
           ]
         },
-        "seconds": 0.011138375000001588
+        "seconds": 0.00928250000001185
       },
       "native_healing": {
         "status": "ok",
@@ -58925,7 +58925,7 @@
             }
           ]
         },
-        "seconds": 0.011240334000007124
+        "seconds": 0.014372666999975081
       },
       "occt": {
         "status": "ok",
@@ -59129,7 +59129,7 @@
             }
           ]
         },
-        "seconds": 0.01039829199999076
+        "seconds": 0.008982416999998577
       },
       "healed_comparison": {
         "status": "match",
@@ -59169,7 +59169,7 @@
             }
           ]
         },
-        "seconds": 0.037374500000026956
+        "seconds": 0.03824295900000152
       },
       "native_healing": {
         "status": "ok",
@@ -59206,7 +59206,7 @@
             }
           ]
         },
-        "seconds": 0.11494970900000112
+        "seconds": 0.11629337499999792
       },
       "occt": {
         "status": "ok",
@@ -59392,7 +59392,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.01177408300000593
+        "seconds": 0.012618500000002086
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -59424,7 +59424,7 @@
             }
           ]
         },
-        "seconds": 1.1377699579999785
+        "seconds": 1.1653545000000065
       },
       "native_healing": {
         "status": "ok",
@@ -59461,7 +59461,7 @@
             }
           ]
         },
-        "seconds": 2.5412022499999978
+        "seconds": 2.371764082999988
       },
       "occt": {
         "status": "ok",
@@ -59647,7 +59647,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.007904042000006939
+        "seconds": 0.017084291000003304
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -59679,7 +59679,7 @@
             }
           ]
         },
-        "seconds": 0.014738874999977725
+        "seconds": 0.010685042000005751
       },
       "native_healing": {
         "status": "ok",
@@ -59716,7 +59716,7 @@
             }
           ]
         },
-        "seconds": 0.0238710410000067
+        "seconds": 0.015446291000017709
       },
       "occt": {
         "status": "ok",
@@ -59920,7 +59920,7 @@
             }
           ]
         },
-        "seconds": 0.01468591700000843
+        "seconds": 0.007569124999974974
       },
       "healed_comparison": {
         "status": "match",
@@ -59960,7 +59960,7 @@
             }
           ]
         },
-        "seconds": 0.013912625000017442
+        "seconds": 0.01256433300000026
       },
       "native_healing": {
         "status": "ok",
@@ -59997,7 +59997,7 @@
             }
           ]
         },
-        "seconds": 0.024450958000016954
+        "seconds": 0.019007249999987152
       },
       "occt": {
         "status": "ok",
@@ -60201,7 +60201,7 @@
             }
           ]
         },
-        "seconds": 0.009185458000018798
+        "seconds": 0.011450999999993883
       },
       "healed_comparison": {
         "status": "match",
@@ -60241,7 +60241,7 @@
             }
           ]
         },
-        "seconds": 0.01645158300001981
+        "seconds": 0.0171525830000121
       },
       "native_healing": {
         "status": "ok",
@@ -60278,7 +60278,7 @@
             }
           ]
         },
-        "seconds": 0.06407762500001013
+        "seconds": 0.05597691599999166
       },
       "occt": {
         "status": "ok",
@@ -60464,7 +60464,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.013565957999986722
+        "seconds": 0.017896916000012197
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -60496,7 +60496,7 @@
             }
           ]
         },
-        "seconds": 0.01763550000001146
+        "seconds": 0.019014999999996007
       },
       "native_healing": {
         "status": "ok",
@@ -60533,7 +60533,7 @@
             }
           ]
         },
-        "seconds": 0.08621529199999145
+        "seconds": 0.07921795800001519
       },
       "occt": {
         "status": "ok",
@@ -60737,7 +60737,7 @@
             }
           ]
         },
-        "seconds": 0.019080999999999904
+        "seconds": 0.018919583000013063
       },
       "healed_comparison": {
         "status": "match",
@@ -60777,7 +60777,7 @@
             }
           ]
         },
-        "seconds": 0.02372237499997709
+        "seconds": 0.019682084000010036
       },
       "native_healing": {
         "status": "ok",
@@ -60814,7 +60814,7 @@
             }
           ]
         },
-        "seconds": 0.14090341700000408
+        "seconds": 0.12819254199999364
       },
       "occt": {
         "status": "ok",
@@ -61018,7 +61018,7 @@
             }
           ]
         },
-        "seconds": 0.012125957999984394
+        "seconds": 0.0221152499999846
       },
       "healed_comparison": {
         "status": "match",
@@ -61058,7 +61058,7 @@
             }
           ]
         },
-        "seconds": 0.03624683300000697
+        "seconds": 0.03641695899997899
       },
       "native_healing": {
         "status": "ok",
@@ -61095,7 +61095,7 @@
             }
           ]
         },
-        "seconds": 0.09235104100000058
+        "seconds": 0.08433095800000956
       },
       "occt": {
         "status": "ok",
@@ -61281,7 +61281,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.01167220900001098
+        "seconds": 0.007023000000003776
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -61313,7 +61313,7 @@
             }
           ]
         },
-        "seconds": 0.3849976250000111
+        "seconds": 0.3648378749999779
       },
       "native_healing": {
         "status": "ok",
@@ -61350,7 +61350,7 @@
             }
           ]
         },
-        "seconds": 0.7821639160000302
+        "seconds": 0.7526266250000049
       },
       "occt": {
         "status": "ok",
@@ -61536,7 +61536,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.005749957999967137
+        "seconds": 0.01550662500000044
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -61568,7 +61568,7 @@
             }
           ]
         },
-        "seconds": 0.008648457999981929
+        "seconds": 0.017620041000014908
       },
       "native_healing": {
         "status": "ok",
@@ -61605,7 +61605,7 @@
             }
           ]
         },
-        "seconds": 0.04980754100000695
+        "seconds": 0.04774637500000267
       },
       "occt": {
         "status": "ok",
@@ -61791,7 +61791,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.009670458000016424
+        "seconds": 0.015981834000001527
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -61823,7 +61823,7 @@
             }
           ]
         },
-        "seconds": 0.012425666000012825
+        "seconds": 0.017061958999988747
       },
       "native_healing": {
         "status": "ok",
@@ -61860,7 +61860,7 @@
             }
           ]
         },
-        "seconds": 0.03468029100002923
+        "seconds": 0.02950229199998944
       },
       "occt": {
         "status": "ok",
@@ -62046,7 +62046,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.008467291999977533
+        "seconds": 0.013399792000001298
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -62078,7 +62078,7 @@
             }
           ]
         },
-        "seconds": 0.010308375000022352
+        "seconds": 0.012231499999984408
       },
       "native_healing": {
         "status": "ok",
@@ -62115,7 +62115,7 @@
             }
           ]
         },
-        "seconds": 0.05683700000003
+        "seconds": 0.05707395799998949
       },
       "occt": {
         "status": "ok",
@@ -62301,7 +62301,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.008037000000001626
+        "seconds": 0.010030957999987322
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -62333,7 +62333,7 @@
             }
           ]
         },
-        "seconds": 0.006415666999998848
+        "seconds": 0.014694500000018706
       },
       "native_healing": {
         "status": "ok",
@@ -62370,7 +62370,7 @@
             }
           ]
         },
-        "seconds": 0.01563133399997696
+        "seconds": 0.020796000000018466
       },
       "occt": {
         "status": "ok",
@@ -62574,7 +62574,7 @@
             }
           ]
         },
-        "seconds": 0.006317041999977846
+        "seconds": 0.01285004199999662
       },
       "healed_comparison": {
         "status": "match",
@@ -62614,7 +62614,7 @@
             }
           ]
         },
-        "seconds": 0.11599849999998924
+        "seconds": 0.1251047920000019
       },
       "native_healing": {
         "status": "ok",
@@ -62651,7 +62651,7 @@
             }
           ]
         },
-        "seconds": 0.269353916
+        "seconds": 0.26285541699999726
       },
       "occt": {
         "status": "ok",
@@ -62837,7 +62837,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.00715900000000147
+        "seconds": 0.017258499999996957
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -62869,7 +62869,7 @@
             }
           ]
         },
-        "seconds": 0.08990479199997026
+        "seconds": 0.0905175419999864
       },
       "native_healing": {
         "status": "ok",
@@ -62906,7 +62906,7 @@
             }
           ]
         },
-        "seconds": 1.8610992910000164
+        "seconds": 1.6048973340000146
       },
       "occt": {
         "status": "ok",
@@ -63092,7 +63092,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.016207417000032365
+        "seconds": 0.01104770800000665
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -63124,7 +63124,7 @@
             }
           ]
         },
-        "seconds": 0.02002087500000016
+        "seconds": 0.01936616599999752
       },
       "native_healing": {
         "status": "ok",
@@ -63161,7 +63161,7 @@
             }
           ]
         },
-        "seconds": 0.05066804199998387
+        "seconds": 0.04335804199999416
       },
       "occt": {
         "status": "ok",
@@ -63347,7 +63347,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.015616042000033303
+        "seconds": 0.013794332999992776
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -63379,7 +63379,7 @@
             }
           ]
         },
-        "seconds": 0.009189875000004122
+        "seconds": 0.01607429199998478
       },
       "native_healing": {
         "status": "ok",
@@ -63416,7 +63416,7 @@
             }
           ]
         },
-        "seconds": 0.020936707999965165
+        "seconds": 0.02462433299999134
       },
       "occt": {
         "status": "ok",
@@ -63602,7 +63602,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.00627408299999388
+        "seconds": 0.01204670800001395
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -63634,7 +63634,7 @@
             }
           ]
         },
-        "seconds": 0.012664250000000266
+        "seconds": 0.014765291999992769
       },
       "native_healing": {
         "status": "ok",
@@ -63671,7 +63671,7 @@
             }
           ]
         },
-        "seconds": 0.015727999999967324
+        "seconds": 0.016654000000016822
       },
       "occt": {
         "status": "ok",
@@ -63875,7 +63875,7 @@
             }
           ]
         },
-        "seconds": 0.006186375000027056
+        "seconds": 0.010320083999999952
       },
       "healed_comparison": {
         "status": "match",
@@ -63915,7 +63915,7 @@
             }
           ]
         },
-        "seconds": 8.299391875000026
+        "seconds": 7.870708209000014
       },
       "native_healing": {
         "status": "ok",
@@ -63952,7 +63952,7 @@
             }
           ]
         },
-        "seconds": 23.779007084
+        "seconds": 22.318778707999996
       },
       "occt": {
         "status": "ok",
@@ -64138,7 +64138,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.009176582999998573
+        "seconds": 0.013552374999960648
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -64170,7 +64170,7 @@
             }
           ]
         },
-        "seconds": 0.009152374999985113
+        "seconds": 0.011001625000005788
       },
       "native_healing": {
         "status": "ok",
@@ -64207,7 +64207,7 @@
             }
           ]
         },
-        "seconds": 0.04976183300004777
+        "seconds": 0.04517499999997199
       },
       "occt": {
         "status": "ok",
@@ -64411,7 +64411,7 @@
             }
           ]
         },
-        "seconds": 0.013835249999999633
+        "seconds": 0.011662166999997226
       },
       "healed_comparison": {
         "status": "match",
@@ -64451,7 +64451,7 @@
             }
           ]
         },
-        "seconds": 0.013688417000025765
+        "seconds": 0.009740540999985114
       },
       "native_healing": {
         "status": "ok",
@@ -64488,7 +64488,7 @@
             }
           ]
         },
-        "seconds": 0.19028795799999898
+        "seconds": 0.15101329100002658
       },
       "occt": {
         "status": "ok",
@@ -64674,7 +64674,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.012210207999999056
+        "seconds": 0.01646274999995967
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -64706,7 +64706,7 @@
             }
           ]
         },
-        "seconds": 0.10633220800002618
+        "seconds": 0.08713050000000067
       },
       "native_healing": {
         "status": "ok",
@@ -64743,7 +64743,7 @@
             }
           ]
         },
-        "seconds": 0.2705545000000029
+        "seconds": 0.22219454100002167
       },
       "occt": {
         "status": "ok",
@@ -64929,7 +64929,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.007479250000017146
+        "seconds": 0.016273458999989998
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -64961,7 +64961,7 @@
             }
           ]
         },
-        "seconds": 0.01711933400002863
+        "seconds": 0.017138250000016342
       },
       "native_healing": {
         "status": "ok",
@@ -64998,7 +64998,7 @@
             }
           ]
         },
-        "seconds": 0.3276375000000371
+        "seconds": 0.2671345419999511
       },
       "occt": {
         "status": "ok",
@@ -65202,7 +65202,7 @@
             }
           ]
         },
-        "seconds": 0.013137957999958871
+        "seconds": 0.020246250000013788
       },
       "healed_comparison": {
         "status": "match",
@@ -65242,7 +65242,7 @@
             }
           ]
         },
-        "seconds": 0.00846204200001921
+        "seconds": 0.017194291000009798
       },
       "native_healing": {
         "status": "ok",
@@ -65279,7 +65279,7 @@
             }
           ]
         },
-        "seconds": 0.04159883400001263
+        "seconds": 0.041167916000006244
       },
       "occt": {
         "status": "ok",
@@ -65483,7 +65483,7 @@
             }
           ]
         },
-        "seconds": 0.010135416999958125
+        "seconds": 0.014645665999978519
       },
       "healed_comparison": {
         "status": "match",
@@ -65523,7 +65523,7 @@
             }
           ]
         },
-        "seconds": 0.011566374999972595
+        "seconds": 0.014283417000001464
       },
       "native_healing": {
         "status": "ok",
@@ -65560,7 +65560,7 @@
             }
           ]
         },
-        "seconds": 0.012181832999999642
+        "seconds": 0.014156833000015467
       },
       "occt": {
         "status": "ok",
@@ -65764,7 +65764,7 @@
             }
           ]
         },
-        "seconds": 0.007750584000007166
+        "seconds": 0.01223466700002973
       },
       "healed_comparison": {
         "status": "match",
@@ -65804,7 +65804,7 @@
             }
           ]
         },
-        "seconds": 0.009856500000012147
+        "seconds": 0.01713779100003876
       },
       "native_healing": {
         "status": "ok",
@@ -65841,7 +65841,7 @@
             }
           ]
         },
-        "seconds": 0.03597691599998143
+        "seconds": 0.03345866600000136
       },
       "occt": {
         "status": "ok",
@@ -66027,7 +66027,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.01825470800002904
+        "seconds": 0.013037917000019661
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -66059,7 +66059,7 @@
             }
           ]
         },
-        "seconds": 6.075292625000031
+        "seconds": 6.071252458999993
       },
       "native_healing": {
         "status": "ok",
@@ -66096,7 +66096,7 @@
             }
           ]
         },
-        "seconds": 12.827266749999978
+        "seconds": 13.013254749999987
       },
       "occt": {
         "status": "ok",
@@ -66282,7 +66282,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.014750999999989745
+        "seconds": 0.013671665999993365
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -66314,7 +66314,7 @@
             }
           ]
         },
-        "seconds": 0.016029166999999234
+        "seconds": 0.013588792000007288
       },
       "native_healing": {
         "status": "ok",
@@ -66351,7 +66351,7 @@
             }
           ]
         },
-        "seconds": 0.015277209000032599
+        "seconds": 0.018359040999996523
       },
       "occt": {
         "status": "ok",
@@ -66555,7 +66555,7 @@
             }
           ]
         },
-        "seconds": 0.01153425000001107
+        "seconds": 0.011750541999958841
       },
       "healed_comparison": {
         "status": "match",
@@ -66595,7 +66595,7 @@
             }
           ]
         },
-        "seconds": 0.01070849999996426
+        "seconds": 0.016497833000016726
       },
       "native_healing": {
         "status": "ok",
@@ -66632,7 +66632,7 @@
             }
           ]
         },
-        "seconds": 0.02232345800001667
+        "seconds": 0.02401204099999177
       },
       "occt": {
         "status": "ok",
@@ -66836,7 +66836,7 @@
             }
           ]
         },
-        "seconds": 0.013919208000004346
+        "seconds": 0.013171624999984033
       },
       "healed_comparison": {
         "status": "match",
@@ -66858,7 +66858,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: LoopOrientation, entity: Some(Face(Face#134)), detail: \"its loops do not keep the face on their left\" }])\n",
-        "seconds": 0.01874841699998342
+        "seconds": 0.026009750000014265
       },
       "native_healing": {
         "status": "invalid_topology",
@@ -66891,7 +66891,7 @@
             }
           ]
         },
-        "seconds": 0.8658975420000274
+        "seconds": 0.8274773329999903
       },
       "occt": {
         "status": "ok",
@@ -67059,7 +67059,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.011744042000032096
+        "seconds": 0.02208304200001976
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -67091,7 +67091,7 @@
             }
           ]
         },
-        "seconds": 0.009806499999967855
+        "seconds": 0.020127875000014228
       },
       "native_healing": {
         "status": "ok",
@@ -67128,7 +67128,7 @@
             }
           ]
         },
-        "seconds": 0.03031374999994796
+        "seconds": 0.036659665999991375
       },
       "occt": {
         "status": "ok",
@@ -67314,7 +67314,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.006508374999953048
+        "seconds": 0.015018917000020338
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -67346,7 +67346,7 @@
             }
           ]
         },
-        "seconds": 0.012073541000006571
+        "seconds": 0.02264500000001135
       },
       "native_healing": {
         "status": "ok",
@@ -67383,7 +67383,7 @@
             }
           ]
         },
-        "seconds": 0.14985687500001177
+        "seconds": 0.14055695799999057
       },
       "occt": {
         "status": "ok",
@@ -67569,7 +67569,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.014862292000032085
+        "seconds": 0.008312750000015967
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -67601,7 +67601,7 @@
             }
           ]
         },
-        "seconds": 0.036535333000017545
+        "seconds": 0.04319624999999405
       },
       "native_healing": {
         "status": "ok",
@@ -67638,7 +67638,7 @@
             }
           ]
         },
-        "seconds": 0.967538750000017
+        "seconds": 0.8408290419999958
       },
       "occt": {
         "status": "ok",
@@ -67824,7 +67824,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.018133791999957793
+        "seconds": 0.01702154099996278
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -67856,7 +67856,7 @@
             }
           ]
         },
-        "seconds": 0.017205459000024348
+        "seconds": 0.01664062500003638
       },
       "native_healing": {
         "status": "ok",
@@ -67893,7 +67893,7 @@
             }
           ]
         },
-        "seconds": 0.024157583999965482
+        "seconds": 0.027153499999997166
       },
       "occt": {
         "status": "ok",
@@ -68097,7 +68097,7 @@
             }
           ]
         },
-        "seconds": 0.012069624999980988
+        "seconds": 0.01387391700001217
       },
       "healed_comparison": {
         "status": "match",
@@ -68137,7 +68137,7 @@
             }
           ]
         },
-        "seconds": 0.018964166999978715
+        "seconds": 0.024636708999992152
       },
       "native_healing": {
         "status": "ok",
@@ -68174,7 +68174,7 @@
             }
           ]
         },
-        "seconds": 0.046455250000008164
+        "seconds": 0.05496408299995892
       },
       "occt": {
         "status": "ok",
@@ -68360,7 +68360,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.011188500000002932
+        "seconds": 0.018072917000040434
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -68392,7 +68392,7 @@
             }
           ]
         },
-        "seconds": 0.018230666999954792
+        "seconds": 0.016828834000023107
       },
       "native_healing": {
         "status": "ok",
@@ -68429,7 +68429,7 @@
             }
           ]
         },
-        "seconds": 0.1729769169999713
+        "seconds": 0.16628966700000092
       },
       "occt": {
         "status": "ok",
@@ -68633,7 +68633,7 @@
             }
           ]
         },
-        "seconds": 0.018438750000029813
+        "seconds": 0.017349792000004527
       },
       "healed_comparison": {
         "status": "match",
@@ -68673,7 +68673,7 @@
             }
           ]
         },
-        "seconds": 0.017917874999966443
+        "seconds": 0.009146332999989681
       },
       "native_healing": {
         "status": "ok",
@@ -68710,7 +68710,7 @@
             }
           ]
         },
-        "seconds": 0.06923737500000016
+        "seconds": 0.06144033399999671
       },
       "occt": {
         "status": "ok",
@@ -68896,7 +68896,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Invalid(21, \"unexpected arguments or reference type\")\n",
-        "seconds": 0.01557808299997987
+        "seconds": 0.017438833000028353
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -68928,7 +68928,7 @@
             }
           ]
         },
-        "seconds": 0.21499804199999062
+        "seconds": 0.2205558750000023
       },
       "native_healing": {
         "status": "ok",
@@ -68965,7 +68965,7 @@
             }
           ]
         },
-        "seconds": 3.623628541999949
+        "seconds": 3.0920479160000127
       },
       "occt": {
         "status": "ok",
@@ -69151,7 +69151,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.03515375000000631
+        "seconds": 0.030730624999989686
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -69183,7 +69183,7 @@
             }
           ]
         },
-        "seconds": 0.006475958000009996
+        "seconds": 0.011945709000031002
       },
       "native_healing": {
         "status": "ok",
@@ -69220,7 +69220,7 @@
             }
           ]
         },
-        "seconds": 0.0198313340000027
+        "seconds": 0.020590000000026976
       },
       "occt": {
         "status": "ok",
@@ -69424,7 +69424,7 @@
             }
           ]
         },
-        "seconds": 0.006603333000043676
+        "seconds": 0.006501041999968038
       },
       "healed_comparison": {
         "status": "match",
@@ -69464,7 +69464,7 @@
             }
           ]
         },
-        "seconds": 0.006742000000031112
+        "seconds": 0.013137292000010348
       },
       "native_healing": {
         "status": "ok",
@@ -69501,7 +69501,7 @@
             }
           ]
         },
-        "seconds": 0.013459042000022237
+        "seconds": 0.016123750000019754
       },
       "occt": {
         "status": "ok",
@@ -69705,7 +69705,7 @@
             }
           ]
         },
-        "seconds": 0.006260375000010754
+        "seconds": 0.01018520900004205
       },
       "healed_comparison": {
         "status": "match",
@@ -69745,7 +69745,7 @@
             }
           ]
         },
-        "seconds": 0.1493488750000438
+        "seconds": 0.15118591600003128
       },
       "native_healing": {
         "status": "ok",
@@ -69782,7 +69782,7 @@
             }
           ]
         },
-        "seconds": 5.273926416999984
+        "seconds": 4.653619417000016
       },
       "occt": {
         "status": "ok",
@@ -69968,7 +69968,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.024785708999957023
+        "seconds": 0.022847749999982625
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -70000,7 +70000,7 @@
             }
           ]
         },
-        "seconds": 0.01594395799997983
+        "seconds": 0.009282624999968903
       },
       "native_healing": {
         "status": "ok",
@@ -70037,7 +70037,7 @@
             }
           ]
         },
-        "seconds": 0.027613750000000437
+        "seconds": 0.018200208999985534
       },
       "occt": {
         "status": "ok",
@@ -70223,7 +70223,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.012352707999980339
+        "seconds": 0.0051901670000233935
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -70255,7 +70255,7 @@
             }
           ]
         },
-        "seconds": 0.015906334000021616
+        "seconds": 0.015242916999966383
       },
       "native_healing": {
         "status": "ok",
@@ -70292,7 +70292,7 @@
             }
           ]
         },
-        "seconds": 0.015483165999967241
+        "seconds": 0.014025333000006412
       },
       "occt": {
         "status": "ok",
@@ -70486,7 +70486,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Topology([Fault { code: LoopOrientation, entity: Some(Face(Face#3)), detail: \"its loops do not keep the face on their left\" }])\n",
-        "seconds": 0.011452125000005253
+        "seconds": 0.009490625000012187
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -70518,7 +70518,7 @@
             }
           ]
         },
-        "seconds": 0.013583458000027804
+        "seconds": 0.01499637500000972
       },
       "native_healing": {
         "status": "ok",
@@ -70555,7 +70555,7 @@
             }
           ]
         },
-        "seconds": 0.1420403340000007
+        "seconds": 0.1275215000000003
       },
       "occt": {
         "status": "ok",
@@ -70741,7 +70741,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.017488082999989274
+        "seconds": 0.011833458000012342
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -70773,7 +70773,7 @@
             }
           ]
         },
-        "seconds": 0.006350333000000319
+        "seconds": 0.015671750000024076
       },
       "native_healing": {
         "status": "ok",
@@ -70810,7 +70810,7 @@
             }
           ]
         },
-        "seconds": 0.015073250000000371
+        "seconds": 0.026274416999967798
       },
       "occt": {
         "status": "ok",
@@ -71014,7 +71014,7 @@
             }
           ]
         },
-        "seconds": 0.005836375000001226
+        "seconds": 0.006257542000014382
       },
       "healed_comparison": {
         "status": "match",
@@ -71054,7 +71054,7 @@
             }
           ]
         },
-        "seconds": 0.011981208999998216
+        "seconds": 0.013326374999962809
       },
       "native_healing": {
         "status": "ok",
@@ -71091,7 +71091,7 @@
             }
           ]
         },
-        "seconds": 0.07295904099999007
+        "seconds": 0.06813499999998385
       },
       "occt": {
         "status": "ok",
@@ -71295,7 +71295,7 @@
             }
           ]
         },
-        "seconds": 0.016461124999977983
+        "seconds": 0.015559375000009368
       },
       "healed_comparison": {
         "status": "match",
@@ -71335,7 +71335,7 @@
             }
           ]
         },
-        "seconds": 0.08036479100002225
+        "seconds": 0.0813214579999908
       },
       "native_healing": {
         "status": "ok",
@@ -71372,7 +71372,7 @@
             }
           ]
         },
-        "seconds": 3.071136540999987
+        "seconds": 2.583919499999979
       },
       "occt": {
         "status": "ok",
@@ -71558,7 +71558,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.012582458999986557
+        "seconds": 0.013289208000003327
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -71590,7 +71590,7 @@
             }
           ]
         },
-        "seconds": 0.11505125000002181
+        "seconds": 0.11014633299998877
       },
       "native_healing": {
         "status": "ok",
@@ -71627,7 +71627,7 @@
             }
           ]
         },
-        "seconds": 0.23777037500002507
+        "seconds": 0.22735766599998897
       },
       "occt": {
         "status": "ok",
@@ -71813,7 +71813,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.006696166999972775
+        "seconds": 0.00887479200002872
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -71845,7 +71845,7 @@
             }
           ]
         },
-        "seconds": 0.0160222499999918
+        "seconds": 0.0097473339999965
       },
       "native_healing": {
         "status": "ok",
@@ -71882,7 +71882,7 @@
             }
           ]
         },
-        "seconds": 0.05695295800001077
+        "seconds": 0.0497450830000048
       },
       "occt": {
         "status": "ok",
@@ -72106,7 +72106,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"expected UV spline\")\n",
-        "seconds": 0.007372707999991235
+        "seconds": 0.010697458000038296
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -72138,7 +72138,7 @@
             }
           ]
         },
-        "seconds": 0.9844812499999875
+        "seconds": 0.9635570410000014
       },
       "native_healing": {
         "status": "ok",
@@ -72175,7 +72175,7 @@
             }
           ]
         },
-        "seconds": 1.9870027079999772
+        "seconds": 1.9107642499999997
       },
       "occt": {
         "status": "ok",
@@ -72361,7 +72361,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.010077959000000192
+        "seconds": 0.012681041000007554
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -72393,7 +72393,7 @@
             }
           ]
         },
-        "seconds": 0.013510832999998001
+        "seconds": 0.01605699999998933
       },
       "native_healing": {
         "status": "ok",
@@ -72430,7 +72430,7 @@
             }
           ]
         },
-        "seconds": 0.01801195899997765
+        "seconds": 0.01529387499999757
       },
       "occt": {
         "status": "ok",
@@ -72634,7 +72634,7 @@
             }
           ]
         },
-        "seconds": 0.011149750000015501
+        "seconds": 0.007007665999992696
       },
       "healed_comparison": {
         "status": "match",
@@ -72674,7 +72674,7 @@
             }
           ]
         },
-        "seconds": 0.011722999999960848
+        "seconds": 0.011154792000013458
       },
       "native_healing": {
         "status": "ok",
@@ -72711,7 +72711,7 @@
             }
           ]
         },
-        "seconds": 0.034041500000000724
+        "seconds": 0.03212391600004594
       },
       "occt": {
         "status": "ok",
@@ -72897,7 +72897,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.010787417000017285
+        "seconds": 0.011486499999989519
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -72929,7 +72929,7 @@
             }
           ]
         },
-        "seconds": 0.011702541999966343
+        "seconds": 0.018196208999995633
       },
       "native_healing": {
         "status": "ok",
@@ -72966,7 +72966,7 @@
             }
           ]
         },
-        "seconds": 0.046971541999994315
+        "seconds": 0.04535583300003054
       },
       "occt": {
         "status": "ok",
@@ -73152,7 +73152,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.013602416999958677
+        "seconds": 0.009741542000028858
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -73184,7 +73184,7 @@
             }
           ]
         },
-        "seconds": 0.09072670899996638
+        "seconds": 0.08372929100005422
       },
       "native_healing": {
         "status": "ok",
@@ -73221,7 +73221,7 @@
             }
           ]
         },
-        "seconds": 0.22670324999995728
+        "seconds": 0.2073092910000014
       },
       "occt": {
         "status": "ok",
@@ -73407,7 +73407,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"UV hull outside surface domain\")\n",
-        "seconds": 0.01231962500003192
+        "seconds": 0.017210959000010462
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -73439,7 +73439,7 @@
             }
           ]
         },
-        "seconds": 0.01955662500000699
+        "seconds": 0.024453624999978274
       },
       "native_healing": {
         "status": "ok",
@@ -73476,7 +73476,7 @@
             }
           ]
         },
-        "seconds": 0.08754074999995964
+        "seconds": 0.0907755419999603
       },
       "occt": {
         "status": "ok",
@@ -73662,7 +73662,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n",
-        "seconds": 0.011983957999973427
+        "seconds": 0.014819957999975486
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -73694,7 +73694,7 @@
             }
           ]
         },
-        "seconds": 0.012716124999997191
+        "seconds": 0.022525332999975944
       },
       "native_healing": {
         "status": "ok",
@@ -73731,7 +73731,7 @@
             }
           ]
         },
-        "seconds": 0.06782166600004302
+        "seconds": 0.06672900000000936
       },
       "occt": {
         "status": "ok",
@@ -74003,17 +74003,17 @@
               "area": 0.001212206702327573,
               "centre": [
                 1.3688052427629493e-18,
-                -0.00038212381214962495,
-                5.334622625845191e-19
+                -0.00038212381214962484,
+                4.2130502742097926e-19
               ]
             }
           ]
         },
-        "seconds": 0.04582845800001678
+        "seconds": 0.0496907919999785
       },
       "healed_comparison": {
         "status": "match",
-        "centre_distance_m": 1.0276946395764839e-13,
+        "centre_distance_m": 1.0276957237724129e-13,
         "volume_delta_m3": 3.820457405295796e-17,
         "area_delta_m2": -2.857553603463625e-13,
         "topology_delta": {
@@ -74049,7 +74049,7 @@
             }
           ]
         },
-        "seconds": 0.010319084000002476
+        "seconds": 0.016209875000015472
       },
       "native_healing": {
         "status": "ok",
@@ -74086,7 +74086,7 @@
             }
           ]
         },
-        "seconds": 0.0235979579999821
+        "seconds": 0.02953787500001681
       },
       "occt": {
         "status": "ok",
@@ -74290,7 +74290,7 @@
             }
           ]
         },
-        "seconds": 0.007718000000011216
+        "seconds": 0.014053541999999197
       },
       "healed_comparison": {
         "status": "match",
@@ -74330,7 +74330,7 @@
             }
           ]
         },
-        "seconds": 0.010639333999961309
+        "seconds": 0.009422749999998814
       },
       "native_healing": {
         "status": "ok",
@@ -74367,7 +74367,7 @@
             }
           ]
         },
-        "seconds": 0.10061862500003826
+        "seconds": 0.09378137499999184
       },
       "occt": {
         "status": "ok",
@@ -74723,7 +74723,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"helical parameter line\")\n",
-        "seconds": 0.00982499999997799
+        "seconds": 0.010167249999994965
       },
       "healed_comparison": {
         "status": "unavailable"
@@ -74755,7 +74755,7 @@
             }
           ]
         },
-        "seconds": 0.007278625000026295
+        "seconds": 0.010760333999996874
       },
       "native_healing": {
         "status": "ok",
@@ -74792,7 +74792,7 @@
             }
           ]
         },
-        "seconds": 0.020764832999986993
+        "seconds": 0.020716749999962758
       },
       "occt": {
         "status": "ok",
@@ -74996,7 +74996,7 @@
             }
           ]
         },
-        "seconds": 0.007035207999990689
+        "seconds": 0.010458249999999225
       },
       "healed_comparison": {
         "status": "match",
@@ -75036,7 +75036,7 @@
             }
           ]
         },
-        "seconds": 0.007345125000028929
+        "seconds": 0.0182744580000076
       },
       "native_healing": {
         "status": "ok",
@@ -75073,7 +75073,7 @@
             }
           ]
         },
-        "seconds": 0.023057791999974597
+        "seconds": 0.030077542000015
       },
       "occt": {
         "status": "ok",
@@ -75259,7 +75259,7 @@
         "status": "error",
         "returncode": 1,
         "stderr": "Error: Unsupported(\"complex periodic boundary\")\n",
-        "seconds": 0.006923332999974718
+        "seconds": 0.010008500000026288
       },
       "healed_comparison": {
         "status": "unavailable"

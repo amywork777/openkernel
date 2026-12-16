@@ -3126,3 +3126,22 @@ feature collapse are not claimed. Detailed manifests, hashes, reports and
 limits are in import-corpus/{README.md,results.json,validation.json,diagnostics.json}.
 Public geometry remains ignored; clean-room sources and local OCCT only.
 Shared Cargo lock, four build jobs, no incremental builds, 95 GiB free.
+
+### Codex Import · Final integrated 256-file replay
+
+Frozen source b8695da includes the sheet milestone at fbf6edb. All integrated
+gates pass: fmt, strict default/all-feature workspace Clippy, 918 release Rust
+tests and 14 harness/referee controls. The clean-tree frozen binary SHA256 is
+e72ed30d8ed2543e57bef0597a70cb4170ca4c5fdd28e201979af29571ef5746.
+
+All 256 source hashes verify. Final replay reproduces 247 strict-valid,
+249 native-valid after healing and 239 prepared-OCCT mass matches. Raw OCCT
+matches remain 235. Seven original failures resolve at the default budget,
+nine remain; three additional cases validate and match at an explicit 100 um
+budget. No formerly matching case regressed. Expanded failures remain seven
+import/topology, one unsupported mass boundary and nine mass mismatches.
+The original pilot remains 20/20. Current evidence replaces the pre-integration
+results in import-corpus/{results.json,validation.json,diagnostics.json}.
+Shared build lock, four jobs and no incremental builds used; over 93 GiB free.
+Downloaded public geometry stays ignored. Source ownership is released after
+publication; remaining failure categories are documented for the next pass.

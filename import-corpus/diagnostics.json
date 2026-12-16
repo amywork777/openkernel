@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_commit": "1b3b53ff77ef706dca6e0f8d8ca633c5cab7e9a8",
-    "binary_sha256": "d55e5fc00cc68731f250039298a512eacee75f4f4c07a5cca3e111d20bf79cdd",
+    "git_commit": "b8695da65e343a086efb9b82443cc7cab8555fa8",
+    "binary_sha256": "e72ed30d8ed2543e57bef0597a70cb4170ca4c5fdd28e201979af29571ef5746",
     "manifest_sha256": "461be5bd17db8378c6410807f1598217d6bdfb7d7400eb2cc764a293753754c3",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -75,7 +75,7 @@
             }
           ]
         },
-        "seconds": 15.844325333999999
+        "seconds": 13.135594584
       },
       "source_sha256": "7eaea9d2cf417a73d20f8ee840a9d346b0ee5f558a4ab1bf2326a323bd423182",
       "comparison": {
@@ -149,7 +149,7 @@
             }
           ]
         },
-        "seconds": 0.9182458330000003
+        "seconds": 0.714421290999999
       },
       "source_sha256": "7eaea9d2cf417a73d20f8ee840a9d346b0ee5f558a4ab1bf2326a323bd423182",
       "comparison": {
@@ -197,7 +197,7 @@
             }
           ]
         },
-        "seconds": 0.2837570840000012
+        "seconds": 0.23053554100000007
       },
       "source_sha256": "7f04f14be27918d31aef5b6d9ff74d547382ad469e45495c5b710baaa772323d",
       "comparison": {
@@ -245,7 +245,7 @@
             }
           ]
         },
-        "seconds": 0.338948208999998
+        "seconds": 0.2527560829999995
       },
       "source_sha256": "7f04f14be27918d31aef5b6d9ff74d547382ad469e45495c5b710baaa772323d",
       "comparison": {
@@ -309,7 +309,7 @@
             }
           ]
         },
-        "seconds": 0.0861218749999999
+        "seconds": 0.07934604200000095
       },
       "source_sha256": "2d05bd399463a9ced7b84a479872a759f170fe92f7a62f8194e83df77f86f117",
       "comparison": {
@@ -357,7 +357,7 @@
             }
           ]
         },
-        "seconds": 0.08679091700000185
+        "seconds": 0.06796658300000047
       },
       "source_sha256": "2d05bd399463a9ced7b84a479872a759f170fe92f7a62f8194e83df77f86f117",
       "comparison": {
@@ -473,7 +473,7 @@
             }
           ]
         },
-        "seconds": 0.9090676249999987
+        "seconds": 0.6639254579999996
       },
       "source_sha256": "2dddf9b8894bc241f7ffddf3dc4502baa3d49c374e8784039d14b86473d54832",
       "comparison": {
@@ -573,7 +573,7 @@
             }
           ]
         },
-        "seconds": 0.7572214170000002
+        "seconds": 0.59781525
       },
       "source_sha256": "2dddf9b8894bc241f7ffddf3dc4502baa3d49c374e8784039d14b86473d54832",
       "comparison": {
@@ -637,7 +637,7 @@
             }
           ]
         },
-        "seconds": 1.351429666999998
+        "seconds": 1.3312933749999996
       },
       "source_sha256": "fba4f46cab1ce1402362038036884631b4a41afe1c9efc5681d358c39db7ed5f",
       "comparison": {
@@ -685,7 +685,7 @@
             }
           ]
         },
-        "seconds": 0.8207618749999988
+        "seconds": 1.844493791999998
       },
       "source_sha256": "fba4f46cab1ce1402362038036884631b4a41afe1c9efc5681d358c39db7ed5f",
       "comparison": {

@@ -47,7 +47,7 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | u-blox | 3 | 3 | 3 | 3 |
 | **Total** | 256 | 247 | 249 | 239 |
 
-Source `1b3b53f` passes fmt, strict default/all-feature Clippy, all 907 release
+Source `b8695da` passes fmt, strict default/all-feature Clippy, all 918 release
 workspace tests and 14 harness/referee controls. The frozen binary and manifest hashes
 are recorded in `validation.json`.
 
@@ -87,7 +87,7 @@ comparison thresholds are used.
 - **native**: strict import, validation and mass properties in metres.
   Assemblies use placed occurrences.
 - **native_healing**: `read_for_healing(text, 1e-7)` followed by `heal_body`.
-  The decoder raises understated file uncertainty to the explicit budget,
+  The decoder raises understated file uncertainty to the fixed 0.1 µm minimum,
   retains larger existing uncertainties, and exposes topology faults for
   repair. Syntax, bad references and unsupported geometry still fail.
   Every body reports before/after faults and accepted/rejected repair counts.
