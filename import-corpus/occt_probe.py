@@ -24,30 +24,104 @@ def measure(shape):
         index = TopTools_IndexedMapOfShape()
         TopExp.MapShapes_s(shape, kind, index)
         result[name] = index.Extent()
-    volume, area = GProp_GProps(), GProp_GProps()
-    volume_error = BRepGProp.VolumeProperties_s(shape, volume, 1e-9, True, False)
-    area_error = BRepGProp.SurfaceProperties_s(shape, area, 1e-9, False)
-    centre = volume.CentreOfMass()
-    result.update(volume=volume.Mass()/1e9, area=area.Mass()/1e6,
-                  volume_integration_error=volume_error, area_integration_error=area_error,
-                  centre=[centre.X()/1000, centre.Y()/1000, centre.Z()/1000])
+    from OCP.TopoDS import TopoDS
+    solids = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(shape, TopAbs_SOLID, solids)
+    volumes = []
+    for i in range(1, solids.Extent()+1):
+        volume = GProp_GProps()
+        error = BRepGProp.VolumeProperties_s(TopoDS.Solid(solids.FindKey(i)), volume, 1e-14, True, False)
+        centre = volume.CentreOfMass()
+        volumes.append((volume.Mass(), [centre.X(), centre.Y(), centre.Z()], error))
+    import math
+    total = math.fsum(v for v, _, _ in volumes)
+    centre = [math.fsum(v*c[i] for v,c,_ in volumes)/total/1000 for i in range(3)] if total else [0.,0.,0.]
+    area = GProp_GProps()
+    area_error = BRepGProp.SurfaceProperties_s(shape, area, 1e-11, False)
+    if not total and area.Mass():
+        c = area.CentreOfMass()
+        centre = [c.X()/1000, c.Y()/1000, c.Z()/1000]
+    result.update(volume=total/1e9, area=area.Mass()/1e6,
+                  volume_integration_error=max((e for _,_,e in volumes), default=0.),
+                  area_integration_error=area_error, centre=centre)
     return result
 
 
+def read_shape(source):
+    """Match native definition selection for independent parts; preserve assemblies."""
+    from OCP.STEPControl import STEPControl_Reader
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.Interface import Interface_Static
+    reader = STEPControl_Reader()
+    Interface_Static.SetCVal_s('xstep.cascade.unit', 'MM')
+    if reader.ReadFile(str(source)) != IFSelect_RetDone or reader.TransferRoots() == 0:
+        raise ValueError('OCCT STEP transfer failed')
+    model = reader.StepModel()
+    entities = [model.Value(i) for i in range(1, model.NbEntities()+1)]
+    if any(e.DynamicType().Name() == 'StepRepr_NextAssemblyUsageOccurrence' for e in entities):
+        return reader.OneShape(), 'placed assembly roots'
+    from OCP.STEPConstruct import STEPConstruct_UnitContext
+    from OCP.StepData import StepData_Factors
+    from OCP.StepToTopoDS import StepToTopoDS_Builder, StepToTopoDS_NMTool
+    from OCP.BRep import BRep_Builder
+    from OCP.TopoDS import TopoDS_Compound
+    units = set()
+    for e in entities:
+        if e.DynamicType().Name() not in ('StepShape_AdvancedBrepShapeRepresentation', 'StepShape_ManifoldSurfaceShapeRepresentation', 'StepShape_ShapeRepresentation'):
+            continue
+        if not any(e.ItemsValue(i).DynamicType().Name() in
+                   ('StepShape_ManifoldSolidBrep','StepShape_BrepWithVoids','StepShape_ShellBasedSurfaceModel')
+                   for i in range(1,e.NbItems()+1)):
+            continue
+        context = e.ContextOfItems()
+        if not hasattr(context, 'GlobalUnitAssignedContext'):
+            continue
+        convert = STEPConstruct_UnitContext()
+        if convert.ComputeFactors(context.GlobalUnitAssignedContext()) != 0:
+            raise ValueError('OCCT unit conversion failed')
+        units.add((convert.LengthFactor(), convert.PlaneAngleFactor(), convert.SolidAngleFactor()))
+    if len(units) != 1:
+        raise ValueError('independent-definition comparison requires one geometry unit context')
+    factors = StepData_Factors()
+    factors.InitializeFactors(*next(iter(units)))
+    compound = TopoDS_Compound()
+    builder = BRep_Builder()
+    builder.MakeCompound(compound)
+    count = 0
+    for e in entities:
+        kind = e.DynamicType().Name()
+        if kind not in ('StepShape_ManifoldSolidBrep','StepShape_BrepWithVoids','StepShape_ShellBasedSurfaceModel'):
+            continue
+        transfer = StepToTopoDS_Builder()
+        from OCP.Transfer import Transfer_TransientProcess
+        process = Transfer_TransientProcess()
+        process.SetModel(model)
+        if kind == 'StepShape_ShellBasedSurfaceModel':
+            transfer.Init(e, process, StepToTopoDS_NMTool(), factors)
+        else:
+            transfer.Init(e, process, factors)
+        if not transfer.IsDone() or transfer.Value().IsNull():
+            raise ValueError('OCCT independent body transfer failed')
+        from OCP.ShapeFix import ShapeFix_Shape
+        fix = ShapeFix_Shape(transfer.Value())
+        fix.Perform()
+        builder.Add(compound, fix.Shape())
+        count += 1
+    if count == 0:
+        raise ValueError('no independently transferable B-rep')
+    return compound, 'all independent B-rep definitions; OCCT ShapeFix transfer preparation'
+
+
 def probe(source, healed, tolerance):
-    from OCP.STEPControl import STEPControl_Reader, STEPControl_Writer, STEPControl_AsIs
+    from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
     from OCP.IFSelect import IFSelect_RetDone
     from OCP.Interface import Interface_Static
     from OCP.ShapeFix import ShapeFix_Shape
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing
     from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
-    reader = STEPControl_Reader()
-    Interface_Static.SetCVal_s('xstep.cascade.unit', 'MM')
-    if reader.ReadFile(str(source)) != IFSelect_RetDone or reader.TransferRoots() == 0:
-        raise ValueError('OCCT STEP transfer failed')
-    shape = reader.OneShape()
+    shape, selection = read_shape(source)
     import OCP
-    report = {'occt_version': getattr(OCP, '__version__', 'unknown'), 'original': measure(shape), 'tolerance_m': tolerance, 'stages': []}
+    report = {'occt_version': getattr(OCP, '__version__', 'unknown'), 'selection': selection, 'original': measure(shape), 'tolerance_m': tolerance, 'stages': []}
     # ShapeFix handles wire orientation, tolerances, small edges and missing
     # pcurves where OCCT supports them. No guarantee of individual repairs.
     fix = ShapeFix_Shape(shape)

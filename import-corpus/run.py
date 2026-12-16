@@ -23,6 +23,8 @@ def execute(command, timeout):
         if p.returncode == 0:
             try:
                 result['measurement'] = json.loads(p.stdout)
+                if any(part['faults'] for part in result['measurement']['parts']):
+                    result['status'] = 'invalid_topology'
             except ValueError:
                 result.update(status='invalid_output', stdout=p.stdout[-2000:])
         return result
@@ -43,7 +45,9 @@ def compare(native, referee):
     # metres; tolerances fixed before looking at corpus outcomes.
     volume_ok = math.isclose(volume, referee['volume'], rel_tol=1e-5, abs_tol=1e-15)
     area_ok = math.isclose(area, referee['area'], rel_tol=1e-5, abs_tol=1e-12)
-    centre = [sum(p['centre'][i]*p['volume'] for p in parts)/volume for i in range(3)] if volume else None
+    weight = 'volume' if volume else 'area'
+    total = volume if volume else area
+    centre = [math.fsum(p['centre'][i]*p[weight] for p in parts)/total for i in range(3)] if total else None
     centre_ok = centre is not None and math.dist(centre, referee['centre']) <= 1e-7
     counts = {k: sum(p[k] for p in parts) for k in ['faces', 'edges', 'vertices']}
     return {'status': 'match' if volume_ok and area_ok and centre_ok and referee['valid'] else 'mismatch',
@@ -53,12 +57,27 @@ def compare(native, referee):
             'topology_delta': {k: counts[k]-referee[k] for k in counts}}
 
 
+def cached_reference(report, healed, source_hash, probe_hash, interpreter):
+    if not report.exists() or not healed.exists():
+        return None
+    try:
+        data = json.loads(report.read_text())
+        if (data.get('source_sha256') == source_hash and
+                data.get('probe_sha256') == probe_hash and
+                data.get('healed_sha256') == digest(healed) and
+                data.get('interpreter') == str(Path(interpreter).resolve())):
+            return data
+    except (ValueError, AttributeError):
+        pass
+    return None
+
+
 def run(args):
     entries = json.loads(args.manifest.read_text())['models']
     results = []
     provenance = {'git_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                   'binary_sha256': digest(args.binary), 'manifest_sha256': digest(args.manifest), 'working_tree_dirty': bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()),
-                  'timeout_seconds': args.timeout, 'native_repair_budget_m': 1e-7}
+                  'timeout_seconds': args.timeout, 'native_repair_budget_m': 1e-7, 'pipeline_version': 2, 'occt_probe_sha256': digest(ROOT/'import-corpus/occt_probe.py')}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     for entry in entries:
         if shutil.disk_usage(args.cache).free <= 10*1024**3:
@@ -71,20 +90,33 @@ def run(args):
             row['native'] = {'status': 'hash_mismatch'}
         else:
             row['native'] = execute([str(args.binary), str(path)], args.timeout)
-            row['native_tolerance_repair'] = execute([str(args.binary), str(path), '--heal'], args.timeout)
-            healed = args.cache / (entry['id']+'.healed.step')
-            report = args.cache / (entry['id']+'.occt.json')
-            report.unlink(missing_ok=True)
+            row['native_healing'] = execute([str(args.binary), str(path), '--heal'], args.timeout)
+            healed = args.cache / (entry['id']+'.v2.healed.step')
+            report = args.cache / (entry['id']+'.v2.occt.json')
             command = [args.occt_python, str(ROOT/'import-corpus/occt_probe.py'),
                        str(path), str(healed), str(report)]
             try:
-                p = subprocess.run(command, capture_output=True, text=True, timeout=args.timeout)
+                cached = None
+                if args.reuse_occt:
+                    cached = cached_reference(report, healed, entry['sha256'],
+                                              provenance['occt_probe_sha256'], args.occt_python)
+                if cached is None:
+                    report.unlink(missing_ok=True)
+                    p = subprocess.run(command, capture_output=True, text=True, timeout=args.timeout)
+                else:
+                    p = subprocess.CompletedProcess(command, 0, '', '')
                 if p.returncode or not report.exists():
                     row['occt'] = {'status': 'error', 'stderr': p.stderr[-4000:]}
                 else:
-                    row['occt'] = {'status': 'ok', **json.loads(report.read_text())}
+                    data = json.loads(report.read_text())
+                    if cached is None:
+                        data.update(source_sha256=entry['sha256'], probe_sha256=provenance['occt_probe_sha256'],
+                                    healed_sha256=digest(healed), interpreter=str(Path(args.occt_python).resolve()))
+                        report.write_text(json.dumps(data, indent=2, allow_nan=False)+'\n')
+                    row['occt'] = {'status': 'ok', **data}
+                    row['occt_cache_reused'] = cached is not None
                     row['comparison'] = compare(row['native'], row['occt']['original'])
-                    row['native_repair_comparison'] = compare(row['native_tolerance_repair'], row['occt']['original'])
+                    row['native_repair_comparison'] = compare(row['native_healing'], row['occt']['original'])
                     row['occt_healed_native'] = execute([str(args.binary), str(healed)], args.timeout)
                     row['healed_comparison'] = compare(row['occt_healed_native'], row['occt']['original'])
             except subprocess.TimeoutExpired:
@@ -96,9 +128,9 @@ def run(args):
 
 def summarize(rows):
     return {'total': len(rows),
-            'imported_after_native_repair': sum(r['native']['status'] == 'ok' or r.get('native_tolerance_repair', {}).get('status') == 'ok' for r in rows),
+            'imported_after_native_repair': sum(r['native']['status'] == 'ok' or r.get('native_healing', {}).get('status') == 'ok' for r in rows),
             'mass_match_after_native_repair': sum(r.get('comparison', {}).get('status') == 'match' or r.get('native_repair_comparison', {}).get('status') == 'match' for r in rows),
-            'native_repair_imported': sum(r.get('native_tolerance_repair', {}).get('status') == 'ok' for r in rows),
+            'native_repair_imported': sum(r.get('native_healing', {}).get('status') == 'ok' for r in rows),
             'native_repair_mass_match': sum(r.get('native_repair_comparison', {}).get('status') == 'match' for r in rows),
             'native_imported': sum(r['native']['status'] == 'ok' for r in rows),
             'native_mass_match': sum(r.get('comparison', {}).get('status') == 'match' for r in rows),
@@ -112,6 +144,7 @@ if __name__ == '__main__':
     parser.add_argument('--cache', type=Path, default=ROOT/'.referee/import-corpus')
     parser.add_argument('--binary', type=Path, default=ROOT/'target/release/examples/import_corpus')
     parser.add_argument('--occt-python', default=sys.executable)
+    parser.add_argument('--reuse-occt', action='store_true', help='reuse source/script/interpreter/output-hash-verified local referee results')
     parser.add_argument('--timeout', type=float, default=60)
     parser.add_argument('--output', type=Path, default=ROOT/'import-corpus/results.json')
     run(parser.parse_args())

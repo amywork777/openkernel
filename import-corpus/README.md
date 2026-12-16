@@ -1,110 +1,110 @@
-# Public STEP import corpus
+# Public STEP import and native healing corpus
 
-This is a small, deterministic interoperability corpus, not a representative
-industry pass-rate estimate. It contains 20 manifest entries: all eleven NIST
-PMI AP203 geometry-only files, the official ABC STEP example, the first five
-lexicographically sorted STEP members of Fusion Gallery s2.0.1 extended STEP,
-and three u-blox module models. Selection is fixed before measuring outcomes.
-The manufacturer models provide explicitly permitted public engineering parts
-in place of GrabCAD uploads whose permissions vary by uploader.
+The manifest pins **124 distinct public files**: 28 NIST MBE PMI models,
+92 Fusion 360 Gallery files, the official ABC STEP sample, and three u-blox
+manufacturer models. It preserves the original 20-file pilot, adds all
+remaining NIST archive STEP members, and takes the first STEP member of the
+first 90 sorted Fusion design IDs. Selection does not depend on outcomes.
+This is an interoperability corpus, not an industry-wide pass-rate estimate.
 
-Geometry and archives live in `.referee/import-corpus/` (already gitignored).
-Only code, provenance, hashes and measurements are committed. See manifest
-`terms` and `SOURCES.md` for attribution. Fusion data is for non-commercial
-research only; the repository code license does not relicense any dataset.
-ABC creator rights are not treated as a blanket redistribution permission.
-No proprietary kernel binaries or documentation are used.
+Geometry and archives stay in the gitignored `.referee/import-corpus/` cache.
+Only source code, manifests, hashes and measurements are committed. The
+manifest's `terms` and the repository-root `SOURCES.md` retain attribution and
+usage terms. Fusion data is for non-commercial research; ABC creator rights
+are not blanket redistribution permission. Public manufacturer parts replace
+GrabCAD uploads with unclear permissions. No proprietary kernel binaries or
+documentation are used; OCCT is an external local referee.
 
 ## Reproduce
-
-From the repository root, with Rust and a Python environment containing OCP:
 
 ```sh
 python3 import-corpus/fetch.py
 python3 import-corpus/cargo_locked.py build --release -p openkernel-step --example import_corpus
 python3 import-corpus/run.py --occt-python /path/to/ocp-venv/bin/python
-python3 -m unittest discover -s import-corpus -v
+/path/to/ocp-venv/bin/python -m unittest discover -s import-corpus -v
 ```
 
-The fetcher verifies SHA-256 for files and archives, extracts only named STEP
-members, limits downloads to 600 MiB and members to 25 MiB, and enforces the
-10 GiB free-space floor. Cargo uses the shared `/tmp/openkernel-cargo-amy.lock`
-and four jobs. No credentials, CAD vendor services or native model formats
-are involved. The runner executes one file per subprocess with a timeout,
-checks hashes, preserves failures, and writes progress after each file.
+The recorded referee environment uses Python 3.12 and OCP 8.0.1.1. Downloads
+and archive members have SHA-256 checks, bounded sizes and a 10 GiB disk floor.
+Cargo uses `/tmp/openkernel-cargo-amy.lock`, `CARGO_BUILD_JOBS=4` and no
+incremental compilation. The runner isolates each file/stage in a subprocess,
+keeps timeouts and failures in the denominator, and saves after every file.
+`--reuse-occt` accepts only matching source, referee script, interpreter path
+and rewritten-output hashes; the cached referee's version remains recorded.
+The native executable also supports `--export PATH` and `--face-mass` for
+reproducible geometry and per-face diagnostics.
 
-## What the stages mean
+## Stages and acceptance
 
-- **native**: strict OpenKernel import, topology check, volume, area and centre
-  in metres. Nested assemblies use placed occurrences, not just definitions.
-- **native_tolerance_repair**: explicit `read_with_tolerance(text, 1e-7)` for
-  independent parts. It raises understated file uncertainty to a declared
-  budget, preserves larger existing uncertainties, and validates the result.
-  It does not move geometry. Assembly tolerance repair is unsupported.
-- **occt**: independent OCCT STEP transfer and validity/mass/topology measures,
-  with adaptive 1e-9 integration and volume restricted to closed shells,
-  followed by ShapeFix, sewing and same-domain unification. STEP transfer
-  itself may already repair inputs. Sewing that demotes solids to shells is
-  recorded but rejected. ShapeFix may repair orientation, tolerances, small
-  edges and pcurves; no individual repair is claimed solely from success.
-- **occt_healed_native**: OpenKernel imports the OCCT-repaired STEP. This is
-  explicitly **not** native healing success. Comparisons use original OCCT
-  geometry, so a repair changing mass is not rewarded.
+- **native**: strict import, validation and mass properties in metres.
+  Assemblies use placed occurrences.
+- **native_healing**: `read_for_healing(text, 1e-7)` followed by `heal_body`.
+  The decoder raises understated file uncertainty to the explicit budget,
+  retains larger existing uncertainties, and exposes topology faults for
+  repair. Syntax, bad references and unsupported geometry still fail.
+  Every body reports before/after faults and accepted/rejected repair counts.
+  Unresolved topology faults never count as successful healing.
+- **occt**: independent STEP transfer. For independent parts, transfer all
+  B-rep definitions, including auxiliary sheets; for assemblies, transfer
+  placed roots. Independent definitions use OCCT's low-level builders plus
+  ShapeFix transfer preparation. This preparation is part of the external
+  reference, never a native repair. Volume and centroid are integrated per
+  solid at 1e-14 and combined by volume; area uses 1e-11. Open sheets contribute
+  area, but not enclosed volume. Explicit ShapeFix, sewing and same-domain
+  unification follow as separately recorded diagnostic stages.
+- **occt_healed_native**: native import of OCCT's rewritten file, reported
+  separately from native healing. Sewing that demotes solids is rejected.
 
-Mass agreement requires valid OCCT topology, native topology without faults,
-volume and area within 1e-5 relative (absolute floors 1e-15 m³ / 1e-12 m²),
-and centroid distance <=1e-7 m. Topology deltas are reported separately:
-OpenKernel may remove parameter seams and artificial ring vertices. Success
-counts always include the full selected denominator, including missing,
-hash-mismatched, unsupported and timed-out files. Failed mass integration
-is unavailable, never zero mass or a pass.
+A mass match requires valid native and OCCT topology, volume and area within
+1e-5 relative (absolute floors 1e-15 m³ / 1e-12 m²), and centroid distance at
+most 1e-7 m. These thresholds are unchanged from the pilot. Sheet-only models
+use area centroids. Topology deltas are reported separately because parameter
+seams and artificial ring vertices need not be represented identically.
+Missing measurements are unavailable, never zero or a pass.
 
-General native gap sewing, tiny-edge/sliver merging, orientation repair, spline
-reparameterization and missing-pcurve reconstruction remain unimplemented by
-this harness. OCCT stages are an external diagnostic for that future work.
-No body-specific exceptions or acceptance threshold changes are allowed.
+## Native repair coverage
 
-## Current milestone
+`HealOptions` gives explicit model-unit budgets; the input body is unchanged.
+Each candidate is checked before acceptance. Existing faults can remain and
+are returned to the caller; successful validity is never inferred from having
+performed an operation.
 
-Reader fixes accept derived conversion-unit dimensions, select actual B-rep
-contexts instead of auxiliary presentation contexts, retain junction vertices
-on closed edges, follow associated assembly geometry, and resolve placement
-frames in either direction. Every change has a synthetic regression. The
-strict reader still rejects the ABC example's declared 1e-17 m uncertainty;
-its redundant circular vertex is about 3.3e-11 m off its circle. Explicit
-1e-7 m tolerance import recovers it without moving the curve.
+| Stage | Implemented scope |
+| --- | --- |
+| Sew gaps | Matching parallel straight boundary edges within one shell; original vertex positions are tracked to prevent chained movement beyond budget |
+| Tiny edges | Exact removal of redundant degree-two collinear corners |
+| Sliver faces | Merge coplanar partitions selected by area/perimeter width; retain thin walls and noncoplanar bevels |
+| Orientation | Resolve erroneous face senses and reverse inward closed bodies |
+| Splines | Exact normalization of ill-scaled, nonperiodic NURBS curve parameters; no control-point fitting |
+| Pcurves | Project missing fin curves onto their support, accept paired tolerant-edge representations only after validation, retain usable closed-edge intervals |
 
-`baseline.json` preserves exploratory results from cd13ca0, with the final
-centroid scorer applied afterward. It used ordinary OCCT integration and
-was collected while the assembly probe was being developed; it is not a
-fully pinned release benchmark. All three assemblies failed that baseline.
-`results.json` records the final binary and manifest hashes, working tree
-state, individual errors and separate stage counts. Native definition
-selection can include auxiliary sheets that OCCT does not transfer as roots
-(NIST CTC04); such differences remain visible rather than being filtered out.
+Curved-gap sewing, arbitrary feature collapse, noncoplanar sliver removal,
+singular/invalid spline reconstruction and inter-body shell assembly are not
+implemented here. Pcurve approximation uses the existing adaptive fitter and
+sampled topology checks; it is not a global approximation-error certificate.
+Assembly decoding still uses the strict graph reader before native healing.
 
-The NIST CTC01/02/04/05 discrepancies remain failures at the fixed
-thresholds. Adaptive OCCT integration substantially reduces the CTC02/05
-volume differences; excluding open sheets removes the spurious CTC04 volume
-difference, while its area/shape-selection difference remains. CTC01 still
-has a roughly 0.21 micrometre centroid difference. These require further
-geometry/integration investigation, not relaxed acceptance thresholds.
+## Pilot comparison fixes
 
-The repaired ABC sample also differs from adaptive OCCT centroid integration
-by about 0.12 micrometres, just beyond the fixed 0.1 micrometre criterion;
-its volume and area agree. It counts as imported, not as a mass-match pass.
+All five formerly failing comparisons pass the original thresholds:
 
-Corpus outcome: strict import 19/20 (95%); explicit tolerance
-repair makes all 20/20 importable (100%). Fifteen of twenty (75%) meet all
-volume, area and centroid criteria. OCCT-assisted rewritten files import and
-match in 5/20 cases, separately reported. This is a fixed pilot corpus.
+- ABC: per-solid OCCT integration removes a compound-centroid quadrature error.
+- CTC04: include the two auxiliary sheets omitted by ordinary root transfer.
+- CTC01/02: differentiate the surface projection of tolerant trim curves;
+  use rotation-consistent radial volume moments.
+- CTC05: close gaps between projected trim endpoints in the Green integral,
+  including spline supports and either integration direction.
 
-Validation after integrating main's sheet-modeling milestone: formatting,
-strict default/all-feature Clippy, 832 all-feature release workspace tests,
-and six Python harness/referee controls passed. The integrated 20-file replay
-produced identical measurements. All Cargo work used the shared lock and
-four jobs; free space remained above 109 GiB. See `validation.json`.
+Synthetic regressions cover the native fixes, including analytic projected
+cylinders, rigid-motion consistency and a spline sheet with a toleranced trim
+gap. Referee controls cover per-solid centroids, auxiliary sheets, generic
+shape representations, units and open-face mass. Reader regressions distinguish
+complex presentation mappings from geometric instances and exercise explicit
+repair decoding. General fixes contain no model identifiers or corpus-specific
+acceptance exceptions.
 
-Main also provides bounded planar-polygon `sew_sheets` from the sheet-modeling
-session. This harness does not apply it automatically to general imports;
-curved/disconnected repair and the other operations listed above remain open.
+`pilot-manifest.json` and `pilot-results.json` preserve the previous milestone
+(19/20 strict imports, 20/20 with tolerance import, 15/20 mass matches).
+`baseline.json` is the older exploratory baseline. `results.json` and
+`validation.json` record the expanded replay and validation, including the
+binary/manifest hashes, source revision, failures and separate stage counts.

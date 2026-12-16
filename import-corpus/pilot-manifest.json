@@ -1,0 +1,227 @@
+{
+  "selection": "All 11 NIST AP203 geometry-only files; ABC official example; first five lexicographic Fusion extended STEP members; three u-blox product families",
+  "models": [
+    {
+      "id": "abc-example",
+      "file": "abc.step",
+      "source": "ABC",
+      "url": "https://deep-geometry.github.io/abc-dataset/data/00000050_80d90bfdd2e74e709956122a_step_000.step",
+      "license": "Creator copyright; project refers to Onshape public-document terms; cache only",
+      "member": null,
+      "bytes": 98966,
+      "sha256": "579e4b3e18709f6888a4179f189926e40c35a35c156392ec593105cf1650a60c"
+    },
+    {
+      "id": "ublox-lara",
+      "file": "ublox-lara.step",
+      "source": "u-blox",
+      "url": "https://raw.githubusercontent.com/u-blox/3D-Step-Models-Library/ac8778fbdcb8faa7d722bc52877f9d17d557a330/CEL/LARA.STEP",
+      "license": "u-blox: use/copy/modify/distribute for any purpose without fee",
+      "member": null,
+      "bytes": 13196521,
+      "sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d"
+    },
+    {
+      "id": "ublox-cam",
+      "file": "ublox-cam.step",
+      "source": "u-blox",
+      "url": "https://raw.githubusercontent.com/u-blox/3D-Step-Models-Library/ac8778fbdcb8faa7d722bc52877f9d17d557a330/POS/CAM.STEP",
+      "license": "u-blox: use/copy/modify/distribute for any purpose without fee",
+      "member": null,
+      "bytes": 3444667,
+      "sha256": "01ca80b12bf229d0d7cf64a134d86477c10c2b4ab6e4eac92b7c262f77b54a2b"
+    },
+    {
+      "id": "ublox-lily",
+      "file": "ublox-lily.step",
+      "source": "u-blox",
+      "url": "https://raw.githubusercontent.com/u-blox/3D-Step-Models-Library/ac8778fbdcb8faa7d722bc52877f9d17d557a330/SHO/LILY-W131.STEP",
+      "license": "u-blox: use/copy/modify/distribute for any purpose without fee",
+      "member": null,
+      "bytes": 852667,
+      "sha256": "fa8272c9f9d56a82e76a4419048ab80c6cd78dd1b5284f70fc19ff94cff6e48b"
+    },
+    {
+      "id": "fusion-00",
+      "file": "fusion-00.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/100015_5e812bf6_0.stp",
+      "bytes": 401979,
+      "sha256": "5af943eab334083dded37fd1b0fda6eaaaf10282b82868b49cf5ad94a27488ed",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "fusion-01",
+      "file": "fusion-01.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/100027_258e3965_0.stp",
+      "bytes": 17746,
+      "sha256": "c9844b7267a3ca5f96e518a014768890536e9dfe0d79c0011f956ea9226a9b24",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "fusion-02",
+      "file": "fusion-02.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/100027_258e3965_1.stp",
+      "bytes": 38549,
+      "sha256": "d0d4b2d7787974580db22f36cf2365cf3836b6d12d82aeeabd100567d1e501dc",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "fusion-03",
+      "file": "fusion-03.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/100027_258e3965_2.stp",
+      "bytes": 6365,
+      "sha256": "26ce05df01b1316ee6d8437cbfbb80978dbd578981b2cb82396079b7e020219f",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "fusion-04",
+      "file": "fusion-04.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/100028_0c3a8f1c_0.stp",
+      "bytes": 11801,
+      "sha256": "71a96d8526779202a5a451f1f5babd8acf809548b7be1185816ba146ac5c6862",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "nist-nist_ctc_01_asme1_rd",
+      "file": "nist-nist_ctc_01_asme1_rd.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ctc_01_asme1_rd.stp",
+      "bytes": 235171,
+      "sha256": "e081d518484d5c708c6729353237f94a7d97da2b74a10d60d4c0d146d67a5855",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ctc_02_asme1_rc",
+      "file": "nist-nist_ctc_02_asme1_rc.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ctc_02_asme1_rc.stp",
+      "bytes": 1154600,
+      "sha256": "e6df6d0ed68fd8a91bd3f8360c7047f2af3d61068b89050d84423fe8ddb93bcf",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ctc_03_asme1_rc",
+      "file": "nist-nist_ctc_03_asme1_rc.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ctc_03_asme1_rc.stp",
+      "bytes": 252128,
+      "sha256": "95a775b1acdbc34de11319cb83b4cf6c6fdd7de8cbfc4af2d0afe5d3565cfdf8",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ctc_04_asme1_rd",
+      "file": "nist-nist_ctc_04_asme1_rd.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ctc_04_asme1_rd.stp",
+      "bytes": 793048,
+      "sha256": "cdb59a085a3364941b881f96b511265a7cb5f6e94180c4426bdc3025481f405a",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ctc_05_asme1_rd",
+      "file": "nist-nist_ctc_05_asme1_rd.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ctc_05_asme1_rd.stp",
+      "bytes": 326817,
+      "sha256": "5140b8f41fa1d0a069ea978e28c92a597f47220d0a11e667b79ff5f7c7243b86",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ftc_06_asme1_rd",
+      "file": "nist-nist_ftc_06_asme1_rd.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ftc_06_asme1_rd.stp",
+      "bytes": 222799,
+      "sha256": "5e30f0903f9470c14a98e70395ca005fe90bcd3fb704c381a80a69958838f169",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ftc_07_asme1_rd",
+      "file": "nist-nist_ftc_07_asme1_rd.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ftc_07_asme1_rd.stp",
+      "bytes": 402531,
+      "sha256": "a0bc551656780b26d7a0ee1beedbc07d43f41efa092f74f3c2d8383417f04481",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ftc_08_asme1_rc",
+      "file": "nist-nist_ftc_08_asme1_rc.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ftc_08_asme1_rc.stp",
+      "bytes": 450741,
+      "sha256": "4b7011b0b86cf6301058aa954b76a9587d23478b6dee2660f4a80caf0dfe8b73",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ftc_09_asme1_rd",
+      "file": "nist-nist_ftc_09_asme1_rd.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ftc_09_asme1_rd.stp",
+      "bytes": 263916,
+      "sha256": "e29c09bd2d454601ff1a0d77c4c4ffaf2ed78eee71031ce49f7b7bb5a6d1d4e8",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ftc_10_asme1_rb",
+      "file": "nist-nist_ftc_10_asme1_rb.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ftc_10_asme1_rb.stp",
+      "bytes": 323601,
+      "sha256": "2bd726f9fe86aeb96ab517ce876e5696e7951310df5c4fbca36276d65879067b",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    },
+    {
+      "id": "nist-nist_ftc_11_asme1_rb",
+      "file": "nist-nist_ftc_11_asme1_rb.stp",
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "member": "NIST-PMI-STEP-Files/AP203 geometry only/nist_ftc_11_asme1_rb.stp",
+      "bytes": 7634,
+      "sha256": "a5abfea460499dc31bc812aca68917948a117565fea4f5a080e36eb32f39650d",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90"
+    }
+  ],
+  "terms": {
+    "NIST MBE PMI": "https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0",
+    "ABC": "https://deep-geometry.github.io/abc-dataset/",
+    "Fusion 360 Gallery": "https://github.com/AutodeskAILab/Fusion360GalleryDataset/blob/master/LICENSE.md",
+    "u-blox": "https://github.com/u-blox/3D-Step-Models-Library/blob/master/README.md"
+  }
+}
