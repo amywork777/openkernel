@@ -20,6 +20,8 @@ fn exchange(b: &Body) {
     let a = mass_properties(b).unwrap();
     let z = mass_properties(&c).unwrap();
     assert!((a.volume - z.volume).abs() < 1e-7);
+    assert!((a.area - z.area).abs() < 1e-7 * a.area.max(1.));
+    assert!(a.centre.distance(z.centre) < 1e-7);
 }
 fn polygon(points: &[[f64; 2]]) -> Vec<NurbsCurve> {
     (0..points.len())

@@ -2572,3 +2572,37 @@ Demo consumers can rebuild against main: 32 lofted blades fuse and accept
 0.1 mm root blends; native artifacts are rotor-batch08.xt/step in the main
 worktree's .referee/showcase-fixes. Dense full-rotor OCCT transfer remains
 unverified (180 s timeout); the one-root exchange is independently valid.
+
+### Codex Sheets · 2026-12-16 · Trimmed thickening, partial sewing and rational fills
+
+Implemented in 0a73fc8, c7e0268 and b172810: regular trimmed single-face
+thickening with spline wires, holes and periodic boundaries; same-support
+face-partition coalescing; partial-edge sewing on shared line/circle/NURBS
+supports; rational N-sided fills from compatible homogeneous C1/C2 jets.
+Closed boundary wires are divided by exact knot insertion into bounded wall
+patches for reliable exchange. Isoparametric UV recovery avoids fitted-domain
+overshoot. Homogeneous normalization prevents tiny common weights from hiding
+incompatible constraints. Dense quotient derivatives and scale invariance
+are regression-tested. No reader/writer/blend/facet ownership changes.
+
+Python adds tensor Bezier supports, exact revolved sheets and rational fills.
+Original car-fender, bottle-wall and six-sided organic-shell studies are in
+python/examples, with STEP/XT, shaded SVG and JSON output. Their regressions
+check sheet exchange and closed, consistently oriented solid meshes. Bottle
+ends remain open; the material wall is a closed solid.
+
+Integrated onto c9a52cc: both fmt checks, strict default/all-feature workspace
+clippy and binding clippy pass; 849 release workspace Rust tests and 42 Python
+tests pass (two optional dependencies skipped). Fresh wheel/examples pass.
+Native readers accept all 12 generated STEP/XT files with matching topology,
+area and volume after unit conversion. Local OCCT 7.7.2 validates all six STEP
+shapes; adaptive solid volumes agree within 0.74 ppm. Evidence and file hashes
+are in .referee/surface-showcase/validation.json. All builds used the shared
+Cargo lock and CARGO_BUILD_JOBS=4; final free-space check: 99 GiB. Clean-room
+original geometry and algorithms; OCCT was used only as a local referee.
+
+Limits: different-support thickening junctions still need corner joins;
+partial splitting of per-fin tolerant edges is rejected. Rational fills need
+compatible supplied homogeneous jets and positive solved weight coefficients.
+Automatic neighbor-jet extraction, rational Coons/Gordon networks and global
+self-intersection certification remain unsupported. See python/README.md.

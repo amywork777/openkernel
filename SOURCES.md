@@ -818,3 +818,14 @@ Synthetic controls are the project-authored lofted rotor, rotated/scaled
 slotted sleeves and rational patches. Local OCP is a black-box STEP referee;
 its transfer profile is a timing diagnostic, not an implementation source.
 No proprietary kernel material or Onshape requests were used.
+
+## Trimmed sheets and rational surface studies · 2026-12-16
+
+Original implementations and synthetic fixtures: homogeneous Bernstein boundary
+constraints and quotient derivatives; exact knot-insertion intervals; shared
+cap/wall topology; coincident-support edge splitting. Fender, bottle and
+six-sided organic shell control data are authored for this project. No vendor
+documentation, binaries, native services or third-party geometry were used.
+Local OCCT/OCP STEPControl_Reader, BRepCheck_Analyzer and adaptive BRepGProp
+volume integration served only as an independent referee for the six generated
+STEP skins/solids. No OCCT modeling output is copied into kernel results.
