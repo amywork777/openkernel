@@ -32,10 +32,11 @@ impl SurfaceDerivs2 {
 }
 
 fn unit_normal(du: Vec3, dv: Vec3) -> Option<Vec3> {
-    let n = du.cross(dv);
-    (n.norm() > tol::ANGULAR * du.norm().max(dv.norm()).max(1.0))
-        .then(|| n.normalized())
-        .flatten()
+    // Degeneracy is angular, independent of model units or parameter
+    // speed. Comparing a cross product with an absolute length threshold
+    // loses regular small patches when exchange converts mm to metres.
+    let n = du.normalized()?.cross(dv.normalized()?);
+    (n.norm() > tol::ANGULAR).then(|| n.normalized()).flatten()
 }
 
 /// A tensor-product non-uniform B-spline surface, rational when it has weights.
