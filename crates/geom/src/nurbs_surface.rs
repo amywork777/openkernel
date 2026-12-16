@@ -647,7 +647,10 @@ impl NurbsSurface {
             }
             best
         };
-        let (u, v, _) = self.settle_on(p, best.1, best.2, 0.01 * tol::LINEAR);
+        // Position tolerance alone is too loose near a slow rational
+        // endpoint: a tiny spatial error can still change the normal.
+        let stop = 8. * f64::EPSILON * p.norm().max(1.);
+        let (u, v, _) = self.settle_on(p, best.1, best.2, stop);
         if self.point(u, v).distance(p) <= best.0 {
             (u, v)
         } else {
@@ -664,12 +667,10 @@ impl NurbsSurface {
         let (ud, vd) = (self.u_domain(), self.v_domain());
         let u = bspline::settle(guess.0, ud.low, ud.high, self.u_periodic);
         let v = bspline::settle(guess.1, vd.low, vd.high, self.v_periodic);
-        // The last step is taken without looking at where it lands. The
-        // steps close in on a point of the surface as the square of their
-        // length, so one this short lands far nearer than the resolution,
-        // and what it leaves of the way to `p` is how far `p` is from the
-        // surface.
-        let (u, v, left) = self.settle_on(p, u, v, 100.0 * tol::LINEAR);
+        // Keep the parameters accurate enough to evaluate the normal,
+        // even where a rational parameter barely moves the surface.
+        let stop = 8. * f64::EPSILON * p.norm().max(1.);
+        let (u, v, left) = self.settle_on(p, u, v, stop);
         (left <= tol::LINEAR).then_some((u, v))
     }
 
@@ -2382,6 +2383,40 @@ mod tests {
                             "weight {weight}, ({u}, {v}) found ({a}, {b})"
                         );
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cap_inversion_preserves_normals_at_slow_endpoints() {
+        for weight in [0.0001, 0.001, 0.01] {
+            let profile = NurbsCurve::new(
+                2,
+                KnotVector::bezier(2, 0., 1.).unwrap(),
+                vec![Vec3::X, Vec3::new(0.65, 0., 0.4), Vec3::new(1., 0., 2.)],
+                Some(vec![1., weight, 1.]),
+            )
+            .unwrap();
+            let s = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+            for v in [0., 1.] {
+                let d = profile.derivs(v);
+                for i in 0..16 {
+                    let angle = TAU * (i as f64 + 0.37) / 16.;
+                    let radial = Vec3::new(angle.cos(), angle.sin(), 0.);
+                    let p = radial + Vec3::Z * (2. * v);
+                    let expected = (radial * d.d1.z - Vec3::Z * d.d1.x).normalized().unwrap();
+                    let (a, b) = s.parameters_of(p);
+                    assert!(s.point(a, b).distance(p) < 1e-12);
+                    let error = s.normal(a, b).unwrap().distance(expected);
+                    assert!(error < 1e-6, "weight {weight}, v {v}, normal error {error}");
+                    let guess = (a + 0.01, if v == 0. { 0.001 } else { 0.999 });
+                    let (a, b) = s.parameters_near(p, guess).unwrap();
+                    let error = s.normal(a, b).unwrap().distance(expected);
+                    assert!(
+                        error < 1e-6,
+                        "near: weight {weight}, v {v}, normal error {error}"
+                    );
                 }
             }
         }
