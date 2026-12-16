@@ -61,6 +61,37 @@ impl RollSpan {
 
 /// The body with a ring edge rounded by a ball of the given radius.
 pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, BlendError> {
+    roll_ring_checked(body, edge, radius, true)
+}
+
+/// A transaction over closed rings. No intermediate body escapes; the same
+/// full checker runs once on the completed result. Changed trim loops are
+/// checked immediately, so a later roll cannot conceal an earlier overflow.
+/// On invalid final topology, replay checked prefixes to retain the original
+/// offending-edge diagnostic.
+pub(crate) fn roll_rings(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+    let Some(&last) = edges.last() else {
+        return Ok(body.clone());
+    };
+    let mut result = body.clone();
+    for &edge in edges {
+        result = roll_ring_checked(&result, edge, radius, false)?;
+    }
+    if validate_ring(&result, last).is_err() {
+        result = body.clone();
+        for &edge in edges {
+            result = roll_ring(body, edge, radius)?;
+        }
+    }
+    Ok(result)
+}
+
+fn roll_ring_checked(
+    body: &Body,
+    edge: EdgeId,
+    radius: f64,
+    validate: bool,
+) -> Result<Body, BlendError> {
     let unsupported = |what| BlendError::Unsupported(edge, what);
     let held = body.edge(edge);
     let &[fin_a, fin_b] = &held.fins[..] else {
@@ -304,7 +335,14 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
         }
     }
 
-    insert_ring(body, edge, blend, body.curve(old_curve).sense, facing)
+    insert_ring_checked(
+        body,
+        edge,
+        blend,
+        body.curve(old_curve).sense,
+        facing,
+        validate,
+    )
 }
 
 pub(crate) fn insert_ring(
@@ -313,6 +351,17 @@ pub(crate) fn insert_ring(
     blend: NurbsSurface,
     curve_sense: Sense,
     facing: f64,
+) -> Result<Body, BlendError> {
+    insert_ring_checked(body, edge, blend, curve_sense, facing, true)
+}
+
+fn insert_ring_checked(
+    body: &Body,
+    edge: EdgeId,
+    blend: NurbsSurface,
+    curve_sense: Sense,
+    facing: f64,
+    validate: bool,
 ) -> Result<Body, BlendError> {
     let unsupported = |why| BlendError::Unsupported(edge, why);
     let old_curve = body
@@ -349,7 +398,27 @@ pub(crate) fn insert_ring(
     };
     let id = result.add_surface(Surface::Nurbs(blend), Sense::Positive);
     result.set_face_surface(new_face, Some(id), sense);
-    let faults = check(&result);
+    if validate {
+        validate_ring(&result, edge)?;
+    } else {
+        // Match the full checker's outline resolution on all three changed
+        // faces. An invalid contact trim must stop this transaction before
+        // another ring can change the retained side of the shared face.
+        for face in body.faces_of_edge(edge).into_iter().chain([new_face]) {
+            if result
+                .face_outline(face, f64::INFINITY, std::f64::consts::PI / 12.)
+                .is_some_and(|outline| outline.validate().is_err())
+            {
+                return Err(BlendError::TooLarge(edge));
+            }
+        }
+    }
+    Ok(result)
+}
+
+fn validate_ring(result: &Body, edge: EdgeId) -> Result<(), BlendError> {
+    let unsupported = |why| BlendError::Unsupported(edge, why);
+    let faults = check(result);
     if faults.iter().any(|f| f.code == FaultCode::LoopOrientation) {
         // The contact ring has crossed another trim: there is no longer
         // one region on the retained side of every loop. This is a
@@ -359,5 +428,5 @@ pub(crate) fn insert_ring(
     if !faults.is_empty() {
         return Err(unsupported("a rolled edge that leaves the body invalid"));
     }
-    Ok(result)
+    Ok(())
 }

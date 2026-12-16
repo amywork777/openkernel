@@ -668,6 +668,13 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
     if let Some(&edge) = chosen.iter().find(|&&e| !body.contains(e)) {
         return Err(BlendError::NotAnEdge(edge));
     }
+    if chosen.len() > 1 && chosen.iter().all(|&e| variable::free_form_ring(body, e)) {
+        return crate::rolled::roll_rings(
+            body,
+            &chosen.iter().copied().collect::<Vec<_>>(),
+            radius,
+        );
+    }
     // Closed rims have no shared corner vertices. Recompute each rolling
     // surface on the current body so separated free-form rings can be
     // treated together without inventing an analytic corner network.

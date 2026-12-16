@@ -95,6 +95,11 @@ fn lofted_blades_fuse_and_blend_to_a_cylindrical_hub() {
         Err(openkernel_model::BlendError::TooLarge(_))
     ));
     let rounded = blend_edges(&body, &roots, 0.1).unwrap();
+    let serial = roots
+        .iter()
+        .try_fold(body.clone(), |b, &e| blend_edges(&b, &[e], 0.1))
+        .unwrap();
+    openkernel_topo::compare(&rounded, &serial).unwrap();
     assert_eq!(check(&rounded), []);
     assert!(mass_properties(&rounded).unwrap().volume > mass_properties(&body).unwrap().volume);
     // New strip boundaries meet both supports tangentially, including
