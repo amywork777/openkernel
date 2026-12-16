@@ -1,0 +1,106 @@
+{
+  "kernelRevision": "130fffb4df9e2167531034bc9a78788f5b4c22b5",
+  "protocol": "One cold release-build sample per model, milliseconds. Build excludes topology validation and tessellation. Mesh includes per-body closure checking and assembly concatenation. Model units mm; chord 0.15 mm, angle 0.18 rad. No cross-kernel timing comparisons.",
+  "parts": [
+    {
+      "id": "blisk",
+      "bodies": 33,
+      "faces": 104,
+      "edges": 72,
+      "vertices": 0,
+      "triangles": 263680,
+      "buildMs": 28.551292,
+      "meshMs": 472.734292,
+      "notes": [
+        "32 twisted cambered cubic blade lofts plus rounded hub; separate overlapping bodies, not a fused blisk. Smooth airfoil-like sections are not a validated aerodynamic design. Blade-to-hub fillets are not implemented in this recipe."
+      ],
+      "meshFile": "blisk.json.gz"
+    },
+    {
+      "id": "ergonomic",
+      "bodies": 1,
+      "faces": 5,
+      "edges": 4,
+      "vertices": 0,
+      "triangles": 5410,
+      "buildMs": 24123.059125,
+      "meshMs": 302.839625,
+      "notes": [
+        "Variable end-edge blend rejected: Unsupported(Edge#0, \"expected an elliptical plane-cylinder arc with planar stops\"); no variable fillet is claimed.",
+        "1.4 mm shell from an organic loft, with one end opened. No mouse split-line or ergonomic validation."
+      ],
+      "meshFile": "ergonomic.json.gz"
+    },
+    {
+      "id": "spring",
+      "bodies": 1,
+      "faces": 3,
+      "edges": 2,
+      "vertices": 0,
+      "triangles": 70588,
+      "buildMs": 2.6619170000000003,
+      "meshMs": 122.99775,
+      "notes": [
+        "Cubic loft through 113 circular stations on a helix; a sampled helical tube, not an exact analytic helix. End coils are not ground."
+      ],
+      "meshFile": "spring.json.gz"
+    },
+    {
+      "id": "gears",
+      "bodies": 2,
+      "faces": 1098,
+      "edges": 3280,
+      "vertices": 2184,
+      "triangles": 4648,
+      "buildMs": 14.904957999999999,
+      "meshMs": 4.034292,
+      "notes": [
+        "32/20 tooth pair; 20-degree involute flanks sampled into polygonal profiles, extruded and bored by the kernel. Separate bodies; no contact or strength validation."
+      ],
+      "meshFile": "gears.json.gz"
+    },
+    {
+      "id": "exchanger",
+      "bodies": 97,
+      "faces": 414,
+      "edges": 492,
+      "vertices": 104,
+      "triangles": 23676,
+      "buildMs": 9.594375000000001,
+      "meshMs": 21.357666000000002,
+      "notes": [
+        "84 genuinely hollow tubes and 13 planar fins. Multi-body illustrative exchanger; fin penetrations overlap tubes, no fused or fluid-domain claim."
+      ],
+      "meshFile": "exchanger.json.gz"
+    },
+    {
+      "id": "manifold",
+      "bodies": 6,
+      "faces": 67,
+      "edges": 108,
+      "vertices": 8,
+      "triangles": 7882,
+      "buildMs": 9.937916999999999,
+      "meshMs": 6.4985420000000005,
+      "notes": [
+        "Junction fillet network rejected: Unsupported(Edge#16, \"an edge that is neither straight nor a circle\"). Spherical collector has sharp pipe intersections.",
+        "Boolean-unioned and bored five-way collector plus five separate drilled flanges. Flanges overlap pipe ends; assembly is not fused."
+      ],
+      "meshFile": "manifold.json.gz"
+    },
+    {
+      "id": "gearbox",
+      "bodies": 23,
+      "faces": 163,
+      "edges": 328,
+      "vertices": 208,
+      "triangles": 1716,
+      "buildMs": 4.68225,
+      "meshMs": 1.607417,
+      "notes": [
+        "Rounded 3 mm shelled housing with unioned bored bosses and 22 separate exterior ribs. Drafts and intersecting rib-root fillet networks are not applied."
+      ],
+      "meshFile": "gearbox.json.gz"
+    }
+  ]
+}

@@ -1872,3 +1872,11 @@ Build, source hashes, all eight meshes, interaction controls, exact race timer
 endpoints, mobile overflow and reduced-motion checks passed. Re-recorded at
 1920 × 1080 using Playwright with Metal acceleration. See demos/README.md.
 The local server remains at 127.0.0.1:58317. No kernel edits or Onshape calls.
+
+### Codex demos · 2026-12-16 · Showcase geometry claim
+
+Claiming demos-only native showcase generators, assets and rendering. Building
+lofted blade assemblies, ergonomic lofts, springs, sampled involute gears,
+heat exchangers, collector manifolds and shelled housings using public kernel
+APIs. No edits in crates/ or xt/. Unsupported operation diagnostics will be
+recorded in demos/KERNEL_HANDOFF.md for the main session; no kernel fixes here.
