@@ -112,7 +112,7 @@ impl Surface {
 
     /// The same distance and normal as the separate queries, sharing the
     /// nearest-point search and final evaluation for free-form surfaces.
-    pub(crate) fn distance_and_normal(&self, p: Point3) -> (f64, Option<Vec3>) {
+    pub fn distance_and_normal(&self, p: Point3) -> (f64, Option<Vec3>) {
         if let Surface::Nurbs(s) = self {
             let (u, v) = s.parameters_of(p);
             let (point, normal) = s.point_and_normal(u, v);

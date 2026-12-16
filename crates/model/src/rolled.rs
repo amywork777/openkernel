@@ -27,6 +27,8 @@ const DEGREE: usize = 5;
 /// How many places along the edge the finished blend is looked at.
 const PLACES: usize = 96;
 
+type Polylines = std::collections::BTreeMap<EdgeId, Option<openkernel_topo::EdgePolyline>>;
+
 /// Whether an edge has no vertices and a face of its own on either side.
 pub(crate) fn is_ring(body: &Body, edge: EdgeId) -> bool {
     let held = body.edge(edge);
@@ -38,6 +40,7 @@ pub(crate) fn is_ring(body: &Body, edge: EdgeId) -> bool {
 
 /// The ball at one place along the edge: its centre, and where it
 /// touches the two faces.
+#[derive(Clone, Copy)]
 struct Station {
     centre: Point3,
     touch: [Point3; 2],
@@ -61,7 +64,7 @@ impl RollSpan {
 
 /// The body with a ring edge rounded by a ball of the given radius.
 pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, BlendError> {
-    roll_ring_checked(body, edge, radius, true)
+    roll_ring_checked(body, edge, radius, None)
 }
 
 /// A transaction over closed rings. No intermediate body escapes; the same
@@ -74,8 +77,9 @@ pub(crate) fn roll_rings(body: &Body, edges: &[EdgeId], radius: f64) -> Result<B
         return Ok(body.clone());
     };
     let mut result = body.clone();
+    let mut polylines = Polylines::new();
     for &edge in edges {
-        result = roll_ring_checked(&result, edge, radius, false)?;
+        result = roll_ring_checked(&result, edge, radius, Some(&mut polylines))?;
     }
     if validate_ring(&result, last).is_err() {
         result = body.clone();
@@ -90,7 +94,7 @@ fn roll_ring_checked(
     body: &Body,
     edge: EdgeId,
     radius: f64,
-    validate: bool,
+    polylines: Option<&mut Polylines>,
 ) -> Result<Body, BlendError> {
     let unsupported = |what| BlendError::Unsupported(edge, what);
     let held = body.edge(edge);
@@ -172,12 +176,11 @@ fn roll_ring_checked(
     // Convex or concave, as for any edge: the first fin keeps its face on
     // its left seen from outside, and the second face falls away from
     // the first at a convex edge and rises from it at a concave one.
-    let middle = curve.derivs(parameter(0.5 * (low + high)));
-    let way = (middle.d1 * (interval.end - interval.start).signum())
+    let (middle, tangent) = curve.point_and_derivative(parameter(0.5 * (low + high)));
+    let way = (tangent * (interval.end - interval.start).signum())
         .normalized()
         .ok_or(unsupported("an edge with no direction"))?;
-    let normal =
-        |face| outward(body, face, middle.point).ok_or(unsupported("a face with no normal"));
+    let normal = |face| outward(body, face, middle).ok_or(unsupported("a face with no normal"));
     let normals = [normal(faces[0])?, normal(faces[1])?];
     let into_first = normals[0].cross(way * body.fin(fin_a).sense.sign());
     let rise = normals[1].dot(into_first);
@@ -189,8 +192,8 @@ fn roll_ring_checked(
     let side = if rise < 0.0 { -1.0 } else { 1.0 };
 
     let station = |t: f64| -> Option<Station> {
-        let at = curve.derivs(parameter(t));
-        let (point, along) = (at.point, at.d1.normalized()?);
+        let (point, derivative) = curve.point_and_derivative(parameter(t));
+        let along = derivative.normalized()?;
         let out_a = surfaces[0].normal_near(point)? * signs[0];
         let out_b = surfaces[1].normal_near(point)? * signs[1];
         let lean = 1.0 + out_a.dot(out_b);
@@ -204,8 +207,9 @@ fn roll_ring_checked(
             let mut rows = [along; 3];
             let mut rhs = [(point - centre).dot(along); 3];
             for k in 0..2 {
-                rows[k] = surfaces[k].normal_near(centre)?;
-                rhs[k] = side * radius * signs[k] - surfaces[k].signed_distance(centre);
+                let (distance, normal) = surfaces[k].distance_and_normal(centre);
+                rows[k] = normal?;
+                rhs[k] = side * radius * signs[k] - distance;
             }
             let step = solve(rows, rhs)?;
             centre += step;
@@ -229,12 +233,15 @@ fn roll_ring_checked(
     // The arc at each place as a quadratic with weights: the two points
     // of touch, and between them the point where the tangents there meet
     // with the cosine of half the arc's angle for its weight.
-    let mut last: Option<(f64, Option<Station>)> = None;
+    // Fit and verification grids revisit the same stations, both across
+    // sections and across refinements. Cache solved balls, not approximations
+    // to neighboring balls. Bound memory without imposing a geometry limit.
+    let mut cache = std::collections::BTreeMap::new();
     let mut arc = |t: f64, s: f64| -> Option<(Point3, f64)> {
-        if last.as_ref().map(|held| held.0) != Some(t) {
-            last = Some((t, station(t)));
+        if cache.len() >= 65_536 && !cache.contains_key(&t.to_bits()) {
+            cache.clear();
         }
-        let held = last.as_ref()?.1.as_ref()?;
+        let held = (*cache.entry(t.to_bits()).or_insert_with(|| station(t)))?;
         let half = ((held.touch[0] - held.centre) + (held.touch[1] - held.centre)) * 0.5;
         let cosine = half.norm() / radius;
         if cosine <= 1e-3 {
@@ -289,7 +296,7 @@ fn roll_ring_checked(
     for k in 0..PLACES {
         let t = low + period * k as f64 / PLACES as f64;
         let at = station(t).ok_or(BlendError::TooLarge(edge))?;
-        let along = curve.derivs(parameter(t)).d1;
+        let along = curve.derivative(parameter(t));
         let forwards = [0.0, 1.0]
             .iter()
             .all(|&s| blend.derivs(t, s).du.dot(along) > 0.0);
@@ -341,7 +348,7 @@ fn roll_ring_checked(
         blend,
         body.curve(old_curve).sense,
         facing,
-        validate,
+        polylines,
     )
 }
 
@@ -352,7 +359,7 @@ pub(crate) fn insert_ring(
     curve_sense: Sense,
     facing: f64,
 ) -> Result<Body, BlendError> {
-    insert_ring_checked(body, edge, blend, curve_sense, facing, true)
+    insert_ring_checked(body, edge, blend, curve_sense, facing, None)
 }
 
 fn insert_ring_checked(
@@ -361,7 +368,7 @@ fn insert_ring_checked(
     blend: NurbsSurface,
     curve_sense: Sense,
     facing: f64,
-    validate: bool,
+    polylines: Option<&mut Polylines>,
 ) -> Result<Body, BlendError> {
     let unsupported = |why| BlendError::Unsupported(edge, why);
     let old_curve = body
@@ -398,20 +405,30 @@ fn insert_ring_checked(
     };
     let id = result.add_surface(Surface::Nurbs(blend), Sense::Positive);
     result.set_face_surface(new_face, Some(id), sense);
-    if validate {
-        validate_ring(&result, edge)?;
-    } else {
-        // Match the full checker's outline resolution on all three changed
-        // faces. An invalid contact trim must stop this transaction before
-        // another ring can change the retained side of the shared face.
+    if let Some(polylines) = polylines {
+        // Only these two edges changed geometry or adjacent surfaces. Retain
+        // exact samples of every untouched edge, including pole stops, while
+        // checking all changed face outlines at the checker's resolution.
+        polylines.remove(&edge);
+        polylines.remove(&new_edge);
         for face in body.faces_of_edge(edge).into_iter().chain([new_face]) {
+            for &l in &result.face(face).loops {
+                for &fin in result.loop_(l).fins() {
+                    let e = result.fin(fin).edge;
+                    polylines.entry(e).or_insert_with(|| {
+                        result.edge_polyline(e, f64::INFINITY, std::f64::consts::PI / 12.)
+                    });
+                }
+            }
             if result
-                .face_outline(face, f64::INFINITY, std::f64::consts::PI / 12.)
+                .face_outline_from(face, |e| polylines.get(&e).and_then(Option::as_ref))
                 .is_some_and(|outline| outline.validate().is_err())
             {
                 return Err(BlendError::TooLarge(edge));
             }
         }
+    } else {
+        validate_ring(&result, edge)?;
     }
     Ok(result)
 }
