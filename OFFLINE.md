@@ -1453,3 +1453,58 @@ workspace tests. Final-13 passes nine saved regressions and 51 referee Python
 tests; all 1,440 cached native comparison flags are unchanged. Build and
 replay pins/manifests remain in .referee/soak-fixes/final-13. Shared build
 lock, four jobs, 96 GiB free; no Onshape calls before the 12:57 Pacific hold.
+
+
+### Mixed corners and higher-valence caps (December 16)
+
+Mixed trivalent corners now stage the odd-convexity edges and continue the
+remaining rolling strips across their new G1 seams. This supports both convex
+and complementary cavity configurations. Complete convex polyhedral networks
+also support vertices of valence four and above: inward offset planes form a
+core whose non-simple vertices can split, and the core skeleton determines the
+new strips and caps. Original support planes, entity descendants and groups
+are retained. Compatible curved higher-valence vertices share a tangent ball.
+Variable-radius and setback networks can cross existing smooth blend seams.
+
+This is not general support for every mixed or higher-valence network. Mixed
+vertices of valence four or above, conflicting mixed-corner staging, and
+curved corners requiring a split offset topology remain unsupported. Constant
+uniform network radii use the new mixed/polyhedral handling; nonconstant mixed
+networks require the primary mixed edge to have already been rounded. Core
+face collapse, singular envelopes and failed contact checks reject the whole
+operation without mutating the input. Exact mode remains the default.
+
+Fresh synthetic fuzz exposed three general numerical problems. Prepared
+rational-surface derivatives now contract in a local frame, removing narrow-
+strip mass integration timeouts without changing quadrature tolerances.
+Single-winding noncircular spherical caps use a polar disk chart, avoiding
+false pole seams. Rolling strips use a small one-sided continuation through
+bounded-support projection layers and smooth shared-section corrections;
+continuation spans scale with the local radius-law span, including very short
+setbacks. Contact-distance and G1 acceptance remain unchanged, with additional
+checks near continuation boundaries and between adjacent strips. Analytic
+circle fits receive a radius-scaled budget while spline rails retain their
+existing adaptive fit budget and runtime behavior.
+
+All 1,024 cases pass on the final pin: 768 replays from seeds 20270628–30 and
+256 fresh cases from seed 20270631. Families include asymmetric convex
+polyhedra of valence 4–12, mixed positive/complementary cavity corners and
+variable/setback continuations, under scale, rotation and reflection. Checks
+cover topology, one solid, closed mesh, sampled G1 contacts, mass direction
+and XT equality. Maximum blend time is 0.058 s; maximum complete case time
+is 1.992 s under concurrent validation load. Original failures and all frozen
+plans, binaries, source hashes and outputs remain in .referee/network-caps;
+the final directories are fuzz-20270628-replay05, fuzz-20270629-replay03,
+fuzz-20270630-replay02 and fuzz-20270631. The first batch originally had 39
+failures. Its two >60 s mass timeouts now complete in 33–40 ms, and its mesh
+timeout completes in 115 ms. Fourteen representative STEP exports are all
+independently OCCT-valid, with a worst relative volume difference of 4.28e-9.
+These are offline development checks, not new Parasolid parity measurements.
+
+Final gate-17 passes fmt, strict default/all-feature workspace clippy and all
+934 Rust workspace tests. Validation logs remain in .referee/soak-fixes.
+Builds use the shared Cargo lock with four jobs; more than 90 GiB remains free.
+No Onshape calls, credential reads, trial edits or scoring changes were made.
+Final-17 also passes nine saved overnight replays and 51 referee Python tests;
+all 1,440 cached native comparison flags are unchanged. Frozen replay pins
+and source manifests are retained in .referee/soak-fixes/final-17.

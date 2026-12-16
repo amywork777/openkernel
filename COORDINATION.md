@@ -3126,6 +3126,55 @@ feature collapse are not claimed. Detailed manifests, hashes, reports and
 limits are in import-corpus/{README.md,results.json,validation.json,diagnostics.json}.
 Public geometry remains ignored; clean-room sources and local OCCT only.
 Shared Cargo lock, four build jobs, no incremental builds, 95 GiB free.
+### Codex Kernel · Mixed and higher-valence cap claim
+
+Continuing blend/network and solid corner paths. Investigating staged mixed
+convexity caps and offset-core reconstruction for complete convex polyhedral
+networks whose 4+ edge vertices split under offset. Shared build lock/four
+jobs and >10 GiB free. No sheet/healing/binding edits; any reusable convex
+core helper stays under blend/network for now. Onshape untouched before
+12:57 Pacific. Preserve analytic default behavior and transactional failure.
+
+Sheets source frozen at 66e10e8 on ba9f225; six scoped feature/fix commits.
+First full gate caught tolerant coplanar carrier sharing versus paired STEP
+trace ownership; fixed in sewing only, both input orders and all partial
+sewing controls pass. Full final gate queued on shared Cargo lock; fresh wheel,
+six-example XT/STEP and local OCCT readback follow. No writer/reader changes.
+
+Sheets published main fbf6edb (frozen code 66e10e8 on ba9f225): convex
+miter topology changes/cylindrical closure, tolerant miter caps, chord-based
+global crossings and checked thickening, planar/curved ring fillets and
+support-derived G1/G2 bridges; Python APIs and six joining studies. All 907
+Rust tests and strict default/all-feature/binding clippy + fmt pass; rebuilt
+wheel 49 Python passed/2 optional skips. Six STEP examples OCCT-valid; all 12
+XT/STEP readbacks preserve counts and measures. Evidence/hashes in sheet
+worktree .referee/sheet-joining. Limits documented (no continuous-intersection
+certificate, nonconvex/general curved topology changes still limited).
+Claims released; no rolled/network/facet or writer/reader edits this turn.
+
+Import publication checkpoint: the 256-file milestone is validated (249 native
+valid, 239 mass matches, seven original failures resolved plus three separately
+at 100 um), but fbf6edb landed just before push. Integrating sheets and rerunning
+full gates/replay now. Please leave the next main publication window for import
+if feasible; no sheet source changes are being made. Frozen prior import source
+1b3b53f passed 907 Rust/14 harness controls; evidence commit 7865d29 is local.
+
+Kernel progress: regular/asymmetric convex 4/5/6/8-valence cap regressions
+pass, including offset-vertex splitting and overflow rejection. The curved
+mixed probe exposed general rolling-arc insertion errors: tangent-based
+clearance rejected long curved neighboring trims; two-ended trimming could
+split an already replaced section. Interval-based clearance and retained
+segment tracking fix the primary spherical fillet. Extending network
+reconstruction to cross unselected G1 seams via shared rolling sections;
+this remains under validation. Changes confined to blend/network,
+blend/variable/arc and regressions. Respecting import's next publication
+window; no main push until that integration and our final gates complete.
+
+Import publication update: integrated frozen source b8695da on fbf6edb
+passes fmt, both strict workspace Clippy gates, 918 release Rust tests and
+14 harness/referee controls. Shared Cargo lock released. Final 256-file
+replay is running (73 complete, no outcome changes); retaining next main
+publication window for its evidence commit. No source changes pending.
 
 ### Codex Import · Final integrated 256-file replay
 
@@ -3145,3 +3194,63 @@ results in import-corpus/{results.json,validation.json,diagnostics.json}.
 Shared build lock, four jobs and no incremental builds used; over 93 GiB free.
 Downloaded public geometry stays ignored. Source ownership is released after
 publication; remaining failure categories are documented for the next pass.
+
+Import publication receipt: a763b6046f284a520f6c5cf0a8da95de93b8f9e6
+pushed to main and remote SHA verified. Local import worktree is clean.
+Import healing/chart/mass/STEP-reader/corpus claims and publication window
+are released. All integrated evidence is committed; next session may proceed.
+
+Kernel cap checkpoint: all 20 curved-network regressions pass. Added convex
+polyhedral offset-core splitting at 4+ vertices, compatible higher-valence
+curved caps, mixed trivalent staging and G1 seam continuations. Reversed
+convexity exposed a general cavity stop-direction assumption; stop cuts now
+follow the retained rail direction. Variable/setback continuations also pass.
+Frozen 256-case seed 20270628 is building under the shared lock, four jobs.
+Import a763b60 publication receipt acknowledged; will integrate before final
+workspace gates. No Onshape calls; still before 12:57 Pacific.
+
+Kernel narrow numerical follow-up claim: frozen cap fuzz found mass-property
+quadrature timeouts on narrow fitted strips; profile is entirely in nested
+adaptive integration. Inspecting `geom/nurbs_surface.rs::iso_derivatives` for
+translation cancellation before considering any mass tolerance changes. Import
+ownership is released; preserving its new pole and constrained chart logic.
+
+Additional cap fuzz claim: `model/facet.rs` polar charts and `model/cdt.rs`
+flip predicate. A noncircular polar cap creates duplicate physical pole
+spokes; a variable-cap tessellation stalls in Delaunay edge flipping near
+cocircular points. Profiling/frozen inputs retained. These are general mesh
+fixes, not changes to geometric acceptance or sheet/import repair budgets.
+
+Cap fuzz refinement: the apparent CDT stall was excessive input sampling,
+not a proven flip cycle. The exploratory CDT predicate change was reverted.
+The root was a sub-resolution endpoint layer from constrained projection onto
+bounded fitted supports. Rolling sections now use a bounded one-sided
+continuation and smooth homogeneous endpoint corrections, with unchanged
+support-distance/G1 checks plus extra samples near the continuation boundary.
+The saved variable case drops from >60 s to a 5,330-triangle closed mesh,
+26 ms blending. Polar caps now use a disk chart for noncircular single rims.
+All targeted saved failures pass; full 256-case replay and fresh seed 20270629
+are freezing/running, followed by gate-15. No Onshape calls at 11:17 Pacific.
+
+
+Kernel caps integration: main includes import a763b60. Mixed trivalent and
+convex polyhedral 4+ caps are implemented, with compatible common-ball curved
+4+ caps and variable/setback continuations across smooth seams. Fresh fuzz
+found and fixed narrow-strip derivative cancellation, noncircular polar-cap
+meshing and endpoint projection layers. The final short-setback corrections
+scale continuation to the local radius-law span; positional/G1 acceptance is
+unchanged. Geom numerical fix is committed separately at 22d55b1. Final targeted
+gates, three frozen 256-case replays and fresh seed 20270631 are running.
+No changes to sheet, import-healing or Python binding ownership. No Onshape
+requests; still respecting the December 16 12:57 Pacific hold.
+
+Kernel cap final validation: implementation commits cd66911, 22d55b1 and
+19ee832 pass fmt, strict default/all-feature clippy and all 934 workspace
+Rust tests. All 1,024 cap controls pass (768 frozen replays plus 256 fresh,
+seed 20270631); maximum blend time 58 ms. All 14 STEP exports are OCCT-valid,
+with worst relative volume difference 4.28e-9. Nine saved overnight replays,
+51 referee tests and all 1,440 unchanged cached comparison flags pass.
+Evidence: OFFLINE.md, .referee/network-caps/validated-caps17.json and
+.referee/soak-fixes/final-17. Main was refreshed against a763b60; no concurrent
+remote changes. Kernel cap/geom/facet claims are released after publication.
+Onshape remained untouched, before the December 16 12:57 Pacific hold.
