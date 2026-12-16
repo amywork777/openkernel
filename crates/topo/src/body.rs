@@ -112,6 +112,33 @@ macro_rules! accessors {
 }
 
 impl Body {
+    /// Whether the body consists only of outward-oriented volume boundaries.
+    /// General bodies may have balanced non-manifold edges and vertex fans.
+    /// This checks the dimensional profile, not geometric validity; use `check`
+    /// to validate the complete body. Sheet, wire and mixed bodies return false.
+    pub fn is_volume_boundary(&self) -> bool {
+        matches!(self.kind(), BodyKind::Solid | BodyKind::General)
+            && self.regions().any(|r| self.region(r).solid)
+            && self.faces().next().is_some()
+            && self
+                .shells()
+                .all(|s| self.shell(s).wire_edges.is_empty() && self.shell(s).vertex.is_none())
+            && self.faces().all(|f| {
+                let f = self.face(f);
+                self.region(self.shell(f.back_shell).region).solid
+                    && !self.region(self.shell(f.front_shell).region).solid
+            })
+            && self.edges().all(|e| {
+                let fins = &self.edge(e).fins;
+                !fins.is_empty()
+                    && fins.len()
+                        == 2 * fins
+                            .iter()
+                            .filter(|&&f| self.fin(f).sense.is_positive())
+                            .count()
+            })
+    }
+
     /// An empty body of the given kind: one void exterior region and nothing else.
     pub fn new(kind: BodyKind) -> Body {
         let mut body = Body {

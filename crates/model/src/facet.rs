@@ -128,6 +128,23 @@ impl Mesh {
             .sum()
     }
 
+    /// Whether directed triangle sides balance, allowing several surface fans
+    /// at a shared non-manifold edge. Unlike `is_closed`, this does not require
+    /// exactly two incident triangles. It checks boundary cancellation only.
+    pub fn is_balanced(&self) -> bool {
+        let mut sides: BTreeMap<(u32, u32), i64> = BTreeMap::new();
+        for t in &self.triangles {
+            for i in 0..3 {
+                let (a, b) = (t[i], t[(i + 1) % 3]);
+                if a == b {
+                    return false;
+                }
+                *sides.entry((a.min(b), a.max(b))).or_default() += if a < b { 1 } else { -1 };
+            }
+        }
+        sides.values().all(|&n| n == 0)
+    }
+
     /// Whether every triangle side is matched by exactly one side of
     /// another triangle running the other way: the mesh is a closed,
     /// consistently oriented surface.
@@ -1631,7 +1648,16 @@ impl Faceter<'_> {
         let mut plain: Vec<(Vec<Node>, f64)> = Vec::new();
         let mut winders: [Vec<(Vec<Node>, i32)>; 2] = [Vec::new(), Vec::new()];
         for traced in &outline.loops {
-            let nodes = self.loop_nodes(traced);
+            let mut nodes = self.loop_nodes(traced);
+            if let Surface::Plane(plane) = surface {
+                // Incident trims share a topological vertex even when their
+                // evaluated endpoints differ within tolerance. Give its
+                // shared mesh point one planar chart position as well.
+                for node in &mut nodes {
+                    let (u, v) = plane.parameters_of(self.point(node.point));
+                    node.uv = outline.outline_uv(u, v);
+                }
+            }
             match traced.winding {
                 [0, 0] => plain.push((nodes, traced.signed_area())),
                 [w, 0] if w.abs() == 1 => winders[0].push((nodes, w)),
@@ -1888,6 +1914,11 @@ impl Faceter<'_> {
                 if let Some(across_period) = outline.periods[other] {
                     let across = (candidate.uv[other] - plus[i].uv[other]) * towards;
                     shift[other] = -(across / across_period).floor() * across_period * towards;
+                    if outline.seams_only
+                        && (across + shift[other] * towards).abs() < 1e-10 * across_period
+                    {
+                        shift[other] += across_period * towards;
+                    }
                 }
                 let gap =
                     [0, 1].map(|k| (candidate.uv[k] + shift[k] - plus[i].uv[k]) * steps.scale[k]);

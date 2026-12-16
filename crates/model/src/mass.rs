@@ -14,9 +14,7 @@
 
 use openkernel_geom::{Curve, NurbsSurface, Surface};
 use openkernel_math::{Point3, Vec3};
-use openkernel_topo::{
-    Body, BodyKind, EdgeId, EntityRef, FaceId, FieldValue, Owner, RegionId, VertexId,
-};
+use openkernel_topo::{Body, EdgeId, EntityRef, FaceId, FieldValue, Owner, RegionId, VertexId};
 use std::collections::BTreeMap;
 use std::f64::consts::{FRAC_PI_4, PI};
 use std::fmt;
@@ -24,14 +22,15 @@ use std::fmt;
 /// The mass properties of a body of unit density.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MassProperties {
-    /// The volume of a solid body, and zero for any other kind.
+    /// The volume of an outward-oriented solid or general volume boundary;
+    /// zero for sheets, wires and mixed-dimensional bodies.
     pub volume: f64,
     /// The total area of the faces.
     pub area: f64,
-    /// The centre of gravity: of the volume of a solid body, and of the
-    /// faces of any other kind.
+    /// The centre of gravity: of the volume for a volume boundary, and of
+    /// the faces otherwise.
     pub centre: Point3,
-    /// The inertia tensor of a solid body about axes through its centre of
+    /// The inertia tensor of a volume boundary about axes through its centre of
     /// gravity parallel to the world axes: `inertia[i][j]`, with the
     /// moments on the diagonal and the negated products of inertia off it.
     /// Zero for any other kind of body.
@@ -341,7 +340,7 @@ fn anchor(body: &Body) -> Point3 {
 // extents in a body frame, so a rigid motion carries the origin with it.
 // On solids bounded only by rings, use the mean of the circle centres.
 fn joint_origin(body: &Body) -> Option<Vec3> {
-    if body.kind() != BodyKind::Solid {
+    if !body.is_volume_boundary() {
         return None;
     }
     let tolerant_corner = body.vertices().any(|v| body.vertex(v).tolerance.is_some());
@@ -406,7 +405,7 @@ pub fn mass_properties(body: &Body) -> Result<MassProperties, MassError> {
         );
     }
     let [area, volume, mx, my, mz, xx, yy, zz, xy, yz, zx, ax, ay, az, ..] = total;
-    if body.kind() != BodyKind::Solid || volume == 0.0 {
+    if !body.is_volume_boundary() || volume == 0.0 {
         let centre = if area > 0.0 {
             origin + Vec3::new(ax, ay, az) / area
         } else {
@@ -1036,6 +1035,12 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             integrate_with(u_from, u_from + period, &u_panels, adaptive, |s| g([s, v]))
         }))
     };
+    // Two opposite uses of each cut are seams, not a zero-width band.
+    // A doubly periodic face with only such cuts still covers one full
+    // parameter period in each direction.
+    if outline.seams_only && outline.periods.iter().all(Option::is_some) {
+        return whole_turns(base[1], base[1] + outline.periods[1].unwrap());
+    }
     if (outline.loops.iter()).any(|traced| traced.winding[1] != 0 || traced.winding[0].abs() > 1) {
         // Loops that go round `v`, or more than once round `u`, are found
         // only where the surface closes both ways. Cut open along one

@@ -44,6 +44,8 @@ pub enum FaultCode {
     /// An edge has the wrong number of fins for the body kind, or two fins
     /// of the same sense.
     EdgeNotManifold,
+    /// Adjacent radial face uses disagree on the region between them.
+    RadialRegionMismatch,
     /// A wire body's vertex is used by more than two edge ends.
     VertexNotManifold,
     /// A face of a solid body does not have solid behind it and void in
@@ -449,6 +451,33 @@ impl Checker<'_> {
         let body = self.body;
         let kind = body.kind();
         if kind == BodyKind::General {
+            if body.is_volume_boundary() {
+                for (id, edge) in self.a.edges.iter() {
+                    for i in 0..edge.fins.len() {
+                        let a = body.fin(edge.fins[i]);
+                        let b = body.fin(edge.fins[(i + 1) % edge.fins.len()]);
+                        let side = if a.sense.is_positive() {
+                            Side::Front
+                        } else {
+                            Side::Back
+                        };
+                        let region = |fin: &Fin| {
+                            body.shell(body.face(body.loop_(fin.loop_id).face).shell(side))
+                                .region
+                        };
+                        if a.sense == b.sense || region(a) != region(b) {
+                            self.fault(
+                                FaultCode::RadialRegionMismatch,
+                                id,
+                                "adjacent uses do not bound one region",
+                            );
+                        }
+                    }
+                }
+                for id in self.a.shells.ids() {
+                    self.shell_shape(id);
+                }
+            }
             return;
         }
         let solid_regions = self.a.regions.iter().filter(|(_, r)| r.solid).count();

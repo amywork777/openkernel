@@ -207,6 +207,14 @@ fn mass_properties_follow_a_transformation() {
 fn a_sheet_has_area_and_no_volume() {
     let mut body = block(&Frame::world(), 2.0, 2.0, 2.0).unwrap();
     body.set_kind(openkernel_topo::BodyKind::General);
+    assert!(body.is_volume_boundary());
+    assert!(close(mass_properties(&body).unwrap().volume, 8.));
+    // A shell with void on both sides has area but no material volume.
+    let regions: Vec<_> = body.regions().collect();
+    for region in regions {
+        body.set_region_solid(region, false);
+    }
+    assert!(!body.is_volume_boundary());
     let m = mass_properties(&body).unwrap();
     assert_eq!(m.volume, 0.0);
     assert!(close(m.area, 24.0));

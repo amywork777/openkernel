@@ -64,6 +64,9 @@ pub struct FaceOutline {
     pub periods: [Option<f64>; 2],
     /// Whether outline `u` is the negative of the surface's `u`.
     pub u_negated: bool,
+    /// Every boundary edge is used once in each direction on this face.
+    /// On a doubly periodic surface these cuts leave the whole surface.
+    pub seams_only: bool,
     /// The values of `v` at which the surface closes to a point, at the low
     /// end and the high end of its range.
     pub poles: [Option<f64>; 2],
@@ -369,11 +372,20 @@ impl Body {
         let u_negated = self.face_orientation(face)? == Sense::Negative;
         let periods = [surface.u_range().period(), surface.v_range().period()];
         let poles = poles(surface);
+        let mut balance = std::collections::BTreeMap::<EdgeId, i32>::new();
+        for &l in &self.face(face).loops {
+            for &f in self.loop_(l).fins() {
+                let fin = self.fin(f);
+                *balance.entry(fin.edge).or_default() +=
+                    if fin.sense.is_positive() { 1 } else { -1 };
+            }
+        }
         let mut outline = FaceOutline {
             face,
             loops: Vec::new(),
             periods,
             u_negated,
+            seams_only: !balance.is_empty() && balance.values().all(|&n| n == 0),
             poles,
             open_ends: open_ends(surface, poles),
             reference: None,
@@ -926,6 +938,12 @@ impl FaceOutline {
     pub fn reach(&self) -> Option<[[f64; 2]; 2]> {
         let loops = self.bounds()?;
         let mut held = loops;
+        if self.seams_only && self.periods.iter().all(Option::is_some) {
+            for (axis, span) in held.iter_mut().enumerate() {
+                span[1] = span[1].max(span[0] + self.periods[axis].unwrap());
+            }
+            return Some(held);
+        }
         let across = 0.5 * (loops[0][0] + loops[0][1]);
         for (end, pole) in self.poles.iter().enumerate() {
             let Some(pole) = *pole else { continue };
