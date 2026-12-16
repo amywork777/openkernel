@@ -853,7 +853,7 @@ impl Checker<'_> {
     /// clockwise, and loops that run round a cylinder or cone come in pairs
     /// with the face between them.
     fn loop_orientation(&mut self, id: FaceId) {
-        let Some(outline) = self.body.face_outline(id, f64::INFINITY, OUTLINE_ANGLE) else {
+        let Some((_, outline)) = self.body.face_chart(id, f64::INFINITY, OUTLINE_ANGLE) else {
             return;
         };
         match outline.validate() {

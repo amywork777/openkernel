@@ -348,10 +348,33 @@ impl Body {
         let stored = self.surface(self.face(face).surface?).def.as_basic()?;
         let surface = match self.ring_sphere(face) {
             Some(s) => Cow::Owned(Surface::Sphere(s)),
-            None => Cow::Borrowed(stored),
+            None => match polar_spline_chart(stored) {
+                Some(s) => Cow::Owned(s),
+                None => Cow::Borrowed(stored),
+            },
         };
         let outline = self.outline_in(face, &surface, polyline)?;
         Some((surface, outline))
+    }
+
+    /// A boundary chart paired with its support, including periodic spline
+    /// caps whose collapsed boundary is a pole. Stored UV coordinates stay fixed.
+    pub fn face_chart(
+        &self,
+        face: FaceId,
+        chord: f64,
+        max_angle: f64,
+    ) -> Option<(std::borrow::Cow<'_, Surface>, FaceOutline)> {
+        let mut lines = std::collections::BTreeMap::new();
+        for &lp in &self.face(face).loops {
+            for &fin in self.loop_(lp).fins() {
+                let edge = self.fin(fin).edge;
+                if let std::collections::btree_map::Entry::Vacant(slot) = lines.entry(edge) {
+                    slot.insert(self.edge_polyline(edge, chord, max_angle)?);
+                }
+            }
+        }
+        self.face_chart_from(face, |edge| lines.get(&edge))
     }
 
     /// The outline of a face from polylines of its edges that the caller
@@ -491,6 +514,45 @@ impl Body {
 }
 
 /// The `v` values at which the surface closes to a point, low end then high.
+// Put a collapsed boundary at constant v, reversing u as we transpose so the
+// natural surface normal is unchanged: new(u,v) = old(v, low+high-u).
+fn polar_spline_chart(surface: &Surface) -> Option<Surface> {
+    use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+    let Surface::Nurbs(s) = surface else {
+        return None;
+    };
+    if poles(surface).iter().any(Option::is_some) {
+        return None;
+    }
+    let (nu, nv) = s.counts();
+    let k = s.v_knots().as_slice();
+    let sum = k[0] + k[k.len() - 1];
+    let knots = KnotVector::new(k.iter().rev().map(|&v| sum - v).collect()).ok()?;
+    let order = (0..nv)
+        .rev()
+        .flat_map(|v| (0..nu).map(move |u| u * nv + v))
+        .collect::<Vec<_>>();
+    let net = NurbsSurface::new(
+        NurbsDirection {
+            degree: s.v_degree(),
+            count: nv,
+            knots,
+        },
+        NurbsDirection {
+            degree: s.u_degree(),
+            count: nu,
+            knots: s.u_knots().clone(),
+        },
+        order.iter().map(|&i| s.points()[i]).collect(),
+        s.weights().map(|w| order.iter().map(|&i| w[i]).collect()),
+    )
+    .ok()?
+    .with_periodic(s.is_periodic().1, s.is_periodic().0)
+    .ok()?;
+    let result = Surface::Nurbs(net);
+    poles(&result).iter().any(Option::is_some).then_some(result)
+}
+
 fn poles(surface: &Surface) -> [Option<f64>; 2] {
     let range = surface.v_range();
     let ends = [range.interval.low, range.interval.high].map(|v| v.is_finite().then_some(v));
@@ -498,6 +560,29 @@ fn poles(surface: &Surface) -> [Option<f64>; 2] {
         Surface::Sphere(_) | Surface::Cone(_) => ends,
         // An apple or lemon torus closes where it meets its own axis.
         Surface::Torus(_) if !range.periodic => ends,
+        Surface::Nurbs(s) => {
+            let (nu, nv) = s.counts();
+            let k = s.v_knots().as_slice();
+            let span = s
+                .points()
+                .iter()
+                .map(|p| p.distance(s.points()[0]))
+                .fold(0., f64::max);
+            let eps = 64. * f64::EPSILON * span;
+            [0, nv - 1].map(|v| {
+                let clamped = if v == 0 {
+                    k[0] == k[s.v_degree()]
+                } else {
+                    k[nv] == k[k.len() - 1]
+                };
+                (clamped && (0..nu).all(|u| s.points()[u * nv + v].distance(s.points()[v]) <= eps))
+                    .then_some(if v == 0 {
+                        range.interval.low
+                    } else {
+                        range.interval.high
+                    })
+            })
+        }
         _ => [None, None],
     }
 }

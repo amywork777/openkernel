@@ -76,6 +76,24 @@ fn projection_velocity(
         vv += residual.dot(second.dvv);
     }
     let (cu, cv) = (velocity.dot(d.du), velocity.dot(d.dv));
+    if let Surface::Nurbs(n) = surface {
+        // The inverse of a bounded spline is a constrained closest-point
+        // problem. At an active boundary that parameter stays fixed; solving
+        // the unconstrained two-dimensional Hessian invents transverse speed.
+        let held = |t: f64, range: openkernel_math::Interval, periodic: bool| {
+            let eps =
+                32. * f64::EPSILON * range.low.abs().max(range.high.abs()).max(range.length());
+            !periodic && ((t - range.low).abs() <= eps || (t - range.high).abs() <= eps)
+        };
+        let fixed_u = held(u, n.u_domain(), n.is_periodic().0);
+        let fixed_v = held(v, n.v_domain(), n.is_periodic().1);
+        if fixed_u || fixed_v {
+            return (
+                if fixed_u || uu <= 0. { 0. } else { cu / uu },
+                if fixed_v || vv <= 0. { 0. } else { cv / vv },
+            );
+        }
+    }
     let det = uu * vv - uv * uv;
     if det > 1e-20 * (uu * vv).max(f64::MIN_POSITIVE) {
         ((vv * cu - uv * cv) / det, (uu * cv - uv * cu) / det)

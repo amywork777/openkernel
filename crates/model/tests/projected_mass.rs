@@ -234,3 +234,170 @@ fn spherical_seam_with_a_hole_keeps_the_complement_area() {
         );
     }
 }
+
+#[test]
+fn revolved_spline_poles_use_an_orientation_preserving_boundary_chart() {
+    use openkernel_geom::{Circle, KnotVector, NurbsCurve, NurbsDirection, NurbsSurface};
+    use openkernel_math::Transform;
+    let profile = NurbsCurve::new(
+        2,
+        KnotVector::bezier(2, 0., 1.).unwrap(),
+        vec![Vec3::ZERO, Vec3::X * 0.5, Vec3::new(1., 0., 1.)],
+        None,
+    )
+    .unwrap();
+    let support = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+    let (nu, nv) = support.counts();
+    let k = support.u_knots().as_slice();
+    let sum = k[0] + k[k.len() - 1];
+    let order = (0..nv)
+        .flat_map(|v| (0..nu).rev().map(move |u| u * nv + v))
+        .collect::<Vec<_>>();
+    let support = NurbsSurface::new(
+        NurbsDirection {
+            degree: support.v_degree(),
+            count: nv,
+            knots: support.v_knots().clone(),
+        },
+        NurbsDirection {
+            degree: support.u_degree(),
+            count: nu,
+            knots: KnotVector::new(k.iter().rev().map(|&x| sum - x).collect()).unwrap(),
+        },
+        order.iter().map(|&i| support.points()[i]).collect(),
+        support
+            .weights()
+            .map(|w| order.iter().map(|&i| w[i]).collect()),
+    )
+    .unwrap()
+    .with_periodic(false, true)
+    .unwrap();
+    assert_eq!(support.is_periodic(), (false, true));
+    let mut body = Body::new(BodyKind::Sheet);
+    let shell = body.add_shell(body.exterior());
+    let surface = body.add_surface(support, Sense::Positive);
+    let face = body.add_face(Some(surface), Sense::Negative, shell, shell);
+    let vertices = [Vec3::ZERO, Vec3::new(1., 0., 1.)].map(|p| {
+        let p = body.add_point(p);
+        body.add_vertex(p)
+    });
+    let curve = body.add_curve(profile, Sense::Positive);
+    let seam = body.add_edge(Some(vertices), Some(curve));
+    let circle = body.add_curve(
+        Circle::new(Vec3::Z, Vec3::Z, Vec3::X, 1.).unwrap(),
+        Sense::Positive,
+    );
+    let rim = body.add_edge(Some([vertices[1], vertices[1]]), Some(circle));
+    body.add_loop(
+        face,
+        &[
+            (seam, Sense::Negative),
+            (seam, Sense::Positive),
+            (rim, Sense::Positive),
+        ],
+    )
+    .unwrap();
+    let expected = std::f64::consts::PI / 6. * (5_f64.powf(1.5) - 1.);
+    for translation in [Vec3::ZERO, Vec3::new(2., -3., 0.25)] {
+        let mut moved = body.clone();
+        moved.transform(&Transform::translation(translation));
+        assert!(check(&moved).is_empty(), "{:?}", check(&moved));
+        let m = mass_properties(&moved).unwrap();
+        assert!((m.area - expected).abs() < 1e-8, "{} {expected}", m.area);
+    }
+}
+
+#[test]
+fn clamped_spline_projection_has_zero_velocity_across_an_active_boundary() {
+    use openkernel_geom::{KnotVector, Line, NurbsDirection, NurbsSurface};
+    let d = || NurbsDirection {
+        degree: 1,
+        count: 2,
+        knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+    };
+    let s = NurbsSurface::new(
+        d(),
+        d(),
+        vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::X + Vec3::Y],
+        None,
+    )
+    .unwrap();
+    let mut body = openkernel_model::surface_sheet(
+        &s.into(),
+        openkernel_math::Interval::new(0., 0.8),
+        openkernel_math::Interval::new(0.1, 1.),
+    )
+    .unwrap();
+    body.set_resolution(10., 1e-3).unwrap();
+    let top = body
+        .edges()
+        .find(|&e| {
+            body.edge(e)
+                .ends
+                .unwrap()
+                .iter()
+                .all(|&v| body.position(v).y == 1.)
+        })
+        .unwrap();
+    let ends = body.edge(top).ends.unwrap();
+    let a = body.position(ends[0]);
+    let b = body.position(ends[1]);
+    let displaced = |p: Vec3| Vec3::new(p.x, p.y + 2e-4 * p.x, p.z);
+    let c = body.add_curve(
+        Line::new(
+            displaced(a),
+            (displaced(b) - displaced(a)).normalized().unwrap(),
+        )
+        .unwrap(),
+        Sense::Positive,
+    );
+    body.set_edge_curve(top, Some(c));
+    assert!(check(&body).is_empty(), "{:?}", check(&body));
+    let m = mass_properties(&body).unwrap();
+    assert!((m.area - 0.72).abs() < 1e-10, "{}", m.area);
+}
+
+#[test]
+fn collapsed_spline_corner_area_is_independent_of_loop_start() {
+    use openkernel_geom::{KnotVector, Line, NurbsDirection, NurbsSurface};
+    let d = || NurbsDirection {
+        degree: 1,
+        count: 2,
+        knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+    };
+    for start in 0..3 {
+        let support = NurbsSurface::new(
+            d(),
+            d(),
+            vec![Vec3::ZERO, Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y],
+            None,
+        )
+        .unwrap();
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let s = body.add_surface(support, Sense::Positive);
+        let f = body.add_face(Some(s), Sense::Positive, shell, shell);
+        let points = [Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y];
+        let vertices = points.map(|p| {
+            let p = body.add_point(p);
+            body.add_vertex(p)
+        });
+        let mut edges = Vec::new();
+        for i in 0..3 {
+            let j = (i + 1) % 3;
+            let c = body.add_curve(
+                Line::new(points[i], (points[j] - points[i]).normalized().unwrap()).unwrap(),
+                Sense::Positive,
+            );
+            edges.push((
+                body.add_edge(Some([vertices[i], vertices[j]]), Some(c)),
+                Sense::Positive,
+            ));
+        }
+        edges.rotate_left(start);
+        body.add_loop(f, &edges).unwrap();
+        assert!(check(&body).is_empty(), "{:?}", check(&body));
+        let m = mass_properties(&body).unwrap();
+        assert!((m.area - 0.5).abs() < 1e-11, "{start}: {}", m.area);
+    }
+}
