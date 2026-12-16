@@ -2005,3 +2005,41 @@ geometry cases with 72 exchange checks each. Cached recent/history parity
 flags are unchanged. Fmt, both strict clippy configurations, 786 workspace
 tests and 51 Python tests pass. Evidence: `.referee/tangent-union/`;
 reproduction and scope: `OFFLINE.md`. No Onshape calls or frozen-trial edits.
+
+### Codex Mac · General volume boundaries and operation fuzzing
+
+Claiming single-region edge/vertex pinches with explicit general topology,
+radial edge uses, volumetric operations and XT regressions. Then broaden
+offline curved-shell, variable-spline-fillet and spatial-sweep controls.
+No Onshape calls; shared Cargo lock, eight jobs and 10 GiB disk floor.
+
+### Codex Mac · 2026-12-15 · General volume boundary milestone complete
+
+Implemented single-region edge/vertex pinches with shared General-body
+edges, radial material sectors and connected shells. Cavity regions remain
+separate from the exterior at a contact. General volume boundaries support
+mass, containment, subsequent Booleans, transforms, balanced meshes and XT.
+Independent touching solids retain their earlier representation. General
+STEP export, mixed-dimensional Booleans and general-body offsets/blends
+remain unsupported; see README.md and ARCHITECTURE.md.
+
+Fuzzing also fixed contact clipping/rim endpoints, planar mesh seam charts,
+whole doubly periodic faces cut along seams, pose-sensitive spline mass,
+and small-fillet tangency fitting. The latter retries only after a failed
+wall check; it preserves already sound fits and existing fold/resource
+limits. Both numerical regressions fail against their previous code.
+
+Offline evidence: 128 replayed pinch cases; 320 fresh controls; a wider
+640-case run with its one small-fillet failure fixed and all 104 affected
+spline controls replayed successfully; 288 earlier-operation controls.
+The three full runs pass 60 sampled OCCT exchanges. Eight additional spline
+exchanges pass geometry validation; two need longer than the default
+20-second Rust timeout (42/46 seconds), recorded separately. Recent/history
+cached parity flags remain unchanged. Fmt, strict default/all-feature
+clippy, 794 Rust tests and 51 Python tests pass. Evidence and reproduction:
+.referee/general-volume/ and OFFLINE.md.
+
+Recovered intact after the Mac connection interruption, saved a source
+snapshot, verified git state and rebuilt. No Onshape calls, credential
+reads or frozen-trial changes. Exact stays default; compat stays opt-in.
+Shared Cargo lock, at most eight build jobs, over 150 GiB free throughout.

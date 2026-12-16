@@ -564,3 +564,91 @@ Validation: fmt, strict default and all-feature clippy, **786 workspace
 tests**, and **51 Python tests** pass. No numerical acceptance limits were
 relaxed. Cargo used the shared lock and at most eight jobs; free disk
 space remained above 150 GiB.
+
+## Single-region pinches and general volume boundaries
+
+Exact Booleans now retain pinches within one connected material region as
+`BodyKind::General`. Shared contact edges carry cyclic radial face uses;
+shared vertices can connect multiple surface fans. Front/void and
+back/material sectors are assembled independently, so a cavity touching
+the exterior stays a separate void region. Independent touching solids
+continue to use the earlier multi-region Solid representation.
+
+Regressions cover a bridged pair of tangent cylinders, internally tangent
+bores, circular torus cavities, slab pinches and crossed-cylinder vertex
+pinches. They exercise transformations before the Boolean, subsequent
+Booleans and plane splits, containment, analytic mass, balanced meshes,
+and two-generation XT round trips. Corrupt radial order is rejected by
+the checker and XT writer. General-body STEP export, mixed-dimensional
+Booleans, and offsets/blends on general bodies remain unsupported.
+
+Offline fuzzing found four supporting defects:
+
+- Tangent contact clipping used ill-conditioned double roots after a
+  rotation. Contact curves now clip against adjacent boundary supports.
+  Their endpoints also split newly created incident curves, including
+  closed bore rims. Planar mesh charts use each shared vertex's mesh point.
+- A doubly periodic face cut only along seams was integrated and meshed as
+  a zero-width band. Balanced opposite uses now preserve the whole surface.
+- Trimmed spline-face mass depended on pose by a few parts per million.
+  The outer Green boundary integral now adapts across surface knot spans,
+  with a geometric absolute floor for cancelling contributions. The new
+  reflection regression fails with the previous integrator (volumes
+  55.17219853685849 versus 55.17230487449841) and passes with the fix.
+- An 18 µm spline fillet met positional accuracy but missed the existing
+  wall tangency check. A patch that fails the wall check now retries with
+  positional error bounded by body resolution and minimum rolling-ball
+  radius. Already sound fits are retained: globally tightening the fit
+  exhausted the bounded station cache on other valid cases. Both paths
+  have regressions. Tangency, fold and resource checks stay unchanged.
+
+The new ten-family harness covers four pinch families, spherical/toroidal/
+conical shells, variable fillets on spatial spline rails, and circular or
+elliptical sections swept along 3D spline paths. Geometry checks include
+analytic controls where available, topology, XT, mesh boundary balance,
+reflection invariance and sampled fillet tangency. Ordinary bodies also
+have sampled second-generation STEP assembly exchanges through local OCCT.
+
+The initial exploratory cache includes a wrong bridge-volume formula,
+mesh resource-limit errors from unnecessarily tiny shell chord settings,
+and correctly rejected folded spline offsets. These are retained as
+exploration, not reported as kernel passes. The final harness corrects
+the bridge formula, checks mesh error against chord distance, and bounds
+valid spline-fillet radii using sampled rail curvature. Production offset
+fold checks and numerical acceptance thresholds were not relaxed.
+
+- Replayed pinch seed 20261228: **128/128** geometry controls pass.
+- Fresh seed 20261229: **320/320** geometry controls and **12/12** OCCT
+  exchanges pass. Every geometry control includes an XT round trip.
+- Wider seed 20261230 initially passed 639/640 geometry controls and
+  12/12 sampled OCCT exchanges. Its one small-fillet failure is fixed.
+  Final replay passes all **104/104** spline-fillet controls from the two
+  fresh seeds and the earlier exploratory seed, including XT and tangency.
+  The remaining 576 wider-run controls were unaffected by the fillet fix.
+  Eight additional spline assembly exchanges pass geometry checks: six
+  within the normal 20-second Rust subprocess limit, two in a separately
+  recorded 120-second diagnostic run. Those two took 45.8 and 41.6 seconds
+  in Rust (52.5 and 43.3 seconds including OCCT). Their roughly 1 MiB STEP
+  assemblies pass OCCT validity and mass checks. The original timeouts
+  remain cached; no geometry thresholds or default timeout were changed.
+- Earlier-operation seed 20261231: **288/288** controls and **36/36**
+  exchanges pass across draft/fillet combinations, patterns and contacts.
+- All score flags in the cached 197-case recent and 1,243-case history
+  parity replays are unchanged: analytic/estimate calibrated totals remain
+  183/191 and 1,085/1,151. No new native measurements were taken.
+- Fmt, strict default and all-feature clippy, **794 workspace tests** and
+  **51 Python tests** pass. Builds used the shared Cargo lock and at most
+  eight jobs; available disk space remained above 150 GiB.
+
+Evidence, exploratory failures and pinned offline executables are cached
+under `.referee/general-volume/`. This is synthetic offline coverage, not
+new Parasolid validation. Reproduction:
+
+```sh
+.referee/venv/bin/python -B onshape-referee/general_fuzz.py \
+  target/release/examples/general_fuzz --seed 20261229 --count 32 \
+  --exchange-stride 16 --output .referee/general-replay.jsonl
+```
+
+Exact mode remains the default and parasolid-compat remains opt-in. No
+Onshape calls, credential reads, or frozen-trial modifications were made.
