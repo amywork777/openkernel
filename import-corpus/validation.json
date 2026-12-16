@@ -1,0 +1,46 @@
+{
+  "source_commit": "4305c0309744b5bc141e230cc8d77fdeb34203e9",
+  "commands": [
+    {
+      "command": "cargo fmt --all -- --check",
+      "status": "passed"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets -- -D warnings",
+      "status": "passed"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --all-features -- -D warnings",
+      "status": "passed"
+    },
+    {
+      "command": "cargo test --workspace --locked --release --all-features",
+      "status": "passed",
+      "tests": 832
+    },
+    {
+      "command": "python -m unittest discover -s import-corpus -v",
+      "status": "passed",
+      "tests": 6,
+      "environments": [
+        "system Python/OCP",
+        "Python 3.12.14 / OCP 8.0.1.1"
+      ]
+    }
+  ],
+  "cargo_build_jobs": 4,
+  "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "free_disk_gib": 109.4,
+  "gate_log_sha256": "11a39d79a4388f18e230d3c9710faadd9236b1ddaf24d46ae8f6c1ab6596c319",
+  "corpus_summary": {
+    "total": 20,
+    "imported_after_native_repair": 20,
+    "mass_match_after_native_repair": 15,
+    "native_repair_imported": 17,
+    "native_repair_mass_match": 12,
+    "native_imported": 19,
+    "native_mass_match": 15,
+    "occt_healed_imported": 5,
+    "occt_healed_mass_match": 5
+  }
+}

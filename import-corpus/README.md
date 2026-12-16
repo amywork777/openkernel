@@ -59,7 +59,7 @@ counts always include the full selected denominator, including missing,
 hash-mismatched, unsupported and timed-out files. Failed mass integration
 is unavailable, never zero mass or a pass.
 
-Native gap sewing, tiny-edge/sliver merging, orientation repair, spline
+General native gap sewing, tiny-edge/sliver merging, orientation repair, spline
 reparameterization and missing-pcurve reconstruction remain unimplemented by
 this harness. OCCT stages are an external diagnostic for that future work.
 No body-specific exceptions or acceptance threshold changes are allowed.
@@ -94,7 +94,17 @@ The repaired ABC sample also differs from adaptive OCCT centroid integration
 by about 0.12 micrometres, just beyond the fixed 0.1 micrometre criterion;
 its volume and area agree. It counts as imported, not as a mass-match pass.
 
-Final pre-integration corpus: strict import 19/20 (95%); explicit tolerance
+Corpus outcome: strict import 19/20 (95%); explicit tolerance
 repair makes all 20/20 importable (100%). Fifteen of twenty (75%) meet all
 volume, area and centroid criteria. OCCT-assisted rewritten files import and
 match in 5/20 cases, separately reported. This is a fixed pilot corpus.
+
+Validation after integrating main's sheet-modeling milestone: formatting,
+strict default/all-feature Clippy, 832 all-feature release workspace tests,
+and six Python harness/referee controls passed. The integrated 20-file replay
+produced identical measurements. All Cargo work used the shared lock and
+four jobs; free space remained above 109 GiB. See `validation.json`.
+
+Main also provides bounded planar-polygon `sew_sheets` from the sheet-modeling
+session. This harness does not apply it automatically to general imports;
+curved/disconnected repair and the other operations listed above remain open.

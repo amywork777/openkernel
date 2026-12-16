@@ -2381,9 +2381,9 @@ API limits. Existing kernel blend/Boolean work and referee assets untouched.
 
 ### Codex Import · General reader fixes and corpus harness
 
-Committed 4e5f52b (derived conversion dimensions and B-rep context selection),
-0b34ea8 (closed-edge junction retention and explicit tolerance import), and
-67f550e (associated assembly geometry and reversed placement references).
+Committed ae11bfb (derived conversion dimensions and B-rep context selection),
+4667a0c (closed-edge junction retention and explicit tolerance import), and
+273f439 (associated assembly geometry and reversed placement references).
 Synthetic regressions cover all changes. `import-corpus/` pins 20 public STEP
 samples, their terms, SHA-256 and archive members; downloads remain ignored.
 Native tolerance repair is distinguished from OCCT-assisted ShapeFix/sewing/
@@ -2391,3 +2391,14 @@ unification. General native sewing, sliver merging, spline reparameterization
 and pcurve reconstruction remain open, as do four NIST mass comparisons.
 No model/facet/blend or Python binding edits. Shared lock, four jobs and
 >10 GiB free throughout; final validation/results recorded in corpus README.
+
+Final integrated import milestone: strict import 19/20, explicit bounded
+tolerance rescue 20/20, mass/area/centroid agreement 15/20 at fixed limits.
+Five comparisons remain unresolved (ABC centroid; NIST CTC01/02/04/05).
+Adaptive OCCT integration substantially reduces earlier CTC02/05 deltas;
+CTC04 retains an auxiliary-sheet selection/area mismatch, not a solid-volume
+error. Results pin binary/manifest hashes and OCP version. Full integrated
+fmt, strict default/all-feature Clippy, 832 Rust tests and six Python controls
+pass. Main's parallel sheet work is preserved. Downloads remain ignored;
+only manifests/results/source code are committed. Shared lock/four jobs and
+>109 GiB free. Broader general healing remains explicitly incomplete.
