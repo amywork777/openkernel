@@ -759,3 +759,103 @@ Final gates pass: fmt, strict default/all-feature clippy, **801 Rust
 workspace tests** and **51 Python tests**. Source and executable hashes,
 profiles, timings and all intermediate/final fuzz outcomes are retained
 under `.referee/exchange-profile/`.
+
+
+## Curved shell and spatial operation expansion · December 15
+
+The offline `general_fuzz` harness now has 17 families. New controls cover
+closed/open periodic spline shells, tapered spline shells, rational spline
+rails with variable fillets, reversed radius laws and round/elliptical sections
+on multi-turn 3D helical paths. Constant-section shell volume has an independent
+Steiner area/perimeter check with an explicit fitted-surface resolution bound.
+The existing mass, reflection, topology, mesh, XT and STEP thresholds remain.
+`--kinds` selects families and each cached row records construction, mass, mesh
+and exchange timings.
+
+Close but disjoint spline offset walls could exhaust the generic intersection
+tracer's 100,000-cell search. A conservative preliminary test now extracts
+positive-weight rational Bézier patches through knot insertion, tests control
+hull projection intervals and subdivides uncertain patches. It reports an
+empty intersection only when every patch pair has a separation proof beyond
+tolerance and floating-point allowance. Bounded proof resources fall through
+to the original tracer; neither search tolerances nor geometry are relaxed.
+Regressions include rational/unclamped extraction, crossing/near-touching
+patches, rigid transforms and closed/open straight/tapered shell construction.
+
+A second defect was fixed in mass integration: planar caps bounded by implicit
+intersection curves need adaptive boundary quadrature too. Previously only
+spline supporting surfaces received that treatment. A small tapered shell's
+volume drifted by about 0.42 ppm through STEP; the regression checks two
+generations at the existing 1e-8 relative volume/area thresholds.
+
+Raw pilots, intermediate failures, local CPU profiles and final replay evidence
+are retained under `.referee/curved-ops/`. The initial 28-case pilot had 12
+harness failures from an overly exact loft-cap normal comparison; the corrected
+12-case shell pilot found three real intersection-search failures and one STEP
+mass failure. The independent pre-fix 160-case campaign (seed 20270105) passed
+160 geometry and 20 sampled OCCT exchanges across analytic shells, spline
+fillets and 3D paths. These are development tests, not native parity holdouts.
+
+The first wider run (seed 20270106, 24 per family) found a further 13.5 ppb
+reflection-volume drift on a thin tapered shell. The adaptive quadrature's
+absolute budget was being granted to every trim segment independently. The
+budget is now shared across the face's segments, with the same quadrature
+threshold and depth limit; the geometry, reflection and exchange regression
+checks are unchanged. Both failing mass fixtures now have regressions. The absolute geometric scale
+is also computed once per face, instead of once for every trim segment.
+
+OCCT measurement remains a separate limitation on tapered spline shells.
+Its ordinary volume/area integrator gives different values as epsilon changes
+from 1e-6 through 1e-14. Supplying additional NURBS parameter curves did not
+resolve it and that export experiment was discarded. Diagnostic C2 continuity
+splitting before integration matches the original kernel mass/centroid at the
+unchanged exchange thresholds on all 20 assembly occurrences from three
+fixtures (seed/index 20270104/0, 20270106/0 and 20270106/12). The original OCCT
+solids are valid; some split diagnostics have invalid topology, so those
+diagnostics are **not** substituted for passing exchange results. Span-aware
+Gauss–Kronrod volume integration also agrees closely on the first fixture,
+but its tighter 1e-9 attempt exceeded a 60-second diagnostic limit. The raw
+ordinary-OCCT mismatches stay recorded and require further referee work.
+
+Reproduce the expanded campaign and independent spline-shell controls with:
+
+```sh
+.referee/venv/bin/python -B onshape-referee/general_fuzz.py \
+  target/release/examples/general_fuzz --seed 20270106 --count 24 \
+  --exchange-stride 12 --output .referee/curved-replay.jsonl
+.referee/venv/bin/python -B onshape-referee/general_fuzz.py \
+  target/release/examples/general_fuzz --seed 20270107 --count 32 \
+  --kinds shell_spline shell_spline_open shell_spline_taper \
+  --exchange-stride 0 --output .referee/curved-shell-controls.jsonl
+```
+
+No Onshape calls, credential reads or frozen-trial edits were made. Trial 01's
+original pinned executable is still on the offline Vizcom Mac. The December 16
+12:57pm Pacific hold and documented replacement-trial procedure in TRIALS.md
+remain in force. Exact mode remains default; parasolid-compat is opt-in.
+
+Final pinned-build results: **408/408** geometry checks on the corrected
+20270106 replay, **32/34** ordinary/boundary OCCT exchanges, and **96/96**
+additional spline-shell geometry checks on fresh offline seed 20270107. The two
+remaining exchange comparisons are the tapered-shell OCCT mass discrepancies
+described above; no acceptance threshold was changed. The 408-case exploratory
+file is retained separately; release rebuilds overlapped its final families,
+so final results come from the immutable `candidate-01` replay, not that file.
+
+The spline-shell CPU sample was dominated by hidden-contour searches and NURBS
+inversion. A paired two-run benchmark on the previously successful straight
+spline shell (20270104/2) improves whole-example time from 2.50 s to 0.0906 s
+(about 28×); shell construction itself drops from roughly 2.45 s to 0.05 s.
+The original failing straight/tapered construction fixtures also complete now.
+
+Fmt, strict default/all-feature clippy, **805 Rust workspace tests** and
+**51 Python tests** pass. Every cached recent/history parity pass flag remains
+unchanged versus the preceding release, including calibrated analytic/compat
+totals 183/191 and 1,085/1,151. All work used at most eight Cargo jobs under the
+shared build lock and retained more than 160 GiB free. The pinned executable,
+source hashes, timing rows and diagnostic scripts are in `.referee/curved-ops/`.
+
+The two previously slow spline-fillet exchanges still pass under the original
+20-second Rust limit: 15.96 / 13.99 s in Rust and
+22.73 / 15.76 s including OCCT. Their STEP payloads
+remain byte-for-byte identical to the earlier exports.

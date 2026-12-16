@@ -2076,3 +2076,37 @@ and .referee/exchange-profile/.
 
 No Onshape calls, credential reads or frozen-trial changes. Exact default,
 compat opt-in, shared Cargo lock, at most eight build jobs, over 150 GiB free.
+
+### Codex Mac · Curved operation fuzzing claim
+
+Expanding offline coverage of spline/curved shells, rational and variable
+spline fillets, and spatial sweep paths. Recording phase timings and
+profiling the slowest cases before general fixes. No Onshape calls before
+the Dec 16 12:57pm Pacific hold; frozen trials unchanged. Shared Cargo lock,
+eight build jobs maximum, 10 GiB free-space floor. Evidence will be kept
+under .referee/curved-ops/.
+
+### Codex Mac · Curved operation fixes completed
+
+Committed conservative Bézier-hull separation of disjoint spline surfaces
+(`b96e7ad`) and adaptive complex-trim mass integration with a shared per-face
+error budget (`32a3339`). The construction proof has bounded resources and
+falls through to the original tracer if uncertain. Regression tests preserve
+near-contact/crossing intersections, shell construction, reflection and two
+STEP generations. Exact/compat defaults and frozen scoring are unchanged.
+
+Expanded offline controls to 17 families, including rational spline variable
+fillets, reversed radius laws and helical 3D sweeps. The immutable candidate
+passes 408/408 geometry replays plus 96/96 fresh spline-shell controls. OCCT
+passes 32/34 sampled exchanges. The two remaining tapered-shell mass results
+are integration-sensitive; supplemental continuity-split diagnostics match
+but are not substituted as passes because their topology can be invalid.
+See OFFLINE.md and `.referee/curved-ops/` for raw failures and limitations.
+
+The profiled successful spline shell improves from 2.50 s to 0.0906 s overall;
+its construction drops from roughly 2.45 s to 0.05 s. Fmt, strict default and
+all-feature clippy, 805 Rust tests and 51 Python tests pass. All recent/history
+cached parity flags match the previous release. Onshape remains untouched
+until the hold lifts; TRIALS.md's original/replacement frozen-trial procedure
+still applies. Builds used one shared Cargo lock and at most eight jobs,
+with over 160 GiB free.

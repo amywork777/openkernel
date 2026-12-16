@@ -1,9 +1,9 @@
 //! Offline general-volume, curved shell, spatial fillet and path controls.
-use openkernel_geom::{Circle, Curve, Ellipse, NurbsCurve, Surface};
+use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, NurbsCurve, Surface};
 use openkernel_math::{Frame, Transform, Vec3};
 use openkernel_model::{
-    blend_variable, block, cone, copy_under, cylinder, hollow, mass_properties, sphere, subtract,
-    sweep_along, tessellate, torus, unite, FacetOptions, SweepOptions,
+    blend_variable, block, cone, copy_under, cylinder, hollow, loft, mass_properties, sphere,
+    subtract, sweep_along, tessellate, torus, unite, FacetOptions, LoftOptions, SweepOptions,
 };
 use openkernel_topo::{check, Body, BodyKind, EdgeId};
 use std::f64::consts::PI;
@@ -12,7 +12,7 @@ mod exchange;
 fn close(a: f64, b: f64, tol: f64) {
     assert!((a / b - 1.).abs() < tol, "{a} != {b}");
 }
-fn spatial_rail(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) {
+fn spatial_rail(w: f64, d: f64, h: f64, bend: f64, rational: bool) -> (Body, EdgeId) {
     use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
     use openkernel_topo::Sense;
     let mut b = block(&Frame::world(), w, d, h).unwrap();
@@ -53,7 +53,12 @@ fn spatial_rail(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) {
                 points.extend([Vec3::new(x, -d / 2., 0.), p]);
             }
         }
-        let net = NurbsSurface::new(u.clone(), v.clone(), points, None).unwrap();
+        let weights = rational.then(|| {
+            (0..7)
+                .flat_map(|i| [0.7 + 0.15 * (i % 4) as f64; 2])
+                .collect()
+        });
+        let net = NurbsSurface::new(u.clone(), v.clone(), points, weights).unwrap();
         if face == top {
             let rail = net.iso_curve(true, 0.).unwrap();
             let sense = if b.position(b.edge_ends(e).unwrap()[0]).x < 0. {
@@ -71,7 +76,36 @@ fn spatial_rail(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) {
     (b, e)
 }
 
+fn lobed(z: f64, size: f64, amplitude: f64) -> NurbsCurve {
+    let points = (0..15)
+        .map(|i| {
+            let a = 2. * PI * ((i + 11) % 12) as f64 / 12.;
+            let r = size * (1. + amplitude * (3. * a).cos());
+            Vec3::new(r * a.cos(), r * a.sin(), z)
+        })
+        .collect();
+    let knots = KnotVector::new((0..19).map(|i| i as f64 - 3.).collect()).unwrap();
+    NurbsCurve::new(3, knots, points, None).unwrap()
+}
+
+fn area_length(c: &NurbsCurve) -> (f64, f64) {
+    let chords = |n: usize| {
+        (0..n).fold((0., 0.), |(a, l), i| {
+            let p = c.point(c.domain().at(i as f64 / n as f64));
+            let q = c.point(c.domain().at((i + 1) as f64 / n as f64));
+            (a + p.cross(q).z * 0.5, l + p.distance(q))
+        })
+    };
+    let (a, b) = (chords(10000), chords(20000));
+    ((4. * b.0 - a.0).abs() / 3., (4. * b.1 - a.1) / 3.)
+}
+
 fn main() {
+    let mut last = std::time::Instant::now();
+    let mut mark = |name: &str| {
+        eprintln!("phase {name} {:.9}", last.elapsed().as_secs_f64());
+        last = std::time::Instant::now();
+    };
     let mut args = std::env::args().skip(1);
     let kind = args.next().unwrap();
     let mut p = [0.; 7];
@@ -173,8 +207,42 @@ fn main() {
                 1e-8,
             )
         }
-        "spline_fillet" => {
-            let (blank, edge) = spatial_rail(w, d, h, 0.3 + q / 4.);
+        "shell_spline" | "shell_spline_open" | "shell_spline_taper" => {
+            let outline = lobed(0., w, 0.04 + 0.02 * q);
+            let (area, length) = area_length(&outline);
+            let taper = kind == "shell_spline_taper";
+            let top_scale = if taper { 0.7 + q * 0.05 } else { 1. };
+            let blank = loft(
+                &[
+                    Curve::Nurbs(outline),
+                    Curve::Nurbs(lobed(h, w * top_scale, 0.04 + 0.02 * q)),
+                ],
+                &LoftOptions::default(),
+            )
+            .unwrap();
+            let top = blank
+                .faces()
+                .find(|&f| {
+                    blank
+                        .face_normal(f, 0., 0.)
+                        .is_some_and(|n| n.dot(Vec3::Z) > 1. - 1e-10)
+                })
+                .unwrap();
+            let open = kind == "shell_spline_open";
+            let wall = r * 0.1;
+            let expected = (!taper).then_some(
+                area * h
+                    - (area - length * wall + PI * wall * wall)
+                        * (h - if open { wall } else { 2. * wall }),
+            );
+            mark("setup");
+            let opening = [top];
+            let result = hollow(&moved(blank), wall, if open { &opening } else { &[] }).unwrap();
+            (result, expected, 1e-5)
+        }
+        "spline_fillet" | "spline_fillet_rational" | "spline_fillet_reverse" => {
+            let (blank, edge) =
+                spatial_rail(w, d, h, 0.3 + q / 4., kind == "spline_fillet_rational");
             let blank = moved(blank);
             let (rail, _) = blank.edge_curve(edge).unwrap();
             let span = blank.edge_interval(edge).unwrap();
@@ -187,7 +255,13 @@ fn main() {
             // Keep the moving ball well below the rail's curvature radius.
             // Larger exploratory values correctly produced folded offsets.
             let radius = r.min(d * 0.04).min(h * 0.04).min(0.1 / curvature);
-            let result = blend_variable(&blank, edge, [radius, radius * (0.5 + q / 3.)]).unwrap();
+            let mut radii = [radius, radius * (0.5 + q / 3.)];
+            if kind == "spline_fillet_reverse" {
+                radii.reverse();
+            }
+            mark("setup");
+            let result = blend_variable(&blank, edge, radii).unwrap();
+            mark("blend");
             assert!(
                 mass_properties(&result).unwrap().volume < mass_properties(&blank).unwrap().volume
             );
@@ -233,7 +307,9 @@ fn main() {
             assert_eq!(rails, 2);
             (result, None, 1e-8)
         }
-        "spatial_sweep" | "spatial_ellipse" => {
+        "spatial_sweep" | "spatial_ellipse" | "spatial_helix" | "spatial_helix_ellipse" => {
+            let helix = kind.starts_with("spatial_helix");
+            let ellipse = kind.ends_with("ellipse");
             let points: Vec<_> = (0..9)
                 .map(|i| {
                     let s = i as f64 / 8.;
@@ -244,22 +320,34 @@ fn main() {
                     )
                 })
                 .collect();
+            let points = if helix {
+                (0..25)
+                    .map(|i| {
+                        let s = i as f64 / 24.;
+                        let a = (1. + q * 0.15) * 2. * PI * s;
+                        Vec3::new(w * a.cos(), w * a.sin(), h * s)
+                    })
+                    .collect()
+            } else {
+                points
+            };
             let path = Curve::Nurbs(NurbsCurve::interpolate(&points, 3).unwrap()).transformed(&t);
             let span = path.range().interval;
             let frame = Frame::from_z(path.point(span.low), path.derivs(span.low).d1).unwrap();
             let radius = r * 0.5;
-            let minor = if kind == "spatial_ellipse" {
+            let minor = if ellipse {
                 radius * (0.5 + d / w * 0.4)
             } else {
                 radius
             };
-            let section = if kind == "spatial_ellipse" {
+            let section = if ellipse {
                 Curve::Ellipse(
                     Ellipse::new(frame.origin(), frame.z(), frame.x(), radius, minor).unwrap(),
                 )
             } else {
                 Curve::Circle(Circle::new(frame.origin(), frame.z(), frame.x(), radius).unwrap())
             };
+            mark("setup");
             let result = sweep_along(
                 &section,
                 &path,
@@ -270,6 +358,7 @@ fn main() {
                 },
             )
             .unwrap();
+            mark("sweep");
             let n = 10000;
             let length: f64 = (0..n)
                 .map(|i| {
@@ -281,7 +370,9 @@ fn main() {
         }
         _ => panic!("unknown control"),
     };
+    mark("construction");
     assert_eq!(check(&body), []);
+    mark("topology");
     assert!(body.is_volume_boundary());
     if general {
         assert_eq!(body.kind(), BodyKind::General);
@@ -289,8 +380,18 @@ fn main() {
     let m = mass_properties(&body).unwrap();
     assert!(m.volume > 0. && m.area > 0.);
     if let Some(v) = expected {
-        close(m.volume, v, eps);
+        if kind.starts_with("shell_spline") {
+            // The fitted normal offset is accurate to body resolution.
+            assert!(
+                (m.volume - v).abs() <= 1e-7 * v + 2. * m.area * body.res_linear(),
+                "spline shell volume {} expected {v}",
+                m.volume
+            );
+        } else {
+            close(m.volume, v, eps);
+        }
     }
+    mark("mass");
     // Bound error by geometric chord distance, including thin shells whose
     // small net volume is the difference of two large enclosed volumes.
     let chord = w * 0.0005;
@@ -303,6 +404,7 @@ fn main() {
         (mesh.volume() - m.volume).abs() < 0.01 * m.volume + m.area * chord,
         "mesh volume exceeds chord error bound"
     );
+    mark("mesh");
     let reflected = copy_under(
         &body,
         &Transform::reflection(Vec3::new(x, y, h), Vec3::new(2., -1., 3.)).unwrap(),
@@ -311,6 +413,7 @@ fn main() {
     let other = mass_properties(&reflected).unwrap();
     close(other.volume, m.volume, 1e-8);
     close(other.area, m.area, 1e-8);
+    mark("reflection");
     let text = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
     let copy = openkernel_xt::read_text(&text).unwrap().remove(0);
     openkernel_topo::compare(&body, &copy).unwrap();
@@ -318,6 +421,7 @@ fn main() {
         let again = unite(&body, &copy).unwrap();
         close(mass_properties(&again).unwrap().volume, m.volume, 1e-8);
     }
+    mark("xt");
     if let Some(mode) = args.next() {
         let seed: u64 = args.next().unwrap().parse().unwrap();
         if mode == "boundary" {
@@ -369,6 +473,7 @@ fn main() {
         } else {
             assert_eq!(mode, "exchange");
             exchange::run(body, seed, w);
+            mark("exchange");
         }
     } else {
         println!(

@@ -692,3 +692,18 @@ consulted or adapted.
   Parasolid binaries, proprietary documents, customer geometry or Onshape calls
   were used. Cached profiles, generated fixtures and outcomes are under
   `.referee/exchange-profile/`; limitations are documented in OFFLINE.md.
+
+### Offline curved shells, spline blends and spatial sweeps · 2026-12-15
+
+- Independently generated periodic spline lofts, thin normal offsets, rational
+  spatial rails, variable-radius fillets and multi-turn helical sweeps were
+  exercised through the local kernel, reflection, meshing, XT and STEP.
+  Bézier convex-hull separation and adaptive quadrature changes are independent
+  mathematical implementations using the existing OpenKernel spline routines.
+- Local macOS `sample` output identified the spline/spline hidden-contour search
+  as a shell bottleneck. Local public OCP APIs `BRepGProp` (ordinary and
+  span-aware Gauss–Kronrod integration) and `ShapeUpgrade_ShapeDivideContinuity`
+  supplied diagnostic measurements of generated STEP only. Continuity splitting
+  is diagnostic: its resulting topology can be invalid and is not counted as a
+  successful exchange. No proprietary kernel code or documentation was read.
+  Evidence is cached in `.referee/curved-ops/`; no Onshape calls were made.

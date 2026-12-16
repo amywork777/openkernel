@@ -11,10 +11,13 @@ import math
 from pathlib import Path
 import random
 import subprocess
+import time
 
 KINDS = ("general_line", "general_bore", "general_cavity", "general_vertex",
          "shell_sphere", "shell_torus", "shell_cone", "spline_fillet",
-         "spatial_sweep", "spatial_ellipse")
+         "spatial_sweep", "spatial_ellipse", "shell_spline", "shell_spline_open",
+         "shell_spline_taper", "spline_fillet_rational", "spline_fillet_reverse",
+         "spatial_helix", "spatial_helix_ellipse")
 
 
 def generate(seed, index):
@@ -28,10 +31,17 @@ def generate(seed, index):
     return [w, d, h, radius, x, y, q]
 
 
-def check(exe, kind, params):
+def check(exe, kind, params, timings=None):
+    start = time.perf_counter()
     try:
         run = subprocess.run([exe, kind, *map(str, params)], capture_output=True,
                              text=True, timeout=30)
+        if timings is not None:
+            timings["elapsed_s"] = time.perf_counter() - start
+            for line in run.stderr.splitlines():
+                fields = line.split()
+                if len(fields) == 3 and fields[0] == "phase":
+                    timings[fields[1]] = float(fields[2])
         if run.returncode:
             return {"openkernel": run.stderr[-2000:]}
         values = list(map(float, run.stdout.split()))
@@ -85,6 +95,7 @@ def main():
     parser.add_argument("--count", type=int, default=64, help="cases per family")
     parser.add_argument("--exchange-stride", type=int, default=16, help="0 disables OCCT")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--kinds", nargs="+", choices=KINDS, default=KINDS)
     args = parser.parse_args()
     if args.count <= 0 or args.exchange_stride < 0:
         parser.error("count must be positive and exchange stride nonnegative")
@@ -95,22 +106,25 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     # Never silently overwrite a previous experiment.
     with args.output.open("x") as out:
-        for kind in KINDS:
+        for kind in args.kinds:
             misses = 0
             geometry_misses = 0
             exchanges = 0
             exchange_misses = 0
             for index in range(args.count):
                 params = generate(args.seed, index)
-                errors = check(exe, kind, params)
+                timings = {}
+                errors = check(exe, kind, params, timings)
                 exchanged = None
                 if not errors and args.exchange_stride and index % args.exchange_stride == 0:
+                    started = time.perf_counter()
                     exchanged = (boundary_exchange if kind.startswith("general_") else exchange)(exe, kind, params, args.seed + index)
+                    timings["exchange_elapsed_s"] = time.perf_counter() - started
                     exchanges += 1
                     exchange_misses += bool(exchanged)
                 geometry_misses += bool(errors)
                 row = dict(seed=args.seed, index=index, kind=kind, args=params,
-                           errors=errors, exchange=exchanged, xt=not bool(errors),
+                           errors=errors, exchange=exchanged, timings=timings, xt=not bool(errors),
                            step_supported=True, step_boundary=kind.startswith("general_"))
                 print(json.dumps(row), file=out, flush=True)
                 if errors or exchanged:
