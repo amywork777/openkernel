@@ -912,3 +912,19 @@ crowned fender controls; no proprietary material or Onshape traffic.
 Local OCCT7.7.2 validates the original full-size crowned fender STEP sheet.
 Native XT/STEP roundtrips retain its continuous injectivity certificate and
 measurements. Frozen evidence/hashes: .referee/certified-fender.
+
+### Multi-face bounds and nonconvex prism miters · 2026-12-16
+
+Original continuous pair exclusion uses positive rational control hulls,
+outward-rounded projection bounds and exact rectangular shared-carrier UV
+seam ownership. No sampled clearance becomes a proof. Original inward prism
+construction clips finite wall strips and re-entrant corner wedges against
+the original cell using existing native Booleans. Analytic area/volume controls
+cover small offsets, neck closure, cavity removal, oblique re-entrant edges,
+rotated frames and scales. No external implementation material or Onshape.
+Original segmented fender and closed-neck studies use OCCT only as a read-only
+STEP referee; measurements and hashes are recorded after validation.
+
+Local OCCT 7.7.2 validated both original panel/neck STEP studies; native XT/STEP
+counts and measures agree. Source 009ec07 and artifact hashes are recorded in
+.referee/certified-panels. No OCCT modeling output enters kernel construction.

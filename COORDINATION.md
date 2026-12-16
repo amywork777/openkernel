@@ -3378,3 +3378,43 @@ Hashes/logs/source pin in .referee/certified-fender/gate-manifest.json and
 validation.json. Shared lock/four jobs,56.3GiB free; no Onshape traffic.
 General curved/nonconvex topology changes and multi-face continuous certification
 remain open; this milestone does not claim those solved.
+
+### Codex Sheets · Multi-face certificates and topology claim
+
+Continuing owned sheet modules, Python APIs and original regressions. Multi-face
+certification will combine per-support proofs with continuous pair exclusion;
+shared seams require exact ownership proof, never a tolerance-based clearance.
+Then continue general curved/nonconvex topology changes. No Onshape calls.
+Other sessions retain writer, reader/healing/mass and blend/network ownership.
+Shared Cargo lock/four jobs, >10 GiB free; full gates before publishing.
+
+### Codex Sheets · Multi-face and nonconvex prism milestone
+
+Frozen source 009ec07 on 1c6c02c: multi-face/collection certificates combine
+continuous per-support injectivity with outward-rounded control-hull pair
+separation and exact shared-carrier rectangular UV seam ownership. Unsewn,
+tolerant, crossing, coincident or unsupported contacts remain unresolved.
+Out-of-domain clamped UV traces explicitly cannot establish seam ownership.
+Python Sheet.certify_together accepts separate sheets; certify_injective now
+checks every face pair. Different-support touching seams and arbitrary trim
+seam proofs remain unsupported, not approximated with mesh clearance.
+
+Accurate straight-sided prismatic wall sheets use regularized inward strips
+and re-entrant wedges clipped against the original cell. This path handles
+nonconvex cavity removal and neck closure with remaining disconnected cavities.
+It runs before the regular offset path, which could otherwise retain an
+inverted cavity with plausible topology but incorrect volume. Analytic small/
+large offsets, scales, rotations and oblique re-entrant controls pass XT/STEP.
+Curved walls, multiple profile loops, tolerant seams and outward topology
+changes remain on the existing supported paths or fail; arbitrary curved
+nonconvex topology changes are still unfinished.
+
+Final fmt, strict default/all-feature/binding clippy and 948 Rust workspace
+tests pass. Final wheel: 51 Python passed, 2 optional skips. New three-panel
+fender and closed-neck examples are OCCT 7.7.2 valid; all four XT/STEP exports
+preserve counts and measurements. Closed-neck volume 27760 mm^3; worst
+normalized OCCT area/volume errors 4.33e-16/2.63e-16. Fender certificate survives
+XT; STEP readback is unresolved because its exact seam representation is not
+recovered, despite correct geometry/topology. Hashes, source pin and logs:
+.referee/certified-panels/{validation,gate-manifest}.json. Shared lock/four jobs,
+50.3 GiB free. Clean-room, no Onshape, no reader/writer/healing/network edits.

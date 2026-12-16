@@ -297,3 +297,9 @@ them. Nonconvex cavities may disappear or split without retaining inverted
 inner faces. This path requires two translated polygonal rims and outward
 planar walls. Curved walls, multiple profile loops, tolerant seams and outward
 topology changes retain the existing supported paths or return an error.
+
+Certificates are recomputed from the available representation. The segmented
+fender retains its certificate through XT. Its current STEP readback preserves
+geometry and topology but returns unresolved because the exact seam proof is
+not recovered from the imported curve representation; that is not a detected
+intersection.
