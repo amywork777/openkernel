@@ -489,4 +489,4 @@ mod bridges;
 pub use bridges::{blend_sheet_edges, fillet_sheet_edge, fillet_sheets};
 
 mod certificate;
-pub use certificate::{certify_sheet_injective, SheetInjectivity};
+pub use certificate::{certify_sheet_injective, certify_sheets_injective, SheetInjectivity};

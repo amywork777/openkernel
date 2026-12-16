@@ -69,5 +69,6 @@ pub use sheet::{
 };
 
 pub use sheet::{
-    blend_sheet_edges, certify_sheet_injective, fillet_sheet_edge, fillet_sheets, SheetInjectivity,
+    blend_sheet_edges, certify_sheet_injective, certify_sheets_injective, fillet_sheet_edge,
+    fillet_sheets, SheetInjectivity,
 };

@@ -1,6 +1,7 @@
 //! Sufficient continuous injectivity proof, independent of tessellation.
 use super::{bad, Body, BodyKind, ModelError, NurbsSurface, Surface};
 use openkernel_math::Vec3;
+mod pairs;
 
 /// `Unresolved` is neither a collision nor a clearance claim.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -9,32 +10,48 @@ pub enum SheetInjectivity {
     Unresolved,
 }
 
-/// Prove injectivity of a single face's entire supporting parameter rectangle.
-/// Any trim subset inherits this property. This does not certify trim topology,
-/// regularity of an offset, or intersections between separate faces. Unsupported
-/// carriers and inconclusive bounds return `Unresolved`, never mesh clearance.
+/// Prove each support injective and exclude intersections between all faces,
+/// allowing only exactly owned shared seams. Inconclusive pairs, unsupported
+/// carriers and trim configurations return `Unresolved`, never mesh clearance.
+/// This does not certify trim topology or regularity of an offset.
 pub fn certify_sheet_injective(sheet: &Body) -> Result<SheetInjectivity, ModelError> {
-    if sheet.kind() != BodyKind::Sheet || !openkernel_topo::check(sheet).is_empty() {
-        return Err(bad("injectivity proof needs a valid sheet"));
+    certify_sheets_injective(&[sheet])
+}
+
+/// Certify a collection as well as each sheet internally. Separate sheet
+/// entities may not touch, even if their boundaries are geometrically equal.
+pub fn certify_sheets_injective(sheets: &[&Body]) -> Result<SheetInjectivity, ModelError> {
+    let mut faces = Vec::new();
+    for &sheet in sheets {
+        if sheet.kind() != BodyKind::Sheet || !openkernel_topo::check(sheet).is_empty() {
+            return Err(bad("injectivity proof needs valid sheets"));
+        }
+        for f in sheet.faces() {
+            let s = sheet
+                .face(f)
+                .surface
+                .and_then(|id| sheet.surface(id).def.as_basic());
+            if !match s {
+                Some(Surface::Plane(_)) => true,
+                Some(Surface::Nurbs(n)) => monotone(n),
+                _ => false,
+            } {
+                return Ok(SheetInjectivity::Unresolved);
+            }
+            faces.push((sheet, f));
+        }
     }
-    let faces: Vec<_> = sheet.faces().collect();
-    if faces.len() != 1 {
+    if faces.is_empty() {
         return Ok(SheetInjectivity::Unresolved);
     }
-    let support = sheet
-        .face(faces[0])
-        .surface
-        .and_then(|id| sheet.surface(id).def.as_basic());
-    let proven = match support {
-        Some(Surface::Plane(_)) => true,
-        Some(Surface::Nurbs(s)) => monotone(s),
-        _ => false,
-    };
-    Ok(if proven {
-        SheetInjectivity::Certified
-    } else {
-        SheetInjectivity::Unresolved
-    })
+    for i in 0..faces.len() {
+        for j in i + 1..faces.len() {
+            if !pairs::separate(faces[i].0, faces[i].1, faces[j].0, faces[j].1) {
+                return Ok(SheetInjectivity::Unresolved);
+            }
+        }
+    }
+    Ok(SheetInjectivity::Certified)
 }
 
 // Each arithmetic operation encloses the exact real operation on the stored

@@ -96,3 +96,67 @@ fn multi_span_graph_with_internal_knots_is_certified() {
         SheetInjectivity::Certified
     );
 }
+
+#[test]
+fn multi_face_certificates_cover_exact_seams_and_separated_supports() {
+    let base = patch(false, true, 1., &Transform::translation(Vec3::ZERO));
+    let a = trim_sheet(&base, Interval::new(0., 0.5), Interval::new(0., 1.)).unwrap();
+    let b = trim_sheet(&base, Interval::new(0.5, 1.), Interval::new(0., 1.)).unwrap();
+    let joined = sew_sheets(&[&a, &b]).unwrap();
+    assert_eq!(
+        certify_sheet_injective(&joined).unwrap(),
+        SheetInjectivity::Certified
+    );
+    let distant = copy_under(&base, &Transform::translation(Vec3::Z * 10.));
+    assert_eq!(
+        certify_sheets_injective(&[&base, &distant]).unwrap(),
+        SheetInjectivity::Certified
+    );
+    let near = copy_under(&base, &Transform::translation(Vec3::Z * 0.01));
+    assert_eq!(
+        certify_sheets_injective(&[&base, &near]).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+}
+
+#[test]
+fn coincident_crossing_and_tolerant_contacts_are_not_certified() {
+    use openkernel_geom::Plane;
+    let a = surface_sheet(
+        &Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap().into(),
+        Interval::new(-1., 1.),
+        Interval::new(-1., 1.),
+    )
+    .unwrap();
+    let b = surface_sheet(
+        &Plane::new(Vec3::ZERO, Vec3::Y, Vec3::X).unwrap().into(),
+        Interval::new(-1., 1.),
+        Interval::new(-1., 1.),
+    )
+    .unwrap();
+    assert_eq!(
+        certify_sheets_injective(&[&a, &b]).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+    assert_eq!(
+        certify_sheets_injective(&[&a, &a]).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+    let base = patch(false, false, 1., &Transform::translation(Vec3::ZERO));
+    let left = trim_sheet(&base, Interval::new(0., 0.5), Interval::new(0., 1.)).unwrap();
+    let right = trim_sheet(&base, Interval::new(0.5, 1.), Interval::new(0., 1.)).unwrap();
+    assert_eq!(
+        certify_sheets_injective(&[&left, &right]).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+    let joined = sew_sheets(&[&left, &right]).unwrap();
+    let tolerant = tolerant_sheet(&joined, 1e-6).unwrap();
+    assert_eq!(
+        certify_sheet_injective(&tolerant).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+    assert_eq!(
+        certify_sheets_injective(&[]).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+}
