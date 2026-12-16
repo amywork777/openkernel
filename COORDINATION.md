@@ -3272,3 +3272,9 @@ header. Ledger updated under lock; annual estimate 1,359, 82 attempts remain.
 Existing <=300 endpoint policy still blocks trial batches. Stopped after one
 request, no retries, coverage 0/262 and fresh numerator unknown. Frozen assets
 unchanged. See trial-02.probe.json and TRIALS.md; no kernel changes.
+
+Amy authorized trial-only endpoint-floor exception. Random subset 01 of Trial
+02 preregisters 128/262 cases, one random seed and four sliced frozen batches;
+no geometry/prediction/calibration changes. Maximum four calls, no overhead
+or retries; preserve >=10 observed calls. Registration and exact selected IDs
+are in onshape-referee/subsets. Live evaluation is owned by this session only.

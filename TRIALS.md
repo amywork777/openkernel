@@ -155,3 +155,28 @@ scores above remain distinct from fresh trial results. Public evidence:
 [checkpoint](onshape-referee/trial-02.checkpoint.json). Full local response
 and request digest: `.referee/trial-02/reset-probe-01/`. Resume requires an
 explicit resolution of the endpoint threshold, not another probe loop.
+
+### Trial 02 random subset 01 · explicit trial-only exception
+
+Amy authorizes overriding the <=300 evaluation-endpoint floor for this trial
+only, retaining ten of the observed 100 calls. Before any subset requests,
+`onshape-referee/subsets/trial-02-subset-01.registration.json` freezes a single
+random seed, uniform SHA-256 ranking of the 262 global row indices, the 128
+selected identities, denominator, policy, parent/scorer hashes and budget.
+Selection does not inspect predictions or outcomes. The selected rows retain
+original order and original batching. Only the data/probe arrays are sliced;
+their decimal literals, script logic and local predictions remain unchanged.
+The original 262-case Trial 02 remains unmodified and incomplete.
+
+The subset needs four evaluation calls and no setup calls, probes, retries
+or redirects. This is below both the 82 remaining authorized attempts and
+90-call maximum, leaving at least 96 of the observed 100 if headers agree.
+Stop on any error/429 or a header reaching the ten-call reserve. Cache each
+exact request, response and quota headers, charging uncertain attempts.
+Strict and calibrated scores use the original frozen rules and report exact,
+compatibility analytic, compatibility estimated and native self-comparison
+separately. Report the 10 nm two-way sampled boundary separately. Missing
+observations remain missing against denominator 128; no resampling or cached
+development results may replace them. The other 134 cases are outside this
+preregistered subset, not successes or failures. No target claim from an
+incomplete subset. This exception does not change the general quota policy.
