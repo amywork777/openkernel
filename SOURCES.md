@@ -829,3 +829,22 @@ documentation, binaries, native services or third-party geometry were used.
 Local OCCT/OCP STEPControl_Reader, BRepCheck_Analyzer and adaptive BRepGProp
 volume integration served only as an independent referee for the six generated
 STEP skins/solids. No OCCT modeling output is copied into kernel results.
+
+### Codex Sheets · 2026-12-16 · Miter joins and surface deformations
+
+Original clean-room implementation using existing OpenKernel analytic offset
+and support-intersection algorithms for different-support miter caps. Tolerant
+partial sewing retains each face's projected curve and explicit uncertainty;
+positive rational control hulls bound line/cylinder isocurve reductions.
+G2 support extension uses quadratic homogeneous Taylor end spans followed by
+exact degree elevation; original control spans remain unchanged. Variable
+normal fields and planar-rail draft generators use the existing adaptive fitter.
+Original derivative, signed-volume, offset-distance, angle/collapse, periodic
+ring and exchange regressions; no vendor binaries, headers or documentation.
+Local OCCT referee results are recorded separately after validation.
+
+Local OCCT 7.7.2 independently validated six original generated STEP shapes
+(miter solid, tolerant open seam, tolerant sewn solid, rational G2 extension,
+variable normal offset and draft). Native XT/STEP readback and area/volume
+comparisons also pass. Artifact hashes and measurements are recorded in
+.referee/surface-ops/validation.json; no vendor execution or material used.

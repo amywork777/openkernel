@@ -2726,3 +2726,48 @@ Rust tests and 11 harness/referee controls pass. Results/provenance, per-source
 counts and limitations are in import-corpus/{README.md,results.json,validation.json}.
 Only source/manifests/measurements are committed; public geometry stays ignored.
 No sheet/blend/facet/writer edits. Shared Cargo lock, four jobs, 98.8 GiB free.
+
+### Codex Sheets · Corner joins and general surface operations claim
+
+Owns sheet modules, additive Python sheets APIs and associated regressions:
+different-support thickening joins, tolerant partial-edge sewing, variable
+normal offsets, G2 support extension and drafted sheets. Preserve explicit
+geometric error budgets and input topology. Leave rolled/blend/facet,
+implicit projection and STEP reader/writer work with existing owners. Clean-room
+original implementations; OCCT local referee only. Shared Cargo build lock,
+CARGO_BUILD_JOBS=4 and >10 GiB free. Publish only after full validation.
+
+Tolerant-sheet exchange dependency: taking the narrowly scoped
+`step/src/write/traces.rs::pair` adapter to accept boundary fins and general
+per-fin curve forms; preserve exact plane lifts and existing export budgets.
+Also reuse `offset::offset_surface` via crate visibility for mitered caps.
+No changes to STEP reader/healing or kernel rolling/projection algorithms.
+
+### Codex Sheets · 2026-12-16 · Miter, tolerant sewing and deformation milestone
+
+Implemented in 2e5b760, d1db7f1, acab622, 6b2d9b9 and dba1d0f:
+regular different-support sheet thickening with offset-intersection miters;
+partial tolerant sewing with per-fin curves, bounded support comparisons and
+periodic intervals normalized for XT; scalar-field variable normal offsets;
+rational homogeneous G2 support continuation; planar-rail drafted sheets.
+Python exposes with_tolerance, variable_offset, extend_g2 and draft. Closed
+sewn tolerant solids retain STEP export. STEP sheet import scales global
+resolution with requested units; mm/cm/m regression coverage is included.
+
+Frozen implementation dba1d0f is integrated onto 12407ca. Both fmt checks,
+strict default/all-feature workspace Clippy and binding Clippy pass. All 880
+all-feature release workspace Rust tests and 46 Python tests pass (two optional
+dependencies skipped). Fresh wheel and native reader validate 12 original
+STEP/XT exports. OCCT 7.7.2 independently accepts all six STEP shapes; normalized
+area error is below 2.9e-14 and volume error below 2.3e-16. Generated fixtures,
+hashes and validation evidence: .referee/surface-ops/validation.json.
+Shared Cargo lock, CARGO_BUILD_JOBS=4, final free space 97 GiB. Clean-room only.
+
+Limits: miter rebuilding must preserve topology and currently rejects tolerant
+cap edges; rounded joins and topology-changing corners remain unsupported.
+Variable offsets require one regular support with a compatible scalar UV field;
+G2 continuation requires nonperiodic NURBS and positive extended weights;
+draft rails must be planar/perpendicular to pull. Local fold/cusp checks do
+not certify global self-intersection absence. Tolerant support matching remains
+conservative for unrecognized curve representations. Full API limits are in
+python/README.md. No reader/healing/blend/network algorithm edits.
