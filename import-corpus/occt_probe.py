@@ -112,6 +112,98 @@ def read_shape(source):
     return compound, 'all independent B-rep definitions; OCCT ShapeFix transfer preparation'
 
 
+def prepare_measurement(shape):
+    """Repair transfer pcurves and split periodic integration seams.
+
+    Keep the raw transfer measurement. This is reference preparation, never a
+    native repair. The lift check is sampled (65 points), not a certificate.
+    """
+    import math
+    from OCP.BRep import BRep_Tool, BRep_Builder
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.GeomProjLib import GeomProjLib
+    from OCP.Standard import Standard_Failure
+    from OCP.TopExp import TopExp
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_EDGE
+    from OCP.TopoDS import TopoDS
+    from OCP.gp import gp_Vec2d
+    from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as Index
+    candidate = shape
+    faces = Index()
+    TopExp.MapShapes_s(candidate, TopAbs_FACE, faces)
+    builder = BRep_Builder()
+    repairs = []
+    crossing = False
+    for i in range(1, faces.Extent()+1):
+        face = TopoDS.Face(faces.FindKey(i))
+        surface = BRep_Tool.Surface_s(face)
+        edges = Index()
+        TopExp.MapShapes_s(face, TopAbs_EDGE, edges)
+        for j in range(1, edges.Extent()+1):
+            edge = TopoDS.Edge(edges.FindKey(j))
+            curve = BRep_Tool.Curve_s(edge, 0., 0.)
+            if curve is None:
+                continue
+            first, last = BRep_Tool.Range_s(edge)
+            if (curve.DynamicType().Name() == 'Geom_BSplineCurve' and curve.IsPeriodic()
+                    and (first < curve.FirstParameter() or last > curve.LastParameter())):
+                crossing = True
+            # Reprojection is restricted to analytic circle/support pairs;
+            # periodic spline trims are handled by seam splitting below.
+            if (curve.DynamicType().Name() != 'Geom_Circle' or
+                    surface.DynamicType().Name() not in
+                    ('Geom_SphericalSurface', 'Geom_CylindricalSurface')):
+                continue
+            if BRep_Tool.IsClosed_s(edge, face):
+                continue  # Do not lose the second pcurve of a seam.
+            pc = BRep_Tool.CurveOnSurface_s(edge, face, 0., 0.)
+            def error(pcurve):
+                if pcurve is None:
+                    return math.inf
+                distances = []
+                for k in range(65):
+                    t = first+(last-first)*k/64
+                    uv = pcurve.Value(t)
+                    distances.append(surface.Value(uv.X(), uv.Y()).Distance(curve.Value(t)))
+                return max(distances)
+            try:
+                before = error(pc)
+                if before <= 1e-6:  # mm: one nanometre lift accuracy
+                    continue
+                new = GeomProjLib.Curve2d_s(curve, first, last, surface, 1e-10)
+                after = error(new)
+                if after > 1e-6 or not after < before:
+                    continue
+                if pc is not None:
+                    oldmid, mid = pc.Value((first+last)/2), new.Value((first+last)/2)
+                    du = surface.UPeriod()*round((oldmid.X()-mid.X())/surface.UPeriod()) if surface.IsUPeriodic() else 0.
+                    dv = surface.VPeriod()*round((oldmid.Y()-mid.Y())/surface.VPeriod()) if surface.IsVPeriodic() else 0.
+                    new.Translate(gp_Vec2d(du, dv))
+                builder.UpdateEdge(edge, new, face, BRep_Tool.Tolerance_s(edge))
+                repairs.append(dict(face=i-1, edge=j-1, before_m=before/1000, after_m=after/1000))
+            except (RuntimeError, Standard_Failure):
+                continue  # Unsupported projections retain the original trim.
+    operations = dict(pcurve_lift_samples=65, rebuilt_pcurves=repairs,
+                      split_periodic_seams=False)
+    if crossing:
+        from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideClosedEdges
+        divide = ShapeUpgrade_ShapeDivideClosedEdges(candidate)
+        divide.SetNbSplitPoints(8)
+        divide.Perform()
+        candidate = divide.Result()
+        operations['split_periodic_seams'] = True
+    if repairs or crossing:
+        from OCP.ShapeFix import ShapeFix_Shape
+        fix = ShapeFix_Shape(candidate)
+        fix.SetPrecision(1e-7)
+        fix.SetMaxTolerance(1e-6)
+        fix.Perform()
+        candidate = fix.Shape()
+        operations['post_projection_shape_fix_max_tolerance_m'] = 1e-9
+    operations['accepted'] = BRepCheck_Analyzer(candidate).IsValid()
+    return candidate, operations
+
+
 def probe(source, healed, tolerance):
     from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
     from OCP.IFSelect import IFSelect_RetDone
@@ -122,6 +214,13 @@ def probe(source, healed, tolerance):
     shape, selection = read_shape(source)
     import OCP
     report = {'occt_version': getattr(OCP, '__version__', 'unknown'), 'selection': selection, 'original': measure(shape), 'tolerance_m': tolerance, 'stages': []}
+    # Use an independent transfer: OCCT shape copies can change periodic
+    # pcurve sharing and thus the closed-edge splitter's integration result.
+    reference_input, _ = read_shape(source)
+    reference, preparation = prepare_measurement(reference_input)
+    report['reference_candidate'] = measure(reference)
+    report['reference'] = report['reference_candidate'] if preparation['accepted'] else report['original']
+    report['reference_preparation'] = preparation
     # ShapeFix handles wire orientation, tolerances, small edges and missing
     # pcurves where OCCT supports them. No guarantee of individual repairs.
     fix = ShapeFix_Shape(shape)

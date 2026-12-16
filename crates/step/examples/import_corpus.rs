@@ -4,7 +4,18 @@ use openkernel_topo::check;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args().nth(1).ok_or("expected STEP path")?;
     let text = std::fs::read_to_string(path)?;
-    let healing = std::env::args().nth(2).as_deref() == Some("--heal");
+    let args: Vec<_> = std::env::args().collect();
+    let healing = args.iter().any(|a| a == "--heal");
+    let budget = if let Some(i) = args.iter().position(|a| a == "--budget") {
+        if !healing {
+            return Err("--budget requires --heal".into());
+        }
+        args.get(i + 1)
+            .ok_or("expected repair budget")?
+            .parse::<f64>()?
+    } else {
+        1e-7
+    };
     let imported = if healing {
         openkernel_step::read_for_healing(&text, 1e-7)
     } else {
@@ -41,7 +52,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bodies = if healing {
         let mut healed = Vec::new();
         for body in &bodies {
-            let result = heal_body(body, &HealOptions::default())?;
+            let result = heal_body(
+                body,
+                &HealOptions {
+                    tolerance: budget,
+                    tiny_edge: budget,
+                    sliver_width: budget,
+                    ..Default::default()
+                },
+            )?;
             reports.push(result.report);
             healed.push(result.body);
         }
@@ -49,7 +68,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         bodies
     };
-    let args: Vec<_> = std::env::args().collect();
     if let Some(i) = args.iter().position(|a| a == "--export") {
         let target = args.get(i + 1).ok_or("expected export path")?;
         std::fs::write(
@@ -72,7 +90,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             c.faces, c.edges, c.vertices, faults
         );
         if let Some(r) = reports.get(i) {
-            print!(",\"healing\":{{\"before_faults\":{},\"after_faults\":{},\"sewn_edges\":{},\"merged_tiny_edges\":{},\"merged_sliver_faces\":{},\"repaired_orientations\":{},\"reparameterized_splines\":{},\"rebuilt_pcurves\":{},\"rejected_repairs\":{}}}", r.before_faults.len(),r.after_faults.len(),r.sewn_edges,r.merged_tiny_edges,r.merged_sliver_faces,r.repaired_orientations,r.reparameterized_splines,r.rebuilt_pcurves,r.rejected_repairs);
+            print!(",\"healing\":{{\"before_faults\":{},\"after_faults\":{},\"sewn_edges\":{},\"merged_tiny_edges\":{},\"merged_sliver_faces\":{},\"repaired_orientations\":{},\"split_vertices\":{},\"reconstructed_splines\":{},\"reparameterized_splines\":{},\"rebuilt_pcurves\":{},\"rejected_repairs\":{}}}", r.before_faults.len(),r.after_faults.len(),r.sewn_edges,r.merged_tiny_edges,r.merged_sliver_faces,r.repaired_orientations,r.split_vertices,r.reconstructed_splines,r.reparameterized_splines,r.rebuilt_pcurves,r.rejected_repairs);
         }
         match mass_properties(body) {
             Ok(m) => print!(

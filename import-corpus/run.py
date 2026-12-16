@@ -80,7 +80,7 @@ def run(args):
     results = []
     provenance = {'git_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                   'binary_sha256': digest(args.binary), 'manifest_sha256': digest(args.manifest), 'working_tree_dirty': bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()),
-                  'timeout_seconds': args.timeout, 'native_repair_budget_m': 1e-7, 'pipeline_version': 2, 'occt_probe_sha256': digest(ROOT/'import-corpus/occt_probe.py')}
+                  'timeout_seconds': args.timeout, 'native_repair_budget_m': 1e-7, 'pipeline_version': 3, 'occt_probe_sha256': digest(ROOT/'import-corpus/occt_probe.py')}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     for entry in entries:
         if shutil.disk_usage(args.cache).free <= 10*1024**3:
@@ -118,10 +118,13 @@ def run(args):
                         report.write_text(json.dumps(data, indent=2, allow_nan=False)+'\n')
                     row['occt'] = {'status': 'ok', **data}
                     row['occt_cache_reused'] = cached is not None
-                    row['comparison'] = compare(row['native'], row['occt']['original'])
-                    row['native_repair_comparison'] = compare(row['native_healing'], row['occt']['original'])
+                    reference = row['occt'].get('reference', row['occt']['original'])
+                    row['raw_comparison'] = compare(row['native'], row['occt']['original'])
+                    row['raw_native_repair_comparison'] = compare(row['native_healing'], row['occt']['original'])
+                    row['comparison'] = compare(row['native'], reference)
+                    row['native_repair_comparison'] = compare(row['native_healing'], reference)
                     row['occt_healed_native'] = execute([str(args.binary), str(healed)], args.timeout)
-                    row['healed_comparison'] = compare(row['occt_healed_native'], row['occt']['original'])
+                    row['healed_comparison'] = compare(row['occt_healed_native'], reference)
             except subprocess.TimeoutExpired:
                 row['occt'] = {'status': 'timeout'}
         results.append(row)

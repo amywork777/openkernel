@@ -58,6 +58,54 @@ class RefereeTests(unittest.TestCase):
         self.assertAlmostEqual(m['area'],.0026,places=14)
         self.assertAlmostEqual(m['volume'],6e-6,places=15)
 
+    def test_periodic_spline_seam_preserves_analytic_disc_centroid(self):
+        import math
+        from OCP.Geom import Geom_Circle
+        from OCP.GeomConvert import GeomConvert
+        from OCP.gp import gp_Ax2
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+        curve = GeomConvert.CurveToBSplineCurve_s(Geom_Circle(gp_Ax2(), 10.))
+        a, b = curve.FirstParameter(), curve.LastParameter()
+        edge = BRepBuilderAPI_MakeEdge(curve, a+.31*(b-a), b+.31*(b-a)).Edge()
+        shape = BRepBuilderAPI_MakeFace(BRepBuilderAPI_MakeWire(edge).Wire(), True).Face()
+        raw = occt_probe.measure(shape)
+        reference, operations = occt_probe.prepare_measurement(shape)
+        measured = occt_probe.measure(reference)
+        self.assertTrue(operations['accepted'])
+        self.assertTrue(operations['split_periodic_seams'])
+        self.assertAlmostEqual(measured['area'], math.pi*100/1e6, places=14)
+        self.assertLess(math.dist(measured['centre'], [0.,0.,0.]), 1e-12)
+        self.assertEqual(raw['edges'], 1)
+        self.assertGreater(measured['edges'], raw['edges'])
+
+    def test_spherical_pcurve_reprojection_keeps_original_geometry(self):
+        import math
+        from OCP.Geom import Geom_SphericalSurface
+        from OCP.gp import gp_Ax3, gp_Vec2d
+        from OCP.BRep import BRep_Tool, BRep_Builder
+        from OCP.TopExp import TopExp_Explorer
+        from OCP.TopAbs import TopAbs_EDGE
+        from OCP.TopoDS import TopoDS
+        support = Geom_SphericalSurface(gp_Ax3(), 10.)
+        shape = BRepBuilderAPI_MakeFace(support, .2, 2.8, -.3, .7, 1e-9).Face()
+        explorer = TopExp_Explorer(shape, TopAbs_EDGE)
+        while explorer.More():
+            edge = TopoDS.Edge(explorer.Current())
+            if BRep_Tool.Curve_s(edge, 0., 0.).DynamicType().Name() == 'Geom_Circle':
+                break
+            explorer.Next()
+        pc = BRep_Tool.CurveOnSurface_s(edge, shape, 0., 0.).Copy()
+        pc.Translate(gp_Vec2d(0., .001))
+        BRep_Builder().UpdateEdge(edge, pc, shape, .02)
+        reference, operations = occt_probe.prepare_measurement(shape)
+        self.assertTrue(operations['accepted'])
+        self.assertEqual(len(operations['rebuilt_pcurves']), 1)
+        repair = operations['rebuilt_pcurves'][0]
+        self.assertGreater(repair['before_m'], 1e-6)
+        self.assertLess(repair['after_m'], 1e-9)
+        self.assertAlmostEqual(occt_probe.measure(reference)['area'],
+                               100*2.6*(math.sin(.7)-math.sin(-.3))/1e6, places=14)
+
     def test_open_face_has_area_but_no_enclosed_volume(self):
         plane = gp_Pln(gp_Pnt(0., 0., 30.), gp_Dir(0., 0., 1.))
         shape = BRepBuilderAPI_MakeFace(plane, 0., 10., 0., 20.).Shape()
