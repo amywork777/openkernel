@@ -386,6 +386,18 @@ fn variable_unequal_bores_cross_chart_joins() {
 }
 
 fn pyramid(sides: usize, irregular: bool) -> Body {
+    polyhedral_apex(
+        sides,
+        if irregular { 0.12 } else { 0. },
+        0.,
+        if irregular {
+            Vec3::new(0.3, -0.4, 5.)
+        } else {
+            Vec3::Z * 5.
+        },
+    )
+}
+fn polyhedral_apex(sides: usize, amplitude: f64, phase: f64, apex: Vec3) -> Body {
     use openkernel_geom::{Line, Plane};
     use openkernel_topo::{BodyKind, Sense};
     let mut body = Body::new(BodyKind::Solid);
@@ -395,21 +407,11 @@ fn pyramid(sides: usize, irregular: bool) -> Body {
     let mut points: Vec<_> = (0..sides)
         .map(|i| {
             let a = std::f64::consts::TAU * i as f64 / sides as f64;
-            let r = 3.
-                * (1.
-                    + if irregular {
-                        0.12 * (i as f64 * 1.7).sin()
-                    } else {
-                        0.
-                    });
+            let r = 3. * (1. + amplitude * (i as f64 * 1.7 + phase).sin());
             Vec3::new(r * a.cos(), r * a.sin(), 0.)
         })
         .collect();
-    points.push(if irregular {
-        Vec3::new(0.3, -0.4, 5.)
-    } else {
-        Vec3::Z * 5.
-    });
+    points.push(apex);
     let vertices: Vec<_> = points
         .iter()
         .map(|&p| {
@@ -653,4 +655,204 @@ fn variable_strips_cross_existing_smooth_blend_seams() {
         .collect();
     let out = blend_setback_network(&body, &values, 0.04).unwrap();
     verify(&out, 14);
+}
+
+#[test]
+fn irregular_polar_vertex_caps_have_manifold_meshes() {
+    let mut body = polyhedral_apex(
+        7,
+        0.018273191623134566,
+        5.9892271477089185,
+        Vec3::new(0.37774024961892505, 0.29410463657333796, 3.3583577844063575),
+    );
+    let scale = 3.968557084474053;
+    body.transform(
+        &Transform::scaling(Vec3::ZERO, scale)
+            .unwrap()
+            .then(
+                &Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 5.760053230800657).unwrap(),
+            )
+            .then(&Transform::reflection(Vec3::ZERO, Vec3::new(2., -1., 1.)).unwrap()),
+    );
+    let out = blend_edges(
+        &body,
+        &body.edges().collect::<Vec<_>>(),
+        0.015161447689691875 * scale,
+    )
+    .unwrap();
+    assert_eq!(check(&out), []);
+    for angle in [0.15, 0.1] {
+        assert!(tessellate(&out, &FacetOptions::new(0.005 * scale, angle))
+            .unwrap()
+            .is_closed());
+    }
+}
+
+#[test]
+fn small_mixed_caps_retain_angular_accuracy_under_pose_changes() {
+    for scale in [0.02, 0.1, 1., 4.] {
+        let balls = [
+            Vec3::new(-0.22, 0., 0.),
+            Vec3::new(0.22, 0., 0.),
+            Vec3::new(0., 0.1, 0.44),
+        ]
+        .into_iter()
+        .zip([1., 1., 0.91])
+        .map(|(p, r)| sphere(&Frame::at(p), r).unwrap())
+        .collect::<Vec<_>>();
+        let mut body = intersect(&unite(&balls[0], &balls[1]).unwrap(), &balls[2]).unwrap();
+        body.transform(
+            &Transform::scaling(Vec3::ZERO, scale)
+                .unwrap()
+                .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 1.37).unwrap())
+                .then(&Transform::reflection(Vec3::ZERO, Vec3::new(2., -1., 1.)).unwrap()),
+        );
+        let out = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.007 * scale).unwrap();
+        verify(&out, 14);
+    }
+}
+
+#[test]
+fn variable_seam_tessellation_avoids_sub_resolution_endpoint_spans() {
+    use openkernel_model::blend_variable_network;
+    let (d, offset, r3, phase, scale, r) = (
+        0.37949540726490283,
+        0.580447364338768,
+        0.9200627391873284,
+        1.2063392357045843_f64,
+        3.970495252809425,
+        0.020048875079145725,
+    );
+    let (first, selected) = mixed_seam_body(d, offset, r3, phase, scale, r);
+    let radii: std::collections::BTreeMap<_, _> = first
+        .vertices()
+        .enumerate()
+        .map(|(i, v)| (v, r * scale * (0.8 + 0.1 * (i % 4) as f64)))
+        .collect();
+    let rounds: Vec<_> = selected
+        .iter()
+        .map(|&e| (e, first.edge_ends(e).unwrap().map(|v| radii[&v])))
+        .collect();
+    let out = blend_variable_network(&first, &rounds).unwrap();
+    for edge in out.edges() {
+        assert!(
+            out.edge_polyline(edge, 0.002 * scale, 0.15)
+                .unwrap()
+                .points
+                .len()
+                < 2000
+        );
+    }
+    assert!(tessellate(&out, &FacetOptions::new(0.002 * scale, 0.15))
+        .unwrap()
+        .is_closed());
+    verify(&out, 14);
+}
+
+fn mixed_seam_body(
+    d: f64,
+    offset: f64,
+    r3: f64,
+    phase: f64,
+    scale: f64,
+    r: f64,
+) -> (Body, Vec<EdgeId>) {
+    let a = sphere(&Frame::at(-Vec3::X * d), 1.).unwrap();
+    let b = sphere(&Frame::at(Vec3::X * d), 1.).unwrap();
+    let c = sphere(
+        &Frame::at(Vec3::new(0., phase.cos(), phase.sin()) * offset),
+        r3,
+    )
+    .unwrap();
+    let mut body = intersect(&unite(&a, &b).unwrap(), &c).unwrap();
+    let primary=body.edges().find(|&e|body.faces_of_edge(e).iter().all(|&f|matches!(body.surface(body.face(f).surface.unwrap()).def.as_basic(),Some(Surface::Sphere(s)) if s.centre.x.abs()>d*0.5))).unwrap();
+    body.transform(
+        &Transform::scaling(Vec3::ZERO, scale)
+            .unwrap()
+            .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), phase).unwrap())
+            .then(&Transform::translation(Vec3::new(0.2, -0.3, 0.4) * scale)),
+    );
+    if phase > 3. {
+        body.transform(&Transform::reflection(Vec3::ZERO, Vec3::new(2., -1., 1.)).unwrap());
+    }
+    let first = blend_edges(&body, &[primary], 2. * r * scale).unwrap();
+    let selected: Vec<_> = first
+        .edges()
+        .filter(|&e| {
+            let (c, _) = first.edge_curve(e).unwrap();
+            let p = c.point(first.edge_interval(e).unwrap().at(0.5));
+            let ns: Vec<_> = first
+                .faces_of_edge(e)
+                .iter()
+                .map(|&f| {
+                    first
+                        .surface(first.face(f).surface.unwrap())
+                        .def
+                        .as_basic()
+                        .unwrap()
+                        .normal_near(p)
+                        .unwrap()
+                        * first.face_orientation(f).unwrap().sign()
+                })
+                .collect();
+            ns[0].distance(ns[1]) > 1e-3
+        })
+        .collect();
+    (first, selected)
+}
+
+#[test]
+fn short_setback_continuations_match_each_others_tangent_planes() {
+    use openkernel_model::blend_setback_network;
+    let (scale, r) = (0.13938984008357674, 0.01590374854283161);
+    let (body, selected) = mixed_seam_body(
+        0.26641592729047386,
+        0.5718675094757915,
+        0.9910291223959884,
+        5.985845123287678,
+        scale,
+        r,
+    );
+    let rounds: Vec<_> = selected
+        .iter()
+        .enumerate()
+        .map(|(i, &e)| (e, r * scale * (0.9 + 0.1 * (i % 2) as f64)))
+        .collect();
+    let out = blend_setback_network(&body, &rounds, 0.2 * r * scale).unwrap();
+    verify(&out, 14);
+}
+
+#[test]
+fn short_setbacks_preserve_contacts_away_from_the_cap() {
+    use openkernel_model::blend_setback_network;
+    for (scale, d, offset, r3, phase, r) in [
+        (
+            0.029377137907029335,
+            0.24889577987880868,
+            0.6079502108942729,
+            0.9986296050404726,
+            0.2784041651472795,
+            0.007313284111071667,
+        ),
+        (
+            0.026119043052197904,
+            0.2870375662066829,
+            0.40996322580342515,
+            0.9877366782472984,
+            1.6299952680805985,
+            0.005226988688460821,
+        ),
+    ] {
+        let (body, selected) = mixed_seam_body(d, offset, r3, phase, scale, r);
+        let rounds: Vec<_> = selected
+            .iter()
+            .enumerate()
+            .map(|(i, &e)| (e, r * scale * (0.9 + 0.1 * (i % 2) as f64)))
+            .collect();
+        let out = blend_setback_network(&body, &rounds, 0.2 * r * scale).unwrap();
+        verify(&out, 14);
+        assert!(tessellate(&out, &FacetOptions::new(0.002 * scale, 0.15))
+            .unwrap()
+            .is_closed());
+    }
 }

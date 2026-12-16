@@ -1154,14 +1154,16 @@ impl Faceter<'_> {
         }
         let adaptive = regular && cuts.iter().all(Vec::is_empty);
         let steps = measure(surface, &outline, &self.options, adaptive, None);
-        // A circular cap through a pole has a regular disk chart.
+        // A single polar cap has a regular disk chart, provided its rim
+        // avoids the opposite pole. The rim need not be a latitude circle.
         // Radius is angular distance from the pole. A longitude grid
         // would crowd points towards its centre and add a false seam.
         let cap = match (surface, outline.loops.as_slice()) {
             (Surface::Sphere(_), [rim]) if matches!(rim.winding, [1 | -1, 0]) => {
                 let sign = rim.winding[0] as f64;
-                let v = rim.points.first().ok_or(missing)?.uv[1];
-                (sign * v >= 0. && rim.points.iter().all(|p| (p.uv[1] - v).abs() < 1e-12))
+                rim.points
+                    .iter()
+                    .all(|p| sign * p.uv[1] > -std::f64::consts::FRAC_PI_2 + 1e-8)
                     .then_some((rim, sign))
             }
             _ => None,

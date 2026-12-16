@@ -73,7 +73,7 @@ pub(super) fn round(
         }
     }
     for e in out.edges() {
-        if !inherited.contains(&e) && inspect(&out, e).is_ok() {
+        if !inherited.contains(&e) && !super::is_smooth_seam(&out, e) && inspect(&out, e).is_ok() {
             rest.insert(e);
         }
     }

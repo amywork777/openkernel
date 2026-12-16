@@ -1,7 +1,7 @@
 //! Variable-radius sphere envelope along a free-form rail.
 use super::super::solve;
 use super::{arc, boundary, ellipse::length, surface_of, BlendError};
-use openkernel_geom::{Curve, KnotVector, NurbsSurface};
+use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId};
 use std::collections::BTreeMap;
@@ -377,9 +377,16 @@ pub(super) fn roll(
     along.extend([1.; 7]);
     let along = KnotVector::new(along).map_err(|_| bad())?;
     let across = KnotVector::bezier(6, 0., 1.).map_err(|_| bad())?;
-    // Keep a sound fit: unnecessary refinement can exhaust the bounded
-    // station cache. Tighten only after a geometric validation failure.
-    let mut fit_tolerance = tol * 0.1;
+    // Analytic circular rails can become support seams of another strip;
+    // their exact stations permit a radius-scaled angular fit. Spline rails
+    // retain the adaptive budget used by their numerical curvature estimates.
+    let analytic_circle =
+        matches!(curve, Curve::Circle(_)) && walls.iter().all(|s| !matches!(s, Surface::Nurbs(_)));
+    let mut fit_tolerance = if analytic_circle {
+        (tol * 0.1).min(radii[0].min(radii[1]) * 1e-8)
+    } else {
+        tol * 0.1
+    };
     let patch = 'fit: loop {
         let patch = NurbsSurface::approximating(
             (6, along.clone()),

@@ -60,6 +60,14 @@ pub(super) fn try_round(
     {
         return None;
     }
+    // Preserve exact analytic rims (for example rounded-rectangle lips).
+    if chosen.iter().all(|&e| super::analyse(body, e).is_ok())
+        && vertices
+            .iter()
+            .all(|&v| body.edges_at(v).iter().any(|e| !chosen.contains(e)))
+    {
+        return None;
+    }
     let edge = *chosen.first()?;
     if vertices.iter().any(|&v| {
         let sides: Vec<_> = body
@@ -317,14 +325,6 @@ fn strip(
     let along =
         KnotVector::from_distinct(&knots, &multiplicities).map_err(|_| Failure::Overflow)?;
     let station = |u: f64| -> Option<(Vec3, [Vec3; 2], f64)> {
-        if u == 0. || u == 1. {
-            let corner = &corners[&e.ends[u as usize]];
-            return Some((
-                corner.centre,
-                e.faces.map(|f| corner.contacts[&f]),
-                corner.radius,
-            ));
-        }
         let t = parameter(u);
         let distance = distance_at(t);
         let (r, dr) = law.at(distance, total);
@@ -431,12 +431,10 @@ fn strip(
             r * (1. - dr * dr / speed2).sqrt(),
         ))
     };
-    let mut cache = BTreeMap::new();
-    let mut arc = |u: f64, v: f64| -> Option<(Vec3, f64)> {
-        if cache.len() >= 65_536 && !cache.contains_key(&u.to_bits()) {
-            cache.clear();
-        }
-        let (c, touch, r) = (*cache.entry(u.to_bits()).or_insert_with(|| station(u)))?;
+    // Adjacent fitted supports agree within the body tolerance, rather than
+    // bit-for-bit. Join their shared endpoint sections continuously instead
+    // of inserting endpoint point jumps that fitting resolves with tiny knots.
+    let section = |(c, touch, r): (Vec3, [Vec3; 2], f64), v: f64| {
         let half = ((touch[0] - c) + (touch[1] - c)) * 0.5;
         let cosine = half.norm() / r;
         if cosine <= 1e-3 {
@@ -444,18 +442,95 @@ fn strip(
         }
         let between = c * cosine + half / cosine;
         let (b0, b1, b2) = ((1. - v).powi(2), 2. * v * (1. - v), v * v);
-        let weight = b0 + b1 * cosine + b2;
         Some((
-            (touch[0] * b0 + between * b1 + touch[1] * b2) / weight,
-            weight,
+            touch[0] * b0 + between * b1 + touch[1] * b2,
+            b0 + b1 * cosine + b2,
         ))
+    };
+    // At a G1 seam, constrained projection onto a bounded fitted support
+    // can clamp an infinitesimal contact excursion to its boundary. Continue
+    // the regular one-sided section through that sub-resolution layer.
+    let guard = (32. * body.res_linear() / chord.norm()).clamp(64. * f64::EPSILON, 1e-3);
+    // All six continuation stations must stay in the same smooth
+    // rail/radius-law span. Limit continuation to the same small fraction
+    // of that span as of the whole rail: short setbacks have large higher
+    // derivatives, even when all sample stations precede the first knot.
+    let guards = [
+        guard.min(knots[1] * 1e-3),
+        guard.min((1. - knots[knots.len() - 2]) * 1e-3),
+    ];
+    let mut cache = BTreeMap::new();
+    let mut raw = |u: f64, v: f64| -> Option<(Vec3, f64)> {
+        if cache.len() >= 65_536 && !cache.contains_key(&u.to_bits()) {
+            cache.clear();
+        }
+        let ball = (*cache.entry(u.to_bits()).or_insert_with(|| station(u)))?;
+        section(ball, v)
+    };
+    let mut regular = |u: f64, v: f64| -> Option<(Vec3, f64)> {
+        let end = if u < guards[0] && corners[&e.ends[0]].seam.is_some() {
+            Some(0.)
+        } else if u > 1. - guards[1] && corners[&e.ends[1]].seam.is_some() {
+            Some(1.)
+        } else {
+            None
+        };
+        let Some(end) = end else {
+            return raw(u, v);
+        };
+        let guard = guards[end as usize];
+        let sign = if end == 0. { 1. } else { -1. };
+        let x = (u - end) * sign / guard;
+        let mut result = (Vec3::ZERO, 0.);
+        // Quintic continuation retains the endpoint derivatives of the
+        // variable/setback radius laws, including very short transitions.
+        for i in 0..6 {
+            let factor = (0..6)
+                .filter(|&j| j != i)
+                .map(|j| (x - (j + 1) as f64) / (i as f64 - j as f64))
+                .product::<f64>();
+            let p = raw(end + sign * guard * (i + 1) as f64, v)?;
+            result.0 += p.0 * factor;
+            result.1 += p.1 * factor;
+        }
+        Some(result)
+    };
+    let desired = e.ends.map(|v| {
+        let c = &corners[&v];
+        (c.centre, e.faces.map(|f| c.contacts[&f]), c.radius)
+    });
+    for (i, &ball) in desired.iter().enumerate() {
+        for j in 0..=16 {
+            let a = regular(i as f64, j as f64 / 16.).ok_or(Failure::Overflow)?;
+            let b = section(ball, j as f64 / 16.).ok_or(Failure::Overflow)?;
+            if (a.0 / a.1).distance(b.0 / b.1) > 0.75 * body.res_linear() {
+                return Err(Failure::Overflow);
+            }
+        }
+    }
+    let mut arc = |u: f64, v: f64| -> Option<(Vec3, f64)> {
+        let (mut weighted, mut weight) = regular(u, v)?;
+        let blend = u.powi(3) * (10. + u * (-15. + 6. * u));
+        for (i, factor) in [1. - blend, blend].into_iter().enumerate() {
+            let a = regular(i as f64, v)?;
+            let b = section(desired[i], v)?;
+            weighted += (b.0 - a.0) * factor;
+            weight += (b.1 - a.1) * factor;
+        }
+        (weight > 0.).then_some((weighted / weight, weight))
     };
     let patch = NurbsSurface::approximating(
         (5, along),
         (2, KnotVector::bezier(2, 0., 1.).unwrap()),
         (false, false),
         (true, false),
-        0.1 * body.res_linear(),
+        (0.1 * body.res_linear()).min(
+            e.ends
+                .iter()
+                .map(|v| corners[v].radius)
+                .fold(f64::INFINITY, f64::min)
+                * 1e-8,
+        ),
         &mut arc,
     )
     .map_err(|_| Failure::Overflow)?;
@@ -467,8 +542,19 @@ fn strip(
     } else {
         Sense::Negative
     };
-    for i in 0..=64 {
-        let u = i as f64 / 64.;
+    let mut samples: Vec<_> = (0..=64).map(|i| i as f64 / 64.).collect();
+    for i in 0..2 {
+        if corners[&e.ends[i]].seam.is_some() {
+            for fraction in [0.25, 0.5, 1., 2.] {
+                samples.push(if i == 0 {
+                    guards[i] * fraction
+                } else {
+                    1. - guards[i] * fraction
+                });
+            }
+        }
+    }
+    for u in samples {
         let along = transverse.unwrap_or_else(|| curve.derivative(parameter(u)) * (ts[1] - ts[0]));
         for v in [0., 0.5, 1.] {
             if patch.derivs(u, v).du.dot(along) <= 0. {
@@ -476,11 +562,10 @@ fn strip(
             }
         }
         for (j, s) in surfaces.iter().enumerate() {
-            let p = patch.point(i as f64 / 64., j as f64);
+            let p = patch.point(u, j as f64);
             let n = need(s.normal_near(p), "contact normal")? * signs[j];
             if s.distance_to(p).abs() > body.res_linear()
-                || need(patch.normal(i as f64 / 64., j as f64), "strip normal")?.dot(n)
-                    * sense.sign()
+                || need(patch.normal(u, j as f64), "strip normal")?.dot(n) * sense.sign()
                     < 1. - 2e-10
             {
                 return Err(Failure::Overflow);
@@ -538,6 +623,27 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
     let mut strips = BTreeMap::new();
     for (&e, &info) in &edges {
         strips.insert(e, strip(body, e, info, &corners, radii.edges[&e])?);
+    }
+
+    // Adjacent strips must agree with each other across a reused section,
+    // not merely approximate their individual support normals.
+    for (&v, c) in corners.iter().filter(|(_, c)| c.seam.is_some()) {
+        let incident = &vertices[&v];
+        let [a, b] = [&strips[&incident[0]], &strips[&incident[1]]];
+        let ends = [a, b].map(|s| if s.edge.ends[0] == v { 0. } else { 1. });
+        let reverse =
+            c.contacts[&a.edge.faces[0]].distance(c.contacts[&b.edge.faces[0]]) > body.res_linear();
+        for i in 0..=32 {
+            let t = i as f64 / 32.;
+            let na = need(a.patch.normal(ends[0], t), "seam normal")? * a.sense.sign();
+            let nb = need(
+                b.patch.normal(ends[1], if reverse { 1. - t } else { t }),
+                "seam normal",
+            )? * b.sense.sign();
+            if na.distance(nb) > 2e-5 {
+                return Err(Failure::Overflow);
+            }
+        }
     }
 
     let mut images = BTreeMap::<EntityRef, Vec<EntityRef>>::new();

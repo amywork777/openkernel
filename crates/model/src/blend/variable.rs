@@ -106,8 +106,12 @@ pub(super) fn fitted_edge(
             Some(Surface::Sphere(_) | Surface::Cone(_) | Surface::Torus(_) | Surface::Nurbs(_))
         )
     });
-    (a != b && (spline::is_spline(curve) || curved(a) || curved(b) || free_wall))
-        .then(|| spline::roll(body, edge, curve, radii))
+    (a != b
+        && (spline::is_spline(curve)
+            || curved(a)
+            || curved(b)
+            || free_wall && analyse(body, edge).is_err()))
+    .then(|| spline::roll(body, edge, curve, radii))
 }
 
 pub(super) fn free_form_ring(body: &Body, edge: EdgeId) -> bool {

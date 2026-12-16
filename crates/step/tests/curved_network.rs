@@ -154,22 +154,44 @@ fn mixed_and_higher_valence_caps_survive_step_exchange() {
     let cavity = subtract(
         &block(&Frame::at(Vec3::new(0., 0., -20.)), 40., 40., 40.).unwrap(),
         &mixed,
-    ).unwrap();
+    )
+    .unwrap();
     let mut higher = sphere(&Frame::at(Vec3::X * 3.), 8.).unwrap();
     for i in 1..5 {
         let a = std::f64::consts::TAU * i as f64 / 5.;
-        higher = intersect(&higher, &sphere(&Frame::at(Vec3::new(a.cos(), a.sin(), 0.) * 3.), 8.).unwrap()).unwrap();
+        higher = intersect(
+            &higher,
+            &sphere(&Frame::at(Vec3::new(a.cos(), a.sin(), 0.) * 3.), 8.).unwrap(),
+        )
+        .unwrap();
     }
     for source in [mixed, cavity, higher] {
-        let edges: Vec<_> = source.edges().filter(|&e| source.faces_of_edge(e).iter().all(|&f| matches!(source.surface(source.face(f).surface.unwrap()).def.as_basic(), Some(openkernel_geom::Surface::Sphere(_))))).collect();
+        let edges: Vec<_> = source
+            .edges()
+            .filter(|&e| {
+                source.faces_of_edge(e).iter().all(|&f| {
+                    matches!(
+                        source
+                            .surface(source.face(f).surface.unwrap())
+                            .def
+                            .as_basic(),
+                        Some(openkernel_geom::Surface::Sphere(_))
+                    )
+                })
+            })
+            .collect();
         let body = blend_edges(&source, &edges, 0.3).unwrap();
-        let out = read_text(&write_text(&body, Schema::Ap242).unwrap()).unwrap().remove(0);
+        let out = read_text(&write_text(&body, Schema::Ap242).unwrap())
+            .unwrap()
+            .remove(0);
         assert_eq!(check(&out), []);
         assert_eq!(out.census().faces, body.census().faces);
-        assert!(tessellate(&out, &FacetOptions::new(0.05, 0.15)).unwrap().is_closed());
+        assert!(tessellate(&out, &FacetOptions::new(0.05, 0.15))
+            .unwrap()
+            .is_closed());
         let a = mass_properties(&body).unwrap();
         let b = mass_properties(&out).unwrap();
-        assert!((a.volume-b.volume).abs() < 5e-8*a.volume);
-        assert!((a.area-b.area).abs() < 5e-8*a.area);
+        assert!((a.volume - b.volume).abs() < 5e-8 * a.volume);
+        assert!((a.area - b.area).abs() < 5e-8 * a.area);
     }
 }
