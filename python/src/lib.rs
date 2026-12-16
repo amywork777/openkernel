@@ -1,3 +1,4 @@
+mod sheets;
 use openkernel::{geom::*, math::*, model as m, topo::*, xt};
 use pyo3::{exceptions::PyValueError, prelude::*};
 fn err(e: impl std::fmt::Display) -> PyErr {
@@ -302,6 +303,7 @@ fn loft(outlines: Vec<PyRef<'_, Outline>>) -> PyResult<Solid> {
 }
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    sheets::register(m)?;
     m.add_class::<Solid>()?;
     m.add_class::<Outline>()?;
     m.add_function(wrap_pyfunction!(primitive, m)?)?;

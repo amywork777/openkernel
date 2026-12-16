@@ -90,3 +90,41 @@ compatibility, and fails explicitly if STEP import fails. Direct
 Examples are small executable designs, including an illustrative polygon-tooth
 gear and straight-bladed impeller (not production involute/aerodynamic designs).
 All use original code, kernel APIs and public packaging documentation.
+
+### Sheet bodies
+
+`Sheet` is separate from the solid builder, with open-shell XT/STEP exchange:
+
+```python
+from openkernel import Sheet
+sheet = Sheet.plane(u=(0, 20), v=(0, 30))
+smaller = sheet.trim((2, 18), (3, 27))
+solid = smaller.thicken(2)  # signed normal distance
+sheet.offset(5).export_step("offset-sheet.step")
+restored = Sheet.read("offset-sheet.step")
+```
+
+`Sheet.ruled(first_points, second_points, degree=1)` interpolates compatible
+rails and constructs an exact ruled NURBS patch. `untrim()` recovers its full
+finite support; `extend(u, v)` polynomially continues a spline support to a
+containing rectangle. Trimming replaces the UV boundary rather than clipping
+against the previous trim. Planes require explicit finite bounds.
+
+`sew_sheets(sheets)` shares coincident straight edges of consistently oriented
+single-face planar polygons. Connected open results remain `Sheet`; closed,
+outward oriented results become `Shape` solids. The default kernel linear
+resolution controls vertex matching. Disconnected and nonmanifold results
+are rejected. Offsetting and thickening currently support one planar face
+(thickening requires a polygon without holes). Trims currently use rectangular
+UV bounds on planes or nonperiodic NURBS, with noncollapsed sides.
+
+Curved offsets/thickening, curved-edge sewing, arbitrary trim wires, automatic
+sewing orientation, N-sided G1/G2 filling, boundary/network surfaces and
+continuity-controlled blend sheets remain unsupported. These operations do
+not provide a global self-intersection certificate for spline supports.
+
+`Sheet.from_faces(shape, indices)` copies zero-based native face indices from a
+solid, retaining analytic/spline supports, trim curves, shared topology and
+tolerances. The selection must have an open boundary. Attributes and node IDs
+are not copied. Extracted curved faces support exchange; the operation limits
+above still apply to further modeling.
