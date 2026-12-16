@@ -261,6 +261,9 @@ pub(super) fn roll(
     // Each trace across the moving section meets a stop at its own
     // parameter. A one-sided derivative avoids probing outside a
     // clamped spline just to confirm a perpendicular stop.
+    // Stop roots must be smoother than the finest positional fit. A fixed
+    // body-resolution residual can exceed that fit on a small-radius blend.
+    let trace_tolerance = (tol * 1e-6).min(radii[0].min(radii[1]) * 1e-9);
     let mut limits = BTreeMap::new();
     let mut value = |u: f64, v: f64| -> Option<(Vec3, f64)> {
         let Some(stops) = &stops else {
@@ -280,13 +283,13 @@ pub(super) fn roll(
                 // the rail as well. At an exact wall contact the two
                 // branches coincide and the derivative can vanish.
                 if d == 0.
-                    || (t == origin && d.abs() <= (64. * f64::EPSILON * total).min(tol * 0.001))
-                    || (t == origin && (v == 0. || v == 1.) && d.abs() <= tol * 0.001)
+                    || (t == origin && d.abs() <= (64. * f64::EPSILON * total).min(trace_tolerance))
+                    || (t == origin && (v == 0. || v == 1.) && d.abs() <= trace_tolerance)
                 {
                     return Some(t);
                 }
                 let slope = (h(t + step)? - d) / step;
-                if d.abs() <= tol * 0.001 * (slope.abs() / total).min(1.) {
+                if d.abs() <= trace_tolerance * (slope.abs() / total).min(1.) {
                     return Some(t);
                 }
                 if slope * outward < total * 1e-7 {

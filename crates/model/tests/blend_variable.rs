@@ -1282,3 +1282,44 @@ fn rational_fillet_station_convergence_preserves_wall_normals() {
         assert_spatial_fillet_tangency(&rounded);
     }
 }
+
+#[test]
+fn small_tapered_fillet_stop_roots_resolve_the_fitting_scale() {
+    use openkernel_math::Transform;
+    use openkernel_model::copy_under;
+    // A loose stop residual made the tight contact-normal refit chase noise
+    // until its control-grid limit. Exercise the same shape at two scales.
+    for scale in [0.001, 0.01] {
+        let (w, d, h, q) = (
+            3.7963241840403965 * scale,
+            3.685981442756374 * scale,
+            10.107640095115674 * scale,
+            2.0774736346037828,
+        );
+        let (body, edge) = spatial_rail_dimensions(w, d, h, 0.3 + q / 4.);
+        let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), q)
+            .unwrap()
+            .then(&Transform::translation(Vec3::new(
+                -0.8760329497453577 * scale,
+                0.21953499003105498 * scale,
+                h,
+            )));
+        let body = copy_under(&body, &pose);
+        let (rail, _) = body.edge_curve(edge).unwrap();
+        let span = body.edge_interval(edge).unwrap();
+        let curvature = (0..=256)
+            .map(|i| {
+                let d = rail.derivs(span.at(i as f64 / 256.));
+                d.d1.cross(d.d2).norm() / d.d1.norm().powi(3)
+            })
+            .fold(0., f64::max);
+        let radius = (0.5920865005189335 * scale)
+            .min(d * 0.04)
+            .min(h * 0.04)
+            .min(0.1 / curvature);
+        let rounded = blend_variable(&body, edge, [radius * 0.2, radius * (1.5 + q / 2.)]).unwrap();
+        assert_eq!(check(&rounded), []);
+        assert_spatial_fillet_tangency(&rounded);
+        assert!(mass_properties(&rounded).unwrap().volume < mass_properties(&body).unwrap().volume);
+    }
+}
