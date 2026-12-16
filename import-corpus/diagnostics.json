@@ -1,0 +1,717 @@
+{
+  "provenance": {
+    "git_commit": "1b3b53ff77ef706dca6e0f8d8ca633c5cab7e9a8",
+    "binary_sha256": "d55e5fc00cc68731f250039298a512eacee75f4f4c07a5cca3e111d20bf79cdd",
+    "manifest_sha256": "461be5bd17db8378c6410807f1598217d6bdfb7d7400eb2cc764a293753754c3",
+    "working_tree_dirty": false,
+    "timeout_seconds": 60.0,
+    "native_repair_budget_m": 1e-07,
+    "pipeline_version": 3,
+    "occt_probe_sha256": "335c84c50660a8c7da0bcf31535e86e315a6a71ad9c9f3fb912f86e2dac3793e"
+  },
+  "note": "Explicit larger repair budgets; excluded from default corpus pass rates. Reader minimum uncertainty stays 1e-7 m.",
+  "budget_sweep": [
+    {
+      "id": "nist-extra-nist_ctc_04_asme1_ap242-e2",
+      "budget_m": 1e-05,
+      "result": {
+        "status": "invalid_topology",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 2,
+          "parts": [
+            {
+              "faces": 483,
+              "edges": 1108,
+              "vertices": 662,
+              "faults": 6,
+              "healing": {
+                "before_faults": 6,
+                "after_faults": 6,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 2092,
+                "rejected_repairs": 62
+              },
+              "volume": 0.017518209120693518,
+              "area": 1.0234395640305245,
+              "centre": [
+                -5.470465942322797e-06,
+                0.36094435529026875,
+                -0.007875768067172011
+              ]
+            },
+            {
+              "faces": 1,
+              "edges": 2,
+              "vertices": 2,
+              "faults": 0,
+              "healing": {
+                "before_faults": 0,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 2,
+                "rejected_repairs": 0
+              },
+              "volume": 0,
+              "area": 0.0009621140422000996,
+              "centre": [
+                0.115,
+                0.33,
+                -0.01375
+              ]
+            }
+          ]
+        },
+        "seconds": 15.844325333999999
+      },
+      "source_sha256": "7eaea9d2cf417a73d20f8ee840a9d346b0ee5f558a4ab1bf2326a323bd423182",
+      "comparison": {
+        "status": "unavailable"
+      },
+      "raw_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-extra-nist_ctc_04_asme1_ap242-e2",
+      "budget_m": 0.0001,
+      "result": {
+        "status": "invalid_topology",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 2,
+          "parts": [
+            {
+              "faces": 483,
+              "edges": 1108,
+              "vertices": 662,
+              "faults": 6,
+              "healing": {
+                "before_faults": 6,
+                "after_faults": 6,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 2100,
+                "rejected_repairs": 58
+              },
+              "volume": 0.017519772019020562,
+              "area": 1.0224971769597666,
+              "centre": [
+                -7.980467600210168e-06,
+                0.3609459499803973,
+                -0.007876714969968232
+              ]
+            },
+            {
+              "faces": 1,
+              "edges": 2,
+              "vertices": 2,
+              "faults": 0,
+              "healing": {
+                "before_faults": 0,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 2,
+                "rejected_repairs": 0
+              },
+              "volume": 0,
+              "area": 0.000962211894312034,
+              "centre": [
+                0.115,
+                0.33,
+                -0.01375
+              ]
+            }
+          ]
+        },
+        "seconds": 0.9182458330000003
+      },
+      "source_sha256": "7eaea9d2cf417a73d20f8ee840a9d346b0ee5f558a4ab1bf2326a323bd423182",
+      "comparison": {
+        "status": "unavailable"
+      },
+      "raw_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-extra-nist_ctc_05_asme1_ap242-e1",
+      "budget_m": 1e-05,
+      "result": {
+        "status": "invalid_topology",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 156,
+              "edges": 331,
+              "vertices": 180,
+              "faults": 8,
+              "healing": {
+                "before_faults": 8,
+                "after_faults": 8,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 536,
+                "rejected_repairs": 63
+              },
+              "volume": 0.01269489817502268,
+              "area": 0.861242407942294,
+              "centre": [
+                -4.437522636929758e-06,
+                -0.0010106138672204903,
+                0.09972359803157657
+              ]
+            }
+          ]
+        },
+        "seconds": 0.2837570840000012
+      },
+      "source_sha256": "7f04f14be27918d31aef5b6d9ff74d547382ad469e45495c5b710baaa772323d",
+      "comparison": {
+        "status": "unavailable"
+      },
+      "raw_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-extra-nist_ctc_05_asme1_ap242-e1",
+      "budget_m": 0.0001,
+      "result": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 156,
+              "edges": 331,
+              "vertices": 180,
+              "faults": 0,
+              "healing": {
+                "before_faults": 8,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 552,
+                "rejected_repairs": 55
+              },
+              "volume": 0.012694894086339233,
+              "area": 0.8612425100295656,
+              "centre": [
+                -4.43906304964381e-06,
+                -0.0010106148970985785,
+                0.09972361435557159
+              ]
+            }
+          ]
+        },
+        "seconds": 0.338948208999998
+      },
+      "source_sha256": "7f04f14be27918d31aef5b6d9ff74d547382ad469e45495c5b710baaa772323d",
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 3.061576583438008e-08,
+        "volume_delta_m3": -5.096721706135399e-09,
+        "area_delta_m2": 1.9220981839485063e-07,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -66,
+          "vertices": -78
+        }
+      },
+      "raw_comparison": {
+        "status": "match",
+        "centre_distance_m": 3.1001034113087155e-08,
+        "volume_delta_m3": -5.215185651386012e-09,
+        "area_delta_m2": 1.9594215694418438e-07,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -66,
+          "vertices": -78
+        }
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_11_asme1_ap242-e3",
+      "budget_m": 1e-05,
+      "result": {
+        "status": "invalid_topology",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 42,
+              "edges": 104,
+              "vertices": 64,
+              "faults": 1,
+              "healing": {
+                "before_faults": 3,
+                "after_faults": 1,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 2,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 192,
+                "rejected_repairs": 9
+              },
+              "volume": 5.135041844640374e-06,
+              "area": 0.005473648299066109,
+              "centre": [
+                8.342624527615111e-06,
+                1.2734277673130939e-07,
+                -0.0003503846818111312
+              ]
+            }
+          ]
+        },
+        "seconds": 0.0861218749999999
+      },
+      "source_sha256": "2d05bd399463a9ced7b84a479872a759f170fe92f7a62f8194e83df77f86f117",
+      "comparison": {
+        "status": "unavailable"
+      },
+      "raw_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_11_asme1_ap242-e3",
+      "budget_m": 0.0001,
+      "result": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 42,
+              "edges": 104,
+              "vertices": 64,
+              "faults": 0,
+              "healing": {
+                "before_faults": 3,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 3,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 200,
+                "rejected_repairs": 4
+              },
+              "volume": 5.135041242280562e-06,
+              "area": 0.0054736279661767116,
+              "centre": [
+                8.345387136655946e-06,
+                1.2739161758291984e-07,
+                -0.00035038477074687927
+              ]
+            }
+          ]
+        },
+        "seconds": 0.08679091700000185
+      },
+      "source_sha256": "2d05bd399463a9ced7b84a479872a759f170fe92f7a62f8194e83df77f86f117",
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 7.872506852801134e-08,
+        "volume_delta_m3": -1.7151285053755908e-11,
+        "area_delta_m2": 2.879297374396711e-08,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -8,
+          "vertices": -10
+        }
+      },
+      "raw_comparison": {
+        "status": "match",
+        "centre_distance_m": 7.872506852801134e-08,
+        "volume_delta_m3": -1.7151285053755908e-11,
+        "area_delta_m2": 2.879297374396711e-08,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -8,
+          "vertices": -10
+        }
+      }
+    },
+    {
+      "id": "nist-extra-nist_stc_07_asme1_ap242-e3",
+      "budget_m": 1e-05,
+      "result": {
+        "status": "invalid_topology",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 3,
+          "parts": [
+            {
+              "faces": 1,
+              "edges": 3,
+              "vertices": 3,
+              "faults": 0,
+              "healing": {
+                "before_faults": 0,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 3,
+                "rejected_repairs": 0
+              },
+              "volume": 0,
+              "area": 7.796162532875992e-06,
+              "centre": [
+                -0.11553789650501893,
+                0.0127,
+                0.14413534428495176
+              ]
+            },
+            {
+              "faces": 1,
+              "edges": 3,
+              "vertices": 3,
+              "faults": 0,
+              "healing": {
+                "before_faults": 0,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 3,
+                "rejected_repairs": 0
+              },
+              "volume": 0,
+              "area": 7.796162086757097e-06,
+              "centre": [
+                -0.09513792523090531,
+                0.0127,
+                0.12204544048653698
+              ]
+            },
+            {
+              "faces": 304,
+              "edges": 865,
+              "vertices": 582,
+              "faults": 8,
+              "healing": {
+                "before_faults": 8,
+                "after_faults": 8,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 1634,
+                "rejected_repairs": 48
+              },
+              "volume": 0.0017262456560842604,
+              "area": 0.3913714571055872,
+              "centre": [
+                0.000767517257879274,
+                -0.0645562197771333,
+                3.512574563719001e-05
+              ]
+            }
+          ]
+        },
+        "seconds": 0.9090676249999987
+      },
+      "source_sha256": "2dddf9b8894bc241f7ffddf3dc4502baa3d49c374e8784039d14b86473d54832",
+      "comparison": {
+        "status": "unavailable"
+      },
+      "raw_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-extra-nist_stc_07_asme1_ap242-e3",
+      "budget_m": 0.0001,
+      "result": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 3,
+          "parts": [
+            {
+              "faces": 1,
+              "edges": 3,
+              "vertices": 3,
+              "faults": 0,
+              "healing": {
+                "before_faults": 0,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 3,
+                "rejected_repairs": 0
+              },
+              "volume": 0,
+              "area": 7.796162532875992e-06,
+              "centre": [
+                -0.11553789650501893,
+                0.0127,
+                0.14413534428495176
+              ]
+            },
+            {
+              "faces": 1,
+              "edges": 3,
+              "vertices": 3,
+              "faults": 0,
+              "healing": {
+                "before_faults": 0,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 3,
+                "rejected_repairs": 0
+              },
+              "volume": 0,
+              "area": 7.796162086757097e-06,
+              "centre": [
+                -0.09513792523090531,
+                0.0127,
+                0.12204544048653698
+              ]
+            },
+            {
+              "faces": 304,
+              "edges": 865,
+              "vertices": 582,
+              "faults": 0,
+              "healing": {
+                "before_faults": 8,
+                "after_faults": 0,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 1698,
+                "rejected_repairs": 16
+              },
+              "volume": 0.0017262464356954455,
+              "area": 0.3913714404179913,
+              "centre": [
+                0.0007675192102662674,
+                -0.0645562178503619,
+                3.507637188085357e-05
+              ]
+            }
+          ]
+        },
+        "seconds": 0.7572214170000002
+      },
+      "source_sha256": "2dddf9b8894bc241f7ffddf3dc4502baa3d49c374e8784039d14b86473d54832",
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 4.3714109087469104e-08,
+        "volume_delta_m3": 1.0424853144359175e-09,
+        "area_delta_m2": -5.459389784689961e-08,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -16,
+          "vertices": 0
+        }
+      },
+      "raw_comparison": {
+        "status": "match",
+        "centre_distance_m": 4.398013409332436e-08,
+        "volume_delta_m3": 1.0306108804911118e-09,
+        "area_delta_m2": -5.41656810515434e-08,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -16,
+          "vertices": 0
+        }
+      }
+    },
+    {
+      "id": "nist-extra-nist_stc_10_asme1_ap242-e2",
+      "budget_m": 1e-05,
+      "result": {
+        "status": "invalid_topology",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 256,
+              "edges": 551,
+              "vertices": 288,
+              "faults": 6,
+              "healing": {
+                "before_faults": 6,
+                "after_faults": 6,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 924,
+                "rejected_repairs": 89
+              },
+              "volume": 0.00018831281171091617,
+              "area": 0.04848645542858665,
+              "centre": [
+                0.08400766595837006,
+                0.014608746092999414,
+                0.0374990084051663
+              ]
+            }
+          ]
+        },
+        "seconds": 1.351429666999998
+      },
+      "source_sha256": "fba4f46cab1ce1402362038036884631b4a41afe1c9efc5681d358c39db7ed5f",
+      "comparison": {
+        "status": "unavailable"
+      },
+      "raw_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-extra-nist_stc_10_asme1_ap242-e2",
+      "budget_m": 0.0001,
+      "result": {
+        "status": "invalid_topology",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 256,
+              "edges": 551,
+              "vertices": 288,
+              "faults": 6,
+              "healing": {
+                "before_faults": 6,
+                "after_faults": 6,
+                "sewn_edges": 0,
+                "merged_tiny_edges": 0,
+                "merged_sliver_faces": 0,
+                "repaired_orientations": 0,
+                "split_vertices": 0,
+                "reconstructed_splines": 0,
+                "reparameterized_splines": 0,
+                "rebuilt_pcurves": 926,
+                "rejected_repairs": 88
+              },
+              "volume": 0.00018831293964933392,
+              "area": 0.04848645159027098,
+              "centre": [
+                0.08400765521252884,
+                0.014608725161133282,
+                0.03749900829310674
+              ]
+            }
+          ]
+        },
+        "seconds": 0.8207618749999988
+      },
+      "source_sha256": "fba4f46cab1ce1402362038036884631b4a41afe1c9efc5681d358c39db7ed5f",
+      "comparison": {
+        "status": "unavailable"
+      },
+      "raw_comparison": {
+        "status": "unavailable"
+      }
+    }
+  ],
+  "reference_area_precision_sweep": [
+    "101084",
+    "1e-08 0.00037459598119216444 0.00037459598119216444 [1.189393124258404e-05]",
+    "1e-10 0.0003745915984280687 0.00037459159842806873 [1.1890982110703202e-05]",
+    "1e-12 0.00037459868989538325 0.0003745986898953832 [1.189506782362133e-05]",
+    "1e-14 0.00037459757336507884 0.00037459757336507884 [1.189412480900579e-05]",
+    "100904",
+    "1e-08 0.0003108356298594182 0.00031083562985941823 [3.3753774494918376e-07]",
+    "1e-10 0.00030927692988116023 0.0003092769298811603 [3.375377449491837e-07]",
+    "1e-12 0.00031039140336616483 0.0003103914033661648 [3.3753774494918386e-07]",
+    "1e-14 0.00030963211957007444 0.0003096321195700745 [3.3753774494918296e-07]",
+    "101605",
+    "1e-08 0.00046232051078991715 0.00046232051078991715 [4.058519591649485e-07]",
+    "1e-10 0.0004623205116726435 0.00046232051167264344 [4.0585195916494845e-07]",
+    "1e-12 0.00046232051163088675 0.00046232051163088686 [4.0585195916494845e-07]",
+    "1e-14 0.0004623205116323196 0.00046232051163231963 [4.0585195916494845e-07]"
+  ],
+  "reference_area_note": "Observed OCCT area instability on public spline surfaces. These observations do not change comparison thresholds or turn unresolved cases into passes."
+}

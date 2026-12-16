@@ -1,67 +1,61 @@
 {
-  "source_commit": "0141f396bff20f29230d890c41b5f88a811dede3",
-  "integrated_main_commit": "ed5e06c03d60e0fd724bcde6f8a364aa4656e673",
+  "source_commit": "1b3b53ff77ef706dca6e0f8d8ca633c5cab7e9a8",
   "commands": [
-    {
-      "command": "cargo build --release -p openkernel-step --example import_corpus",
-      "status": "passed"
-    },
     {
       "command": "cargo fmt --all -- --check",
       "status": "passed"
     },
     {
-      "command": "cargo clippy --workspace --all-targets -- -D warnings",
+      "command": "cargo clippy --locked --workspace --all-targets -- -D warnings",
       "status": "passed"
     },
     {
-      "command": "cargo clippy --workspace --all-targets --all-features -- -D warnings",
+      "command": "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
       "status": "passed"
     },
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 872
+      "tests": 907
+    },
+    {
+      "command": "cargo build --release -p openkernel-step --example import_corpus",
+      "status": "passed"
     },
     {
       "command": "python -m unittest discover -s import-corpus -v",
       "status": "passed",
-      "tests": 11,
-      "environment": "Python 3.12.14 / OCP 8.0.1.1"
-    },
-    {
-      "command": "python3 import-corpus/run.py --binary <frozen release executable> --occt-python <OCP interpreter> --reuse-occt --timeout 60 --output import-corpus/results.json",
-      "status": "completed",
-      "files": 124
+      "tests": 14,
+      "environment": "Python 3.12 / OCP 8.0.1.1"
     }
   ],
   "cargo_build_jobs": 4,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 98.3,
-  "gate_log_sha256": "a6dddb00d89dc3ebdbad403e1111f2240c5162debbf3aa1ef2a8cd28d140786b",
-  "python_controls_log_sha256": "5322205ddca319175bfa4910ab407020575f7be98492909fa1985908650dcbaf",
-  "corpus_log_sha256": "c532797f2920dbbf896682bd283c49b3cda3d19d5f6f9810294586f62306675f",
-  "results_sha256": "53f9dda7cf48132dab1e010ec0fa0ad35097fc77a69a0c2861bc4e4fef15a1a2",
+  "free_disk_gib": 95.3,
+  "gate_log_sha256": "3d22288288f9ba44f057b82aab27ab9862f4f171c6f509bedc74f5552995fc20",
+  "python_controls_log_sha256": "82b261b30e4a1022fd751bd3c98ad022f7561710125981886e736a43baeb9389",
+  "corpus_log_sha256": "f1d2e26290c5c1843fd57007b30baea5357e6268336f193d2404f636e3eb2bb2",
+  "results_sha256": "94d4c3ea865033e02b44490c325bddf241c4ca33de5382b9d9f153c7ee841fc4",
   "corpus_provenance": {
-    "git_commit": "0141f396bff20f29230d890c41b5f88a811dede3",
-    "binary_sha256": "984cf4af1230ef42a5536891fe000ee0fa1b69f694f60fef366a2a7537c21fed",
-    "manifest_sha256": "4666f6597e29b8cd41f682593f60d8f25ec42051adb082ade12ecf35483a5c72",
+    "git_commit": "1b3b53ff77ef706dca6e0f8d8ca633c5cab7e9a8",
+    "binary_sha256": "d55e5fc00cc68731f250039298a512eacee75f4f4c07a5cca3e111d20bf79cdd",
+    "manifest_sha256": "461be5bd17db8378c6410807f1598217d6bdfb7d7400eb2cc764a293753754c3",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
     "native_repair_budget_m": 1e-07,
-    "pipeline_version": 2,
-    "occt_probe_sha256": "61f432f034872b544522594fd2a269ba75990ad74012bbe8fb25b37670348758"
+    "pipeline_version": 3,
+    "occt_probe_sha256": "335c84c50660a8c7da0bcf31535e86e315a6a71ad9c9f3fb912f86e2dac3793e"
   },
   "corpus_summary": {
-    "total": 124,
-    "imported_after_native_repair": 114,
-    "mass_match_after_native_repair": 108,
-    "native_repair_imported": 114,
-    "native_repair_mass_match": 108,
-    "native_imported": 113,
-    "native_mass_match": 107,
-    "occt_healed_imported": 41,
-    "occt_healed_mass_match": 41
+    "total": 256,
+    "imported_after_native_repair": 249,
+    "mass_match_after_native_repair": 239,
+    "native_repair_imported": 249,
+    "native_repair_mass_match": 239,
+    "native_imported": 247,
+    "native_mass_match": 236,
+    "occt_healed_imported": 91,
+    "occt_healed_mass_match": 91
   },
   "source_summaries": {
     "ABC": {
@@ -76,24 +70,24 @@
       "occt_healed_mass_match": 0
     },
     "Fusion 360 Gallery": {
-      "total": 92,
-      "imported_after_native_repair": 89,
-      "mass_match_after_native_repair": 83,
-      "native_repair_imported": 89,
-      "native_repair_mass_match": 83,
-      "native_imported": 89,
-      "native_mass_match": 83,
-      "occt_healed_imported": 40,
-      "occt_healed_mass_match": 40
+      "total": 224,
+      "imported_after_native_repair": 223,
+      "mass_match_after_native_repair": 213,
+      "native_repair_imported": 223,
+      "native_repair_mass_match": 213,
+      "native_imported": 222,
+      "native_mass_match": 211,
+      "occt_healed_imported": 90,
+      "occt_healed_mass_match": 90
     },
     "NIST MBE PMI": {
       "total": 28,
-      "imported_after_native_repair": 21,
-      "mass_match_after_native_repair": 21,
-      "native_repair_imported": 21,
-      "native_repair_mass_match": 21,
-      "native_imported": 21,
-      "native_mass_match": 21,
+      "imported_after_native_repair": 22,
+      "mass_match_after_native_repair": 22,
+      "native_repair_imported": 22,
+      "native_repair_mass_match": 22,
+      "native_imported": 22,
+      "native_mass_match": 22,
       "occt_healed_imported": 1,
       "occt_healed_mass_match": 1
     },
@@ -110,36 +104,79 @@
     }
   },
   "pilot": {
-    "files": 20,
-    "valid_native_after_healing": 20,
-    "occt_mass_matches": 20,
-    "previous_mass_matches": 15,
-    "comparison_thresholds_changed": false
+    "total": 20,
+    "imported_after_native_repair": 20,
+    "mass_match_after_native_repair": 20,
+    "native_repair_imported": 20,
+    "native_repair_mass_match": 20,
+    "native_imported": 19,
+    "native_mass_match": 19,
+    "occt_healed_imported": 5,
+    "occt_healed_mass_match": 5
+  },
+  "previous_124": {
+    "total": 124,
+    "imported_after_native_repair": 118,
+    "mass_match_after_native_repair": 115,
+    "native_repair_imported": 118,
+    "native_repair_mass_match": 115,
+    "native_imported": 116,
+    "native_mass_match": 113,
+    "occt_healed_imported": 41,
+    "occt_healed_mass_match": 41
+  },
+  "original_16": {
+    "resolved": [
+      "nist-extra-nist_stc_09_asme1_ap242-e4",
+      "fusion-design-100142_b2d7897a_1",
+      "fusion-design-100252_bca3c30a_0",
+      "fusion-design-100340_6b59be4d_0",
+      "fusion-design-100614_0fcc7060_0",
+      "fusion-design-101719_212829e0_0",
+      "fusion-design-102179_ff25ecef_2"
+    ],
+    "remaining": [
+      "nist-extra-nist_ctc_04_asme1_ap242-e2",
+      "nist-extra-nist_ctc_05_asme1_ap242-e1",
+      "nist-extra-nist_ftc_08_asme1_ap242-e4-tg",
+      "nist-extra-nist_ftc_11_asme1_ap242-e3",
+      "nist-extra-nist_stc_07_asme1_ap242-e3",
+      "nist-extra-nist_stc_10_asme1_ap242-e2",
+      "fusion-design-100904_5bc74d44_0",
+      "fusion-design-101084_eba0fd6d_0",
+      "fusion-design-101605_59c455b1_0"
+    ],
+    "previously_matching_regressions": []
   },
   "accepted_healing_run_counters": {
     "sewn_edges": 0,
     "merged_tiny_edges": 0,
     "merged_sliver_faces": 0,
     "repaired_orientations": 0,
+    "split_vertices": 2,
+    "reconstructed_splines": 0,
     "reparameterized_splines": 0,
-    "rebuilt_pcurves": 70070,
-    "rejected_repairs": 2186
+    "rebuilt_pcurves": 95508,
+    "rejected_repairs": 2667
   },
-  "referee_cache": {
-    "reused_hash_verified_reports": 123,
-    "unavailable_tessellated_only_files": 1
+  "raw_occt_mass_matches": 235,
+  "remaining": {
+    "native_import_or_topology_failures": 7,
+    "valid_import_unresolved_comparisons": 10
   },
   "regression_controls": {
-    "projected_mass_tests": 5,
-    "healing_integration_tests": 8,
-    "pre_fix_mass_commit": "946c0338c8e22af808dec9f99c6a2f8efa6518df",
-    "projected_trim_regressions_failing_before_fix": 3,
-    "same_regressions_passing_after_fix": 3,
-    "baseline_log_sha256": "1e6dce6a39c22ed28b83b83e0b34cb217f21be9724ad03911203ab7c000083b9"
+    "healing_integration_tests": 12,
+    "curve_bound_unit_tests": 2,
+    "projected_mass_tests": 9,
+    "step_reader_tests": 3,
+    "clamped_baseline_log_sha256": "2465476f8ff976b985064d74547ebd340acfa1500740b5cd292d9338677c2b98",
+    "collapsed_baseline_log_sha256": "3d436f137bd5b3bf771c9a39344672ed6f7a8ef75c323dc0363ec5416d9831e8"
   },
-  "remaining": {
-    "native_import_or_topology_failures": 10,
-    "valid_import_mass_mismatches": 6,
-    "healing_limits": "Straight same-shell gap welding, collinear tiny-edge merging, coplanar sliver merging, face/body orientation, exact NURBS curve parameter normalization and sampled pcurve rebuilding. Curved-gap welding, arbitrary feature collapse, singular spline reconstruction and inter-body shell assembly are not implemented by heal_body."
-  }
+  "pass_rates_percent": {
+    "strict_valid": 96.48,
+    "native_valid_after_healing": 97.27,
+    "mass_match_after_native_healing": 93.36
+  },
+  "cargo_incremental": false,
+  "downloaded_public_geometry_committed": false
 }

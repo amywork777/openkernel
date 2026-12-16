@@ -1,10 +1,10 @@
 # Public STEP import and native healing corpus
 
-The manifest pins **124 distinct public files**: 28 NIST MBE PMI models,
-92 Fusion 360 Gallery files, the official ABC STEP sample, and three u-blox
+The manifest pins **256 distinct public files**: 28 NIST MBE PMI models,
+224 Fusion 360 Gallery files, the official ABC STEP sample, and three u-blox
 manufacturer models. It preserves the original 20-file pilot, adds all
 remaining NIST archive STEP members, and takes the first STEP member of the
-first 90 sorted Fusion design IDs. Selection does not depend on outcomes.
+first 222 sorted Fusion design IDs. Selection does not depend on outcomes.
 This is an interoperability corpus, not an industry-wide pass-rate estimate.
 
 Geometry and archives stay in the gitignored `.referee/import-corpus/` cache.
@@ -32,36 +32,55 @@ keeps timeouts and failures in the denominator, and saves after every file.
 `--reuse-occt` accepts only matching source, referee script, interpreter path
 and rewritten-output hashes; the cached referee's version remains recorded.
 The native executable also supports `--export PATH` and `--face-mass` for
-reproducible geometry and per-face diagnostics.
+reproducible geometry and per-face diagnostics. `--heal --budget 1e-4` explicitly
+permits up to 100 µm of repair. The reader's 0.1 µm minimum uncertainty remains
+fixed, so increasing the repair budget alone does not hide input faults.
+Larger-budget diagnostics are separate from default-budget pass rates.
 
-## Recorded expanded replay
+## Recorded 256-file replay
 
-| Source | Files | Strict valid imports | Valid after native healing | OCCT mass matches after native healing |
+| Source | Files | Strict valid | Valid after native healing | OCCT mass matches after native healing |
 | --- | ---: | ---: | ---: | ---: |
-| NIST MBE PMI | 28 | 21 | 21 | 21 |
-| Fusion 360 Gallery | 92 | 89 | 89 | 83 |
-| ABC sample | 1 | 0 | 1 | 1 |
-| u-blox manufacturer parts | 3 | 3 | 3 | 3 |
-| **Total** | **124** | **113 (91.1%)** | **114 (91.9%)** | **108 (87.1%)** |
+| ABC | 1 | 0 | 1 | 1 |
+| Fusion 360 Gallery | 224 | 222 | 223 | 213 |
+| NIST MBE PMI | 28 | 22 | 22 | 22 |
+| u-blox | 3 | 3 | 3 | 3 |
+| **Total** | 256 | 247 | 249 | 239 |
 
-Strict import alone matches 107/124. Importing OCCT's rewritten outputs
-matches 41/124; these are a separate diagnostic and do not increase the native
-counts. All 20 original pilot files match after native healing, including all
-five previously failing comparisons. The denominator includes unsupported
-and invalid inputs, timeouts and missing reference measurements.
+Source `1b3b53f` passes fmt, strict default/all-feature Clippy, all 907 release
+workspace tests and 14 harness/referee controls. The frozen binary and manifest hashes
+are recorded in `validation.json`.
 
-The ten unresolved imports comprise five NIST models with edge/support
-deviations beyond the explicit repair budget, one tessellated-only NIST file,
-one unsupported NIST mapping, and three Fusion models with nonmanifold vertex
-fans or unresolved loop orientation. Six additional Fusion files import and
-validate but fail the fixed mass comparison thresholds. Per-file errors,
-mass differences and topology deltas remain in `results.json`.
+The original 124-file subset now has 115 mass matches, up from 108. **7 of the original
+16 unresolved comparisons are resolved**; 9 remain. All 20/20 pilot files match.
+Previously matching cases that regressed: 0.
 
-Successful native-healing runs rebuild 70,070 missing fin pcurves and reject
-2,186 candidate repairs. The other native repair stages are exercised by
-synthetic regressions; these public originals did not trigger accepted edits
-in those stages. Rebuilding pcurves validates batches and recursively isolates
-rejected candidates, avoiding a full-body clone and check for every edge.
+The default-budget validity rate is 97.3% (249/256), and the mass-match rate is 93.4%
+(239/256). Results include seven import/topology failures and ten valid-import
+unresolved comparisons. Unsupported inputs, invalid references and timeouts remain in
+the denominator. `results.json` retains every error, measurement and topology delta.
+
+Raw OCCT transfer measurements yield 235 mass matches; prepared references yield 239.
+Reference preparation is recorded separately and is not native healing. Importing OCCT's
+rewritten output matches 91/256; this diagnostic does not increase native counts.
+
+Successful native-healing runs rebuild 95,508 pcurves and split 2 disconnected vertex
+fans. Curved sewing and spline reconstruction have original synthetic regression
+coverage. The default 0.1 µm budget does not permit repairing the 5–50 µm NIST trim
+deviations.
+
+`diagnostics.json` records explicit 10/100 µm budget trials separately. At 100 µm, FTC11
+reconstructs three faulty spline trims; CTC05 and STC07 also become valid through pcurve
+repair. All three match the unchanged mass thresholds. CTC04 and STC10 remain invalid
+even at 100 µm. These larger-budget outcomes do not count toward the headline rates.
+Tessellated-only input is not claimed as recovered exact B-rep.
+
+The remaining failures comprise five NIST edge/support problems, one tessellated-only
+file, one newly found toroidal loop-orientation failure, one unsupported mass boundary
+and nine mass mismatches. The comparisons include area integration uncertainty.
+Tightening OCCT's requested integration precision changes two spline-model areas
+materially; those cases remain unresolved. No per-file repair branches or relaxed
+comparison thresholds are used.
 
 ## Stages and acceptance
 
@@ -81,6 +100,17 @@ rejected candidates, avoiding a full-body clone and check for every edge.
   solid at 1e-14 and combined by volume; area uses 1e-11. Open sheets contribute
   area, but not enclosed volume. Explicit ShapeFix, sewing and same-domain
   unification follow as separately recorded diagnostic stages.
+  Pipeline 3 retains `original` and raw comparisons, then independently
+  transfers the source for measurement preparation. Inaccurate analytic circle
+  pcurves on spherical/cylindrical supports are reprojected and checked at 65
+  samples to 1 nm lift accuracy. Periodic spline integration seams are split;
+  ShapeFix follows at a maximum 1 nm tolerance. `reference_candidate` and
+  preparation operations are recorded; invalid candidates fall back to the
+  raw reference. Independent definitions also honor the file's declared length
+  uncertainty in edge/vertex tolerance metadata, converting the uncertainty's
+  own unit; geometry is unchanged. Conflicting contexts are not combined.
+  This is external reference preparation, never native healing.
+  These sampled checks are not a global approximation certificate.
 - **occt_healed_native**: native import of OCCT's rewritten file, reported
   separately from native healing. Sewing that demotes solids is rejected.
 
@@ -100,16 +130,21 @@ performed an operation.
 
 | Stage | Implemented scope |
 | --- | --- |
-| Sew gaps | Matching parallel straight boundary edges within one shell; original vertex positions are tracked to prevent chained movement beyond budget |
+| Sew gaps | Complete line/circle/compatible NURBS boundary edges within one shell; whole-span control-hull bounds, preserved per-fin traces and tracked original vertex positions |
 | Tiny edges | Exact removal of redundant degree-two collinear corners |
 | Sliver faces | Merge coplanar partitions selected by area/perimeter width; retain thin walls and noncoplanar bevels |
-| Orientation | Resolve erroneous face senses and reverse inward closed bodies |
-| Splines | Exact normalization of ill-scaled, nonperiodic NURBS curve parameters; no control-point fitting |
+| Orientation | Resolve erroneous face senses and reverse inward closed bodies; separate disconnected vertex fans in a transaction |
+| Splines | Exact parameter normalization; reconstruct faulty trims from analytic support intersections when the old spline fits an explicit repair tube |
 | Pcurves | Project missing fin curves onto their support, accept paired tolerant-edge representations only after validation, retain usable closed-edge intervals |
 
-Curved-gap sewing, arbitrary feature collapse, noncoplanar sliver removal,
-singular/invalid spline reconstruction and inter-body shell assembly are not
-implemented here. Pcurve approximation uses the existing adaptive fitter and
+Partial/ring gap sewing, arbitrary feature collapse, noncoplanar sliver
+removal, arbitrary singular spline reconstruction and inter-body shell
+assembly are not implemented by this healer. Reconstructed trims require
+plane/plane, plane/cylinder, plane/sphere or plane/cone supports producing a
+line or circle. A subdivided control-hull bound certifies the old spline's
+proximity to the support; reverse arc coverage uses sampled checks. Invalid
+knot arrays and general surface reconstruction remain unsupported. Pcurve
+approximation uses the existing adaptive fitter and
 sampled topology checks; it is not a global approximation-error certificate.
 Assembly decoding still uses the strict graph reader before native healing.
 

@@ -3093,3 +3093,36 @@ volume difference 2.78e-16. Analytic solid controls are 3340, 5980 and 820 mm^3.
 Evidence: .referee/sheet-joining/{validation,gate-manifest}.json and copied logs;
 reader SHA256 5ad81485abbeb91ecb106fd0f7f84b327243d80e6d1d9257d9be875a7c5bf883.
 Shared build lock/four jobs used throughout, 95.5 GiB free at completion.
+
+### Codex Import · Curved healing and 256-file milestone validated
+
+Integrated source 1b3b53f on kernel ba9f225 passes fmt, strict default/all-feature
+workspace Clippy, all 907 release Rust tests and 14 harness/referee controls.
+The frozen replay covers 256 distinct public STEP files: 247 strict-valid,
+249 valid after native healing (97.3%), and 239 mass matches (93.4%). All 20
+pilot files still match. The original 124-file subset improves from 108 to 115
+matches: seven of the prior 16 failures resolved, with no former match lost.
+
+Native additions: whole-span bounded circle/NURBS gap sewing with retained
+fin traces, analytic-support spline-trim reconstruction, transactional vertex
+fan separation, collapsed spline charts and constrained projection speeds.
+Green integrals anchored at a collapsed boundary retain loop-start invariance
+and remove a discovered performance/accuracy regression. Independent analytic
+regressions cover low/high poles, coordinate rounding and warped parameters.
+The public coupled fan repair splits two vertices without moving geometry.
+
+At an explicit 100 um repair budget, three additional NIST cases validate and
+match; FTC11 reconstructs three faulty spline trims. These outcomes remain
+separate from the unchanged default 0.1 um budget. CTC04/STC10 still fail at
+100 um. Raw OCCT measurements and prepared references are both retained.
+Reference preparation honors declared STEP uncertainty without moving geometry
+and has independent pcurve/seam/units controls. No per-file kernel rules.
+
+Seventeen expanded-corpus outcomes remain unresolved: seven import/topology
+failures, one unsupported mass boundary and nine mass mismatches. Nine belong
+to the original 16 at the default budget. Exact recovery of tessellated-only
+input, arbitrary singular spline reconstruction and general noncoplanar
+feature collapse are not claimed. Detailed manifests, hashes, reports and
+limits are in import-corpus/{README.md,results.json,validation.json,diagnostics.json}.
+Public geometry remains ignored; clean-room sources and local OCCT only.
+Shared Cargo lock, four build jobs, no incremental builds, 95 GiB free.
