@@ -150,6 +150,36 @@ fn refined_panel(
     result
 }
 
+// A trim can cross surface knot spans between its own curve knots. Adapt the
+// outer Green integral too. A geometric absolute floor avoids refining noise
+// indefinitely on an isoparametric edge whose exact contribution is zero.
+fn boundary_integral(
+    from: f64,
+    to: f64,
+    depth: usize,
+    scales: &Terms,
+    f: &mut impl FnMut(f64) -> Terms,
+) -> Terms {
+    let coarse = panel(from, to, f);
+    let mid = (from + to) * 0.5;
+    let left = panel(from, mid, f);
+    let right = panel(mid, to, f);
+    let fine = std::array::from_fn(|i| left[i] + right[i]);
+    let settled = (0..TERMS).all(|i| {
+        (fine[i] - coarse[i]).abs() <= 2e-11 * (scales[i] * (to - from).abs() + fine[i].abs())
+    });
+    if settled || depth == 8 || mid == from || mid == to {
+        return fine;
+    }
+    let mut out = boundary_integral(from, mid, depth + 1, scales, f);
+    add(
+        &mut out,
+        &boundary_integral(mid, to, depth + 1, scales, f),
+        1.,
+    );
+    out
+}
+
 fn integrate_with(
     from: f64,
     to: f64,
@@ -936,8 +966,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                     );
                 }
             }
-            for (x, w) in GAUSS {
-                let s = 0.5 * (x + 1.0);
+            let boundary = |s: f64| -> Terms {
                 let c = curve.derivs(t0 + s * (t1 - t0));
                 let (su, sv) = surface.parameters_of(c.point);
                 let mut uv = outline.outline_uv(su, sv);
@@ -963,9 +992,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                     } else {
                         0.0
                     };
-                    let weight = -w * 0.5 * (t1 - t0) * u_rate * side;
-                    add(&mut total, &along_v(uv), weight);
-                    continue;
+                    return along_v(uv).map(|v| v * (-(t1 - t0) * u_rate * side));
                 }
                 let v_rate = if regular {
                     (uu * cv - uv_ * cu) / det
@@ -974,8 +1001,24 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 } else {
                     0.0
                 };
-                add(&mut total, &h(uv), w * 0.5 * (t1 - t0) * v_rate);
-            }
+                h(uv).map(|v| v * (t1 - t0) * v_rate)
+            };
+            let terms = if let Surface::Nurbs(net) = surface {
+                let bounds = openkernel_math::Aabb::from_points(net.points().iter().copied())
+                    .ok_or(missing)?;
+                let area = bounds.min.distance(bounds.max).powi(2);
+                let reach = net
+                    .points()
+                    .iter()
+                    .map(|p| p.distance(origin))
+                    .fold(f64::MIN_POSITIVE, f64::max);
+                let powers = [0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 1, 1, 1, 2, 2, 2, 2, 2, 2];
+                let scales = powers.map(|p| area * reach.powi(p));
+                boundary_integral(0., 1., 0, &scales, &mut { boundary })
+            } else {
+                panel(0., 1., &mut { boundary })
+            };
+            add(&mut total, &terms, 1.);
         }
     }
 

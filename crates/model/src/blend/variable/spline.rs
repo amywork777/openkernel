@@ -330,46 +330,60 @@ pub(super) fn roll(
     along.extend([1.; 7]);
     let along = KnotVector::new(along).map_err(|_| bad())?;
     let across = KnotVector::bezier(6, 0., 1.).map_err(|_| bad())?;
-    let patch = NurbsSurface::approximating(
-        (6, along),
-        (6, across),
-        (ring, false),
-        (true, true),
-        tol * 0.1,
-        &mut |u, v| Some((value(u, v)?.0, 1.)),
-    )
-    .map_err(|_| bad())?;
-    // Reject folds and contacts outside a bounded surface. Its signed
-    // distance alone only measures the normal component at a boundary.
-    for pair in breaks.windows(2) {
-        for i in 0..=32 {
-            let u = pair[0] + (pair[1] - pair[0]) * i as f64 / 32.;
-            for j in 0..=8 {
-                let v = j as f64 / 8.;
-                let (p, t) = value(u, v).ok_or_else(bad)?;
-                let at = patch.derivs(u, v);
-                if p.distance(at.point) > tol
-                    || at.du.dot(curve.derivs(span.at(t)).d1 * delta) <= 0.
-                {
-                    return Err(bad());
-                }
-                if j == 0 || j == 8 {
-                    let wall = walls[j / 8];
-                    let (x, y) = wall.parameters_of(at.point);
-                    if wall.point(x, y).distance(at.point) > tol
-                        || patch
-                            .normal(u, v)
-                            .ok_or_else(bad)?
-                            .cross(wall.normal(x, y).ok_or_else(bad)?)
-                            .norm()
-                            > 1e-5
+    // Keep a sound fit: unnecessary refinement can exhaust the bounded
+    // station cache. Tighten only after a geometric validation failure.
+    let mut fit_tolerance = tol * 0.1;
+    let patch = 'fit: loop {
+        let patch = NurbsSurface::approximating(
+            (6, along.clone()),
+            (6, across.clone()),
+            (ring, false),
+            (true, true),
+            fit_tolerance,
+            &mut |u, v| Some((value(u, v)?.0, 1.)),
+        )
+        .map_err(|_| bad())?;
+        // Reject folds and contacts outside a bounded surface. Its signed
+        // distance alone only measures the normal component at a boundary.
+        for pair in breaks.windows(2) {
+            for i in 0..=32 {
+                let u = pair[0] + (pair[1] - pair[0]) * i as f64 / 32.;
+                for j in 0..=8 {
+                    let v = j as f64 / 8.;
+                    let (p, t) = value(u, v).ok_or_else(bad)?;
+                    let at = patch.derivs(u, v);
+                    if p.distance(at.point) > tol
+                        || at.du.dot(curve.derivs(span.at(t)).d1 * delta) <= 0.
                     {
                         return Err(bad());
+                    }
+                    if j == 0 || j == 8 {
+                        let wall = walls[j / 8];
+                        let (x, y) = wall.parameters_of(at.point);
+                        if wall.point(x, y).distance(at.point) > tol
+                            || patch
+                                .normal(u, v)
+                                .ok_or_else(bad)?
+                                .cross(wall.normal(x, y).ok_or_else(bad)?)
+                                .norm()
+                                > 1e-5
+                        {
+                            // A positional fit can miss the normal tolerance on
+                            // a small patch. Retry at a radius-scaled precision;
+                            // keep the same geometric acceptance checks.
+                            let finer = (tol * 0.01).min(radii[0].min(radii[1]) * 1e-6);
+                            if fit_tolerance > finer {
+                                fit_tolerance = finer;
+                                continue 'fit;
+                            }
+                            return Err(bad());
+                        }
                     }
                 }
             }
         }
-    }
+        break patch;
+    };
     if let (Some(ends), Some(stops)) = (ends, &stops) {
         // Signed distance to a bounded spline can vanish beyond
         // its edge. Verify the true projection and the branch of the cut.

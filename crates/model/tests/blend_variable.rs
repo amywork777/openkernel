@@ -416,9 +416,13 @@ fn oblique_cylinder_rim_uses_the_length_of_the_ellipse() {
 }
 
 fn spatial_rail() -> (Body, EdgeId) {
+    spatial_rail_dimensions(6., 4., 2., 1.)
+}
+
+fn spatial_rail_dimensions(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) {
     use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
     use openkernel_topo::Sense;
-    let mut b = block(&Frame::world(), 6., 4., 2.).unwrap();
+    let mut b = block(&Frame::world(), w, d, h).unwrap();
     let top = b
         .faces()
         .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
@@ -444,16 +448,16 @@ fn spatial_rail() -> (Body, EdgeId) {
     for face in [top, front] {
         let mut points = vec![];
         for i in 0..7 {
-            let x = i as f64 - 3.;
+            let x = (i as f64 / 6. - 0.5) * w;
             let p = Vec3::new(
                 x,
-                -2. + [0., 0., 0.8, 0.25, -0.6, 0., 0.][i],
-                2. + [0., 0., 0.45, 0.6, 0.75, 0., 0.][i],
+                -d / 2. + bend * d * [0., 0., 0.2, 0.0625, -0.15, 0., 0.][i],
+                h + bend * h * [0., 0., 0.225, 0.3, 0.375, 0., 0.][i],
             );
             if face == top {
-                points.extend([p, Vec3::new(x, 2., 2.)]);
+                points.extend([p, Vec3::new(x, d / 2., h)]);
             } else {
-                points.extend([Vec3::new(x, -2., 0.), p]);
+                points.extend([Vec3::new(x, -d / 2., 0.), p]);
             }
         }
         let net = NurbsSurface::new(u.clone(), v.clone(), points, None).unwrap();
@@ -964,5 +968,124 @@ fn an_interior_tangent_stop_must_still_cross() {
             .unwrap();
         assert!(section.point(0.5).distance(Vec3::new(a, a, 8.)) < 1e-8);
         assert!(tessellate(&out, &Default::default()).unwrap().is_closed());
+    }
+}
+
+#[test]
+fn trimmed_spatial_blend_mass_is_invariant_under_reflection() {
+    use openkernel_math::Transform;
+    use openkernel_model::copy_under;
+    let (body, edge) = spatial_rail_dimensions(3., 2.4, 7.5, 0.38);
+    let rounded = blend_variable(&body, edge, [0.09, 0.055]).unwrap();
+    let m = mass_properties(&rounded).unwrap();
+    for t in [
+        Transform::reflection(Vec3::new(1., 2., 3.), Vec3::new(2., -1., 3.)).unwrap(),
+        Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 0.73).unwrap(),
+    ] {
+        let copy = copy_under(&rounded, &t);
+        let got = mass_properties(&copy).unwrap();
+        assert!(
+            (got.volume / m.volume - 1.).abs() < 1e-8,
+            "volume {} != {}",
+            got.volume,
+            m.volume
+        );
+        assert!(
+            (got.area / m.area - 1.).abs() < 1e-8,
+            "area {} != {}",
+            got.area,
+            m.area
+        );
+        assert!(got.centre.distance(t.point(m.centre)) < 1e-7);
+    }
+}
+
+#[test]
+fn small_spatial_blends_refine_to_preserve_wall_tangency() {
+    use openkernel_math::Transform;
+    use openkernel_model::copy_under;
+    // One patch needs finer fitting to meet tangency; the other already
+    // meets every check and must not exhaust its station budget by refitting.
+    for [w, d, h, r, x, y, q] in [
+        [
+            3.3711581646151965,
+            3.1055600616532195,
+            12.287_663_060_238_01,
+            0.4648086431001966,
+            1.2891425915174477,
+            1.1455542751096768,
+            1.9868798498742755,
+        ],
+        [
+            3.8445700015518574,
+            1.7934945778272602,
+            13.560364926524564,
+            0.6644701509772002,
+            -0.13668165137093158,
+            -1.7594036902534296,
+            2.2158965883834347,
+        ],
+    ] {
+        let (w, d, h, r, x, y) = (
+            w * 0.001,
+            d * 0.001,
+            h * 0.001,
+            r * 0.001,
+            x * 0.001,
+            y * 0.001,
+        );
+        let (body, edge) = spatial_rail_dimensions(w, d, h, 0.3 + q / 4.);
+        let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), q)
+            .unwrap()
+            .then(&Transform::translation(Vec3::new(x, y, h)));
+        let body = copy_under(&body, &pose);
+        let (rail, _) = body.edge_curve(edge).unwrap();
+        let span = body.edge_interval(edge).unwrap();
+        let curvature = (0..=256)
+            .map(|i| {
+                let d = rail.derivs(span.at(i as f64 / 256.));
+                d.d1.cross(d.d2).norm() / d.d1.norm().powi(3)
+            })
+            .fold(0., f64::max);
+        let radius = r.min(d * 0.04).min(h * 0.04).min(0.1 / curvature);
+        let rounded = blend_variable(&body, edge, [radius, radius * (0.5 + q / 3.)]).unwrap();
+        assert_eq!(check(&rounded), []);
+        let mut rails = 0;
+        for e in rounded.edges() {
+            let Some((Curve::Nurbs(curve), _)) = rounded.edge_curve(e) else {
+                continue;
+            };
+            let faces = rounded.faces_of_edge(e);
+            if !faces.iter().all(|&f| {
+                matches!(
+                    rounded
+                        .surface(rounded.face(f).surface.unwrap())
+                        .def
+                        .as_basic(),
+                    Some(Surface::Nurbs(_))
+                )
+            }) {
+                continue;
+            }
+            rails += 1;
+            for i in 0..=32 {
+                let point = curve.point(curve.domain().at(i as f64 / 32.));
+                let normals: Vec<_> = faces
+                    .iter()
+                    .map(|&f| {
+                        let s = rounded
+                            .surface(rounded.face(f).surface.unwrap())
+                            .def
+                            .as_basic()
+                            .unwrap();
+                        let uv = s.parameters_of(point);
+                        assert!(s.point(uv.0, uv.1).distance(point) < rounded.res_linear());
+                        rounded.face_normal(f, uv.0, uv.1).unwrap()
+                    })
+                    .collect();
+                assert!(normals[0].distance(normals[1]) < 2e-5);
+            }
+        }
+        assert_eq!(rails, 2);
     }
 }
