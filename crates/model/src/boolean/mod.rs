@@ -162,7 +162,10 @@ struct Plan {
     sides: Vec<(usize, usize)>,
 }
 
-/// Everything in either body.
+/// Everything in either body. Exact zero-volume contacts may return several
+/// independently closed material regions in one body. Their boundaries touch
+/// geometrically but are not welded along a non-manifold edge. A contact that
+/// pinches one resulting material region remains unsupported.
 pub fn unite(a: &Body, b: &Body) -> Result<Body, BooleanError> {
     boolean(a, b, BooleanOp::Unite, &BooleanOptions::default())
 }
@@ -320,14 +323,46 @@ fn assemble(
         }
     }
     let (set_of, count) = sets.numbered();
-    let simple = Plan {
+    let mut plan = Plan {
         regions: vec![false, true],
         sides: vec![(0, 1); count],
     };
-    let (mut body, mut built) = build(arrangement, bodies, faces, &set_of, &simple)?;
+    let (mut body, mut built) = build(arrangement, bodies, faces, &set_of, &plan)?;
     if count > 1 {
-        let plan = nest(arrangement, bodies, faces, &set_of, count, &body, tolerance)?;
+        plan = nest(arrangement, bodies, faces, &set_of, count, &body, tolerance)?;
         (body, built) = build(arrangement, bodies, faces, &set_of, &plan)?;
+    }
+    if !arrangement.contacts.is_empty() {
+        // Coalescing coincident faces can choose either operand as the
+        // representative. Follow that provenance when checking which
+        // material regions retain the two sides of a contact.
+        let offset = bodies[0].faces.len();
+        let mut sources = Sets::new(offset + bodies[1].faces.len());
+        for (a, partners) in arrangement.coincident[0].iter().enumerate() {
+            for &(b, _) in partners {
+                sources.join(a, offset + b);
+            }
+        }
+        let mut regions: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+        for (i, face) in faces.iter().enumerate() {
+            let source = sources.root(face.face + if face.body == 0 { 0 } else { offset });
+            regions
+                .entry(source)
+                .or_default()
+                .insert(plan.sides[set_of[i]].1);
+        }
+        for &[a, b] in &arrangement.contacts {
+            if let (Some(left), Some(right)) = (
+                regions.get(&sources.root(a)),
+                regions.get(&sources.root(offset + b)),
+            ) {
+                if !left.is_disjoint(right) {
+                    return Err(BooleanError::Unsupported(
+                        "tangent union pinches a single material region",
+                    ));
+                }
+            }
+        }
     }
     annotate(&mut body, arrangement, bodies, faces, &built);
     if checked {

@@ -890,9 +890,16 @@ Crossings between intersection curves are limited to circles and
 ellipses. Remaining gaps include surfaces that cross and touch along
 the same curve, joining spline edges with different bases and joining
 bodies at an isolated point such as a cone apex against a block corner.
-Surfaces that only touch (a plane tangent to a cylinder, a ball resting on
-a face) give no curve, and the faces on either side are sorted by the
-faces that share a surface.
+Surfaces that only touch do not introduce a cut through either face.
+The contact classifier clips analytic contact curves to the face interiors
+and checks the local material sectors. For a union it retains independently
+closed touching material regions without welding a four-sheet edge. This
+covers straight contacts between parallel cylinders or a cylinder and a
+plane, and circular contacts involving tori. Assembly follows coincident
+face provenance and rejects a contact whose retained faces belong to the
+same material region. Pinched cuts and general non-manifold Boolean results
+remain unsupported. Point contacts and conical generators use the existing
+arrangement and face classification paths.
 
 ### 6.5 Sweeps and lofts
 

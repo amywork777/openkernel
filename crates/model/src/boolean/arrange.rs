@@ -112,6 +112,9 @@ impl Use {
 
 #[derive(Default)]
 pub(crate) struct Arrangement {
+    /// Face pairs that meet only along a pinching curve in a union.
+    /// Their retained boundaries must belong to distinct material regions.
+    pub contacts: BTreeSet<[usize; 2]>,
     pub vertices: Vec<Point3>,
     /// How far the points merged into each vertex were from it.
     pub spread: Vec<f64>,
@@ -471,7 +474,8 @@ fn contact(surfaces: [&Surface; 2], tol: f64) -> Option<(usize, Curve, bool)> {
 
 /// In a normal section take the tighter wall's outward normal as up.
 /// When only the gap changes membership, four sheets meet. Clip the
-/// contact curve to the two face interiors before rejecting the result.
+/// contact curve to the two face interiors. A union may retain separate
+/// touching solids; a pinched cut still requires non-manifold topology.
 fn pinch_curve(
     bodies: [&Prepared; 2],
     faces: [usize; 2],
@@ -701,9 +705,16 @@ pub(crate) fn arrange(
                 }
                 if tangent {
                     if places == [Where::Inside; 2] {
-                        return Err(BooleanError::Unsupported(
-                            "four sheets meeting along a contact curve",
-                        ));
+                        if op == Some(BooleanOp::Unite) {
+                            // Zero-volume contact does not cut either boundary
+                            // or create a shared edge. Preserve both closed
+                            // shells; assembly verifies distinct material regions.
+                            arrangement.contacts.insert(faces);
+                        } else {
+                            return Err(BooleanError::Unsupported(
+                                "four sheets meeting along a contact curve",
+                            ));
+                        }
                     }
                     continue;
                 }

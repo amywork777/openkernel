@@ -166,7 +166,13 @@ fn a_rod_resting_on_a_plate_has_no_solid_joint() {
     let plate = block(&Frame::world(), 6., 6., 2.).unwrap();
     let rod = cylinder(&Frame::from_z(Vec3::new(-4., 0., 3.), X).unwrap(), 1., 8.).unwrap();
     for (a, b) in [(&plate, &rod), (&rod, &plate)] {
-        assert!(matches!(unite(a, b), Err(BooleanError::Unsupported(_))));
+        let joined = unite(a, b).unwrap();
+        assert_eq!(check(&joined), []);
+        close(volume(&joined), volume(a) + volume(b));
+        assert_eq!(
+            joined.regions().filter(|&r| joined.region(r).solid).count(),
+            2
+        );
         assert!(matches!(intersect(a, b), Err(BooleanError::Empty)));
         close(volume(&subtract(a, b).unwrap()), volume(a));
     }
@@ -187,7 +193,13 @@ fn tangent_parallel_cylinders_only_refuse_pinched_results() {
     let outside = small(3.);
     let inside = small(1.);
     for (a, b) in [(&large, &outside), (&outside, &large)] {
-        assert!(matches!(unite(a, b), Err(BooleanError::Unsupported(_))));
+        let joined = unite(a, b).unwrap();
+        assert_eq!(check(&joined), []);
+        close(volume(&joined), volume(a) + volume(b));
+        assert_eq!(
+            joined.regions().filter(|&r| joined.region(r).solid).count(),
+            2
+        );
         assert!(matches!(intersect(a, b), Err(BooleanError::Empty)));
         close(volume(&subtract(a, b).unwrap()), volume(a));
     }
@@ -218,9 +230,12 @@ fn circular_contacts_on_a_torus_and_a_ball() {
     close(volume(&intersect(&ring, &nested).unwrap()), volume(&nested));
     for other in [&inner, &slab, &upper, &core] {
         for (a, b) in [(&ring, other), (other, &ring)] {
-            assert!(
-                matches!(unite(a, b), Err(BooleanError::Unsupported(_))),
-                "pinched union"
+            let joined = unite(a, b).unwrap();
+            assert_eq!(check(&joined), []);
+            close(volume(&joined), volume(a) + volume(b));
+            assert_eq!(
+                joined.regions().filter(|&r| joined.region(r).solid).count(),
+                2
             );
             assert!(matches!(intersect(a, b), Err(BooleanError::Empty)));
             close(volume(&subtract(a, b).unwrap()), volume(a));

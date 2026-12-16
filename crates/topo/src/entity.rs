@@ -21,7 +21,9 @@ pub type SurfaceId = Id<SurfaceEntity>;
 /// An acorn body, a single point, is a wire body whose only shell is one vertex.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum BodyKind {
-    /// A manifold volume, possibly with internal voids. Need not be connected.
+    /// Independently bounded manifold material regions, possibly with internal
+    /// voids. Regions need not be connected and may touch geometrically without
+    /// sharing a non-manifold edge or vertex.
     Solid,
     /// A surface, manifold or manifold with boundary. Need not be connected.
     Sheet,

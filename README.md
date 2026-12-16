@@ -109,3 +109,10 @@ fixed. Selected walls, their shared edges, and vertices are rebuilt while
 unselected supports remain fixed. The operation preserves topology and
 rejects unsupported walls or collapses. It also supports negative angles
 and adding draft to an already tapered wall.
+
+`model::unite` can return touching solids as independently closed material
+regions in one `BodyKind::Solid`. Exact line and circular contacts preserve
+both boundaries and additive mass properties. XT preserves the body;
+STEP represents the regions as separate solid roots in one assembly part.
+A contact that pinches a single connected material region still returns
+`Unsupported`; arbitrary non-manifold Boolean results are not implemented.
