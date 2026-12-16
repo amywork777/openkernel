@@ -189,13 +189,27 @@ pub(super) fn with_lengths(d: &Document) -> Result<Context> {
     // containing supported topology; retain the context-free fallback.
     let mut active = BTreeSet::new();
     for (&id, parts) in &d.data {
+        if parts.iter().any(|p| p.name == "DRAUGHTING_MODEL") {
+            continue;
+        }
         for r in parts {
-            if matches!(
+            if !matches!(
                 r.name.as_str(),
                 "ADVANCED_BREP_SHAPE_REPRESENTATION"
                     | "SHAPE_REPRESENTATION"
                     | "MANIFOLD_SURFACE_SHAPE_REPRESENTATION"
-            ) && r.links(id, 1)?.iter().any(|item| {
+            ) {
+                continue;
+            }
+            let r = if r.args.is_empty() {
+                parts
+                    .iter()
+                    .find(|p| p.name == "REPRESENTATION")
+                    .ok_or_else(|| invalid(id))?
+            } else {
+                r
+            };
+            if r.links(id, 1)?.iter().any(|item| {
                 d.data.get(item).is_some_and(|parts| {
                     parts.iter().any(|p| {
                         matches!(

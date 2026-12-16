@@ -127,6 +127,7 @@ struct Model<'a> {
     surfaces: BTreeMap<u32, openkernel_topo::SurfaceId>,
     edges: BTreeMap<u32, EdgeId>,
     keep_vertices: BTreeSet<u32>,
+    for_healing: bool,
 }
 mod assembly;
 mod bounded;
@@ -150,6 +151,7 @@ impl<'a> Model<'a> {
             surfaces: BTreeMap::new(),
             edges: BTreeMap::new(),
             keep_vertices: data.junctions.clone(),
+            for_healing: false,
         }
     }
     fn get(&self, i: u32) -> Result<&Record> {
@@ -917,7 +919,9 @@ impl<'a> Model<'a> {
         if traces {
             self.attach_traces()?;
         }
-        crate::check(&self.body)?;
+        if !self.for_healing {
+            crate::check(&self.body)?;
+        }
         Ok(self.body)
     }
 }
@@ -994,11 +998,11 @@ pub fn read_general_boundary(text: &str) -> Result<Vec<Body>> {
 
 /// Read independent manifold solids and open sheets in one length unit context.
 pub fn read_text(text: &str) -> Result<Vec<Body>> {
-    read_parts(text, false, None)
+    read_parts(text, false, None, false)
 }
 /// Recover paired fin splines using half the STEP uncertainty as edge tolerance.
 pub fn read_with_traces(text: &str) -> Result<Vec<Body>> {
-    read_parts(text, true, None)
+    read_parts(text, true, None, false)
 }
 /// Import independent parts with an explicit tolerance repair budget in metres.
 ///
@@ -1011,16 +1015,88 @@ pub fn read_with_tolerance(text: &str, tolerance: f64) -> Result<Vec<Body>> {
     if !tolerance.is_finite() || tolerance <= 0. {
         return Err(Error::Invalid(0, "invalid import tolerance"));
     }
-    read_parts(text, false, Some(tolerance))
+    read_parts(text, false, Some(tolerance), false)
 }
-fn read_parts(text: &str, traces: bool, tolerance: Option<f64>) -> Result<Vec<Body>> {
+/// Decode geometry/topology for explicit repair. Returned bodies may fail
+/// `openkernel_topo::check`; callers must validate after healing. Syntax,
+/// reference and unsupported-geometry errors are still rejected normally.
+pub fn read_for_healing(text: &str, tolerance: f64) -> Result<Vec<Body>> {
+    if !tolerance.is_finite() || tolerance <= 0. {
+        return Err(Error::Invalid(0, "invalid import tolerance"));
+    }
+    read_parts(text, false, Some(tolerance), true)
+}
+// Presentation views may map the same model for drawing purposes. They do
+// not instantiate physical geometry. Only exclude mapped items demonstrably
+// owned by a draughting representation and absent from geometric ones.
+fn presentation_items(d: &Document) -> BTreeSet<u32> {
+    let mut presentation = BTreeSet::new();
+    let mut geometry = BTreeSet::new();
+    for (&id, parts) in &d.data {
+        let drawing = parts.iter().any(|p| p.name == "DRAUGHTING_MODEL");
+        for r in parts {
+            if !(drawing
+                || matches!(
+                    r.name.as_str(),
+                    "SHAPE_REPRESENTATION"
+                        | "ADVANCED_BREP_SHAPE_REPRESENTATION"
+                        | "MANIFOLD_SURFACE_SHAPE_REPRESENTATION"
+                ))
+            {
+                continue;
+            }
+            let r = if r.args.is_empty() {
+                parts
+                    .iter()
+                    .find(|p| p.name == "REPRESENTATION")
+                    .unwrap_or(r)
+            } else {
+                r
+            };
+            if let Ok(items) = r.links(id, 1) {
+                if drawing {
+                    presentation.extend(items);
+                } else {
+                    geometry.extend(items);
+                }
+            }
+        }
+    }
+    let mut pending = presentation.iter().copied().collect::<Vec<_>>();
+    while let Some(id) = pending.pop() {
+        if let Some(parts) = d.data.get(&id) {
+            for r in parts {
+                if r.name == "STYLED_ITEM" {
+                    if let Ok(item) = r.link(id, 2) {
+                        if presentation.insert(item) {
+                            pending.push(item);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    presentation.retain(|id| !geometry.contains(id));
+    presentation
+}
+
+fn read_parts(
+    text: &str,
+    traces: bool,
+    tolerance: Option<f64>,
+    for_healing: bool,
+) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
     let (scale, radians, linear) = units(&d)?;
     let linear = tolerance.map_or(linear, |budget| linear.max(budget));
     let lookup = Lookup::new(&d);
     let mut shapes = Vec::new();
+    let presentation = presentation_items(&d);
     for (&id, parts) in &d.data {
         for part in parts {
+            if part.name == "MAPPED_ITEM" && presentation.contains(&id) {
+                continue;
+            }
             let sheet = match part.name.as_str() {
                 "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" => Ok(false),
                 "SHELL_BASED_SURFACE_MODEL" => Ok(true),
@@ -1038,7 +1114,9 @@ fn read_parts(text: &str, traces: bool, tolerance: Option<f64>) -> Result<Vec<Bo
         return Err(Error::Unsupported("no supported shape".into()));
     }
     let load = |(id, sheet): (u32, Result<bool>)| {
-        Model::new(&lookup, scale, radians, sheet?).load(id, linear, traces)
+        let mut model = Model::new(&lookup, scale, radians, sheet?);
+        model.for_healing = for_healing;
+        model.load(id, linear, traces)
     };
     #[cfg(feature = "rayon")]
     if shapes.len() > 1 && text.len() >= 128 * 1024 && rayon::current_num_threads() > 1 {

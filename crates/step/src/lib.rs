@@ -50,8 +50,8 @@ fn check(body: &openkernel_topo::Body) -> Result<()> {
 }
 mod read;
 pub use read::{
-    read_assembly, read_general_boundary, read_graph, read_plane_cut, read_text, read_with_datums,
-    read_with_pmi, read_with_tolerance, read_with_traces,
+    read_assembly, read_for_healing, read_general_boundary, read_graph, read_plane_cut, read_text,
+    read_with_datums, read_with_pmi, read_with_tolerance, read_with_traces,
 };
 
 /// Local occurrences by assembly. Index zero is the root.
