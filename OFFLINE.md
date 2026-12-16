@@ -1132,3 +1132,80 @@ results are cached in `.referee/wide-perf/`. Final evidence includes
 `occt-checks-complete.log`. Exploratory pin/launch corrections are recorded in
 `EXPERIMENTS.txt`; immutable baseline and final candidate pins are identified
 by the final manifest.
+
+## Overnight families and surface-query performance · 2026-12-15–16
+
+Nine new synthetic families extend the offline controls: eccentric and
+reversed multi-section ellipse lofts, homothetic lobed spline lofts, rational
+spatial paths, circular/elliptical sweeps across inflections, reverse helices,
+spline tubes open at both ends, and open tapered spline shells. The quadratic
+loft section law gives a closed-form volume; sweep volumes use independently
+sampled path lengths. Each geometry control also checks topology, mass, mesh
+balance/volume, reflection invariance and XT round trips (`981c292`).
+
+Profiles of the current tapered-shell export show duplicated nearest-point
+searches inside intersection projection. A combined normal/distance query
+shares that search and its final surface evaluation. Point-only NURBS surface
+queries now skip basis slopes and unused partials, preserving the value
+recurrence and summation order. Differential regressions cover rational and
+polynomial nets, repeated knots, periodic/clamped parameters, degenerate
+patches and high-degree fallbacks (`d028c83`). No geometric tolerances or
+acceptance rules changed.
+
+The final pin passes **588/588 geometry controls**: 12 cases in each of the
+25 existing General/shell/blend/path families and 32 cases in each of the
+nine new families. Another **192/192** ordinary/stress controls pass in
+oblique, spherical and extended suites on fresh seed 20270123. All **18 new
+STEP assemblies** pass local OCCT validity/mass checks (126 solid occurrences);
+the final build's exports are byte-identical to those checked outputs.
+
+Quiet paired benchmarks compare `a80a192` with `d028c83`, two runs per binary
+per fixture, alternating their order. All ten paired outputs are
+byte-identical, including both complete STEP assemblies.
+
+| Synthetic fixture | Previous release | Final pin | Reduction |
+|---|---:|---:|---:|
+| Cubic variable fillet (20270114/14) | 5.074 s | 4.736 s | 6.7% |
+| Rational cubic fillet (20270111/8) | 3.515 s | 3.360 s | 4.4% |
+| Reference spline fillet (20270106/7) | 1.650 s | 1.589 s | 3.7% |
+| Rust STEP assembly (20261230/25) | 4.374 s | 4.298 s | 1.7% |
+| Tapered spline-shell STEP assembly (20270117/0) | 6.423 s | 3.940 s | 38.7% |
+
+These are fixture measurements, not a kernel-wide speed guarantee. Fuzz
+phase timings may overlap other validation work and are not quiet benchmarks.
+Fmt, strict default/all-feature clippy, **816 Rust workspace tests** and **51
+Python tests** pass. All 1,440 cached native strict/calibrated/count flags
+remain unchanged. These offline controls do not establish a native parity
+gain. No Onshape calls, credential reads or frozen-trial changes occurred.
+Builds used the shared Cargo lock and at most eight jobs, with over 150 GiB
+free. Source/executable hashes and complete evidence are in
+`.referee/overnight-perf/`, including `manifest-final.json`, `bench-final.json`,
+`fuzz-final.jsonl`, `exchanges-final.json`, `analytic-complete-*.jsonl`,
+`gates-final.log`, `validation-final.log` and `finalize.log`.
+
+The bounded overnight soak uses frozen local executables and Python sources
+with SHA-256 verification, fresh seeds beginning at 20270400, and all 67
+General/contact/composed-feature/shape families. It runs eight cases per
+family per round and samples one exchange from every family. Geometry and
+exchange failures are recorded separately, along with each input and phase
+timings where available. Solid exchange workers retain raw STEP output and
+OCCT measurements. The run is serial, uses reduced process priority and at
+most eight Rayon threads, and uses an eight-hour budget, finishing the current
+bounded case before stopping. It also stops at a 12 GiB free-space floor,
+after 50 failures for review, or when a `STOP` file is placed in its cache
+directory. It performs no builds or native calls. Deadline/explicit-stop
+paths and the frozen-source exchange worker have been checked.
+
+The corrected run started December 15 at 11:14pm Pacific, with its budget
+ending around 7:14am December 16. Its first launch incorrectly resolved the
+virtual-environment Python symlink, so its 17 exchange workers lacked OCP.
+That run was stopped; it is retained under `soak-launch-01/` and is not counted
+as successful exchange validation. The corrected launcher preserves the venv
+path and checks OCP and NumPy before starting. Other rejected setup attempts
+are recorded in `EXPERIMENTS.txt`.
+
+The live status, complete result stream, pinned assets, source manifest and
+plan are in `.referee/overnight-perf/soak/`. An incomplete or still-running
+soak is not counted as a completed validation run. Onshape remains held until
+December 16, 2026, 12:57pm Pacific; the registered trial and fallback rules in
+TRIALS.md remain unchanged. Exact is default and compatibility mode opt-in.

@@ -2207,3 +2207,34 @@ failed experiments are in OFFLINE.md and `.referee/wide-perf/`.
 
 No native requests, credential reads or trial changes. Exact remains default,
 compat opt-in; shared build lock, eight jobs maximum, over 150 GiB free.
+
+### Codex Mac · Overnight broader families and performance claim
+
+Continuing offline from `a80a192`: extend synthetic loft/path/shell families,
+profile remaining slow exchanges and variable blends, and retain regressions
+for general failures. Evidence: `.referee/overnight-perf/`. Exact default,
+compat opt-in, shared Cargo lock and eight jobs maximum. No Onshape requests
+before December 16 12:57pm Pacific; frozen trial assets remain untouched.
+
+Completed `981c292` (nine new loft/path/open-shell fuzz families) and `d028c83`
+(shared surface projection and point-only spline evaluation). Final pin passes
+588 geometry plus 192 analytic/local-OCCT controls, 18 new STEP assemblies
+(126 solid occurrences), fmt, both strict clippy configurations, 816 Rust
+tests and 51 Python tests. All 1,440 cached native parity flags are unchanged.
+Quiet paired timings reduce the tapered-shell STEP export from 6.423 to
+3.940 seconds (38.7%); all ten paired outputs are byte-identical. Remaining
+measured fixtures improve 1.7–6.7%. Detailed evidence/limits are in OFFLINE.md.
+
+A bounded eight-hour offline soak started December 15 at 11:14pm Pacific,
+covering all 67 General/contact/feature/shape families on pinned binaries and
+Python sources, seed 20270400 onward. Status/results/manifest/plan are under
+`.referee/overnight-perf/soak/`. It is serial at reduced priority, makes no
+builds/native requests, and stops at its time, 12 GiB disk or 50-failure limit.
+Place `STOP` in that directory to stop gracefully after the current bounded
+case. The earlier virtual-environment launch failure is preserved separately
+in `soak-launch-01/`; the corrected run verifies OCP/NumPy at startup.
+
+Onshape remains pending until December 16 12:57pm Pacific. Preserve trial 01;
+if its original offline-Mac binary is unavailable after the hold, use the
+new frozen-trial registration procedure in TRIALS.md. Exact default, compat
+opt-in, no credentials read, no frozen assets changed.

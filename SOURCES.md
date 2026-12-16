@@ -757,3 +757,19 @@ consulted or adapted.
   tangent equations unchanged. Independent polynomial referee controls use
   the closed-form moments of a parabolic prism and the exact area of a ruled
   saddle; both embedded quadrature rules are checked by polynomial moments.
+
+### Offline overnight families and surface query performance · 2026-12-15
+
+- Native `sample` profiles of synthetic cubic fillets and tapered-shell STEP
+  exports show repeated nearest-point searches and unused surface partials.
+  Shared normal/distance queries and point-only basis evaluation use the
+  existing independent projection and Cox–de Boor recurrences unchanged.
+  Exact differential controls include rational/polynomial nets, repeated
+  knots, periodic/clamped parameters, degenerate patches and high degrees.
+- New synthetic controls cover eccentric/reversed/multi-section spline lofts,
+  rational and inflecting spatial paths, reverse helices, and open spline
+  shells/tubes. Loft volume follows the integral of a quadratic homothetic
+  section law squared; sweep volume follows section area times independently
+  sampled path length. Public local OCP STEP and geometry APIs provide exchange
+  controls. No proprietary material, credentials or native requests are used.
+  Profiles, pins, inputs and results: `.referee/overnight-perf/`.
