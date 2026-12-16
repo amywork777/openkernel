@@ -1,0 +1,30 @@
+{
+  "solid_count": 0,
+  "created_new": true,
+  "existing_geometry_changed": false,
+  "calls": 2,
+  "receipts": [
+    {
+      "label": "create",
+      "started_utc": "2026-12-16T21:21:35.846767+00:00",
+      "request_sha256": "752c8401614146d077954b2f4b933ef98b0b018626b02d31771c3d52db64c299",
+      "status": 200,
+      "headers": {
+        "Date": "Wed, 16 Dec 2026 21:21:36 GMT",
+        "X-Rate-Limit-Remaining": "3000"
+      },
+      "retry_at_utc": null
+    },
+    {
+      "label": "empty-check",
+      "started_utc": "2026-12-16T21:21:36.324778+00:00",
+      "request_sha256": "a66cc6da898b7d429216aba5e0fc9248a88259c7dd7ae621aadef89f3adcf35b",
+      "status": 200,
+      "headers": {
+        "Date": "Wed, 16 Dec 2026 21:21:37 GMT",
+        "X-Rate-Limit-Remaining": "98"
+      },
+      "retry_at_utc": null
+    }
+  ]
+}

@@ -226,3 +226,53 @@ calibration, prediction, script or denominator changes. Stop immediately on
 429; no blind retry loops. Raw first failure and corrected-run results are
 stored separately. This operational amendment does not replace the original
 preregistration or make the 128-case subset full 262-case coverage.
+
+### Fresh subset 01 completed · December 16, 13:21:59 Pacific
+
+The correction created a new dedicated Part Studio and independently verified
+zero solids, without modifying/deleting existing geometry. Four unchanged
+scripts then returned complete fresh measurements. Plan, selection/seed,
+script, executable and calibration hashes are unchanged. All **128/128**
+preregistered cases are observed, spanning 9 suites and 61 generators. There
+are **zero missing results or outcome exclusions**. The 134 randomly unselected
+cases remain outside this subset: parent coverage is **128/262**, not a full
+Trial 02 score. No cached development observations enter these results.
+
+| Frozen comparison | Fresh strict | Fresh calibrated |
+|---|---:|---:|
+| Exact mode, analytic mass | 86/128 (67.19%) | 109/128 (85.16%) |
+| Compatibility, analytic mass | 91/128 (71.09%) | 114/128 (89.06%) |
+| Compatibility, optional estimate | 94/128 (73.44%) | 121/128 (94.53%) |
+| Native transformed self-comparison | 104/128 (81.25%) | 127/128 (99.22%) |
+
+Every score requires all frozen solid/face count, volume, area and centroid
+checks. The estimated result is below the ~97% target on this random subset.
+The separate 10 nm two-way sampled boundary check passes **126/128**. Two
+classic fuse cases pass calibrated compatibility measurements but have forward
+boundary residuals 667.5 nm and 229.4 nm; reverse checks are below 10 nm.
+Requiring the sampled boundary check as well leaves 112/128 analytic and
+119/128 estimated calibrated passes. Finite samples do not certify the whole
+boundary, and estimates do not establish geometric agreement.
+
+Seven estimated calibrated misses remain: barrel x2, perfs x1, optic x2,
+race x1, shade x1. Analytic compatibility has fourteen calibrated misses;
+per-case metrics are retained in the CSV. No tuning or kernel fixes were
+performed after observing this subset.
+
+Call accounting: one preserved invalid-context evaluation plus two corrective
+setup calls and four valid batch evaluations = **7 subset-related calls**.
+The earlier quota-reconciliation probe is separate (8 total since hold lift).
+All returned HTTP 200; no 429, retries or redirects. Evaluation remaining
+headers were 98 after the empty check and 97, 96, 95, **94** after the batches;
+creation returned 3000 for its separate endpoint. No reset/Retry-After headers
+were supplied. 75 authorized attempts remain, and the ten-call reserve is
+preserved. The general <=300 policy remains in force outside this explicit
+trial-only exception.
+
+Evidence: `onshape-referee/subsets/trial-02-subset-01-resume.{jsonl,csv,result.json}`
+and `trial-02-subset-01-resume.setup.json`; original invalid evidence and
+bb68de1 remain unchanged. Exact request/response payloads and header receipts:
+`.referee/trial-02/subset-01/{setup-02,live-02}/`. The original offline scorer
+reproduces the CSV byte-for-byte; all 53 referee/registration tests pass.
+No kernel code changed. Setup used only the public Onshape Part Studio REST
+API: https://onshape-public.github.io/docs/api-adv/partstudios/ .

@@ -1,0 +1,118 @@
+{
+  "registered_denominator": 128,
+  "parent_population": 262,
+  "evaluated_cases": 128,
+  "unselected_cases": 134,
+  "missing_cases": 0,
+  "complete": true,
+  "attempts": 4,
+  "authorized_attempts_remaining": 75,
+  "blocker": null,
+  "receipts": [
+    {
+      "batch": "new104729_0-subset01",
+      "cases": 32,
+      "started_utc": "2026-12-16T21:21:51.288511+00:00",
+      "request_sha256": "b046b3b0eb1c15265910442196ba907fa5f70af7b89a2ba971e00836964656f0",
+      "attempt": 1,
+      "status": 200,
+      "headers": {
+        "Date": "Wed, 16 Dec 2026 21:21:53 GMT",
+        "X-Rate-Limit-Remaining": "97"
+      },
+      "response_sha256": "2a16f6980ad94a7cfe223dfe31b18238874d5a5db49e5cc058cf662d212209e0",
+      "retry_at_utc": null,
+      "captured_cases": 32,
+      "completed_utc": "2026-12-16T21:21:54.157499+00:00"
+    },
+    {
+      "batch": "new104729_1-subset01",
+      "cases": 29,
+      "started_utc": "2026-12-16T21:21:54.158269+00:00",
+      "request_sha256": "b99c7c7a8502b02008c21df61688db86f2f082190b2ad6dcc35d2c9c54fc64cb",
+      "attempt": 1,
+      "status": 200,
+      "headers": {
+        "Date": "Wed, 16 Dec 2026 21:21:55 GMT",
+        "X-Rate-Limit-Remaining": "96"
+      },
+      "response_sha256": "93bfbe087021b0cd3a1cf4ff60eb7fc30ff806968edcc6c093f9872965d9719a",
+      "retry_at_utc": null,
+      "captured_cases": 29,
+      "completed_utc": "2026-12-16T21:21:55.862113+00:00"
+    },
+    {
+      "batch": "new130363_0-subset01",
+      "cases": 35,
+      "started_utc": "2026-12-16T21:21:55.862893+00:00",
+      "request_sha256": "5568b61f3b692420db5020b45eadc50c2863fbe8d0be2554f5ea9ebd954cd6ab",
+      "attempt": 1,
+      "status": 200,
+      "headers": {
+        "Date": "Wed, 16 Dec 2026 21:21:57 GMT",
+        "X-Rate-Limit-Remaining": "95"
+      },
+      "response_sha256": "1aed5cc919abd47b2b838756c2a793c68e2719e0b6362ca7d4f078a77d430be4",
+      "retry_at_utc": null,
+      "captured_cases": 35,
+      "completed_utc": "2026-12-16T21:21:57.782807+00:00"
+    },
+    {
+      "batch": "new130363_1-subset01",
+      "cases": 32,
+      "started_utc": "2026-12-16T21:21:57.783584+00:00",
+      "request_sha256": "8ab7feb465c65ee5bcf1ca86fc0ecd99cf5f7564db02973dfa5e3bbd997709c3",
+      "attempt": 1,
+      "status": 200,
+      "headers": {
+        "Date": "Wed, 16 Dec 2026 21:21:59 GMT",
+        "X-Rate-Limit-Remaining": "94"
+      },
+      "response_sha256": "6ba90c8b124b7bca2e15bac9d9aa295f253b0b797de19d0162fd3baf045bce3c",
+      "retry_at_utc": null,
+      "captured_cases": 32,
+      "completed_utc": "2026-12-16T21:21:59.441712+00:00"
+    }
+  ],
+  "scores": {
+    "exact_strict": 86,
+    "exact_calibrated": 109,
+    "analytic_strict": 91,
+    "analytic_calibrated": 114,
+    "estimate_strict": 94,
+    "estimate_calibrated": 121,
+    "self_strict": 104,
+    "self_calibrated": 127
+  },
+  "boundary_passes": 126,
+  "passing_with_boundary_miss": {
+    "exact": 0,
+    "analytic": 2,
+    "estimate": 2,
+    "self": 2
+  },
+  "request_accounting": {
+    "corrected_run_setup": 2,
+    "corrected_run_batch_evaluations": 4,
+    "prior_invalid_setup_evaluation": 1,
+    "total_subset_related_calls": 7,
+    "earlier_quota_probe_separate": 1,
+    "hold_lift_total_calls": 8
+  },
+  "last_evaluation_remaining": 94,
+  "reset_headers_supplied": false,
+  "suites_observed": 9,
+  "generators_observed": 61,
+  "parent_observed_cases": 128,
+  "parent_unobserved_cases": 134,
+  "selection_exclusions": 134,
+  "outcome_exclusions": 0,
+  "frozen_assets_unchanged": true,
+  "source": "Fresh Onshape measurements only; no cached development observations",
+  "prior_invalid_evidence": "trial-02-subset-01.result.json at bb68de1",
+  "boundary_combined_calibrated": {
+    "exact": 109,
+    "analytic": 112,
+    "estimate": 119
+  }
+}

@@ -3288,3 +3288,16 @@ unselected. Strict/calibrated numerators unknown; not kernel failures. 81
 approved attempts remain. Selection/calibration unchanged. Result and raw
 response recorded under onshape-referee/subsets; empty context is required
 for a future authorized attempt. No kernel changes or unrelated work.
+
+Trial02 subset01 COMPLETE after Amy-authorized empty-context correction:
+128/128 selected observed, 0 missing, 134 unselected parent cases; parent
+coverage128/262. Dedicated new tab, zero-solid precondition verified; original
+scripts/predictions/selection/calibration unchanged. Fresh strict/calibrated:
+exact86/109, compat analytic91/114, compat estimate94/121, native self104/127,
+all denominators128. Boundary126/128; two calibrated compat passes miss it.
+Seven estimate misses: barrel2, perfs1, optic2, race1, shade1. No fixes/tuning.
+One invalid call preserved +2 setup +4 valid batches=7 subset calls; earlier
+probe separate. All HTTP200, last evaluation quota94, 75 approved attempts
+remain. General floor exception ends here. Full evidence in TRIALS.md and
+onshape-referee/subsets/trial-02-subset-01-resume.*; scorer replay exact and
+53 tests pass. No kernel source changes or additional sessions.

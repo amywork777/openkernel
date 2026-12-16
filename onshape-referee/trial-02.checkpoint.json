@@ -1,23 +1,25 @@
 {
-  "checked_at": "2026-12-16T21:16:27.358461+00:00",
-  "live_attempts": 1,
-  "authorized_attempts_remaining": 82,
-  "annual_remaining_estimate": 1359,
+  "checked_at": "2026-12-16T21:21:59.441712+00:00",
+  "live_attempts": 8,
+  "authorized_attempts_remaining": 75,
+  "annual_remaining_estimate": 1352,
   "endpoint_holds": {
     "create": "200",
-    "evaluate": "100"
+    "evaluate": "94"
   },
-  "last_remaining_header": "100",
+  "last_remaining_header": "94",
   "timed_hold_expired": true,
-  "evaluate_preflight": "blocked",
-  "reason": "HTTP 200 probe reports 100 remaining; repository endpoint policy holds at <=300",
+  "evaluate_preflight": "subset complete under explicit one-trial exception; general endpoint floor remains",
+  "reason": null,
   "trial": 2,
   "registered_cases": 262,
-  "observed_cases": 0,
+  "observed_cases": 128,
   "calibrated_passes": null,
   "asset_verification": "passed",
   "referee_unit_tests": 51,
   "cache": ".referee/trial-02",
   "original_trial_preserved": true,
-  "probe": "onshape-referee/trial-02.probe.json"
+  "probe": "onshape-referee/trial-02.probe.json",
+  "subset_result": "onshape-referee/subsets/trial-02-subset-01-resume.result.json",
+  "full_trial_complete": false
 }
