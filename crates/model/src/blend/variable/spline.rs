@@ -56,6 +56,30 @@ pub(super) fn roll(
     let span = body.edge_interval(edge).ok_or_else(unsupported)?;
     let delta = span.end - span.start;
     let tol = body.res_linear();
+    // The stop bounds the retained rail interval, including cavity rails
+    // whose material orientation is reversed. Orient the cut by the rail's
+    // outward tangent rather than assuming it exits the material.
+    let stop_signs = if let Some(stops) = &stops {
+        let mut signs = [0.; 2];
+        for i in 0..2 {
+            let (p, d) = curve.point_and_derivative(span.at(i as f64));
+            let outward = if i == 0 { -1. } else { 1. };
+            let crossing = stops[i]
+                .surface
+                .normal_near(p)
+                .ok_or_else(bad)?
+                .dot((d * (delta * outward)).normalized().ok_or_else(bad)?);
+            signs[i] = if crossing.abs() > 1e-8 {
+                crossing.signum()
+            } else {
+                stops[i].orientation.sign()
+            };
+        }
+        signs
+    } else {
+        [1.; 2]
+    };
+
     let mid = curve.derivs(span.at(0.5));
     let tangent = (mid.d1 * delta).normalized().ok_or_else(unsupported)?;
     let na = sa.normal_near(mid.point).ok_or_else(unsupported)? * wa.sign();
@@ -272,7 +296,7 @@ pub(super) fn roll(
         let mut trim = |i: usize| -> Option<f64> {
             let cap = stops[i].surface;
             let outward = if i == 0 { -1. } else { 1. };
-            let mut h = |x| Some(stops[i].orientation.sign() * cap.signed_distance(point(x, v)?));
+            let mut h = |x| Some(stop_signs[i] * cap.signed_distance(point(x, v)?));
             let origin = i as f64;
             let mut t = origin;
             let step = -outward * 1e-6;
@@ -420,7 +444,7 @@ pub(super) fn roll(
                     .normal(u, v)
                     .ok_or_else(bad)?
                     .dot(d.du.normalized().ok_or_else(bad)?);
-                let crossing = slope * outward * stop.orientation.sign();
+                let crossing = slope * outward * stop_signs[i];
                 if stop.surface.point(u, v).distance(d.point) > tol || crossing < -1e-6 {
                     return Err(bad());
                 }
@@ -443,9 +467,7 @@ pub(super) fn roll(
                         for side in [-1., 1.] {
                             let d = patch.derivs(end, across + side / 64.);
                             let n = stop.surface.normal_near(d.point).ok_or_else(bad)?;
-                            if n.dot(d.du.normalized().ok_or_else(bad)?)
-                                * outward
-                                * stop.orientation.sign()
+                            if n.dot(d.du.normalized().ok_or_else(bad)?) * outward * stop_signs[i]
                                 <= 1e-6
                             {
                                 return Err(bad());
@@ -456,7 +478,7 @@ pub(super) fn roll(
                             let h = outward * 2f64.powi(k - 18);
                             let mut residual = |u| {
                                 Some(
-                                    stop.orientation.sign()
+                                    stop_signs[i]
                                         * stop.surface.signed_distance(value(u, across)?.0),
                                 )
                             };

@@ -384,3 +384,273 @@ fn variable_unequal_bores_cross_chart_joins() {
     let out = blend_variable_network(&body, &rounds).unwrap();
     verify(&out, 48);
 }
+
+fn pyramid(sides: usize, irregular: bool) -> Body {
+    use openkernel_geom::{Line, Plane};
+    use openkernel_topo::{BodyKind, Sense};
+    let mut body = Body::new(BodyKind::Solid);
+    let outer = body.add_shell(body.exterior());
+    let region = body.add_region(true);
+    let inner = body.add_shell(region);
+    let mut points: Vec<_> = (0..sides)
+        .map(|i| {
+            let a = std::f64::consts::TAU * i as f64 / sides as f64;
+            let r = 3.
+                * (1.
+                    + if irregular {
+                        0.12 * (i as f64 * 1.7).sin()
+                    } else {
+                        0.
+                    });
+            Vec3::new(r * a.cos(), r * a.sin(), 0.)
+        })
+        .collect();
+    points.push(if irregular {
+        Vec3::new(0.3, -0.4, 5.)
+    } else {
+        Vec3::Z * 5.
+    });
+    let vertices: Vec<_> = points
+        .iter()
+        .map(|&p| {
+            let id = body.add_point(p);
+            body.add_vertex(id)
+        })
+        .collect();
+    let mut faces = vec![(0..sides).rev().collect::<Vec<_>>()];
+    for i in 0..sides {
+        faces.push(vec![i, (i + 1) % sides, sides]);
+    }
+    let mut edges = std::collections::BTreeMap::new();
+    for face in faces {
+        let a = points[face[0]];
+        let x = (points[face[1]] - a).normalized().unwrap();
+        let n = x.cross(points[face[2]] - a).normalized().unwrap();
+        let s = body.add_surface(Plane::new(a, n, x).unwrap(), Sense::Positive);
+        let f = body.add_face(Some(s), Sense::Positive, outer, inner);
+        let mut ring = vec![];
+        for i in 0..face.len() {
+            let a = face[i];
+            let b = face[(i + 1) % face.len()];
+            let pair = (a.min(b), a.max(b));
+            let e = *edges.entry(pair).or_insert_with(|| {
+                let c = body.add_curve(
+                    Line::through(points[pair.0], points[pair.1]).unwrap(),
+                    Sense::Positive,
+                );
+                body.add_edge(Some([vertices[pair.0], vertices[pair.1]]), Some(c))
+            });
+            ring.push((
+                e,
+                if a < b {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                },
+            ));
+        }
+        body.add_loop(f, &ring).unwrap();
+    }
+    assert_eq!(check(&body), []);
+    body
+}
+#[test]
+fn higher_valence_caps_follow_split_offset_vertices() {
+    for n in [4, 5, 6, 8] {
+        for irregular in [false, true] {
+            let body = pyramid(n, irregular);
+            let chosen: Vec<_> = body.edges().collect();
+            let out = blend_edges(&body, &chosen, 0.2)
+                .unwrap_or_else(|e| panic!("{n} irregular={irregular}: {e:?}"));
+            let strips = out
+                .faces()
+                .filter(|&f| {
+                    matches!(
+                        out.surface(out.face(f).surface.unwrap()).def.as_basic(),
+                        Some(Surface::Nurbs(_))
+                    )
+                })
+                .count();
+            verify(&out, strips * 4);
+            let caps = out
+                .faces()
+                .filter(|&f| {
+                    matches!(
+                        out.surface(out.face(f).surface.unwrap()).def.as_basic(),
+                        Some(Surface::Sphere(_))
+                    )
+                })
+                .count();
+            assert_eq!(caps, if irregular { 2 * n - 2 } else { n + 1 });
+            assert!(mass_properties(&out).unwrap().volume < mass_properties(&body).unwrap().volume);
+        }
+    }
+}
+#[test]
+fn higher_valence_overflow_is_transactional() {
+    let body = pyramid(5, true);
+    let before = body.clone();
+    let edges: Vec<_> = body.edges().collect();
+    assert!(matches!(
+        blend_edges(&body, &edges, 3.),
+        Err(BlendError::TooLarge(_))
+    ));
+    openkernel_topo::compare(&body, &before).unwrap();
+}
+
+fn mixed_spheres(cut: bool) -> Body {
+    let balls = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| sphere(&Frame::at(v * 3.), 8.).unwrap());
+    let union = unite(&balls[0], &balls[1]).unwrap();
+    if cut {
+        subtract(&union, &balls[2]).unwrap()
+    } else {
+        intersect(&union, &balls[2]).unwrap()
+    }
+}
+fn mixed_primary(body: &Body) -> EdgeId {
+    body.edges().find(|&e|body.faces_of_edge(e).iter().all(|&f|matches!(body.surface(body.face(f).surface.unwrap()).def.as_basic(),Some(Surface::Sphere(s)) if s.centre.z.abs()<1e-10))).unwrap()
+}
+#[test]
+fn long_curved_stop_edges_can_be_trimmed_at_both_ends() {
+    let body = mixed_spheres(true);
+    let edge = mixed_primary(&body);
+    let out = blend_edges(&body, &[edge], 0.3).unwrap();
+    assert_eq!(check(&out), []);
+    assert!(tessellate(&out, &FacetOptions::new(0.05, 0.15))
+        .unwrap()
+        .is_closed());
+    assert!(mass_properties(&out).unwrap().volume > mass_properties(&body).unwrap().volume);
+    assert_eq!(out.census().faces, 4);
+    assert_eq!(out.census().edges, 6);
+}
+#[test]
+fn curved_mixed_caps_cross_smooth_support_seams() {
+    let body = mixed_spheres(false);
+    let chosen: Vec<_> = body.edges().collect();
+    let first = blend_edges(&body, &[mixed_primary(&body)], 0.3).unwrap();
+    let out = blend_edges(&body, &chosen, 0.3).unwrap();
+    verify(&out, 14);
+    assert!(mass_properties(&out).unwrap().volume < mass_properties(&first).unwrap().volume);
+}
+#[test]
+fn split_higher_valence_vertices_preserve_metadata() {
+    use openkernel_topo::{AttributeDef, FieldKind, FieldValue, GroupKind, OwnerKind};
+    let mut body = pyramid(5, true);
+    let apex = body
+        .vertices()
+        .find(|&v| body.edges_at(v).len() == 5)
+        .unwrap();
+    let def = body
+        .add_attribute_def(AttributeDef::new(
+            "split-cap",
+            1,
+            &OwnerKind::ALL,
+            vec![FieldKind::Text],
+        ))
+        .unwrap();
+    body.add_attribute(def, apex, vec![FieldValue::Text("junction".into())])
+        .unwrap();
+    let group = body.add_group(GroupKind::Mixed);
+    body.add_to_group(group, apex).unwrap();
+    let out = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2).unwrap();
+    let def = out.find_attribute_def("split-cap").unwrap();
+    assert_eq!(out.attributes_with(def).len(), 9);
+    assert_eq!(out.group(out.groups().next().unwrap()).members.len(), 9);
+}
+
+#[test]
+fn compatible_higher_valence_curved_supports_share_one_ball() {
+    for n in [4, 5, 6] {
+        let mut body = sphere(&Frame::at(Vec3::X * 3.), 8.).unwrap();
+        for i in 1..n {
+            let a = std::f64::consts::TAU * i as f64 / n as f64;
+            body = intersect(
+                &body,
+                &sphere(&Frame::at(Vec3::new(a.cos(), a.sin(), 0.) * 3.), 8.).unwrap(),
+            )
+            .unwrap();
+        }
+        assert_eq!(body.vertices().count(), 2);
+        assert!(body.vertices().all(|v| body.edges_at(v).len() == n));
+        let chosen: Vec<_> = body.edges().collect();
+        let out = blend_edges(&body, &chosen, 0.3).unwrap();
+        verify(&out, 4 * n);
+    }
+}
+
+#[test]
+fn mixed_envelope_cliff_is_transactional() {
+    let body = mixed_spheres(true);
+    let before = body.clone();
+    assert!(matches!(
+        blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.3),
+        Err(BlendError::TooLarge(_))
+    ));
+    openkernel_topo::compare(&body, &before).unwrap();
+}
+
+#[test]
+fn complementary_mixed_caps_reverse_convexity() {
+    use openkernel_model::block;
+    let source = mixed_spheres(false);
+    let box_ = block(&Frame::at(Vec3::new(0., 0., -20.)), 40., 40., 40.).unwrap();
+    let body = subtract(&box_, &source).unwrap();
+    let selected: Vec<_> = body
+        .edges()
+        .filter(|&e| {
+            body.faces_of_edge(e).iter().all(|&f| {
+                matches!(
+                    body.surface(body.face(f).surface.unwrap()).def.as_basic(),
+                    Some(Surface::Sphere(_))
+                )
+            })
+        })
+        .collect();
+    assert_eq!(selected.len(), 3);
+    let out = blend_edges(&body, &selected, 0.3).unwrap();
+    verify(&out, 14);
+    let positive = blend_edges(&source, &source.edges().collect::<Vec<_>>(), 0.3).unwrap();
+    assert!(
+        (mass_properties(&out).unwrap().volume + mass_properties(&positive).unwrap().volume
+            - 64000.)
+            .abs()
+            < 1e-5
+    );
+}
+#[test]
+fn variable_strips_cross_existing_smooth_blend_seams() {
+    use openkernel_model::{blend_setback_network, blend_variable_network};
+    let source = mixed_spheres(false);
+    let body = blend_edges(&source, &[mixed_primary(&source)], 0.5).unwrap();
+    let selected: Vec<_> = body
+        .edges()
+        .filter(|&e| {
+            let fs = body.faces_of_edge(e);
+            let (c, _) = body.edge_curve(e).unwrap();
+            let p = c.point(body.edge_interval(e).unwrap().at(0.5));
+            let ns: Vec<_> = fs
+                .iter()
+                .map(|&f| {
+                    body.surface(body.face(f).surface.unwrap())
+                        .def
+                        .as_basic()
+                        .unwrap()
+                        .normal_near(p)
+                        .unwrap()
+                        * body.face_orientation(f).unwrap().sign()
+                })
+                .collect();
+            ns[0].distance(ns[1]) > 0.01
+        })
+        .collect();
+    assert_eq!(selected.len(), 4);
+    let out = blend_variable_network(&body, &endpoint_radii(&body, &selected, 0.15)).unwrap();
+    verify(&out, 14);
+    let values: Vec<_> = selected
+        .iter()
+        .enumerate()
+        .map(|(i, &e)| (e, 0.15 + 0.01 * (i % 2) as f64))
+        .collect();
+    let out = blend_setback_network(&body, &values, 0.04).unwrap();
+    verify(&out, 14);
+}

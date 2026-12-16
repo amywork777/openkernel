@@ -1,12 +1,14 @@
-//! Variable-radius rolling strips and spherical caps on complete trivalent networks.
+//! Rolling strips, shared vertex balls and G1 seam continuations.
 //!
-//! Solve the three signed offset supports at each vertex first. These balls
-//! provide common endpoints for all incident strips. The resulting contact
-//! rails replace the original trims, and three circular arcs bound each cap.
-//! No boolean tool intersections or geometry-specific junction templates are
-//! needed. Mixed corners and incomplete networks retain the existing paths.
+//! Offset supports determine common endpoint balls. Compatible higher-valence
+//! supports share one ball; convex polyhedra may split a vertex in the inward
+//! parallel core. Mixed trivalent corners roll their odd-convexity rail first,
+//! then continue the remaining strips across the resulting smooth seams.
 
 mod law;
+mod mixed;
+mod polyhedral;
+mod smooth;
 use super::{solve, BlendError};
 pub use law::{blend_setback_network, blend_variable_network};
 use law::{Law, Radii};
@@ -15,16 +17,20 @@ use openkernel_math::Vec3;
 use openkernel_topo::{
     Action, Body, BodyKind, EdgeId, EntityRef, Event, FaceId, LoopBoundary, Owner, Sense, VertexId,
 };
+use smooth::{is_smooth_seam, smooth_corner};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Recognize complete accurate networks with at least one curved support.
-/// Planar corners continue to use their exact analytic construction.
+/// Recognize accurate closed networks and continuations over smooth seams.
+/// Ordinary planar corners retain their exact analytic construction.
 pub(super) fn try_round(
     body: &Body,
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
 ) -> Option<std::result::Result<Body, BlendError>> {
-    if body.kind() != BodyKind::Solid || chosen.len() < 3 {
+    if let Some(result) = polyhedral::try_round(body, chosen, radius) {
+        return Some(result);
+    }
+    if body.kind() != BodyKind::Solid || chosen.len() < 2 {
         return None;
     }
     let mut vertices = BTreeSet::new();
@@ -44,14 +50,29 @@ pub(super) fn try_round(
     }
     if !curved
         || vertices.iter().any(|&v| {
-            body.vertex(v).tolerance.is_some()
-                || body.edges_at(v).len() != 3
-                || body.edges_at(v).iter().any(|e| !chosen.contains(e))
+            body.vertex(v).tolerance.is_some() || body.edges_at(v).len() < 3 || {
+                let around = body.edges_at(v);
+                let absent: Vec<_> = around.iter().filter(|e| !chosen.contains(e)).collect();
+                !(absent.is_empty()
+                    || around.len() == 3 && absent.len() == 1 && is_smooth_seam(body, *absent[0]))
+            }
         })
     {
         return None;
     }
     let edge = *chosen.first()?;
+    if vertices.iter().any(|&v| {
+        let sides: Vec<_> = body
+            .edges_at(v)
+            .iter()
+            .filter_map(|&e| inspect(body, e).ok().map(|e| e.side))
+            .collect();
+        sides
+            .first()
+            .is_some_and(|first| sides.iter().any(|s| s != first))
+    }) {
+        return Some(mixed::round(body, chosen, radius));
+    }
     Some(
         round(body, &Radii::constant(body, chosen, radius)).map_err(|e| match e {
             Failure::Unsupported(why) => BlendError::Unsupported(edge, why),
@@ -88,6 +109,7 @@ struct Corner {
     contacts: BTreeMap<FaceId, Vec3>,
     side: f64,
     radius: f64,
+    seam: Option<(EdgeId, [FaceId; 2])>,
 }
 #[derive(Clone, Copy)]
 struct Edge {
@@ -131,8 +153,8 @@ fn inspect(body: &Body, e: EdgeId) -> Result<Edge> {
 
 fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64) -> Result<Corner> {
     let fs: Vec<_> = faces.iter().copied().collect();
-    if fs.len() != 3 {
-        return Err("three supports required".into());
+    if fs.len() < 3 {
+        return Err("at least three supports required".into());
     }
     let surfaces: Vec<_> = fs
         .iter()
@@ -144,14 +166,27 @@ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64)
         .collect();
     let mut c = body.position(v);
     for _ in 0..40 {
-        let mut ns = [Vec3::ZERO; 3];
-        let mut rhs = [0.; 3];
-        for i in 0..3 {
+        let mut ns = vec![Vec3::ZERO; fs.len()];
+        let mut rhs = vec![0.; fs.len()];
+        for i in 0..fs.len() {
             let (d, n) = surfaces[i].distance_and_normal(c);
             ns[i] = need(n, "corner normal")? * signs[i];
             rhs[i] = side * r - d * signs[i];
         }
-        let step = solve(ns, rhs).ok_or(Failure::Overflow)?;
+        let step = if fs.len() == 3 {
+            solve([ns[0], ns[1], ns[2]], [rhs[0], rhs[1], rhs[2]])
+        } else {
+            let mut rows = [Vec3::ZERO; 3];
+            let mut b = [0.; 3];
+            for (n, r) in ns.iter().zip(rhs) {
+                for (i, x) in [n.x, n.y, n.z].into_iter().enumerate() {
+                    rows[i] += *n * x;
+                    b[i] += r * x;
+                }
+            }
+            solve(rows, b)
+        }
+        .ok_or(Failure::Overflow)?;
         if !step.norm().is_finite() {
             return Err(Failure::Overflow);
         }
@@ -161,7 +196,7 @@ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64)
         }
     }
     let mut contacts = BTreeMap::new();
-    for i in 0..3 {
+    for i in 0..fs.len() {
         let (u, v) = surfaces[i].parameters_of(c);
         let p = surfaces[i].point(u, v);
         if (p.distance(c) - r).abs() > 0.01 * body.res_linear()
@@ -177,6 +212,7 @@ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64)
         contacts,
         side,
         radius: r,
+        seam: None,
     })
 }
 
@@ -194,6 +230,10 @@ fn strip(
     let mut ts = [0.; 2];
     for i in 0..2 {
         let centre = corners[&e.ends[i]].centre;
+        if corners[&e.ends[i]].seam.is_some() {
+            ts[i] = span.at(i as f64);
+            continue;
+        }
         let mut t = curve.parameter_of(centre);
         if let Some(period) = curve.range().period() {
             t += ((span.at(i as f64) - t) / period).round() * period;
@@ -218,6 +258,19 @@ fn strip(
     if fractions[0] < -1e-9 || fractions[1] > 1. + 1e-9 || fractions[0] >= fractions[1] {
         return Err(Failure::Overflow);
     }
+    let centres = e.ends.map(|v| corners[&v].centre);
+    let chord = centres[1] - centres[0];
+    let chord_axis = chord.normalized();
+    let transverse = chord_axis.filter(|axis| {
+        e.ends.iter().any(|v| corners[v].seam.is_some())
+            && (0..=64).all(|i| {
+                curve.derivative(span.at(i as f64 / 64.)).dot(*axis) * (span.end - span.start) > 0.
+            })
+    });
+    let shift = [0, 1].map(|i| {
+        let p = curve.point(ts[i]);
+        (corners[&e.ends[i]].centre - p).dot(curve.derivative(ts[i]).normalized().unwrap())
+    });
     let rail = crate::rolled::RollingRail::new(curve, ts[0].min(ts[1]), ts[0].max(ts[1]))
         .ok_or(Failure::Overflow)?;
     let domain = if ts[1] > ts[0] {
@@ -273,19 +326,42 @@ fn strip(
             ));
         }
         let t = parameter(u);
-        let (r, dr) = law.at(distance_at(t), total);
+        let distance = distance_at(t);
+        let (r, dr) = law.at(distance, total);
+        let x = if measure.is_some() {
+            distance / total
+        } else {
+            u
+        };
+        let blend = x.powi(3) * (10. + x * (-15. + 6. * x));
+        let offset = shift[0] + (shift[1] - shift[0]) * blend;
+        let offset_rate = (shift[1] - shift[0]) * 30. * x.powi(2) * (1. - x).powi(2) / total;
         let (p, d) = curve.point_and_derivative(t);
-        let along = d.normalized()?;
+        let rail_tangent = d.normalized()?;
+        // On short arcs crossing smooth seams, sweeping parallel section
+        // planes between the endpoint balls avoids a folded station map.
+        // Long/non-monotone rails retain their local normal planes.
+        let along = transverse.unwrap_or(rail_tangent);
+        let plane_point = if transverse.is_some() {
+            centres[0].lerp(centres[1], x)
+        } else {
+            p
+        };
+        let plane_offset = if transverse.is_some() { 0. } else { offset };
         let na = surfaces[0].normal_near(p)? * signs[0];
         let nb = surfaces[1].normal_near(p)? * signs[1];
         let lean = 1. + na.dot(nb);
         if lean <= 1e-9 {
             return None;
         }
-        let mut c = p + (na + nb) * (e.side * r / lean);
+        let mut c = if transverse.is_some() {
+            plane_point
+        } else {
+            p + (na + nb) * (e.side * r / lean)
+        };
         for _ in 0..40 {
             let mut ns = [along; 3];
-            let mut rhs = [(p - c).dot(along); 3];
+            let mut rhs = [(plane_point - c).dot(along) + plane_offset; 3];
             for i in 0..2 {
                 let (d, n) = surfaces[i].distance_and_normal(c);
                 ns[i] = n?;
@@ -320,14 +396,14 @@ fn strip(
         // Obtain geometric curvature from the supports, not finite
         // differences across the intersection curve's parameter charts.
         let curvature = solve(
-            [na, nb, along],
+            [na, nb, rail_tangent],
             [
-                normal_curvature(surfaces[0], p, along)? * signs[0],
-                normal_curvature(surfaces[1], p, along)? * signs[1],
+                normal_curvature(surfaces[0], p, rail_tangent)? * signs[0],
+                normal_curvature(surfaces[1], p, rail_tangent)? * signs[1],
                 0.,
             ],
         )?;
-        let tangent = along * (ts[1] - ts[0]).signum();
+        let tangent = transverse.unwrap_or(rail_tangent * (ts[1] - ts[0]).signum());
         let normals = [
             surfaces[0].normal_near(c)? * signs[0],
             surfaces[1].normal_near(c)? * signs[1],
@@ -335,7 +411,15 @@ fn strip(
         ];
         let velocity = solve(
             normals,
-            [e.side * dr, e.side * dr, 1. - (c - p).dot(curvature)],
+            [
+                e.side * dr,
+                e.side * dr,
+                if transverse.is_some() {
+                    chord.norm() / total
+                } else {
+                    1. - (c - p).dot(curvature) + offset_rate * (ts[1] - ts[0]).signum()
+                },
+            ],
         )?;
         let speed2 = velocity.norm_squared();
         if !speed2.is_finite() || speed2 <= dr * dr {
@@ -385,7 +469,7 @@ fn strip(
     };
     for i in 0..=64 {
         let u = i as f64 / 64.;
-        let along = curve.derivative(parameter(u)) * (ts[1] - ts[0]);
+        let along = transverse.unwrap_or_else(|| curve.derivative(parameter(u)) * (ts[1] - ts[0]));
         for v in [0., 0.5, 1.] {
             if patch.derivs(u, v).du.dot(along) <= 0. {
                 return Err(Failure::Overflow);
@@ -423,14 +507,32 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
     }
     let mut corners = BTreeMap::new();
     for (&v, incident) in &vertices {
-        if incident.len() != 3 || body.edges_at(v).len() != 3 {
-            return Err("complete trivalent network required".into());
+        if incident.len() == 2 {
+            corners.insert(
+                v,
+                smooth_corner(body, v, incident, &edges, radii.vertices[&v])?,
+            );
+            continue;
+        }
+        if incident.len() < 3 || body.edges_at(v).len() != incident.len() {
+            return Err("complete vertex network required".into());
         }
         let side = edges[&incident[0]].side;
         if incident.iter().any(|e| edges[e].side != side) {
             return Err("mixed corner".into());
         }
-        let faces = incident.iter().flat_map(|e| edges[e].faces).collect();
+        let faces: BTreeSet<_> = incident.iter().flat_map(|e| edges[e].faces).collect();
+        if faces.len() != incident.len()
+            || faces.iter().any(|f| {
+                incident
+                    .iter()
+                    .filter(|e| edges[e].faces.contains(f))
+                    .count()
+                    != 2
+            })
+        {
+            return Err("one cyclic face fan required".into());
+        }
         corners.insert(v, corner(body, v, &faces, side, radii.vertices[&v])?);
     }
     let mut strips = BTreeMap::new();
@@ -500,15 +602,26 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
     }
     let mut contacts = BTreeMap::new();
     for (&v, c) in &corners {
-        for (&f, &p) in &c.contacts {
-            let p = out.add_point(p);
-            let new = out.add_vertex(p);
+        let mut seam_vertex = None;
+        for (&f, &position) in &c.contacts {
+            let shared = c.seam.is_some_and(|(_, fs)| fs.contains(&f));
+            let new = if let Some(v) = seam_vertex.filter(|_| shared) {
+                v
+            } else {
+                let p = out.add_point(position);
+                let new = out.add_vertex(p);
+                images.entry(v.into()).or_default().push(new.into());
+                images
+                    .entry(body.vertex(v).point.into())
+                    .or_default()
+                    .push(p.into());
+                if shared {
+                    seam_vertex = Some(new);
+                    vs.insert(v, new);
+                }
+                new
+            };
             contacts.insert((v, f), new);
-            images.entry(v.into()).or_default().push(new.into());
-            images
-                .entry(body.vertex(v).point.into())
-                .or_default()
-                .push(p.into());
         }
     }
     let mut old_edges = BTreeMap::new();
@@ -531,6 +644,7 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
     }
     let mut rails = BTreeMap::new();
     let mut arcs = BTreeMap::<VertexId, Vec<(openkernel_topo::EdgeId, Sense)>>::new();
+    let mut shared_arcs = BTreeMap::new();
     for (&id, s) in &strips {
         let e = s.edge;
         let mut rail_ids = Vec::new();
@@ -546,9 +660,27 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
                 .push(c.into());
         }
         let mut cross = Vec::new();
+        let mut cross_senses = Vec::new();
         for i in 0..2 {
-            let c = out.add_curve(s.patch.iso_curve(false, i as f64).unwrap(), Sense::Positive);
-            cross.push(out.add_edge(Some(e.faces.map(|f| contacts[&(e.ends[i], f)])), Some(c)));
+            let vertex = e.ends[i];
+            let pair = e.faces.map(|f| contacts[&(vertex, f)]);
+            let (edge, sense) = if let Some(&edge) = shared_arcs.get(&vertex) {
+                let sense = if out.edge_ends(edge) == Some(pair) {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                };
+                (edge, sense)
+            } else {
+                let c = out.add_curve(s.patch.iso_curve(false, i as f64).unwrap(), Sense::Positive);
+                let edge = out.add_edge(Some(pair), Some(c));
+                if corners[&vertex].seam.is_some() {
+                    shared_arcs.insert(vertex, edge);
+                }
+                (edge, Sense::Positive)
+            };
+            cross.push(edge);
+            cross_senses.push(sense);
         }
         let support = body.face(e.faces[0]);
         let surf = out.add_surface(s.patch.clone(), Sense::Positive);
@@ -562,9 +694,9 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
         let invert = body.fin(start).sense == Sense::Positive;
         let mut ring = vec![
             (rail_ids[0], Sense::Positive),
-            (cross[1], Sense::Positive),
+            (cross[1], cross_senses[1]),
             (rail_ids[1], Sense::Negative),
-            (cross[0], Sense::Negative),
+            (cross[0], cross_senses[0] * Sense::Negative),
         ];
         if invert {
             ring.reverse();
@@ -577,6 +709,9 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
             }
         }
         for (i, &arc) in cross.iter().enumerate() {
+            if corners[&e.ends[i]].seam.is_some() {
+                continue;
+            }
             let sense = ring.iter().find(|(e, _)| *e == arc).unwrap().1;
             arcs.entry(e.ends[i]).or_default().push((
                 arc,
@@ -640,6 +775,9 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
         out.set_acorn_vertex(new, shell.vertex.map(|v| vs[&v]));
     }
     for (&v, c) in &corners {
+        if c.seam.is_some() {
+            continue;
+        }
         let middle = need(
             c.contacts
                 .values()

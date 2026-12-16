@@ -4,12 +4,16 @@ use openkernel_geom::Curve;
 use openkernel_topo::{Body, BodyKind, EdgeId, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Round a complete trivalent network with a radius at each edge endpoint.
+/// Round a complete compatible network with a radius at each edge endpoint.
 /// Endpoint order is `Body::edge_ends`; all edges at a vertex must agree on
 /// its radius. Between caps the radius follows a quintic smoothstep in original
 /// rail arc length, with zero first and second derivatives at both caps.
-/// Supports may be planar or curved. Each vertex must have three supports and
-/// incident edges of the same convexity. The input is unchanged on failure.
+/// Supports may be planar or curved. Selected rails must have the same
+/// convexity at each vertex and admit a common tangent ball. Two selected
+/// rails may also continue across one unselected G1 support seam. Uniform
+/// constant radii additionally support mixed trivalent corners and splitting
+/// convex polyhedral vertices, as in [`super::super::blend_edges`].
+/// The input is unchanged on failure.
 pub fn blend_variable_network(
     body: &Body,
     rounds: &[(EdgeId, [f64; 2])],
@@ -38,7 +42,7 @@ pub fn blend_variable_network(
     apply(body, radii)
 }
 
-/// Round a complete trivalent network with per-edge nominal radii and shared
+/// Round a complete compatible network with per-edge nominal radii and shared
 /// spherical caps. Each cap uses the largest incident radius. A quintic radius
 /// transition reaches the nominal edge radius over `setback` units of original
 /// rail arc length from the cap station; the central portion is constant.
@@ -119,6 +123,25 @@ fn apply(body: &Body, radii: Radii) -> Result<Body, BlendError> {
     let Some(&edge) = radii.edges.keys().next() else {
         return Ok(body.clone());
     };
+    if let Some(radius) = radii.edges.values().next().and_then(|law| {
+        if let Law::Constant(r) = law {
+            Some(*r)
+        } else {
+            None
+        }
+    }) {
+        if radii
+            .edges
+            .values()
+            .all(|law| matches!(law,Law::Constant(r) if *r==radius))
+        {
+            if let Some(result) =
+                super::try_round(body, &radii.edges.keys().copied().collect(), radius)
+            {
+                return result;
+            }
+        }
+    }
     round(body, &radii).map_err(|e| match e {
         Failure::Overflow => BlendError::TooLarge(edge),
         Failure::Unsupported(why) => BlendError::Unsupported(edge, why),

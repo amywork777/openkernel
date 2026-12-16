@@ -177,6 +177,7 @@ pub(super) fn insert(
             .map(Curve::Nurbs)
             .map_err(|_| bad.clone())
     };
+    let mut remaining = std::collections::BTreeMap::new();
     for (i, stop) in stops.iter().enumerate() {
         let at = ends[i];
         let u = i as f64;
@@ -185,24 +186,32 @@ pub(super) fn insert(
             let (curve, _) = body.edge_curve(e).ok_or(bad.clone())?;
             let span = body.edge_interval(e).ok_or(bad.clone())?;
             let [a, b] = body.edge_ends(e).ok_or(bad.clone())?;
-            let far = body.position(if at == a { b } else { a });
-            let delta = p - body.position(at);
-            let d = curve.derivs(if at == a { span.start } else { span.end }).d1;
-            let way = d * (span.end - span.start).signum() * if at == a { 1. } else { -1. };
-            if delta.dot(way) <= 0.
-                || (far - p).dot(way) <= 0.
-                || curve.distance_to(p) > body.res_linear()
-            {
+            // Clearance is measured on the trim's parameter interval.
+            // A far endpoint can lie behind the starting tangent on a long
+            // curved arc, even when the new contact is safely near its end.
+            let mut t = curve.parameter_of(p);
+            if let Some(period) = curve.range().period() {
+                let endpoint = if at == a { span.start } else { span.end };
+                t += ((endpoint - t) / period).round() * period;
+            }
+            let fraction = (t - span.start) / (span.end - span.start);
+            if !(0. < fraction && fraction < 1.) || curve.point(t).distance(p) > body.res_linear() {
+                return Err(bad);
+            }
+            if at != a && at != b {
                 return Err(bad);
             }
         }
-        let e = stop[1];
+        let original = stop[1];
+        let e = *remaining.get(&original).unwrap_or(&original);
         let (_, tail) = out.split_edge(e, patch.point(u, 1.));
-        let (section, sense) = if body.edge_ends(e).unwrap()[0] == at {
-            (e, Sense::Positive)
+        let tail = tail.ok_or(bad.clone())?;
+        let (section, sense, kept) = if body.edge_ends(original).unwrap()[0] == at {
+            (e, Sense::Positive, tail)
         } else {
-            (tail.ok_or(bad.clone())?, Sense::Negative)
+            (tail, Sense::Negative, e)
         };
+        remaining.insert(original, kept);
         out.set_point_position(body.vertex(at).point, patch.point(u, 0.));
         let id = out.add_curve(iso(false, u)?, sense);
         out.set_edge_curve(section, Some(id));

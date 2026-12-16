@@ -100,7 +100,13 @@ pub(super) fn fitted_edge(
         boundary(body, edge, faces, v)
             .is_some_and(|stop| !matches!(stop.surface, Surface::Plane(_)))
     };
-    (a != b && (spline::is_spline(curve) || curved(a) || curved(b)))
+    let free_wall = faces.iter().any(|&f| {
+        matches!(
+            surface_of(body, f),
+            Some(Surface::Sphere(_) | Surface::Cone(_) | Surface::Torus(_) | Surface::Nurbs(_))
+        )
+    });
+    (a != b && (spline::is_spline(curve) || curved(a) || curved(b) || free_wall))
         .then(|| spline::roll(body, edge, curve, radii))
 }
 

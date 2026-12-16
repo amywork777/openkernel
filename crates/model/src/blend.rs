@@ -664,11 +664,13 @@ impl Sewing {
 /// as one run, round the odd edge's blend on a torus. An isolated mixed
 /// corner with an oblique end instead turns on a fitted surface.
 ///
-/// Complete trivalent networks on curved supports use fitted rolling strips
-/// and spherical vertex caps. At each vertex the three selected edges must
-/// have the same convexity. Singular offset intersections, collapsed rails
-/// and crossing contact trims reject the transaction without changing the body.
-/// Mixed curved corners and incomplete curved networks remain unsupported.
+/// Closed curved networks use fitted rolling strips and shared tangent-ball
+/// caps, including compatible vertices with four or more supports. Convex
+/// polyhedral networks can split higher-valence vertices in their offset core.
+/// Mixed trivalent curved corners blend the odd-convexity edge first and
+/// continue across its G1 support seams. Conflicting mixed-corner precedence,
+/// mixed vertices above valence three, singular envelopes and collapsed rails
+/// reject the transaction. Other incomplete curved networks remain unsupported.
 ///
 /// The body is not changed: the result is a new body.
 pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
@@ -709,7 +711,12 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
     }
     if chosen.len() > 1 {
         if let Some(ordered) = variable::chain::ordered(body, &chosen) {
-            return blend_variable_chain(body, &ordered, [radius; 2]);
+            match blend_variable_chain(body, &ordered, [radius; 2]) {
+                Ok(result) => return Ok(result),
+                Err(error) => {
+                    return network::try_round(body, &chosen, radius).unwrap_or(Err(error))
+                }
+            }
         }
     }
     if let Some(result) = network::try_round(body, &chosen, radius) {
