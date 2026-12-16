@@ -88,7 +88,13 @@ fn lofted_blades_fuse_and_blend_to_a_cylindrical_hub() {
         })
         .collect();
     assert_eq!(roots.len(), 3);
-    let rounded = blend_edges(&body, &roots[..1], 0.1).unwrap();
+    // A larger ball makes adjacent contact rings cross on the hub.
+    // Reject the complete request without returning overlapping faces.
+    assert!(matches!(
+        blend_edges(&body, &roots, 0.4),
+        Err(openkernel_model::BlendError::TooLarge(_))
+    ));
+    let rounded = blend_edges(&body, &roots, 0.1).unwrap();
     assert_eq!(check(&rounded), []);
     assert!(mass_properties(&rounded).unwrap().volume > mass_properties(&body).unwrap().volume);
     // New strip boundaries meet both supports tangentially, including
@@ -120,7 +126,7 @@ fn lofted_blades_fuse_and_blend_to_a_cylindrical_hub() {
             assert!(normals[0].distance(normals[1]) < 2e-5);
         }
     }
-    assert_eq!(contacts, 2);
+    assert_eq!(contacts, 6);
     assert!(tessellate(&rounded, &FacetOptions::new(0.1, 0.15))
         .unwrap()
         .is_closed());

@@ -19,7 +19,7 @@
 use crate::blend::{outward, solve, BlendError};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Point3;
-use openkernel_topo::{check, Body, EdgeId, LoopBoundary, Sense};
+use openkernel_topo::{check, Body, EdgeId, FaultCode, LoopBoundary, Sense};
 
 /// The degree of the fitted surface along the edge.
 const DEGREE: usize = 5;
@@ -43,6 +43,22 @@ struct Station {
     touch: [Point3; 2],
 }
 
+struct RollSpan {
+    start: f64,
+    end: f64,
+    from: f64,
+    to: f64,
+    slopes: [f64; 2],
+}
+impl RollSpan {
+    fn parameter(&self, t: f64) -> f64 {
+        let u = ((t - self.start) / (self.end - self.start)).clamp(0., 1.);
+        let h = u * u * (3. - 2. * u) + self.slopes[0] * u * (1. - u).powi(2)
+            - self.slopes[1] * u * u * (1. - u);
+        self.from + (self.to - self.from) * h
+    }
+}
+
 /// The body with a ring edge rounded by a ball of the given radius.
 pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, BlendError> {
     let unsupported = |what| BlendError::Unsupported(edge, what);
@@ -62,6 +78,56 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
         interval.start.min(interval.end),
         interval.start.max(interval.end),
     );
+    let basis = match curve {
+        Curve::Trimmed(t) => t.basis(),
+        _ => curve,
+    };
+    let mut breaks = curve.breaks_within(low, high);
+    let mut spans = Vec::new();
+    if matches!(basis, Curve::Intersection(_)) {
+        let mut cuts = vec![low];
+        cuts.extend(&breaks);
+        cuts.push(high);
+        let mut distance = 0.;
+        for pair in cuts.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            let left = if b == 0. {
+                -f64::from_bits(1)
+            } else {
+                f64::from_bits(if b > 0. {
+                    b.to_bits() - 1
+                } else {
+                    b.to_bits() + 1
+                })
+            };
+            let speed = [curve.derivative(a).norm(), curve.derivative(left).norm()];
+            if speed.iter().any(|v| !v.is_finite() || *v <= 0.) {
+                return Err(BlendError::TooLarge(edge));
+            }
+            // A monotone cubic change of parameter gives the rail unit
+            // speed at both ends of every chart. Its endpoint slopes are
+            // <=1, so it cannot reverse or leave the original interval.
+            let length = (b - a) * speed[0].min(speed[1]);
+            spans.push(RollSpan {
+                start: distance,
+                end: distance + length,
+                from: a,
+                to: b,
+                slopes: speed.map(|v| length / ((b - a) * v)),
+            });
+            distance += length;
+        }
+        breaks = spans.iter().skip(1).map(|s| s.start).collect();
+    }
+    let (low, high) = spans.last().map_or((low, high), |s| (0., s.end));
+    let parameter = |t| {
+        if spans.is_empty() {
+            t
+        } else {
+            let i = spans.partition_point(|s| s.start <= t).saturating_sub(1);
+            spans[i].parameter(t)
+        }
+    };
     let surface = |face| body.surface(body.face(face).surface?).def.as_basic();
     let [Some(first), Some(second)] = faces.map(surface) else {
         return Err(unsupported("a face with no surface"));
@@ -75,7 +141,7 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
     // Convex or concave, as for any edge: the first fin keeps its face on
     // its left seen from outside, and the second face falls away from
     // the first at a convex edge and rises from it at a concave one.
-    let middle = curve.derivs(0.5 * (low + high));
+    let middle = curve.derivs(parameter(0.5 * (low + high)));
     let way = (middle.d1 * (interval.end - interval.start).signum())
         .normalized()
         .ok_or(unsupported("an edge with no direction"))?;
@@ -92,7 +158,7 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
     let side = if rise < 0.0 { -1.0 } else { 1.0 };
 
     let station = |t: f64| -> Option<Station> {
-        let at = curve.derivs(t);
+        let at = curve.derivs(parameter(t));
         let (point, along) = (at.point, at.d1.normalized()?);
         let out_a = surfaces[0].normal_near(point)? * signs[0];
         let out_b = surfaces[1].normal_near(point)? * signs[1];
@@ -154,20 +220,11 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
     // across each, and enough others to start from.
     let period = high - low;
     let mut knots: Vec<(f64, usize)> = vec![(low, DEGREE + 1), (high, DEGREE + 1)];
-    // An intersection chart is smooth in space but its parameter speed
-    // may jump at a chart join. Allow those one-sided speeds in the fit;
-    // forcing C1 parameter continuity needlessly refines a geometric G1 join.
-    let basis = match curve {
-        Curve::Trimmed(t) => t.basis(),
-        _ => curve,
-    };
-    let multiplicity = if matches!(basis, Curve::Intersection(_)) {
-        DEGREE
-    } else {
-        DEGREE - 1
-    };
-    for t in curve.breaks_within(low, high) {
-        knots.push((t, multiplicity));
+    // C1 basis joins retain one tangent plane across every chart. The
+    // rail reparameterization above removes the chart-speed discontinuity
+    // instead of hiding it in a C0 surface with mismatched normals.
+    for t in breaks {
+        knots.push((t, DEGREE - 1));
     }
     for k in 1..8 {
         let t = low + period * k as f64 / 8.0;
@@ -201,7 +258,7 @@ pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, 
     for k in 0..PLACES {
         let t = low + period * k as f64 / PLACES as f64;
         let at = station(t).ok_or(BlendError::TooLarge(edge))?;
-        let along = curve.derivs(t).d1;
+        let along = curve.derivs(parameter(t)).d1;
         let forwards = [0.0, 1.0]
             .iter()
             .all(|&s| blend.derivs(t, s).du.dot(along) > 0.0);
@@ -292,7 +349,14 @@ pub(crate) fn insert_ring(
     };
     let id = result.add_surface(Surface::Nurbs(blend), Sense::Positive);
     result.set_face_surface(new_face, Some(id), sense);
-    if !check(&result).is_empty() {
+    let faults = check(&result);
+    if faults.iter().any(|f| f.code == FaultCode::LoopOrientation) {
+        // The contact ring has crossed another trim: there is no longer
+        // one region on the retained side of every loop. This is a
+        // clearance overflow, not a new supported junction/cap patch.
+        return Err(BlendError::TooLarge(edge));
+    }
+    if !faults.is_empty() {
         return Err(unsupported("a rolled edge that leaves the body invalid"));
     }
     Ok(result)
