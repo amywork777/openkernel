@@ -5,6 +5,13 @@ use openkernel_topo::{EdgeId, VertexId};
 use std::collections::{BTreeMap, HashMap};
 
 pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
+    regular(input, distance).or_else(|original| {
+        super::polyhedral::thicken(input, distance)
+            .or_else(|_| super::polyhedral::cylindrical_closure(input, distance))
+            .map_err(|_| original)
+    })
+}
+fn regular(input: &Body, distance: f64) -> Result<Body, ModelError> {
     let mut sheet = input.clone();
     // Split all rings before reconstructing supports. Exact circles remain
     // the bases; bounded fin intervals avoid ambiguous reversed full-ring

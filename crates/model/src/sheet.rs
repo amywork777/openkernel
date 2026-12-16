@@ -452,3 +452,5 @@ pub use deformations::{draft_sheet, variable_offset_sheet};
 
 mod tolerance;
 pub use tolerance::tolerant_sheet;
+
+mod polyhedral;
