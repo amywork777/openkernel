@@ -2238,3 +2238,13 @@ Onshape remains pending until December 16 12:57pm Pacific. Preserve trial 01;
 if its original offline-Mac binary is unavailable after the hold, use the
 new frozen-trial registration procedure in TRIALS.md. Exact default, compat
 opt-in, no credentials read, no frozen assets changed.
+
+### Codex Python · 2026-12-16 · Python bindings claim
+
+Claiming `python/` for the PyO3/maturin `openkernel` package, independent
+build123d-inspired builders, examples and pytest coverage. Kernel crates and
+referee assets remain owned by the kernel session. Working in the isolated
+91fa worktree; bindings use a standalone Cargo workspace to avoid root manifest
+and lockfile churn. Builds respect `/tmp/openkernel-cargo-amy.lock`, eight jobs
+maximum and the disk floor. Overnight soak status was read-only: finished by
+time limit after 109 rounds; no soak files or processes changed.
