@@ -93,38 +93,76 @@ All use original code, kernel APIs and public packaging documentation.
 
 ### Sheet bodies
 
-`Sheet` is separate from the solid builder, with open-shell XT/STEP exchange:
+`Sheet` is separate from solid Boolean builders and uses open-shell XT/STEP
+exchange. `Sheet.read(path, unit="mm")` converts STEP to the requested mm/cm/m
+coordinates; XT retains its unitless numeric coordinates.
 
 ```python
 from openkernel import Sheet
 sheet = Sheet.plane(u=(0, 20), v=(0, 30))
 smaller = sheet.trim((2, 18), (3, 27))
-solid = smaller.thicken(2)  # signed normal distance
+solid = smaller.thicken(2)
 sheet.offset(5).export_step("offset-sheet.step")
 restored = Sheet.read("offset-sheet.step")
 ```
 
-`Sheet.ruled(first_points, second_points, degree=1)` interpolates compatible
-rails and constructs an exact ruled NURBS patch. `untrim()` recovers its full
-finite support; `extend(u, v)` polynomially continues a spline support to a
-containing rectangle. Trimming replaces the UV boundary rather than clipping
-against the previous trim. Planes require explicit finite bounds.
+- `Sheet.from_faces(shape, indices)` copies zero-based native face indices,
+  preserving trim curves, shared edges and tolerances. The result must have
+  an open boundary. Attributes/node identities are not copied.
+- `trim(u, v)` replaces trims by a UV rectangle. `trim_wires(wires)` accepts
+  loops of Bezier segments, each segment given as UV control points.
+  `trim_polygon(outer, holes=())` is the straight-segment convenience form.
+  Outer loops run counterclockwise, holes clockwise; input wires must be
+  simple, disjoint, closed and contained in their support domain.
+- `untrim()` recovers the full finite nonperiodic NURBS support. `extend(u,v)`
+  polynomially continues that support to a containing rectangle; planes need
+  explicit bounds. Neither operation infers an unbounded plane's extent.
+- `offset(distance)` supports one positive-oriented plane, cylinder, sphere,
+  torus or NURBS face. Analytic offsets use their exact supports; NURBS offsets
+  use the kernel fitter at one quarter of the body's linear resolution.
+  Parameter-space trims are retained. Curvature inversions/radius collapse
+  are rejected. Cone offsets and reversed input faces remain unsupported.
+- `thicken(distance)` supports planar polygons without holes and complete,
+  regular, nonperiodic rectangular NURBS patches. Curved patches receive an
+  offset cap and ruled side walls. Arbitrarily trimmed curved thickening
+  and sheets with multiple faces remain unsupported.
+- `sew_sheets(sheets)` accepts multi-face sheets, matching complete line,
+  circle and compatible NURBS edges by their support geometry. Other curve
+  representations must be structurally identical. Connected open results
+  remain `Sheet`; closed outward-oriented results become `Shape`. It rejects
+  nonmanifold/disconnected results. It does not split partial overlaps,
+  repair orientation or substitute nearby fitted edges.
 
-`sew_sheets(sheets)` shares coincident straight edges of consistently oriented
-single-face planar polygons. Connected open results remain `Sheet`; closed,
-outward oriented results become `Shape` solids. The default kernel linear
-resolution controls vertex matching. Disconnected and nonmanifold results
-are rejected. Offsetting and thickening currently support one planar face
-(thickening requires a polygon without holes). Trims currently use rectangular
-UV bounds on planes or nonperiodic NURBS, with noncollapsed sides.
+Surface construction uses explicit direction conventions:
 
-Curved offsets/thickening, curved-edge sewing, arbitrary trim wires, automatic
-sewing orientation, N-sided G1/G2 filling, boundary/network surfaces and
-continuity-controlled blend sheets remain unsupported. These operations do
-not provide a global self-intersection certificate for spline supports.
+- `Sheet.ruled(first_points, second_points, degree=1)` interpolates compatible
+  rails and joins them with an exact ruled NURBS patch.
+- `Sheet.boundary(bottom, right, top, left)` takes **Bezier control points**
+  for a polynomial Coons patch. Bottom/top run in increasing u; left/right
+  in increasing v. Endpoints must agree. Boundary positions are interpolated;
+  cross-boundary derivatives are unconstrained.
+- `Sheet.network(u_curves, v_parameters, v_curves, u_parameters)` constructs
+  a polynomial Gordon patch from Bezier control polygons. Parameter lists
+  strictly increase from 0 to 1, and every prescribed crossing must agree.
+- `Sheet.blend(first, second, first_tangents, second_tangents,
+  first_curvatures=None, second_curvatures=None)` takes Bezier control fields
+  for positions and transverse derivatives. Tangents at both ends point in
+  increasing patch-v direction. Cubics match first derivatives; quintics
+  match first and second derivatives. Both ends must supply the same order.
+- `Sheet.fill(polygon, positions, tangents, curvatures=None, degree=3)` fills
+  a convex, counterclockwise N-sided UV polygon in the unit square. Each edge
+  has Bezier position and derivative control fields. For edge delta `(du,dv)`,
+  derivatives are along `(-dv,du)`, **without normalization**. Optional curvature
+  fields are second derivatives in that direction. Degree is 2 through 8.
+  The solver enforces complete Bernstein polynomial boundary identities;
+  the maximum coefficient residual is limited to 1e-8 in model units. It
+  rejects constraints incompatible with the requested polynomial space.
 
-`Sheet.from_faces(shape, indices)` copies zero-based native face indices from a
-solid, retaining analytic/spline supports, trim curves, shared topology and
-tolerances. The selection must have an open boundary. Attributes and node IDs
-are not copied. Extracted curved faces support exchange; the operation limits
-above still apply to further modeling.
+Blend/fill derivatives give C1/C2 matching and hence G1/G2 at regular boundaries
+when supplied from compatible neighboring supports. These are constrained
+polynomial constructions, not automatic extraction of neighboring-face jets
+or unrestricted fairing solvers. Coons/Gordon/blend constraints currently use
+nonperiodic polynomial curves; fill constraints use single Bezier segments.
+Rational constraint networks and unconstrained arbitrary N-sided fairing are
+not implemented. Global self-intersections of spline supports, trim wires and
+thickened results are not certified; callers must supply regular geometry.

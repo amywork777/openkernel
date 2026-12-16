@@ -34,8 +34,6 @@ def test_ruled_and_untrim(tmp_path):
         path = tmp_path / ("ruled." + ext)
         (sheet.export_step if ext == "step" else sheet.export_xt)(path)
         assert Sheet.read(path).is_valid
-    with pytest.raises(ValueError):
-        sheet.thicken(1)
 
 
 def test_sew_cube():
@@ -76,3 +74,49 @@ def test_step_import_units(tmp_path):
         assert Sheet.read(path, unit=unit).thicken(1).volume == pytest.approx(6)
     with pytest.raises(ValueError):
         Sheet.read(path, unit="inch")
+
+
+def test_boundary_network_and_blend(tmp_path):
+    bottom=[(0,0,0),(1,0,0)]
+    top=[(0,2,1),(1,2,1)]
+    left=[bottom[0],top[0]]
+    right=[bottom[1],top[1]]
+    patches=[Sheet.boundary(bottom,right,top,left),
+             Sheet.network([bottom,top],[0,1],[left,right],[0,1])]
+    for curvature in [None,[(0,0,1),(0,0,1)]]:
+        patches.append(Sheet.blend(bottom,top,[(0,2,0)]*2,[(0,2,0)]*2,curvature,curvature))
+    for i, patch in enumerate(patches):
+        assert patch.is_valid
+        path=tmp_path/f"patch-{i}.step"
+        patch.export_step(path)
+        assert Sheet.read(path).is_valid
+    with pytest.raises(ValueError):
+        Sheet.blend(bottom,top,[(0,2,0)]*2,[(0,2,0)]*2,[(0,0,1)]*2,None)
+
+
+def test_polygon_trim_and_curved_thicken():
+    base=Sheet.plane((-5,5),(-5,5))
+    trimmed=base.trim_polygon([(-3,-3),(3,-3),(3,3),(-3,3)],
+                              [[(-1,-1),(-1,1),(1,1),(1,-1)]])
+    assert trimmed.is_valid
+    sheet=Sheet.ruled([(0,0,0),(1,0,0.2),(2,0,0)],[(0,3,0),(1,3,0.2),(2,3,0)],degree=2)
+    assert sheet.offset(0.1).is_valid
+    assert sheet.thicken(0.1).volume>0.5
+
+
+def test_n_sided_fill():
+    import math
+    polygon=[(0.5+0.4*math.cos(i*math.tau/5),0.5+0.4*math.sin(i*math.tau/5)) for i in range(5)]
+    positions=[]
+    tangents=[]
+    curvatures=[]
+    point=lambda u,v:(u,v,0.2*u*u+0.3*v*v)
+    for i,a in enumerate(polygon):
+        b=polygon[(i+1)%5]
+        nx,ny=-(b[1]-a[1]),b[0]-a[0]
+        p,q=point(*a),point(*b)
+        mid=point((a[0]+b[0])/2,(a[1]+b[1])/2)
+        positions.append([p,tuple(2*m-(x+y)/2 for m,x,y in zip(mid,p,q)),q])
+        tangents.append([(nx,ny,0.4*u*nx+0.6*v*ny) for u,v in [a,b]])
+        curvatures.append([(0,0,0.4*nx*nx+0.6*ny*ny)]*2)
+    assert Sheet.fill(polygon,positions,tangents,curvatures).is_valid

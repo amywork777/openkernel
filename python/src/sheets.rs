@@ -7,8 +7,127 @@ use openkernel::math::Interval;
 pub struct Sheet {
     body: Body,
 }
+fn bezier(points: Vec<[f64; 3]>) -> PyResult<NurbsCurve> {
+    if points.len() < 2 || points.len() > 17 {
+        return Err(err("Bezier curves need 2 to 17 control points"));
+    }
+    let degree = points.len() - 1;
+    NurbsCurve::new(
+        degree,
+        KnotVector::bezier(degree, 0., 1.).map_err(err)?,
+        points.into_iter().map(v).collect(),
+        None,
+    )
+    .map_err(err)
+}
 #[pymethods]
 impl Sheet {
+    #[staticmethod]
+    #[pyo3(signature=(polygon, positions, tangents, curvatures=None, degree=3))]
+    fn fill(
+        polygon: Vec<[f64; 2]>,
+        positions: Vec<Vec<[f64; 3]>>,
+        tangents: Vec<Vec<[f64; 3]>>,
+        curvatures: Option<Vec<Vec<[f64; 3]>>>,
+        degree: usize,
+    ) -> PyResult<Self> {
+        if positions.len() != tangents.len()
+            || curvatures
+                .as_ref()
+                .is_some_and(|c| c.len() != positions.len())
+        {
+            return Err(err("fill field counts differ"));
+        }
+        let mut jets = Vec::new();
+        for (i, (p, d)) in positions.into_iter().zip(tangents).enumerate() {
+            jets.push(m::SheetJet {
+                position: bezier(p)?,
+                tangent: bezier(d)?,
+                curvature: curvatures
+                    .as_ref()
+                    .map(|c| bezier(c[i].clone()))
+                    .transpose()?,
+            });
+        }
+        Ok(Self {
+            body: m::fill_sheet(&polygon, &jets, degree).map_err(err)?,
+        })
+    }
+
+    #[staticmethod]
+    fn boundary(
+        bottom: Vec<[f64; 3]>,
+        right: Vec<[f64; 3]>,
+        top: Vec<[f64; 3]>,
+        left: Vec<[f64; 3]>,
+    ) -> PyResult<Self> {
+        Ok(Self {
+            body: m::boundary_sheet(
+                &bezier(bottom)?,
+                &bezier(right)?,
+                &bezier(top)?,
+                &bezier(left)?,
+            )
+            .map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn network(
+        u_curves: Vec<Vec<[f64; 3]>>,
+        v_parameters: Vec<f64>,
+        v_curves: Vec<Vec<[f64; 3]>>,
+        u_parameters: Vec<f64>,
+    ) -> PyResult<Self> {
+        let u = u_curves
+            .into_iter()
+            .map(bezier)
+            .collect::<PyResult<Vec<_>>>()?;
+        let w = v_curves
+            .into_iter()
+            .map(bezier)
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(Self {
+            body: m::network_sheet(&u, &v_parameters, &w, &u_parameters).map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    #[pyo3(signature=(first, second, first_tangents, second_tangents, first_curvatures=None, second_curvatures=None))]
+    fn blend(
+        first: Vec<[f64; 3]>,
+        second: Vec<[f64; 3]>,
+        first_tangents: Vec<[f64; 3]>,
+        second_tangents: Vec<[f64; 3]>,
+        first_curvatures: Option<Vec<[f64; 3]>>,
+        second_curvatures: Option<Vec<[f64; 3]>>,
+    ) -> PyResult<Self> {
+        let a = m::SheetJet {
+            position: bezier(first)?,
+            tangent: bezier(first_tangents)?,
+            curvature: first_curvatures.map(bezier).transpose()?,
+        };
+        let b = m::SheetJet {
+            position: bezier(second)?,
+            tangent: bezier(second_tangents)?,
+            curvature: second_curvatures.map(bezier).transpose()?,
+        };
+        Ok(Self {
+            body: m::blend_sheet(&a, &b).map_err(err)?,
+        })
+    }
+    fn trim_wires(&self, wires: Vec<Vec<Vec<[f64; 2]>>>) -> PyResult<Self> {
+        let wires = wires
+            .into_iter()
+            .map(|wire| {
+                wire.into_iter()
+                    .map(|points| bezier(points.into_iter().map(|p| [p[0], p[1], 0.]).collect()))
+                    .collect::<PyResult<Vec<_>>>()
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(Self {
+            body: m::trim_sheet_wires(&self.body, &wires).map_err(err)?,
+        })
+    }
+
     #[staticmethod]
     fn from_faces(solid: &Solid, indices: Vec<usize>) -> PyResult<Self> {
         let faces: Vec<_> = solid.body.faces().collect();

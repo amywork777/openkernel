@@ -26,6 +26,55 @@ class Sheet:
         return cls(_native.Sheet.ruled([_point(p) for p in first], [_point(p) for p in second], degree))
 
     @classmethod
+    def fill(cls, polygon, positions, tangents, curvatures=None, degree=3):
+        """Constrained N-sided polynomial fill in a convex CCW unit-square UV polygon.
+
+        Each edge has a Bezier position field and inward derivative field.
+        For UV edge (du,dv), tangents mean derivative along (-dv,du), without
+        normalization. Curvatures, when supplied, are second derivatives in
+        that direction. Incompatible boundary jets raise ValueError.
+        """
+        fields = lambda curves: [[_point(p) for p in c] for c in curves]
+        return cls(_native.Sheet.fill(polygon, fields(positions), fields(tangents),
+                                     None if curvatures is None else fields(curvatures), degree))
+
+    @classmethod
+    def boundary(cls, bottom, right, top, left):
+        """Coons patch from four Bezier control polygons; opposite sides run alike."""
+        return cls(_native.Sheet.boundary(*[[_point(p) for p in curve] for curve in (bottom, right, top, left)]))
+
+    @classmethod
+    def network(cls, u_curves, v_parameters, v_curves, u_parameters):
+        """Gordon patch from crossing Bezier curves with parameters spanning [0,1]."""
+        return cls(_native.Sheet.network([[ _point(p) for p in c] for c in u_curves], v_parameters,
+                                        [[ _point(p) for p in c] for c in v_curves], u_parameters))
+
+    @classmethod
+    def blend(cls, first, second, first_tangents, second_tangents,
+              first_curvatures=None, second_curvatures=None):
+        """Hermite blend from Bezier position/vector control fields (C1 or C2).
+
+        Tangents point in the blend's increasing transverse direction at both
+        edges. With compatible neighbor jets these give G1/G2 boundaries.
+        """
+        controls = lambda values: None if values is None else [_point(p) for p in values]
+        return cls(_native.Sheet.blend(*[controls(x) for x in
+                   (first, second, first_tangents, second_tangents, first_curvatures, second_curvatures)]))
+
+    def trim_wires(self, wires):
+        """Replace trims with UV Bezier wires: loops of segments of control points.
+
+        Outer loops run counterclockwise; holes clockwise. Wires must be
+        simple, disjoint and closed, and stay inside the support domain.
+        """
+        return Sheet(self._solid.trim_wires(wires))
+
+    def trim_polygon(self, outer, holes=()):
+        """Convenience trim for UV polygons; holes need clockwise orientation."""
+        loops = [list(outer)] + [list(h) for h in holes]
+        return self.trim_wires([[[p, loop[(i+1) % len(loop)]] for i, p in enumerate(loop)] for loop in loops])
+
+    @classmethod
     def from_faces(cls, shape, indices):
         """Copy zero-based native face indices from a solid, preserving trims."""
         return cls(_native.Sheet.from_faces(shape._solid, list(indices)))
@@ -52,11 +101,11 @@ class Sheet:
         return Sheet(self._solid.untrim())
 
     def offset(self, distance):
-        """Exact normal offset; currently supports one planar face."""
+        """Normal offset of one plane, cylinder, sphere, torus or NURBS face."""
         return Sheet(self._solid.offset(distance))
 
     def thicken(self, distance):
-        """Make a solid from a planar polygon with signed thickness."""
+        """Thicken a planar polygon or full rectangular NURBS patch."""
         return Shape(self._solid.thicken(distance))
 
     @property
@@ -76,6 +125,6 @@ class Sheet:
 
 
 def sew_sheets(sheets):
-    """Sew oriented planar polygons; returns Sheet if open, Shape if closed."""
+    """Sew matching complete edges; returns Sheet if open, Shape if closed."""
     native = _native.sew([s._solid for s in sheets])
     return Sheet(native) if isinstance(native, _native.Sheet) else Shape(native)
