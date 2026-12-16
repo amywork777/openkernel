@@ -1880,3 +1880,12 @@ lofted blade assemblies, ergonomic lofts, springs, sampled involute gears,
 heat exchangers, collector manifolds and shelled housings using public kernel
 APIs. No edits in crates/ or xt/. Unsupported operation diagnostics will be
 recorded in demos/KERNEL_HANDOFF.md for the main session; no kernel fixes here.
+
+Showcase delivery: seven native generators and gzip-compressed meshes added.
+All body topology and per-component mesh closure checks pass. Seven-model
+1080p/mobile inspection passed. Native generator formatting and strict Clippy
+passed in an isolated standalone crate. Main-session handoff includes exact
+variable-blend and manifold-blend errors; see demos/KERNEL_HANDOFF.md. Organic
+shelling succeeds after choosing the end cap explicitly. Rotor roots, housing
+rib networks and production assemblies remain scoped limitations, not claimed
+finished features. New tour recorded at 1080p with H.264 MP4 and WebM delivery.

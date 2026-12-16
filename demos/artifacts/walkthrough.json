@@ -1,42 +1,46 @@
 {
-  "recordedAt": "2026-12-16T02:30:17.347Z",
+  "recordedAt": "2026-12-16T15:40:10.791Z",
   "width": 1920,
   "height": 1080,
-  "approximateSeconds": 70,
+  "approximateSeconds": 78.009,
   "chapters": [
     {
-      "seconds": 0,
-      "name": "Studio impeller / wire-to-metal"
+      "seconds": 0.037,
+      "name": "blisk"
     },
     {
-      "seconds": 6.7,
-      "name": "Measured evidence"
+      "seconds": 10.245,
+      "name": "ergonomic"
     },
     {
-      "seconds": 10.7,
-      "name": "Heat sink / mesh and section"
+      "seconds": 16.861,
+      "name": "spring"
     },
     {
-      "seconds": 21.8,
-      "name": "Mechanical gallery"
+      "seconds": 23.688,
+      "name": "gears"
     },
     {
-      "seconds": 32.4,
-      "name": "Native parity / explicit limits"
+      "seconds": 30.276,
+      "name": "exchanger"
     },
     {
-      "seconds": 41.7,
-      "name": "Heat sink / build replay"
+      "seconds": 36.949,
+      "name": "manifold"
     },
     {
-      "seconds": 49.9,
-      "name": "Pin-fin cooler / mesh replay"
+      "seconds": 43.546,
+      "name": "gearbox"
     },
     {
-      "seconds": 58.8,
-      "name": "Closing studio view"
+      "seconds": 50.163,
+      "name": "Actual limits and measurement protocol"
     }
   ],
-  "encodedSeconds": 70.96,
-  "framesPerSecond": 25
+  "encodedSeconds": 78.96,
+  "framesPerSecond": 25,
+  "mp4Codec": "H.264 High / yuv420p",
+  "mp4": "openkernel-demo.mp4",
+  "webm": "openkernel-demo.webm",
+  "decodeCheck": "Complete MP4 decoded without errors"
 }

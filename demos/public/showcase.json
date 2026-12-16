@@ -1,6 +1,6 @@
 {
   "kernelRevision": "130fffb4df9e2167531034bc9a78788f5b4c22b5",
-  "protocol": "One cold release-build sample per model, milliseconds. Build excludes topology validation and tessellation. Mesh includes per-body closure checking and assembly concatenation. Model units mm; chord 0.15 mm, angle 0.18 rad. No cross-kernel timing comparisons.",
+  "protocol": "One cold release-build sample per model, milliseconds. Build includes attempted blends; post-build topology validation and tessellation are excluded. Mesh includes per-body closure checking and assembly concatenation. Model units mm; chord 0.15 mm, angle 0.18 rad. No cross-kernel timing comparisons.",
   "parts": [
     {
       "id": "blisk",

@@ -99,3 +99,6 @@ seven selections; `node demos/scripts/record-showcase.mjs` records the new tour.
 The H.264 conversion uses FFmpeg: `ffmpeg -i artifacts/openkernel-demo.webm
 -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -movflags +faststart
 artifacts/openkernel-demo.mp4` (run from demos/).
+
+Latest tour: [H.264 MP4](artifacts/openkernel-demo.mp4) and
+[WebM](artifacts/openkernel-demo.webm), 79 seconds, 1920 × 1080 at 25 fps.
