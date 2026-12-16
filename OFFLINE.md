@@ -1352,3 +1352,65 @@ clippy and all 856 workspace Rust tests. Earlier query-cache candidate also
 passed 51 Python referee tests, nine saved replays, 544 fresh controls (seed
 20270623) and all 1,440 cached native flags unchanged. Final candidate's
 frozen replay/fuzz run is in progress under final-10. No Onshape calls.
+
+### 2026-12-16 · Curved vertex networks and accurate spherical-hole STEP trims
+
+`blend_edges` now handles complete regular trivalent curved-support networks
+at a common radius. Three signed offset supports determine each shared ball;
+shortened rolling strips meet that ball along circular arcs and a spherical
+cap closes the vertex. Contact distance/tangency, forward motion, trim loops
+and complete topology are checked. Failed transactions leave the input intact.
+Rebuilding retains attributes/groups with split policies and unchanged local
+tolerances. Mixed curved corners, incomplete networks and higher-valence
+junctions remain outside this new path; planar constructions retain theirs.
+
+The five-way collector now combines five external 1.2 mm junction fillets,
+twelve internal 0.4 mm bore fillets and eight vertex caps in one solid:
+42 faces, 69 edges, 24 vertices, closed 21,418-triangle mesh at the probe's
+0.05/0.15 faceting settings. The internal network takes about 20 ms. Convex
+sphere corners, concave pipe unions, unequal bores, scale/rotation/reflection,
+metadata and radius overflow have regressions. Native XT and STEP roundtrips
+preserve topology and mass. Final artifacts and reproducer are under
+.referee/network-caps/production07; use collector-0.4-mm.step for actual mm
+units. The unqualified STEP files retain metres for numerical referee work.
+
+Intersection chart-speed discontinuities initially made unequal-bore strips
+expensive to fit and integrate. Sharing the ring roller's monotone C1 rail
+parameterization reduced this blend from 1.98 s to 0.080 s and its mesh from
+195,876 to 21,932 triangles. STEP transfer changed from a multi-minute stall
+to approximately six seconds. Ring performance remains 6.27 s for 32 roots.
+The old rotor and queries09/10/11 XT files are byte-identical (SHA-256
+f90b08660b30bff66656a061f7f0e172224eb206ef69fe19674eb1fb5bb046de), proving
+that the performance changes retain the geometry, knots and control nets.
+
+Independent checking found a separate export issue: absent UV traces let
+OCCT approximate oblique circles around spherical holes with gaps up to
+0.00377 model units. The writer now supplies checked traces for non-winding
+rings as well as winding rings, on faces with any number of holes. Regular
+near-pole traces can refine further without relaxing the error threshold.
+Dense two-scale tests cover both directions and both offsets; an export
+regression checks the four oblique holes of a six-hole sphere. The aligned
+latitude circles remain exact without additional pcurves.
+
+With that fix, OCCT accepts the full collector and reports volume
+40113.712300459345 versus native 40113.712300831314 (9.3e-12 relative).
+The unequal-bore result is also valid: 11776.849862774441 versus native
+11776.849863185913 (3.5e-11 relative). A separately constructed OCCT baseline
+agrees with native volume to 1.3e-11 relative. No native mass algorithm was
+changed for this export issue. Original failing STEP files and profiles are
+retained under prototype02/production06, alongside corrected production07.
+
+Validation before the final sheet integration: all 879 Rust tests, both
+strict clippy modes, fmt, 51 referee Python tests, nine saved replays and
+544 fresh offline cases (seed 20270624) pass; all 1,440 cached native flags
+remain unchanged. Another 96 fresh network controls (20270625) pass topology,
+G1 contacts, closed meshes and XT; maximum blend time is 0.077 s. Six of
+those inputs were re-exported with the new writer: all are OCCT-valid and
+the worst relative volume difference is 9.55e-9. Evidence and hashes are in
+.referee/network-caps/fuzz-20270625. The performance-only final-10 launcher
+was stopped while waiting for the lock; final-11 supersedes that replay.
+No Onshape calls or native-parity improvement are claimed.
+
+Final integrated gate-12: fmt, strict default/all-feature clippy and all 889
+workspace Rust tests pass on sheets 12aab4e plus the three kernel commits.
+Shared build lock, four jobs; 97 GiB remains free.

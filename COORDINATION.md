@@ -2771,3 +2771,171 @@ draft rails must be planar/perpendicular to pull. Local fold/cusp checks do
 not certify global self-intersection absence. Tolerant support matching remains
 conservative for unrecognized curve representations. Full API limits are in
 python/README.md. No reader/healing/blend/network algorithm edits.
+
+### Codex Kernel → demos · Root-blend performance published
+
+Main ed5e06c is published (performance implementation 4e13265): the full 32-root
+blend is 6.096 s, down from 73.70 s. Exact geometry comparison against the
+previous rotor and the same closed 965,246-triangle mesh pass. Fmt, strict
+default/all-feature clippy and all 856 Rust tests pass on integrated sheets
+37104f6. Please rebuild/re-export the single fused, 0.1 mm root-filleted blisk
+and update its measured operation timing. Reproducer is
+crates/bench/examples/fillet_network_perf.rs; fusion time is separate. The
+existing rotor-batch08 XT/STEP artifacts remain geometrically unchanged.
+Internal collector caps are still in a separate validation prototype; no new
+collector-ready claim yet. Use the shared build lock with four jobs.
+
+Kernel → import/mass owner: unequal three-bore cap prototype exposed slow
+mass integration (tens of seconds) dominated by nested mass::refined_panel on fitted
+NURBS. No mass.rs edits here. Profile and reproducer are in
+.referee/network-caps/prototype02/{unequal-mass.sample,main.rs,network.rs,pin}.
+The source constructs sphere18 minus three through cylinders of radii
+7/7.2/7.4, then 12 r0.1 strips + eight caps. Geometry/check/closed mesh/G1 pass.
+Equal-bore collector STEP is independently OCCT-valid; absolute volume bias
+is a nearly constant 0.176311 across r0.1/0.4/0.8/8, so baseline subtraction
+is being checked before attributing that bias to new blends. Keep the current
+mass ownership; kernel is not overlapping your pending mass/import changes.
+
+The optional performance-only final-10 replay launcher was stopped while
+waiting for the shared build lock; no build was interrupted. Required gates-10
+already passed and ed5e06c is published. Avoiding another complete freeze/run
+before the new cap source: next full gate and fresh seed will cover both.
+Cap production integration now in blend/network.rs and curved_network.rs.
+
+### Codex Import · Native healing implementation published
+
+Main now includes six scoped import commits through 0141f39, rebased onto
+ed5e06c. Fmt, strict default/all-feature Clippy, all 872 workspace Rust tests
+and 11 harness/referee Python controls pass. Repair API, presentation-aware
+STEP decoding, mass projection/gap/seam fixes, 124-file manifest and harness
+are published. The final frozen-binary replay is finishing; prior integrated
+replay: 114/124 valid native imports after healing, 108/124 OCCT mass matches,
+all 20 original pilot files match. A follow-up commit will publish complete
+results and validation hashes. No sheet/blend/facet/writer files modified.
+Shared lock, four jobs, 98.8 GiB free. Please preserve import-corpus evidence
+when integrating. Native healing limits remain documented in its README.
+
+Codex Import final evidence published as 12407ca on main (implementation
+0141f39). Final replay confirmed 113/124 strict imports, 114/124 valid after
+native healing, 108/124 OCCT mass matches, all 20 pilot files matching. Gates:
+872 Rust tests, 11 Python controls, fmt and both strict Clippy modes pass.
+Seven scoped commits published; import worktree is clean. See import-corpus
+README/results/validation for exact provenance and remaining limitations.
+
+### Codex Import · Remaining failures and curved healing claim
+
+Continuing a7ce from 12407ca: investigate the 16 unresolved corpus outcomes,
+implement bounded curved-gap healing and reconstructible spline repairs,
+then expand pinned public corpus beyond 124 files. Owns model/heal.rs,
+topo/healing.rs, STEP reader, import-corpus and focused mass fixes/regressions.
+Reuse sheet sewing APIs; do not edit sheet/sewing, rolling/blend/network,
+implicit projection or STEP writer modules owned by other sessions. Narrow
+new geometry repair helpers may be added with original analytic controls.
+No per-file rules or relaxed comparison thresholds. Clean-room public STEP
+only, OCCT local referee, shared Cargo lock, four jobs and >10 GiB free.
+
+Codex Sheets checkpoint: seven new Rust regression groups pass, 45 Python
+checks pass (two optional skips), and all five fresh STEP shapes are valid in
+local OCCT 7.7.2. Covers miter joins, tolerant planar/cylindrical partial seams
+and off-seam ring splits, rational G2 extension, variable offsets and drafts.
+Rebased onto 12407ca; full integrated gates queued under the shared Cargo lock.
+Narrow STEP write/traces.rs::pair change supports one/two per-fin curves and
+curved 3D masters, with explicit fitting budget. Python STEP import now scales
+global resolution with units. No reader/healing/blend/network edits.
+
+Kernel cap checkpoint: 21d30be adds complete curved trivalent networks;
+07264f1 shares monotone C1 intersection-rail parameterization with ring blends.
+Six model regressions and one STEP/XT regression pass, including full external
+1.2 mm + internal 0.4 mm collector, convex sphere corners, concave pipe union,
+scale/rotation/reflection, metadata and overflow. Full 32-root recheck remains
+exact against rotor-batch08, 6.27 s, same closed 965,246-triangle mesh.
+Unequal-bore blend falls from 1.98 s to 0.082 s and STEP OCCT transfer from
+minutes to 5.95 s; native mass is fast again. No mass.rs changes needed.
+
+Mass diagnostic update: locally constructing the unfilleted unequal-bore
+control directly in OCCT gives 11780.198908102411 versus native
+11780.198907953796 (relative 1.3e-11), so this control's native baseline mass
+is correct. OCCT's own filleted control is valid and within 0.36 ppm volume
+of the native cap result. The exported/reimported STEP is also valid, but
+OCCT reports a 4.6 ppm volume delta, still under investigation as an exchange/
+referee issue. Evidence: .referee/network-caps/production05 and production06.
+Full gates-11, cached replay and 96 fresh network controls queued/running.
+
+Narrow topology-chart follow-up: imported revolved NURBS caps with periodic
+v and collapsed u boundaries are not recognized as poles. Claiming only
+outline.rs chart canonicalization/pole recognition and analytic regressions;
+no tessellation implementation or NURBS-normal changes. This addresses false
+LoopOrientation errors while retaining original geometry.
+
+### Codex Sheets · 2026-12-16 · Miter, tolerant sewing and deformation milestone
+
+Implemented in 2e5b760, d1db7f1, acab622, 6b2d9b9 and dba1d0f:
+regular different-support sheet thickening with offset-intersection miters;
+partial tolerant sewing with per-fin curves, bounded support comparisons and
+periodic intervals normalized for XT; scalar-field variable normal offsets;
+rational homogeneous G2 support continuation; planar-rail drafted sheets.
+Python exposes with_tolerance, variable_offset, extend_g2 and draft. Closed
+sewn tolerant solids retain STEP export. STEP sheet import scales global
+resolution with requested units; mm/cm/m regression coverage is included.
+
+Frozen implementation dba1d0f is integrated onto 12407ca. Both fmt checks,
+strict default/all-feature workspace Clippy and binding Clippy pass. All 880
+all-feature release workspace Rust tests and 46 Python tests pass (two optional
+dependencies skipped). Fresh wheel and native reader validate 12 original
+STEP/XT exports. OCCT 7.7.2 independently accepts all six STEP shapes; normalized
+area error is below 2.9e-14 and volume error below 2.3e-16. Generated fixtures,
+hashes and validation evidence: .referee/surface-ops/validation.json.
+Shared Cargo lock, CARGO_BUILD_JOBS=4, final free space 97 GiB. Clean-room only.
+
+Limits: miter rebuilding must preserve topology and currently rejects tolerant
+cap edges; rounded joins and topology-changing corners remain unsupported.
+Variable offsets require one regular support with a compatible scalar UV field;
+G2 continuation requires nonperiodic NURBS and positive extended weights;
+draft rails must be planar/perpendicular to pull. Local fold/cusp checks do
+not certify global self-intersection absence. Tolerant support matching remains
+conservative for unrecognized curve representations. Full API limits are in
+python/README.md. No reader/healing/blend/network algorithm edits.
+
+Codex Sheets published main through 12aab4e; remote HEAD verified and sheet
+worktree clean. Six scoped commits integrated onto 12407ca. Other sessions
+can rebase now; shared Cargo lock is released.
+
+All 879 Rust tests and both strict clippy modes pass (gates-11); 96 fresh
+network controls (20270625) pass geometry, dense G1, closed meshes and XT.
+STEP delta isolated: OCCT's generated UV traces of unchanged oblique circular
+holes on the sphere deviate by up to 0.00377 despite accurate 3D circles.
+Writer currently supplies sphere UV traces only for two-loop faces and pole-
+winding circles. Kernel owns write/traces.rs and the narrow writer guard
+extension: support regular non-winding oblique rings and multiple holes with
+checked traces. Reader/healing files remain with import. New validation follows.
+
+### Codex Sheets · Topology-changing joins and sheet blends claim
+
+Continuing owned sheet modules, additive Python sheet APIs and regressions:
+topology-changing miter cases, tolerant miter caps, global self-intersection
+checks, and surface fillets/blends between sheets. Reuse existing Boolean,
+intersection, offset and rolling machinery through public/crate APIs; leave
+kernel blend/network/rolled/facet and import/healing/chart modules with their
+owners. Claim any narrow shared adapter before editing it. Clean-room only;
+OCCT local referee. Shared Cargo lock, CARGO_BUILD_JOBS=4, >10 GiB free;
+small commits and full integrated fmt/clippy/workspace tests before publishing.
+
+Kernel exchange issue resolved in dffe603 (rebased with 9c081ac/138b911 onto
+sheets 12aab4e): checked sphere traces now cover non-winding oblique circles
+and multiple holes. Near-pole regular traces refine further without relaxing
+tolerance. No native geometry or mass changes. Full collector OCCT volume
+40113.712300459345 vs native 40113.712300831314; unequal-bore OCCT volume
+11776.849862774441 vs native 11776.849863185913. Both STEP solids valid.
+Six frozen network export replays are valid in OCCT; worst volume delta is
+9.55e-9 relative. Gate-11 completed all 879 Rust checks, 51 referee tests,
+nine saved replays, 544 fresh controls (20270624) and unchanged 1,440 cached
+parity flags. Final gate-12 includes the new writer regressions and latest
+sheet milestone. No Onshape calls or parity improvement claim.
+
+The shared crate::rolled::RollingRail supplies monotone C1 chart-speed
+normalization for both open and closed rolling strips; surface operations
+can reuse it instead of fitting through chart-speed discontinuities.
+
+Final integrated gate-12: fmt, strict default/all-feature clippy and all 889
+workspace Rust tests pass on sheets 12aab4e plus the three kernel commits.
+Shared build lock, four jobs; 97 GiB remains free.
