@@ -1,0 +1,156 @@
+//! Explicit scalar-field offsets and ruled draft generators.
+use super::{bad, support, Body, ModelError, NurbsCurve, NurbsSurface, Surface};
+use openkernel_geom::KnotVector;
+use openkernel_math::{Interval, Vec3};
+
+/// Variable signed normal displacement. `distances` is a scalar tensor spline
+/// in the same UV chart (values in x, y=z=0). Its finite domain bounds the fit;
+/// the sheet's trims are retained. Fit and sampled fold checks use the body's
+/// resolution. Distant self-intersections are not globally certified.
+pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<Body, ModelError> {
+    let s = support(sheet)?;
+    if distances.points().iter().any(|p| p.y != 0. || p.z != 0.) {
+        return Err(bad("offset field must be scalar in x"));
+    }
+    let (u, v) = (distances.u_domain(), distances.v_domain());
+    if let Surface::Nurbs(n) = s {
+        if n.u_domain() != u || n.v_domain() != v {
+            return Err(bad("offset field and support domains differ"));
+        }
+    }
+    let degree = (5.max(distances.u_degree()), 5.max(distances.v_degree()));
+    let union = |field: &KnotVector,
+                 other: Option<&KnotVector>,
+                 degree: usize|
+     -> Result<KnotVector, ModelError> {
+        let (mut values, _) = field.distinct();
+        if let Some(k) = other {
+            values.extend(k.distinct().0);
+            values.sort_by(f64::total_cmp);
+            values.dedup();
+        }
+        let n = values.len();
+        Ok(KnotVector::from_distinct(
+            &values,
+            &(0..n)
+                .map(|i| if i == 0 || i + 1 == n { degree + 1 } else { 2 })
+                .collect::<Vec<_>>(),
+        )?)
+    };
+    let (uk, vk) = if let Surface::Nurbs(n) = s {
+        (Some(n.u_knots()), Some(n.v_knots()))
+    } else {
+        (None, None)
+    };
+    let mut target = |u: f64, v: f64| {
+        Some((
+            s.point(u, v) + s.normal(u, v)? * distances.point(u, v).x,
+            1.,
+        ))
+    };
+    let fit = NurbsSurface::approximating(
+        (degree.0, union(distances.u_knots(), uk, degree.0)?),
+        (degree.1, union(distances.v_knots(), vk, degree.1)?),
+        (s.u_range().periodic, s.v_range().periodic),
+        (true, true),
+        sheet.res_linear() * 0.25,
+        &mut target,
+    )?;
+    // Independent quarter-span probes complement the fitter's midpoint tests.
+    let probes = |knots: &KnotVector| {
+        let (k, _) = knots.distinct();
+        k.windows(2)
+            .flat_map(|w| (0..=4).map(move |i| w[0] + (w[1] - w[0]) * i as f64 / 4.))
+            .collect::<Vec<_>>()
+    };
+    for a in probes(fit.u_knots()) {
+        for b in probes(fit.v_knots()) {
+            let expected = target(a, b).ok_or(bad("singular offset support"))?.0;
+            if fit.derivs(a, b).du.dot(s.derivs(a, b).du) <= 0.
+                || fit.point(a, b).distance(expected) > sheet.res_linear() * 0.5
+                || fit
+                    .normal(a, b)
+                    .zip(s.normal(a, b))
+                    .map_or(true, |(a, b)| a.dot(b) <= 0.)
+            {
+                return Err(bad("variable offset folds or exceeds tolerance"));
+            }
+        }
+    }
+    let result = super::trimming::wire_sheet(&fit.into(), &super::curved::wires(sheet)?)?;
+    Ok(result)
+}
+fn seed(k: &KnotVector, p: usize) -> Result<KnotVector, ModelError> {
+    let (values, _) = k.distinct();
+    let last = values.len() - 1;
+    Ok(KnotVector::from_distinct(
+        &values,
+        &(0..values.len())
+            .map(|i| if i == 0 || i == last { p + 1 } else { p })
+            .collect::<Vec<_>>(),
+    )?)
+}
+
+/// Draft a smooth planar NURBS rail along `pull` for `height` model units.
+/// Positive radians taper towards the rail's left, viewed along pull. Rails
+/// lie perpendicular to pull. Each generator makes the specified angle with
+/// pull; periodic rails produce open-ended periodic sheets.
+pub fn draft_sheet(
+    rail: &NurbsCurve,
+    pull: Vec3,
+    height: f64,
+    angle: f64,
+) -> Result<Body, ModelError> {
+    let pull = pull
+        .normalized()
+        .filter(|_| pull.is_finite())
+        .ok_or(bad("invalid draft pull"))?;
+    if !height.is_finite()
+        || height <= 0.
+        || !angle.is_finite()
+        || angle.abs() >= std::f64::consts::FRAC_PI_2
+    {
+        return Err(bad("invalid draft height or angle"));
+    }
+    let origin = rail.point(rail.domain().low);
+    if rail
+        .points()
+        .iter()
+        .any(|p| (*p - origin).dot(pull).abs() > 1e-8)
+    {
+        return Err(bad("draft rail must lie perpendicular to pull"));
+    }
+    let target = |u: f64, v: f64| {
+        let d = rail.derivs(u);
+        let outward = d.d1.cross(pull).normalized()?;
+        Some((d.point + (pull - outward * angle.tan()) * v, rail.weight(u)))
+    };
+    let p = rail.degree().max(5);
+    let u = rail.domain();
+    let v = Interval::new(0., height);
+    let fit = NurbsSurface::approximating(
+        (p, seed(rail.knots(), p)?),
+        (1, KnotVector::bezier(1, 0., height)?),
+        (rail.is_periodic(), false),
+        (true, false),
+        1e-9,
+        &mut |u, v| target(u, v),
+    )?;
+    let (knots, _) = fit.u_knots().distinct();
+    for span in knots.windows(2) {
+        for i in 0..=4 {
+            let t = span[0] + (span[1] - span[0]) * i as f64 / 4.;
+            let normal = fit.normal(t, 0.).ok_or(bad("singular draft rail"))?;
+            if fit.normal(t, height).map_or(true, |n| n.dot(normal) <= 0.) {
+                return Err(bad("draft reaches a cusp"));
+            }
+        }
+    }
+    if rail.is_periodic() {
+        let bottom = NurbsCurve::segment(Vec3::new(u.low, 0., 0.), Vec3::new(u.high, 0., 0.))?;
+        let top = NurbsCurve::segment(Vec3::new(u.high, height, 0.), Vec3::new(u.low, height, 0.))?;
+        super::trimming::wire_sheet(&fit.into(), &[vec![bottom], vec![top]])
+    } else {
+        super::surface_sheet(&fit.into(), u, v)
+    }
+}

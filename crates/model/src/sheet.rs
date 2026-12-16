@@ -444,3 +444,8 @@ pub fn revolved_sheet(profile: &NurbsCurve, origin: Vec3, axis: Vec3) -> Result<
 }
 
 mod joins;
+
+mod extensions;
+pub use extensions::extend_sheet_g2;
+mod deformations;
+pub use deformations::{draft_sheet, variable_offset_sheet};
