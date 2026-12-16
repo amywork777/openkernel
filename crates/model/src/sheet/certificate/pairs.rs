@@ -89,6 +89,16 @@ fn uv_edge(body: &Body, e: EdgeId, s: &Surface) -> Option<[Vec3; 2]> {
         return None;
     }
     let p = [uv.points()[0], uv.points()[1]];
+    // Nonperiodic evaluation clamps outside its natural domain. Such a chart
+    // cannot use UV separation as an injectivity argument.
+    if p.iter().any(|p| {
+        p.x < s.u_range().interval.low
+            || p.x > s.u_range().interval.high
+            || p.y < s.v_range().interval.low
+            || p.y > s.v_range().interval.high
+    }) {
+        return None;
+    }
     if p.iter().any(|q| q.z != 0.) {
         return None;
     }
@@ -176,4 +186,38 @@ fn shared_chart(body: &Body, a: FaceId, b: FaceId, s: &Surface) -> bool {
                         && q.y <= p[0].y.max(p[1].y)
                 })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface, SpCurve};
+    use openkernel_math::Interval;
+    use openkernel_topo::Sense;
+    #[test]
+    fn clamped_endpoints_do_not_establish_uv_ownership_outside_domain() {
+        let d = NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+            count: 2,
+        };
+        let support: Surface = NurbsSurface::new(
+            d.clone(),
+            d,
+            vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::X + Vec3::Y],
+            None,
+        )
+        .unwrap()
+        .into();
+        let mut body =
+            crate::surface_sheet(&support, Interval::new(0., 1.), Interval::new(0., 1.)).unwrap();
+        let edge = body.edges().next().unwrap();
+        let uv = NurbsCurve::segment(Vec3::new(-1., 0., 0.), Vec3::X).unwrap();
+        let curve = SpCurve::new(support.clone(), uv).unwrap();
+        assert_eq!(curve.point(0.), Vec3::ZERO);
+        assert_eq!(curve.point(1.), Vec3::X);
+        let curve = body.add_curve(curve, Sense::Positive);
+        body.set_edge_curve(edge, Some(curve));
+        assert!(uv_edge(&body, edge, &support).is_none());
+    }
 }
