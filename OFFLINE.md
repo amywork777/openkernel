@@ -1323,3 +1323,32 @@ flags for 1,440 cached native cases pass. Passing evidence is gates-08,
 validation-08, final-08 and showcase-fixes/milestone08-final-assets.json;
 all earlier failed prototypes remain excluded. No Onshape requests or trial
 changes. Shared build lock, four jobs and >99 GiB free throughout this finish.
+
+### 2026-12-16 · Curved root-blend performance
+
+Profiled the full 32-blade root batch with local macOS sampling. Repeated
+baseline: 78.90 s under sampling (73.70 s previous unprofiled run), with
+94–96% of samples in adaptive rolling-surface fitting. Revisited stations
+repeated two support projections and computed unused second rail derivatives.
+Reuse the existing joint signed-distance/normal query, request first rail
+derivatives only, and memoize identical station parameters. This reduced
+blend time to 9.15 s, repeated at 8.40 s. The next profile showed roughly
+39% in immediate trim checks resampling unchanged intersection curves.
+A transaction-local cache now reuses those exact polylines and invalidates
+both changed edges before every prefix check. Final 32-root time: 6.096 s
+(12.1x versus 73.70 s). No fitting tolerances or validation checks relaxed.
+
+Each measured candidate compares exactly to the published rotor-batch08 XT
+geometry; all retain the same closed 965,246-triangle mesh. The 0.4 mm overlap
+regression still rejects the batch, while 0.1 mm batch equals sequential
+blending. Evidence: .referee/fillet-perf/baseline09, queries09 and queries10;
+source, binary hashes, sample profiles and logs retained. Reproducer:
+`cargo run --release -p openkernel-bench --example fillet_network_perf -- 32`.
+Fusion and meshing times are reported separately; the six-second number is
+only the root-blend operation.
+
+Integrated sheets 37104f6. Gates-10 passes fmt, strict default/all-feature
+clippy and all 856 workspace Rust tests. Earlier query-cache candidate also
+passed 51 Python referee tests, nine saved replays, 544 fresh controls (seed
+20270623) and all 1,440 cached native flags unchanged. Final candidate's
+frozen replay/fuzz run is in progress under final-10. No Onshape calls.

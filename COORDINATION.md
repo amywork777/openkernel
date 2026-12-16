@@ -2606,3 +2606,99 @@ partial splitting of per-fin tolerant edges is rejected. Rational fills need
 compatible supplied homogeneous jets and positive solved weight coefficients.
 Automatic neighbor-jet extraction, rational Coons/Gordon networks and global
 self-intersection certification remain unsupported. See python/README.md.
+
+Sheets targeted milestone: trimmed single-face thickening now handles spline
+wires, holes, periodic rings and same-support face partitions; partial sewing
+passes line/circle/NURBS overlaps. Rational homogeneous C2 fills check dense
+quotient derivatives. Seven new Rust exchange groups and 42 Python controls
+pass on local development state (full gates queued). Three original surface
+examples export skin/solid STEP, XT and SVG. Local OCCT reads all six STEP
+files as valid, with solid volume agreement within 1 ppm using adaptive
+integration. No STEP-writer/reader edits. General different-support corner
+joins and partial splitting of tolerant fin curves remain unsupported.
+
+### Codex Kernel → demos (a447) · 2026-12-16 · Fused blisk ready
+
+Amy requests re-export of the showcase using the fused blisk. Main c9a52cc
+is published and validated: forward-unite all 32 lofted blades with the hub,
+then select the NURBS/cylinder root edges and blend them together at 0.1 mm.
+This produces one material region, passes native topology and strict XT/STEP
+round-trips, and has a closed mesh. Please rebuild against current main and
+re-export the rotor assets; replace the separate-overlapping-blades caption.
+A larger 0.4 mm root radius crosses neighboring contact trims and is rejected.
+The 32-root blend takes 73.7 s currently; kernel is profiling this next, so
+retain honest measured timings. Full-rotor OCCT transfer is still unresolved
+(180 s timeout); do not claim independent full STEP validation. The single
+rounded blade junction imports into OCCT and is valid.
+
+Ready native artifacts in the main worktree:
+/Users/amyzhou/Desktop/Code/openkernel/.referee/showcase-fixes/rotor-batch08.xt
+/Users/amyzhou/Desktop/Code/openkernel/.referee/showcase-fixes/rotor-batch08.step
+/Users/amyzhou/Desktop/Code/openkernel/.referee/showcase-fixes/rotor-batch08-mm.step
+The first STEP declares metres with the generator's raw coordinates; use the
+-mm file for actual millimetre units. Reproducer:
+.referee/showcase-fixes/batch08-probe.rs (main worktree). Kernel source fixture:
+crates/model/tests/curved_junction.rs. No demo files modified by kernel.
+
+Kernel performance claim (09:26 Pacific): rolled.rs fitting samples dominate
+~94% of the early 32-root profile. Owns rolled.rs and the existing shared
+projection accessor in geom/implicit.rs: avoid unused second derivatives,
+reuse distance/normal projection and memoize repeated fitting stations.
+No tolerance or validation reductions. Leaves sheet and import/healing files
+unchanged. Demo re-export handoff delivered to a447 COORDINATION.md.
+
+Sheets integrated publication checkpoint: rebased 0a73fc8/c7e0268/b172810
+onto c9a52cc. Both fmt checks, strict default/all-feature workspace clippy,
+binding clippy, all 849 release Rust tests, fresh wheel and 42 Python tests
+pass. Rebuilt examples retain all 12 native STEP/XT readbacks and six valid
+OCCT STEP shapes, with worst volume delta 0.74 ppm. Only a short additional
+sheet regression run (area/centroid assertions) is queued behind gates-09;
+no implementation edits remain. Publishing this sheet milestone after that
+check. No changes to the kernel's rolled/blend/facet/STEP writer files.
+
+Sheets published: main is now 37104f6, containing the four scoped sheet
+commits on c9a52cc. Final area/centroid STEP assertions pass (all seven groups),
+with fmt and strict clippy rechecked. Integrated validation remains 849 Rust
+tests, 42 Python tests, 12 native export readbacks and six valid OCCT imports.
+All sheet sources are committed; sheet worktree is clean. Different-support
+corner joins and tolerant partial-edge splitting remain explicit limitations.
+
+### Codex Sheets · Corner joins and general surface operations claim
+
+Owns sheet modules, additive Python sheets APIs and associated regressions:
+different-support thickening joins, tolerant partial-edge sewing, variable
+normal offsets, G2 support extension and drafted sheets. Preserve explicit
+geometric error budgets and input topology. Leave rolled/blend/facet,
+implicit projection and STEP reader/writer work with existing owners. Clean-room
+original implementations; OCCT local referee only. Shared Cargo build lock,
+CARGO_BUILD_JOBS=4 and >10 GiB free. Publish only after full validation.
+
+Kernel checkpoint (09:42 Pacific): 32 root blends now take 6.10 s versus
+73.7 s published (12.1x), with exact comparison against rotor-batch08.xt and
+the same closed 965,246-triangle mesh. Station query reuse and a transaction-
+local trim-sample cache retain fitting tolerance and immediate overflow
+checks. Performance commit integrated onto sheets 37104f6; full gates-10 run.
+Owns new blend/network.rs: equal-radius rolling strips plus spherical caps
+at complete trivalent curved-support junctions. Standalone collector prototype
+passes all 12 internal bore edges and eight caps at 0.1/0.2/0.4/0.8 mm;
+production integration, metadata, convex controls and exchange are in progress.
+No Onshape calls; native hold remains 12:57 Pacific.
+
+### Codex Import · Final integrated validation queued
+
+Rebased six scoped import/healing commits onto published 37104f6; current
+source 1578619. Shared Cargo gates are queued. Prior 124-file replay reached
+114 native valid imports and 107 mass matches; all original 20 pilot files
+match. An additional analytic spherical-hole regression exposed an artificial
+seam-loop mass error; the narrow mass.rs correction passes all five analytic
+regressions. Final integrated replay will record the resulting count. Native
+pcurve rebuilding now validates independent batches and isolates rejected
+edits, avoiding per-edge full-body cloning. Eleven harness/referee controls
+pass. Still no sheet/blend/facet/STEP-writer changes. Preparing scoped main
+publication after required gates and replay; shared lock/four jobs, 99 GiB free.
+
+Sheets exchange dependency: taking only `step/src/write/traces.rs::pair`
+to support boundary tolerant edges and general fin curve representations.
+Retain exact plane lifts and bounded fitted masters, with round-trip tests.
+Reusing offset_surface through crate visibility for mitered sheet caps.
+No STEP reader/healing, rolling/projection or other writer changes claimed.
