@@ -899,10 +899,10 @@ impl Body {
         let start = curve.parameter_of(self.position(start_vertex));
         let mut end = curve.parameter_of(self.position(end_vertex));
         if let Some(period) = range.period() {
-            // Parameters closer than this are the same point of the curve.
-            let same = self.res_linear / curve.derivs(start).d1.norm().max(f64::MIN_POSITIVE);
-            let closed = start_vertex == end_vertex || (end - start).abs() <= same;
-            if closed {
+            // Closure is topological. Distinct vertices may bound a real arc
+            // shorter than model tolerance; expanding it to a full revolution
+            // changes both the face winding and its mass properties.
+            if start_vertex == end_vertex {
                 end = start + direction * period;
             } else if (end - start) * direction < 0.0 {
                 end += direction * period;
