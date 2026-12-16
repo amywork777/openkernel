@@ -687,7 +687,7 @@ impl NurbsSurface {
             let (a, b, c) = (d.du.norm_squared(), d.du.dot(d.dv), d.dv.norm_squared());
             let (f, g) = (d.du.dot(offset), d.dv.dot(offset));
             let det = a * c - b * b;
-            let (step_u, step_v) = if det.abs() > f64::EPSILON * a * c {
+            let (mut step_u, mut step_v) = if det.abs() > f64::EPSILON * a * c {
                 ((b * g - c * f) / det, (b * f - a * g) / det)
             } else {
                 // A degenerate direction, as at a pole: move along whichever
@@ -699,8 +699,26 @@ impl NurbsSurface {
             };
             // A step past the edge carries on round where the surface is
             // periodic and stops at the edge where it is not.
-            let next_u = bspline::settle(u + step_u, ud.low, ud.high, self.u_periodic);
-            let next_v = bspline::settle(v + step_v, vd.low, vd.high, self.v_periodic);
+            // Rational weights can make a small spatial displacement
+            // demand a large parameter step near an endpoint. Clamping
+            // that step can bounce between opposite ends of the patch.
+            // Backtrack against the actual surface before accepting it.
+            let mut next_u = bspline::settle(u + step_u, ud.low, ud.high, self.u_periodic);
+            let mut next_v = bspline::settle(v + step_v, vd.low, vd.high, self.v_periodic);
+            // Do not reject a converged step for evaluation roundoff.
+            let allowed = offset.norm() * (1. + 1e-9) + f64::EPSILON * (1. + p.norm());
+            for _ in 0..32 {
+                if self.point(next_u, next_v).distance(p) <= allowed {
+                    break;
+                }
+                step_u *= 0.5;
+                step_v *= 0.5;
+                next_u = bspline::settle(u + step_u, ud.low, ud.high, self.u_periodic);
+                next_v = bspline::settle(v + step_v, vd.low, vd.high, self.v_periodic);
+            }
+            if self.point(next_u, next_v).distance(p) > allowed {
+                return (u, v, offset.norm());
+            }
             let gone = |from: f64, to: f64, step: f64, periodic: bool| {
                 if periodic {
                     step.abs()
@@ -2337,6 +2355,33 @@ mod tests {
                     let (fu, fv) = s.parameters_of(p);
                     let apart = s.point(fu, fv).distance(on);
                     assert!(apart < 1e-9, "({u}, {v}) found ({fu}, {fv}) {apart}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn inversion_damps_steps_near_slow_rational_endpoints() {
+        for weight in [0.0001, 0.001, 100., 10_000.] {
+            let profile = NurbsCurve::new(
+                2,
+                KnotVector::bezier(2, 0., 1.).unwrap(),
+                vec![Vec3::X, Vec3::new(1.25, 0., 1.), Vec3::new(1., 0., 2.)],
+                Some(vec![1., weight, 1.]),
+            )
+            .unwrap();
+            let s = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+            for u in [0.0001, 2., 5., TAU - 0.0001] {
+                for v in [0.001, 0.01, 0.04, 0.96, 0.99, 0.999] {
+                    let on = s.point(u, v);
+                    for offset in [0., 1e-9, -1e-9] {
+                        let p = on + s.normal(u, v).unwrap() * offset;
+                        let (a, b) = s.parameters_of(p);
+                        assert!(
+                            s.point(a, b).distance(on) < 1e-8,
+                            "weight {weight}, ({u}, {v}) found ({a}, {b})"
+                        );
+                    }
                 }
             }
         }
