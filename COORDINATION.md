@@ -2181,3 +2181,29 @@ Further cubic-fillet profiling and all raw evidence are in
 
 No Onshape calls, credential reads or frozen-trial changes. Exact stays default,
 compat opt-in, shared Cargo lock, eight jobs maximum and over 160 GiB free.
+
+### Codex Mac · Broader fuzzing and spline evaluation performance claim
+
+Extending offline composed-feature, contact, shell and spatial-operation fuzzing.
+Profiling the slowest cubic fillets and preserving paired baseline/candidate
+measurements. No Onshape work before Dec 16 12:57pm Pacific; frozen assets and
+scoring unchanged. Shared build lock, at most eight jobs, >10 GiB free.
+Evidence: `.referee/wide-perf/`.
+
+Completed in `7ea54ab`, `ef4faa5`, `ff766bb`, and `17ff264`: specialize low-degree
+spline evaluation, request first derivatives for rail speeds and mass
+quadrature, and correct the local referee's polynomial ruled-face integration.
+Quiet paired benchmarks show the tapered-shell STEP assembly falling from
+11.258 to 6.371 seconds (43.4%), with other measured fixtures improving 4–8%.
+All ten paired outputs are byte-identical.
+
+Final validation passes 1,072 geometry plus 192 analytic/offline OCCT controls,
+47 sampled exchanges, and 51 solid-assembly referee replays including eight
+saved failures (491 valid/matched solid occurrences). Fmt, both strict clippy
+configurations, 814 Rust tests, 51 Python tests and nine OCP controls pass.
+All 1,440 cached native parity flags remain unchanged. Higher-degree
+polynomial referee patches retain ordinary OCCT integration; details and raw
+failed experiments are in OFFLINE.md and `.referee/wide-perf/`.
+
+No native requests, credential reads or trial changes. Exact remains default,
+compat opt-in; shared build lock, eight jobs maximum, over 150 GiB free.

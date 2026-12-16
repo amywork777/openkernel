@@ -737,3 +737,23 @@ consulted or adapted.
   No proprietary documents, binaries, customer models or native requests were
   used. Raw evidence and rejected experiments: `.referee/bore-rational/` and
   OFFLINE.md.
+
+### Offline broad controls and spline derivative performance · 2026-12-15
+
+- The retained native `sample` profile of a synthetic cubic variable fillet
+  identified de Boor derivative evaluation and repeated work-array copies.
+  Degree/order specialization preserves the existing independent recurrence;
+  first-derivative evaluation uses the same homogeneous quotient rule without
+  constructing the second derivative. No external implementation was read.
+- Synthetic composed shells, drafts, patterns, tangent/coincident Booleans,
+  variable spline fillets and spatial sweeps extend offline checks. Local OCP
+  public geometry and STEP APIs and the existing analytic oblique/spherical
+  formulas provide independent controls. Inputs, profiles, complete results,
+  failed launches and executable hashes are retained in `.referee/wide-perf/`.
+  No proprietary kernel materials, native requests or credentials were used.
+- A second local profile of the tapered-shell exchange identified unused
+  second-derivative projections on traced intersection curves inside mass
+  quadrature. The first-order point/velocity path uses the existing chart
+  tangent equations unchanged. Independent polynomial referee controls use
+  the closed-form moments of a parabolic prism and the exact area of a ruled
+  saddle; both embedded quadrature rules are checked by polynomial moments.

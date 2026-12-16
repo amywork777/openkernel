@@ -1056,3 +1056,79 @@ assemblies (75 occurrences). Both previously work-limited helical sweeps now
 pass. Fresh import/measurement workers take 0.13–2.81 seconds. The two original
 bore reproducers also pass two additional General-boundary exchanges on the
 final Rust pin. These remain offline development controls, not native holdouts.
+
+## Broader controls and spline derivative performance · 2026-12-15
+
+Native profiles identify two general sources of avoidable work: dynamic de
+Boor work arrays in cubic variable fillets, and unused second derivatives in
+mass quadrature over traced intersection curves. Degrees 0–7 and the first
+three homogeneous evaluation orders now use fixed-size arrays and compile-time
+loop bounds; higher degrees and orders retain the original evaluator. Curve
+speed and tangent evaluation request only the first derivative. Mass quadrature
+uses a point/first-derivative path, avoiding neighboring surface projections
+that were needed only for the unused second derivative.
+
+Exact differential regressions cover nonuniform/repeated knots, endpoints,
+fallback degrees/orders, rational and polynomial curves, periodic wrapping,
+clamping, trims, and open/closed intersection charts including chart boundaries.
+Integration rules, fitting limits and geometric acceptance checks are unchanged.
+Implementation commits: `7ea54ab`, `ef4faa5`, and `17ff264`.
+
+Quiet paired timings on this Mac compare `a730c80` with the final candidate.
+Each entry is the mean of two runs per executable, alternating their order.
+All ten paired outputs are byte-identical, including both STEP assemblies.
+
+| Synthetic fixture | Previous release | Candidate | Reduction |
+|---|---:|---:|---:|
+| Cubic variable fillet (20270114/14) | 5.237 s | 4.845 s | 7.5% |
+| Rational cubic variable fillet (20270111/8) | 3.796 s | 3.479 s | 8.4% |
+| Reference spline fillet (20270106/7) | 1.759 s | 1.624 s | 7.7% |
+| Rust STEP assembly (20261230/25) | 4.478 s | 4.295 s | 4.1% |
+| Tapered spline-shell STEP assembly (20270117/0) | 11.258 s | 6.371 s | 43.4% |
+
+These are fixture measurements, not a kernel-wide speed guarantee. The
+remaining cubic-fillet costs include rolling-ball stations, surface fitting
+and mass integration. Raw profiles and paired outputs are retained. Broader
+fuzz timing rows can overlap tests and are not used for these comparisons.
+
+The final pin passes **1,072/1,072** geometry controls: a 320-case shell/General
+replay plus 752 fresh cases spanning 47 families. Coverage includes composed
+shells, drafts, patterns, tangent/coincident Booleans, curved/spline shells,
+variable spline fillets and spatial sweeps. Fresh seed 20270120 adds **192/192**
+ordinary/stress controls in the oblique, spherical and extended suites against
+local OCCT and the available analytic formulas.
+
+All **47 sampled exchanges** pass: four General-boundary checks and 43 solid
+assemblies. The final solid exports are byte-identical to their checked cached
+outputs. Replaying those 43 assemblies plus eight saved shell/rational-cubic
+reproducers with the final referee passes **51/51 assemblies**, with all **491
+solid occurrences** valid and matched. Earlier failures are preserved.
+
+The tapered-shell check exposed ordinary OCCT mass-integration bias on a
+polynomial ruled B-spline face. The referee's bounded span integrator now
+covers these patches as well as rational B-spline faces (`ff766bb`). Linear
+polynomial rulings have at most cubic volume-moment densities; an embedded
+Gauss 3/Kronrod 7 rule avoids unnecessary inner evaluations while still testing
+the nonpolynomial area density. Tolerances, recursion limits and the
+two-million-evaluation cap are unchanged. Closed-form parabolic-prism moments
+and ruled-saddle area extend the local OCP controls to **nine passing tests**.
+General polynomial patches of higher degree in both directions retain the
+ordinary OCCT path: attempting wider integration exceeded the work budget on a
+saved fillet. That diagnostic is preserved and is not counted as a pass.
+
+Fmt, strict default/all-feature clippy, **814 Rust workspace tests**, **51 Python
+tests**, and the **9 OCP controls** pass. Every strict/calibrated and count flag
+on the 197 recent and 1,243 historical cached native rows is unchanged. These
+are offline development controls, not new native holdouts or a parity gain.
+Exact remains default, compatibility mode opt-in. No Onshape calls, credential
+reads, calibration changes or frozen-trial changes occurred. Builds used the
+shared Cargo lock, at most eight jobs, with over 150 GiB free.
+
+Inputs, executable/source hashes, scripts, profiles, raw failures and complete
+results are cached in `.referee/wide-perf/`. Final evidence includes
+`manifest-final.json`, `bench-final.json`, `fuzz-final.jsonl`,
+`exchanges-final.jsonl`, `final2-exchanges.json`, `analytic-complete-*.jsonl`,
+`gates-final.log`, `validation-final.log`, `parity-complete.log` and
+`occt-checks-complete.log`. Exploratory pin/launch corrections are recorded in
+`EXPERIMENTS.txt`; immutable baseline and final candidate pins are identified
+by the final manifest.
