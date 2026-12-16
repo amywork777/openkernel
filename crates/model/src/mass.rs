@@ -19,6 +19,14 @@ use std::collections::BTreeMap;
 use std::f64::consts::{FRAC_PI_4, PI};
 use std::fmt;
 
+/// Signed volume contributions in a common local frame, in face iteration order.
+pub(crate) fn face_volumes(body: &Body) -> Result<Vec<f64>, MassError> {
+    let origin = anchor(body);
+    body.faces()
+        .map(|f| face_terms(body, f, origin, false).map(|t| t[1]))
+        .collect()
+}
+
 /// The mass properties of a body of unit density.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MassProperties {

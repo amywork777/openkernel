@@ -113,8 +113,10 @@ impl Use {
 #[derive(Default)]
 pub(crate) struct Arrangement {
     /// Face pairs that meet only along a pinching curve in a union.
-    /// Their retained boundaries must belong to distinct material regions.
+    /// In the ordinary pass their retained boundaries must belong to distinct
+    /// material regions; the general pass retains shared contact pieces instead.
     pub contacts: BTreeSet<[usize; 2]>,
+    pub contact_pieces: BTreeSet<usize>,
     pub vertices: Vec<Point3>,
     /// How far the points merged into each vertex were from it.
     pub spread: Vec<f64>,
@@ -200,6 +202,7 @@ impl Piece {
 }
 
 /// A clipped stretch of an intersection curve, inside or on both faces.
+#[derive(Clone)]
 struct Segment {
     curve: Arc<Curve>,
     span: (f64, f64),
@@ -211,6 +214,7 @@ struct Segment {
     faces: [usize; 2],
     /// Whether it lies along the boundary of each face.
     on: [bool; 2],
+    tangent: bool,
 }
 
 /// A place where a curve may be cut.
@@ -505,6 +509,7 @@ pub(crate) fn arrange(
     bodies: [&Prepared; 2],
     tolerance: f64,
     op: Option<BooleanOp>,
+    general: bool,
 ) -> Result<Arrangement, BooleanError> {
     // One distance decides everything: points this close are one point,
     // and surfaces this close all over are one surface.
@@ -578,7 +583,47 @@ pub(crate) fn arrange(
                 // A tolerant edge is anywhere within its tolerance of its
                 // curve, so a curve that close to it is cut by it.
                 let radius = merge.max(data.tolerance);
-                candidates.extend(found.iter().map(|&p| (p, radius)));
+                if !tangent {
+                    candidates.extend(found.iter().map(|&p| (p, radius)));
+                } else {
+                    // A boundary curve tangent to the other support has a
+                    // double root, which is ill-conditioned after rotation.
+                    // Clip the known contact curve against the neighbouring
+                    // supports instead, then require the hit to lie on this
+                    // trimmed edge. These crossings are normally transverse.
+                    for curve in &curves {
+                        let span = match curve {
+                            Curve::Line(line) => {
+                                let centre = body.bounds.min.lerp(body.bounds.max, 0.5);
+                                let at = line.parameter_of(centre);
+                                let reach = body.bounds.min.distance(body.bounds.max) + merge;
+                                Interval::new(at - reach, at + reach)
+                            }
+                            _ => curve.range().interval,
+                        };
+                        for neighbour in body.body.faces_of_edge(edge) {
+                            if neighbour == body.faces[faces[k]].id {
+                                continue;
+                            }
+                            let Some(surface) = body
+                                .body
+                                .face(neighbour)
+                                .surface
+                                .and_then(|s| body.body.surface(s).def.as_basic())
+                            else {
+                                continue;
+                            };
+                            for t in
+                                intersect_curve_surface(curve, span, surface, tolerance).parameters
+                            {
+                                let point = curve.point(t);
+                                if data.nearest(point).distance <= radius {
+                                    candidates.push((point, radius));
+                                }
+                            }
+                        }
+                    }
+                }
                 if let Some(ends) = data.ends {
                     candidates.extend(ends.map(|v| (body.body.position(v), radius)));
                 }
@@ -703,7 +748,7 @@ pub(crate) fn arrange(
                 if places.contains(&Where::Outside) {
                     continue;
                 }
-                if tangent {
+                if tangent && !general {
                     if places == [Where::Inside; 2] {
                         if op == Some(BooleanOp::Unite) {
                             // Zero-volume contact does not cut either boundary
@@ -734,9 +779,64 @@ pub(crate) fn arrange(
                     ],
                     faces,
                     on: places.map(|w| w == Where::Boundary),
+                    tangent,
                 });
             }
         }
+    }
+
+    // A contact can terminate on a newly created intersection curve rather
+    // than an input edge (for example a bore rim cut by a cap). Carry its
+    // endpoints onto every incident segment before assigning vertices, so
+    // a closed rim is opened at the shared contact vertex as well.
+    let endpoints: Vec<_> = segments
+        .iter()
+        .filter(|s| s.tangent && !s.ring)
+        .flat_map(|s| s.ends.map(|p| (s.faces, p)))
+        .collect();
+    if !endpoints.is_empty() {
+        let mut divided = Vec::new();
+        for segment in segments {
+            let curve = &segment.curve;
+            let (lo, hi) = segment.span;
+            let period = curve.range().period();
+            let mut stops = Vec::new();
+            for &(faces, point) in &endpoints {
+                if faces[0] != segment.faces[0] && faces[1] != segment.faces[1] {
+                    continue;
+                }
+                let mut t = curve.parameter_of(point);
+                if let Some(p) = period {
+                    t = lo + (t - lo).rem_euclid(p);
+                }
+                if t >= lo && t <= hi && curve.point(t).distance(point) <= merge {
+                    stops.push((t, point));
+                }
+            }
+            if stops.is_empty() {
+                divided.push(segment);
+                continue;
+            }
+            if !segment.ring {
+                stops.extend([(lo, segment.ends[0]), (hi, segment.ends[1])]);
+            }
+            stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+            stops.dedup_by(|a, b| {
+                (a.0 - b.0).abs() * curve.derivs((a.0 + b.0) * 0.5).d1.norm() <= merge
+            });
+            if segment.ring {
+                let first = stops[0];
+                stops.push((first.0 + hi - lo, first.1));
+            }
+            for pair in stops.windows(2) {
+                let mut part = segment.clone();
+                part.span = (pair[0].0, pair[1].0);
+                part.ends = [pair[0].1, pair[1].1];
+                part.ring = false;
+                divided.push(part);
+            }
+        }
+        segments = divided;
     }
 
     // ---- Vertices: the bodies' own and the ends of the segments ---------
@@ -941,6 +1041,9 @@ pub(crate) fn arrange(
                 arrangement.pieces.len() - 1
             }
         };
+        if segment.tangent {
+            arrangement.contact_pieces.insert(id);
+        }
         for k in 0..2 {
             if !segment.on[k] {
                 arrangement.interior[k][segment.faces[k]].insert(id);

@@ -884,7 +884,8 @@ circles or ellipses the points are those where the first meets the plane
 of the second and lies on it. The common part of two such rods has four
 faces, four edges and two vertices, and a volume of `16 r³ / (3 sin t)`
 for an angle `t` between the axes. One rod less the other is pinched to
-nothing at the two points and is refused as `Invalid`.
+nothing at the two points and produces a general volume boundary: two
+material regions share vertices and one connected exterior shell.
 
 Crossings between intersection curves are limited to circles and
 ellipses. Remaining gaps include surfaces that cross and touch along
@@ -896,10 +897,29 @@ and checks the local material sectors. For a union it retains independently
 closed touching material regions without welding a four-sheet edge. This
 covers straight contacts between parallel cylinders or a cylinder and a
 plane, and circular contacts involving tori. Assembly follows coincident
-face provenance and rejects a contact whose retained faces belong to the
-same material region. Pinched cuts and general non-manifold Boolean results
-remain unsupported. Point contacts and conical generators use the existing
-arrangement and face classification paths.
+face provenance. If a contact pinches one material region, a second pass
+retains the contact curves as shared topology. Tangent cuts use this pass
+too. Contact endpoints split incident intersection curves before face
+assembly, so a contact ending on a new rim does not leave an open cap.
+
+`boolean::general` orders radial fins by surface chords into their faces,
+checking the order at three stations along each shared edge. Adjacent
+radial sectors connect front/void and back/material face uses separately.
+Signed boundary volumes and containment assign the resulting components
+to regions; shells touching at an edge or vertex merge only when they
+bound the same region. A toroidal cavity touching the exterior therefore
+retains its own void region, while a bridge can make two tangent lobes
+one material region. The result is `BodyKind::General`, and the checker
+verifies adjacent radial uses agree on their intervening region.
+
+The supported profile consists of outward-oriented volume boundaries,
+with solid behind every face and void in front. It supports subsequent
+Booleans, mass properties, containment, transforms and XT round trips.
+This does not enable arbitrary cellular or mixed-dimensional operations,
+General STEP export, or general-body offsets and blends. Unresolved radial
+sectors and an order that changes within an edge remain explicit errors.
+Point contacts and conical generators use the existing arrangement and
+face classification paths.
 
 ### 6.5 Sweeps and lofts
 

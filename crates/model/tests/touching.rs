@@ -53,9 +53,11 @@ fn equal_rods_that_cross_meet_in_two_ellipses_that_cross() {
     let both = unite(&a, &b).unwrap();
     sound(&both, [8, 8, 2]);
     close(volume(&both), 16.0 * PI - 16.0 / 3.0);
-    // Less the other, a rod is two pieces that meet only at two points,
-    // which is no solid.
-    assert!(matches!(subtract(&a, &b), Err(BooleanError::Invalid(_))));
+    // Two material regions share their pinching vertices in a general body.
+    let cut = subtract(&a, &b).unwrap();
+    assert_eq!(check(&cut), []);
+    assert_eq!(cut.kind(), openkernel_topo::BodyKind::General);
+    close(volume(&cut), 8. * PI - 16. / 3.);
     // Rods of different radii cross in two separate rings as before.
     let thin = cylinder(
         &Frame::from_z(Vec3::new(0.0, -4.0, 1.0), Y).unwrap(),
@@ -145,15 +147,14 @@ fn a_ball_in_a_cone_and_a_plug_in_a_ring() {
 }
 
 #[test]
-fn a_bore_that_pinches_the_slab_is_refused() {
+fn a_bore_that_pinches_the_slab_has_general_edges() {
     let slab = block(&Frame::world(), 6.0, 6.0, 2.0).unwrap();
     let rod = rod_along(X);
-    // The top and bottom both meet the bore along a line. Deleting the
-    // lines would hide four sheets meeting there and leave an open mesh.
-    assert!(matches!(
-        subtract(&slab, &rod),
-        Err(BooleanError::Unsupported(_))
-    ));
+    // The top and bottom both meet the bore along four-sheet edges.
+    let cut = subtract(&slab, &rod).unwrap();
+    assert_eq!(check(&cut), []);
+    assert!(tessellate(&cut, &Default::default()).unwrap().is_balanced());
+    close(volume(&cut), 72. - 6. * PI);
     // A little material on either side makes a regular through hole.
     let thin = cylinder(&Frame::from_z(Vec3::new(-4., 0., 1.), X).unwrap(), 0.9, 8.).unwrap();
     let cut = subtract(&slab, &thin).unwrap();
@@ -179,7 +180,7 @@ fn a_rod_resting_on_a_plate_has_no_solid_joint() {
 }
 
 #[test]
-fn tangent_parallel_cylinders_only_refuse_pinched_results() {
+fn tangent_parallel_cylinders_preserve_pinched_results() {
     let large = cylinder(&Frame::world(), 2., 4.).unwrap();
     // The smaller rod extends beyond both caps, with reversed axis.
     let small = |x| {
@@ -203,10 +204,9 @@ fn tangent_parallel_cylinders_only_refuse_pinched_results() {
         assert!(matches!(intersect(a, b), Err(BooleanError::Empty)));
         close(volume(&subtract(a, b).unwrap()), volume(a));
     }
-    assert!(matches!(
-        subtract(&large, &inside),
-        Err(BooleanError::Unsupported(_))
-    ));
+    let cut = subtract(&large, &inside).unwrap();
+    assert_eq!(check(&cut), []);
+    close(volume(&cut), 12. * PI);
     close(volume(&intersect(&large, &inside).unwrap()), 4. * PI);
     close(volume(&subtract(&large, &small(0.98)).unwrap()), 12. * PI);
     // Supporting cylinders touch but their trimmed faces are disjoint.
@@ -223,10 +223,9 @@ fn circular_contacts_on_a_torus_and_a_ball() {
     let upper = torus(&Frame::at(Vec3::Z * 1.5), 3., 0.5).unwrap();
     let core = sphere(&Frame::world(), 2.).unwrap();
     let nested = torus(&Frame::at(Vec3::Z * 0.4), 3.3, 0.5).unwrap();
-    assert!(matches!(
-        subtract(&ring, &nested),
-        Err(BooleanError::Unsupported(_))
-    ));
+    let cut = subtract(&ring, &nested).unwrap();
+    assert_eq!(check(&cut), []);
+    close(volume(&cut), volume(&ring) - volume(&nested));
     close(volume(&intersect(&ring, &nested).unwrap()), volume(&nested));
     for other in [&inner, &slab, &upper, &core] {
         for (a, b) in [(&ring, other), (other, &ring)] {
@@ -244,10 +243,10 @@ fn circular_contacts_on_a_torus_and_a_ball() {
     let ball = sphere(&Frame::world(), 1.).unwrap();
     for (tool, r) in [(&ball, 1.), (&ring, 4.)] {
         let outside = plug(r);
-        assert!(
-            matches!(subtract(&outside, tool), Err(BooleanError::Unsupported(_))),
-            "pinched cut"
-        );
+        let cut = subtract(&outside, tool).unwrap();
+        assert_eq!(check(&cut), []);
+        close(volume(&cut), volume(&outside) - volume(tool));
+        assert!(tessellate(&cut, &Default::default()).unwrap().is_balanced());
         close(volume(&intersect(tool, &outside).unwrap()), volume(tool));
         close(volume(&unite(&outside, tool).unwrap()), volume(&outside));
         close(

@@ -87,15 +87,13 @@ fn circular_contact_regions_have_additive_boundary_area() {
 }
 
 #[test]
-fn a_contact_inside_one_connected_region_is_not_silently_welded() {
+fn a_contact_inside_one_connected_region_has_general_topology() {
     let a = cylinder(&Frame::world(), 1., 3.).unwrap();
     let b = cylinder(&Frame::at(Vec3::X * 2.), 1., 3.).unwrap();
     let bridge = block(&Frame::at(Vec3::new(1., 0., -0.2)), 4., 2., 0.4).unwrap();
     let connected = unite(&a, &bridge).unwrap();
-    assert!(matches!(
-        unite(&connected, &b),
-        Err(BooleanError::Unsupported(
-            "tangent union pinches a single material region"
-        ))
-    ));
+    let pinched = unite(&connected, &b).unwrap();
+    assert_eq!(check(&pinched), []);
+    assert_eq!(pinched.kind(), openkernel_topo::BodyKind::General);
+    assert!(pinched.edges().any(|e| pinched.edge(e).fins.len() == 4));
 }

@@ -114,5 +114,11 @@ and adding draft to an already tapered wall.
 regions in one `BodyKind::Solid`. Exact line and circular contacts preserve
 both boundaries and additive mass properties. XT preserves the body;
 STEP represents the regions as separate solid roots in one assembly part.
-A contact that pinches a single connected material region still returns
-`Unsupported`; arbitrary non-manifold Boolean results are not implemented.
+Pinches within one material region use `BodyKind::General`: shared edges
+carry ordered radial face uses, and shared vertices can join several fans.
+Material and cavity regions remain distinct. These outward-oriented volume
+boundaries support mass properties, queries, subsequent Booleans and XT
+round trips. `Mesh::is_balanced()` checks their oriented triangle boundary;
+`is_closed()` retains its stricter two-triangles-per-edge meaning. General
+body STEP export, mixed-dimensional Booleans, and offsets/blends on general
+bodies remain unsupported.

@@ -16,6 +16,7 @@
 
 mod arrange;
 mod compat;
+mod general;
 pub use compat::{BooleanMode, Measurements};
 pub(crate) mod prepare;
 mod table;
@@ -66,7 +67,7 @@ impl Default for BooleanOptions {
 /// Why a boolean operation failed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum BooleanError {
-    /// A body is not a solid with faces.
+    /// A body is not an outward-oriented volume boundary with faces.
     NotSolid,
     /// A face has no surface or an edge no curve of its own.
     MissingGeometry,
@@ -158,14 +159,15 @@ struct Built {
 struct Plan {
     /// Whether each region is solid. The first is the exterior.
     regions: Vec<bool>,
+    general: Option<general::Shells>,
     /// For each set, the region in front of its faces and the one behind.
     sides: Vec<(usize, usize)>,
 }
 
 /// Everything in either body. Exact zero-volume contacts may return several
 /// independently closed material regions in one body. Their boundaries touch
-/// geometrically but are not welded along a non-manifold edge. A contact that
-/// pinches one resulting material region remains unsupported.
+/// geometrically without a shared edge. A contact that pinches one material
+/// region is represented by a General body with shared non-manifold topology.
 pub fn unite(a: &Body, b: &Body) -> Result<Body, BooleanError> {
     boolean(a, b, BooleanOp::Unite, &BooleanOptions::default())
 }
@@ -221,7 +223,7 @@ impl BooleanMode {
             mode.apply(&a, &b, op, options).map(Cow::Owned)
         }
         if tools.is_empty() {
-            if stock.kind() != BodyKind::Solid || stock.faces().next().is_none() {
+            if !stock.is_volume_boundary() || stock.faces().next().is_none() {
                 return Err(BooleanError::NotSolid);
             }
             return Ok(stock.clone());
@@ -253,12 +255,44 @@ pub fn boolean(
             "a tolerance that is not positive",
         ));
     }
-    if a.kind() != BodyKind::Solid || b.kind() != BodyKind::Solid {
+    if !a.is_volume_boundary() || !b.is_volume_boundary() {
         return Err(BooleanError::NotSolid);
+    }
+    // Exact operand identity needs no intersection classification, including
+    // at a non-manifold contact where a generic interior probe is singular.
+    if openkernel_topo::compare(a, b).is_ok() {
+        if options.check {
+            let faults = check(a).len();
+            if faults != 0 {
+                return Err(BooleanError::Invalid(faults));
+            }
+        }
+        return if op == BooleanOp::Subtract {
+            Err(BooleanError::Empty)
+        } else {
+            Ok(a.clone())
+        };
     }
     let prepared = Prepared::pair(a, b, tolerance)?;
     let bodies = [&prepared[0], &prepared[1]];
-    let arrangement = arrange(bodies, tolerance, Some(op))?;
+    let ordinary = boolean_prepared(bodies, tolerance, op, options.check, false);
+    match ordinary {
+        Err(BooleanError::Unsupported("tangent union pinches a single material region"))
+        | Err(BooleanError::Unsupported("four sheets meeting along a contact curve")) => {
+            boolean_prepared(bodies, tolerance, op, options.check, true)
+        }
+        other => other,
+    }
+}
+
+fn boolean_prepared(
+    bodies: [&Prepared; 2],
+    tolerance: f64,
+    op: BooleanOp,
+    checked: bool,
+    general: bool,
+) -> Result<Body, BooleanError> {
+    let arrangement = arrange(bodies, tolerance, Some(op), general)?;
 
     let mut parts = split(&arrangement, bodies, tolerance)?;
     classify(&arrangement, bodies, &mut parts, tolerance)?;
@@ -266,7 +300,7 @@ pub fn boolean(
     if faces.is_empty() {
         return Err(BooleanError::Empty);
     }
-    assemble(&arrangement, bodies, &faces, tolerance, options.check)
+    assemble(&arrangement, bodies, &faces, tolerance, checked)
 }
 
 /// A copy of the first solid with its faces cut along the curves in which
@@ -281,12 +315,12 @@ pub fn boolean(
 pub fn imprint(a: &Body, b: &Body) -> Result<Body, BooleanError> {
     let options = BooleanOptions::default();
     let tolerance = options.tolerance;
-    if a.kind() != BodyKind::Solid || b.kind() != BodyKind::Solid {
+    if !a.is_volume_boundary() || !b.is_volume_boundary() {
         return Err(BooleanError::NotSolid);
     }
     let prepared = Prepared::pair(a, b, tolerance)?;
     let bodies = [&prepared[0], &prepared[1]];
-    let arrangement = arrange(bodies, tolerance, None)?;
+    let arrangement = arrange(bodies, tolerance, None, false)?;
     // Every part of every face of the first body, as it faces now.
     let faces: Vec<NewFace> = split(&arrangement, bodies, tolerance)?
         .into_iter()
@@ -325,10 +359,23 @@ fn assemble(
     let (set_of, count) = sets.numbered();
     let mut plan = Plan {
         regions: vec![false, true],
+        general: None,
         sides: vec![(0, 1); count],
     };
     let (mut body, mut built) = build(arrangement, bodies, faces, &set_of, &plan)?;
-    if count > 1 {
+    let faults = check(&body);
+    let nonmanifold = faults.iter().any(|f| {
+        matches!(
+            f.code,
+            openkernel_topo::FaultCode::EdgeNotManifold
+                | openkernel_topo::FaultCode::VertexNotManifold
+        )
+    });
+    if nonmanifold {
+        plan = general::plan(&mut body, arrangement, bodies, faces, tolerance)?;
+        (body, built) = build(arrangement, bodies, faces, &set_of, &plan)?;
+        general::order_edges(&mut body)?;
+    } else if count > 1 {
         plan = nest(arrangement, bodies, faces, &set_of, count, &body, tolerance)?;
         (body, built) = build(arrangement, bodies, faces, &set_of, &plan)?;
     }
@@ -346,10 +393,11 @@ fn assemble(
         let mut regions: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
         for (i, face) in faces.iter().enumerate() {
             let source = sources.root(face.face + if face.body == 0 { 0 } else { offset });
-            regions
-                .entry(source)
-                .or_default()
-                .insert(plan.sides[set_of[i]].1);
+            regions.entry(source).or_default().insert(
+                plan.general
+                    .as_ref()
+                    .map_or_else(|| plan.sides[set_of[i]].1, |g| g.regions[g.faces[i].1]),
+            );
         }
         for &[a, b] in &arrangement.contacts {
             if let (Some(left), Some(right)) = (
@@ -705,7 +753,11 @@ fn choose(
             .iter()
             .flat_map(|(p, _)| p.loops.iter().flatten().copied())
             .collect();
-        let unneeded = |used: &Use| across.contains(&used.piece) && uses.contains(&used.reversed());
+        let unneeded = |used: &Use| {
+            across.contains(&used.piece)
+                && !arrangement.contact_pieces.contains(&used.piece)
+                && uses.contains(&used.reversed())
+        };
         if !uses.iter().any(unneeded) {
             faces.extend(chosen.into_iter().map(|(p, flip)| NewFace {
                 body: k,
@@ -894,16 +946,29 @@ fn build(
     for &solid in &plan.regions[1..] {
         regions.push(body.add_region(solid));
     }
-    let shells: Vec<_> = plan
-        .sides
-        .iter()
-        .map(|&(front, back)| {
-            (
-                body.add_shell(regions[front]),
-                body.add_shell(regions[back]),
-            )
-        })
-        .collect();
+    let shells: Vec<_> = if let Some(general) = &plan.general {
+        body.set_kind(BodyKind::General);
+        let made: Vec<_> = general
+            .regions
+            .iter()
+            .map(|&r| body.add_shell(regions[r]))
+            .collect();
+        general
+            .faces
+            .iter()
+            .map(|&(a, b)| (made[a], made[b]))
+            .collect()
+    } else {
+        plan.sides
+            .iter()
+            .map(|&(front, back)| {
+                (
+                    body.add_shell(regions[front]),
+                    body.add_shell(regions[back]),
+                )
+            })
+            .collect()
+    };
     // The vertex made for each vertex of the arrangement and the edge
     // made for each piece, for those that are used.
     let mut vertices: Vec<Option<VertexId>> = vec![None; arrangement.vertices.len()];
@@ -925,7 +990,7 @@ fn build(
         } else {
             data.orientation
         };
-        let (front, back) = shells[set_of[i]];
+        let (front, back) = shells[if plan.general.is_some() { i } else { set_of[i] }];
         let id = body.add_face(Some(surface), sense, front, back);
         made.push(id);
         for ring in &face.loops {
@@ -1623,6 +1688,7 @@ fn nest(
     };
     let mut plan = Plan {
         regions: vec![false],
+        general: None,
         sides: Vec::with_capacity(count),
     };
     // Each set makes one region: the lump it bounds or the hollow.
