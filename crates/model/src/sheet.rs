@@ -352,3 +352,6 @@ pub use patches::{blend_sheet, boundary_sheet, network_sheet, SheetJet};
 
 mod filling;
 pub use filling::fill_sheet;
+
+mod compatibility;
+use compatibility::compatible_curves;

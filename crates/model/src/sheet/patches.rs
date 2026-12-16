@@ -12,7 +12,7 @@ fn polynomial(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
         .iter()
         .map(|c| c.over(0., 1.))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(NurbsCurve::made_alike(&curves)?)
+    Ok(super::compatible_curves(&curves)?)
 }
 fn direction(c: &NurbsCurve) -> NurbsDirection {
     NurbsDirection {
@@ -187,7 +187,7 @@ fn align(surfaces: &[NurbsSurface]) -> Result<Vec<NurbsSurface>, ModelError> {
             )?);
         }
     }
-    let columns = NurbsCurve::made_alike(&columns)?;
+    let columns = super::compatible_curves(&columns)?;
     let mut rows = Vec::new();
     let mut start = 0;
     let nu = columns[0].points().len();
@@ -203,7 +203,7 @@ fn align(surfaces: &[NurbsSurface]) -> Result<Vec<NurbsSurface>, ModelError> {
         }
         start += nv;
     }
-    let rows = NurbsCurve::made_alike(&rows)?;
+    let rows = super::compatible_curves(&rows)?;
     (0..surfaces.len())
         .map(|k| {
             Ok(NurbsSurface::new(

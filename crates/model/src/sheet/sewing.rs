@@ -19,12 +19,13 @@ fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
                 && (a.point - b.point).cross(a.direction).norm() <= eps
         }
         (Curve::Circle(a), Curve::Circle(b)) => {
-            a.centre.distance(b.centre) <= eps
-                && (a.radius - b.radius).abs() <= eps
-                && a.normal.cross(b.normal).norm() < 1e-12
+            a.centre.distance(b.centre)
+                + (a.radius - b.radius).abs()
+                + 2. * a.radius.max(b.radius) * a.normal.cross(b.normal).norm()
+                <= eps
         }
         (Curve::Nurbs(a), Curve::Nurbs(b)) => [b.clone(), b.reversed()].iter().any(|b| {
-            let Ok(pair) = NurbsCurve::made_alike(&[a.clone(), b.clone()]) else {
+            let Ok(pair) = super::compatible_curves(&[a.clone(), b.clone()]) else {
                 return false;
             };
             let (x, y) = (&pair[0], &pair[1]);
@@ -34,14 +35,27 @@ fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
                     |w| w.iter().map(|v| v / w[0]).collect::<Vec<_>>(),
                 )
             };
-            x.points()
+            let delta = x
+                .points()
                 .iter()
                 .zip(y.points())
-                .all(|(p, q)| p.distance(*q) <= eps)
-                && weights(x)
-                    .iter()
-                    .zip(weights(y))
-                    .all(|(p, q)| (p - q).abs() < 1e-13)
+                .map(|(p, q)| p.distance(*q))
+                .fold(0., f64::max);
+            let ratios: Vec<_> = weights(x)
+                .iter()
+                .zip(weights(y))
+                .map(|(p, q)| p / q)
+                .collect();
+            let low = ratios.iter().copied().fold(f64::INFINITY, f64::min);
+            let high = ratios.iter().copied().fold(0., f64::max);
+            let diameter = y
+                .points()
+                .iter()
+                .map(|p| 2. * p.distance(y.points()[0]))
+                .fold(0., f64::max);
+            // Positive rational basis functions form convex combinations.
+            // Bound the change in normalized weights in physical units too.
+            low > 0. && high.is_finite() && delta + diameter * ((high - low) / low) <= eps
         }),
         (a, b) => a == b,
     }
@@ -244,4 +258,39 @@ fn sew(sheets: &[&Body], solid: bool) -> Result<Body, ModelError> {
         return Err(bad("closed sheets must be oriented outward"));
     }
     Ok(body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::{Circle, KnotVector};
+    use openkernel_math::Vec3;
+    #[test]
+    fn angular_and_weight_errors_are_bounded_in_model_units() {
+        let a = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::Y, 1e6).unwrap();
+        let b = Circle::new(
+            Vec3::ZERO,
+            (Vec3::Z + Vec3::X * 5e-13).normalized().unwrap(),
+            Vec3::Y,
+            1e6,
+        )
+        .unwrap();
+        assert!(!same_support(&a.into(), &b.into(), 1e-8));
+        let points = vec![Vec3::ZERO, Vec3::Y * 1e6, Vec3::X];
+        let a = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            points.clone(),
+            Some(vec![1., 1., 1.]),
+        )
+        .unwrap();
+        let b = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            points,
+            Some(vec![1., 1. + 5e-14, 1.]),
+        )
+        .unwrap();
+        assert!(!same_support(&a.into(), &b.into(), 1e-8));
+    }
 }

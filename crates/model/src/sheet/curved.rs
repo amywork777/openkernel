@@ -146,7 +146,7 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     ] {
         let a = s.iso_curve(along, at)?;
         let b = offset.iso_curve(along, at)?;
-        let rails = NurbsCurve::made_alike(&[a, b])?;
+        let rails = super::compatible_curves(&[a, b])?;
         let wall = openkernel_geom::NurbsSurface::skin(&rails, None, 1)?;
         let sense = if reverse == (distance > 0.) {
             Sense::Negative
