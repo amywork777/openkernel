@@ -7,7 +7,7 @@ mod trim;
 use crate::{Component, DatumTolerance, Error, FormTolerance, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Plane, Surface};
 use openkernel_math::Vec3;
-use openkernel_topo::{Body, BodyKind, RegionId, ShellId, Side};
+use openkernel_topo::{Body, BodyKind, EdgeId, RegionId, ShellId, Side};
 use std::collections::HashMap;
 use std::fmt::Write;
 
@@ -17,6 +17,29 @@ pub enum Schema {
     Ap214,
     /// AP242 managed model-based 3D engineering, B-rep subset.
     Ap242,
+}
+
+// A Boolean may rotate a sphere's chart away from trim poles. Its exact
+// intersection retains the original frame, but exported pcurves must use the
+// incident face's chart. SP-curve parameter coordinates are never remapped.
+fn intersection_support<'a>(body: &'a Body, edge: EdgeId, support: &'a Surface) -> &'a Surface {
+    body.edge(edge)
+        .fins
+        .iter()
+        .filter_map(|&fin| body.face(body.fin_face(fin)).surface)
+        .filter_map(|sid| body.surface(sid).def.as_basic())
+        .find(|&candidate| {
+            if candidate == support {
+                return true;
+            }
+            match (candidate, support) {
+                (Surface::Sphere(a), Surface::Sphere(b)) => {
+                    a.centre == b.centre && a.radius == b.radius
+                }
+                _ => false,
+            }
+        })
+        .unwrap_or(support)
 }
 
 /// Controls export-only approximation of implicit intersection curves.
@@ -580,8 +603,11 @@ impl File {
                         ))
                     }
                 } else if let Curve::Intersection(branch) = c {
+                    let supports = branch
+                        .surfaces()
+                        .map(|support| intersection_support(b, e, support));
                     let mut ids = Vec::new();
-                    for support in branch.surfaces() {
+                    for support in &supports {
                         ids.push(adjacent(support)?);
                     }
                     let master = match analytic_master(branch, b.res_linear()) {
@@ -598,7 +624,7 @@ impl File {
                         let tol = self.intersection_tolerance.unwrap_or_else(|| {
                             approximate::default_tolerance(branch, b.res_linear())
                         });
-                        for (id, support) in ids.iter_mut().zip(branch.surfaces()) {
+                        for (id, support) in ids.iter_mut().zip(supports) {
                             // An exact rational reduction can have a different
                             // parameterisation from the implicit chart. Trace
                             // the emitted master in its own knot domain.

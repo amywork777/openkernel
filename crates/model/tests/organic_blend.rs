@@ -22,11 +22,28 @@ fn variable_round_on_an_elliptical_loft_rim() {
         })
         .collect();
     let blank = loft(&sections, &LoftOptions::default()).unwrap();
-    let edge = blank.edges().next().unwrap();
-    let result = blend_variable(&blank, edge, [1., 2.]).unwrap();
-    assert_eq!(check(&result), []);
-    assert!(result.is_volume_boundary());
-    assert!(mass_properties(&result).unwrap().volume < mass_properties(&blank).unwrap().volume);
+    for shell in [false, true] {
+        let blank = if shell {
+            let top = blank
+                .faces()
+                .find(|&f| blank.face_normal(f, 0., 0.) == Some(Vec3::X))
+                .unwrap();
+            openkernel_model::hollow(&blank, 1.4, &[top]).unwrap()
+        } else {
+            blank.clone()
+        };
+        let edge = blank.edges().next().unwrap();
+        let result = blend_variable(&blank, edge, [1., 2.]).unwrap();
+        assert_eq!(check(&result), []);
+        assert!(result.is_volume_boundary());
+        assert!(mass_properties(&result).unwrap().volume < mass_properties(&blank).unwrap().volume);
+        assert!(openkernel_model::tessellate(
+            &result,
+            &openkernel_model::FacetOptions::new(0.1, 0.15)
+        )
+        .unwrap()
+        .is_closed());
+    }
 }
 
 #[test]
