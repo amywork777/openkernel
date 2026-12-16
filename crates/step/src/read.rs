@@ -1030,11 +1030,42 @@ pub fn read_for_healing(text: &str, tolerance: f64) -> Result<Vec<Body>> {
 // not instantiate physical geometry. Only exclude mapped items demonstrably
 // owned by a draughting representation and absent from geometric ones.
 fn presentation_items(d: &Document) -> BTreeSet<u32> {
+    fn identified(value: &Value, result: &mut BTreeSet<u32>) {
+        match value {
+            Value::Ref(id) => {
+                result.insert(*id);
+            }
+            Value::List(items) => {
+                for item in items {
+                    identified(item, result);
+                }
+            }
+            Value::Typed(r)
+                if matches!(
+                    r.name.as_str(),
+                    "SET_REPRESENTATION_ITEM" | "LIST_REPRESENTATION_ITEM"
+                ) =>
+            {
+                for item in &r.args {
+                    identified(item, result);
+                }
+            }
+            _ => {}
+        }
+    }
     let mut presentation = BTreeSet::new();
     let mut geometry = BTreeSet::new();
     for (&id, parts) in &d.data {
         let drawing = parts.iter().any(|p| p.name == "DRAUGHTING_MODEL");
         for r in parts {
+            // Feature/PMI associations identify representation items without
+            // placing a new physical occurrence. Direct geometric ownership
+            // below always takes precedence over this metadata association.
+            if r.name == "ITEM_IDENTIFIED_REPRESENTATION_USAGE" {
+                if let Some(value) = r.args.get(4) {
+                    identified(value, &mut presentation);
+                }
+            }
             if !(drawing
                 || matches!(
                     r.name.as_str(),

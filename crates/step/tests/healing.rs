@@ -74,3 +74,19 @@ fn complex_presentation_views_do_not_instantiate_mapped_geometry() {
         matches!(read_text(&geometry),Err(openkernel_step::Error::Unsupported(s)) if s=="MAPPED_ITEM")
     );
 }
+
+#[test]
+fn identified_feature_maps_do_not_create_physical_occurrences() {
+    let source = write_text(&block(&Frame::world(), 2., 3., 4.).unwrap(), Schema::Ap242).unwrap();
+    let extra="\n#90001=MAPPED_ITEM('',#90002,#90003);\n#90002=REPRESENTATION_MAP(#90003,#90004);\n#90003=AXIS2_PLACEMENT_3D('',#90005,$,$);\n#90005=CARTESIAN_POINT('',(0.,0.,0.));\n#90004=SHAPE_REPRESENTATION('',(#90003),#90006);\n#90006=(GEOMETRIC_REPRESENTATION_CONTEXT(3) REPRESENTATION_CONTEXT('',''));\n#90007=ITEM_IDENTIFIED_REPRESENTATION_USAGE('',$,#90008,#90004,SET_REPRESENTATION_ITEM((#90001)));\n#90008=SHAPE_ASPECT('feature',$,#90009,.T.);\n#90009=PRODUCT_DEFINITION_SHAPE('',$,#90010);\n#90010=PRODUCT_DEFINITION('','',#90011,#90012);\n";
+    let (head, tail) = source.rsplit_once("ENDSEC;").unwrap();
+    let metadata = format!("{head}{extra}ENDSEC;{tail}");
+    assert_eq!(read_text(&metadata).unwrap().len(), 1);
+    let physical = metadata.replace(
+        "#90004=SHAPE_REPRESENTATION('',(#90003),",
+        "#90004=SHAPE_REPRESENTATION('',(#90003,#90001),",
+    );
+    assert!(
+        matches!(read_text(&physical),Err(openkernel_step::Error::Unsupported(s)) if s=="MAPPED_ITEM")
+    );
+}
