@@ -89,7 +89,11 @@ impl Part {
         let span = (t1 - t0).abs();
         let closed = matches!(&curve,Curve::Nurbs(n) if n.is_closed());
         let valid = if let Some(period) = range.period() {
-            span <= period && (span != period || p.distance(q) <= res)
+            // Subtracting two shifted parameters can round a full turn one
+            // ulp above its period. This is arithmetic slack, independent
+            // of the geometric resolution; larger extra turns stay invalid.
+            let roundoff = 4. * f64::EPSILON * t0.abs().max(t1.abs()).max(period);
+            span <= period + roundoff && (span < period - roundoff || p.distance(q) <= res)
         } else {
             inside(t1) && (closed || p.distance(q) > res)
         };
