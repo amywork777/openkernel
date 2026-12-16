@@ -17,7 +17,9 @@ KINDS = ("general_line", "general_bore", "general_cavity", "general_vertex",
          "shell_sphere", "shell_torus", "shell_cone", "spline_fillet",
          "spatial_sweep", "spatial_ellipse", "shell_spline", "shell_spline_open",
          "shell_spline_taper", "spline_fillet_rational", "spline_fillet_reverse",
-         "spatial_helix", "spatial_helix_ellipse")
+         "spatial_helix", "spatial_helix_ellipse", "spline_fillet_cubic",
+         "spline_fillet_cubic_rational", "spline_fillet_tapered", "spatial_partial",
+         "spatial_reverse", "spatial_closed", "spatial_closed_ellipse", "spatial_closed_lobed")
 
 
 def generate(seed, index):
@@ -48,7 +50,14 @@ def check(exe, kind, params, timings=None):
         if len(values) != 5 or not all(math.isfinite(v) for v in values):
             return {"openkernel": "missing finite mass properties"}
         return {}
-    except (subprocess.TimeoutExpired, ValueError) as exc:
+    except subprocess.TimeoutExpired as exc:
+        if timings is not None:
+            timings["elapsed_s"] = time.perf_counter() - start
+        stderr = exc.stderr or b""
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode(errors="replace")
+        return {"openkernel": str(exc), "partial_stderr": stderr[-2000:]}
+    except ValueError as exc:
         return {"openkernel": str(exc)}
 
 

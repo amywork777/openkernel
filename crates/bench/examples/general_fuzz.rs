@@ -12,7 +12,7 @@ mod exchange;
 fn close(a: f64, b: f64, tol: f64) {
     assert!((a / b - 1.).abs() < tol, "{a} != {b}");
 }
-fn spatial_rail(w: f64, d: f64, h: f64, bend: f64, rational: bool) -> (Body, EdgeId) {
+fn spatial_rail(w: f64, d: f64, h: f64, bend: f64, rational: bool, cubic: bool) -> (Body, EdgeId) {
     use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
     use openkernel_topo::Sense;
     let mut b = block(&Frame::world(), w, d, h).unwrap();
@@ -29,8 +29,12 @@ fn spatial_rail(w: f64, d: f64, h: f64, bend: f64, rational: bool) -> (Body, Edg
         .find(|&e| [top, front].iter().all(|f| b.faces_of_edge(e).contains(f)))
         .unwrap();
     let u = NurbsDirection {
-        degree: 5,
-        knots: KnotVector::from_distinct(&[0., 0.4, 1.], &[6, 1, 6]).unwrap(),
+        degree: if cubic { 3 } else { 5 },
+        knots: if cubic {
+            KnotVector::from_distinct(&[0., 0.2, 0.5, 0.8, 1.], &[4, 1, 1, 1, 4]).unwrap()
+        } else {
+            KnotVector::from_distinct(&[0., 0.4, 1.], &[6, 1, 6]).unwrap()
+        },
         count: 7,
     };
     let v = NurbsDirection {
@@ -55,7 +59,13 @@ fn spatial_rail(w: f64, d: f64, h: f64, bend: f64, rational: bool) -> (Body, Edg
         }
         let weights = rational.then(|| {
             (0..7)
-                .flat_map(|i| [0.7 + 0.15 * (i % 4) as f64; 2])
+                .flat_map(|i| {
+                    [if cubic {
+                        [0.4, 1.8, 0.7, 2.2, 0.6, 1.3, 0.8][i]
+                    } else {
+                        0.7 + 0.15 * (i % 4) as f64
+                    }; 2]
+                })
                 .collect()
         });
         let net = NurbsSurface::new(u.clone(), v.clone(), points, weights).unwrap();
@@ -240,9 +250,20 @@ fn main() {
             let result = hollow(&moved(blank), wall, if open { &opening } else { &[] }).unwrap();
             (result, expected, 1e-5)
         }
-        "spline_fillet" | "spline_fillet_rational" | "spline_fillet_reverse" => {
-            let (blank, edge) =
-                spatial_rail(w, d, h, 0.3 + q / 4., kind == "spline_fillet_rational");
+        "spline_fillet"
+        | "spline_fillet_rational"
+        | "spline_fillet_reverse"
+        | "spline_fillet_cubic"
+        | "spline_fillet_cubic_rational"
+        | "spline_fillet_tapered" => {
+            let (blank, edge) = spatial_rail(
+                w,
+                d,
+                h,
+                0.3 + q / 4.,
+                kind.ends_with("rational"),
+                kind.contains("cubic"),
+            );
             let blank = moved(blank);
             let (rail, _) = blank.edge_curve(edge).unwrap();
             let span = blank.edge_interval(edge).unwrap();
@@ -255,7 +276,11 @@ fn main() {
             // Keep the moving ball well below the rail's curvature radius.
             // Larger exploratory values correctly produced folded offsets.
             let radius = r.min(d * 0.04).min(h * 0.04).min(0.1 / curvature);
-            let mut radii = [radius, radius * (0.5 + q / 3.)];
+            let mut radii = if kind == "spline_fillet_tapered" {
+                [radius * 0.2, radius * (1.5 + q / 2.)]
+            } else {
+                [radius, radius * (0.5 + q / 3.)]
+            };
             if kind == "spline_fillet_reverse" {
                 radii.reverse();
             }
@@ -307,7 +332,15 @@ fn main() {
             assert_eq!(rails, 2);
             (result, None, 1e-8)
         }
-        "spatial_sweep" | "spatial_ellipse" | "spatial_helix" | "spatial_helix_ellipse" => {
+        "spatial_sweep"
+        | "spatial_ellipse"
+        | "spatial_helix"
+        | "spatial_helix_ellipse"
+        | "spatial_partial"
+        | "spatial_reverse"
+        | "spatial_closed"
+        | "spatial_closed_ellipse"
+        | "spatial_closed_lobed" => {
             let helix = kind.starts_with("spatial_helix");
             let ellipse = kind.ends_with("ellipse");
             let points: Vec<_> = (0..9)
@@ -331,16 +364,65 @@ fn main() {
             } else {
                 points
             };
-            let path = Curve::Nurbs(NurbsCurve::interpolate(&points, 3).unwrap()).transformed(&t);
+            let closed = kind.starts_with("spatial_closed");
+            let path = if closed {
+                let points = (0..19)
+                    .map(|i| {
+                        let a = 2. * PI * (i % 16) as f64 / 16.;
+                        Vec3::new(
+                            w * a.cos(),
+                            w * a.sin(),
+                            w * (0.1 * q * (2. * a).sin() + 0.08 * a.cos()),
+                        )
+                    })
+                    .collect();
+                NurbsCurve::new(
+                    3,
+                    KnotVector::new((0..23).map(|i| i as f64 - 3.).collect()).unwrap(),
+                    points,
+                    None,
+                )
+                .unwrap()
+            } else {
+                NurbsCurve::interpolate(&points, 3).unwrap()
+            };
+            let path = Curve::Nurbs(path).transformed(&t);
             let span = path.range().interval;
-            let frame = Frame::from_z(path.point(span.low), path.derivs(span.low).d1).unwrap();
+            let (from, to) = match kind.as_str() {
+                "spatial_partial" => (span.at(0.13), span.at(0.87)),
+                "spatial_reverse" => (span.high, span.low),
+                _ => (span.low, span.high),
+            };
+            let at = |s| from + (to - from) * s;
+            let frame = Frame::from_z(
+                path.point(from),
+                path.derivs(from).d1 * (to - from).signum(),
+            )
+            .unwrap();
             let radius = r * 0.5;
             let minor = if ellipse {
                 radius * (0.5 + d / w * 0.4)
             } else {
                 radius
             };
-            let section = if ellipse {
+            let mut section_area = PI * radius * minor;
+            let section = if kind.ends_with("lobed") {
+                let local = lobed(0., radius, 0.1);
+                section_area = area_length(&local).0;
+                Curve::Nurbs(
+                    NurbsCurve::new(
+                        3,
+                        local.knots().clone(),
+                        local
+                            .points()
+                            .iter()
+                            .map(|p| frame.origin() + frame.x() * p.x + frame.y() * p.y)
+                            .collect(),
+                        None,
+                    )
+                    .unwrap(),
+                )
+            } else if ellipse {
                 Curve::Ellipse(
                     Ellipse::new(frame.origin(), frame.z(), frame.x(), radius, minor).unwrap(),
                 )
@@ -351,8 +433,8 @@ fn main() {
             let result = sweep_along(
                 &section,
                 &path,
-                span.low,
-                span.high,
+                from,
+                to,
                 &SweepOptions {
                     tolerance: w * 1e-6,
                 },
@@ -362,11 +444,11 @@ fn main() {
             let n = 10000;
             let length: f64 = (0..n)
                 .map(|i| {
-                    path.point(span.at(i as f64 / n as f64))
-                        .distance(path.point(span.at((i + 1) as f64 / n as f64)))
+                    path.point(at(i as f64 / n as f64))
+                        .distance(path.point(at((i + 1) as f64 / n as f64)))
                 })
                 .sum();
-            (result, Some(PI * radius * minor * length), 2e-5)
+            (result, Some(section_area * length), 2e-5)
         }
         _ => panic!("unknown control"),
     };
