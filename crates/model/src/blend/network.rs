@@ -213,12 +213,33 @@ fn strip(
     if fractions[0] < -1e-9 || fractions[1] > 1. + 1e-9 || fractions[0] >= fractions[1] {
         return Err(Failure::Overflow);
     }
+    let rail = crate::rolled::RollingRail::new(curve, ts[0].min(ts[1]), ts[0].max(ts[1]))
+        .ok_or(Failure::Overflow)?;
+    let domain = if ts[1] > ts[0] {
+        [rail.low, rail.high]
+    } else {
+        [rail.high, rail.low]
+    };
+    let parameter = |u: f64| rail.parameter(domain[0] + (domain[1] - domain[0]) * u);
+    let mut knots = vec![0.];
+    knots.extend(
+        rail.breaks
+            .iter()
+            .map(|t| (t - domain[0]) / (domain[1] - domain[0])),
+    );
+    knots.push(1.);
+    knots.sort_by(f64::total_cmp);
+    let mut multiplicities = vec![4; knots.len()];
+    multiplicities[0] = 6;
+    *multiplicities.last_mut().unwrap() = 6;
+    let along =
+        KnotVector::from_distinct(&knots, &multiplicities).map_err(|_| Failure::Overflow)?;
     let station = |u: f64| -> Option<(Vec3, [Vec3; 2])> {
         if u == 0. || u == 1. {
             let corner = &corners[&e.ends[u as usize]];
             return Some((corner.centre, e.faces.map(|f| corner.contacts[&f])));
         }
-        let t = ts[0] + (ts[1] - ts[0]) * u;
+        let t = parameter(u);
         let (p, d) = curve.point_and_derivative(t);
         let along = d.normalized()?;
         let na = surfaces[0].normal_near(p)? * signs[0];
@@ -279,7 +300,7 @@ fn strip(
         ))
     };
     let patch = NurbsSurface::approximating(
-        (5, KnotVector::bezier(5, 0., 1.).unwrap()),
+        (5, along),
         (2, KnotVector::bezier(2, 0., 1.).unwrap()),
         (false, false),
         (true, false),
@@ -297,7 +318,7 @@ fn strip(
     };
     for i in 0..=64 {
         let u = i as f64 / 64.;
-        let along = curve.derivative(ts[0] + (ts[1] - ts[0]) * u) * (ts[1] - ts[0]);
+        let along = curve.derivative(parameter(u)) * (ts[1] - ts[0]);
         for v in [0., 0.5, 1.] {
             if patch.derivs(u, v).du.dot(along) <= 0. {
                 return Err(Failure::Overflow);

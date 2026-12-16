@@ -62,6 +62,80 @@ impl RollSpan {
     }
 }
 
+/// A monotone parameterization with matching speed across intersection charts.
+/// Keep the original parameterization on other curves. The surrogate length
+/// of each intersection chart makes both endpoint speeds one without changing
+/// the rail, and retains C1 joins when fitting a rolling surface.
+pub(crate) struct RollingRail {
+    pub(crate) low: f64,
+    pub(crate) high: f64,
+    pub(crate) breaks: Vec<f64>,
+    spans: Vec<RollSpan>,
+}
+impl RollingRail {
+    pub(crate) fn new(curve: &Curve, low: f64, high: f64) -> Option<Self> {
+        let basis = match curve {
+            Curve::Trimmed(t) => t.basis(),
+            _ => curve,
+        };
+        let mut breaks = curve.breaks_within(low, high);
+        let mut spans = Vec::new();
+        if matches!(basis, Curve::Intersection(_)) {
+            let mut cuts = vec![low];
+            cuts.extend(&breaks);
+            cuts.push(high);
+            let mut distance = 0.;
+            for pair in cuts.windows(2) {
+                let (a, b) = (pair[0], pair[1]);
+                let left = if b == 0. {
+                    -f64::from_bits(1)
+                } else {
+                    f64::from_bits(if b > 0. {
+                        b.to_bits() - 1
+                    } else {
+                        b.to_bits() + 1
+                    })
+                };
+                let speed = [curve.derivative(a).norm(), curve.derivative(left).norm()];
+                if speed.iter().any(|v| !v.is_finite() || *v <= 0.) {
+                    return None;
+                }
+                // A monotone cubic change of parameter gives the rail unit
+                // speed at both ends of every chart. Its endpoint slopes are
+                // <=1, so it cannot reverse or leave the original interval.
+                let length = (b - a) * speed[0].min(speed[1]);
+                spans.push(RollSpan {
+                    start: distance,
+                    end: distance + length,
+                    from: a,
+                    to: b,
+                    slopes: speed.map(|v| length / ((b - a) * v)),
+                });
+                distance += length;
+            }
+            breaks = spans.iter().skip(1).map(|s| s.start).collect();
+        }
+        let (low, high) = spans.last().map_or((low, high), |s| (0., s.end));
+        Some(Self {
+            low,
+            high,
+            breaks,
+            spans,
+        })
+    }
+    pub(crate) fn parameter(&self, t: f64) -> f64 {
+        if self.spans.is_empty() {
+            t
+        } else {
+            let i = self
+                .spans
+                .partition_point(|s| s.start <= t)
+                .saturating_sub(1);
+            self.spans[i].parameter(t)
+        }
+    }
+}
+
 /// The body with a ring edge rounded by a ball of the given radius.
 pub(crate) fn roll_ring(body: &Body, edge: EdgeId, radius: f64) -> Result<Body, BlendError> {
     roll_ring_checked(body, edge, radius, None)
@@ -113,56 +187,10 @@ fn roll_ring_checked(
         interval.start.min(interval.end),
         interval.start.max(interval.end),
     );
-    let basis = match curve {
-        Curve::Trimmed(t) => t.basis(),
-        _ => curve,
-    };
-    let mut breaks = curve.breaks_within(low, high);
-    let mut spans = Vec::new();
-    if matches!(basis, Curve::Intersection(_)) {
-        let mut cuts = vec![low];
-        cuts.extend(&breaks);
-        cuts.push(high);
-        let mut distance = 0.;
-        for pair in cuts.windows(2) {
-            let (a, b) = (pair[0], pair[1]);
-            let left = if b == 0. {
-                -f64::from_bits(1)
-            } else {
-                f64::from_bits(if b > 0. {
-                    b.to_bits() - 1
-                } else {
-                    b.to_bits() + 1
-                })
-            };
-            let speed = [curve.derivative(a).norm(), curve.derivative(left).norm()];
-            if speed.iter().any(|v| !v.is_finite() || *v <= 0.) {
-                return Err(BlendError::TooLarge(edge));
-            }
-            // A monotone cubic change of parameter gives the rail unit
-            // speed at both ends of every chart. Its endpoint slopes are
-            // <=1, so it cannot reverse or leave the original interval.
-            let length = (b - a) * speed[0].min(speed[1]);
-            spans.push(RollSpan {
-                start: distance,
-                end: distance + length,
-                from: a,
-                to: b,
-                slopes: speed.map(|v| length / ((b - a) * v)),
-            });
-            distance += length;
-        }
-        breaks = spans.iter().skip(1).map(|s| s.start).collect();
-    }
-    let (low, high) = spans.last().map_or((low, high), |s| (0., s.end));
-    let parameter = |t| {
-        if spans.is_empty() {
-            t
-        } else {
-            let i = spans.partition_point(|s| s.start <= t).saturating_sub(1);
-            spans[i].parameter(t)
-        }
-    };
+    let rail = RollingRail::new(curve, low, high).ok_or(BlendError::TooLarge(edge))?;
+    let (low, high) = (rail.low, rail.high);
+    let breaks = rail.breaks.clone();
+    let parameter = |t| rail.parameter(t);
     let surface = |face| body.surface(body.face(face).surface?).def.as_basic();
     let [Some(first), Some(second)] = faces.map(surface) else {
         return Err(unsupported("a face with no surface"));

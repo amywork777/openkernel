@@ -197,3 +197,18 @@ fn concave_pipe_junctions_share_inward_spherical_caps() {
     verify(&result, 48);
     assert!(mass_properties(&result).unwrap().volume > mass_properties(&body).unwrap().volume);
 }
+
+#[test]
+fn unequal_bores_roll_through_intersection_chart_joins() {
+    let body = [Vec3::X, Vec3::Y, Vec3::Z]
+        .into_iter()
+        .zip([7., 7.2, 7.4])
+        .fold(sphere(&Frame::world(), 18.).unwrap(), |b, (axis, r)| {
+            subtract(&b, &pipe(axis, r)).unwrap()
+        });
+    let edges = open_edges(&body);
+    assert_eq!(edges.len(), 12);
+    let result = blend_edges(&body, &edges, 0.4).unwrap();
+    verify(&result, 48);
+    assert!(mass_properties(&result).unwrap().volume < mass_properties(&body).unwrap().volume);
+}
