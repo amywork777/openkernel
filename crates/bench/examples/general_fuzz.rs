@@ -129,6 +129,27 @@ fn main() {
     let moved = |b: Body| copy_under(&b, &t);
     let general = kind.starts_with("general_");
     let (body, expected, eps) = match kind.as_str() {
+        "slotted_sleeve" => {
+            let blank = cylinder(&Frame::world(), w, 2. * w).unwrap();
+            let bore = cylinder(&Frame::at(-Vec3::Z * w), 0.8 * w, 4. * w).unwrap();
+            let mut sleeve = subtract(&blank, &bore).unwrap();
+            let count = 12 + (q * 4.).floor() as usize;
+            let lean = 0.55 + 0.1 * q.sin();
+            for i in 0..count {
+                let a = q + i as f64 * 2. * PI / count as f64;
+                let radial = Vec3::new(a.cos(), a.sin(), 0.);
+                let along = Vec3::Z * (1. - lean * lean).sqrt() + Vec3::Z.cross(radial) * lean;
+                let frame = Frame::new(
+                    radial * 0.9 * w + Vec3::Z * w - along * 0.6 * w,
+                    along,
+                    radial,
+                )
+                .unwrap();
+                let tool = block(&frame, 0.6 * w, (0.04 + 0.01 * q.cos()) * w, 1.2 * w).unwrap();
+                sleeve = subtract(&sleeve, &tool).unwrap();
+            }
+            (moved(sleeve), None, 1e-8)
+        }
         "general_line" => {
             let a = moved(cylinder(&Frame::world(), w, h).unwrap());
             let b = moved(cylinder(&Frame::at(Vec3::X * 2. * w), w, h).unwrap());
