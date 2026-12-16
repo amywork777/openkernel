@@ -1877,25 +1877,13 @@ impl Faceter<'_> {
         // The face is on the left of the loop that winds forwards: at
         // greater `v` for a loop round `u`, at lesser `u` for one round `v`.
         let towards = if axis == 0 { 1.0 } else { -1.0 };
-        // How far each hole reaches round the surface. The cut from one
-        // loop to the other must not pass through any of them.
-        let reaches: Vec<(f64, f64)> = holes
-            .iter()
-            .map(|hole| {
-                hole.iter()
-                    .fold((f64::INFINITY, f64::NEG_INFINITY), |held, node| {
-                        (held.0.min(node.uv[axis]), held.1.max(node.uv[axis]))
-                    })
-            })
-            .collect();
-        let margin = steps.h[axis];
-        let clear = |from: f64, to: f64| {
-            let (low, high) = (from.min(to) - margin, from.max(to) + margin);
-            reaches.iter().all(|&(start, end)| {
-                // No copy of the hole, a whole number of periods away,
-                // overlaps the cut.
-                ((low - end) / period).ceil() > ((high - start) / period).floor()
-            })
+        // Check the actual cut in the unwrapped chart. Angular extents
+        // alone reject tilted passages between staggered holes, even when
+        // a diagonal seam has ample room between their boundaries.
+        let clear = |a, b| {
+            holes
+                .iter()
+                .all(|hole| seam_misses(a, b, hole, outline.periods))
         };
         // The pair of points, one on each loop, that are nearest together.
         let stride = if holes.is_empty() {
@@ -1928,7 +1916,10 @@ impl Faceter<'_> {
                 }
                 if apart < best_clear.3
                     && !holes.is_empty()
-                    && clear(plus[i].uv[axis], candidate.uv[axis] + shift[axis])
+                    && clear(
+                        plus[i].uv,
+                        [candidate.uv[0] + shift[0], candidate.uv[1] + shift[1]],
+                    )
                 {
                     best_clear = (i, j, shift, apart);
                 }
@@ -2145,6 +2136,61 @@ impl Faceter<'_> {
         }));
         Ok(ring)
     }
+}
+
+// Whether an unwrapped seam avoids all periodic copies of a hole.
+fn seam_misses(a: [f64; 2], b: [f64; 2], hole: &[Node], periods: [Option<f64>; 2]) -> bool {
+    let copies = |axis: usize| {
+        let low = hole
+            .iter()
+            .map(|p| p.uv[axis])
+            .fold(f64::INFINITY, f64::min);
+        let high = hole
+            .iter()
+            .map(|p| p.uv[axis])
+            .fold(f64::NEG_INFINITY, f64::max);
+        match periods[axis] {
+            Some(period) => (
+                ((a[axis].min(b[axis]) - high) / period).ceil() as i32,
+                ((a[axis].max(b[axis]) - low) / period).floor() as i32,
+            ),
+            None if a[axis].max(b[axis]) < low || a[axis].min(b[axis]) > high => (1, 0),
+            None => (0, 0),
+        }
+    };
+    let (u, v) = (copies(0), copies(1));
+    for i in u.0..=u.1 {
+        for j in v.0..=v.1 {
+            let shift = [
+                i as f64 * periods[0].unwrap_or(0.),
+                j as f64 * periods[1].unwrap_or(0.),
+            ];
+            let a = [a[0] - shift[0], a[1] - shift[1]];
+            let b = [b[0] - shift[0], b[1] - shift[1]];
+            if ring_contains(hole, a) || ring_contains(hole, b) {
+                return false;
+            }
+            for k in 0..hole.len() {
+                let (p, q) = (hole[k].uv, hole[(k + 1) % hole.len()].uv);
+                if (0..2).any(|axis| {
+                    a[axis].max(b[axis]) < p[axis].min(q[axis])
+                        || p[axis].max(q[axis]) < a[axis].min(b[axis])
+                }) {
+                    continue;
+                }
+                let (x, y) = (crate::cdt::orient(a, b, p), crate::cdt::orient(a, b, q));
+                let (z, w) = (crate::cdt::orient(p, q, a), crate::cdt::orient(p, q, b));
+                if !((x > 0. && y > 0.)
+                    || (x < 0. && y < 0.)
+                    || (z > 0. && w > 0.)
+                    || (z < 0. && w < 0.))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    true
 }
 
 /// The start of a window one period wide along `axis` that no loop
