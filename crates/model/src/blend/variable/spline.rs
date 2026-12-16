@@ -126,7 +126,12 @@ pub(super) fn roll(
             if !step.is_finite() {
                 return None;
             }
-            if step.norm() <= tol * 0.001 {
+            // Loose Newton termination introduces small jumps when adjacent
+            // stations take different iteration counts. A positional fit can
+            // amplify these jumps into an inaccurate contact normal. Converge
+            // below the fitting scale, with a floor for coordinate roundoff.
+            let station_tolerance = (tol * 1e-6).max(16. * f64::EPSILON * at.point.norm().max(r));
+            if step.norm() <= station_tolerance {
                 let dr = rate * speed;
                 let advance = speed - (centre - at.point).dot(at.d2) * delta.powi(2) / speed;
                 if advance <= 0. {
@@ -235,9 +240,23 @@ pub(super) fn roll(
             }
             Some(p[0])
         };
-        let x = extend(step)?;
-        let y = extend(0.75 * step)?;
-        (x.distance(y) < tol * 0.05).then_some(y)
+        // Rational rails may change rapidly just inside the endpoint. A
+        // fixed sampling interval can fail the agreement check even for a
+        // tiny extension. Refine that interval, retaining both the positional
+        // tolerance and the bound on how far we extrapolate from its samples.
+        let mut step = step;
+        for _ in 0..8 {
+            if (u - end).abs() > 1.5 * step.abs() {
+                break;
+            }
+            if let (Some(x), Some(y)) = (extend(step), extend(0.75 * step)) {
+                if x.distance(y) < tol * 0.05 {
+                    return Some(y);
+                }
+            }
+            step *= 0.5;
+        }
+        None
     };
     // Each trace across the moving section meets a stop at its own
     // parameter. A one-sided derivative avoids probing outside a

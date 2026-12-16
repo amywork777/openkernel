@@ -420,6 +420,17 @@ fn spatial_rail() -> (Body, EdgeId) {
 }
 
 fn spatial_rail_dimensions(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) {
+    spatial_rail_variant(w, d, h, bend, false, false)
+}
+
+fn spatial_rail_variant(
+    w: f64,
+    d: f64,
+    h: f64,
+    bend: f64,
+    cubic: bool,
+    rational: bool,
+) -> (Body, EdgeId) {
     use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
     use openkernel_topo::Sense;
     let mut b = block(&Frame::world(), w, d, h).unwrap();
@@ -436,8 +447,12 @@ fn spatial_rail_dimensions(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) 
         .find(|&e| [top, front].iter().all(|f| b.faces_of_edge(e).contains(f)))
         .unwrap();
     let u = NurbsDirection {
-        degree: 5,
-        knots: KnotVector::from_distinct(&[0., 0.4, 1.], &[6, 1, 6]).unwrap(),
+        degree: if cubic { 3 } else { 5 },
+        knots: if cubic {
+            KnotVector::from_distinct(&[0., 0.2, 0.5, 0.8, 1.], &[4, 1, 1, 1, 4]).unwrap()
+        } else {
+            KnotVector::from_distinct(&[0., 0.4, 1.], &[6, 1, 6]).unwrap()
+        },
         count: 7,
     };
     let v = NurbsDirection {
@@ -460,7 +475,12 @@ fn spatial_rail_dimensions(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) 
                 points.extend([Vec3::new(x, -d / 2., 0.), p]);
             }
         }
-        let net = NurbsSurface::new(u.clone(), v.clone(), points, None).unwrap();
+        let weights = rational.then(|| {
+            (0..7)
+                .flat_map(|i| [[0.4, 1.8, 0.7, 2.2, 0.6, 1.3, 0.8][i]; 2])
+                .collect()
+        });
+        let net = NurbsSurface::new(u.clone(), v.clone(), points, weights).unwrap();
         if face == top {
             let rail = net.iso_curve(true, 0.).unwrap();
             let sense = if b.position(b.edge_ends(e).unwrap()[0]).x < 0. {
@@ -1097,5 +1117,168 @@ fn small_spatial_blends_refine_to_preserve_wall_tangency() {
             }
         }
         assert_eq!(rails, 2);
+    }
+}
+
+#[test]
+fn variable_fillets_on_cubic_rails_refine_local_curvature_changes() {
+    use openkernel_math::Transform;
+    use openkernel_model::{copy_under, FacetOptions};
+    let (w, d, h, q) = (
+        0.026678586150680186,
+        0.015322924571956776,
+        0.0855170562742833,
+        2.0142483346373483,
+    );
+    let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), q)
+        .unwrap()
+        .then(&Transform::translation(Vec3::new(
+            0.012917294245969234,
+            0.008429398131639688,
+            h,
+        )));
+    for rational in [false, true] {
+        let (blank, edge) = spatial_rail_variant(w, d, h, 0.3 + q / 4., true, rational);
+        let blank = copy_under(&blank, &pose);
+        let (rail, _) = blank.edge_curve(edge).unwrap();
+        let span = blank.edge_interval(edge).unwrap();
+        let curvature = (0..=1024)
+            .map(|i| {
+                let d = rail.derivs(span.at(i as f64 / 1024.));
+                d.d1.cross(d.d2).norm() / d.d1.norm().powi(3)
+            })
+            .fold(0., f64::max);
+        let radius = (0.04 * d).min(0.04 * h).min(0.1 / curvature);
+        for radii in [[radius, radius * 1.2], [radius * 1.2, radius]] {
+            let rounded = blend_variable(&blank, edge, radii)
+                .unwrap_or_else(|e| panic!("rational {rational} radii {radii:?}: {e:?}"));
+            assert_eq!(check(&rounded), []);
+            assert!(
+                mass_properties(&rounded).unwrap().volume < mass_properties(&blank).unwrap().volume
+            );
+            assert!(tessellate(&rounded, &FacetOptions::new(w * 0.001, 0.15))
+                .unwrap()
+                .is_closed());
+            assert_spatial_fillet_tangency(&rounded);
+        }
+    }
+}
+
+#[test]
+fn short_extensions_of_rational_fillets_refine_their_sampling_step() {
+    use openkernel_math::Transform;
+    use openkernel_model::{copy_under, FacetOptions};
+    let (w, d, h, q) = (
+        0.2574797459057608,
+        0.20823309250826728,
+        0.4025847869382169,
+        2.435040168311196,
+    );
+    let (blank, edge) = spatial_rail_variant(w, d, h, 0.3 + q / 4., true, true);
+    let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), q)
+        .unwrap()
+        .then(&Transform::translation(Vec3::new(
+            0.08966367526065406,
+            -0.025_000_335_994_785_6,
+            h,
+        )));
+    let blank = copy_under(&blank, &pose);
+    let (rail, _) = blank.edge_curve(edge).unwrap();
+    let span = blank.edge_interval(edge).unwrap();
+    let curvature = (0..=256)
+        .map(|i| {
+            let d = rail.derivs(span.at(i as f64 / 256.));
+            d.d1.cross(d.d2).norm() / d.d1.norm().powi(3)
+        })
+        .fold(0., f64::max);
+    let radius = (0.04 * d).min(0.04 * h).min(0.1 / curvature);
+    let r = [radius, radius * (0.5 + q / 3.)];
+    for radii in [r, [r[1], r[0]]] {
+        let rounded = blend_variable(&blank, edge, radii).unwrap();
+        assert_eq!(check(&rounded), []);
+        assert!(
+            mass_properties(&rounded).unwrap().volume < mass_properties(&blank).unwrap().volume
+        );
+        assert!(tessellate(&rounded, &FacetOptions::new(w * 0.001, 0.15))
+            .unwrap()
+            .is_closed());
+    }
+}
+
+fn assert_spatial_fillet_tangency(rounded: &Body) {
+    let mut rails = 0;
+    for edge in rounded.edges() {
+        let Some((Curve::Nurbs(curve), _)) = rounded.edge_curve(edge) else {
+            continue;
+        };
+        let faces = rounded.faces_of_edge(edge);
+        if !faces.iter().all(|&f| {
+            matches!(
+                rounded
+                    .surface(rounded.face(f).surface.unwrap())
+                    .def
+                    .as_basic(),
+                Some(Surface::Nurbs(_))
+            )
+        }) {
+            continue;
+        }
+        rails += 1;
+        // Include the small spans introduced near curvature changes.
+        let (knots, _) = curve.knots().distinct();
+        for pair in knots.windows(2) {
+            for fraction in [0., 0.25, 0.5, 0.75, 1.] {
+                let p = curve.point(pair[0] + fraction * (pair[1] - pair[0]));
+                let normals: Vec<_> = faces
+                    .iter()
+                    .map(|&f| {
+                        let s = rounded
+                            .surface(rounded.face(f).surface.unwrap())
+                            .def
+                            .as_basic()
+                            .unwrap();
+                        let (u, v) = s.parameters_of(p);
+                        assert!(s.point(u, v).distance(p) < rounded.res_linear());
+                        rounded.face_normal(f, u, v).unwrap()
+                    })
+                    .collect();
+                assert!(normals[0].distance(normals[1]) < 2e-5);
+            }
+        }
+    }
+    assert_eq!(rails, 2);
+}
+
+#[test]
+fn rational_fillet_station_convergence_preserves_wall_normals() {
+    use openkernel_math::Transform;
+    use openkernel_model::{copy_under, FacetOptions};
+    let (w, d, h, q) = (
+        0.005763028259840371,
+        0.002878374908208216,
+        0.010726054983122182,
+        1.767491607498452,
+    );
+    let (blank, edge) = spatial_rail_variant(w, d, h, 0.3 + q / 4., true, true);
+    let pose = Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), q)
+        .unwrap()
+        .then(&Transform::translation(Vec3::new(
+            0.0002861451942695831,
+            0.001_565_778_883_211_255,
+            h,
+        )));
+    let blank = copy_under(&blank, &pose);
+    let radius = 2.654862390548486e-5;
+    let radii = [radius, radius * (0.5 + q / 3.)];
+    for radii in [radii, [radii[1], radii[0]]] {
+        let rounded = blend_variable(&blank, edge, radii).unwrap();
+        assert_eq!(check(&rounded), []);
+        assert!(
+            mass_properties(&rounded).unwrap().volume < mass_properties(&blank).unwrap().volume
+        );
+        assert!(tessellate(&rounded, &FacetOptions::new(w * 0.001, 0.15))
+            .unwrap()
+            .is_closed());
+        assert_spatial_fillet_tangency(&rounded);
     }
 }
