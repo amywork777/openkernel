@@ -63,6 +63,7 @@ impl Record {
 struct Lookup<'a> {
     document: &'a Document,
     slots: Vec<Option<&'a Vec<Record>>>,
+    junctions: BTreeSet<u32>,
 }
 
 impl<'a> Lookup<'a> {
@@ -74,7 +75,36 @@ impl<'a> Lookup<'a> {
             };
             *slot = Some(record);
         }
-        Self { document, slots }
+        // A closed edge's STEP vertex is artificial only when no other
+        // physical edge meets it. Explicit parameter seams are removed by
+        // periodic_bound and do not make physical junctions.
+        let mut incident = BTreeMap::<u32, usize>::new();
+        for (&id, records) in &document.data {
+            for r in records {
+                if r.name != "EDGE_CURVE" {
+                    continue;
+                }
+                let (Ok(a), Ok(b), Ok(g)) = (r.link(id, 1), r.link(id, 2), r.link(id, 3)) else {
+                    continue; // The shape decoder reports malformed records.
+                };
+                if matches!(document.data.get(&g).map(Vec::as_slice), Some([r]) if r.name == "SEAM_CURVE")
+                {
+                    continue;
+                }
+                *incident.entry(a).or_default() += 1;
+                if b != a {
+                    *incident.entry(b).or_default() += 1;
+                }
+            }
+        }
+        Self {
+            document,
+            slots,
+            junctions: incident
+                .into_iter()
+                .filter_map(|(v, n)| (n > 1).then_some(v))
+                .collect(),
+        }
     }
 
     fn parts(&self, id: u32) -> Option<&'a [Record]> {
@@ -119,7 +149,7 @@ impl<'a> Model<'a> {
             curves: BTreeMap::new(),
             surfaces: BTreeMap::new(),
             edges: BTreeMap::new(),
-            keep_vertices: BTreeSet::new(),
+            keep_vertices: data.junctions.clone(),
         }
     }
     fn get(&self, i: u32) -> Result<&Record> {
@@ -964,15 +994,29 @@ pub fn read_general_boundary(text: &str) -> Result<Vec<Body>> {
 
 /// Read independent manifold solids and open sheets in one length unit context.
 pub fn read_text(text: &str) -> Result<Vec<Body>> {
-    read_parts(text, false)
+    read_parts(text, false, None)
 }
 /// Recover paired fin splines using half the STEP uncertainty as edge tolerance.
 pub fn read_with_traces(text: &str) -> Result<Vec<Body>> {
-    read_parts(text, true)
+    read_parts(text, true, None)
 }
-fn read_parts(text: &str, traces: bool) -> Result<Vec<Body>> {
+/// Import independent parts with an explicit tolerance repair budget in metres.
+///
+/// Raises an understated file uncertainty to `tolerance` before validation.
+/// Geometry is not moved. In particular, redundant closed-edge vertices may
+/// be removed only within this budget. This does not sew disconnected shells,
+/// remove slivers, rebuild pcurves or reparameterize splines. The strict reader
+/// remains unchanged. Existing larger file uncertainties are preserved.
+pub fn read_with_tolerance(text: &str, tolerance: f64) -> Result<Vec<Body>> {
+    if !tolerance.is_finite() || tolerance <= 0. {
+        return Err(Error::Invalid(0, "invalid import tolerance"));
+    }
+    read_parts(text, false, Some(tolerance))
+}
+fn read_parts(text: &str, traces: bool, tolerance: Option<f64>) -> Result<Vec<Body>> {
     let d = part21::parse(text)?;
     let (scale, radians, linear) = units(&d)?;
+    let linear = tolerance.map_or(linear, |budget| linear.max(budget));
     let lookup = Lookup::new(&d);
     let mut shapes = Vec::new();
     for (&id, parts) in &d.data {

@@ -75,3 +75,37 @@ fn malformed_seam_does_not_disappear() {
         assert!(read_text(&bad).is_err());
     }
 }
+
+#[test]
+fn closed_edges_keep_vertices_at_physical_junctions() {
+    // A full cylinder wall can encode its seam as an ordinary space edge.
+    // Its two circles must retain their vertices in the four-fin boundary.
+    let text = BAND.replace(
+        "#15=SEAM_CURVE('',#16,(#20,#21),.PCURVE_S1.);",
+        "#15=LINE('',#7,#17);",
+    );
+    let body = read_text(&text).unwrap().remove(0);
+    assert!(check(&body).is_empty());
+    let c = body.census();
+    assert_eq!((c.faces, c.edges, c.vertices), (1, 3, 2));
+    let copy = read_text(&write_text(&body, Schema::Ap214).unwrap())
+        .unwrap()
+        .remove(0);
+    assert!(check(&copy).is_empty());
+}
+
+#[test]
+fn explicit_tolerance_repairs_only_bounded_closed_edge_gaps() {
+    use openkernel_step::read_with_tolerance;
+    let text = BAND.replace("(1.,0.,0.)", "(1.00000005,0.,0.)");
+    assert!(read_text(&text).is_err());
+    let body = read_with_tolerance(&text, 1e-7).unwrap().remove(0);
+    assert!(check(&body).is_empty());
+    assert_eq!(body.res_linear(), 1e-7);
+    assert!(read_with_tolerance(&text, 1e-9).is_err());
+    for invalid in [0., -1., f64::NAN, f64::INFINITY] {
+        assert!(read_with_tolerance(&text, invalid).is_err());
+    }
+    let large = BAND.replace("(1.,0.,0.)", "(1.001,0.,0.)");
+    assert!(read_with_tolerance(&large, 1e-7).is_err());
+}
