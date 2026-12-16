@@ -20,6 +20,7 @@ mod pattern;
 mod primitives;
 mod query;
 mod rolled;
+mod sheet;
 mod split;
 mod sweep;
 
@@ -52,3 +53,8 @@ pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, Profil
 pub use openkernel_math::Frame;
 #[doc(no_inline)]
 pub use openkernel_topo::Body;
+
+pub use sheet::{
+    extend_sheet, extract_sheet, offset_sheet, ruled_sheet, sew_sheets, surface_sheet,
+    thicken_sheet, trim_sheet, untrim_sheet,
+};

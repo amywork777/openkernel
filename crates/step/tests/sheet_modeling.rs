@@ -1,0 +1,171 @@
+use openkernel_geom::{NurbsCurve, Plane, Surface};
+use openkernel_math::{Interval, Vec3};
+use openkernel_model::*;
+use openkernel_topo::{check, BodyKind};
+
+fn plane() -> Surface {
+    Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap().into()
+}
+fn range(a: f64, b: f64) -> Interval {
+    Interval::new(a, b)
+}
+fn exchange(body: &Body) {
+    assert!(check(body).is_empty(), "{:?}", check(body));
+    let xt = openkernel_xt::write_text(&[body], &Default::default()).unwrap();
+    let restored = openkernel_xt::read_text(&xt).unwrap().remove(0);
+    openkernel_topo::compare(body, &restored).unwrap();
+    for schema in [
+        openkernel_step::Schema::Ap203,
+        openkernel_step::Schema::Ap214,
+        openkernel_step::Schema::Ap242,
+    ] {
+        let text = openkernel_step::write_text(&restored, schema).unwrap();
+        let copy = openkernel_step::read_text(&text).unwrap().remove(0);
+        assert_eq!(copy.kind(), body.kind());
+        assert_eq!(copy.census(), body.census());
+        assert!(check(&copy).is_empty());
+        let before = tessellate(body, &FacetOptions::new(0.01, 0.2)).unwrap();
+        let after = tessellate(&copy, &FacetOptions::new(0.01, 0.2)).unwrap();
+        assert!(!before.triangles.is_empty());
+        assert!(!after.triangles.is_empty());
+        for (source, target) in [(&before, &copy), (&after, body)] {
+            for &point in &source.points {
+                let distance = target
+                    .surfaces()
+                    .filter_map(|id| target.surface(id).def.as_basic())
+                    .map(|surface| surface.distance_to(point))
+                    .fold(f64::INFINITY, f64::min);
+                assert!(distance < 1e-7, "exchanged mesh left support by {distance}");
+            }
+        }
+        if body.kind() == BodyKind::Solid {
+            assert!(
+                (mass_properties(body).unwrap().volume - mass_properties(&copy).unwrap().volume)
+                    .abs()
+                    < 1e-8
+            );
+        }
+    }
+}
+#[test]
+fn plane_trim_offset_thicken_exchange() {
+    let sheet = surface_sheet(&plane(), range(-2., 3.), range(-1., 4.)).unwrap();
+    assert_eq!(sheet.kind(), BodyKind::Sheet);
+    exchange(&sheet);
+    let trim = trim_sheet(&sheet, range(0., 2.), range(0., 3.)).unwrap();
+    exchange(&trim);
+    for d in [-2., 2.] {
+        let shifted = offset_sheet(&trim, d).unwrap();
+        assert!(shifted
+            .vertices()
+            .all(|v| (shifted.position(v).z - d).abs() < 1e-10));
+        exchange(&shifted);
+        let solid = thicken_sheet(&trim, d).unwrap();
+        assert!((mass_properties(&solid).unwrap().volume - 12.).abs() < 1e-8);
+        exchange(&solid);
+    }
+    assert!(untrim_sheet(&sheet).is_err());
+    assert!(surface_sheet(&plane(), range(1., 1.), range(0., 1.)).is_err());
+    assert!(offset_sheet(&sheet, f64::NAN).is_err());
+    assert!(thicken_sheet(&sheet, 0.).is_err());
+}
+#[test]
+fn ruled_trim_untrim_extend_exchange() {
+    let a = NurbsCurve::interpolate(
+        &[Vec3::ZERO, Vec3::new(1., 0., 1.), Vec3::new(2., 0., 0.)],
+        2,
+    )
+    .unwrap();
+    let b = a.transformed(&openkernel_math::Transform::translation(Vec3::Y * 3.));
+    let sheet = ruled_sheet(&a, &b).unwrap();
+    exchange(&sheet);
+    let s = sheet.surface(sheet.face(sheet.faces().next().unwrap()).surface.unwrap());
+    let Surface::Nurbs(n) = s.def.as_basic().unwrap() else {
+        panic!()
+    };
+    let u = n.u_domain();
+    let v = n.v_domain();
+    let trimmed = trim_sheet(
+        &sheet,
+        range(u.at(0.2), u.at(0.8)),
+        range(v.at(0.1), v.at(0.9)),
+    )
+    .unwrap();
+    exchange(&trimmed);
+    let untrimmed = untrim_sheet(&trimmed).unwrap();
+    openkernel_topo::compare(&sheet, &untrimmed).unwrap();
+    let extended = extend_sheet(
+        &sheet,
+        range(u.low - 0.1, u.high + 0.1),
+        range(v.low - 0.1, v.high + 0.1),
+    )
+    .unwrap();
+    exchange(&extended);
+    assert!(offset_sheet(&sheet, 1.).is_err());
+    assert!(thicken_sheet(&sheet, 1.).is_err());
+    assert!(trim_sheet(&sheet, range(u.low - 1., u.high), v).is_err());
+}
+#[test]
+fn sew_cube_and_open_corner() {
+    let defs = [
+        (Vec3::ZERO, -Vec3::Z, Vec3::Y),
+        (Vec3::Z, Vec3::Z, Vec3::X),
+        (Vec3::ZERO, -Vec3::Y, Vec3::X),
+        (Vec3::Y, Vec3::Y, Vec3::Z),
+        (Vec3::ZERO, -Vec3::X, Vec3::Z),
+        (Vec3::X, Vec3::X, Vec3::Y),
+    ];
+    let sheets: Vec<_> = defs
+        .into_iter()
+        .map(|(p, n, x)| {
+            surface_sheet(
+                &Plane::new(p, n, x).unwrap().into(),
+                range(0., 1.),
+                range(0., 1.),
+            )
+            .unwrap()
+        })
+        .collect();
+    let refs: Vec<_> = sheets.iter().collect();
+    let solid = sew_sheets(&refs).unwrap();
+    assert_eq!(solid.kind(), BodyKind::Solid);
+    assert!((mass_properties(&solid).unwrap().volume - 1.).abs() < 1e-9);
+    exchange(&solid);
+    let open = sew_sheets(&[&sheets[0], &sheets[2]]).unwrap();
+    assert_eq!(open.kind(), BodyKind::Sheet);
+    assert_eq!(open.census().edges, 7);
+    exchange(&open);
+    assert!(sew_sheets(&[]).is_err());
+    assert!(sew_sheets(&[&sheets[0], &sheets[0]]).is_err());
+}
+
+#[test]
+fn reject_disconnected_nonmanifold_and_nonfinite_sheets() {
+    let a = surface_sheet(&plane(), range(0., 1.), range(0., 1.)).unwrap();
+    let b = offset_sheet(&a, 3.).unwrap();
+    assert!(sew_sheets(&[&a, &b]).is_err());
+    assert!(sew_sheets(&[&a, &a, &a]).is_err());
+    assert!(surface_sheet(&plane(), range(0., f64::INFINITY), range(0., 1.)).is_err());
+    let mut invalid = a.clone();
+    let vertex = invalid.vertices().next().unwrap();
+    let point = invalid.vertex(vertex).point;
+    invalid.set_point_position(point, Vec3::new(0., 0., 5.));
+    assert!(sew_sheets(&[&invalid]).is_err());
+    assert!(thicken_sheet(&invalid, 1.).is_err());
+}
+
+#[test]
+fn extract_trimmed_analytic_faces_without_mutation() {
+    let solid = cylinder(&Frame::world(), 2., 3.).unwrap();
+    let original = solid.clone();
+    assert!(extract_sheet(&solid, &solid.faces().collect::<Vec<_>>()).is_err());
+    for face in solid.faces() {
+        let sheet = extract_sheet(&solid, &[face]).unwrap();
+        assert_eq!(sheet.kind(), BodyKind::Sheet);
+        exchange(&sheet);
+    }
+    let face = solid.faces().next().unwrap();
+    assert!(extract_sheet(&solid, &[face, face]).is_err());
+    assert!(extract_sheet(&solid, &[]).is_err());
+    openkernel_topo::compare(&solid, &original).unwrap();
+}
