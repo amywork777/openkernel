@@ -1,0 +1,2110 @@
+{
+  "denominator": 128,
+  "source": "cached measured subset; not a fresh trial",
+  "strict_passes": 94,
+  "calibrated_passes": 121,
+  "strict_failure_categories": {
+    "volume,area,centroid": 6,
+    "centroid": 23,
+    "area,centroid": 1,
+    "volume,centroid": 4
+  },
+  "calibrated_failure_categories": {
+    "volume,area": 3,
+    "area": 3,
+    "volume,area,centroid": 1
+  },
+  "count_matches": 128,
+  "boundary_passes": 126,
+  "native_self_strict_passes": 104,
+  "native_self_calibrated_passes": 127,
+  "strict_misses_also_native_self_strict_misses": 21,
+  "cases": [
+    {
+      "identity": [
+        "extended",
+        104729,
+        0,
+        4,
+        "barrel",
+        [
+          75.53840161376289,
+          56.669732695987605,
+          26.312935207555206,
+          16.618448355027834,
+          3.1939742724619853,
+          -9.669647100176974,
+          1.0728797748294023
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "calibrated_failures": [
+        "volume",
+        "area"
+      ],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.943747186606496e-07,
+        2.5865960625382387e-07,
+        4.969581951017836e-08
+      ],
+      "native_pose_drift": [
+        7.284867291595924e-09,
+        1.842636251329689e-16,
+        5.441292544975325e-09
+      ],
+      "approximate_centroid_distance": 4.969581951017836e-08,
+      "forward_m": 0.0,
+      "reverse_m": 6.2546344413855015e-18,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          2.6107166591507236e-16,
+          2.9482187647126068e-15,
+          2.4468827596860094e-18
+        ],
+        "native_drift": [
+          1.943747189217212e-07,
+          2.5865960920204184e-07,
+          4.9695819508468646e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "extended",
+        104729,
+        0,
+        6,
+        "lobed",
+        [
+          100.44509465092003,
+          81.9936098078523,
+          26.279209988973438,
+          28.6977634327483,
+          1.3957867389070988,
+          2.080841787169511,
+          0.11773032306907184
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.9977935569655155e-08,
+        1.4678669996506098e-08,
+        6.931378090673832e-08
+      ],
+      "native_pose_drift": [
+        2.953384487678914e-09,
+        5.600486089615651e-16,
+        6.236617421753065e-09
+      ],
+      "approximate_centroid_distance": 6.931378090673832e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.01434492382051e-13,
+      "independent": {
+        "convergence": [
+          3.0445127582919586e-13,
+          8.77036134506715e-13,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.9698500952290417e-14,
+          5.843173905935346e-14,
+          7.449699795172773e-18
+        ],
+        "native_drift": [
+          1.9977955268155716e-08,
+          1.4678611564767897e-08,
+          6.931378090567013e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "extended",
+        104729,
+        1,
+        4,
+        "barrel",
+        [
+          75.53840161376289,
+          56.669732695987605,
+          26.312935207555206,
+          16.618448355027834,
+          3.1939742724619853,
+          -9.669647100176974,
+          1.0981841094645772
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "calibrated_failures": [
+        "volume",
+        "area"
+      ],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.8601558114189462e-07,
+        2.491198190599105e-07,
+        4.781541880715523e-08
+      ],
+      "native_pose_drift": [
+        6.980536577529034e-09,
+        9.208211034717025e-16,
+        5.059185961346765e-09
+      ],
+      "approximate_centroid_distance": 4.781541880715523e-08,
+      "forward_m": 0.0,
+      "reverse_m": 6.2546344413855015e-18,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          3.911724527782243e-16,
+          1.4733141325864756e-15,
+          2.4051500763097092e-18
+        ],
+        "native_drift": [
+          1.86015581533067e-07,
+          2.4911982053322427e-07,
+          4.781541880545182e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "extended",
+        104729,
+        1,
+        6,
+        "lobed",
+        [
+          100.44509465092003,
+          81.9936098078523,
+          26.279209988973438,
+          28.6977634327483,
+          1.3957867389070988,
+          2.080841787169511,
+          0.3898073736207656
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        6.32782102944832e-08,
+        4.797903182776799e-08,
+        1.2643415714765573e-07
+      ],
+      "native_pose_drift": [
+        2.71968581032982e-08,
+        2.5051458500778638e-15,
+        7.375698579785369e-08
+      ],
+      "approximate_centroid_distance": 1.2643415714765573e-07,
+      "forward_m": 0.0,
+      "reverse_m": 5.540307738051219e-14,
+      "independent": {
+        "convergence": [
+          1.551536292306326e-12,
+          7.120160981216661e-12,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.0279583664602139e-13,
+          4.741882988705612e-13,
+          8.586443133426895e-18
+        ],
+        "native_drift": [
+          6.327831309031333e-08,
+          4.797950601604411e-08,
+          1.2643415714673032e-07
+        ]
+      }
+    },
+    {
+      "identity": [
+        "clearance",
+        104729,
+        1,
+        1,
+        "miter",
+        [
+          78.9023787594949,
+          55.946532624287514,
+          43.00516557382157,
+          10.358058992023505,
+          -5.285174284297978,
+          -28.606695761589513,
+          0.3556477895640642
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        3.079241366150792e-08,
+        2.296441053138886e-08,
+        4.375478920575319e-08
+      ],
+      "native_pose_drift": [
+        5.701873699088837e-09,
+        3.021428084003391e-16,
+        4.157913788206354e-08
+      ],
+      "approximate_centroid_distance": 4.375478920575319e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.32864397485049e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.3889513067924648e-16,
+          0.0,
+          5.818439421673296e-18
+        ],
+        "native_drift": [
+          3.079241380040305e-08,
+          2.296441053138886e-08,
+          4.375478920675895e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        104729,
+        0,
+        7,
+        "funnel",
+        [
+          59.58058038820412,
+          62.26358087046422,
+          18.629974845605172,
+          14.108048079431624,
+          20.85320313587144,
+          0.0,
+          0.7812821440392697
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        5.780844294197866e-08,
+        1.6094650250772165e-08,
+        5.4535955364496675e-08
+      ],
+      "native_pose_drift": [
+        5.7768161271494157e-08,
+        1.0116462171859246e-15,
+        2.5614221598735997e-08
+      ],
+      "approximate_centroid_distance": 5.4535955364496675e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.0390264335425333e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.5697001920619694e-15,
+          2.890417716868096e-16,
+          2.446944278699797e-16
+        ],
+        "native_drift": [
+          5.7808444511678766e-08,
+          1.6094649961730397e-08,
+          5.453595531172125e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        104729,
+        1,
+        5,
+        "perfs",
+        [
+          117.22190416053195,
+          85.69155524358692,
+          1.5513378564452722,
+          7.0225964262149505,
+          -0.36799379727519194,
+          14.045911005395139,
+          0.47442121746246957
+        ]
+      ],
+      "strict_failures": [
+        "area",
+        "centroid"
+      ],
+      "calibrated_failures": [
+        "area"
+      ],
+      "analytic_strict_failures": [
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        5.5167561633760226e-08,
+        1.5410275948380578e-07,
+        5.510742003324815e-08
+      ],
+      "native_pose_drift": [
+        1.8668741976839864e-15,
+        5.296701648404941e-16,
+        4.297824931566184e-17
+      ],
+      "approximate_centroid_distance": 5.5107420033247803e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.1661755819930988e-14,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          5.83398218960904e-16,
+          3.531134976427606e-16,
+          3.471140604459642e-18
+        ],
+        "native_drift": [
+          5.516756221715841e-08,
+          1.5410275983691923e-07,
+          5.510742003543229e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        104729,
+        1,
+        7,
+        "funnel",
+        [
+          59.58058038820412,
+          62.26358087046422,
+          16.292606333157025,
+          14.108048079431624,
+          20.85320313587144,
+          0.0,
+          0.7812821440392697
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        6.68516063123652e-08,
+        1.785357381427604e-08,
+        7.000784694934927e-08
+      ],
+      "native_pose_drift": [
+        6.670296024826136e-08,
+        7.94123593123662e-16,
+        2.3565999908978965e-08
+      ],
+      "approximate_centroid_distance": 7.000784694934927e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.0343846951008741e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          3.863296944906055e-15,
+          1.2705977263131495e-15,
+          4.369387861904713e-16
+        ],
+        "native_drift": [
+          6.685160244906851e-08,
+          1.785357254367834e-08,
+          7.000784708292848e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        104729,
+        0,
+        1,
+        "race",
+        [
+          78.9023787594949,
+          55.946532624287514,
+          22.257873377034,
+          34.38176267026254,
+          -6.61345360643684,
+          -35.796180991570715,
+          0.3854962929150738
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.2991396392614673e-07,
+        9.17847887098943e-08,
+        1.5701026689538193e-08
+      ],
+      "native_pose_drift": [
+        4.286578081420009e-09,
+        3.3646674790351997e-16,
+        5.986261908252298e-08
+      ],
+      "approximate_centroid_distance": 1.5701026689538193e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.471961680016039e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          0.0,
+          4.486222893613208e-16,
+          2.243669886011854e-18
+        ],
+        "native_drift": [
+          1.2991396392614673e-07,
+          9.178478826127205e-08,
+          1.5701026691173364e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        104729,
+        0,
+        3,
+        "optic",
+        [
+          53.98396738944666,
+          53.991669771862696,
+          13.690799922860641,
+          35.843449139573146,
+          8.779387107463657,
+          20.080359449667167,
+          0.5837490557480882
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "calibrated_failures": [
+        "area"
+      ],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.2007588654117581e-07,
+        1.0767445396977725e-07,
+        1.3443575043864875e-08
+      ],
+      "native_pose_drift": [
+        6.440497162028027e-10,
+        2.0187932721217395e-16,
+        6.919133853299031e-10
+      ],
+      "approximate_centroid_distance": 1.3443575043864875e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.7690777709386487e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          6.405646473190229e-16,
+          4.0375861094985537e-16,
+          8.673617379884035e-19
+        ],
+        "native_drift": [
+          1.2007588590061122e-07,
+          1.0767445356601868e-07,
+          1.344357504386669e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        104729,
+        1,
+        1,
+        "race",
+        [
+          78.9023787594949,
+          55.946532624287514,
+          24.242721029744178,
+          34.38176267026254,
+          -6.61345360643684,
+          -35.796180991570715,
+          0.3854962929150738
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.4624390627019043e-07,
+        9.54541483812999e-08,
+        1.857846738887489e-08
+      ],
+      "native_pose_drift": [
+        2.8579724282309672e-09,
+        2.285966112666538e-16,
+        3.482506088990744e-08
+      ],
+      "approximate_centroid_distance": 1.857846738887489e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.309687503460227e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          4.3973407218047234e-16,
+          1.1429829472307947e-16,
+          1.896579213614923e-18
+        ],
+        "native_drift": [
+          1.4624390583045643e-07,
+          9.545414826700162e-08,
+          1.8578467390679844e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        104729,
+        1,
+        3,
+        "optic",
+        [
+          53.98396738944666,
+          53.991669771862696,
+          11.237318699997362,
+          35.843449139573146,
+          8.779387107463657,
+          20.080359449667167,
+          0.5837490557480882
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "calibrated_failures": [
+        "area"
+      ],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.189654339961451e-07,
+        1.0593801016344836e-07,
+        1.1209352417727557e-08
+      ],
+      "native_pose_drift": [
+        2.058932839802007e-10,
+        1.2077770504793832e-16,
+        3.3618209655079304e-10
+      ],
+      "approximate_centroid_distance": 1.1209352417727557e-08,
+      "forward_m": 0.0,
+      "reverse_m": 2.0160330521603908e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          5.614506120759433e-16,
+          8.454438457709201e-16,
+          1.0408340855860843e-17
+        ],
+        "native_drift": [
+          1.1896543343469456e-07,
+          1.0593800931800461e-07,
+          1.1209352419523096e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "opposed",
+        104729,
+        1,
+        0,
+        "flats",
+        [
+          120.6570772803373,
+          84.4745540008773,
+          13.237555859313927,
+          57.21046068493872,
+          37.41595256045732,
+          4.695137267822682,
+          0.7805709999146268
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        2.0473827022508365e-08,
+        2.1047435478306856e-08,
+        1.3913772791190773e-08
+      ],
+      "native_pose_drift": [
+        1.463962681446789e-09,
+        3.102717485913399e-16,
+        6.988549663879306e-10
+      ],
+      "approximate_centroid_distance": 1.3913772791190773e-08,
+      "forward_m": 0.0,
+      "reverse_m": 6.518499014193635e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          8.792304817049909e-16,
+          6.205435102435293e-16,
+          9.621416189688173e-18
+        ],
+        "native_drift": [
+          2.0473827901738828e-08,
+          2.1047436098850353e-08,
+          1.3913772798396826e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "classic",
+        104729,
+        1,
+        3,
+        "fuse",
+        [
+          53.98396738944666,
+          53.991669771862696,
+          25.073701097752892,
+          0.0,
+          6.747995923680833,
+          5.39916697718627,
+          6.594778831791515e-05
+        ]
+      ],
+      "strict_failures": [],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.6450582646835331e-15,
+        4.027176869472392e-15,
+        4.889817186162204e-16
+      ],
+      "native_pose_drift": [
+        2.2040939282483984e-11,
+        1.0739138318593034e-15,
+        4.9882762972439865e-09
+      ],
+      "approximate_centroid_distance": 4.881900293929705e-16,
+      "forward_m": 6.675140702729702e-07,
+      "reverse_m": 1.2981481815797576e-17,
+      "independent": null
+    },
+    {
+      "identity": [
+        "extended",
+        104729,
+        1,
+        7,
+        "pierced",
+        [
+          59.58058038820412,
+          62.26358087046422,
+          21.76132131849956,
+          20.85320313587144,
+          2.376660589925829,
+          0.5867588581014775,
+          0.34938047697125524
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.229255210371528e-08,
+        2.578879548216358e-08,
+        6.821508878673396e-08
+      ],
+      "native_pose_drift": [
+        3.7762865991406205e-08,
+        1.5943430256507298e-15,
+        3.2770422368143584e-08
+      ],
+      "approximate_centroid_distance": 6.821508878673396e-08,
+      "forward_m": 0.0,
+      "reverse_m": 3.97774449247441e-14,
+      "independent": {
+        "convergence": [
+          1.3733076581251362e-12,
+          5.53961716986821e-12,
+          2.5180273052566177e-16
+        ],
+        "local_analytic_drift": [
+          9.125330902505231e-14,
+          3.690179307839506e-13,
+          1.8797849821314596e-17
+        ],
+        "native_drift": [
+          1.2292460850407377e-08,
+          2.5789164500084847e-08,
+          6.821508879273225e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        104729,
+        1,
+        4,
+        "splay",
+        [
+          75.53840161376289,
+          56.669732695987605,
+          22.661520484128864,
+          5.260781259591926,
+          5.3094706701019705,
+          0.43219690790887366,
+          0.13625419461610416
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        4.681428840481118e-08,
+        4.4840988908756086e-08,
+        2.2751599170110913e-08
+      ],
+      "native_pose_drift": [
+        1.0197424518250382e-15,
+        4.4155909096013236e-16,
+        3.410337950799017e-08
+      ],
+      "approximate_centroid_distance": 2.2751599170110913e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.7729259735007222e-14,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.4567749993765126e-16,
+          0.0,
+          4.216644013923438e-18
+        ],
+        "native_drift": [
+          4.681428855048867e-08,
+          4.4840988908756086e-08,
+          2.2751599170703594e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        104729,
+        0,
+        4,
+        "scallop",
+        [
+          75.53840161376289,
+          56.669732695987605,
+          19.440293015510406,
+          42.55614496469008,
+          25.58153356030401,
+          19.260166952396325,
+          0.5302884399632957
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        8.041299955466029e-09,
+        7.3736008094965385e-09,
+        1.6766010624919523e-08
+      ],
+      "native_pose_drift": [
+        7.194033738836601e-11,
+        0.0,
+        2.542220076756111e-10
+      ],
+      "approximate_centroid_distance": 1.6766010624919523e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.1242293031246444e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          6.793954675059643e-16,
+          5.94265759130302e-16,
+          1.0868011426688115e-17
+        ],
+        "native_drift": [
+          8.041299276070567e-09,
+          7.373600215230784e-09,
+          1.6766010634455106e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        104729,
+        1,
+        0,
+        "crown",
+        [
+          120.6570772803373,
+          84.4745540008773,
+          37.18725628335372,
+          51.08872163426437,
+          55.28025541854354,
+          6.936837622160706,
+          0.38358309064520985
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.2817883344122206e-07,
+        6.048035447830118e-08,
+        1.7243883090419167e-08
+      ],
+      "native_pose_drift": [
+        4.531019313976651e-08,
+        1.4548424990271323e-16,
+        1.1003614549962042e-09
+      ],
+      "approximate_centroid_distance": 1.7243883090419167e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.6996749443881478e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          3.9048172485629146e-16,
+          1.4548425870165278e-16,
+          7.949501638480627e-18
+        ],
+        "native_drift": [
+          1.2817883383170374e-07,
+          6.048035462378543e-08,
+          1.7243883082581015e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "machined",
+        130363,
+        1,
+        0,
+        "counterbore",
+        [
+          103.91356197801178,
+          68.4264272819161,
+          9.569587816616055,
+          6.873668559643315,
+          25.085219028910334,
+          0.008043795117098377,
+          0.6831316899483011
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        3.803184326577632e-08,
+        8.761402196394328e-08,
+        5.324589401471621e-08
+      ],
+      "native_pose_drift": [
+        4.165555773650384e-12,
+        1.9543910365400785e-16,
+        4.959236521964533e-12
+      ],
+      "approximate_centroid_distance": 5.3245894032886e-08,
+      "forward_m": 0.0,
+      "reverse_m": 5.553824967135427e-18,
+      "independent": null
+    },
+    {
+      "identity": [
+        "machined",
+        130363,
+        1,
+        6,
+        "slant",
+        [
+          121.2136045755396,
+          85.37669658232352,
+          21.211744284812475,
+          9.056524298925448,
+          49.25297497827247,
+          -14.981911904216702,
+          0.10590527360222654
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        2.424580413889368e-08,
+        4.062055219903545e-08,
+        2.182116866226275e-08
+      ],
+      "native_pose_drift": [
+        1.0131776268336558e-15,
+        6.902663358495686e-16,
+        1.3307118686768614e-17
+      ],
+      "approximate_centroid_distance": 2.182116866226275e-08,
+      "forward_m": 0.0,
+      "reverse_m": 3.0442901496642613e-14,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          0.0,
+          4.601775759257133e-16,
+          1.1889205006491396e-18
+        ],
+        "native_drift": [
+          2.424580413889368e-08,
+          4.062055265921301e-08,
+          2.182116866108005e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "extended",
+        130363,
+        1,
+        4,
+        "barrel",
+        [
+          69.5801814601208,
+          80.7673703228152,
+          19.827734093014897,
+          15.307639921226576,
+          -1.8437195962055588,
+          5.919044267412943,
+          4.663628156405294
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        5.5676969293816515e-08,
+        8.756277989319242e-08,
+        1.0836213679730988e-08
+      ],
+      "native_pose_drift": [
+        5.893616190654892e-09,
+        5.249967933207249e-16,
+        7.58362172498516e-08
+      ],
+      "approximate_centroid_distance": 1.0836213679730988e-08,
+      "forward_m": 0.0,
+      "reverse_m": 6.2546344413855015e-18,
+      "independent": {
+        "convergence": [
+          2.2858520034941277e-13,
+          1.017181197991574e-13,
+          5.192027363598584e-15
+        ],
+        "local_analytic_drift": [
+          1.471802144700259e-14,
+          6.431210155044154e-15,
+          3.452107029724053e-16
+        ],
+        "native_drift": [
+          5.5676954575795886e-08,
+          8.756278632440202e-08,
+          1.0836214022005692e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "clearance",
+        130363,
+        0,
+        1,
+        "miter",
+        [
+          131.19054282334122,
+          94.53278016566135,
+          75.34452129503481,
+          26.616473261943245,
+          -16.898502017414028,
+          31.437797339638603,
+          0.3409877828834135
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.026472530532967e-08,
+        9.367962532964406e-09,
+        9.564309747672282e-08
+      ],
+      "native_pose_drift": [
+        1.1829458350384916e-08,
+        2.0456914299147814e-16,
+        6.225202080875777e-08
+      ],
+      "approximate_centroid_distance": 9.564309747615109e-08,
+      "forward_m": 0.0,
+      "reverse_m": 2.2012751827955708e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.2938690747570477e-16,
+          2.0456914107508207e-16,
+          1.788112030672749e-18
+        ],
+        "native_drift": [
+          1.0264725175942763e-08,
+          9.367962737533547e-09,
+          9.564309747594641e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "clearance",
+        130363,
+        1,
+        1,
+        "miter",
+        [
+          131.19054282334122,
+          94.53278016566135,
+          75.34452129503481,
+          26.616473261943245,
+          -18.454754962565257,
+          34.33303412740016,
+          0.3409877828834135
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.0261274839643852e-08,
+        9.35440024979649e-09,
+        9.748175582396723e-08
+      ],
+      "native_pose_drift": [
+        1.1846152333004675e-08,
+        2.043018782760021e-16,
+        6.210872249157094e-08
+      ],
+      "approximate_centroid_distance": 9.748175582396723e-08,
+      "forward_m": 0.0,
+      "reverse_m": 2.2012751827955708e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          2.591390587364346e-16,
+          2.043018763648806e-16,
+          1.0482614746086372e-17
+        ],
+        "native_drift": [
+          1.0261274580504795e-08,
+          9.354400045494617e-09,
+          9.748175581584227e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        130363,
+        0,
+        1,
+        "seat",
+        [
+          131.19054282334122,
+          94.53278016566135,
+          27.057349332201905,
+          23.290837511275953,
+          -21.355592322319726,
+          -8.914055665898632,
+          0.2769665371433863
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        3.267731733301299e-08,
+        2.3269747766144108e-08,
+        4.256484112305083e-08
+      ],
+      "native_pose_drift": [
+        2.8419190526168733e-08,
+        0.0,
+        3.915654354988291e-08
+      ],
+      "approximate_centroid_distance": 1.1553133961942845e-07,
+      "forward_m": 0.0,
+      "reverse_m": 3.9456745142975493e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.6959981461524877e-16,
+          0.0,
+          2.0906836666740367e-17
+        ],
+        "native_drift": [
+          1.67322688301111e-07,
+          2.3269747766144108e-08,
+          1.155313396009912e-07
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        130363,
+        1,
+        1,
+        "seat",
+        [
+          131.19054282334122,
+          94.53278016566135,
+          23.141795985305023,
+          23.290837511275953,
+          -21.355592322319726,
+          -8.914055665898632,
+          0.2769665371433863
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.614650193133592e-08,
+        1.4807058651159156e-08,
+        4.360439072874955e-08
+      ],
+      "native_pose_drift": [
+        3.3409985192155087e-08,
+        7.090811953239824e-16,
+        4.342732989365138e-08
+      ],
+      "approximate_centroid_distance": 1.1747036244065699e-07,
+      "forward_m": 0.0,
+      "reverse_m": 3.9456745142975493e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          5.948874625334291e-16,
+          3.545405924122879e-16,
+          2.5078606370050884e-17
+        ],
+        "native_drift": [
+          1.8385350154793388e-07,
+          1.4807059005699741e-08,
+          1.1747036241788497e-07
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        130363,
+        1,
+        3,
+        "stand",
+        [
+          110.40045555794855,
+          71.82633943853813,
+          16.676445447884944,
+          6.682951425355749,
+          21.547901831561436,
+          4.309580366312288,
+          0.573892170371125
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.9296352586479954e-08,
+        1.1767518552158883e-08,
+        5.347054444166711e-08
+      ],
+      "native_pose_drift": [
+        6.376811565188254e-09,
+        7.035414926824476e-16,
+        1.0220839977046133e-08
+      ],
+      "approximate_centroid_distance": 5.347054444292346e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.012661806258091e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          5.434821786276916e-16,
+          0.0,
+          4.6151877141563646e-18
+        ],
+        "native_drift": [
+          1.9296352042997787e-08,
+          1.1767518552158883e-08,
+          5.347054444091979e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        130363,
+        1,
+        5,
+        "perfs",
+        [
+          85.457767729724,
+          75.25921218773613,
+          2.649357313444842,
+          4.471359619519793,
+          -0.7272862263328929,
+          8.942863816051863,
+          0.5490284173011264
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        3.081961914428997e-08,
+        7.693352584969266e-08,
+        2.055532507420203e-08
+      ],
+      "native_pose_drift": [
+        1.4568176071665502e-15,
+        5.147172779787193e-16,
+        2.8004718122097333e-18
+      ],
+      "approximate_centroid_distance": 2.0555325074202047e-08,
+      "forward_m": 0.0,
+      "reverse_m": 2.1132957166379854e-14,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          4.1623361487574785e-16,
+          0.0,
+          3.956966610037652e-18
+        ],
+        "native_drift": [
+          3.081961956052358e-08,
+          7.693352584969266e-08,
+          2.0555325070297027e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        130363,
+        1,
+        7,
+        "funnel",
+        [
+          107.72648064933739,
+          42.65039621708178,
+          24.81089676174193,
+          23.50192133361282,
+          37.70426822726808,
+          0.0,
+          0.6580346435363111
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.051670760585073e-07,
+        9.480618361281764e-08,
+        2.397513025106115e-08
+      ],
+      "native_pose_drift": [
+        4.918729589105727e-08,
+        2.163389893841957e-16,
+        7.828455412142954e-08
+      ],
+      "approximate_centroid_distance": 2.397513025106115e-08,
+      "forward_m": 0.0,
+      "reverse_m": 2.0716442433814898e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          4.875270254656412e-15,
+          1.0816950494723583e-15,
+          1.2822001204573744e-15
+        ],
+        "native_drift": [
+          1.0516707118323756e-07,
+          9.480618469451258e-08,
+          2.3975129781046972e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        130363,
+        1,
+        1,
+        "race",
+        [
+          131.19054282334122,
+          94.53278016566135,
+          35.285566567126445,
+          56.80986977594199,
+          -27.542654696067885,
+          51.24006824026956,
+          0.4620511205133369
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "calibrated_failures": [
+        "volume",
+        "area"
+      ],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        2.2149327638416264e-07,
+        1.4770143963668988e-07,
+        5.739694104079389e-08
+      ],
+      "native_pose_drift": [
+        2.986230559298328e-08,
+        1.7767111197973366e-08,
+        3.286790177438286e-08
+      ],
+      "approximate_centroid_distance": 5.739694104079389e-08,
+      "forward_m": 0.0,
+      "reverse_m": 4.443059973708341e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.7421559821052527e-16,
+          0.0,
+          1.7265728115794366e-17
+        ],
+        "native_drift": [
+          2.2149327655837818e-07,
+          1.4770143963668988e-07,
+          5.739694105206273e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "classic",
+        130363,
+        1,
+        3,
+        "fuse",
+        [
+          110.40045555794855,
+          71.82633943853813,
+          23.873286445897282,
+          0.0,
+          13.800056944743568,
+          7.182633943853813,
+          1.5973236992166127e-05
+        ]
+      ],
+      "strict_failures": [],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        0.0,
+        2.5474275895125717e-16,
+        2.6892585305245463e-17
+      ],
+      "native_pose_drift": [
+        2.056947639110105e-12,
+        6.368568973781425e-16,
+        4.052401354400819e-09
+      ],
+      "approximate_centroid_distance": 2.780719662193406e-17,
+      "forward_m": 2.2944069041079288e-07,
+      "reverse_m": 1.4304896245381992e-17,
+      "independent": null
+    },
+    {
+      "identity": [
+        "extended",
+        130363,
+        0,
+        7,
+        "pierced",
+        [
+          107.72648064933739,
+          42.65039621708178,
+          25.13226312300434,
+          14.92763867597862,
+          0.9430019705160454,
+          -0.3283546757280791,
+          0.03173848857526891
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        7.746621575766164e-08,
+        6.51759899654726e-08,
+        1.0553627966732763e-07
+      ],
+      "native_pose_drift": [
+        6.210320698151664e-09,
+        1.0753714195934307e-15,
+        9.471392468206437e-08
+      ],
+      "approximate_centroid_distance": 1.0553627966732763e-07,
+      "forward_m": 0.0,
+      "reverse_m": 5.905183069581695e-14,
+      "independent": {
+        "convergence": [
+          2.051848472845331e-13,
+          2.6540164905776757e-13,
+          1.5067644899240583e-17
+        ],
+        "local_analytic_drift": [
+          1.3142706949205259e-14,
+          1.7421015861981262e-14,
+          1.0495461075071598e-17
+        ],
+        "native_drift": [
+          7.746622890036757e-08,
+          6.517600738648733e-08,
+          1.0553627966425673e-07
+        ]
+      }
+    },
+    {
+      "identity": [
+        "production",
+        130363,
+        1,
+        1,
+        "seal",
+        [
+          131.19054282334122,
+          94.53278016566135,
+          23.771866837405174,
+          30.173824849368483,
+          40.66906827523578,
+          0.0004539358071025156,
+          0.3409877828834135
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        1.4937228249394163e-10,
+        5.708621493338629e-11,
+        5.786146325443687e-08
+      ],
+      "native_pose_drift": [
+        4.699263427171448e-15,
+        3.0952865423722945e-16,
+        4.7695698090193784e-08
+      ],
+      "approximate_centroid_distance": 5.786146326195142e-08,
+      "forward_m": 0.0,
+      "reverse_m": 3.122502256758253e-17,
+      "independent": null
+    },
+    {
+      "identity": [
+        "oblique",
+        130363,
+        0,
+        4,
+        "splay",
+        [
+          69.5801814601208,
+          80.7673703228152,
+          19.827734093014897,
+          5.6435326518059865,
+          8.56261315335271,
+          10.12707602631336,
+          0.34240012609585807
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        3.43911553036284e-08,
+        4.667332609704701e-08,
+        3.19709304062597e-08
+      ],
+      "native_pose_drift": [
+        1.137443915565592e-15,
+        7.598031547954415e-16,
+        2.739374417979226e-08
+      ],
+      "approximate_centroid_distance": 3.1970930406218704e-08,
+      "forward_m": 0.0,
+      "reverse_m": 1.894528450645065e-14,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.2638266163151168e-16,
+          1.8995079756449602e-16,
+          2.377841001298279e-18
+        ],
+        "native_drift": [
+          3.4391155430011065e-08,
+          4.66733262869978e-08,
+          3.1970930404364046e-08
+        ]
+      }
+    },
+    {
+      "identity": [
+        "oblique",
+        130363,
+        1,
+        0,
+        "shim",
+        [
+          103.91356197801178,
+          68.4264272819161,
+          15.898865625958281,
+          17.948589558623514,
+          -15.828971484328948,
+          -1.400671341835674,
+          0.554588663754521
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        2.1421076724951255e-08,
+        2.0623873519531893e-08,
+        2.4361464261734284e-08
+      ],
+      "native_pose_drift": [
+        8.926123040876464e-08,
+        1.3305185519177884e-16,
+        1.0864207815944272e-07
+      ],
+      "approximate_centroid_distance": 4.4377826456961105e-07,
+      "forward_m": 0.0,
+      "reverse_m": 3.400445127522038e-13,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          1.0051243681950342e-15,
+          2.6610367329505253e-16,
+          4.2589691509411706e-17
+        ],
+        "native_drift": [
+          4.6587648328303234e-07,
+          1.393761290603075e-07,
+          4.437782646112424e-07
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        130363,
+        0,
+        2,
+        "shade",
+        [
+          127.82136718456981,
+          65.84373771256108,
+          27.320701533024746,
+          57.97227165607025,
+          -28.53071211033443,
+          46.437555214489926,
+          0.5222686610027141
+        ]
+      ],
+      "strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "calibrated_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "analytic_strict_failures": [
+        "volume",
+        "area",
+        "centroid"
+      ],
+      "native_self_strict_failures": [
+        "volume",
+        "centroid"
+      ],
+      "native_self_calibrated_failures": [
+        "volume"
+      ],
+      "local_native_drift": [
+        2.1695332058495166e-07,
+        1.50946498436483e-07,
+        1.844671151887133e-07
+      ],
+      "native_pose_drift": [
+        2.7713584124478035e-07,
+        1.499555051757894e-16,
+        3.6082418090921105e-08
+      ],
+      "approximate_centroid_distance": 1.844671151887133e-07,
+      "forward_m": 0.0,
+      "reverse_m": 4.869600850199926e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          0.0,
+          7.497774127026549e-16,
+          2.1959845228993197e-17
+        ],
+        "native_drift": [
+          2.1695332058495166e-07,
+          1.509464976867057e-07,
+          1.8446711520838353e-07
+        ]
+      }
+    },
+    {
+      "identity": [
+        "spherical",
+        130363,
+        1,
+        0,
+        "crown",
+        [
+          103.91356197801178,
+          68.4264272819161,
+          28.411968542515602,
+          45.659819096007055,
+          44.288468135341645,
+          -13.554730653813131,
+          0.45314096009901117
+        ]
+      ],
+      "strict_failures": [
+        "centroid"
+      ],
+      "calibrated_failures": [],
+      "analytic_strict_failures": [
+        "centroid"
+      ],
+      "native_self_strict_failures": [],
+      "native_self_calibrated_failures": [],
+      "local_native_drift": [
+        9.647935565207359e-08,
+        6.093807337842457e-08,
+        2.0246107026619012e-08
+      ],
+      "native_pose_drift": [
+        1.2930711084825275e-08,
+        4.332912283935842e-16,
+        1.1402952915545158e-09
+      ],
+      "approximate_centroid_distance": 2.0246107026619012e-08,
+      "forward_m": 0.0,
+      "reverse_m": 2.6422520788909847e-17,
+      "independent": {
+        "convergence": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_analytic_drift": [
+          2.51565243446639e-16,
+          2.1664562739875927e-16,
+          6.009258394948637e-18
+        ],
+        "native_drift": [
+          9.647935540050838e-08,
+          6.093807359507017e-08,
+          2.0246107031754828e-08
+        ]
+      }
+    }
+  ]
+}
