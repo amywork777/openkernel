@@ -101,8 +101,6 @@ fn ruled_trim_untrim_extend_exchange() {
     )
     .unwrap();
     exchange(&extended);
-    assert!(offset_sheet(&sheet, 1.).is_err());
-    assert!(thicken_sheet(&sheet, 1.).is_err());
     assert!(trim_sheet(&sheet, range(u.low - 1., u.high), v).is_err());
 }
 #[test]
@@ -188,3 +186,142 @@ fn sew_curved_faces_and_multiface_sheets() {
     exchange(&restored);
 }
 
+#[test]
+fn arbitrary_trim_wires_and_holes() {
+    use openkernel_geom::Circle;
+    let base = surface_sheet(&plane(), range(-5., 5.), range(-5., 5.)).unwrap();
+    let outer =
+        NurbsCurve::circle(&Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 3.).unwrap()).unwrap();
+    let inner = NurbsCurve::circle(&Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 1.).unwrap())
+        .unwrap()
+        .reversed();
+    let sheet = trim_sheet_wires(&base, &[vec![outer], vec![inner]]).unwrap();
+    assert!((mass_properties(&sheet).unwrap().area - std::f64::consts::PI * 8.).abs() < 1e-7);
+    exchange(&sheet);
+    assert!(trim_sheet_wires(&base, &[]).is_err());
+    let open = NurbsCurve::segment(Vec3::ZERO, Vec3::X).unwrap();
+    assert!(trim_sheet_wires(&base, &[vec![open]]).is_err());
+}
+
+#[test]
+fn curved_offset_and_thickening() {
+    let a = NurbsCurve::interpolate(
+        &[Vec3::ZERO, Vec3::new(1., 0., 0.2), Vec3::new(2., 0., 0.)],
+        2,
+    )
+    .unwrap();
+    let b = a.transformed(&openkernel_math::Transform::translation(Vec3::Y * 3.));
+    let sheet = ruled_sheet(&a, &b).unwrap();
+    for d in [-0.1, 0.1] {
+        let shifted = offset_sheet(&sheet, d).unwrap();
+        let source = sheet
+            .surface(sheet.face(sheet.faces().next().unwrap()).surface.unwrap())
+            .def
+            .as_basic()
+            .unwrap();
+        let target = shifted
+            .surface(
+                shifted
+                    .face(shifted.faces().next().unwrap())
+                    .surface
+                    .unwrap(),
+            )
+            .def
+            .as_basic()
+            .unwrap();
+        for i in 0..31 {
+            for j in 0..11 {
+                let (u, v) = (i as f64 / 30., j as f64 / 10.);
+                assert!(
+                    target
+                        .point(u, v)
+                        .distance(source.point(u, v) + source.normal(u, v).unwrap() * d)
+                        < sheet.res_linear()
+                );
+            }
+        }
+        exchange(&shifted);
+        let solid = thicken_sheet(&sheet, d).unwrap();
+        assert!(mass_properties(&solid).unwrap().volume > 0.5);
+        exchange(&solid);
+    }
+}
+
+#[test]
+fn curved_trim_holes_and_cylindrical_offsets() {
+    use openkernel_geom::Circle;
+    let a = NurbsCurve::interpolate(
+        &[Vec3::ZERO, Vec3::new(1., 0., 0.2), Vec3::new(2., 0., 0.)],
+        2,
+    )
+    .unwrap();
+    let b = a.transformed(&openkernel_math::Transform::translation(Vec3::Y * 3.));
+    let base = ruled_sheet(&a, &b).unwrap();
+    let circle = |r| {
+        NurbsCurve::circle(&Circle::new(Vec3::new(0.5, 0.5, 0.), Vec3::Z, Vec3::X, r).unwrap())
+            .unwrap()
+    };
+    let trimmed =
+        trim_sheet_wires(&base, &[vec![circle(0.4)], vec![circle(0.1).reversed()]]).unwrap();
+    exchange(&trimmed);
+    exchange(&offset_sheet(&trimmed, 0.1).unwrap());
+    let solid = cylinder(&Frame::world(), 2., 3.).unwrap();
+    let face = solid
+        .faces()
+        .find(|&f| {
+            matches!(
+                solid.surface(solid.face(f).surface.unwrap()).def.as_basic(),
+                Some(Surface::Cylinder(_))
+            )
+        })
+        .unwrap();
+    let wall = extract_sheet(&solid, &[face]).unwrap();
+    for d in [-0.3, 0.3] {
+        let shifted = offset_sheet(&wall, d).unwrap();
+        assert!(
+            (mass_properties(&shifted).unwrap().area - std::f64::consts::TAU * (2. + d) * 3.).abs()
+                < 1e-7
+        );
+        exchange(&shifted);
+    }
+    assert!(offset_sheet(&wall, -2.).is_err());
+}
+
+#[test]
+fn smooth_closed_bezier_trim_and_nonmatching_curved_edges() {
+    use openkernel_geom::KnotVector;
+    let base = surface_sheet(&plane(), range(-5., 5.), range(-5., 5.)).unwrap();
+    let uv = NurbsCurve::new(
+        4,
+        KnotVector::bezier(4, 0., 1.).unwrap(),
+        vec![
+            Vec3::X,
+            Vec3::new(1., 1., 0.),
+            Vec3::new(-2., 0., 0.),
+            Vec3::new(1., -1., 0.),
+            Vec3::X,
+        ],
+        None,
+    )
+    .unwrap();
+    exchange(&trim_sheet_wires(&base, &[vec![uv]]).unwrap());
+    let curved = NurbsCurve::new(
+        2,
+        KnotVector::bezier(2, 0., 1.).unwrap(),
+        vec![Vec3::ZERO, Vec3::new(0.5, 0., 0.2), Vec3::X],
+        None,
+    )
+    .unwrap();
+    let line = NurbsCurve::segment(Vec3::ZERO, Vec3::X).unwrap();
+    let a = ruled_sheet(
+        &curved,
+        &curved.transformed(&openkernel_math::Transform::translation(Vec3::Y)),
+    )
+    .unwrap();
+    let b = ruled_sheet(
+        &line,
+        &line.transformed(&openkernel_math::Transform::translation(-Vec3::Y)),
+    )
+    .unwrap();
+    assert!(sew_sheets(&[&a, &b]).is_err());
+}

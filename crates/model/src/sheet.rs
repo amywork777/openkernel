@@ -23,6 +23,15 @@ fn interval(r: Interval) -> bool {
 /// surface. Bounds are in the surface's parameter coordinates. Spline trims
 /// must lie in its domain. Periodic seams and collapsed sides are refused.
 pub fn surface_sheet(surface: &Surface, u: Interval, v: Interval) -> Result<Body, ModelError> {
+    oriented_sheet(surface, u, v, Sense::Positive)
+}
+
+fn oriented_sheet(
+    surface: &Surface,
+    u: Interval,
+    v: Interval,
+    sense: Sense,
+) -> Result<Body, ModelError> {
     surface.validate()?;
     if !interval(u) || !interval(v) {
         return Err(bad("parameter bounds must be finite and increasing"));
@@ -56,7 +65,7 @@ pub fn surface_sheet(surface: &Surface, u: Interval, v: Interval) -> Result<Body
     let mut body = Body::new(BodyKind::Sheet);
     let shell = body.add_shell(body.exterior());
     let support = body.add_surface(surface.clone(), Sense::Positive);
-    let face = body.add_face(Some(support), Sense::Positive, shell, shell);
+    let face = body.add_face(Some(support), sense, shell, shell);
     let vertices = points.map(|p| {
         let p = body.add_point(p);
         body.add_vertex(p)
@@ -99,6 +108,12 @@ pub fn surface_sheet(surface: &Surface, u: Interval, v: Interval) -> Result<Body
         };
         let edge = body.add_edge(Some(ends), Some(c));
         uses.push((edge, sense));
+    }
+    if sense == Sense::Negative {
+        uses.reverse();
+        for (_, s) in &mut uses {
+            *s = s.flipped();
+        }
     }
     body.add_loop(face, &uses)
         .map_err(|_| bad("patch boundary does not close"))?;
@@ -167,14 +182,15 @@ pub fn ruled_sheet(first: &NurbsCurve, second: &NurbsCurve) -> Result<Body, Mode
     surface_sheet(&s.into(), u, v)
 }
 
-/// Exact signed normal offset of a single planar sheet, preserving its trims.
-/// General curved offsets require fitting and are explicitly unsupported.
+/// Signed normal offset of a single planar, cylindrical, spherical, toroidal
+/// or NURBS sheet, preserving its parameter-space trims.
+/// NURBS offsets are fitted within a quarter of the body linear resolution.
 pub fn offset_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if !distance.is_finite() {
         return Err(bad("offset must be finite"));
     }
     let Surface::Plane(plane) = support(sheet)? else {
-        return Err(ModelError::Unsupported("curved sheet offset"));
+        return curved::offset(sheet, distance);
     };
     finish(copy_under(
         sheet,
@@ -206,11 +222,14 @@ fn polygon(sheet: &Body) -> Result<(Plane, Vec<Vec3>), ModelError> {
     Ok((*plane, points))
 }
 
-/// Thicken a single planar polygon in its positive or negative normal direction.
+/// Thicken a planar polygon or a full rectangular nonperiodic NURBS patch.
 /// The returned solid has a cap at the original sheet and one at `distance`.
 pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if !distance.is_finite() || distance == 0. {
         return Err(bad("thickness must be finite and nonzero"));
+    }
+    if !matches!(support(sheet)?, Surface::Plane(_)) {
+        return curved::thicken(sheet, distance);
     }
     let (plane, points) = polygon(sheet)?;
     extrude(
@@ -323,3 +342,7 @@ fn copy_vertex(
         .expect("source tolerance");
     v
 }
+
+mod curved;
+mod trimming;
+pub use trimming::trim_sheet_wires;
