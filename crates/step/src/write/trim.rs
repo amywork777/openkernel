@@ -2,7 +2,8 @@
 //! Only the edge's own path should survive, including for a basis
 //! that visits an endpoint more than once.
 use crate::{Error, Result};
-use openkernel_geom::{Curve, KnotVector, NurbsCurve, SpCurve, TrimmedCurve};
+use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, NurbsCurve, SpCurve, TrimmedCurve};
+use openkernel_math::Vec3;
 
 fn invalid() -> Error {
     Error::Unsupported("cannot isolate STEP spline interval".into())
@@ -128,6 +129,30 @@ pub(super) fn extract(trim: &TrimmedCurve) -> Result<Curve> {
         }
         _ => Err(invalid()),
     }
+}
+
+// An affine map of a rational circular arc is the exact ellipse arc. The
+// parameter values agree at the arc segment ends, not between them; any
+// accompanying UV trace must therefore follow the returned spline.
+pub(super) fn ellipse_arc(ellipse: &Ellipse, low: f64, high: f64) -> Result<NurbsCurve> {
+    let unit = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 1.).map_err(|_| invalid())?;
+    let arc = NurbsCurve::arc(&unit, low, high).map_err(|_| invalid())?;
+    let points = arc
+        .points()
+        .iter()
+        .map(|p| {
+            ellipse.centre
+                + ellipse.x_axis * (ellipse.major_radius * p.x)
+                + ellipse.y_axis() * (ellipse.minor_radius * p.y)
+        })
+        .collect();
+    NurbsCurve::new(
+        arc.degree(),
+        arc.knots().clone(),
+        points,
+        arc.weights().map(|w| w.to_vec()),
+    )
+    .map_err(|_| invalid())
 }
 
 #[cfg(test)]

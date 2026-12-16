@@ -1,5 +1,6 @@
 //! Deterministic Part 21 output in metres and radians.
 mod approximate;
+mod general;
 mod section;
 mod traces;
 mod trim;
@@ -230,6 +231,7 @@ struct File {
     // Read-only basis directions can be shared by lines and placements.
     axes: [Option<usize>; 6],
     intersection_tolerance: Option<f64>,
+    general_boundary: bool,
 }
 impl File {
     fn add(&mut self, item: String) -> usize {
@@ -347,7 +349,12 @@ impl File {
     fn body(&mut self, b: &Body, traces: bool) -> Result<Vec<usize>> {
         crate::check(b)?;
         let sheet = b.kind() == BodyKind::Sheet;
-        if !matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid)
+        let general = self.general_boundary
+            && b.kind() == BodyKind::General
+            && b.faces().next().is_some()
+            && b.shells()
+                .all(|s| b.shell(s).wire_edges.is_empty() && b.shell(s).vertex.is_none());
+        if (!matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid) && !general)
             || (sheet
                 && (b.regions().count() != 1
                     || b.shells().count() != 1
@@ -357,7 +364,7 @@ impl File {
                 "expected solid or one open sheet".into(),
             ));
         }
-        let outer = if sheet {
+        let outer = if sheet || general {
             HashMap::new()
         } else {
             outer_shells(b)?
@@ -438,7 +445,30 @@ impl File {
                 }
                 _ => c,
             };
-            let g = if let Some(&value) = curves.get(&id) {
+            // A bounded ellipse has an exact rational quadratic form. Give
+            // each arc its own bounded master and matching parameter domain,
+            // so readers need not reconstruct an ambiguous periodic interval.
+            let bounded;
+            let exact_arc = matches!(c, Curve::Ellipse(_)) && b.edge_ends(e).is_some();
+            let c = if let Curve::Ellipse(ellipse) = c {
+                if exact_arc {
+                    let interval = b
+                        .edge_interval(e)
+                        .ok_or(Error::Invalid(0, "ellipse interval"))?;
+                    bounded = Curve::Nurbs(trim::ellipse_arc(
+                        ellipse,
+                        interval.start.min(interval.end),
+                        interval.start.max(interval.end),
+                    )?);
+                    &bounded
+                } else {
+                    c
+                }
+            } else {
+                c
+            };
+            let cached = if exact_arc { None } else { curves.get(&id) };
+            let g = if let Some(&value) = cached {
                 value
             } else {
                 let mut adjacent = |support: &Surface| -> Result<usize> {
@@ -457,6 +487,15 @@ impl File {
                         }
                         std::collections::hash_map::Entry::Occupied(entry) => *entry.get(),
                     };
+                    // Split faces can carry distinct handles for the same
+                    // analytic support. Share the STEP surface entity so a
+                    // pcurve applies to every incident face, rather than
+                    // forcing a reader to reproject onto a duplicate surface.
+                    for other in b.surfaces() {
+                        if b.surface(other).def.as_basic() == Some(support) {
+                            surfaces.insert(other, value);
+                        }
+                    }
                     Ok(value)
                 };
                 let value = if let Curve::Sp(sp) = c {
@@ -464,14 +503,21 @@ impl File {
                     let basis = adjacent(sp.surface())?;
                     self.parameter_curve(basis, sp.uv_curve(), sp.surface())
                 } else if matches!(c, Curve::Ellipse(_) | Curve::Circle(_)) {
-                    let trace = b.edge(e).fins.iter().find_map(|&fin| {
-                        if b.edge_ends(e).is_some() {
-                            return None;
+                    let mut supports = Vec::new();
+                    for &fin in &b.edge(e).fins {
+                        let Some(sid) = b.face(b.fin_face(fin)).surface else {
+                            continue;
+                        };
+                        let Some(surface) = b.surface(sid).def.as_basic() else {
+                            continue;
+                        };
+                        if supports.iter().any(|(s, _, _)| *s == surface) {
+                            continue;
                         }
-                        let surface = b.surface(b.face(b.fin_face(fin)).surface?).def.as_basic()?;
                         let uv = match (c, surface) {
                             (Curve::Circle(rim), Surface::Sphere(s))
-                                if b.face(b.fin_face(fin)).loops.len() == 2
+                                if b.edge_ends(e).is_none()
+                                    && b.face(b.fin_face(fin)).loops.len() == 2
                                     && b.ring_sphere(b.fin_face(fin)).is_none() =>
                             {
                                 traces::sphere_trace(rim, s, b.res_linear())
@@ -483,18 +529,23 @@ impl File {
                                 traces::cone_trace(ellipse, cone, b.res_linear())
                             }
                             _ => None,
-                        }?;
-                        Some((surface, uv))
-                    });
-                    if let Some((surface, uv)) = trace {
-                        let basis = adjacent(surface)?;
-                        let master = self.curve(c)?;
-                        let pc = self.parameter_curve(basis, &uv, surface);
-                        self.emit(format_args!(
-                            "SURFACE_CURVE('',#{master},(#{pc}),.CURVE_3D.)"
-                        ))
+                        };
+                        if let Some(uv) = uv {
+                            supports.push((surface, uv, adjacent(surface)?));
+                        }
+                    }
+                    let master = self.curve(c)?;
+                    let mut pcs = Vec::new();
+                    for (surface, uv, basis) in supports {
+                        pcs.push(self.parameter_curve(basis, &uv, surface));
+                    }
+                    if pcs.is_empty() {
+                        master
                     } else {
-                        self.curve(c)?
+                        self.emit(format_args!(
+                            "SURFACE_CURVE('',#{master},{},.CURVE_3D.)",
+                            refs(&pcs)
+                        ))
                     }
                 } else if let Curve::Nurbs(spline) = c {
                     let mut supports = Vec::new();
@@ -564,7 +615,9 @@ impl File {
                 } else {
                     self.curve(c)?
                 };
-                curves.insert(id, value);
+                if !exact_arc {
+                    curves.insert(id, value);
+                }
                 value
             };
             edges.insert(
@@ -580,7 +633,7 @@ impl File {
             let face = b.face(f);
             let back = face.shell(Side::Back);
             let region = b.shell(back).region;
-            let inner = !sheet && outer.get(&region) != Some(&back);
+            let inner = !sheet && !general && outer.get(&region) != Some(&back);
             let faces = groups.entry(back).or_insert_with(Vec::new);
             let sid = face
                 .surface
@@ -635,6 +688,15 @@ impl File {
             if let Some(map) = &mut self.pmi_faces {
                 map.insert(f, self.last);
             }
+        }
+        if general {
+            let shells = groups
+                .into_values()
+                .map(|faces| self.add(format!("OPEN_SHELL('',{})", refs(&faces))))
+                .collect::<Vec<_>>();
+            return Ok(vec![
+                self.add(format!("SHELL_BASED_SURFACE_MODEL('',{})", refs(&shells)))
+            ]);
         }
         if sheet {
             let faces = groups
@@ -719,6 +781,38 @@ fn outer_shells(b: &Body) -> Result<HashMap<RegionId, ShellId>> {
 
 pub fn write_text(body: &Body, schema: Schema) -> Result<String> {
     write_parts(&[body], schema)
+}
+
+/// Export the oriented faces and shared edge/vertex topology of a General
+/// body as an AP214/AP242 non-manifold surface representation. This explicit
+/// boundary export does not carry material/void regions or radial fin order.
+/// Use XT when those volumetric semantics must round-trip.
+/// Full periodic contact seams may add face partitions without changing geometry.
+/// Local vertex tolerances become half the common STEP uncertainty, which
+/// can coarsen the imported body's resolution. Individual tolerances are lost.
+/// Edge tolerances, wire/acorn components, inverted material faces and AP203
+/// are unsupported.
+pub fn write_general_boundary(body: &Body, schema: Schema) -> Result<String> {
+    if matches!(schema, Schema::Ap203) || body.kind() != BodyKind::General {
+        return Err(Error::Unsupported(
+            "General boundary export requires AP214 or AP242 and a General body".into(),
+        ));
+    }
+    if body.edges().any(|e| body.edge(e).tolerance.is_some()) {
+        return Err(Error::Unsupported(
+            "General boundary edge tolerances".into(),
+        ));
+    }
+    let linear = body
+        .vertices()
+        .map(|v| body.vertex_tolerance(v))
+        .fold(body.res_linear() / 2., f64::max)
+        * 2.;
+    if !linear.is_finite() {
+        return Err(Error::Invalid(0, "excessive uncertainty"));
+    }
+    let boundary = general::split_periodic(body)?;
+    write_product(&[&boundary], None, schema, Some(linear), Extra::Boundary)
 }
 
 /// Write independent components of one product in a common metre context.
@@ -931,6 +1025,7 @@ pub fn write_plane_cut(body: &Body, plane: Plane, schema: Schema) -> Result<Stri
 
 enum Extra<'a> {
     None,
+    Boundary,
     Cut(Plane),
     Mesh(Tessellation<'a>),
     Pmi(&'a [FormTolerance], &'a [DatumTolerance]),
@@ -988,6 +1083,7 @@ fn write_product_options(
         ),
     };
     let mut file = File {
+        general_boundary: matches!(extra, Extra::Boundary),
         intersection_tolerance: options.intersection_tolerance,
         ..File::default()
     };
@@ -1047,6 +1143,8 @@ fn write_product_options(
         let shape = file.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{def})"));
         let kind = if matches!(extra, Extra::Cut(_)) {
             "CSG_SHAPE_REPRESENTATION"
+        } else if matches!(extra, Extra::Boundary) {
+            "NON_MANIFOLD_SURFACE_SHAPE_REPRESENTATION"
         } else if brep {
             "ADVANCED_BREP_SHAPE_REPRESENTATION"
         } else {

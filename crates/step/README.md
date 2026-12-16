@@ -12,6 +12,28 @@ adds an AP242 triangulated surface set linked to the exact shape. Pass the
 mesh from `openkernel_model::tessellate` in the same coordinates. Import
 reads the exact shape only. Independent conformance testing is pending.
 
+### General-body boundary exchange
+
+`write_general_boundary(&body, Schema::Ap214 /* or Ap242 */)` exports an
+explicit `NON_MANIFOLD_SURFACE_SHAPE_REPRESENTATION` of a General body.
+`read_general_boundary(&text)` returns General surface bodies with shared
+contact edges/vertices and oriented faces. **Material/void regions and radial
+fin order are not encoded.** Imported regions are all void and model mass
+reports zero volume. Use XT when the General volume structure must survive.
+The ordinary STEP writers continue to reject General inputs.
+
+The profile supports face-only boundaries with the geometry listed below.
+Full toroidal contact seams may be partitioned at the opposite parameter
+circle to avoid a zero-width face interpretation in other readers; area,
+orientation and original contact topology are preserved. Local vertex
+tolerances become half the common STEP uncertainty; individual tolerances
+are lost and the imported body's resolution may become coarser. Edge
+tolerances, General assemblies, wire/acorn components, inverted material
+faces and AP203 are unsupported.
+Local OCCT reimport checks face validity, area and surface centroid, separately
+from the ordinary solid exchange controls. Independent conformance testing
+remains pending.
+
 ### Semantic AP242 tolerances
 
 `write_with_pmi(&body, &specs)` writes a single solid with `FormTolerance`
@@ -167,11 +189,14 @@ parameter multiplies the vector magnitude in file units. Conic parameters
 use the plane angle scale and spline parameters stay in the basis domain. Periodic
 trims can cross the seam or cover one complete turn.
 
-For accurate trims on lines, circles or ellipses the STEP writer uses
-the analytic basis with the directed edge endpoints. These specify the
-arc including a complete turn on a ring. Explicit interval metadata is
-omitted. Tolerant edges and trims with ambiguous projections remain
-unsupported for STEP export.
+For accurate trims on lines and circles, and vertex-free ellipse rings,
+the STEP writer uses the analytic basis with directed edge endpoints.
+Bounded ellipse arcs use their exact rational quadratic representation,
+with each edge's own interval and parameter curves evaluated in that
+rational master's domain. This avoids reader reprojection of periodic
+ellipse arcs at shared junctions. It changes the curve representation,
+not its geometric path. Tolerant edges require the explicit paired-trace
+profile; other trims with ambiguous projections remain unsupported.
 
 For a plane intersection along a constant parameter of a B-surface,
 the writer evaluates each row or column of the homogeneous net to get

@@ -96,6 +96,7 @@ struct Model<'a> {
     curves: BTreeMap<(u32, bool), openkernel_topo::CurveId>,
     surfaces: BTreeMap<u32, openkernel_topo::SurfaceId>,
     edges: BTreeMap<u32, EdgeId>,
+    keep_vertices: BTreeSet<u32>,
 }
 mod assembly;
 mod bounded;
@@ -118,6 +119,7 @@ impl<'a> Model<'a> {
             curves: BTreeMap::new(),
             surfaces: BTreeMap::new(),
             edges: BTreeMap::new(),
+            keep_vertices: BTreeSet::new(),
         }
     }
     fn get(&self, i: u32) -> Result<&Record> {
@@ -705,7 +707,7 @@ impl<'a> Model<'a> {
                 }
             }
         }
-        let ends = if a == b && c.range().period().is_some() {
+        let ends = if a == b && c.range().period().is_some() && !self.keep_vertices.contains(&a) {
             if c.distance_to(self.vertex_point(a)?) > self.body.res_linear() {
                 return Err(invalid(i));
             }
@@ -743,18 +745,19 @@ impl<'a> Model<'a> {
             .set_resolution(self.body.res_size(), linear)
             .map_err(|_| invalid(i))?;
         let sheet = self.body.kind() == BodyKind::Sheet;
-        if sheet && roots.len() != 1 {
+        let general = self.body.kind() == BodyKind::General;
+        if (sheet || general) && roots.len() != 1 {
             return Err(invalid(i));
         }
         let mut seen = BTreeSet::new();
         for &i in roots {
             let root = self.get(i)?;
-            let mut shells = if sheet {
+            let mut shells = if sheet || general {
                 let ids = root.links(i, 1)?;
-                if ids.len() != 1 {
+                if !general && ids.len() != 1 {
                     return Err(Error::Unsupported("expected a single open sheet".into()));
                 }
-                vec![(ids[0], false)]
+                ids.into_iter().map(|id| (id, false)).collect()
             } else {
                 vec![(root.link(i, 1)?, false)]
             };
@@ -764,14 +767,18 @@ impl<'a> Model<'a> {
                     shells.push((r.link(id, 2)?, !r.flag(id, 3)?));
                 }
             }
-            let region = (!sheet).then(|| self.body.add_region(true));
+            let region = (!sheet && !general).then(|| self.body.add_region(true));
             for (slot, (shell, reverse)) in shells.into_iter().enumerate() {
-                let kind = if sheet { "OPEN_SHELL" } else { "CLOSED_SHELL" };
+                let kind = if sheet || general {
+                    "OPEN_SHELL"
+                } else {
+                    "CLOSED_SHELL"
+                };
                 let faces = self.expect(shell, kind)?.links(shell, 1)?;
                 if faces.is_empty() {
                     return Err(invalid(shell));
                 }
-                let void = if slot == 0 {
+                let void = if slot == 0 || general {
                     self.body.exterior()
                 } else {
                     self.body.add_region(false)
@@ -856,6 +863,7 @@ impl<'a> Model<'a> {
                             refs.reverse()
                         }
                         if periodic
+                            && !general
                             && refs.len() >= 3
                             && self.periodic_bound(face, surface, &refs, direction, traces)?
                         {
@@ -890,6 +898,69 @@ mod pmi;
 pub use pmi::{read_with_datums, read_with_pmi};
 mod units;
 use units::units;
+
+/// Read an explicit non-manifold STEP surface representation as a General
+/// surface body. Faces retain orientation and shared topology; all regions
+/// are void because this representation does not describe material regions.
+pub fn read_general_boundary(text: &str) -> Result<Vec<Body>> {
+    let d = part21::parse(text)?;
+    let (scale, radians, linear) = units(&d)?;
+    let lookup = Lookup::new(&d);
+    let model = Model::new(&lookup, scale, radians, true);
+    let mut roots = BTreeSet::new();
+    for (&id, records) in &d.data {
+        for r in records {
+            if r.name == "NON_MANIFOLD_SURFACE_SHAPE_REPRESENTATION" {
+                for item in r.links(id, 1)? {
+                    let entity = model.get(item)?;
+                    match entity.name.as_str() {
+                        "AXIS2_PLACEMENT_3D" => (),
+                        "SHELL_BASED_SURFACE_MODEL" => {
+                            roots.insert(item);
+                        }
+                        _ => return Err(Error::Unsupported(entity.name.clone())),
+                    }
+                }
+            }
+            if r.name == "NEXT_ASSEMBLY_USAGE_OCCURRENCE" {
+                return Err(Error::Unsupported("General boundary assemblies".into()));
+            }
+        }
+    }
+    if roots.is_empty() {
+        return Err(Error::Unsupported(
+            "no non-manifold surface representation".into(),
+        ));
+    }
+    // STEP requires a vertex even for a vertexless circular ring. Remove
+    // only that artificial ring vertex; a junction shared by distinct edges
+    // must remain, including an edge that runs once around to itself.
+    let mut incident = BTreeMap::<u32, usize>::new();
+    for (&id, records) in &d.data {
+        for r in records {
+            if r.name == "EDGE_CURVE" {
+                let (a, b) = (r.link(id, 1)?, r.link(id, 2)?);
+                *incident.entry(a).or_default() += 1;
+                if b != a {
+                    *incident.entry(b).or_default() += 1;
+                }
+            }
+        }
+    }
+    let junctions: BTreeSet<_> = incident
+        .into_iter()
+        .filter_map(|(v, n)| (n > 1).then_some(v))
+        .collect();
+    roots
+        .into_iter()
+        .map(|id| {
+            let mut model = Model::new(&lookup, scale, radians, true);
+            model.body.set_kind(BodyKind::General);
+            model.keep_vertices = junctions.clone();
+            model.load(id, linear, false)
+        })
+        .collect()
+}
 
 /// Read independent manifold solids and open sheets in one length unit context.
 pub fn read_text(text: &str) -> Result<Vec<Body>> {

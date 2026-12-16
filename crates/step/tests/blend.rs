@@ -12,7 +12,12 @@ fn round_trip(body: &Body, entity: &str) {
     for schema in [Schema::Ap214, Schema::Ap242] {
         let step = write_text(&copy, schema).unwrap();
         assert!(step.contains(entity));
-        assert_eq!(step.contains("B_SPLINE"), entity.starts_with("B_SPLINE"));
+        // Secondary UV traces may be splines; analytic blend supports must
+        // remain analytic through both exchange generations.
+        assert_eq!(
+            step.contains("B_SPLINE_SURFACE"),
+            entity.starts_with("B_SPLINE")
+        );
         let back = read_text(&step).unwrap().remove(0);
         assert_eq!(check(&back), []);
         assert_eq!(body.census().faces, back.census().faces);
