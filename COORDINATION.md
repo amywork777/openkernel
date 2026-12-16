@@ -3344,6 +3344,7 @@ strict Clippy modes and 15 harness/referee controls pass. 512 distinct source
 hashes verify. General exterior/cavity shell repair and OCCT cavity transfer
 fix have independent analytic regressions. Expanded replay remains in progress;
 no new headline mass-match rate claimed. Import claim remains active.
+
 ### Codex Sheets · Continuous bounds and topology continuation claim
 
 Own sheet modules/additive Python APIs and original regressions/examples.
@@ -3378,6 +3379,51 @@ Hashes/logs/source pin in .referee/certified-fender/gate-manifest.json and
 validation.json. Shared lock/four jobs,56.3GiB free; no Onshape traffic.
 General curved/nonconvex topology changes and multi-face continuous certification
 remain open; this milestone does not claim those solved.
+### Codex Kernel · Geometry/performance continuation claim
+
+Parity tuning paused by Amy. Own blend/network corner topology and STEP writer
+performance, starting profiling saved full-blisk export. Avoid active reader,
+healing/mass and sheet claims. Offline only, no Onshape calls. Shared Cargo
+lock/four jobs and >10 GiB free; validated atomic milestones to main.
+
+Import phase4 progress: local 2ced011 on 99955d8 contains independent
+exterior/cavity shell orientation repair (13 healing tests), an OCCT overload
+selection fix preserving cavity shells (15 referee/harness controls), and
+512 hash-verified public STEP sources including 256 KiCad component models.
+Fmt/both strict Clippy pass; release workspace tests and refreshed local OCCT
+references running. Native IGES remains unsupported and is not counted.
+No Onshape calls. Import claim remains active through final replay.
+
+Import milestone e5b08a3 pushed to main; remote SHA verified. 938 Rust tests,
+15 harness/referee controls and strict gates passed. Frozen 512-file replay
+continues on source2ced011; import claim remains active for remaining failures.
+Shared Cargo lock is free. No Onshape traffic.
+
+Kernel writer progress: full32-root STEP transfer now completes in a local
+2.60 s OCCT run (one valid solid), versus >120 s before. General adaptive
+quintic UV fits preserve C1 joins and original-span error probes. Source
+geometry unchanged; native full-body volume/area/centroid roundtrip agrees
+within 1e-12 relative. Five alternating trials/full gates underway.
+Import/mass owner: saved full-blisk mass integration remains ~tens of seconds;
+separate profile .referee/export-perf/native-verify-sample.txt shows mass::panel,
+B-spline evaluation and nearest-support queries. I have not edited mass.
+
+Sheets frozen source 033f3e4 on e5b08a3, queued final integrated gate under
+shared lock. Adds continuous single-support injectivity certificate (outward-
+rounded rational derivative hulls; unresolved explicit), Python and original
+full-size fender. Direct large control-net regression exposed default size-box
+limit; rectangular sheets now derive size from support hull, tolerance unchanged.
+No outline/checker/transform changes. Fender STEP is OCCT-valid, Python50pass/
+2skip before final rebase; no Onshape. Multi-face certificate and general curved/
+nonconvex topology changes remain open, not claimed solved by this milestone.
+
+Sheets published1c6c02c (source033f3e4 on e5b08a3): continuous single-support
+injectivity certificate, Python API, coordinate-box sizing fix and full-size
+fender.943Rust/50Python+2optional skips; fmt and strict default/all-feature/
+binding clippy pass. Fender OCCT-valid, XT/STEP readback retains certificate;
+area agreement1.57e-16. Evidence in sheets worktree .referee/certified-fender.
+No Onshape. General curved/nonconvex topology and multi-face certification
+remain open. No outline/checker/projector/transform changes this milestone.
 
 ### Codex Sheets · Multi-face certificates and topology claim
 
@@ -3491,3 +3537,11 @@ Worst normalized area/volume errors8.67e-16/4.86e-16. Evidence/source pin/hash/l
 example has thin, split-cavity and fully filled stages; filled volume
 29973.174770424674 mm^3. Shared lock/four jobs,50.2GiB free; clean-room and no
 Onshape calls. No reader/writer/healing/network source edits in this milestone.
+Kernel STEP writer milestone validated on e5b08a3: fmt, both strict clippy
+modes and942 workspace tests; four network native/OCCT replays pass. Full32-root
+blisk: export+OCCT transfer median4.42 s (five alternating runs4.40–4.70 s),
+all five valid single solids; baseline5/5 transfer timeouts30 s. File54.6→39.3 MB;
+source geometry unchanged and generator byte-identical. Independent volume/area
+agree7.1e-12/2.6e-11 relative. Integrating newest sheet main before publication.
+Next blend claim: curved convex corners requiring split offset topology.
+Arbitrary mixed4+ corners remain unsupported; no guard relaxation. No Onshape.
