@@ -130,3 +130,28 @@ Local evidence: `.referee/trial-02/{provenance.json,quota-preflight.json,
 verify.log,tests.log}` plus the four frozen `.fs` files and executable.
 Resume only after verified endpoint-reset reconciliation under the quota
 lock; use these exact frozen assets and stop on any new hold/auth/quota error.
+
+
+### Trial 02 · Single authorized live reconciliation probe
+
+At 2026-12-16 13:16:27 Pacific (21:16:27 UTC), Amy's explicitly authorized
+single lightweight probe to the evaluation endpoint returned **HTTP 200**
+and **X-Rate-Limit-Remaining: 100**. No Retry-After or rate-reset header was
+supplied. This confirms the endpoint accepts requests; it is not a 429.
+The probe returned a constant and measured no trial geometry. No retries,
+redirects, additional probes or trial batches were sent.
+
+The locked quota ledger now records evaluate=100, last header 100 and an
+annual remaining estimate of 1,359; the independent create=200 hold remains.
+REFEREE.md's policy says "At 300 or below, hold that endpoint". Consequently
+the existing guard still blocks evaluation despite the successful probe.
+Amy's exception authorized one probe, not removal of that endpoint threshold.
+Stopped here; 82 authorized attempts remain. No next reset time was supplied.
+
+Trial coverage remains **0/262**, calibrated numerator unknown. The frozen
+plan, scripts, executable and denominator are unchanged. Cached development
+scores above remain distinct from fresh trial results. Public evidence:
+[probe receipt](onshape-referee/trial-02.probe.json) and the updated
+[checkpoint](onshape-referee/trial-02.checkpoint.json). Full local response
+and request digest: `.referee/trial-02/reset-probe-01/`. Resume requires an
+explicit resolution of the endpoint threshold, not another probe loop.

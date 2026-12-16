@@ -1,0 +1,17 @@
+{
+  "started_utc": "2026-12-16T21:16:26.057971+00:00",
+  "endpoint": "evaluate",
+  "purpose": "one explicitly authorized lightweight reset probe",
+  "request_sha256": "4c3fb55313a4bf6aea87b4c08f2cc972736bb3b2f5cde73d149373fbf4ceea70",
+  "attempts": 1,
+  "trial_cases_measured": 0,
+  "status": 200,
+  "headers": {
+    "Date": "Wed, 16 Dec 2026 21:16:27 GMT",
+    "X-Rate-Limit-Remaining": "100"
+  },
+  "completed_utc": "2026-12-16T21:16:27.358461+00:00",
+  "evaluation_quota_permits": false,
+  "retry_at_utc": null,
+  "authorized_attempts_remaining": 82
+}

@@ -18,9 +18,9 @@ run offline.
 
 | Account | Estimated starting usage | Subsequent charged or uncertain | Annual remaining (estimate) | Last X-Rate-Limit-Remaining | Assumed reset |
 |---|---:|---:|---:|---:|---|
-| Onshape Free | 1038 | 102 | 1360 | 0 | 2027-12-14 |
+| Onshape Free | 1038 | 103 | 1359 | 100 | 2027-12-14 |
 
-Endpoint holds (remaining): create=200, evaluate=0
+Endpoint holds (remaining): create=200, evaluate=100
 
 The 2,500-call allowance includes a 300-call reserve. The starting
 estimate uses the 15 earlier live tables below. Budget 13 requests

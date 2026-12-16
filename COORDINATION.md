@@ -3264,3 +3264,11 @@ verified endpoint reset evidence, so no holds cleared and no live attempts.
 83 attempts remain; coverage 0/262, fresh parity unavailable. See TRIALS.md
 and onshape-referee/trial-02.checkpoint.json. All 51 referee tests pass;
 no kernel edits, extra sessions, or broad fuzzing. Stopped on the blocker.
+
+
+Trial 02 · 13:16 Pacific: Amy authorized exactly one probe through the stale
+hold. It returned HTTP 200 with evaluation remaining=100; no reset/Retry-After
+header. Ledger updated under lock; annual estimate 1,359, 82 attempts remain.
+Existing <=300 endpoint policy still blocks trial batches. Stopped after one
+request, no retries, coverage 0/262 and fresh numerator unknown. Frozen assets
+unchanged. See trial-02.probe.json and TRIALS.md; no kernel changes.
