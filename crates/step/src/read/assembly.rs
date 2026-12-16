@@ -69,9 +69,16 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
     let mut links = BTreeMap::new();
     let mut usages = BTreeSet::new();
     let mut shapes = BTreeSet::new();
+    let mut associated = BTreeMap::<u32, Vec<u32>>::new();
     for (&id, records) in &d.data {
         for r in records {
             match r.name.as_str() {
+                "SHAPE_REPRESENTATION_RELATIONSHIP" if records.len() == 1 => {
+                    let a = r.link(id, 2)?;
+                    let b = r.link(id, 3)?;
+                    associated.entry(a).or_default().push(b);
+                    associated.entry(b).or_default().push(a);
+                }
                 "CSG_SOLID" | "BOOLEAN_RESULT" => return Err(Error::Unsupported(r.name.clone())),
                 "SHAPE_DEFINITION_REPRESENTATION" => {
                     let def = model.product_of_shape(r.link(id, 0)?)?;
@@ -108,8 +115,23 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
     let mut items = BTreeMap::new();
     for &id in reprs.values() {
         let list = model.representation(id)?;
-        let set: BTreeSet<_> = list.iter().copied().collect();
-        if set.len() != list.len() || items.insert(id, set).is_some() {
+        let mut set: BTreeSet<_> = list.iter().copied().collect();
+        if set.len() != list.len() {
+            return Err(invalid(id));
+        }
+        // Exporters can separate a product's placement representation from
+        // its B-rep through an untransformed representation relationship.
+        let mut pending = vec![id];
+        let mut visited = BTreeSet::from([id]);
+        while let Some(current) = pending.pop() {
+            for &related in associated.get(&current).into_iter().flatten() {
+                if visited.insert(related) {
+                    set.extend(model.representation(related)?);
+                    pending.push(related);
+                }
+            }
+        }
+        if items.insert(id, set).is_some() {
             return Err(invalid(id));
         }
     }
@@ -147,10 +169,19 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
         let from = t.link(tid, 2)?;
         let to = t.link(tid, 3)?;
         let child_items = &items[&child_repr];
-        if !child_items.contains(&from) || !items[&parent_repr].contains(&to) {
-            return Err(invalid(tid));
-        }
-        let transform = model.placement(from)?.inverse().then(&model.placement(to)?);
+        let parent_items = &items[&parent_repr];
+        let (child_frame, parent_frame) =
+            if child_items.contains(&from) && parent_items.contains(&to) {
+                (from, to)
+            } else if child_items.contains(&to) && parent_items.contains(&from) {
+                (to, from)
+            } else {
+                return Err(invalid(tid));
+            };
+        let transform = model
+            .placement(child_frame)?
+            .inverse()
+            .then(&model.placement(parent_frame)?);
         outgoing.entry(parent).or_default().push((child, transform));
     }
     if roots.len() != 1 {

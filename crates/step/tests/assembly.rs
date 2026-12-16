@@ -245,3 +245,43 @@ fn disconnected_pattern_parts_keep_regions_voids_and_definition_sharing() {
         }
     }
 }
+
+#[test]
+fn associated_brep_and_reversed_placement_frames() {
+    let original = fixture();
+    let mut text = write_assembly(&original, Schema::Ap214).unwrap();
+    // Separate each definition's coordinate representation from its geometry.
+    let lines: Vec<_> = text
+        .lines()
+        .filter(|line| line.contains("=ADVANCED_BREP_SHAPE_REPRESENTATION("))
+        .map(str::to_owned)
+        .collect();
+    for (i, line) in lines.iter().enumerate() {
+        let (id, definition) = line.split_once('=').unwrap();
+        let (_, rest) = definition.split_once(",(").unwrap();
+        let (items, context) = rest.split_once("),").unwrap();
+        let anchor = items.split(',').next().unwrap();
+        let rid = 90000 + i * 2;
+        text = text.replace(line, &format!("{id}=SHAPE_REPRESENTATION('',({anchor}),{context}\n#{rid}={definition}\n#{}=SHAPE_REPRESENTATION_RELATIONSHIP('','',{id},#{rid});", rid+1));
+    }
+    // Both orientations of the placement's two reference frames are valid.
+    let lines: Vec<_> = text
+        .lines()
+        .filter(|line| line.contains("=ITEM_DEFINED_TRANSFORMATION("))
+        .map(str::to_owned)
+        .collect();
+    for line in lines {
+        let fields: Vec<_> = line.trim_end_matches(");").split(',').collect();
+        text = text.replace(
+            &line,
+            &format!("{},{},{},{});", fields[0], fields[1], fields[3], fields[2]),
+        );
+    }
+    let actual = read_assembly(&text).unwrap();
+    assert_eq!(actual.parts.len(), original.parts.len());
+    for (a, b) in actual.instances.iter().zip(&original.instances) {
+        for point in [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z] {
+            assert!(a.transform.point(point).distance(b.transform.point(point)) < 1e-12);
+        }
+    }
+}
