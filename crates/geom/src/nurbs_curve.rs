@@ -212,12 +212,17 @@ impl NurbsCurve {
         xyz(a) / a[3]
     }
 
-    /// The first derivative, without evaluating the second derivative spline.
-    /// Parameters use the same clamping and periodic wrapping as `derivs`.
-    pub fn derivative(&self, t: f64) -> Vec3 {
+    /// The point and first derivative, without evaluating the second
+    /// derivative spline. Uses the same clamping and wrapping as `derivs`.
+    pub fn point_and_derivative(&self, t: f64) -> (Point3, Vec3) {
         let a = self.homogeneous_derivs(t, 1);
         let point = xyz(a[0]) / a[0][3];
-        (xyz(a[1]) - point * a[1][3]) / a[0][3]
+        (point, (xyz(a[1]) - point * a[1][3]) / a[0][3])
+    }
+
+    /// The first derivative, using only the needed homogeneous orders.
+    pub fn derivative(&self, t: f64) -> Vec3 {
+        self.point_and_derivative(t).1
     }
 
     /// The point and first two derivatives at `t`.
@@ -844,7 +849,9 @@ mod tests {
                 for curve in [Curve::Nurbs(spline), Curve::Trimmed(trim)] {
                     for i in -2..=102 {
                         let t = domain.at(i as f64 / 100.);
-                        assert_eq!(curve.derivative(t), curve.derivs(t).d1);
+                        let d = curve.derivs(t);
+                        assert_eq!(curve.derivative(t), d.d1);
+                        assert_eq!(curve.point_and_derivative(t), (d.point, d.d1));
                     }
                 }
             }

@@ -599,9 +599,10 @@ pub fn weighted_mass(body: &Body, densities: &Densities) -> Result<WeightedMass,
         let line = (body.edge_polyline(edge, f64::INFINITY, PI / 8.0)).ok_or(missing)?;
         for pair in line.parameters.windows(2) {
             for (x, w) in GAUSS {
-                let d = curve.derivs(pair[0] + 0.5 * (x + 1.0) * (pair[1] - pair[0]));
-                let weight = density * w * 0.5 * (pair[1] - pair[0]).abs() * d.d1.norm();
-                add_point(&mut sums, d.point - origin, weight);
+                let (point, velocity) =
+                    curve.point_and_derivative(pair[0] + 0.5 * (x + 1.0) * (pair[1] - pair[0]));
+                let weight = density * w * 0.5 * (pair[1] - pair[0]).abs() * velocity.norm();
+                add_point(&mut sums, point - origin, weight);
             }
         }
     }
@@ -1080,8 +1081,8 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 }
             }
             let boundary = |s: f64| -> Terms {
-                let c = curve.derivs(t0 + s * (t1 - t0));
-                let (su, sv) = surface.parameters_of(c.point);
+                let (point, velocity) = curve.point_and_derivative(t0 + s * (t1 - t0));
+                let (su, sv) = surface.parameters_of(point);
                 let mut uv = outline.outline_uv(su, sv);
                 for axis in 0..2 {
                     if let Some(period) = outline.periods[axis] {
@@ -1093,7 +1094,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 // resolved along the surface's parameter directions.
                 let d = surface.derivs(su, sv);
                 let (uu, uv_, vv) = (d.du.dot(d.du), d.du.dot(d.dv), d.dv.dot(d.dv));
-                let (cu, cv) = (c.d1.dot(d.du), c.d1.dot(d.dv));
+                let (cu, cv) = (velocity.dot(d.du), velocity.dot(d.dv));
                 let det = uu * vv - uv_ * uv_;
                 let regular = det > 1e-20 * (uu * vv).max(f64::MIN_POSITIVE);
                 if across {

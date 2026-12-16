@@ -143,14 +143,24 @@ impl Curve {
         }
     }
 
-    /// The first derivative at `t`. Spline rails evaluate only the needed
-    /// derivative order; trim and periodic parameter conventions are unchanged.
-    pub fn derivative(&self, t: f64) -> Vec3 {
+    /// The point and first derivative at `t`, without higher derivatives
+    /// where the curve representation supports first-order evaluation.
+    pub fn point_and_derivative(&self, t: f64) -> (Point3, Vec3) {
         match self {
-            Curve::Nurbs(c) => c.derivative(t),
-            Curve::Trimmed(c) => c.basis().derivative(t),
-            _ => self.derivs(t).d1,
+            Curve::Nurbs(c) => c.point_and_derivative(t),
+            Curve::Intersection(c) => c.point_and_derivative(t),
+            Curve::Trimmed(c) => c.basis().point_and_derivative(t),
+            _ => {
+                let d = self.derivs(t);
+                (d.point, d.d1)
+            }
         }
+    }
+
+    /// The first derivative at `t`. Trim and periodic parameter conventions
+    /// are the same as for the full derivative evaluation.
+    pub fn derivative(&self, t: f64) -> Vec3 {
+        self.point_and_derivative(t).1
     }
 
     /// The natural unit tangent at `t`, or `None` where the first derivative vanishes.

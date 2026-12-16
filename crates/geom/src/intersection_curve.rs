@@ -228,6 +228,17 @@ impl IntersectionCurve {
         p
     }
 
+    /// The point and chart-scaled first derivative, without the neighboring
+    /// surface projections used to estimate the second derivative.
+    pub fn point_and_derivative(&self, t: f64) -> (Point3, Vec3) {
+        let (i, _) = self.locate(t);
+        let (from, to) = (&self.chart[i], &self.chart[i + 1]);
+        let rate = (to.t - from.t) / (to.point - from.point).dot(from.tangent);
+        let point = self.point(t);
+        let tangent = self.tangent_at(point, from.tangent);
+        (point, tangent / (tangent.dot(from.tangent) * rate))
+    }
+
     pub fn derivs(&self, t: f64) -> CurveDerivs {
         let (i, _) = self.locate(t);
         let (from, to) = (&self.chart[i], &self.chart[i + 1]);
@@ -375,6 +386,25 @@ mod tests {
                 .distance(curve.point(domain.high - 0.25))
                 < 1e-13
         );
+    }
+
+    #[test]
+    fn first_order_evaluation_preserves_traced_curves_at_chart_boundaries() {
+        let (closed, a, b) = saddle();
+        let points = closed.chart().iter().take(8).map(|c| c.point).collect();
+        let open = IntersectionCurve::new(a, b, points, false).unwrap();
+        for curve in [closed, open] {
+            let mut parameters: Vec<_> = (-2..=102)
+                .map(|i| curve.domain().at(i as f64 / 100.))
+                .collect();
+            for chart in curve.chart() {
+                parameters.extend([chart.t - 1e-10, chart.t, chart.t + 1e-10]);
+            }
+            for t in parameters {
+                let d = curve.derivs(t);
+                assert_eq!(curve.point_and_derivative(t), (d.point, d.d1));
+            }
+        }
     }
 
     #[test]
