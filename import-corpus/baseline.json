@@ -1,0 +1,2383 @@
+{
+  "results": [
+    {
+      "id": "abc-example",
+      "source": "ABC",
+      "sha256": "579e4b3e18709f6888a4179f189926e40c35a35c156392ec593105cf1650a60c",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(966, \"unexpected arguments or reference type\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 3,
+          "faces": 43,
+          "edges": 106,
+          "vertices": 71,
+          "volume": 1.7152095671549033e-05,
+          "area": 0.013877096171967467,
+          "centre": [
+            2.988854939491297e-05,
+            -0.0006866792971038356,
+            0.010394117123976877
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 3,
+            "faces": 43,
+            "edges": 106,
+            "vertices": 71,
+            "volume": 1.7152095671549033e-05,
+            "area": 0.013877096171967467,
+            "centre": [
+              2.988854939491297e-05,
+              -0.0006866792971038356,
+              0.010394117123976877
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 43,
+            "edges": 106,
+            "vertices": 71,
+            "volume": 1.7152095671549026e-05,
+            "area": 0.013877096171967467,
+            "centre": [
+              2.9888549394912938e-05,
+              -0.0006866792971038358,
+              0.010394117123976886
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 3,
+            "faces": 43,
+            "edges": 105,
+            "vertices": 70,
+            "volume": 1.7152095671548904e-05,
+            "area": 0.013877096171967467,
+            "centre": [
+              2.988854939493756e-05,
+              -0.0006866792971038224,
+              0.010394117123976632
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 3,
+          "faces": 43,
+          "edges": 105,
+          "vertices": 70,
+          "volume": 1.7152095671548904e-05,
+          "area": 0.013877096171967467,
+          "centre": [
+            2.988854939493756e-05,
+            -0.0006866792971038224,
+            0.010394117123976632
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(396, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "ublox-lara",
+      "source": "u-blox",
+      "sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"NEXT_ASSEMBLY_USAGE_OCCURRENCE\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 183,
+          "faces": 3281,
+          "edges": 8341,
+          "vertices": 5550,
+          "volume": 7.481588375906932e-07,
+          "area": 0.0038669571598026154,
+          "centre": [
+            0.0006491902362978336,
+            0.00014492568389772042,
+            0.02428408389437057
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 183,
+            "faces": 3281,
+            "edges": 8341,
+            "vertices": 5550,
+            "volume": 7.481588375906932e-07,
+            "area": 0.0038669571598026154,
+            "centre": [
+              0.0006491902362978336,
+              0.00014492568389772042,
+              0.02428408389437057
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 3281,
+            "edges": 8341,
+            "vertices": 5550,
+            "volume": 7.481588375906929e-07,
+            "area": 0.0038669571598026146,
+            "centre": [
+              0.0006491902362978354,
+              0.00014492568389772124,
+              0.02428408389437057
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 183,
+            "faces": 3261,
+            "edges": 8313,
+            "vertices": 5542,
+            "volume": 7.481588376509329e-07,
+            "area": 0.003866957159802614,
+            "centre": [
+              0.0006491902374423255,
+              0.00014492568405575297,
+              0.024284083894143268
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 183,
+          "faces": 3261,
+          "edges": 8313,
+          "vertices": 5542,
+          "volume": 7.481588376509329e-07,
+          "area": 0.003866957159802614,
+          "centre": [
+            0.0006491902374423255,
+            0.00014492568405575297,
+            0.024284083894143268
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"NEXT_ASSEMBLY_USAGE_OCCURRENCE\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "ublox-cam",
+      "source": "u-blox",
+      "sha256": "01ca80b12bf229d0d7cf64a134d86477c10c2b4ab6e4eac92b7c262f77b54a2b",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"NEXT_ASSEMBLY_USAGE_OCCURRENCE\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 46,
+          "faces": 1306,
+          "edges": 3279,
+          "vertices": 2080,
+          "volume": 9.905906486216824e-08,
+          "area": 0.0006840017787409267,
+          "centre": [
+            -0.003665266269007045,
+            -0.0008849877284268396,
+            0.00017931833783859099
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 46,
+            "faces": 1306,
+            "edges": 3279,
+            "vertices": 2080,
+            "volume": 9.905906486216824e-08,
+            "area": 0.0006840017787409267,
+            "centre": [
+              -0.003665266269007045,
+              -0.0008849877284268396,
+              0.00017931833783859099
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 1306,
+            "edges": 3279,
+            "vertices": 2080,
+            "volume": 9.905906486216836e-08,
+            "area": 0.0006840017787409272,
+            "centre": [
+              -0.0036652662690069776,
+              -0.0008849877284268513,
+              0.00017931833783859128
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 46,
+            "faces": 1244,
+            "edges": 3133,
+            "vertices": 1996,
+            "volume": 9.905906486378908e-08,
+            "area": 0.0006840017787409266,
+            "centre": [
+              -0.003665266268985832,
+              -0.0008849877283570633,
+              0.00017931833783322218
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 46,
+          "faces": 1244,
+          "edges": 3133,
+          "vertices": 1996,
+          "volume": 9.905906486378908e-08,
+          "area": 0.0006840017787409266,
+          "centre": [
+            -0.003665266268985832,
+            -0.0008849877283570633,
+            0.00017931833783322218
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"NEXT_ASSEMBLY_USAGE_OCCURRENCE\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "ublox-lily",
+      "source": "u-blox",
+      "sha256": "fa8272c9f9d56a82e76a4419048ab80c6cd78dd1b5284f70fc19ff94cff6e48b",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"NEXT_ASSEMBLY_USAGE_OCCURRENCE\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 114,
+          "faces": 960,
+          "edges": 2091,
+          "vertices": 1372,
+          "volume": 1.8482963501318726e-07,
+          "area": 0.0009323003668399336,
+          "centre": [
+            0.028518866643243768,
+            -0.014104838207816368,
+            -0.011741336543284065
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 114,
+            "faces": 960,
+            "edges": 2091,
+            "vertices": 1372,
+            "volume": 1.8482963501318726e-07,
+            "area": 0.0009323003668399336,
+            "centre": [
+              0.028518866643243768,
+              -0.014104838207816368,
+              -0.011741336543284065
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 960,
+            "edges": 2091,
+            "vertices": 1372,
+            "volume": 1.848296350131879e-07,
+            "area": 0.0009323003668399333,
+            "centre": [
+              0.028518866891336047,
+              -0.014104838139848952,
+              -0.011741336543283996
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 114,
+            "faces": 960,
+            "edges": 2091,
+            "vertices": 1372,
+            "volume": 1.8482963501318726e-07,
+            "area": 0.0009323003668399336,
+            "centre": [
+              0.028518866643243768,
+              -0.014104838207816368,
+              -0.011741336543284065
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 114,
+          "faces": 960,
+          "edges": 2091,
+          "vertices": 1372,
+          "volume": 1.8482963501318726e-07,
+          "area": 0.0009323003668399336,
+          "centre": [
+            0.028518866643243768,
+            -0.014104838207816368,
+            -0.011741336543284065
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(61, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "fusion-00",
+      "source": "Fusion 360 Gallery",
+      "sha256": "5af943eab334083dded37fd1b0fda6eaaaf10282b82868b49cf5ad94a27488ed",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Topology([Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#188)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#189)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#181)), detail: \"its loops do not keep the face on their left\" }])\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 186,
+          "edges": 464,
+          "vertices": 276,
+          "volume": 2.7618725414771003e-07,
+          "area": 0.0007580878832683242,
+          "centre": [
+            -0.00039133562915190704,
+            -0.00010804777992747403,
+            -5.612420745701515e-07
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 186,
+            "edges": 464,
+            "vertices": 276,
+            "volume": 2.7618725414771003e-07,
+            "area": 0.0007580878832683242,
+            "centre": [
+              -0.00039133562915190704,
+              -0.00010804777992747403,
+              -5.612420745701515e-07
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 186,
+            "edges": 464,
+            "vertices": 276,
+            "volume": 2.7618725414771003e-07,
+            "area": 0.0007580878832683241,
+            "centre": [
+              -0.00039133562915190585,
+              -0.00010804777992747425,
+              -5.612420745699807e-07
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 186,
+            "edges": 464,
+            "vertices": 276,
+            "volume": 2.7618725414771003e-07,
+            "area": 0.0007580878832683242,
+            "centre": [
+              -0.00039133562915190704,
+              -0.00010804777992747403,
+              -5.612420745701515e-07
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 186,
+          "edges": 464,
+          "vertices": 276,
+          "volume": 2.7618725414771003e-07,
+          "area": 0.0007580878832683242,
+          "centre": [
+            -0.00039133562915190704,
+            -0.00010804777992747403,
+            -5.612420745701515e-07
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"helical parameter line\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "fusion-01",
+      "source": "Fusion 360 Gallery",
+      "sha256": "c9844b7267a3ca5f96e518a014768890536e9dfe0d79c0011f956ea9226a9b24",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Topology([Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#0)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#3)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#6)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#7)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#8)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#9)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#12)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#0)), detail: \"V + rings \u2212 E + 2F \u2212 L = 11 (V 11, rings 9, E 16, F 10, L 13), which no closed surface has\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#1)), detail: \"V + rings \u2212 E + 2F \u2212 L = 11 (V 11, rings 9, E 16, F 10, L 13), which no closed surface has\" }, Fault { code: VertexNotManifold, entity: Some(Vertex(Vertex#1)), detail: \"its faces form 2 separate fans\" }, Fault { code: VertexNotManifold, entity: Some(Vertex(Vertex#5)), detail: \"its faces form 2 separate fans\" }, Fault { code: VertexNotManifold, entity: Some(Vertex(Vertex#8)), detail: \"its faces form 2 separate fans\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#0)), detail: \"its loops do not keep the face on their left\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#2)), detail: \"its loops do not keep the face on their left\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#4)), detail: \"its loops do not keep the face on their left\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#7)), detail: \"its loops do not keep the face on their left\" }])\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 10,
+          "edges": 18,
+          "vertices": 11,
+          "volume": 2.3740568294365107e-06,
+          "area": 0.0021215806604370922,
+          "centre": [
+            -2.678263047796269e-19,
+            -0.001774707059652817,
+            7.841522345247834e-19
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 10,
+            "edges": 18,
+            "vertices": 11,
+            "volume": 2.3740568294365107e-06,
+            "area": 0.0021215806604370922,
+            "centre": [
+              -2.678263047796269e-19,
+              -0.001774707059652817,
+              7.841522345247834e-19
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 10,
+            "edges": 18,
+            "vertices": 11,
+            "volume": 2.3740568294365102e-06,
+            "area": 0.0021215806604370922,
+            "centre": [
+              -1.4645809401366556e-19,
+              -0.00177470705965282,
+              -1.1971789840073032e-18
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 10,
+            "edges": 18,
+            "vertices": 11,
+            "volume": 2.3740568294365107e-06,
+            "area": 0.0021215806604370922,
+            "centre": [
+              -2.678263047796269e-19,
+              -0.001774707059652817,
+              7.841522345247834e-19
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 10,
+          "edges": 18,
+          "vertices": 11,
+          "volume": 2.3740568294365107e-06,
+          "area": 0.0021215806604370922,
+          "centre": [
+            -2.678263047796269e-19,
+            -0.001774707059652817,
+            7.841522345247834e-19
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 10,
+              "edges": 9,
+              "vertices": 0,
+              "faults": 0,
+              "volume": 2.374056829435981e-06,
+              "area": 0.002121580660437093,
+              "centre": [
+                1.294266343404571e-18,
+                -0.0017747070596531318,
+                -5.963269750671551e-16
+              ]
+            }
+          ]
+        }
+      },
+      "healed_comparison": {
+        "status": "match",
+        "volume_delta_m3": -5.298191085075649e-19,
+        "area_delta_m2": 8.673617379884035e-19,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -9,
+          "vertices": -11
+        }
+      }
+    },
+    {
+      "id": "fusion-02",
+      "source": "Fusion 360 Gallery",
+      "sha256": "d0d4b2d7787974580db22f36cf2365cf3836b6d12d82aeeabd100567d1e501dc",
+      "native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 20,
+              "edges": 54,
+              "vertices": 36,
+              "faults": 0,
+              "volume": 1.1925984886519736e-08,
+              "area": 6.818416965741597e-05,
+              "centre": [
+                -1.0164395367051604e-20,
+                0.0017069445107906018,
+                -0.00018801250650435822
+              ]
+            }
+          ]
+        }
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 20,
+          "edges": 54,
+          "vertices": 36,
+          "volume": 1.1925984886519733e-08,
+          "area": 6.818416965741595e-05,
+          "centre": [
+            2.792783242279819e-20,
+            0.0017069445107906018,
+            -0.00018801250650435838
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 20,
+            "edges": 54,
+            "vertices": 36,
+            "volume": 1.1925984886519733e-08,
+            "area": 6.818416965741595e-05,
+            "centre": [
+              2.792783242279819e-20,
+              0.0017069445107906018,
+              -0.00018801250650435838
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 20,
+            "edges": 54,
+            "vertices": 36,
+            "volume": 1.1925984886519733e-08,
+            "area": 6.818416965741595e-05,
+            "centre": [
+              2.792783242279819e-20,
+              0.0017069445107906018,
+              -0.00018801250650435838
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 20,
+            "edges": 54,
+            "vertices": 36,
+            "volume": 1.1925984886519733e-08,
+            "area": 6.818416965741595e-05,
+            "centre": [
+              2.792783242279819e-20,
+              0.0017069445107906018,
+              -0.00018801250650435838
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 20,
+          "edges": 54,
+          "vertices": 36,
+          "volume": 1.1925984886519733e-08,
+          "area": 6.818416965741595e-05,
+          "centre": [
+            2.792783242279819e-20,
+            0.0017069445107906018,
+            -0.00018801250650435838
+          ]
+        }
+      },
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 1.9352140013943253e-19,
+        "volume_delta_m3": 3.308722450212111e-24,
+        "area_delta_m2": 2.710505431213761e-20,
+        "topology_delta": {
+          "faces": 0,
+          "edges": 0,
+          "vertices": 0
+        }
+      },
+      "occt_healed_native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 20,
+              "edges": 54,
+              "vertices": 36,
+              "faults": 0,
+              "volume": 1.1925984886528393e-08,
+              "area": 6.818416965744946e-05,
+              "centre": [
+                -6.580090747450307e-17,
+                0.0017069445107910494,
+                -0.00018801250650429807
+              ]
+            }
+          ]
+        }
+      },
+      "healed_comparison": {
+        "status": "match",
+        "volume_delta_m3": 8.6605810134302e-21,
+        "area_delta_m2": 3.3515399656958156e-17,
+        "topology_delta": {
+          "faces": 0,
+          "edges": 0,
+          "vertices": 0
+        }
+      }
+    },
+    {
+      "id": "fusion-03",
+      "source": "Fusion 360 Gallery",
+      "sha256": "26ce05df01b1316ee6d8437cbfbb80978dbd578981b2cb82396079b7e020219f",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Topology([Fault { code: RingEdgeNotAlone, entity: Some(Loop(Loop#2)), detail: \"a fin on a ring edge must be its loop's only fin\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#0)), detail: \"V + rings \u2212 E + 2F \u2212 L = 4 (V 2, rings 2, E 3, F 3, L 3), which no closed surface has\" }, Fault { code: EulerPoincare, entity: Some(Shell(Shell#1)), detail: \"V + rings \u2212 E + 2F \u2212 L = 4 (V 2, rings 2, E 3, F 3, L 3), which no closed surface has\" }, Fault { code: LoopOrientation, entity: Some(Face(Face#2)), detail: \"its loops do not keep the face on their left\" }])\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 3,
+          "edges": 3,
+          "vertices": 2,
+          "volume": 1.0693775351131981e-06,
+          "area": 0.0008421940377405992,
+          "centre": [
+            2.234040659887934e-19,
+            -1.0093612885291808e-17,
+            -8.930143055235278e-18
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 3,
+            "edges": 3,
+            "vertices": 2,
+            "volume": 1.0693775351131981e-06,
+            "area": 0.0008421940377405992,
+            "centre": [
+              2.234040659887934e-19,
+              -1.0093612885291808e-17,
+              -8.930143055235278e-18
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 3,
+            "edges": 3,
+            "vertices": 2,
+            "volume": 1.0693775351131981e-06,
+            "area": 0.0008421940377405993,
+            "centre": [
+              2.234040659887934e-19,
+              -1.0099566550563708e-17,
+              -8.983298668659299e-18
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 3,
+            "edges": 3,
+            "vertices": 2,
+            "volume": 1.0693775351131981e-06,
+            "area": 0.0008421940377405992,
+            "centre": [
+              2.234040659887934e-19,
+              -1.0093612885291808e-17,
+              -8.930143055235278e-18
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 3,
+          "edges": 3,
+          "vertices": 2,
+          "volume": 1.0693775351131981e-06,
+          "area": 0.0008421940377405992,
+          "centre": [
+            2.234040659887934e-19,
+            -1.0093612885291808e-17,
+            -8.930143055235278e-18
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 3,
+              "edges": 2,
+              "vertices": 0,
+              "faults": 0,
+              "volume": 1.0693775351132346e-06,
+              "area": 0.0008421940377405987,
+              "centre": [
+                1.8770250111155296e-17,
+                -9.378881263055004e-18,
+                -5.473417207421592e-20
+              ]
+            }
+          ]
+        }
+      },
+      "healed_comparison": {
+        "status": "match",
+        "volume_delta_m3": 3.6422416731934915e-20,
+        "area_delta_m2": -4.336808689942018e-19,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -1,
+          "vertices": -2
+        }
+      }
+    },
+    {
+      "id": "fusion-04",
+      "source": "Fusion 360 Gallery",
+      "sha256": "71a96d8526779202a5a451f1f5babd8acf809548b7be1185816ba146ac5c6862",
+      "native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 6,
+              "edges": 12,
+              "vertices": 8,
+              "faults": 0,
+              "volume": 1.2561983471074372e-06,
+              "area": 0.0008601652892561982,
+              "centre": [
+                3.5236570605778894e-19,
+                -8.131516293641283e-20,
+                1.2197274440461925e-19
+              ]
+            }
+          ]
+        }
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 6,
+          "edges": 12,
+          "vertices": 8,
+          "volume": 1.2561983471074364e-06,
+          "area": 0.000860165289256198,
+          "centre": [
+            -3.5530871368283975e-20,
+            9.05007063441813e-20,
+            4.4527290187696264e-20
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 6,
+            "edges": 12,
+            "vertices": 8,
+            "volume": 1.2561983471074364e-06,
+            "area": 0.000860165289256198,
+            "centre": [
+              -3.5530871368283975e-20,
+              9.05007063441813e-20,
+              4.4527290187696264e-20
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 6,
+            "edges": 12,
+            "vertices": 8,
+            "volume": 1.2561983471074364e-06,
+            "area": 0.000860165289256198,
+            "centre": [
+              -3.5530871368283975e-20,
+              9.05007063441813e-20,
+              4.4527290187696264e-20
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 6,
+            "edges": 12,
+            "vertices": 8,
+            "volume": 1.2561983471074364e-06,
+            "area": 0.000860165289256198,
+            "centre": [
+              -3.5530871368283975e-20,
+              9.05007063441813e-20,
+              4.4527290187696264e-20
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 6,
+          "edges": 12,
+          "vertices": 8,
+          "volume": 1.2561983471074364e-06,
+          "area": 0.000860165289256198,
+          "centre": [
+            -3.5530871368283975e-20,
+            9.05007063441813e-20,
+            4.4527290187696264e-20
+          ]
+        }
+      },
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 4.312565896242898e-19,
+        "volume_delta_m3": 8.470329472543003e-22,
+        "area_delta_m2": 2.168404344971009e-19,
+        "topology_delta": {
+          "faces": 0,
+          "edges": 0,
+          "vertices": 0
+        }
+      },
+      "occt_healed_native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 6,
+              "edges": 12,
+              "vertices": 8,
+              "faults": 0,
+              "volume": 1.2561983471073038e-06,
+              "area": 0.0008601652892561704,
+              "centre": [
+                3.5236570605778894e-19,
+                -2.168404344971009e-19,
+                -2.1510527078759828e-20
+              ]
+            }
+          ]
+        }
+      },
+      "healed_comparison": {
+        "status": "match",
+        "volume_delta_m3": -1.32560656245298e-19,
+        "area_delta_m2": -2.7538735181131813e-17,
+        "topology_delta": {
+          "faces": 0,
+          "edges": 0,
+          "vertices": 0
+        }
+      }
+    },
+    {
+      "id": "nist-nist_ctc_01_asme1_rd",
+      "source": "NIST MBE PMI",
+      "sha256": "e081d518484d5c708c6729353237f94a7d97da2b74a10d60d4c0d146d67a5855",
+      "native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 139,
+              "edges": 370,
+              "vertices": 230,
+              "faults": 0,
+              "volume": 0.014642804258718325,
+              "area": 0.807968842932163,
+              "centre": [
+                -0.002347410908582523,
+                -0.0013536741227191777,
+                -0.03229853102767118
+              ]
+            }
+          ]
+        }
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 139,
+          "edges": 468,
+          "vertices": 433,
+          "volume": 0.01464282356889706,
+          "area": 0.8079685577546859,
+          "centre": [
+            -0.002347621267932562,
+            -0.001353683319061334,
+            -0.03229852920526425
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 139,
+            "edges": 468,
+            "vertices": 433,
+            "volume": 0.01464282356889706,
+            "area": 0.8079685577546859,
+            "centre": [
+              -0.002347621267932562,
+              -0.001353683319061334,
+              -0.03229852920526425
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 139,
+            "edges": 468,
+            "vertices": 433,
+            "volume": 0.014642823568897064,
+            "area": 0.8079685577546858,
+            "centre": [
+              -0.0023476212679325536,
+              -0.001353683319061335,
+              -0.03229852920526425
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 139,
+            "edges": 464,
+            "vertices": 429,
+            "volume": 0.014642823570501728,
+            "area": 0.8079685577546859,
+            "centre": [
+              -0.002347621515651575,
+              -0.001353683349576182,
+              -0.03229852918514424
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 139,
+          "edges": 464,
+          "vertices": 429,
+          "volume": 0.014642823570501728,
+          "area": 0.8079685577546859,
+          "centre": [
+            -0.002347621515651575,
+            -0.001353683349576182,
+            -0.03229852918514424
+          ]
+        }
+      },
+      "comparison": {
+        "status": "mismatch",
+        "centre_distance_m": 2.1056816004536082e-07,
+        "volume_delta_m3": -1.9310178735534866e-08,
+        "area_delta_m2": 2.851774770773474e-07,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -98,
+          "vertices": -203
+        }
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(11346, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ctc_02_asme1_rc",
+      "source": "NIST MBE PMI",
+      "sha256": "e6df6d0ed68fd8a91bd3f8360c7047f2af3d61068b89050d84423fe8ddb93bcf",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(20750, \"unexpected arguments or reference type\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 664,
+          "edges": 1647,
+          "vertices": 942,
+          "volume": 0.047847994419505074,
+          "area": 2.486260006752127,
+          "centre": [
+            -4.065723431436874e-05,
+            0.36373711522533325,
+            -0.17760300306156002
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 664,
+            "edges": 1647,
+            "vertices": 942,
+            "volume": 0.047847994419505074,
+            "area": 2.486260006752127,
+            "centre": [
+              -4.065723431436874e-05,
+              0.36373711522533325,
+              -0.17760300306156002
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 664,
+            "edges": 1647,
+            "vertices": 942,
+            "volume": 0.04784799441950505,
+            "area": 2.4862600067521288,
+            "centre": [
+              -4.065723431447929e-05,
+              0.36373711522533403,
+              -0.17760300306155996
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 494,
+            "edges": 1215,
+            "vertices": 754,
+            "volume": 0.047846237654773326,
+            "area": 2.486260006752435,
+            "centre": [
+              -5.601677619629911e-05,
+              0.3637299379201756,
+              -0.17759729760804321
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 494,
+          "edges": 1215,
+          "vertices": 754,
+          "volume": 0.047846237654773326,
+          "area": 2.486260006752435,
+          "centre": [
+            -5.601677619629911e-05,
+            0.3637299379201756,
+            -0.17759729760804321
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(41676, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ctc_03_asme1_rc",
+      "source": "NIST MBE PMI",
+      "sha256": "95a775b1acdbc34de11319cb83b4cf6c6fdd7de8cbfc4af2d0afe5d3565cfdf8",
+      "native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 139,
+              "edges": 390,
+              "vertices": 240,
+              "faults": 0,
+              "volume": 0.00033193827401219335,
+              "area": 0.35497860540161597,
+              "centre": [
+                -0.11820365911044065,
+                0.24270161595749895,
+                0.06936246127352294
+              ]
+            }
+          ]
+        }
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 139,
+          "edges": 497,
+          "vertices": 458,
+          "volume": 0.0003319382699998361,
+          "area": 0.3549786054015183,
+          "centre": [
+            -0.11820367134685894,
+            0.2427016210581026,
+            0.06936245904994146
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 139,
+            "edges": 497,
+            "vertices": 458,
+            "volume": 0.0003319382699998361,
+            "area": 0.3549786054015183,
+            "centre": [
+              -0.11820367134685894,
+              0.2427016210581026,
+              0.06936245904994146
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 139,
+            "edges": 497,
+            "vertices": 458,
+            "volume": 0.0003319382699998357,
+            "area": 0.3549786054015182,
+            "centre": [
+              -0.11820367134685865,
+              0.24270162105810264,
+              0.06936245904994155
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 139,
+            "edges": 492,
+            "vertices": 453,
+            "volume": 0.00033193827009881207,
+            "area": 0.35497860540151815,
+            "centre": [
+              -0.11820367136521534,
+              0.24270162102024628,
+              0.06936245904976304
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 139,
+          "edges": 492,
+          "vertices": 453,
+          "volume": 0.00033193827009881207,
+          "area": 0.35497860540151815,
+          "centre": [
+            -0.11820367136521534,
+            0.24270162102024628,
+            0.06936245904976304
+          ]
+        }
+      },
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 1.3442113116383189e-08,
+        "volume_delta_m3": 4.012357232487801e-12,
+        "area_delta_m2": 9.764411501578252e-14,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -107,
+          "vertices": -218
+        }
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(11331, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ctc_04_asme1_rd",
+      "source": "NIST MBE PMI",
+      "sha256": "cdb59a085a3364941b881f96b511265a7cb5f6e94180c4426bdc3025481f405a",
+      "native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 4,
+          "parts": [
+            {
+              "faces": 517,
+              "edges": 1204,
+              "vertices": 726,
+              "faults": 0,
+              "volume": 0.017519087886234675,
+              "area": 1.0230496762941008,
+              "centre": [
+                -1.570266595463804e-05,
+                0.360961881249041,
+                -0.007878445974024633
+              ]
+            },
+            {
+              "faces": 1,
+              "edges": 2,
+              "vertices": 2,
+              "faults": 0,
+              "volume": 0,
+              "area": 0.0009621127501618749,
+              "centre": [
+                0.115,
+                0.33,
+                -0.01375
+              ]
+            },
+            {
+              "faces": 1,
+              "edges": 4,
+              "vertices": 4,
+              "faults": 0,
+              "volume": 0,
+              "area": 0.04602466911232415,
+              "centre": [
+                0.037499999999660916,
+                0.38854749999982646,
+                0.007500000000000002
+              ]
+            },
+            {
+              "faces": 1,
+              "edges": 4,
+              "vertices": 4,
+              "faults": 0,
+              "volume": 0,
+              "area": 0.002250000000073254,
+              "centre": [
+                -0.14858800000000003,
+                0.7520950000000001,
+                0.007500000000000004
+              ]
+            }
+          ]
+        }
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 518,
+          "edges": 1272,
+          "vertices": 728,
+          "volume": 0.0175185682734295,
+          "area": 1.024011836550879,
+          "centre": [
+            -1.8350582859462794e-05,
+            0.3609627278402083,
+            -0.007878259952772764
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 518,
+            "edges": 1272,
+            "vertices": 728,
+            "volume": 0.0175185682734295,
+            "area": 1.024011836550879,
+            "centre": [
+              -1.8350582859462794e-05,
+              0.3609627278402083,
+              -0.007878259952772764
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 518,
+            "edges": 1272,
+            "vertices": 728,
+            "volume": 0.0175185682734295,
+            "area": 1.0240118365508797,
+            "centre": [
+              -1.8350582859457204e-05,
+              0.3609627278402081,
+              -0.007878259952772752
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 406,
+            "edges": 987,
+            "vertices": 577,
+            "volume": 0.017518586000834696,
+            "area": 1.0240118365509099,
+            "centre": [
+              -1.8293232552457054e-05,
+              0.3609627321928887,
+              -0.007878266674524596
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 406,
+          "edges": 987,
+          "vertices": 577,
+          "volume": 0.017518586000834696,
+          "area": 1.0240118365509099,
+          "centre": [
+            -1.8293232552457054e-05,
+            0.3609627321928887,
+            -0.007878266674524596
+          ]
+        }
+      },
+      "comparison": {
+        "status": "mismatch",
+        "centre_distance_m": 2.786177389456966e-06,
+        "volume_delta_m3": 5.196128051755677e-07,
+        "area_delta_m2": 0.048274621605781,
+        "topology_delta": {
+          "faces": 2,
+          "edges": -58,
+          "vertices": 8
+        }
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(30979, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ctc_05_asme1_rd",
+      "source": "NIST MBE PMI",
+      "sha256": "5140b8f41fa1d0a069ea978e28c92a597f47220d0a11e667b79ff5f7c7243b86",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(6596, \"unexpected arguments or reference type\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 209,
+          "edges": 540,
+          "vertices": 339,
+          "volume": 0.012828990962436875,
+          "area": 0.862855845579028,
+          "centre": [
+            0.0020980964245615307,
+            -0.0009958026936300235,
+            0.09919902363421694
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 209,
+            "edges": 540,
+            "vertices": 339,
+            "volume": 0.012828990962436875,
+            "area": 0.862855845579028,
+            "centre": [
+              0.0020980964245615307,
+              -0.0009958026936300235,
+              0.09919902363421694
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 209,
+            "edges": 540,
+            "vertices": 339,
+            "volume": 0.012828990962436877,
+            "area": 0.862855845579028,
+            "centre": [
+              0.0020980964245615272,
+              -0.000995802693630015,
+              0.09919902363421695
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 163,
+            "edges": 420,
+            "vertices": 275,
+            "volume": 0.012826514029525407,
+            "area": 0.8628558455790013,
+            "centre": [
+              0.0020714613972619344,
+              -0.0009882527676286152,
+              0.09923127000289324
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 163,
+          "edges": 420,
+          "vertices": 275,
+          "volume": 0.012826514029525407,
+          "area": 0.8628558455790013,
+          "centre": [
+            0.0020714613972619344,
+            -0.0009882527676286152,
+            0.09923127000289324
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(13478, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ftc_06_asme1_rd",
+      "source": "NIST MBE PMI",
+      "sha256": "5e30f0903f9470c14a98e70395ca005fe90bcd3fb704c381a80a69958838f169",
+      "native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 144,
+              "edges": 310,
+              "vertices": 162,
+              "faults": 0,
+              "volume": 0.003323546070782146,
+              "area": 0.2834154228711168,
+              "centre": [
+                8.448373665708928e-08,
+                0.02900883827684004,
+                -0.10960007270386621
+              ]
+            }
+          ]
+        }
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 144,
+          "edges": 454,
+          "vertices": 426,
+          "volume": 0.003323546070780445,
+          "area": 0.2834154228714473,
+          "centre": [
+            8.448372593193969e-08,
+            0.029008838276817692,
+            -0.10960007270390934
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 144,
+            "edges": 454,
+            "vertices": 426,
+            "volume": 0.003323546070780445,
+            "area": 0.2834154228714473,
+            "centre": [
+              8.448372593193969e-08,
+              0.029008838276817692,
+              -0.10960007270390934
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 144,
+            "edges": 454,
+            "vertices": 426,
+            "volume": 0.0033235460707804467,
+            "area": 0.28341542287144733,
+            "centre": [
+              8.448372593380267e-08,
+              0.029008838276817685,
+              -0.10960007270390919
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 144,
+            "edges": 440,
+            "vertices": 412,
+            "volume": 0.003323546070780447,
+            "area": 0.28341542287144694,
+            "centre": [
+              8.448372595588965e-08,
+              0.02900883827681783,
+              -0.10960007270390949
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 144,
+          "edges": 440,
+          "vertices": 412,
+          "volume": 0.003323546070780447,
+          "area": 0.28341542287144694,
+          "centre": [
+            8.448372595588965e-08,
+            0.02900883827681783,
+            -0.10960007270390949
+          ]
+        }
+      },
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 4.974723910928358e-14,
+        "volume_delta_m3": 1.7008963681952594e-15,
+        "area_delta_m2": -3.3045788327967784e-13,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -144,
+          "vertices": -264
+        }
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(10634, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ftc_07_asme1_rd",
+      "source": "NIST MBE PMI",
+      "sha256": "a0bc551656780b26d7a0ee1beedbc07d43f41efa092f74f3c2d8383417f04481",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"multiple unit contexts\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 269,
+          "edges": 630,
+          "vertices": 374,
+          "volume": 0.0017262475791699164,
+          "area": 0.39137134727834344,
+          "centre": [
+            0.0007675267688320529,
+            -0.06455627568166528,
+            3.513163487175945e-05
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 269,
+            "edges": 630,
+            "vertices": 374,
+            "volume": 0.0017262475791699164,
+            "area": 0.39137134727834344,
+            "centre": [
+              0.0007675267688320529,
+              -0.06455627568166528,
+              3.513163487175945e-05
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 269,
+            "edges": 630,
+            "vertices": 374,
+            "volume": 0.0017262475791699134,
+            "area": 0.39137134727834383,
+            "centre": [
+              0.0007675267688320369,
+              -0.06455627568166564,
+              3.513163487175181e-05
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 269,
+            "edges": 626,
+            "vertices": 370,
+            "volume": 0.001726247580558349,
+            "area": 0.3913713472783438,
+            "centre": [
+              0.0007675266035354459,
+              -0.06455627573760744,
+              3.513162081847729e-05
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 269,
+          "edges": 626,
+          "vertices": 370,
+          "volume": 0.001726247580558349,
+          "area": 0.3913713472783438,
+          "centre": [
+            0.0007675266035354459,
+            -0.06455627573760744,
+            3.513162081847729e-05
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ftc_08_asme1_rc",
+      "source": "NIST MBE PMI",
+      "sha256": "4b7011b0b86cf6301058aa954b76a9587d23478b6dee2660f4a80caf0dfe8b73",
+      "native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 270,
+              "edges": 705,
+              "vertices": 442,
+              "faults": 0,
+              "volume": 0.0005035921758393355,
+              "area": 0.19168787290859543,
+              "centre": [
+                0.0025310931887811017,
+                -5.9184661959328736e-05,
+                0.02537891672098693
+              ]
+            }
+          ]
+        }
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 270,
+          "edges": 725,
+          "vertices": 442,
+          "volume": 0.0005035921753531929,
+          "area": 0.19168787294412942,
+          "centre": [
+            0.002531093095912704,
+            -5.9184713306545416e-05,
+            0.0253789167104844
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 270,
+            "edges": 725,
+            "vertices": 442,
+            "volume": 0.0005035921753531929,
+            "area": 0.19168787294412942,
+            "centre": [
+              0.002531093095912704,
+              -5.9184713306545416e-05,
+              0.0253789167104844
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 270,
+            "edges": 725,
+            "vertices": 442,
+            "volume": 0.0005035921753531929,
+            "area": 0.19168787294412942,
+            "centre": [
+              0.002531093095912704,
+              -5.9184713306545416e-05,
+              0.025378916710484305
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 247,
+            "edges": 656,
+            "vertices": 396,
+            "volume": 0.0005035921753521532,
+            "area": 0.19168787294412937,
+            "centre": [
+              0.0025310930956853467,
+              -5.918471344627783e-05,
+              0.025378916710433075
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 247,
+          "edges": 656,
+          "vertices": 396,
+          "volume": 0.0005035921753521532,
+          "area": 0.19168787294412937,
+          "centre": [
+            0.0025310930956853467,
+            -5.918471344627783e-05,
+            0.025378916710433075
+          ]
+        }
+      },
+      "comparison": {
+        "status": "match",
+        "centre_distance_m": 1.0663666902165749e-10,
+        "volume_delta_m3": 4.861425931951269e-13,
+        "area_delta_m2": -3.553399241518207e-11,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -20,
+          "vertices": 0
+        }
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ftc_09_asme1_rd",
+      "source": "NIST MBE PMI",
+      "sha256": "e29c09bd2d454601ff1a0d77c4c4ffaf2ed78eee71031ce49f7b7bb5a6d1d4e8",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(5778, \"unexpected arguments or reference type\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 158,
+          "edges": 495,
+          "vertices": 342,
+          "volume": 0.0001364451048246616,
+          "area": 0.09661423380062782,
+          "centre": [
+            0.0021859356320365576,
+            0.0015150352386525472,
+            0.004554269808060524
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 158,
+            "edges": 495,
+            "vertices": 342,
+            "volume": 0.0001364451048246616,
+            "area": 0.09661423380062782,
+            "centre": [
+              0.0021859356320365576,
+              0.0015150352386525472,
+              0.004554269808060524
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 158,
+            "edges": 495,
+            "vertices": 342,
+            "volume": 0.0001364451048246616,
+            "area": 0.09661423380062782,
+            "centre": [
+              0.0021859356320365576,
+              0.0015150352386525472,
+              0.004554269808060524
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 125,
+            "edges": 406,
+            "vertices": 286,
+            "volume": 0.00013644510482466177,
+            "area": 0.09661423380062725,
+            "centre": [
+              0.0021859356320365533,
+              0.0015150352386525438,
+              0.0045542698080605305
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 125,
+          "edges": 406,
+          "vertices": 286,
+          "volume": 0.00013644510482466177,
+          "area": 0.09661423380062725,
+          "centre": [
+            0.0021859356320365533,
+            0.0015150352386525438,
+            0.0045542698080605305
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"helical parameter line\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ftc_10_asme1_rb",
+      "source": "NIST MBE PMI",
+      "sha256": "2bd726f9fe86aeb96ab517ce876e5696e7951310df5c4fbca36276d65879067b",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(65, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 214,
+          "edges": 503,
+          "vertices": 306,
+          "volume": 0.00018831806669899323,
+          "area": 0.04853123308221566,
+          "centre": [
+            0.005016969089906514,
+            0.014610779662821373,
+            9.81631431419226e-06
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 214,
+            "edges": 503,
+            "vertices": 306,
+            "volume": 0.00018831806669899323,
+            "area": 0.04853123308221566,
+            "centre": [
+              0.005016969089906514,
+              0.014610779662821373,
+              9.81631431419226e-06
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 214,
+            "edges": 503,
+            "vertices": 306,
+            "volume": 0.00018831806669899318,
+            "area": 0.04853123308221563,
+            "centre": [
+              0.005016969089906512,
+              0.014610779662821382,
+              9.816314314192882e-06
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 214,
+            "edges": 503,
+            "vertices": 306,
+            "volume": 0.00018831806669899323,
+            "area": 0.04853123308221566,
+            "centre": [
+              0.005016969089906514,
+              0.014610779662821373,
+              9.81631431419226e-06
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 214,
+          "edges": 503,
+          "vertices": 306,
+          "volume": 0.00018831806669899323,
+          "area": 0.04853123308221566,
+          "centre": [
+            0.005016969089906514,
+            0.014610779662821373,
+            9.81631431419226e-06
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Unsupported(\"oblique angular parameter line\")\n"
+      },
+      "healed_comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "id": "nist-nist_ftc_11_asme1_rb",
+      "source": "NIST MBE PMI",
+      "sha256": "a5abfea460499dc31bc812aca68917948a117565fea4f5a080e36eb32f39650d",
+      "native": {
+        "status": "error",
+        "returncode": 1,
+        "stderr": "Error: Invalid(65, \"invalid or conflicting length uncertainty\")\n"
+      },
+      "occt": {
+        "status": "ok",
+        "original": {
+          "valid": true,
+          "solids": 1,
+          "faces": 6,
+          "edges": 12,
+          "vertices": 8,
+          "volume": 5.12938613642268e-06,
+          "area": 0.0054744786829764806,
+          "centre": [
+            9.973723095529404e-19,
+            4.720895598550584e-18,
+            -0.00035126099806956715
+          ]
+        },
+        "tolerance_m": 1e-07,
+        "stages": [
+          {
+            "operation": "ShapeFix",
+            "valid": true,
+            "solids": 1,
+            "faces": 6,
+            "edges": 12,
+            "vertices": 8,
+            "volume": 5.12938613642268e-06,
+            "area": 0.0054744786829764806,
+            "centre": [
+              9.973723095529404e-19,
+              4.720895598550584e-18,
+              -0.00035126099806956715
+            ]
+          },
+          {
+            "operation": "sew",
+            "accepted": false,
+            "valid": true,
+            "solids": 0,
+            "faces": 6,
+            "edges": 12,
+            "vertices": 8,
+            "volume": 5.12938613642268e-06,
+            "area": 0.0054744786829764806,
+            "centre": [
+              9.973723095529404e-19,
+              4.720895598550584e-18,
+              -0.00035126099806956715
+            ]
+          },
+          {
+            "operation": "unify_same_domain",
+            "valid": true,
+            "solids": 1,
+            "faces": 6,
+            "edges": 10,
+            "vertices": 6,
+            "volume": 5.12938613642268e-06,
+            "area": 0.005474478682976481,
+            "centre": [
+              1.7710117185023777e-18,
+              7.269735945185875e-18,
+              -0.00035126099806956747
+            ]
+          }
+        ],
+        "healed": {
+          "valid": true,
+          "solids": 1,
+          "faces": 6,
+          "edges": 10,
+          "vertices": 6,
+          "volume": 5.12938613642268e-06,
+          "area": 0.005474478682976481,
+          "centre": [
+            1.7710117185023777e-18,
+            7.269735945185875e-18,
+            -0.00035126099806956747
+          ]
+        }
+      },
+      "comparison": {
+        "status": "unavailable"
+      },
+      "occt_healed_native": {
+        "status": "ok",
+        "returncode": 0,
+        "stderr": "",
+        "measurement": {
+          "bodies": 1,
+          "parts": [
+            {
+              "faces": 6,
+              "edges": 6,
+              "vertices": 0,
+              "faults": 0,
+              "volume": 5.129386136422867e-06,
+              "area": 0.005474478682976478,
+              "centre": [
+                4.3048481215486875e-18,
+                1.3701759501529404e-18,
+                -0.0003512609980695714
+              ]
+            }
+          ]
+        }
+      },
+      "healed_comparison": {
+        "status": "match",
+        "volume_delta_m3": 1.8719428134320037e-19,
+        "area_delta_m2": -2.6020852139652106e-18,
+        "topology_delta": {
+          "faces": 0,
+          "edges": -6,
+          "vertices": -8
+        }
+      }
+    }
+  ],
+  "summary": {
+    "total": 20,
+    "native_repair_imported": null,
+    "native_repair_mass_match": null,
+    "native_imported": 7,
+    "native_mass_match": 5,
+    "occt_healed_imported": 5,
+    "occt_healed_mass_match": 5
+  },
+  "provenance": {
+    "kernel_commit": "cd13ca0",
+    "note": "Exploratory baseline, rescored with final volume/area/centroid thresholds. Assembly fallback was added during the initial run; these assembly inputs still failed. Native tolerance repair stage did not yet exist."
+  }
+}
