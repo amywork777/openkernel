@@ -14,7 +14,10 @@ def measure(shape):
     from OCP.GProp import GProp_GProps
     from OCP.TopAbs import TopAbs_SOLID, TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX
     from OCP.TopExp import TopExp
-    from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as TopTools_IndexedMapOfShape
+    try:
+        from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as TopTools_IndexedMapOfShape
+    except ImportError:
+        from OCP.TopTools import TopTools_IndexedMapOfShape
     result = {'valid': BRepCheck_Analyzer(shape).IsValid()}
     for name, kind in [('solids', TopAbs_SOLID), ('faces', TopAbs_FACE),
                        ('edges', TopAbs_EDGE), ('vertices', TopAbs_VERTEX)]:
@@ -44,7 +47,7 @@ def probe(source, healed, tolerance):
         raise ValueError('OCCT STEP transfer failed')
     shape = reader.OneShape()
     import OCP
-    report = {'occt_version': OCP.__version__, 'original': measure(shape), 'tolerance_m': tolerance, 'stages': []}
+    report = {'occt_version': getattr(OCP, '__version__', 'unknown'), 'original': measure(shape), 'tolerance_m': tolerance, 'stages': []}
     # ShapeFix handles wire orientation, tolerances, small edges and missing
     # pcurves where OCCT supports them. No guarantee of individual repairs.
     fix = ShapeFix_Shape(shape)
