@@ -13,7 +13,8 @@ import random
 import subprocess
 
 KINDS = ("draft_loft", "spline_loft", "twisted_loft", "arc_sweep",
-         "spline_sweep", "sphere_pattern", "curved_cut", "torus_slice")
+         "spline_sweep", "sphere_pattern", "curved_cut", "torus_slice",
+         "draft_block", "draft_round", "draft_bore")
 
 
 def generate(seed, index):

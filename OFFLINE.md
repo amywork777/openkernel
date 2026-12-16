@@ -390,3 +390,62 @@ Final verification: formatting, both strict Clippy configurations, 770
 all-feature workspace tests and 51 Python tests pass. The sweep tests
 finish in 0.24 seconds with the corrected area-driven refinement. Both
 new regressions fail old sources. The final disk check leaves 140 GiB free.
+
+## Tolerance-controlled STEP intersections and draft
+
+STEP now exports regular intersection curves without an exact space-curve
+reduction as cubic B-splines. The exporter solves points on the actual
+intersection, splits at chart joins, and respects the parameter speed on
+each side of a join or periodic seam. Fifteen interior probes per segment
+must pass a quarter-tolerance check against the curve and both supports.
+This adaptive numerical criterion has bounded refinement and reports
+failure when unattainable; it is not a certified global error bound.
+The original kernel body and existing analytic reductions stay exact.
+
+The default fit tolerance is the smaller of 1% of body resolution and
+1e-10 of the chart extent. `WriteOptions::intersection_tolerance` provides
+an explicit tolerance in metres through the text, multipart and graph
+writers. Surface parameter companions are emitted where available and
+regenerated on re-export of imported space splines. This avoids inaccurate
+projection by the receiver. Explicit trims can cross the periodic seam.
+An exact rational reduction is traced in its own parameter domain, which
+can differ from that of the intersection chart.
+
+A related mass robustness fix chooses an integration origin on the actual
+body boundary. An arbitrary plane origin far outside its trimmed face
+previously amplified tiny spline-to-surface residuals in the moments.
+The regression moves a plane's parameter origin by 100 metres while
+holding the represented geometry fixed.
+
+`draft_faces` adds signed neutral-plane draft to selected planar walls
+and cylindrical/conical walls parallel to the pull direction. It fixes
+the neutral section, rebuilds shared edges and vertices, and retains
+unselected supporting surfaces. Positive angles remove material along
+pull and widen bores. It supports partial selections, negative angles,
+already tapered walls, and rigidly transformed pull frames. It rejects
+caps, unsupported walls, invalid inputs and detected collapses. This is
+a topology-preserving operation; arbitrary freeform walls and draft that
+requires topology changes remain unsupported.
+
+Offline validation (seed 20261222): **704/704 geometry cases** across eleven
+families, including 192 draft cases checked against independent tapered
+prism/frustum formulas. All cases check topology, rigid-motion mass
+invariance and closed mesh volume. **43/44 second-generation exchange
+cases** pass internal XT/STEP checks and OCCT. The remaining twisted-loft
+case, index 48, differs only in OCCT area by 1.84e-7 relative. Independent
+128- and 256-point tensor integration agree to 4.44e-16 relative and with
+OpenKernel to 2.22e-16. No threshold was relaxed for it.
+
+All **8/8 previously blocked curved-cut and torus-slice exchange cases**
+from seed 20261221 now pass, including multipart files, placed assembly
+instances and second-generation OCCT import. The combined exchange replay
+is 51/52, with only the independent OCCT integration discrepancy above.
+Inputs, outcomes and control calculations are cached in
+`.referee/export-draft/`.
+
+Final checks: fmt, strict default and all-feature clippy, **780 workspace
+tests**, and **51 Python tests** pass. Every score flag is unchanged in
+both the 197-case recent and 1,243-case history parity replays: calibrated
+analytic/estimate totals remain 183/191 and 1,085/1,151 respectively.
+Exact mode remains the default and parasolid-compat remains opt-in.
+No Onshape requests were made and the frozen trial files were untouched.

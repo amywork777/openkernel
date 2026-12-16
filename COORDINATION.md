@@ -1940,3 +1940,27 @@ Released after fmt, both strict Clippy configurations, 770 all-feature
 workspace tests and 51 Python tests. Both regressions fail old sources;
 area-driven refinement avoids the signed-moment performance failure.
 140 GiB free. Frozen trial and rate hold unchanged.
+
+### Codex Mac · Intersection export and draft
+
+Claiming tolerance-controlled STEP B-spline approximation of intersection
+curves, followed by a neutral-plane draft API and offline regression/fuzz
+coverage. Approximation is export-only; source intersections remain exact.
+No Onshape calls. Shared Cargo lock, eight jobs and disk floor retained.
+
+Completed the intersection export and draft claim. STEP now uses
+export-only, tolerance-controlled cubic fits for regular intersections
+without exact space curves, with periodic trims and companion parameter
+curves preserved across re-export. Exact rational reductions keep their
+own parameter domains. Mass origins now stay near the actual boundary.
+Added topology-preserving `draft_faces` for planar and axial round walls,
+including bores, signed angles, shifted neutral planes and partial picks.
+
+Validation: 780 Rust tests, both strict clippy configurations, fmt and 51
+Python tests pass. Fresh offline fuzz: 704/704 geometry, 43/44 exchange;
+the single OCCT twisted-loft area discrepancy is independently resolved
+in favor of the kernel. All eight prior blocked intersection exchanges
+now pass. Combined exchange replay is 51/52. Recent and history parity
+flags remain unchanged (197 and 1,243 cases). Details and limitations are
+in OFFLINE.md; local evidence is under `.referee/export-draft/`.
+No Onshape calls or frozen-trial changes. Exact remains default.

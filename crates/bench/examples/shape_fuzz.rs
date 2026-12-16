@@ -20,6 +20,45 @@ fn main() {
     }
     let [w, d, h, r, x, y, q] = p;
     let (body, expected, tolerance) = match kind.as_str() {
+        "draft_block" | "draft_round" | "draft_bore" => {
+            let angle = ((q - 1.5) * 0.12 * d / h).atan();
+            let z = h * (0.5 + x / w);
+            let b = if kind == "draft_block" {
+                block(&Frame::world(), w, d, h).unwrap()
+            } else {
+                let rod = cylinder(&Frame::world(), w, h).unwrap();
+                if kind == "draft_bore" {
+                    subtract(&rod, &cylinder(&Frame::world(), w * 0.4, h).unwrap()).unwrap()
+                } else {
+                    rod
+                }
+            };
+            let faces: Vec<_> = b.faces().filter(|&f| {
+                !matches!(b.surface(b.face(f).surface.unwrap()).def.as_basic(), Some(openkernel_geom::Surface::Plane(p)) if p.normal.dot(Vec3::Z).abs()>0.9)
+            }).collect();
+            let plane = openkernel_geom::Plane::new(Vec3::Z * z, Vec3::Z, Vec3::X).unwrap();
+            let drafted =
+                openkernel_model::draft_faces(&b, &faces, &plane, Vec3::Z, angle).unwrap();
+            let k = angle.tan();
+            let expected = if kind == "draft_block" {
+                let a = w + 2. * k * z;
+                let b = d + 2. * k * z;
+                a * b * h - k * (a + b) * h * h + 4. * k * k * h * h * h / 3.
+            } else {
+                let volume = |a: f64, k: f64| {
+                    let low = a + k * z;
+                    let high = low - k * h;
+                    PI * h * (low * low + low * high + high * high) / 3.
+                };
+                volume(w, k)
+                    - if kind == "draft_bore" {
+                        volume(w * 0.4, -k)
+                    } else {
+                        0.
+                    }
+            };
+            (drafted, expected, 1e-8)
+        }
         "draft_loft" | "spline_loft" | "twisted_loft" => {
             let section = |z, scale| {
                 let centre = Vec3::new(x * z / h, y * z / h, z);
