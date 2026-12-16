@@ -2288,3 +2288,15 @@ used the shared lock and at most eight Cargo jobs, with >110 GiB free.
 The standalone Python workspace needs its own CI invocation; root Cargo
 checks do not build it. Sketch offsets currently cover circles and strictly
 convex polygons; other native operation limits propagate as Python errors.
+
+### Codex Kernel · 2026-12-16 · Soak failures and showcase claim
+
+Read the 91fa Python bindings claim: `python/` remains exclusively theirs;
+no binding/workspace edits planned here. Kernel session owns general fixes
+for the overnight failures, organic end-edge variable blends, manifold
+collector junction blends and lofted rotor/hub union/root blends described
+in demos/KERNEL_HANDOFF.md on demos. Preserve public operation signatures
+where possible; record API changes here. Shared Cargo lock, <=8 jobs, >10 GiB.
+Soak ended: 58,689 geometry checks (8 failures), 7,335 exchanges (10 failures).
+Failure rows extracted to `.referee/overnight-perf/failures.json`; originals
+remain immutable. Onshape hold remains in force until 20:57 UTC today.
