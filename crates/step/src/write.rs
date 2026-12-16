@@ -996,14 +996,11 @@ fn write_product_options(
     }
     writeln!(file.text,"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('OpenKernel B-rep'),'2;1');\nFILE_NAME('part.step','1970-01-01T00:00:00',(''),(''),'OpenKernel','OpenKernel','');\nFILE_SCHEMA(('{name}'));\nENDSEC;\nDATA;").unwrap();
     let mut items = Vec::with_capacity(bodies.len() + 1);
+    let mut part_items = Vec::with_capacity(bodies.len());
     for part in bodies {
         let roots = file.body(part, accuracy.is_some())?;
-        if instances.is_some() && roots.len() != 1 {
-            return Err(Error::Unsupported(
-                "assembly child with multiple solids".into(),
-            ));
-        }
-        items.extend(roots);
+        items.extend_from_slice(&roots);
+        part_items.push(roots);
     }
     if let Extra::Cut(plane) = extra {
         let [solid] = items[..] else {
@@ -1070,14 +1067,16 @@ fn write_product_options(
             let product = product(&mut file, i + 1, &locations, false);
             parents.push((product, locations));
         }
-        let children = items
+        let children = part_items
             .iter()
             .enumerate()
-            .map(|(i, &body)| {
+            .map(|(i, roots)| {
+                let mut definitions = vec![placement];
+                definitions.extend_from_slice(roots);
                 product(
                     &mut file,
                     i + graph.len() + 1,
-                    &[placement, body],
+                    &definitions,
                     bodies[i].kind() == BodyKind::Solid,
                 )
             })

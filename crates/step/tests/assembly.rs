@@ -185,3 +185,63 @@ fn invalid_child_links_and_unplaced_products_are_rejected() {
     assert_ne!(orphan, text);
     assert!(read_graph(&orphan).is_err());
 }
+
+#[test]
+fn disconnected_pattern_parts_keep_regions_voids_and_definition_sharing() {
+    use openkernel_model::{hollow, linear_pattern, mass_properties};
+    use openkernel_step::{read_graph, write_graph, AssemblyGraph, Component};
+    for cavity in [false, true] {
+        let b = block(&Frame::world(), 1., 2., 3.).unwrap();
+        let b = if cavity {
+            hollow(&b, 0.1, &[]).unwrap()
+        } else {
+            b
+        };
+        let row = linear_pattern(&b, Vec3::X * 2., 3).unwrap();
+        let expected = mass_properties(&row).unwrap();
+        let graph = AssemblyGraph {
+            parts: vec![row],
+            assemblies: vec![
+                vec![
+                    Instance {
+                        part: Component::Assembly(1),
+                        transform: Transform::translation(Vec3::Y * 5.),
+                    },
+                    Instance {
+                        part: Component::Body(0),
+                        transform: Transform::IDENTITY,
+                    },
+                ],
+                vec![
+                    Instance {
+                        part: Component::Body(0),
+                        transform: Transform::translation(Vec3::X * 7.),
+                    },
+                    Instance {
+                        part: Component::Body(0),
+                        transform: Transform::rotation(Vec3::ZERO, Vec3::Z, 0.7).unwrap(),
+                    },
+                ],
+            ],
+        };
+        for schema in [Schema::Ap203, Schema::Ap214, Schema::Ap242] {
+            let mut text = write_graph(&graph, schema).unwrap();
+            for _ in 0..2 {
+                let decoded = read_graph(&text).unwrap();
+                assert_eq!(decoded.parts.len(), 1);
+                assert_eq!(decoded.assemblies, graph.assemblies);
+                let copy = &decoded.parts[0];
+                assert_eq!(openkernel_topo::check(copy), []);
+                assert_eq!(copy.census(), graph.parts[0].census());
+                let m = mass_properties(copy).unwrap();
+                assert!((m.volume / expected.volume - 1.).abs() < 1e-10);
+                assert!((m.area / expected.area - 1.).abs() < 1e-10);
+                assert!(m.centre.distance(expected.centre) < 1e-10);
+                text = write_graph(&decoded, schema).unwrap();
+            }
+            // Flat import intentionally returns independent solids.
+            let text = openkernel_step::write_text(&graph.parts[0], schema).unwrap();
+            assert_eq!(openkernel_step::read_text(&text).unwrap().len(), 3);
+        }
+    }
+}

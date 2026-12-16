@@ -128,8 +128,9 @@ The writer exports the resulting geometry and omits the sweep history.
 ## Product assemblies
 
 Use `read_assembly` and `write_assembly` for one parent product with
-one connected solid or one open sheet per child product. Each `Instance` uses a zero-based part
-index and a rigid transform. Translations are in metres. The importer
+one solid body (including disconnected material regions and enclosed
+voids) or one open sheet per child product. Each `Instance` uses a zero-based
+part index and a rigid transform. Translations are in metres. The importer
 orders instances by occurrence record number and definitions by first
 use. It maps source placement coordinates into the parent frame. The
 ordinary body reader rejects assemblies to prevent silent flattening.

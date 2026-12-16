@@ -181,21 +181,30 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
                 i
             } else {
                 let child_items = &items[&reprs[&child]];
-                let mut body = None;
+                let mut roots = Vec::new();
                 for &item in child_items {
                     if model.get(item)?.name == "AXIS2_PLACEMENT_3D" {
                         continue;
                     }
-                    if !shapes.remove(&item) || body.replace(item).is_some() {
+                    if !shapes.remove(&item) {
                         return Err(invalid(item));
                     }
+                    roots.push(item);
                 }
-                let item = body.ok_or_else(|| invalid(child))?;
+                let &item = roots.first().ok_or_else(|| invalid(child))?;
                 let sheet = model.get(item)?.name == "SHELL_BASED_SURFACE_MODEL";
+                for &id in &roots {
+                    if (model.get(id)?.name == "SHELL_BASED_SURFACE_MODEL") != sheet {
+                        return Err(Error::Unsupported(
+                            "mixed sheet and solid part definition".into(),
+                        ));
+                    }
+                }
                 let index = result.parts.len();
-                result
-                    .parts
-                    .push(Model::new(&lookup, scale, radians, sheet).load(item, linear, false)?);
+                result.parts.push(
+                    Model::new(&lookup, scale, radians, sheet)
+                        .load_roots(&roots, linear, false, None)?,
+                );
                 indices.insert(child, Component::Body(index));
                 Component::Body(index)
             };

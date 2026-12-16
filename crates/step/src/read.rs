@@ -721,134 +721,155 @@ impl<'a> Model<'a> {
         self.load_faces(i, linear, traces, None)
     }
     fn load_faces(
-        mut self,
+        self,
         i: u32,
+        linear: f64,
+        traces: bool,
+        ids: Option<&mut BTreeMap<u32, openkernel_topo::FaceId>>,
+    ) -> Result<Body> {
+        self.load_roots(&[i], linear, traces, ids)
+    }
+    fn load_roots(
+        mut self,
+        roots: &[u32],
         linear: f64,
         traces: bool,
         mut ids: Option<&mut BTreeMap<u32, openkernel_topo::FaceId>>,
     ) -> Result<Body> {
+        let &i = roots
+            .first()
+            .ok_or_else(|| Error::Unsupported("empty part definition".into()))?;
         self.body
             .set_resolution(self.body.res_size(), linear)
             .map_err(|_| invalid(i))?;
-        let root = self.get(i)?;
         let sheet = self.body.kind() == BodyKind::Sheet;
-        let mut shells = if sheet {
-            let ids = root.links(i, 1)?;
-            if ids.len() != 1 {
-                return Err(Error::Unsupported("expected a single open sheet".into()));
-            }
-            vec![(ids[0], false)]
-        } else {
-            vec![(root.link(i, 1)?, false)]
-        };
-        if root.name == "BREP_WITH_VOIDS" {
-            for id in root.links(i, 2)? {
-                let r = self.expect(id, "ORIENTED_CLOSED_SHELL")?;
-                shells.push((r.link(id, 2)?, !r.flag(id, 3)?));
-            }
+        if sheet && roots.len() != 1 {
+            return Err(invalid(i));
         }
         let mut seen = BTreeSet::new();
-        let region = (!sheet).then(|| self.body.add_region(true));
-        for (slot, (shell, reverse)) in shells.into_iter().enumerate() {
-            let kind = if sheet { "OPEN_SHELL" } else { "CLOSED_SHELL" };
-            let faces = self.expect(shell, kind)?.links(shell, 1)?;
-            if faces.is_empty() {
-                return Err(invalid(shell));
-            }
-            let void = if slot == 0 {
-                self.body.exterior()
+        for &i in roots {
+            let root = self.get(i)?;
+            let mut shells = if sheet {
+                let ids = root.links(i, 1)?;
+                if ids.len() != 1 {
+                    return Err(Error::Unsupported("expected a single open sheet".into()));
+                }
+                vec![(ids[0], false)]
             } else {
-                self.body.add_region(false)
+                vec![(root.link(i, 1)?, false)]
             };
-            let outside = self.body.add_shell(void);
-            let inside = region.map_or(outside, |r| self.body.add_shell(r));
-            let single_face = faces.len() == 1;
-            for f in faces {
-                let r = self.get(f)?;
-                if !matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE") || !seen.insert(f) {
-                    return Err(invalid(f));
+            if root.name == "BREP_WITH_VOIDS" {
+                for id in root.links(i, 2)? {
+                    let r = self.expect(id, "ORIENTED_CLOSED_SHELL")?;
+                    shells.push((r.link(id, 2)?, !r.flag(id, 3)?));
                 }
-                let bounds = r.links(f, 1)?;
-                let surface = r.link(f, 2)?;
-                let same = r.flag(f, 3)?;
-                let s = if let Some(&id) = self.surfaces.get(&surface) {
-                    id
+            }
+            let region = (!sheet).then(|| self.body.add_region(true));
+            for (slot, (shell, reverse)) in shells.into_iter().enumerate() {
+                let kind = if sheet { "OPEN_SHELL" } else { "CLOSED_SHELL" };
+                let faces = self.expect(shell, kind)?.links(shell, 1)?;
+                if faces.is_empty() {
+                    return Err(invalid(shell));
+                }
+                let void = if slot == 0 {
+                    self.body.exterior()
                 } else {
-                    let (def, orientation) = self.surface(surface, &bounds)?;
-                    let id = self.body.add_surface(def, orientation);
-                    self.surfaces.insert(surface, id);
-                    id
+                    self.body.add_region(false)
                 };
-                let def = self
-                    .body
-                    .surface(s)
-                    .def
-                    .as_basic()
-                    .ok_or_else(|| invalid(f))?;
-                let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
-                let periodic = closed || matches!(def, Surface::Cone(_) | Surface::Cylinder(_));
-                // A closed sweep, like a torus, can use a single point-on-surface
-                // bound. Only analytic supports use the seam-pair decoder below.
-                let full_support =
-                    closed || matches!(def, Surface::Nurbs(n) if n.is_periodic() == (true, true));
-                let forward = reverse ^ same;
-                let face = self.body.add_face(Some(s), sense(forward), outside, inside);
-                if let Some(map) = &mut ids {
-                    map.insert(f, face);
-                }
-                let whole = full_support && bounds.len() == 1;
-                if !closed && bounds.is_empty() {
-                    return Err(invalid(f));
-                }
-                for bound in bounds {
-                    let r = self.get(bound)?;
-                    if !matches!(r.name.as_str(), "FACE_BOUND" | "FACE_OUTER_BOUND") {
-                        return Err(invalid(bound));
+                let outside = self.body.add_shell(void);
+                let inside = region.map_or(outside, |r| self.body.add_shell(r));
+                let single_face = faces.len() == 1;
+                for f in faces {
+                    let r = self.get(f)?;
+                    if !matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE")
+                        || !seen.insert(f)
+                    {
+                        return Err(invalid(f));
                     }
-                    let l = r.link(bound, 1)?;
-                    let direction = reverse ^ r.flag(bound, 2)?;
-                    let boundary = self.get(l)?;
-                    if boundary.name == "VERTEX_LOOP" {
-                        let v = boundary.link(l, 1)?;
-                        let p = self.expect(v, "VERTEX_POINT")?.link(v, 1)?;
-                        if whole
-                            && self.get(p)?.name == "POINT_ON_SURFACE"
-                            && self.get(p)?.link(p, 1)? == surface
+                    let bounds = r.links(f, 1)?;
+                    let surface = r.link(f, 2)?;
+                    let same = r.flag(f, 3)?;
+                    let s = if let Some(&id) = self.surfaces.get(&surface) {
+                        id
+                    } else {
+                        let (def, orientation) = self.surface(surface, &bounds)?;
+                        let id = self.body.add_surface(def, orientation);
+                        self.surfaces.insert(surface, id);
+                        id
+                    };
+                    let def = self
+                        .body
+                        .surface(s)
+                        .def
+                        .as_basic()
+                        .ok_or_else(|| invalid(f))?;
+                    let closed = matches!(def, Surface::Sphere(_) | Surface::Torus(_));
+                    let periodic = closed || matches!(def, Surface::Cone(_) | Surface::Cylinder(_));
+                    // A closed sweep, like a torus, can use a single point-on-surface
+                    // bound. Only analytic supports use the seam-pair decoder below.
+                    let full_support = closed
+                        || matches!(def, Surface::Nurbs(n) if n.is_periodic() == (true, true));
+                    let forward = reverse ^ same;
+                    let face = self.body.add_face(Some(s), sense(forward), outside, inside);
+                    if let Some(map) = &mut ids {
+                        map.insert(f, face);
+                    }
+                    let whole = full_support && bounds.len() == 1;
+                    if !closed && bounds.is_empty() {
+                        return Err(invalid(f));
+                    }
+                    for bound in bounds {
+                        let r = self.get(bound)?;
+                        if !matches!(r.name.as_str(), "FACE_BOUND" | "FACE_OUTER_BOUND") {
+                            return Err(invalid(bound));
+                        }
+                        let l = r.link(bound, 1)?;
+                        let direction = reverse ^ r.flag(bound, 2)?;
+                        let boundary = self.get(l)?;
+                        if boundary.name == "VERTEX_LOOP" {
+                            let v = boundary.link(l, 1)?;
+                            let p = self.expect(v, "VERTEX_POINT")?.link(v, 1)?;
+                            if whole
+                                && self.get(p)?.name == "POINT_ON_SURFACE"
+                                && self.get(p)?.link(p, 1)? == surface
+                            {
+                                continue;
+                            }
+                            if single_face && whole && self.get(p)?.name == "CARTESIAN_POINT" {
+                                let point = self.vertex_point(v)?;
+                                if let Some(Surface::Sphere(sphere)) =
+                                    self.body.surface(s).def.as_basic()
+                                {
+                                    if (point.distance(sphere.centre) - sphere.radius).abs()
+                                        <= linear
+                                    {
+                                        continue;
+                                    }
+                                }
+                            }
+                            let vertex = self.vertex(v)?;
+                            self.body.add_vertex_loop(face, vertex);
+                            continue;
+                        }
+                        let mut refs = self.expect(l, "EDGE_LOOP")?.links(l, 1)?;
+                        if !direction {
+                            refs.reverse()
+                        }
+                        if periodic
+                            && refs.len() >= 3
+                            && self.periodic_bound(face, surface, &refs, direction, traces)?
                         {
                             continue;
                         }
-                        if single_face && whole && self.get(p)?.name == "CARTESIAN_POINT" {
-                            let point = self.vertex_point(v)?;
-                            if let Some(Surface::Sphere(sphere)) =
-                                self.body.surface(s).def.as_basic()
-                            {
-                                if (point.distance(sphere.centre) - sphere.radius).abs() <= linear {
-                                    continue;
-                                }
-                            }
+                        let mut uses = Vec::new();
+                        for u in refs {
+                            let use_ = self.expect(u, "ORIENTED_EDGE")?;
+                            let sign = use_.flag(u, 4)? == direction;
+                            let e = self.edge(use_.link(u, 3)?, traces)?;
+                            uses.push((e, sense(sign)));
                         }
-                        let vertex = self.vertex(v)?;
-                        self.body.add_vertex_loop(face, vertex);
-                        continue;
+                        self.body.add_loop(face, &uses).map_err(|_| invalid(l))?;
                     }
-                    let mut refs = self.expect(l, "EDGE_LOOP")?.links(l, 1)?;
-                    if !direction {
-                        refs.reverse()
-                    }
-                    if periodic
-                        && refs.len() >= 3
-                        && self.periodic_bound(face, surface, &refs, direction, traces)?
-                    {
-                        continue;
-                    }
-                    let mut uses = Vec::new();
-                    for u in refs {
-                        let use_ = self.expect(u, "ORIENTED_EDGE")?;
-                        let sign = use_.flag(u, 4)? == direction;
-                        let e = self.edge(use_.link(u, 3)?, traces)?;
-                        uses.push((e, sense(sign)));
-                    }
-                    self.body.add_loop(face, &uses).map_err(|_| invalid(l))?;
                 }
             }
         }
