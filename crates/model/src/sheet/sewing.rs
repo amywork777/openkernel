@@ -1,0 +1,247 @@
+use super::{bad, finish, Body, BodyKind, Curve, ModelError, NurbsCurve, Sense};
+use openkernel_topo::{check, EdgeId};
+use std::collections::{HashMap, HashSet};
+
+fn basis(c: &Curve) -> &Curve {
+    if let Curve::Trimmed(t) = c {
+        basis(t.basis())
+    } else {
+        c
+    }
+}
+
+// Equality of the entire support, not a finite set of point samples. The
+// endpoint and midpoint tests below then distinguish complementary arcs.
+fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
+    match (basis(a), basis(b)) {
+        (Curve::Line(a), Curve::Line(b)) => {
+            a.direction.cross(b.direction).norm() < 1e-12
+                && (a.point - b.point).cross(a.direction).norm() <= eps
+        }
+        (Curve::Circle(a), Curve::Circle(b)) => {
+            a.centre.distance(b.centre) <= eps
+                && (a.radius - b.radius).abs() <= eps
+                && a.normal.cross(b.normal).norm() < 1e-12
+        }
+        (Curve::Nurbs(a), Curve::Nurbs(b)) => [b.clone(), b.reversed()].iter().any(|b| {
+            let Ok(pair) = NurbsCurve::made_alike(&[a.clone(), b.clone()]) else {
+                return false;
+            };
+            let (x, y) = (&pair[0], &pair[1]);
+            let weights = |n: &NurbsCurve| {
+                n.weights().map_or_else(
+                    || vec![1.; n.points().len()],
+                    |w| w.iter().map(|v| v / w[0]).collect::<Vec<_>>(),
+                )
+            };
+            x.points()
+                .iter()
+                .zip(y.points())
+                .all(|(p, q)| p.distance(*q) <= eps)
+                && weights(x)
+                    .iter()
+                    .zip(weights(y))
+                    .all(|(p, q)| (p - q).abs() < 1e-13)
+        }),
+        (a, b) => a == b,
+    }
+}
+
+pub(super) fn matching(a: &Body, ea: EdgeId, b: &Body, eb: EdgeId, eps: f64) -> Option<Sense> {
+    let (ca, sa) = a.edge_curve(ea)?;
+    let (cb, sb) = b.edge_curve(eb)?;
+    if !same_support(ca, cb, eps) {
+        return None;
+    }
+    let ia = a.edge_interval(ea)?;
+    let ib = b.edge_interval(eb)?;
+    match (a.edge(ea).ends, b.edge(eb).ends) {
+        (None, None) => {
+            let p = ca.point(ia.start);
+            let t = cb.parameter_of(p);
+            let da = ca.derivative(ia.start) * sa.sign();
+            let db = cb.derivative(t) * sb.sign();
+            Some(if da.dot(db) > 0. {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            })
+        }
+        (Some(x), Some(y)) => {
+            let same = a.position(x[0]).distance(b.position(y[0])) <= eps
+                && a.position(x[1]).distance(b.position(y[1])) <= eps;
+            let opposite = a.position(x[0]).distance(b.position(y[1])) <= eps
+                && a.position(x[1]).distance(b.position(y[0])) <= eps;
+            if !same && !opposite {
+                return None;
+            }
+            if ca.point(ia.at(0.5)).distance(cb.point(ib.at(0.5))) > eps {
+                return None;
+            }
+            if same && opposite {
+                let da = ca.derivative(ia.start) * (ia.end - ia.start);
+                let t = cb.parameter_of(ca.point(ia.start));
+                let db = cb.derivative(t) * (ib.end - ib.start);
+                Some(if da.dot(db) > 0. {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                })
+            } else {
+                Some(if same {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                })
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Sew connected, consistently oriented sheets along complete matching edges.
+/// Lines, circles and compatible NURBS are compared by their support geometry;
+/// other representations must be structurally identical. Partial overlaps
+/// require splitting first. Curves and per-face trim curves are retained.
+/// Closed outward-oriented manifolds become solids; open ones remain sheets.
+pub fn sew_sheets(sheets: &[&Body]) -> Result<Body, ModelError> {
+    if sheets.is_empty()
+        || sheets
+            .iter()
+            .any(|s| s.kind() != BodyKind::Sheet || !check(s).is_empty())
+    {
+        return Err(bad("expected valid sheets"));
+    }
+    sew(sheets, false)
+}
+
+fn sew(sheets: &[&Body], solid: bool) -> Result<Body, ModelError> {
+    let mut body = Body::new(if solid {
+        BodyKind::Solid
+    } else {
+        BodyKind::Sheet
+    });
+    let size = sheets
+        .iter()
+        .map(|s| s.res_size())
+        .fold(body.res_size(), f64::max);
+    // Do not enlarge the acceptance tolerance to weld a poor fit.
+    let eps = sheets
+        .iter()
+        .map(|s| s.res_linear())
+        .fold(body.res_linear(), f64::min);
+    body.set_resolution(size, eps)
+        .map_err(|_| bad("invalid sewing resolution"))?;
+    let front = body.add_shell(body.exterior());
+    let back = if solid {
+        let region = body.add_region(true);
+        body.add_shell(region)
+    } else {
+        front
+    };
+    let mut vertices = Vec::new();
+    let mut candidates: Vec<(usize, EdgeId, EdgeId)> = Vec::new();
+    for (si, source) in sheets.iter().enumerate() {
+        let mut edges = HashMap::new();
+        for face in source.faces() {
+            let face = source.face(face);
+            let surface = face.surface.map(|id| {
+                let s = source.surface(id);
+                body.add_surface(s.def.clone(), s.sense)
+            });
+            let newface = body.add_face(surface, face.sense, front, back);
+            for &lp in &face.loops {
+                let lp = source.loop_(lp);
+                if lp.isolated_vertex().is_some() {
+                    return Err(ModelError::Unsupported("sewing isolated vertex loops"));
+                }
+                let mut uses = Vec::new();
+
+                for &fin in lp.fins() {
+                    let fin = source.fin(fin);
+                    let (edge, flip) = if let Some(&pair) = edges.get(&fin.edge) {
+                        pair
+                    } else {
+                        let matched = candidates.iter().find_map(|&(sj, old, new)| {
+                            matching(source, fin.edge, sheets[sj], old, eps).map(|flip| (new, flip))
+                        });
+                        let pair = if let Some(pair) = matched {
+                            pair
+                        } else {
+                            let old = source.edge(fin.edge);
+                            let ends = old.ends.map(|ends| {
+                                ends.map(|v| {
+                                    let p = source.position(v);
+                                    if let Some(&id) = vertices
+                                        .iter()
+                                        .find(|&&id| body.position(id).distance(p) <= eps)
+                                    {
+                                        id
+                                    } else {
+                                        let p = body.add_point(p);
+                                        let v = body.add_vertex(p);
+                                        vertices.push(v);
+                                        v
+                                    }
+                                })
+                            });
+                            let curve = old.curve.map(|id| {
+                                let c = source.curve(id);
+                                body.add_curve(c.def.clone(), c.sense)
+                            });
+                            let edge = body.add_edge(ends, curve);
+                            body.set_edge_tolerance(edge, old.tolerance)
+                                .map_err(|_| bad("invalid edge tolerance"))?;
+                            candidates.push((si, fin.edge, edge));
+                            (edge, Sense::Positive)
+                        };
+                        edges.insert(fin.edge, pair);
+                        pair
+                    };
+                    uses.push((edge, fin.sense * flip));
+                }
+                let newlp = body
+                    .add_loop(newface, &uses)
+                    .map_err(|_| bad("sewn loop does not close"))?;
+                let newfins = body.loop_(newlp).fins().to_vec();
+                for (&old, new) in lp.fins().iter().zip(newfins) {
+                    if let Some(id) = source.fin(old).curve {
+                        let c = source.curve(id);
+                        let curve = body.add_curve(c.def.clone(), c.sense);
+                        body.set_fin_curve(new, Some(curve));
+                    }
+                }
+            }
+        }
+    }
+    let mut reached = HashSet::new();
+    let mut pending = vec![body.faces().next().ok_or(bad("empty sheet"))?];
+    while let Some(face) = pending.pop() {
+        if !reached.insert(face) {
+            continue;
+        }
+        for &lp in &body.face(face).loops {
+            for &fin in body.loop_(lp).fins() {
+                for &next in &body.edge(body.fin(fin).edge).fins {
+                    pending.push(body.fin_face(next));
+                }
+            }
+        }
+    }
+    if reached.len() != body.faces().count() {
+        return Err(bad("sewn sheets are disconnected"));
+    }
+    if !solid && body.edges().all(|e| body.edge(e).fins.len() == 2) {
+        return sew(sheets, true);
+    }
+    let body = finish(body)?;
+    if solid
+        && crate::mass_properties(&body)
+            .map_err(|_| bad("cannot measure sewn solid"))?
+            .volume
+            <= 0.
+    {
+        return Err(bad("closed sheets must be oriented outward"));
+    }
+    Ok(body)
+}

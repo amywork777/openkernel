@@ -169,3 +169,22 @@ fn extract_trimmed_analytic_faces_without_mutation() {
     assert!(extract_sheet(&solid, &[]).is_err());
     openkernel_topo::compare(&solid, &original).unwrap();
 }
+
+#[test]
+fn sew_curved_faces_and_multiface_sheets() {
+    let solid = cylinder(&Frame::world(), 2., 3.).unwrap();
+    let faces: Vec<_> = solid.faces().collect();
+    let sheets: Vec<_> = faces
+        .iter()
+        .map(|f| extract_sheet(&solid, &[*f]).unwrap())
+        .collect();
+    let restored = sew_sheets(&sheets.iter().collect::<Vec<_>>()).unwrap();
+    assert!((mass_properties(&restored).unwrap().volume - std::f64::consts::PI * 12.).abs() < 1e-8);
+    exchange(&restored);
+    let adjacent = solid.faces_of_edge(solid.edges().next().unwrap());
+    let partial = extract_sheet(&solid, &adjacent).unwrap();
+    let remaining = faces.iter().position(|f| !adjacent.contains(f)).unwrap();
+    let restored = sew_sheets(&[&partial, &sheets[remaining]]).unwrap();
+    exchange(&restored);
+}
+
