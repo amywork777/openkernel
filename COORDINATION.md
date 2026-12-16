@@ -2110,3 +2110,39 @@ cached parity flags match the previous release. Onshape remains untouched
 until the hold lifts; TRIALS.md's original/replacement frozen-trial procedure
 still applies. Builds used one shared Cargo lock and at most eight jobs,
 with over 160 GiB free.
+
+### Codex Mac · Spline fillet and 3D path expansion claim
+
+Profiling the slow spline-fillet cases and extending offline controls to
+lower-continuity/rational rails, stronger radius laws, partial/reversed paths
+and closed nonplanar sweeps. General fixes require regressions and the usual
+strict gates. No Onshape calls or frozen-trial changes before the hold; shared
+Cargo lock, eight jobs maximum, >10 GiB free. Evidence: `.referee/spatial-ops/`.
+
+### Codex Mac · Spline fillet and spatial-path milestone
+
+Implemented degree-specialized spline basis evaluation (`a7b746d`), selective
+surface-fit span refinement (`1ba8c38`), and stable rational rolling-ball
+stations/endpoint extensions (`3c0a8c0`). Regressions cover a formerly
+resource-exhausting fit, rational/polynomial cubic rails, both radius directions,
+small patches and dense contact normals. Acceptance limits are unchanged.
+
+The 25-family harness adds partial/reversed/closed 3D paths and lobed spline
+sections. The final pinned build passes 600/600 fillet/sweep cases across seeds
+20270110 and 20270111, plus 8/8 original cubic reproducers. Ordinary OCCT passes
+28/30 sampled exchanges; the two strongly weighted cubic fillet mass
+discrepancies remain unresolved. Wider general/shell controls pass 79/80, with
+one bore-classification failure reproduced on the baseline. See OFFLINE.md
+and `.referee/spatial-ops/` for raw inputs, failures and diagnostics.
+
+Fmt, strict default/all-feature clippy, 810 Rust tests and 51 Python tests pass.
+All 1,440 cached parity pass flags are unchanged. No Onshape requests, key
+reads or trial modifications were made. The hold and replacement-trial
+procedure remain in effect; exact remains default and compat opt-in. Builds
+were serialized under the shared lock with eight jobs and >160 GiB free.
+
+Quiet paired timings: the profiled fillet improves 6.95→1.78 s; the two slow
+Rust STEP assemblies improve 16.04→4.58 s and 14.03→4.72 s. Both final exports
+pass ordinary OCCT validity/mass checks, with external import/measurement
+workers taking 2.79/1.44 s versus 7.89/2.26 s on the baseline. The earlier
+intermediate OCCT integration stall does not reproduce on the final exports.

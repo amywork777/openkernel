@@ -859,3 +859,106 @@ The two previously slow spline-fillet exchanges still pass under the original
 20-second Rust limit: 15.96 / 13.99 s in Rust and
 22.73 / 15.76 s including OCCT. Their STEP payloads
 remain byte-for-byte identical to the earlier exports.
+
+## Cubic variable fillets, closed spatial sweeps and fitting performance
+
+The general-operation harness now has **25 families**. New coverage includes
+cubic and strongly weighted rational spline rails, stronger radius variation,
+partial and reversed spatial paths, and closed nonplanar paths with circular,
+elliptical and lobed spline sections. Sweep volume is checked independently
+against section area times sampled path length. Geometry, mesh closure,
+reflection, XT and two STEP generations retain their existing checks.
+
+Three general numerical defects were exposed by these controls:
+
+- Surface fitting refined every knot span in a selected direction, even when
+  error was confined near a curvature change. The fitter now subdivides the
+  failing spans and still checks all three existing probe grids at unchanged
+  thresholds. It retains the 400,000-control-point bound and has a 64-round
+  refinement limit. A separate piecewise-cubic regression verifies dense
+  samples and a compact control net; the original fitter exhausts its resource
+  bound on that same test. Seven of eight new cubic-fillet pilot cases timed
+  out before this fix; all eight pass the corrected pilot.
+- The endpoint extension of a rational rail used a fixed sampling interval.
+  The two extrapolation estimates can disagree even for a tiny extension.
+  Sampling now refines for at most eight rounds while preserving the position
+  test and the limit on extrapolation distance. The failing fixture and its
+  reversed radius law have regressions.
+- Rolling-ball Newton iteration stopped at a positional residual that could
+  differ slightly between neighboring stations. Those small jumps could
+  become contact-normal errors in the fitted patch. Station convergence is now
+  tighter, with a coordinate-roundoff floor. The failing small rational fillet
+  and its reversed radius law pass dense contact checks. Further reducing the
+  fitting tolerance or subdividing contact spans did not fix the cause; those
+  experiments were discarded. No geometric acceptance threshold was relaxed.
+
+The profile also motivated degree-specialized basis recurrence and shared
+basis evaluation on fitting verification grids. The recurrence preserves its
+arithmetic and is checked against de Boor evaluation at nonuniform/repeated
+knots and endpoints. Exact mode remains default and compatibility reporting
+remains opt-in.
+
+The exploratory 360-case run (20270110) found the endpoint failure; the next
+240-case run (20270111) found the station-convergence failure. Each passed
+28/30 ordinary OCCT exchanges before the final fix. Strong rational cubic
+fillets have roughly 3 ppm volume and 30–37 ppm area differences against
+ordinary OCCT integration. C2/C3 continuity-split diagnostics do not establish
+agreement and can make invalid topology, so these are unresolved exchange
+failures, not corrected scores. The discrepancy could be in integration or
+exported geometry and needs further investigation.
+
+The wider 80-case general/shell control run (20270112) passes 79/80 geometry
+checks. Its `general_bore` index 7 returns `Unclassified` on both the baseline
+and candidate; the cached reproducer remains an open Boolean-classification
+gap. It is not included in the fillet/sweep pass counts.
+
+All local evidence, failures, rejected experiments, profiles and executable
+pins are cached in `.referee/spatial-ops/`. These are development controls,
+not native holdouts or evidence of improved Parasolid parity. No Onshape
+calls, key reads, frozen scoring changes or trial edits were made. The
+December 16 12:57pm Pacific hold and TRIALS.md's original/replacement frozen
+trial procedure remain in force.
+
+Final pinned-build results: **360/360** geometry on seed 20270110,
+**240/240** on seed 20270111, and **8/8** original cubic reproducers on seed
+20270108. The 30 sampled STEP assemblies were rerun on this build using
+separate OCCT processes with a 60-second measurement limit: **28/30** pass;
+both failures are the rational-cubic mass comparisons described above, and
+none timed out. The final source, binary hashes and diagnostic scripts are
+retained with the raw rows. Rebuilding after the API comment update produced
+the identical executable.
+
+```sh
+.referee/venv/bin/python -B onshape-referee/general_fuzz.py \
+  target/release/examples/general_fuzz --seed 20270111 --count 16 \
+  --exchange-stride 8 --output .referee/spatial-replay.jsonl \
+  --kinds spline_fillet spline_fillet_rational spline_fillet_reverse \
+  spline_fillet_cubic spline_fillet_cubic_rational spline_fillet_tapered \
+  spatial_sweep spatial_ellipse spatial_helix spatial_helix_ellipse \
+  spatial_partial spatial_reverse spatial_closed spatial_closed_ellipse \
+  spatial_closed_lobed
+```
+
+Fmt, strict default/all-feature clippy, **810 Rust workspace tests** and
+**51 Python tests** pass. Every strict/calibrated flag on the 197 recent and
+1,243 historical cached parity rows is unchanged; calibrated analytic/compat
+totals remain 183/191 and 1,085/1,151. Builds used the shared lock, at most eight
+Cargo jobs and more than 160 GiB free.
+
+Quiet paired two-run timings compare the pinned baseline with the final
+candidate. Exchange time below covers the Rust example, including its internal
+STEP generations and checks; external OCCT measurement is separate.
+
+| Synthetic fixture | Baseline | Candidate | Speedup |
+|---|---:|---:|---:|
+| Spline fillet (20270106/7) | 6.95 s | 1.78 s | 3.9× |
+| STEP assembly (20261230/25) | 16.04 s | 4.58 s | 3.5× |
+| STEP assembly (20261230/16) | 14.03 s | 4.72 s | 3.0× |
+
+Both slow exchange fixtures also pass OCCT's ordinary validity and unchanged
+mass/centroid comparisons on the final build. Isolated import/measurement
+worker times improve from 7.89 to 2.79 s (index 25) and 2.26 to 1.44 s (index
+16). An intermediate pre-convergence-fix export stalled in OCCT integration;
+that raw diagnostic remains cached, but the final exports pass under a
+30-second worker limit. These two additional exchanges are separate from the
+28/30 new-family sample above.

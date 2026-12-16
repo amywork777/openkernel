@@ -707,3 +707,18 @@ consulted or adapted.
   is diagnostic: its resulting topology can be invalid and is not counted as a
   successful exchange. No proprietary kernel code or documentation was read.
   Evidence is cached in `.referee/curved-ops/`; no Onshape calls were made.
+
+### Offline rational fillets, closed 3D paths and fitting performance · 2026-12-15
+
+- Synthetic cubic and rational rails, tapered radius laws, partial/reversed
+  spatial paths and closed nonplanar sweeps extend the local controls. Spline
+  basis specialization, selective knot-span refinement and rolling-ball
+  convergence changes are independent mathematical implementations. No vendor
+  implementation or proprietary documentation was consulted.
+- A local macOS `sample` profile identified basis evaluation, surface fitting
+  and mass quadrature as the slow spline-fillet paths. Existing public OCP
+  STEP import, validity and mass APIs supplied independent exchange checks.
+  Diagnostic continuity splitting did not resolve the strongly weighted cubic
+  fillet mass discrepancies; invalid split results are not passes. Raw
+  evidence and pinned builds are under `.referee/spatial-ops/`. No Onshape
+  calls or credential reads were made.
