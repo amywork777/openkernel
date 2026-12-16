@@ -70,14 +70,21 @@ fn conversion(
         .iter()
         .find(|p| p.name == "NAMED_UNIT")
         .ok_or_else(|| invalid(id))?;
-    let dims = named.link(id, 0)?;
-    let exponents = single(d, dims)?;
-    if exponents.name != "DIMENSIONAL_EXPONENTS"
-        || exponents.args.len() != 7
-        || exponents.number(dims, 0)? != if kind == Dimension::Length { 1. } else { 0. }
-        || exponents.args[1..].iter().any(|x| x != &Value::Real(0.))
-    {
-        return Err(invalid(dims));
+    // NAMED_UNIT dimensions may be derived by the conversion-based subtype.
+    // The conversion chain below still has to terminate in the same unit kind.
+    match named.value(id, 0)? {
+        Value::Derived => (),
+        Value::Ref(dims) => {
+            let exponents = single(d, *dims)?;
+            if exponents.name != "DIMENSIONAL_EXPONENTS"
+                || exponents.args.len() != 7
+                || exponents.number(*dims, 0)? != if kind == Dimension::Length { 1. } else { 0. }
+                || exponents.args[1..].iter().any(|x| x != &Value::Real(0.))
+            {
+                return Err(invalid(*dims));
+            }
+        }
+        _ => return Err(invalid(id)),
     }
     if !matches!(r.args.as_slice(), [Value::Text(_), Value::Ref(_)]) {
         return Err(invalid(id));
@@ -177,6 +184,31 @@ pub(super) fn units(d: &Document) -> Result<(f64, f64, f64)> {
 }
 type Context = ((f64, f64, f64), BTreeMap<u32, f64>);
 pub(super) fn with_lengths(d: &Document) -> Result<Context> {
+    // Auxiliary presentation/placement contexts need not use the units or
+    // uncertainty of the actual B-rep. Select contexts of representations
+    // containing supported topology; retain the context-free fallback.
+    let mut active = BTreeSet::new();
+    for (&id, parts) in &d.data {
+        for r in parts {
+            if matches!(
+                r.name.as_str(),
+                "ADVANCED_BREP_SHAPE_REPRESENTATION"
+                    | "SHAPE_REPRESENTATION"
+                    | "MANIFOLD_SURFACE_SHAPE_REPRESENTATION"
+            ) && r.links(id, 1)?.iter().any(|item| {
+                d.data.get(item).is_some_and(|parts| {
+                    parts.iter().any(|p| {
+                        matches!(
+                            p.name.as_str(),
+                            "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" | "SHELL_BASED_SURFACE_MODEL"
+                        )
+                    })
+                })
+            }) {
+                active.insert(r.link(id, 2)?);
+            }
+        }
+    }
     let mut assignments = BTreeSet::new();
     let mut contexts = Vec::new();
     let mut lengths = Vec::new();
@@ -184,8 +216,14 @@ pub(super) fn with_lengths(d: &Document) -> Result<Context> {
     for (&id, parts) in &d.data {
         for r in parts {
             match r.name.as_str() {
-                "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT" => assignments.extend(r.links(id, 0)?),
-                "GLOBAL_UNIT_ASSIGNED_CONTEXT" => contexts.push((id, r.links(id, 0)?)),
+                "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT"
+                    if active.is_empty() || active.contains(&id) =>
+                {
+                    assignments.extend(r.links(id, 0)?)
+                }
+                "GLOBAL_UNIT_ASSIGNED_CONTEXT" if active.is_empty() || active.contains(&id) => {
+                    contexts.push((id, r.links(id, 0)?))
+                }
                 "PLANE_ANGLE_UNIT" => angles.push(id),
                 "LENGTH_UNIT" => lengths.push(id),
                 _ => (),

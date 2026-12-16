@@ -291,3 +291,35 @@ fn angular_spline_charts_on_curved_supports() {
         }
     }
 }
+
+#[test]
+fn derived_conversion_dimensions_follow_the_base_unit() {
+    let text = converted().replace("NAMED_UNIT(#9002)", "NAMED_UNIT(*)");
+    verify(&text, 0.0254, 2.54e-7);
+    // A derived length dimension cannot turn an angular base into length.
+    let bad = text.replace(
+        "LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.)",
+        "PLANE_ANGLE_UNIT() NAMED_UNIT(*) SI_UNIT($,.RADIAN.)",
+    );
+    assert!(read_text(&bad).is_err());
+}
+
+#[test]
+fn auxiliary_context_does_not_change_brep_units_or_uncertainty() {
+    let text = write_text(&block(&Frame::world(), 2., 4., 6.).unwrap(), Schema::Ap214).unwrap();
+    let augmented = text.replace(
+        "ENDSEC;\nEND-ISO",
+        concat!(
+            "#9001=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n",
+            "#9002=UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(0.01),#9001,'','');\n",
+            "#9003=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#9001)) ",
+            "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#9002)) REPRESENTATION_CONTEXT('',''));\n",
+            "#9004=SHAPE_REPRESENTATION('',(),#9003);\nENDSEC;\nEND-ISO"
+        ),
+    );
+    assert_ne!(augmented, text);
+    let original = read_text(&text).unwrap().remove(0);
+    let actual = read_text(&augmented).unwrap().remove(0);
+    assert_eq!(actual.res_linear(), original.res_linear());
+    assert_eq!(mass_properties(&actual).unwrap().volume, 48.);
+}
