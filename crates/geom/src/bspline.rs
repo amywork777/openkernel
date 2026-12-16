@@ -193,7 +193,28 @@ pub(crate) fn basis_and_slopes(
     span: usize,
     t: f64,
 ) -> ([f64; Row::INLINE], [f64; Row::INLINE]) {
-    debug_assert!(degree < Row::INLINE);
+    // Ordinary degrees are known at compile time in each branch. This lets
+    // the recurrence unroll and removes bounds checks in hot surface/strip
+    // evaluations without changing its arithmetic or knot conventions.
+    match degree {
+        0 => basis_fixed::<0>(knots, span, t),
+        1 => basis_fixed::<1>(knots, span, t),
+        2 => basis_fixed::<2>(knots, span, t),
+        3 => basis_fixed::<3>(knots, span, t),
+        4 => basis_fixed::<4>(knots, span, t),
+        5 => basis_fixed::<5>(knots, span, t),
+        6 => basis_fixed::<6>(knots, span, t),
+        7 => basis_fixed::<7>(knots, span, t),
+        _ => unreachable!("degree exceeds inline basis capacity"),
+    }
+}
+
+fn basis_fixed<const DEGREE: usize>(
+    knots: &[f64],
+    span: usize,
+    t: f64,
+) -> ([f64; Row::INLINE], [f64; Row::INLINE]) {
+    let degree = DEGREE;
     let mut values = [0.0; Row::INLINE];
     let mut slopes = [0.0; Row::INLINE];
     let (mut left, mut right) = ([0.0; Row::INLINE], [0.0; Row::INLINE]);
@@ -323,4 +344,47 @@ pub(crate) fn fit_through(
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inline_basis_matches_de_boor_at_nonuniform_repeated_knots() {
+        for degree in 1..Row::INLINE {
+            let mut knots = vec![0.; degree + 1];
+            knots.push(0.13);
+            knots.extend(std::iter::repeat(0.37).take(degree));
+            knots.push(0.81);
+            knots.extend(std::iter::repeat(1.).take(degree + 1));
+            let count = knots.len() - degree - 1;
+            for t in [
+                0.,
+                0.01,
+                0.13,
+                0.22,
+                0.37 - 1e-10,
+                0.37,
+                0.37 + 1e-10,
+                0.6,
+                0.81,
+                0.99,
+                1.,
+            ] {
+                let span = find_span(&knots, degree, count, t);
+                let (values, slopes) = basis_and_slopes(&knots, degree, span, t);
+                for active in 0..=degree {
+                    let mut poles = vec![[0.; 4]; degree + 1];
+                    poles[active][0] = 1.;
+                    let mut reference = [[0.; 4]; 2];
+                    derivs(&knots, degree, span, t, &poles, &mut reference);
+                    assert!((values[active] - reference[0][0]).abs() < 1e-13);
+                    assert!((slopes[active] - reference[1][0]).abs() < 1e-11);
+                }
+                assert!((values.iter().sum::<f64>() - 1.).abs() < 1e-13);
+                assert!(slopes.iter().sum::<f64>().abs() < 1e-11);
+            }
+        }
+    }
 }
