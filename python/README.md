@@ -128,10 +128,16 @@ restored = Sheet.read("offset-sheet.step")
   are split into bounded wall patches for exchange. Adjacent faces on an identical parametrized support are coalesced.
   Different-support junctions use mitered offset-support intersections and
   shared caps, including planar corners and plane/cylinder junctions. The
-  existing intersection solver must reconstruct every edge without changing
-  topology; collapsed corners and unsupported boundary-curve reconstructions
-  are rejected. Miter caps with tolerant edges and rounded corner joins remain
+  regular intersection solver reconstructs compatible curved caps. A convex
+  planar halfspace fallback allows faces to disappear and inward cavities to
+  close. It requires straight-sided convex faces and a bounded convex closure;
+  a full cylindrical wall with one planar lid also closes when its radial or
+  axial cavity collapses. Nonconvex and other curved topology changes remain
   unsupported.
+  Tolerant line/circle caps retain their original per-fin geometry and budgets;
+  reconstruction uses bounded canonical supports. Rim walls retain separate
+  parameter curves when cap endpoints differ within those budgets.
+  Rounded corners use the separate sheet fillet operations below.
 - `sew_sheets(sheets)` accepts multi-face sheets, matching complete line,
   circle and compatible NURBS edges by their support geometry. Partial overlaps
   are split at foreign endpoints on the same support, including ring seams.
@@ -229,3 +235,41 @@ Further surface operations:
   towards the rail's left when viewed along pull. The Rust `draft_sheet` API
   accepts general NURBS rails, including periodic circles, and takes radians.
   Singular rails, invalid angles and sampled cusp collapses are rejected.
+
+
+Sheet joins and global intersection screening:
+
+- `fillet_sheets(first, second, radius, side=-1)` creates an exact cylindrical
+  rolling fillet between two convex planar sheets. `side=-1` places the ball
+  behind both oriented faces; `+1` places it in front. Contact rails are clipped
+  to the straight-sided source trims. It returns only the fillet sheet and
+  leaves the source sheets unchanged.
+- `sheet.fillet(edge, radius)` rounds an accurate shared closed ring between
+  curved faces, reusing the kernel's checked rolling-ball constructor. It
+  trims both neighboring faces and inserts a blend band, retaining an open
+  sheet body. Open edge chains, tolerant rings and overflowing radii are
+  rejected. Edge arguments are zero-based native edge indices.
+- `blend_sheets(first, first_edge, second, second_edge, length=1,
+  continuity=2)` derives boundary jets from the incident surfaces and fits a
+  Hermite bridge. `continuity` is 1 or 2, and `length` is the transverse handle
+  length in model units. G2 requires plane/NURBS supports. Endpoints choose the
+  rail alignment. Position/first/second derivative residuals are checked at
+  quarter knot spans; this is approximate continuity, not a global certificate.
+  Source sheets are unchanged. The lower-level supplied-jet `Sheet.blend`
+  remains available for exact polynomial boundary constraints.
+- `sheet.self_intersections(chord=.01)` and `shape.self_intersections(chord=.01)`
+  search the entire faceted surface, including distant portions of one face.
+  The result contains one crossing/contact witness per face pair, the mesh
+  size and `continuous_certificate=False`. Coplanar overlaps and disconnected
+  touches are included; actual shared mesh vertices/edges are excluded.
+  Empty reports do not rule out sub-chord contacts, and near-tangent chord
+  crossings may be false positives. Reduce `chord` to investigate candidates.
+- `sheet.thicken(distance, check_chord=.01)` applies that global screen to both
+  the input and the thickened result and rejects reported intersections. The
+  default `check_chord=None` preserves the ordinary thickening behavior.
+
+`python python/examples/sheet_joining.py --out surface-output` exports six
+original join studies (STEP/XT/SVG), including a disappearing bevel, a closed
+inward cavity, tolerant caps, planar/curved fillets and a G2 bridge. Its folded
+ribbon control writes a separate intersection report rather than presenting
+that self-crossing surface as a valid manufactured part.

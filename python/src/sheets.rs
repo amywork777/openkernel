@@ -22,8 +22,75 @@ fn bezier(points: Vec<[f64; 3]>) -> PyResult<NurbsCurve> {
 }
 type VectorJet = (Vec<[f64; 3]>, Vec<[f64; 3]>, Option<Vec<[f64; 3]>>);
 type WeightJet = (Vec<f64>, Vec<f64>, Option<Vec<f64>>);
+pub(crate) type IntersectionData = (usize, usize, Vec<([usize; 2], [f64; 3])>);
+pub(crate) fn surface_report(body: &Body, chord: f64) -> PyResult<IntersectionData> {
+    let report = m::sheet_self_intersections(body, chord).map_err(err)?;
+    let faces: Vec<_> = body.faces().collect();
+    Ok((
+        report.triangles,
+        report.candidate_pairs,
+        report
+            .intersections
+            .into_iter()
+            .map(|p| {
+                (
+                    p.faces.map(|f| faces.iter().position(|&q| q == f).unwrap()),
+                    a(p.point),
+                )
+            })
+            .collect(),
+    ))
+}
 #[pymethods]
 impl Sheet {
+    fn fillet(&self, edge: usize, radius: f64) -> PyResult<Self> {
+        let e = self
+            .body
+            .edges()
+            .nth(edge)
+            .ok_or_else(|| err("edge index out of range"))?;
+        Ok(Self {
+            body: m::fillet_sheet_edge(&self.body, e, radius).map_err(err)?,
+        })
+    }
+    fn self_intersections(&self, chord: f64) -> PyResult<IntersectionData> {
+        surface_report(&self.body, chord)
+    }
+    fn thicken_checked(&self, distance: f64, chord: f64) -> PyResult<Solid> {
+        Ok(Solid {
+            body: m::thicken_sheet_checked(&self.body, distance, chord).map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn fillet_between(first: &Sheet, second: &Sheet, radius: f64, side: i8) -> PyResult<Self> {
+        Ok(Self {
+            body: m::fillet_sheets(&first.body, &second.body, radius, side).map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn blend_between(
+        first: &Sheet,
+        first_edge: usize,
+        second: &Sheet,
+        second_edge: usize,
+        length: f64,
+        order: usize,
+    ) -> PyResult<Self> {
+        let a = first
+            .body
+            .edges()
+            .nth(first_edge)
+            .ok_or_else(|| err("first edge index out of range"))?;
+        let b = second
+            .body
+            .edges()
+            .nth(second_edge)
+            .ok_or_else(|| err("second edge index out of range"))?;
+        Ok(Self {
+            body: m::blend_sheet_edges(&first.body, a, &second.body, b, length, order)
+                .map_err(err)?,
+        })
+    }
     fn with_tolerance(&self, tolerance: f64) -> PyResult<Self> {
         Ok(Self {
             body: m::tolerant_sheet(&self.body, tolerance).map_err(err)?,

@@ -152,9 +152,23 @@ class Sheet:
         """Normal offset of one plane, cylinder, sphere, torus or NURBS face."""
         return Sheet(self._solid.offset(distance))
 
-    def thicken(self, distance):
-        """Thicken a regular trimmed sheet, including holes and ring boundaries."""
+    def thicken(self, distance, *, check_chord=None):
+        """Thicken the sheet; optionally reject input/output mesh intersections.
+
+        check_chord sets the global faceted screen's resolution. Passing it
+        does not certify absence of continuous sub-chord contacts.
+        """
+        if check_chord is not None:
+            return Shape(self._solid.thicken_checked(distance, check_chord))
         return Shape(self._solid.thicken(distance))
+
+    def fillet(self, edge, radius):
+        """Round a shared closed ring, trimming neighbors and adding a blend band."""
+        return Sheet(self._solid.fillet(edge, radius))
+
+    def self_intersections(self, chord=0.01):
+        """Global faceted crossing/contact report; not a continuous certificate."""
+        return _intersection_report(self._solid, chord)
 
     @property
     def is_valid(self):
@@ -176,3 +190,28 @@ def sew_sheets(sheets):
     """Sew complete or partial matching edges; Sheet if open, Shape if closed."""
     native = _native.sew([s._solid for s in sheets])
     return Sheet(native) if isinstance(native, _native.Sheet) else Shape(native)
+
+
+def _intersection_report(native, chord):
+    triangles, candidates, pairs = native.self_intersections(chord)
+    return {"chord": chord, "triangles": triangles, "candidate_pairs": candidates,
+            "intersections": [{"faces": faces, "point": point} for faces, point in pairs],
+            "continuous_certificate": False}
+
+
+def fillet_sheets(first, second, radius, side=-1):
+    """Exact rolling-cylinder sheet between convex planar sheets.
+
+    side=-1 rolls behind both oriented faces; +1 rolls in front. Contact
+    rails must fit their straight-sided trims. Source sheets are unchanged.
+    """
+    return Sheet(_native.Sheet.fillet_between(first._solid, second._solid, radius, side))
+
+
+def blend_sheets(first, first_edge, second, second_edge, length=1.0, continuity=2):
+    """Fit a G1/G2 bridge from boundary-edge indices and incident support jets.
+
+    length is the transverse endpoint handle length in model units. G2 needs
+    plane/NURBS supports. Boundary residuals are sampled; sources are unchanged.
+    """
+    return Sheet(_native.Sheet.blend_between(first._solid, first_edge, second._solid, second_edge, length, continuity))

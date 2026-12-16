@@ -238,3 +238,56 @@ def test_tolerant_sewing_closed_solid_exports(tmp_path):
         path=tmp_path/f'tolerant-cube.{extension}'
         (solid.export_step if extension=='step' else solid.export_xt)(path)
         assert path.stat().st_size>0
+
+
+def test_global_intersection_report_and_checked_thickening():
+    crossing=Sheet.bezier_surface([[(x,y,0),(x,y,.3)] for x,y in [(-1,0),(2,2),(-2,2),(1,0)]])
+    report=crossing.self_intersections(.002)
+    assert report['intersections']
+    assert report['triangles']>0 and not report['continuous_certificate']
+    with pytest.raises(ValueError):
+        crossing.thicken(.01,check_chord=.002)
+    solid=Sheet.plane((0,1),(0,1)).thicken(.1,check_chord=.01)
+    assert not solid.self_intersections(.01)['intersections']
+
+
+def test_sheet_bridges_and_tolerant_miters_exchange(tmp_path):
+    from openkernel import Box,fillet_sheets,blend_sheets
+    a=Sheet.plane((-2,0),(0,3))
+    b=Sheet.plane((.5,2.5),(-2,0),Plane((0,0,0),(0,1,0),(1,0,0)))
+    fillet=fillet_sheets(a,b,.2)
+    first=Sheet.bezier_surface([[(i/3,-1+j/3,.02*(i*i+j*j)) for j in range(4)] for i in range(4)])
+    second=Sheet.bezier_surface([[(i/3,1+j/3,.4+.02*(i*i+j*j)) for j in range(4)] for i in range(4)])
+    bridge=blend_sheets(first,2,second,0,length=1,continuity=2)
+    assert bridge.thicken(.01).is_valid()
+    for name,shape in [('fillet',fillet),('bridge',bridge)]:
+        assert shape.is_valid
+        assert not shape.self_intersections(.01)['intersections']
+        for suffix in ['step','x_t']:
+            path=tmp_path/f'{name}.{suffix}'
+            (shape.export_step if suffix=='step' else shape.export_xt)(path)
+            assert Sheet.read(path).is_valid
+    cube=Box(1,1,1)
+    # Face 0 and face 2 are adjacent in the box primitive.
+    skin=Sheet.from_faces(cube,[0,2]).with_tolerance(1e-5)
+    solid=skin.thicken(.1)
+    assert solid.is_valid()
+    solid.export_step(tmp_path/'tolerant-miter.step')
+    solid.export_xt(tmp_path/'tolerant-miter.x_t')
+    with pytest.raises(ValueError):
+        fillet_sheets(a,b,3)
+    with pytest.raises(ValueError):
+        blend_sheets(first,99,second,0)
+
+
+def test_curved_sheet_ring_fillet(tmp_path):
+    from openkernel import Cylinder
+    skin=Sheet.from_faces(Cylinder(2,3),[1,2])
+    # The first edge of the selected top face is its shared rim.
+    rounded=skin.fillet(0,.2)
+    assert rounded.is_valid and rounded.counts[0]==3
+    assert not rounded.self_intersections(.02)['intersections']
+    for suffix in ['step','x_t']:
+        path=tmp_path/f'rounded-sheet.{suffix}'
+        (rounded.export_step if suffix=='step' else rounded.export_xt)(path)
+        assert Sheet.read(path).is_valid

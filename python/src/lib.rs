@@ -54,6 +54,9 @@ impl Solid {
     fn valid(&self) -> bool {
         check(&self.body).is_empty()
     }
+    fn self_intersections(&self, chord: f64) -> PyResult<sheets::IntersectionData> {
+        sheets::surface_report(&self.body, chord)
+    }
     fn text(&self, format: &str) -> PyResult<String> {
         match format {
             "xt" => xt::write_text(&[&self.body], &xt::WriteOptions::default()).map_err(err),
