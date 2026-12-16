@@ -90,6 +90,56 @@ class RefereeTests(unittest.TestCase):
         for i, c in enumerate([2., 3., 4.]):
             self.assertAlmostEqual(m['centre'][i], (5000.-8.*c)/992./1000., places=14)
 
+    def test_rectangular_spline_quadrature_matches_analytic_cylinder_patch(self):
+        import math
+        from OCP.Geom import Geom_CylindricalSurface, Geom_RectangularTrimmedSurface
+        from OCP.GeomConvert import GeomConvert
+        from OCP.gp import gp_Ax3
+        cylinder = Geom_CylindricalSurface(gp_Ax3(), 10.)
+        surface = GeomConvert.SurfaceToBSplineSurface_s(
+            Geom_RectangularTrimmedSurface(cylinder, 0., math.pi/2, 0., 20.))
+        face = BRepBuilderAPI_MakeFace(surface, 1e-9).Face()
+        rectangle = occt_probe.rectangular_spline_face(face)
+        self.assertIsNotNone(rectangle)
+        area, diagnostics = occt_probe.spline_rectangle_area(*rectangle)
+        self.assertEqual(diagnostics['status'], 'converged')
+        self.assertAlmostEqual(area, math.pi*100/1e6, places=14)
+        missing, diagnostics = occt_probe.spline_rectangle_area(*rectangle, evaluation_budget=1)
+        self.assertIsNone(missing)
+        self.assertEqual(diagnostics['status'], 'work_limit')
+        # The extra inner wire must never be replaced by its bounding rectangle.
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon
+        polygon = BRepBuilderAPI_MakePolygon()
+        for x, y in [(1., 1.), (1., 2.), (2., 2.), (2., 1.)]:
+            polygon.Add(gp_Pnt(x, y, 0.))
+        polygon.Close()
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_NurbsConvert
+        from OCP.TopoDS import TopoDS
+        maker = BRepBuilderAPI_MakeFace(gp_Pln(gp_Pnt(), gp_Dir(0., 0., 1.)), 0., 10., 0., 10.)
+        maker.Add(polygon.Wire())
+        holed = TopoDS.Face(BRepBuilderAPI_NurbsConvert(maker.Face(), True).Shape())
+        self.assertTrue(occt_probe.measure(holed)['valid'])
+        self.assertIsNone(occt_probe.rectangular_spline_face(holed))
+
+    def test_solid_rectangle_refinement_preserves_other_measurements(self):
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_NurbsConvert
+        shape = BRepBuilderAPI_NurbsConvert(BRepPrimAPI_MakeBox(10., 20., 30.).Shape(), True).Shape()
+        raw = occt_probe.measure(shape)
+        refined = dict(raw)
+        operations = occt_probe.refine_rectangular_areas(shape, refined)
+        self.assertEqual(len(operations), 6)
+        self.assertTrue(all(op['status'] == 'converged' for op in operations))
+        self.assertAlmostEqual(refined['area'], .0022, places=14)
+        for key in raw.keys()-{'area'}:
+            self.assertEqual(raw[key], refined[key])
+
+    def test_gauss_rule_integrates_polynomials_and_has_unit_symmetry(self):
+        for order in [24, 48, 96]:
+            rule = occt_probe.gauss_rule(order)
+            self.assertAlmostEqual(sum(w for _, w in rule), 2., places=13)
+            self.assertAlmostEqual(sum(w*x**10 for x, w in rule), 2/11, places=13)
+            self.assertAlmostEqual(sum(w*x**11 for x, w in rule), 0., places=13)
+
     def test_periodic_spline_seam_preserves_analytic_disc_centroid(self):
         import math
         from OCP.Geom import Geom_Circle

@@ -47,6 +47,154 @@ def measure(shape):
     return result
 
 
+def rectangular_spline_face(face):
+    """Recognize a single rectangular wire from line/control-hull pcurves.
+
+    Coordinate comparisons allow floating-point rounding, not model tolerance.
+    Monotone control coordinates exclude backtracking spline boundary trims.
+    """
+    import math
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepTools import BRepTools
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_WIRE
+    from OCP.TopoDS import TopoDS
+    surface = BRep_Tool.Surface_s(face)
+    if surface.DynamicType().Name() != 'Geom_BSplineSurface':
+        return None
+    bounds = BRepTools.UVBounds_s(face)
+    spans = [bounds[1]-bounds[0], bounds[3]-bounds[2]]
+    if min(spans) <= 0 or not all(math.isfinite(x) for x in bounds):
+        return None
+    eps = [128*math.ulp(max(abs(bounds[2*i]), abs(bounds[2*i+1]), spans[i])) for i in range(2)]
+    wires = TopExp_Explorer(face, TopAbs_WIRE)
+    if not wires.More():
+        return None
+    wires.Next()
+    if wires.More():
+        return None
+    edges = TopExp_Explorer(face, TopAbs_EDGE)
+    sides, count = set(), 0
+    while edges.More():
+        edge = TopoDS.Edge(edges.Current())
+        curve = BRep_Tool.CurveOnSurface_s(edge, face, 0., 0.)
+        if curve is None:
+            return None
+        kind = curve.DynamicType().Name()
+        if kind not in ('Geom2d_Line', 'Geom2d_BSplineCurve'):
+            return None
+        first, last = BRep_Tool.Range_s(edge, face)
+        p, q = curve.Value(first), curve.Value(last)
+        p, q = [p.X(), p.Y()], [q.X(), q.Y()]
+        poles = [] if kind == 'Geom2d_Line' else [(curve.Pole(i).X(), curve.Pole(i).Y()) for i in range(1, curve.NbPoles()+1)]
+        found = False
+        for axis in range(2):
+            other = 1-axis
+            for side in range(2):
+                value = bounds[2*axis+side]
+                if (max(abs(p[axis]-value), abs(q[axis]-value)) > eps[axis]
+                        or abs(min(p[other], q[other])-bounds[2*other]) > eps[other]
+                        or abs(max(p[other], q[other])-bounds[2*other+1]) > eps[other]):
+                    continue
+                if any(abs(c[axis]-value) > eps[axis] for c in poles):
+                    continue
+                direction = 1 if q[other] > p[other] else -1
+                if any((d[other]-c[other])*direction < -eps[other] for c, d in zip(poles, poles[1:])):
+                    continue
+                sides.add((axis, side))
+                found = True
+        if not found:
+            return None
+        count += 1
+        edges.Next()
+    return (surface, bounds) if count == 4 and len(sides) == 4 else None
+
+
+def gauss_rule(order):
+    """Gauss-Legendre nodes/weights generated with the standard recurrence."""
+    import math
+    rule = []
+    for i in range(1, order+1):
+        x = math.cos(math.pi*(i-.25)/(order+.5))
+        for _ in range(30):
+            p, q = 1., 0.
+            for j in range(1, order+1):
+                p, q = ((2*j-1)*x*p-(j-1)*q)/j, p
+            derivative = order*(x*p-q)/(x*x-1)
+            step = p/derivative
+            x -= step
+            if abs(step) < 2e-16:
+                break
+        rule.append((x, 2/((1-x*x)*derivative*derivative)))
+    return rule
+
+
+def spline_rectangle_area(surface, bounds, evaluation_budget=200000):
+    """Knot-panel quadrature with a convergence estimate, not a certificate.
+
+    Return square metres only when successive orders agree. Work is bounded;
+    unresolved panels keep the existing referee measurement.
+    """
+    import math
+    from OCP.gp import gp_Pnt, gp_Vec
+    u0, u1, v0, v1 = bounds
+    us = [u0]+[surface.UKnot(i) for i in range(1, surface.NbUKnots()+1) if u0 < surface.UKnot(i) < u1]+[u1]
+    vs = [v0]+[surface.VKnot(i) for i in range(1, surface.NbVKnots()+1) if v0 < surface.VKnot(i) < v1]+[v1]
+    point, du, dv = gp_Pnt(), gp_Vec(), gp_Vec()
+    used, previous = 0, None
+    for order in (24, 48, 96):
+        required = (len(us)-1)*(len(vs)-1)*order*order
+        if used+required > evaluation_budget:
+            return None, dict(status='work_limit', evaluations=used)
+        rule = gauss_rule(order)
+        terms = []
+        for a, b in zip(us, us[1:]):
+            for c, d in zip(vs, vs[1:]):
+                for u, wu in rule:
+                    for v, wv in rule:
+                        surface.D1((a+b+u*(b-a))/2, (c+d+v*(d-c))/2, point, du, dv)
+                        terms.append(wu*wv*du.Crossed(dv).Magnitude()*(b-a)*(d-c)/4e6)
+        used += required
+        value = math.fsum(terms)
+        if not math.isfinite(value) or value <= 0:
+            return None, dict(status='invalid_integral', evaluations=used)
+        error = None if previous is None else abs(value-previous)
+        if error is not None and error <= max(1e-14, value*1e-10):
+            return value, dict(status='converged', evaluations=used, order=order, estimated_error_m2=error)
+        previous = value
+    return None, dict(status='unresolved', evaluations=used, estimated_error_m2=error)
+
+
+def refine_rectangular_areas(shape, measurement):
+    """Refine supported solid-face areas without changing topology or geometry."""
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopoDS import TopoDS
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    if not measurement['valid'] or not measurement['volume']:
+        return []  # Sheet area centroids require a separate moment integration.
+    explorer = TopExp_Explorer(shape, TopAbs_FACE)
+    operations, index, remaining = [], 0, 1000000
+    while explorer.More():
+        face = TopoDS.Face(explorer.Current())
+        rectangle = rectangular_spline_face(face)
+        if rectangle is not None:
+            area, details = spline_rectangle_area(*rectangle, min(200000, remaining))
+            remaining -= details['evaluations']
+            details['face'] = index
+            if area is not None:
+                old = GProp_GProps()
+                BRepGProp.SurfaceProperties_s(face, old, 1e-11, False)
+                old_area = old.Mass()/1e6
+                measurement['area'] += area-old_area
+                details.update(original_area_m2=old_area, refined_area_m2=area)
+            operations.append(details)
+        index += 1
+        explorer.Next()
+    return operations
+
+
 def apply_declared_uncertainty(shape, tolerance_mm):
     """Honor STEP connection uncertainty without moving curves or vertices."""
     from OCP.BRep import BRep_Tool, BRep_Builder
@@ -260,6 +408,7 @@ def probe(source, healed, tolerance):
     reference, preparation = prepare_measurement(reference_input)
     preparation.update(context_preparation)
     report['reference_candidate'] = measure(reference)
+    preparation['rectangular_area_refinement'] = refine_rectangular_areas(reference, report['reference_candidate'])
     report['reference'] = report['reference_candidate'] if preparation['accepted'] else report['original']
     report['reference_preparation'] = preparation
     # ShapeFix handles wire orientation, tolerances, small edges and missing
