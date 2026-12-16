@@ -31,12 +31,13 @@ class Sheet:
         return cls(_native.Sheet.from_faces(shape._solid, list(indices)))
 
     @classmethod
-    def read(cls, path):
+    def read(cls, path, unit="mm"):
+        """Read STEP into mm/cm/m coordinates (default mm); XT is unitless."""
         path = Path(path)
         formats = {".step": "step", ".stp": "step", ".xt": "xt", ".x_t": "xt"}
         if path.suffix.lower() not in formats:
             raise ValueError("expected STEP or XT filename")
-        return cls(_native.Sheet.from_text(path.read_text(), formats[path.suffix.lower()]))
+        return cls(_native.Sheet.from_text(path.read_text(), formats[path.suffix.lower()], unit))
 
     def trim(self, u, v):
         """Replace the boundary with a UV rectangle on the existing support."""

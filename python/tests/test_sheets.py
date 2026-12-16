@@ -17,6 +17,7 @@ def test_planar_operations_and_exchange(tmp_path):
         restored = Sheet.read(path)
         assert restored.is_valid
         assert restored.counts == sheet.counts
+        assert restored.thicken(1).volume == pytest.approx(6)
     with pytest.raises(ValueError):
         sheet.untrim()
     with pytest.raises(ValueError):
@@ -65,3 +66,13 @@ def test_extract_faces():
         Sheet.from_faces(box, [999])
     with pytest.raises(ValueError):
         Sheet.from_faces(box, [0, 0])
+
+
+def test_step_import_units(tmp_path):
+    sheet = Sheet.plane((0, 2), (0, 3))
+    for unit in ["mm", "cm", "m"]:
+        path = tmp_path / (unit + ".step")
+        sheet.export_step(path, unit=unit)
+        assert Sheet.read(path, unit=unit).thicken(1).volume == pytest.approx(6)
+    with pytest.raises(ValueError):
+        Sheet.read(path, unit="inch")

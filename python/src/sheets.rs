@@ -27,7 +27,7 @@ impl Sheet {
     }
 
     #[staticmethod]
-    fn from_text(text: &str, format: &str) -> PyResult<Self> {
+    fn from_text(text: &str, format: &str, unit: &str) -> PyResult<Self> {
         let mut bodies = match format {
             "xt" => xt::read_text(text).map_err(err)?,
             "step" => openkernel_step::read_text(text).map_err(err)?,
@@ -36,9 +36,17 @@ impl Sheet {
         if bodies.len() != 1 || bodies[0].kind() != BodyKind::Sheet {
             return Err(err("expected exactly one sheet body"));
         }
-        Ok(Self {
-            body: bodies.remove(0),
-        })
+        let mut body = bodies.remove(0);
+        if format == "step" {
+            let factor = match unit {
+                "mm" => 1000.,
+                "cm" => 100.,
+                "m" => 1.,
+                _ => return Err(err("STEP unit must be mm, cm, or m")),
+            };
+            body.transform(&Transform::scaling(Vec3::ZERO, factor).expect("positive scale"));
+        }
+        Ok(Self { body })
     }
 
     #[staticmethod]
