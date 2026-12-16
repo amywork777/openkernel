@@ -168,6 +168,17 @@ fn boundary_integral(
     f: &mut impl FnMut(f64) -> Terms,
 ) -> Terms {
     let coarse = panel(from, to, f);
+    refined_boundary(from, to, coarse, depth, scales, f)
+}
+
+fn refined_boundary(
+    from: f64,
+    to: f64,
+    coarse: Terms,
+    depth: usize,
+    scales: &Terms,
+    f: &mut impl FnMut(f64) -> Terms,
+) -> Terms {
     let mid = (from + to) * 0.5;
     let left = panel(from, mid, f);
     let right = panel(mid, to, f);
@@ -178,10 +189,10 @@ fn boundary_integral(
     if settled || depth == 8 || mid == from || mid == to {
         return fine;
     }
-    let mut out = boundary_integral(from, mid, depth + 1, scales, f);
+    let mut out = refined_boundary(from, mid, left, depth + 1, scales, f);
     add(
         &mut out,
-        &boundary_integral(mid, to, depth + 1, scales, f),
+        &refined_boundary(mid, to, right, depth + 1, scales, f),
         1.,
     );
     out
@@ -647,7 +658,7 @@ fn add_point(sums: &mut [f64; 10], p: Vec3, mass: f64) {
 }
 
 // Recognize a full patch only when its four isoparametric sides
-// actually follow the four straight edges. Matching just the corners
+// actually follow the four edges. Matching just the corners
 // would also accept a trim that cuts across a curved boundary.
 fn full_patch(body: &Body, face: FaceId, s: &NurbsSurface) -> bool {
     let [rim] = body.face(face).loops.as_slice() else {
@@ -675,17 +686,50 @@ fn full_patch(body: &Body, face: FaceId, s: &NurbsSurface) -> bool {
         };
         let eps = (128. * f64::EPSILON * a.norm().max(b.norm()).max(a.distance(b)))
             .min(body.res_linear());
-        if iso
+        let straight = iso
             .points()
             .iter()
-            .any(|&p| (p - a).cross(dir).norm() > eps)
-            || iso.points().windows(2).any(|p| (p[1] - p[0]).dot(dir) < 0.)
-        {
-            return false;
-        }
+            .all(|&p| (p - a).cross(dir).norm() <= eps)
+            && iso
+                .points()
+                .windows(2)
+                .all(|p| (p[1] - p[0]).dot(dir) >= 0.);
+        // Equal control nets and knots prove equality on the entire side,
+        // including excursions between samples. A shared weight scale does
+        // not change a rational curve; exporters may normalize that scale.
+        let same_spline = |curve: &openkernel_geom::NurbsCurve| {
+            let same = |other: &openkernel_geom::NurbsCurve| {
+                if iso.degree() != other.degree()
+                    || iso.knots() != other.knots()
+                    || iso.points().len() != other.points().len()
+                {
+                    return false;
+                }
+                let weight = |curve: &openkernel_geom::NurbsCurve, i: usize| {
+                    curve.weights().map_or(1., |w| w[i] / w[0])
+                };
+                iso.points()
+                    .iter()
+                    .zip(other.points())
+                    .enumerate()
+                    .all(|(i, (p, q))| {
+                        let (x, y) = (weight(&iso, i), weight(other, i));
+                        p.distance(*q) <= eps && (x - y).abs() <= 64. * f64::EPSILON * x.max(y)
+                    })
+            };
+            same(curve) || same(&curve.reversed())
+        };
         let Some(i) = fins.iter().enumerate().position(|(i, &fin)| {
             let edge = body.fin(fin).edge;
-            if used[i] || !matches!(body.edge_curve(edge), Some((Curve::Line(_), _))) {
+            if used[i] {
+                return false;
+            }
+            let matching = match body.edge_curve(edge) {
+                Some((Curve::Line(_), _)) => straight,
+                Some((Curve::Nurbs(curve), _)) => same_spline(curve),
+                _ => false,
+            };
+            if !matching {
                 return false;
             }
             let Some([x, y]) = body.edge_ends(edge) else {
@@ -778,9 +822,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
 
     // What is integrated over the parameter space of the face, at a point
     // given in outline coordinates.
-    let g = |uv: [f64; 2]| -> Terms {
-        let (u, v) = outline.surface_uv(uv);
-        let d = surface.derivs(u, v);
+    let terms = |d: openkernel_geom::SurfaceDerivs| -> Terms {
         // The face normal times the area of a unit of parameter space.
         let n = d.du.cross(d.dv) * side;
         let size = n.norm();
@@ -826,6 +868,22 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         }
         terms
     };
+    let g = |uv: [f64; 2]| {
+        let (u, v) = outline.surface_uv(uv);
+        terms(surface.derivs(u, v))
+    };
+    let strip = |along_u: bool, held: f64, from: f64, to: f64, panels: &Panels| {
+        if let Surface::Nurbs(net) = surface {
+            let evaluate = net.iso_derivatives(along_u, if along_u { held } else { side * held });
+            integrate_with(from, to, panels, true, |t| {
+                terms(evaluate(if along_u { side * t } else { t }))
+            })
+        } else {
+            integrate_with(from, to, panels, false, |t| {
+                g(if along_u { [t, held] } else { [held, t] })
+            })
+        }
+    };
     // A single straight trim can span many knots. The boundary rule
     // below splits its inner integral at knots but samples the whole
     // edge with one Gauss rule. On a full patch integrate span by span
@@ -838,7 +896,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             // the length of the normal cross product can vary sharply
             // through a twist. Check quadrature error in both directions.
             return Ok(integrate_with(v.low, v.high, &v_panels, true, |t| {
-                integrate_with(a.min(b), a.max(b), &u_panels, true, |x| g([x, t]))
+                strip(true, t, a.min(b), a.max(b), &u_panels)
             }));
         }
     }
@@ -853,7 +911,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             traced.points[0].uv[0]
         });
     let adaptive = matches!(surface, Surface::Nurbs(_));
-    let h = |uv: [f64; 2]| integrate_with(u_from, uv[0], &u_panels, adaptive, |s| g([s, uv[1]]));
+    let h = |uv: [f64; 2]| strip(true, uv[1], u_from, uv[0], &u_panels);
 
     // The same integral can be taken the other way, summing along `v`
     // from a fixed `v` and then going round the loops in `u`:
@@ -888,8 +946,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         && panel_count(&v_panels, surface.v_range().interval.length())
             < panel_count(&u_panels, surface.u_range().interval.length());
     let v_from = (outline.loops.first()).map_or(0.0, |traced| traced.points[0].uv[1]);
-    let along_v =
-        |uv: [f64; 2]| integrate_with(v_from, uv[1], &v_panels, adaptive, |t| g([uv[0], t]));
+    let along_v = |uv: [f64; 2]| strip(false, uv[0], v_from, uv[1], &v_panels);
 
     let mut total = [0.0; TERMS];
     // The two uses of a tolerant trim can be on different lines.
@@ -1040,7 +1097,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         let period = outline.periods[0]
             .ok_or(unsupported("no outer loop on a surface that is not closed"))?;
         Ok(integrate_with(from, to, &v_panels, adaptive, |v| {
-            integrate_with(u_from, u_from + period, &u_panels, adaptive, |s| g([s, v]))
+            strip(true, v, u_from, u_from + period, &u_panels)
         }))
     };
     // Two opposite uses of each cut are seams, not a zero-width band.

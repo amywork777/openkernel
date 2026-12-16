@@ -418,6 +418,92 @@ impl NurbsSurface {
         Self::first_partials(self.homogeneous_derivs(u, v))
     }
 
+    /// Prepare repeated position/partial evaluations along one isoparametric
+    /// line. Contracts the fixed parameter once; the returned derivatives
+    /// remain with respect to the original surface u and v coordinates.
+    /// `along_u` fixes v at `at`; otherwise it fixes u.
+    pub fn iso_derivatives(&self, along_u: bool, at: f64) -> impl Fn(f64) -> SurfaceDerivs + '_ {
+        let (
+            run_degree,
+            run_knots,
+            count,
+            periodic,
+            held_degree,
+            held_knots,
+            held_count,
+            held_periodic,
+        ) = if along_u {
+            (
+                self.u_degree,
+                &self.u_knots,
+                self.n_u,
+                self.u_periodic,
+                self.v_degree,
+                &self.v_knots,
+                self.n_v,
+                self.v_periodic,
+            )
+        } else {
+            (
+                self.v_degree,
+                &self.v_knots,
+                self.n_v,
+                self.v_periodic,
+                self.u_degree,
+                &self.u_knots,
+                self.n_u,
+                self.u_periodic,
+            )
+        };
+        let held = held_knots.as_slice();
+        let at = bspline::settle(at, held[held_degree], held[held_count], held_periodic);
+        let span = bspline::find_span(held, held_degree, held_count, at);
+        let mut values = Vec::with_capacity(count);
+        let mut slopes = Vec::with_capacity(count);
+        for i in 0..count {
+            let mut controls = Row::new();
+            for j in span - held_degree..=span {
+                controls.push(if along_u {
+                    self.control(i, j)
+                } else {
+                    self.control(j, i)
+                });
+            }
+            let mut out = [[0.; 4]; 2];
+            bspline::derivs(held, held_degree, span, at, controls.as_slice(), &mut out);
+            values.push(out[0]);
+            slopes.push(out[1]);
+        }
+        move |t| {
+            let knots = run_knots.as_slice();
+            let t = bspline::settle(t, knots[run_degree], knots[count], periodic);
+            let span = bspline::find_span(knots, run_degree, count, t);
+            let mut sums = [[0.; 4]; 3];
+            if run_degree < Row::INLINE {
+                let (basis, slopes_) = bspline::basis_and_slopes(knots, run_degree, span, t);
+                for i in 0..=run_degree {
+                    let j = span - run_degree + i;
+                    for k in 0..4 {
+                        sums[0][k] += basis[i] * values[j][k];
+                        sums[1][k] += slopes_[i] * values[j][k];
+                        sums[2][k] += basis[i] * slopes[j][k];
+                    }
+                }
+            } else {
+                let range = span - run_degree..=span;
+                let mut out = [[0.; 4]; 2];
+                bspline::derivs(knots, run_degree, span, t, &values[range.clone()], &mut out);
+                sums[0] = out[0];
+                sums[1] = out[1];
+                bspline::derivs(knots, run_degree, span, t, &slopes[range], &mut sums[2..]);
+            }
+            if !along_u {
+                sums.swap(1, 2);
+            }
+            Self::first_partials(sums)
+        }
+    }
+
     fn first_partials([a, au, av]: [Homogeneous; 3]) -> SurfaceDerivs {
         let w = a[3];
         let point = xyz(a) / w;
@@ -1559,6 +1645,54 @@ impl NurbsSurface {
 mod tests {
     use super::*;
     use crate::curve::Circle;
+
+    #[test]
+    fn prepared_isoparametric_partials_match_direct_rational_evaluation() {
+        let dir = |degree| NurbsDirection {
+            degree,
+            knots: KnotVector::bezier(degree, -2., 3.).unwrap(),
+            count: degree + 1,
+        };
+        let points = (0..10)
+            .flat_map(|i| {
+                (0..5).map(move |j| Vec3::new(i as f64, j as f64, ((i + 2 * j) as f64).sin()))
+            })
+            .collect();
+        let weights = (0..50).map(|i| 0.5 + (i % 7) as f64).collect();
+        let high = NurbsSurface::new(dir(9), dir(4), points, Some(weights)).unwrap();
+        let circle = Circle::new(Vec3::ZERO, -Vec3::Y, Vec3::X, 2.).unwrap();
+        let profile = NurbsCurve::arc(&circle, -1., 1.).unwrap();
+        let periodic = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+        for surface in [patch(), high, periodic] {
+            for along in [false, true] {
+                let (run, held) = if along {
+                    (surface.u_domain(), surface.v_domain())
+                } else {
+                    (surface.v_domain(), surface.u_domain())
+                };
+                for k in -1..=11 {
+                    let at = held.at(k as f64 / 10.);
+                    let prepared = surface.iso_derivatives(along, at);
+                    for j in -1..=21 {
+                        let t = run.at(j as f64 / 20.);
+                        let expected = if along {
+                            surface.derivs(t, at)
+                        } else {
+                            surface.derivs(at, t)
+                        };
+                        let got = prepared(t);
+                        for (a, b) in [
+                            (got.point, expected.point),
+                            (got.du, expected.du),
+                            (got.dv, expected.dv),
+                        ] {
+                            assert!(a.distance(b) < 2e-11 * (1. + b.norm()));
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn a_search_from_nearby_finds_what_the_whole_search_finds() {
