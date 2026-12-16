@@ -11,10 +11,8 @@ pub fn read_plane_cut(text: &str) -> Result<(Body, Plane)> {
     for (&id, records) in &doc.data {
         for r in records {
             match r.name.as_str() {
-                "SHAPE_DEFINITION_REPRESENTATION" => {
-                    if root.replace(r.link(id, 1)?).is_some() {
-                        return Err(Error::Unsupported("multiple products in plane cut".into()));
-                    }
+                "SHAPE_DEFINITION_REPRESENTATION" if root.replace(r.link(id, 1)?).is_some() => {
+                    return Err(Error::Unsupported("multiple products in plane cut".into()));
                 }
                 "MAPPED_ITEM" | "NEXT_ASSEMBLY_USAGE_OCCURRENCE" => {
                     return Err(Error::Unsupported(r.name.clone()))
