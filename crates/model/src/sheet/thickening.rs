@@ -1,0 +1,151 @@
+//! Build caps and walls with shared topology, retaining arbitrary UV trims.
+use super::{bad, finish, support, Body, BodyKind, Curve, ModelError, NurbsSurface, Sense};
+use openkernel_geom::{KnotVector, Line, NurbsCurve, SpCurve, TrimmedCurve};
+
+pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
+    let source = support(sheet)?;
+    let shifted = super::offset_sheet(sheet, distance)?;
+    let target = support(&shifted)?;
+    let wires = super::curved::wires(sheet)?;
+    let mut body = Body::new(BodyKind::Solid);
+    body.set_resolution(sheet.res_size(), sheet.res_linear())
+        .map_err(|_| bad("invalid resolution"))?;
+    let front = body.add_shell(body.exterior());
+    let region = body.add_region(true);
+    let back = body.add_shell(region);
+    let sign = if distance > 0. {
+        Sense::Positive
+    } else {
+        Sense::Negative
+    };
+    let mut caps = Vec::new();
+    for (surface, sense) in [(source, sign.flipped()), (target, sign)] {
+        let id = body.add_surface(surface.clone(), Sense::Positive);
+        caps.push(body.add_face(Some(id), sense, front, back));
+    }
+    for wire in wires {
+        // A closed boundary is divided into four exact parameter intervals.
+        // Bounded walls avoid an ambiguous periodic projection at the seam
+        // when exchanged with formats that reconstruct adjacent-face UV data.
+        let wire = if wire.len() == 1
+            && SpCurve::new(source.clone(), wire[0].clone())?
+                .range()
+                .period()
+                .is_some()
+        {
+            let c = &wire[0];
+            let d = c.domain();
+            (0..4)
+                .map(|i| {
+                    portion(
+                        c,
+                        d.low + d.length() * i as f64 / 4.,
+                        d.low + d.length() * (i + 1) as f64 / 4.,
+                    )
+                })
+                .collect::<Result<Vec<_>, _>>()?
+        } else {
+            wire
+        };
+        let mut vertices = [Vec::new(), Vec::new()];
+        for (k, surface) in [source, target].iter().enumerate() {
+            for uv in &wire {
+                let p = uv.point(uv.domain().low);
+                let p = body.add_point(surface.point(p.x, p.y));
+                vertices[k].push(body.add_vertex(p));
+            }
+        }
+        let mut rims = [Vec::new(), Vec::new()];
+        for (k, surface) in [source, target].iter().enumerate() {
+            for (i, uv) in wire.iter().enumerate() {
+                let c: Curve = SpCurve::new((*surface).clone(), uv.clone())?.into();
+                let c = TrimmedCurve::new(c, uv.domain().low, uv.domain().high)?;
+                let c = body.add_curve(c, Sense::Positive);
+                let ends = Some([vertices[k][i], vertices[k][(i + 1) % wire.len()]]);
+                rims[k].push(body.add_edge(ends, Some(c)));
+            }
+        }
+        let mut uprights = Vec::new();
+        for (&bottom, &top) in vertices[0].iter().zip(&vertices[1]) {
+            let a = body.position(bottom);
+            let b = body.position(top);
+            let c = body.add_curve(
+                Line::new(a, (b - a).normalized().ok_or(bad("collapsed thickness"))?)?,
+                Sense::Positive,
+            );
+            uprights.push(body.add_edge(Some([bottom, top]), Some(c)));
+        }
+        for (k, sense) in [sign.flipped(), sign].into_iter().enumerate() {
+            let mut uses: Vec<_> = rims[k].iter().map(|&e| (e, sense)).collect();
+            if sense == Sense::Negative {
+                uses.reverse();
+            }
+            body.add_loop(caps[k], &uses)
+                .map_err(|_| bad("invalid cap loop"))?;
+        }
+        for (i, uv) in wire.iter().enumerate() {
+            let uv = uv.over(0., 1.)?;
+            let mut value = |t: f64, v: f64| {
+                let q = uv.point(t);
+                Some((
+                    source.point(q.x, q.y) * (1. - v) + target.point(q.x, q.y) * v,
+                    1.,
+                ))
+            };
+            let wall = NurbsSurface::approximating(
+                (5, KnotVector::bezier(5, 0., 1.)?),
+                (1, KnotVector::bezier(1, 0., 1.)?),
+                (false, false),
+                (true, false),
+                sheet.res_linear() * 0.125,
+                &mut value,
+            )?;
+            let sid = body.add_surface(wall, Sense::Positive);
+            let face = body.add_face(Some(sid), sign, front, back);
+            let mut uses = vec![
+                (rims[0][i], Sense::Positive),
+                (uprights[(i + 1) % wire.len()], Sense::Positive),
+                (rims[1][i], Sense::Negative),
+                (uprights[i], Sense::Negative),
+            ];
+            if sign == Sense::Negative {
+                uses.reverse();
+                for (_, s) in &mut uses {
+                    *s = s.flipped();
+                }
+            }
+            body.add_loop(face, &uses)
+                .map_err(|_| bad("invalid wall loop"))?;
+        }
+    }
+    finish(body)
+}
+
+// Exact knot insertion keeps rational weights and parameter correspondence.
+fn portion(c: &NurbsCurve, low: f64, high: f64) -> Result<NurbsCurve, ModelError> {
+    let d = c.domain();
+    if !(d.low <= low && low < high && high <= d.high) {
+        return Err(bad("curve interval is outside its domain"));
+    }
+    let mut net = c.clone();
+    let p = c.degree();
+    for t in [low, high] {
+        let count = net.knots().as_slice().iter().filter(|&&k| k == t).count();
+        for _ in count..p {
+            net = net.insert_knot(t)?;
+        }
+    }
+    let k = net.knots().as_slice();
+    let first = k.partition_point(|&t| t <= low);
+    let last = k.partition_point(|&t| t < high);
+    let poles = first - p - 1..last;
+    let mut knots = vec![low; p + 1];
+    knots.extend_from_slice(&k[first..last]);
+    knots.resize(knots.len() + p + 1, high);
+    Ok(NurbsCurve::new(
+        p,
+        KnotVector::new(knots)?,
+        net.points()[poles.clone()].to_vec(),
+        net.weights().map(|w| w[poles].to_vec()),
+    )?)
+}

@@ -95,6 +95,14 @@ pub fn fill_sheet(
     jets: &[SheetJet],
     degree: usize,
 ) -> Result<Body, ModelError> {
+    bounded(solve(polygon, jets, degree)?, polygon)
+}
+
+pub(super) fn solve(
+    polygon: &[[f64; 2]],
+    jets: &[SheetJet],
+    degree: usize,
+) -> Result<NurbsSurface, ModelError> {
     let n = polygon.len();
     if n < 3 || jets.len() != n || !(2..=8).contains(&degree) {
         return Err(bad(
@@ -231,6 +239,11 @@ pub fn fill_sheet(
         count: degree + 1,
     };
     let surface = NurbsSurface::new(dir.clone(), dir, points, None)?;
+    Ok(surface)
+}
+
+pub(super) fn bounded(surface: NurbsSurface, polygon: &[[f64; 2]]) -> Result<Body, ModelError> {
+    let n = polygon.len();
     let wire = (0..n)
         .map(|i| {
             let a = polygon[i];

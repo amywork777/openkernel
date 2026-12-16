@@ -258,16 +258,52 @@ fn polygon(sheet: &Body) -> Result<(Plane, Vec<Vec3>), ModelError> {
     Ok((*plane, points))
 }
 
-/// Thicken a planar polygon or a full rectangular nonperiodic NURBS patch.
+/// Thicken a regular trimmed sheet, retaining holes and periodic boundaries.
+/// Same-support partitions are coalesced; different-support corner joins are
+/// unsupported. Global intersections between distant walls are not certified.
 /// The returned solid has a cap at the original sheet and one at `distance`.
 pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if !distance.is_finite() || distance == 0. {
         return Err(bad("thickness must be finite and nonzero"));
     }
+    if sheet.kind() == BodyKind::Sheet && sheet.faces().count() > 1 {
+        if !check(sheet).is_empty() {
+            return Err(bad("invalid input sheet"));
+        }
+        let mut joined = sheet.clone();
+        loop {
+            let candidate = joined.edges().find(|&e| {
+                let faces = joined.faces_of_edge(e);
+                if faces.len() != 2 {
+                    return false;
+                }
+                let (a, b) = (joined.face(faces[0]), joined.face(faces[1]));
+                a.sense == b.sense
+                    && a.surface.zip(b.surface).is_some_and(|(a, b)| {
+                        let (a, b) = (joined.surface(a), joined.surface(b));
+                        a.sense == b.sense && a.def == b.def
+                    })
+            });
+            let Some(edge) = candidate else {
+                break;
+            };
+            joined
+                .kill_edge_face(edge)
+                .map_err(|_| ModelError::Unsupported("coalescing sheet partition"))?;
+        }
+        if joined.faces().count() != 1 {
+            return Err(ModelError::Unsupported(
+                "thickening across different supports requires corner joins",
+            ));
+        }
+        return thicken_sheet(&joined, distance);
+    }
     if !matches!(support(sheet)?, Surface::Plane(_)) {
         return curved::thicken(sheet, distance);
     }
-    let (plane, points) = polygon(sheet)?;
+    let Ok((plane, points)) = polygon(sheet) else {
+        return thickening::thicken(sheet, distance);
+    };
     extrude(
         &Profile::polygon(plane.normal, &points)?,
         plane.normal * distance,
@@ -391,3 +427,20 @@ pub use filling::fill_sheet;
 
 mod compatibility;
 use compatibility::compatible_curves;
+
+mod thickening;
+
+mod splitting;
+
+mod rational;
+pub use rational::{rational_fill_sheet, RationalSheetJet};
+
+/// An exact rational sheet of revolution with two open end rings. The profile
+/// must stay off the axis and have distinct ends. No end caps are introduced.
+pub fn revolved_sheet(profile: &NurbsCurve, origin: Vec3, axis: Vec3) -> Result<Body, ModelError> {
+    let s = NurbsSurface::revolve(profile, origin, axis)?;
+    let (u, v) = (s.u_domain(), s.v_domain());
+    let bottom = NurbsCurve::segment(Vec3::new(u.low, v.low, 0.), Vec3::new(u.high, v.low, 0.))?;
+    let top = NurbsCurve::segment(Vec3::new(u.high, v.high, 0.), Vec3::new(u.low, v.high, 0.))?;
+    trimming::wire_sheet(&s.into(), &[vec![bottom], vec![top]])
+}

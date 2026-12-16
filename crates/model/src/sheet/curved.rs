@@ -26,18 +26,25 @@ pub(super) fn offset(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
         _ => return Err(ModelError::Unsupported("offset surface support")),
     };
     if let Surface::Nurbs(s) = surface {
-        let expected = super::surface_sheet(surface, s.u_domain(), s.v_domain())?;
-        if sheet.census() == expected.census()
-            && sheet.edges().all(|e| {
-                expected.edges().any(|other| {
-                    super::sewing::matching(sheet, e, &expected, other, sheet.res_linear())
-                        .is_some()
+        if !s.is_periodic().0 && !s.is_periodic().1 {
+            let expected = super::surface_sheet(surface, s.u_domain(), s.v_domain())?;
+            if sheet.census() == expected.census()
+                && sheet.edges().all(|e| {
+                    expected.edges().any(|other| {
+                        super::sewing::matching(sheet, e, &expected, other, sheet.res_linear())
+                            .is_some()
+                    })
                 })
-            })
-        {
-            return super::surface_sheet(&shifted, s.u_domain(), s.v_domain());
+            {
+                return super::surface_sheet(&shifted, s.u_domain(), s.v_domain());
+            }
         }
     }
+    super::trimming::wire_sheet(&shifted, &wires(sheet)?)
+}
+
+pub(super) fn wires(sheet: &Body) -> Result<Vec<Vec<NurbsCurve>>, ModelError> {
+    let surface = support(sheet)?;
     let face = sheet.face(sheet.faces().next().unwrap());
     let mut wires = Vec::new();
     for &lp in &face.loops {
@@ -57,20 +64,66 @@ pub(super) fn offset(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
                     }
                     (c, r)
                 };
-            fn existing_uv(curve: &openkernel_geom::Curve) -> Option<&NurbsCurve> {
+            fn existing_uv<'a>(
+                curve: &'a openkernel_geom::Curve,
+                surface: &Surface,
+            ) -> Option<&'a NurbsCurve> {
                 match curve {
-                    openkernel_geom::Curve::Sp(c) => Some(c.uv_curve()),
-                    openkernel_geom::Curve::Trimmed(c) => existing_uv(c.basis()),
+                    openkernel_geom::Curve::Sp(c) if c.surface() == surface => Some(c.uv_curve()),
+                    openkernel_geom::Curve::Trimmed(c) => existing_uv(c.basis(), surface),
                     _ => None,
                 }
             }
-            if let Some(uv) = existing_uv(curve) {
+            if let Some(uv) = existing_uv(curve, surface) {
                 if range.start == uv.domain().low && range.end == uv.domain().high {
                     wire.push(uv.clone());
                     continue;
                 }
                 if range.start == uv.domain().high && range.end == uv.domain().low {
                     wire.push(uv.reversed());
+                    continue;
+                }
+            }
+            // Preserve isoparametric spline boundaries algebraically. A fitted
+            // projection can overshoot a finite support domain by roundoff.
+            let mut basis = curve;
+            while let openkernel_geom::Curve::Trimmed(c) = basis {
+                basis = c.basis();
+            }
+            if let (Surface::Nurbs(s), openkernel_geom::Curve::Nurbs(c)) = (surface, basis) {
+                let (u, v) = s.parameters_of(c.point((range.start + range.end) * 0.5));
+                let mut found = None;
+                for (along, at) in [
+                    (true, s.v_domain().low),
+                    (true, s.v_domain().high),
+                    (false, s.u_domain().low),
+                    (false, s.u_domain().high),
+                    (true, v),
+                    (false, u),
+                ] {
+                    let iso = s.iso_curve(along, at)?;
+                    if iso.degree() == c.degree()
+                        && iso.knots() == c.knots()
+                        && iso.weights() == c.weights()
+                        && iso
+                            .points()
+                            .iter()
+                            .zip(c.points())
+                            .all(|(a, b)| a.distance(*b) <= sheet.res_linear() * 0.1)
+                    {
+                        let point = |t| {
+                            if along {
+                                openkernel_math::Vec3::new(t, at, 0.)
+                            } else {
+                                openkernel_math::Vec3::new(at, t, 0.)
+                            }
+                        };
+                        found = Some(NurbsCurve::segment(point(range.start), point(range.end))?);
+                        break;
+                    }
+                }
+                if let Some(uv) = found {
+                    wire.push(uv);
                     continue;
                 }
             }
@@ -85,7 +138,7 @@ pub(super) fn offset(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
         }
         wires.push(wire);
     }
-    super::trimming::wire_sheet(&shifted, &wires)
+    Ok(wires)
 }
 
 /// Thicken a complete, regular, nonperiodic rectangular NURBS patch. Caps
@@ -94,15 +147,16 @@ pub(super) fn offset(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
 /// self-intersection of distant parts is not certified.
 pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     let Surface::Nurbs(s) = support(sheet)? else {
-        return Err(ModelError::Unsupported(
-            "curved thickening requires a rectangular NURBS patch",
-        ));
+        return super::thickening::thicken(sheet, distance);
     };
+    if s.is_periodic().0 || s.is_periodic().1 {
+        return super::thickening::thicken(sheet, distance);
+    }
     let (u, v) = (s.u_domain(), s.v_domain());
     let expected = super::surface_sheet(&s.clone().into(), u, v)?;
     // Require the complete natural rectangle, not merely four arbitrary corners.
     if sheet.census() != expected.census() {
-        return Err(bad("thickening requires the full rectangular support"));
+        return super::thickening::thicken(sheet, distance);
     }
     let mut used = std::collections::HashSet::new();
     for edge in sheet.edges() {
@@ -110,9 +164,7 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
             super::sewing::matching(sheet, edge, &expected, other, sheet.res_linear()).is_some()
         });
         if !found.is_some_and(|e| used.insert(e)) {
-            return Err(bad(
-                "thickening requires rectangular isoparametric boundaries",
-            ));
+            return super::thickening::thicken(sheet, distance);
         }
     }
     let offset = s.offset(distance, sheet.res_linear() * 0.25)?;

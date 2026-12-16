@@ -12,7 +12,7 @@ fn basis(c: &Curve) -> &Curve {
 
 // Equality of the entire support, not a finite set of point samples. The
 // endpoint and midpoint tests below then distinguish complementary arcs.
-fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
+pub(super) fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
     match (basis(a), basis(b)) {
         (Curve::Line(a), Curve::Line(b)) => {
             a.direction.cross(b.direction).norm() < 1e-12
@@ -116,7 +116,8 @@ pub(super) fn matching(a: &Body, ea: EdgeId, b: &Body, eb: EdgeId, eps: f64) -> 
 /// Sew connected, consistently oriented sheets along complete matching edges.
 /// Lines, circles and compatible NURBS are compared by their support geometry;
 /// other representations must be structurally identical. Partial overlaps
-/// require splitting first. Curves and per-face trim curves are retained.
+/// split at coincident foreign endpoints; per-fin tolerant splits are rejected.
+/// Curves and per-face trim curves are retained.
 /// Closed outward-oriented manifolds become solids; open ones remain sheets.
 pub fn sew_sheets(sheets: &[&Body]) -> Result<Body, ModelError> {
     if sheets.is_empty()
@@ -126,7 +127,8 @@ pub fn sew_sheets(sheets: &[&Body]) -> Result<Body, ModelError> {
     {
         return Err(bad("expected valid sheets"));
     }
-    sew(sheets, false)
+    let split = super::splitting::split(sheets)?;
+    sew(&split.iter().collect::<Vec<_>>(), false)
 }
 
 fn sew(sheets: &[&Body], solid: bool) -> Result<Body, ModelError> {
