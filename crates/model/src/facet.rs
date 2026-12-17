@@ -522,6 +522,17 @@ fn segments_for_faces(
         let Some(surface) = surface.filter(|s| !matches!(s, Surface::Plane(_))) else {
             continue;
         };
+        let parameter_curve = body
+            .edge_curve(edge)
+            .and_then(|(curve, _)| crate::mass::parameter_trace(curve, surface, body.res_linear()));
+        let curve_normal = |curve: &openkernel_geom::Curve, t| {
+            if let Some(uv) = parameter_curve.as_ref() {
+                let (u, v) = uv.uv(t);
+                surface.normal(u, v)
+            } else {
+                surface.normal_near(curve.point(t))
+            }
+        };
         // A straight spline boundary can have matching endpoint normals
         // even when the surface turns substantially in between.
         if segments == 1
@@ -551,7 +562,7 @@ fn segments_for_faces(
             if !curve.breaks().0.is_empty() {
                 for pair in line.parameters.windows(2) {
                     let h = (pair[1] - pair[0]) * 1e-7;
-                    let normal = |t| surface.normal_near(curve.point(t));
+                    let normal = |t| curve_normal(curve, t);
                     if let (Some(a), Some(b)) = (normal(pair[0] + h), normal(pair[1] - h)) {
                         worst = worst.max(a.cross(b).norm().atan2(a.dot(b)));
                     }
@@ -560,11 +571,8 @@ fn segments_for_faces(
             }
         }
         let mut before: Option<Vec3> = None;
-        let parameter_curve = body
-            .edge_curve(edge)
-            .and_then(|(curve, _)| crate::mass::parameter_trace(curve, surface));
         for (&p, &t) in line.points.iter().zip(&line.parameters) {
-            let normal = if let Some(uv) = parameter_curve {
+            let normal = if let Some(uv) = parameter_curve.as_ref() {
                 let (u, v) = uv.uv(t);
                 surface.normal(u, v)
             } else {
@@ -615,8 +623,14 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
         let Some(id) = body.face(body.fin_face(fin)).surface else {
             continue;
         };
-        let Some(Surface::Nurbs(s)) = body.surface(id).def.as_basic() else {
+        let Some(surface @ Surface::Nurbs(s)) = body.surface(id).def.as_basic() else {
             continue;
+        };
+        let trace = crate::mass::parameter_trace(curve, surface, body.res_linear());
+        let uv_at = |t| {
+            trace
+                .as_ref()
+                .map_or_else(|| s.parameters_of(curve.point(t)), |uv| uv.uv(t))
         };
         for axis in 0..2 {
             let cuts = creases(s, axis);
@@ -631,7 +645,7 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
             let periodic = s.is_periodic();
             let wrap = [periodic.0, periodic.1][axis];
             let parameter = |t| {
-                let (u, v) = s.parameters_of(curve.point(t));
+                let (u, v) = uv_at(t);
                 [u, v][axis]
             };
             let lift = |x: f64, near: f64| {
@@ -646,7 +660,7 @@ fn mark_crease_ends(body: &Body, edge: EdgeId, line: &mut EdgePolyline) {
             // the positive Gram determinant avoids division near poles.
             let sample = |t| {
                 let tangent = curve.derivs(t);
-                let (u, v) = s.parameters_of(tangent.point);
+                let (u, v) = uv_at(t);
                 let d = s.derivs(u, v);
                 let (a, b) = if axis == 0 {
                     (d.du, d.dv)

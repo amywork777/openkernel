@@ -3,6 +3,40 @@ use crate::{GeomError, NurbsCurve, NurbsDirection, NurbsSurface};
 use openkernel_math::Interval;
 
 impl NurbsSurface {
+    /// Recognise a native boundary isocurve by its complete rational control
+    /// net. Returns `(along_u, fixed_parameter)` only for a unique match.
+    /// The varying parameter is the curve's original parameter. Reparametrised,
+    /// reversed and ambiguous carriers require an explicit parameter curve.
+    pub fn boundary_isocurve(&self, curve: &NurbsCurve, tolerance: f64) -> Option<(bool, f64)> {
+        if !(tolerance.is_finite() && tolerance >= 0.) {
+            return None;
+        }
+        let mut found = None;
+        for (along, at) in [
+            (true, self.v_domain().low),
+            (true, self.v_domain().high),
+            (false, self.u_domain().low),
+            (false, self.u_domain().high),
+        ] {
+            let iso = self.iso_curve(along, at).ok()?;
+            if iso.degree() == curve.degree()
+                && iso.knots() == curve.knots()
+                && iso.weights() == curve.weights()
+                && iso
+                    .points()
+                    .iter()
+                    .zip(curve.points())
+                    .all(|(a, b)| a.distance(*b) <= tolerance)
+            {
+                if found.is_some() {
+                    return None;
+                }
+                found = Some((along, at));
+            }
+        }
+        found
+    }
+
     /// Restrict to a nonempty rectangle inside the native parameter domain.
     /// Knot insertion retains the rational geometry and parameter values;
     /// no approximation or reparametrisation is used. The resulting chart is

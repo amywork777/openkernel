@@ -1,4 +1,4 @@
-use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+use openkernel_geom::{KnotVector, NurbsCurve, NurbsDirection, NurbsSurface};
 use openkernel_math::{Interval, Vec3};
 
 #[test]
@@ -52,6 +52,58 @@ fn rational_tensor_restriction_retains_positions_and_two_jets() {
                 Interval::new(surface.u_domain().low - 1., u.high),
             ] {
                 assert!(surface.restricted(invalid, v).is_err());
+            }
+        }
+    }
+}
+
+#[test]
+fn periodic_rational_support_is_cut_at_native_knots_and_between_them() {
+    let profile = NurbsCurve::segment(Vec3::X, Vec3::X * 2. + Vec3::Z).unwrap();
+    let surface = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+    assert!(surface.is_periodic().0);
+    let circle = surface.iso_curve(true, surface.v_domain().low).unwrap();
+    assert_eq!(
+        surface.boundary_isocurve(&circle, 1e-12),
+        Some((true, surface.v_domain().low))
+    );
+    assert!(surface
+        .boundary_isocurve(&circle.reversed(), 1e-12)
+        .is_none());
+    // The two generators occupy the same locus at opposite periodic seams.
+    // A spatial carrier alone cannot select which UV branch owns it.
+    let seam = surface.iso_curve(false, surface.u_domain().low).unwrap();
+    assert!(surface.boundary_isocurve(&seam, 1e-12).is_none());
+    for (low, high) in [(0., 1.), (0.25, 0.75), (0.13, 0.89)] {
+        let u = Interval::new(surface.u_domain().at(low), surface.u_domain().at(high));
+        let v = Interval::new(0.2, 0.9);
+        let part = surface.restricted(u, v).unwrap();
+        assert_eq!(part.is_periodic(), (false, false));
+        for (knots, degree, domain) in [
+            (part.u_knots(), part.u_degree(), u),
+            (part.v_knots(), part.v_degree(), v),
+        ] {
+            assert_eq!(
+                knots
+                    .as_slice()
+                    .iter()
+                    .filter(|&&k| k == domain.low)
+                    .count(),
+                degree + 1
+            );
+            assert_eq!(
+                knots
+                    .as_slice()
+                    .iter()
+                    .filter(|&&k| k == domain.high)
+                    .count(),
+                degree + 1
+            );
+        }
+        for i in 0..=32 {
+            for j in 0..=8 {
+                let (u, v) = (u.at(i as f64 / 32.), v.at(j as f64 / 8.));
+                assert!(surface.point(u, v).distance(part.point(u, v)) < 1e-12);
             }
         }
     }

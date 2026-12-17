@@ -1,0 +1,60 @@
+use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+use openkernel_math::{Interval, Vec3};
+use openkernel_model::{mass_properties, surface_sheet, tessellate, FacetOptions};
+
+#[test]
+fn native_isocurves_keep_their_branch_at_regular_tangential_contacts() {
+    let points = [
+        (-0.5, 0.25),
+        (0.75, -0.75),
+        (0., 19. / 12.),
+        (-0.75, -0.75),
+        (0.5, 0.25),
+    ];
+    let surface = NurbsSurface::new(
+        NurbsDirection {
+            degree: 4,
+            knots: KnotVector::bezier(4, 0., 1.).unwrap(),
+            count: 5,
+        },
+        NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+            count: 2,
+        },
+        points
+            .into_iter()
+            .flat_map(|(x, y)| [Vec3::new(x, y, 0.), Vec3::new(x, y, 1.)])
+            .collect(),
+        None,
+    )
+    .unwrap();
+    let (profile, _, _) = surface.translation_profile(1e-12).unwrap();
+    // Independent dimension-reduced reference: the area of a unit-height
+    // perpendicular translation is the length of its profile, counted once
+    // for every parameter branch even when branches touch in space.
+    let panels = 16384;
+    let length = (0..=panels)
+        .map(|i| {
+            let weight = if i == 0 || i == panels {
+                1.
+            } else if i % 2 == 0 {
+                2.
+            } else {
+                4.
+            };
+            profile.derivative(i as f64 / panels as f64).norm() * weight
+        })
+        .sum::<f64>()
+        / (3. * panels as f64);
+    let body = surface_sheet(
+        &surface.into(),
+        Interval::new(0., 1.),
+        Interval::new(0., 1.),
+    )
+    .unwrap();
+    assert!(openkernel_topo::check(&body).is_empty());
+    assert!((mass_properties(&body).unwrap().area - length).abs() < 1e-8);
+    let mesh = tessellate(&body, &FacetOptions::new(0.005, 0.15)).unwrap();
+    assert!(!mesh.triangles.is_empty() && mesh.triangles.len() < 20000);
+}

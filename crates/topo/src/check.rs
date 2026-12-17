@@ -1018,5 +1018,9 @@ fn exact_carrier(mut curve: &Curve, surface: &Surface) -> bool {
     while let Curve::Trimmed(trim) = curve {
         curve = trim.basis();
     }
-    matches!(curve,Curve::Sp(sp) if sp.surface()==surface)
+    match (curve, surface) {
+        (Curve::Sp(sp), _) => sp.surface() == surface,
+        (Curve::Nurbs(c), Surface::Nurbs(s)) => s.boundary_isocurve(c, 0.).is_some(),
+        _ => false,
+    }
 }
