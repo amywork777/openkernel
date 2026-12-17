@@ -1314,14 +1314,33 @@ impl Faceter<'_> {
         let mut nodes: Vec<Node> = Vec::new();
         let mut numbered: BTreeMap<[u64; 2], u32> = BTreeMap::new();
         let mut constraints: Vec<(u32, u32)> = Vec::new();
+        let mut charts: BTreeMap<u32, Vec<[f64; 2]>> = BTreeMap::new();
         for ring in &rings {
             let ids: Vec<u32> = ring
                 .iter()
                 .map(|node| {
+                    // Incident traces can evaluate one shared endpoint a few
+                    // ulps apart. A slit then appears to cross itself. Reuse
+                    // only this mesh point's roundoff-equivalent chart; seam
+                    // copies and distinct self-contact branches stay separate.
+                    let mut node = *node;
+                    let known = charts.entry(node.point).or_default();
+                    if let Some(&uv) = known.iter().find(|uv| {
+                        (0..2).all(|axis| {
+                            (uv[axis] - node.uv[axis]).abs()
+                                <= 32.
+                                    * f64::EPSILON
+                                    * uv[axis].abs().max(node.uv[axis].abs()).max(1.)
+                        })
+                    }) {
+                        node.uv = uv;
+                    } else {
+                        known.push(node.uv);
+                    }
                     *numbered
                         .entry(node.uv.map(f64::to_bits))
                         .or_insert_with(|| {
-                            nodes.push(*node);
+                            nodes.push(node);
                             nodes.len() as u32 - 1
                         })
                 })
