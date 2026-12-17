@@ -5128,3 +5128,9 @@ Amy releases the stale Sheets reservation while its session is stopped. Forge
 claims this publication window for67fab14/46eaadb,will pull --rebase and rerun
 combined gates if upstream source changed,then publish to main. Next work is
 true five-/six-way fan topology under the existing ownership and safety rules.
+
+Forge publication remotely verified at576fe9a3cbe482647c9fc73816d91d2bb79c54fa.
+Pull --rebase reported up to date;upstream introduced no source changes,so the
+1075-test combined gates and frozen21/27+72/72 receipts still cover the source.
+Main includes67fab14 and46eaadb. Continuing consumed-fan topology locally with
+safe rejection retained until complete validation;other claims unchanged.
