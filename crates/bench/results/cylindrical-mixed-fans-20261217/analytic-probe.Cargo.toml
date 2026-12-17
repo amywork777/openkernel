@@ -1,0 +1,12 @@
+[package]
+name="openkernel-analytic-candidate"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/Users/amyzhou/Desktop/Code/openkernel/crates/math"}
+openkernel-geom={path="/Users/amyzhou/Desktop/Code/openkernel/crates/geom"}
+openkernel-topo={path="/Users/amyzhou/Desktop/Code/openkernel/crates/topo"}
+openkernel-model={path="/Users/amyzhou/Desktop/Code/openkernel/crates/model"}
+openkernel-step={path="/Users/amyzhou/Desktop/Code/openkernel/crates/step"}
+openkernel-xt={path="/Users/amyzhou/Desktop/Code/openkernel/xt"}

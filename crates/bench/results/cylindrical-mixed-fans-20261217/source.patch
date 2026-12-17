@@ -1,0 +1,229 @@
+diff --git a/crates/model/src/blend/network/split.rs b/crates/model/src/blend/network/split.rs
+index cdc6723..1474969 100644
+--- a/crates/model/src/blend/network/split.rs
++++ b/crates/model/src/blend/network/split.rs
+@@ -23,6 +23,7 @@ pub(super) fn round(source: &Body, chosen: &BTreeSet<EdgeId>, r: f64) -> Result<
+         let sign = need(source.face_orientation(f), "support orientation")?.sign();
+         match support(source, f)? {
+             Surface::Sphere(s) if sign == 1. && s.radius > r + source.res_linear() => {}
++            Surface::Cylinder(c) if sign == 1. && c.radius > r + source.res_linear() => {}
+             Surface::Torus(t) if sign == -1. && t.major_radius > 2. * (t.minor_radius + r) => {
+                 tori += 1;
+             }
+diff --git a/crates/model/src/blend/variable/spline/fan.rs b/crates/model/src/blend/variable/spline/fan.rs
+index 38420e6..d394485 100644
+--- a/crates/model/src/blend/variable/spline/fan.rs
++++ b/crates/model/src/blend/variable/spline/fan.rs
+@@ -147,7 +147,10 @@ fn insert_geometry(
+                 return Err(bad());
+             }
+             let (c, _) = source.edge_curve(e).ok_or_else(bad)?;
+-            if !matches!(c, Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_)) {
++            if !matches!(
++                c,
++                Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_) | Curve::Intersection(_)
++            ) {
+                 return Err(bad());
+             }
+             let span = source.edge_interval(e).ok_or_else(bad)?;
+@@ -595,13 +598,33 @@ fn bridge(
+ ) -> Option<(Curve, Sense)> {
+     use openkernel_geom::{intersect_surfaces, SurfaceMeeting};
+     use openkernel_math::Interval;
+-    let window = [a.u_range().interval, a.v_range().interval].map(|w| {
++    let uv = points.map(|p| a.parameters_of(p));
++    let derivatives = uv.map(|(u, v)| a.derivs(u, v));
++    let ranges = [a.u_range().interval, a.v_range().interval];
++    let window = [0, 1].map(|i| {
++        let w = ranges[i];
+         if w.low.is_finite() && w.high.is_finite() {
+-            w
+-        } else {
+-            Interval::new(-1., 1.)
++            return w;
+         }
++        // Unbounded support coordinates need a local window around the actual
++        // endpoints, not around the arbitrary origin of the support chart.
++        let values = uv.map(|(u, v)| if i == 0 { u } else { v });
++        let speed = derivatives
++            .iter()
++            .map(|d| if i == 0 { d.du.norm() } else { d.dv.norm() })
++            .fold(f64::INFINITY, f64::min);
++        let reach = (4. * points[0].distance(points[1])).max(64. * tol) / speed;
++        Interval::new(
++            values[0].min(values[1]) - reach,
++            values[0].max(values[1]) + reach,
++        )
+     });
++    if window
++        .iter()
++        .any(|w| !w.low.is_finite() || !w.high.is_finite() || w.low >= w.high)
++    {
++        return None;
++    }
+     let SurfaceMeeting::Curves(curves) = intersect_surfaces(a, b, window, tol * 0.01).ok()? else {
+         return None;
+     };
+@@ -658,7 +681,7 @@ pub(super) fn overhang(
+     if stops
+         .iter()
+         .flatten()
+-        .any(|s| !matches!(s.surface, Surface::Sphere(_)))
++        .any(|s| !matches!(s.surface, Surface::Sphere(_) | Surface::Cylinder(_)))
+     {
+         return Err(bad());
+     }
+@@ -807,7 +830,39 @@ pub(super) fn overhang(
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::envelope;
++    use super::{bridge, envelope};
++
++    #[test]
++    fn bridge_window_tracks_unbounded_support_chart_origins() {
++        use openkernel_geom::{Cylinder, Surface};
++        use openkernel_math::Vec3;
++        let endpoints =
++            [3.8_f64, 3.9].map(|z| Vec3::new(2. + (16. - z * z).sqrt(), (25. - z * z).sqrt(), z));
++        for shift in [0., 1000., -1000.] {
++            let a =
++                Surface::Cylinder(Cylinder::new(Vec3::X * shift, Vec3::X, 5., Vec3::Y).unwrap());
++            let b = Surface::Cylinder(
++                Cylinder::new(Vec3::X * 2. + Vec3::Y * shift, Vec3::Y, 4., Vec3::Z).unwrap(),
++            );
++            let (curve, sense) =
++                bridge(&a, &b, endpoints, 1e-7).unwrap_or_else(|| panic!("support origin {shift}"));
++            let domain = curve.range().interval;
++            let ends = if sense.is_positive() {
++                [domain.low, domain.high]
++            } else {
++                [domain.high, domain.low]
++            };
++            for (t, p) in ends.into_iter().zip(endpoints) {
++                assert!(curve.point(t).distance(p) < 1e-8);
++            }
++            for i in 0..=24 {
++                let t = domain.low + domain.length() * i as f64 / 24.;
++                let p = curve.point(t);
++                assert!(a.distance_to(p) < 1e-8);
++                assert!(b.distance_to(p) < 1e-8);
++            }
++        }
++    }
+ 
+     #[test]
+     fn consumed_middle_stop_is_removed_from_the_boundary_not_the_body() {
+diff --git a/crates/model/tests/analytic_mixed_fans.rs b/crates/model/tests/analytic_mixed_fans.rs
+new file mode 100644
+index 0000000..db08f9f
+--- /dev/null
++++ b/crates/model/tests/analytic_mixed_fans.rs
+@@ -0,0 +1,107 @@
++//! Original mixed fans whose stopping walls are cylindrical, not spherical.
++use openkernel_geom::Surface;
++use openkernel_math::{Frame, Vec3};
++use openkernel_model::{blend_edges, cylinder, intersect, sphere, tessellate, unite, FacetOptions};
++use openkernel_topo::{check, Body};
++
++fn network(n: usize, scale: f64, rotated: bool) -> Body {
++    let frame = if rotated {
++        Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++    } else {
++        Frame::world()
++    };
++    let walls: Vec<_> = (0..n)
++        .map(|i| {
++            let a = std::f64::consts::TAU * i as f64 / n as f64;
++            let normal = frame.vector(a.cos(), a.sin(), 0.);
++            let d = 3. * (1. + 0.15 * (i as f64 * 1.7 + 0.4).sin()) * scale;
++            let radius = (64. * scale * scale + d * d).sqrt();
++            let centre = frame.origin() + normal * d;
++            if i < 2 {
++                sphere(&Frame::at(centre), radius).unwrap()
++            } else {
++                let axis = frame.z().cross(normal);
++                cylinder(
++                    &Frame::from_z(centre - axis * (30. * scale), axis).unwrap(),
++                    radius,
++                    60. * scale,
++                )
++                .unwrap()
++            }
++        })
++        .collect();
++    walls[2..]
++        .iter()
++        .fold(unite(&walls[0], &walls[1]).unwrap(), |body, wall| {
++            intersect(&body, wall).unwrap()
++        })
++}
++
++fn verify(body: &Body, scale: f64) {
++    assert_eq!(check(body), []);
++    assert_eq!(body.regions().filter(|&r| body.region(r).solid).count(), 1);
++    assert!(tessellate(body, &FacetOptions::new(0.02 * scale, 0.15))
++        .unwrap()
++        .is_closed());
++    for edge in body.edges() {
++        let faces = body.faces_of_edge(edge);
++        assert_eq!(faces.len(), 2);
++        let (curve, _) = body.edge_curve(edge).unwrap();
++        let span = body.edge_interval(edge).unwrap();
++        for i in 0..=24 {
++            let p = curve.point(span.at(i as f64 / 24.));
++            let normals: Vec<_> = faces
++                .iter()
++                .map(|&f| {
++                    let s = body
++                        .surface(body.face(f).surface.unwrap())
++                        .def
++                        .as_basic()
++                        .unwrap();
++                    let (u, v) = s.parameters_of(p);
++                    assert!(s.point(u, v).distance(p) <= body.res_linear());
++                    body.face_normal(f, u, v).unwrap()
++                })
++                .collect();
++            assert!(normals[0].distance(normals[1]) < 2e-5);
++        }
++    }
++}
++
++#[test]
++fn cylindrical_stopping_fans_preserve_all_wall_contacts() {
++    for n in [4, 5, 6] {
++        for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
++            let body = network(n, scale, rotated);
++            assert_eq!(check(&body), []);
++            assert!(body.vertices().all(|v| body.edges_at(v).len() == n));
++            assert!(body.faces().any(|f| matches!(
++                body.surface(body.face(f).surface.unwrap()).def.as_basic(),
++                Some(Surface::Cylinder(_))
++            )));
++            let saved = body.clone();
++            let rounded = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2 * scale)
++                .unwrap_or_else(|err| panic!("n {n} scale {scale}: {err:?}"));
++            openkernel_topo::compare(&body, &saved).unwrap();
++            verify(&rounded, scale);
++            for f in body.faces() {
++                let original = body.surface(body.face(f).surface.unwrap()).def.as_basic();
++                assert!(rounded.faces().any(|g| rounded
++                    .surface(rounded.face(g).surface.unwrap())
++                    .def
++                    .as_basic()
++                    == original));
++            }
++        }
++    }
++}
++
++#[test]
++fn oversized_cylindrical_stopping_fans_are_transactional() {
++    for n in [4, 5, 6] {
++        let body = network(n, 1., false);
++        let saved = body.clone();
++        assert!(blend_edges(&body, &body.edges().collect::<Vec<_>>(), 8.).is_err());
++        openkernel_topo::compare(&body, &saved).unwrap();
++    }
++}

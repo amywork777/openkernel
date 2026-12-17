@@ -1,0 +1,69 @@
+{
+  "purpose": "Original cylindrical stopping fans; same primary spherical rails; not arbitrary-support parity",
+  "deadline_seconds": 20,
+  "cases": [
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2
+    },
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2
+    },
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2
+    }
+  ]
+}

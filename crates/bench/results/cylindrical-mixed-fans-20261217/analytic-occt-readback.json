@@ -1,0 +1,113 @@
+{
+  "scope": "Native STEP readback, not independently constructed fillet equivalence",
+  "rows": [
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "sha256": "c5e53df0ec0687c8fa823bdf1ed111d8eff13b59f2980b035a4be4696e23ac62",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1.7072687980019152,
+      "occt_readback_volume": 1.7072687982060673,
+      "relative_difference": 1.1957814074414915e-10
+    },
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "sha256": "4142f1fa4f8ea2f015c56f5fb2bf1b4bde79bb8d1a48a68bcbe2b6ea3b359517",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1707.268798001911,
+      "occt_readback_volume": 1707.2687980082667,
+      "relative_difference": 3.722774267943689e-12
+    },
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "sha256": "387952f184a67eea6f9f302036697ccc829d3763ac2dff80b0f82ab4c7dcae30",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1707268.797989497,
+      "occt_readback_volume": 1707268.7979908388,
+      "relative_difference": 7.859354080373144e-13
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "sha256": "fa9baea4546c03e7e5fd9fa17dcabc9e31219b6f92e84634a2f99aa1da98533e",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1.2792035683613756,
+      "occt_readback_volume": 1.2792035686781722,
+      "relative_difference": 2.4765142686982415e-10
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "sha256": "d8ed47a34b02c132eec5d459cd476e8fa3a43dc7d5ff6170c22e04e9ac9fe1fd",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1279.2035683604327,
+      "occt_readback_volume": 1279.2035683802897,
+      "relative_difference": 1.5522938111608964e-11
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "sha256": "5a086da47e17e9cfa2199dc338d5786a88d322f3347cc937e06b38f86542d7cc",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1279203.5683610474,
+      "occt_readback_volume": 1279203.5683620528,
+      "relative_difference": 7.859286388526174e-13
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "sha256": "a549548e67d36098ba9a69e827d10c5a9baadff7d59ae62a9524f0b1a4bcdb48",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1.1207187435042136,
+      "occt_readback_volume": 1.1207187436827022,
+      "relative_difference": 1.5926257886028746e-10
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "sha256": "5a3d9fe979d3962eba09348f1848c87f9ce1c60adb6632636b9a8ae26ce2bdef",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1120.7187435019603,
+      "occt_readback_volume": 1120.718743513956,
+      "relative_difference": 1.070364927738273e-11
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "sha256": "f647a2bedc6499fd9f53a6182edc118126646c100a0c5760e63f14c2a9d5a25c",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1120718.743502056,
+      "occt_readback_volume": 1120718.7435015044,
+      "relative_difference": 4.92162550161726e-13
+    }
+  ]
+}

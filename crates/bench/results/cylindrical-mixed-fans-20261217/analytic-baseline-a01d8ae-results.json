@@ -1,0 +1,114 @@
+{
+  "rows": [
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 1.7074925278738666 A 7.593000765559717 faults []\nblend error Unsupported(Edge#0, \"invalid multi-face rolling stop\")\n",
+      "stderr": "",
+      "seconds": 0.050189375
+    },
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 1707.4925278738658 A 759.3000765559715 faults []\nblend error Unsupported(Edge#0, \"invalid multi-face rolling stop\")\n",
+      "stderr": "",
+      "seconds": 0.037939208
+    },
+    {
+      "n": 4,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 1707492.5278738656 A 75930.00765559713 faults []\nblend error Unsupported(Edge#0, \"invalid multi-face rolling stop\")\n",
+      "stderr": "",
+      "seconds": 0.073473083
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]\nsource V 1.2794030742024225 A 6.156309021333776 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 0.035151667
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]\nsource V 1279.4030742024224 A 615.6309021333776 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 0.03365154100000001
+    },
+    {
+      "n": 5,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]\nsource V 1279403.0742024211 A 61563.09021333774 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 0.05630712500000001
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]\nsource V 1.1208665307493435 A 5.536435637384576 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 0.04333058299999998
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]\nsource V 1120.8665307493432 A 553.6435637384577 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 0.044284584000000016
+    },
+    {
+      "n": 6,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "error",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]\nsource V 1120866.5307493433 A 55364.35637384576 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 0.05983091700000004
+    }
+  ],
+  "executable_sha256": "4e17dc16544142177831b6ea8a2151be444146b3e5f7dedb1a2f3a3685df463b",
+  "plan_sha256": "b81a8dbb7517312b09111bd6fdd1b351d1bebaa9fddc471d31728382998034bf"
+}

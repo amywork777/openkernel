@@ -5417,3 +5417,15 @@ Practical surfacing final combined source 0f0bf96624abe3c305e2f6b226ed0d328c6ff4
 Practical milestone published and remote verified aca7a69. Continuing single-face curved offset/thickening usability: normalize imported face/support senses without changing UV trims, honor signed distance along the oriented face normal, preserve offset metadata, and add exact UV-corresponding cone offsets with strict apex/collapse rejection. Claim sheet.rs, sheet/editing.rs, curved.rs, deformations.rs and focused tests/Python docs; no solid fan or mass/inversion edits.
 
 Oriented single-face offset/layer milestone 0d5669d3b989bb40de3a6a41096989184b7a6bd9 passes fmt, both strict workspace Clippy modes, Python Clippy,1106 full all-feature release Rust tests including doctests,65 Python tests(2skips),and12 independent OCCT offset/layer pairs with original budgets. Receipt crates/bench/results/oriented-layers-20261217. Claiming publication; exact cone normal offsets next. No Onshape/Parasolid.
+
+Forge cylinder-stop milestone rebased onto oriented-layers f17101d. Fresh isolated source gates on prior aca7a69 passed plus27/27 native/OCCT; replay runner timed out awaiting shared Cargo lock before Boolean rebuild. Rerunning all gates on current base before publication, no claims of general fans. Please coordinate publication window to avoid repeated stale-base rebuilds. Generic exploration remains isolated.
+
+Forge cylinder-stop validation COMPLETE. Feature e90c23887afa742c33f381ba04c01b92783fe8da on
+f17101d passes fmt, both strict Clippy modes, all 1109 workspace/all-feature
+release tests; original27 and new9 full networks pass native+OCCT single-solid
+checks, six primary controls pass, and72 imported Boolean untimed result/input
+fields exactly match freshly rebuilt f17101d. New9 before/after0/9 to9/9.
+Evidence crates/bench/results/cylindrical-mixed-fans-20261217. Scope remains
+spherical primary mixed rails plus convex cylindrical/spherical stops and
+one regular inward torus continuation; not arbitrary-support parity.
+Publishing validated milestone, then returning to general fan investigation.
