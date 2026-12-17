@@ -15,6 +15,19 @@ fn finish(body: Body) -> Result<Body, ModelError> {
         Err(bad("sheet topology or geometry is invalid"))
     }
 }
+// Construction can move vertices beyond the inherited/default coordinate
+// box. Expand that box before validation without changing linear tolerance.
+fn fit_size_box(body: &mut Body) -> Result<(), ModelError> {
+    let size = body.vertices().fold(body.res_size(), |size, vertex| {
+        let p = body.position(vertex);
+        size.max(2. * p.x.abs())
+            .max(2. * p.y.abs())
+            .max(2. * p.z.abs())
+    });
+    body.set_resolution(size, body.res_linear())
+        .map_err(|_| bad("invalid constructed sheet size box"))
+}
+
 fn interval(r: Interval) -> bool {
     r.low.is_finite() && r.high.is_finite() && r.high > r.low
 }

@@ -164,6 +164,8 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
                 .map_err(|_| bad("invalid wall loop"))?;
         }
     }
+    // The outer cap can extend beyond even a correctly sized source box.
+    super::fit_size_box(&mut body)?;
     finish(body)
 }
 

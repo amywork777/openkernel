@@ -97,5 +97,7 @@ pub(super) fn wire_sheet(surface: &Surface, wires: &[Vec<NurbsCurve>]) -> Result
         body.add_loop(face, &uses)
             .map_err(|_| bad("trim wire does not close"))?;
     }
+    // Source metadata is inherited only after this temporary body returns.
+    super::fit_size_box(&mut body)?;
     finish(body)
 }

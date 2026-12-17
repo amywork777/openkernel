@@ -619,3 +619,33 @@ def test_imported_sphere_meridian_layers(tmp_path, reverse, extension, operation
                 layer = readback.thicken(distance)
                 assert layer.is_valid
                 assert layer.volume == pytest.approx(factor*abs(r**3-radius**3)/3, rel=1e-7, abs=0)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend"])
+def test_imported_translated_spherical_windows(tmp_path, reverse, extension, operation):
+    import math
+    from openkernel import Sphere
+    for centre in [(200., -300., 400.), (2000., -3000., 4000.), (-2000., 3000., -4000.)]:
+        source = Sheet.from_faces(Sphere(200).moved(centre), [0])
+        if reverse:
+            source = source.reversed()
+        path = tmp_path / f"translated.{extension}"
+        (source.export_step if extension == "step" else source.export_xt)(path)
+        source = Sheet.read(path)
+        for v in [(-1.1, -.2), (.2, 1.1)]:
+            restored = getattr(source, operation)((-8., -5.9), v)
+            factor = 2.1 * (math.sin(v[1])-math.sin(v[0]))
+            assert restored.is_valid and restored.counts == (1, 4, 4)
+            assert restored.area == pytest.approx(factor*200**2, rel=1e-8, abs=0)
+            (restored.export_step if extension == "step" else restored.export_xt)(path)
+            readback = Sheet.read(path)
+            assert readback.is_valid
+            assert readback.area == pytest.approx(restored.area, rel=1e-8, abs=0)
+            for distance in [-5., 5.]:
+                r = 200 + distance * (-1 if reverse else 1)
+                assert readback.offset(distance).area == pytest.approx(factor*r*r, rel=1e-8, abs=0)
+                layer = readback.thicken(distance)
+                assert layer.is_valid
+                assert layer.volume == pytest.approx(factor*abs(r**3-200**3)/3, rel=1e-7, abs=0)
