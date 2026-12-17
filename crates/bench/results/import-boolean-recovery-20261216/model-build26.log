@@ -1,0 +1,21 @@
+Waiting for shared Cargo lock
+RUN cargo fmt --all
+RUN cargo clippy --workspace --all-targets --locked -- -D warnings
+    Checking openkernel-geom v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/geom)
+    Checking openkernel-topo v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/topo)
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Checking openkernel-xt v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/xt)
+    Checking openkernel-step v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/step)
+    Checking openkernel-corpus v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/corpus)
+    Checking openkernel-bench v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/bench)
+    Checking openkernel v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/openkernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.68s
+RUN cargo build --release --offline --manifest-path /tmp/openkernel-general-corners/Cargo.toml
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/topo)
+   Compiling openkernel-xt v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/xt)
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/step)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+   Compiling openkernel-general-corners v0.0.0 (/tmp/openkernel-general-corners)
+    Finished `release` profile [optimized] target(s) in 17.73s
+FINAL MODEL CONTROLS PASSED

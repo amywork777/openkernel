@@ -1,0 +1,1810 @@
+{
+  "plan_sha256": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+  "executable_sha256": "1e0e19583e3f3a2a0578bc3ae4c120fb96a8ae19016dc173a5091c113d16f3ce",
+  "base_commit": "9c9ad9dfac4f77d91a890f41940bcd218d30ee2d",
+  "rows": [
+    {
+      "id": "fusion-design-104365_f5c881dd_0",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "7de5fd1473830f3a6478909e3f6f31936328e213457bb57f9e9dc64026e0f5af",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":13,\"input_volume\":0.00000018330716542006175,\"tool_volume\":0.00000019481896818066637}\n{\"phase\":\"result\",\"seconds\":0.013245625,\"faults\":0,\"volume\":0.0000003781261334636018,\"bounds_ok\":true,\"faces\":19}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.25037533300000003,
+      "input": {
+        "phase": "input",
+        "faces": 13,
+        "input_volume": 1.8330716542006175e-07,
+        "tool_volume": 1.9481896818066637e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.013245625,
+        "faults": 0,
+        "volume": 3.781261334636018e-07,
+        "bounds_ok": true,
+        "faces": 19
+      }
+    },
+    {
+      "id": "fusion-design-104365_f5c881dd_0",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "7de5fd1473830f3a6478909e3f6f31936328e213457bb57f9e9dc64026e0f5af",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":13,\"input_volume\":0.00000018330716542006175,\"tool_volume\":0.00000019481896818066637}\n{\"phase\":\"result\",\"seconds\":0.00042375,\"faults\":0,\"volume\":0,\"bounds_ok\":true,\"faces\":0,\"empty\":true}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.01888345899999999,
+      "input": {
+        "phase": "input",
+        "faces": 13,
+        "input_volume": 1.8330716542006175e-07,
+        "tool_volume": 1.9481896818066637e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.00042375,
+        "faults": 0,
+        "volume": 0,
+        "bounds_ok": true,
+        "faces": 0,
+        "empty": true
+      }
+    },
+    {
+      "id": "fusion-design-104365_f5c881dd_0",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "7de5fd1473830f3a6478909e3f6f31936328e213457bb57f9e9dc64026e0f5af",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":13,\"input_volume\":0.00000018330716542006175,\"tool_volume\":0.00000019481896818066637}\n{\"phase\":\"result\",\"seconds\":0.011624208,\"faults\":0,\"volume\":0.00000018330716528293535,\"bounds_ok\":true,\"faces\":13}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.02987579100000004,
+      "input": {
+        "phase": "input",
+        "faces": 13,
+        "input_volume": 1.8330716542006175e-07,
+        "tool_volume": 1.9481896818066637e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.011624208,
+        "faults": 0,
+        "volume": 1.8330716528293535e-07,
+        "bounds_ok": true,
+        "faces": 13
+      }
+    },
+    {
+      "id": "fusion-design-104365_f5c881dd_0",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "7de5fd1473830f3a6478909e3f6f31936328e213457bb57f9e9dc64026e0f5af",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":13,\"input_volume\":0.00000018330716542006175,\"tool_volume\":0.000004475741236453598}\n{\"phase\":\"result\",\"seconds\":0.014661667,\"faults\":0,\"volume\":0.00000454699120159741,\"bounds_ok\":true,\"faces\":18}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03838979199999998,
+      "input": {
+        "phase": "input",
+        "faces": 13,
+        "input_volume": 1.8330716542006175e-07,
+        "tool_volume": 4.475741236453598e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.014661667,
+        "faults": 0,
+        "volume": 4.54699120159741e-06,
+        "bounds_ok": true,
+        "faces": 18
+      }
+    },
+    {
+      "id": "fusion-design-104365_f5c881dd_0",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "7de5fd1473830f3a6478909e3f6f31936328e213457bb57f9e9dc64026e0f5af",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":13,\"input_volume\":0.00000018330716542006175,\"tool_volume\":0.000004475741236453598}\n{\"phase\":\"result\",\"seconds\":0.002958625,\"faults\":0,\"volume\":0.00000011205720016496172,\"bounds_ok\":true,\"faces\":6}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.02614987499999999,
+      "input": {
+        "phase": "input",
+        "faces": 13,
+        "input_volume": 1.8330716542006175e-07,
+        "tool_volume": 4.475741236453598e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.002958625,
+        "faults": 0,
+        "volume": 1.1205720016496172e-07,
+        "bounds_ok": true,
+        "faces": 6
+      }
+    },
+    {
+      "id": "fusion-design-104365_f5c881dd_0",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "7de5fd1473830f3a6478909e3f6f31936328e213457bb57f9e9dc64026e0f5af",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":13,\"input_volume\":0.00000018330716542006175,\"tool_volume\":0.000004475741236453598}\n{\"phase\":\"result\",\"seconds\":0.01507325,\"faults\":0,\"volume\":0.00000007124996514381395,\"bounds_ok\":true,\"faces\":19}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.04266900000000001,
+      "input": {
+        "phase": "input",
+        "faces": 13,
+        "input_volume": 1.8330716542006175e-07,
+        "tool_volume": 4.475741236453598e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.01507325,
+        "faults": 0,
+        "volume": 7.124996514381395e-08,
+        "bounds_ok": true,
+        "faces": 19
+      }
+    },
+    {
+      "id": "ublox-lara",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":160,\"input_volume\":0.00000013771761561126447,\"tool_volume\":0.00000022181232614065765}\n{\"phase\":\"result\",\"seconds\":0.164366417,\"faults\":0,\"volume\":0.00000033282091894080133,\"bounds_ok\":true,\"faces\":165}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.581404541,
+      "input": {
+        "phase": "input",
+        "faces": 160,
+        "input_volume": 1.3771761561126447e-07,
+        "tool_volume": 2.2181232614065765e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.164366417,
+        "faults": 0,
+        "volume": 3.3282091894080133e-07,
+        "bounds_ok": true,
+        "faces": 165
+      }
+    },
+    {
+      "id": "ublox-lara",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":160,\"input_volume\":0.00000013771761561126447,\"tool_volume\":0.00000022181232614065765}\n{\"phase\":\"result\",\"seconds\":0.006086958,\"faults\":0,\"volume\":0.000000026709022811120522,\"bounds_ok\":true,\"faces\":6}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.4252665,
+      "input": {
+        "phase": "input",
+        "faces": 160,
+        "input_volume": 1.3771761561126447e-07,
+        "tool_volume": 2.2181232614065765e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.006086958,
+        "faults": 0,
+        "volume": 2.6709022811120522e-08,
+        "bounds_ok": true,
+        "faces": 6
+      }
+    },
+    {
+      "id": "ublox-lara",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":160,\"input_volume\":0.00000013771761561126447,\"tool_volume\":0.00000022181232614065765}\n{\"phase\":\"result\",\"seconds\":0.163272166,\"faults\":0,\"volume\":0.00000011100859280014368,\"bounds_ok\":true,\"faces\":165}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.5707296670000002,
+      "input": {
+        "phase": "input",
+        "faces": 160,
+        "input_volume": 1.3771761561126447e-07,
+        "tool_volume": 2.2181232614065765e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.163272166,
+        "faults": 0,
+        "volume": 1.1100859280014368e-07,
+        "bounds_ok": true,
+        "faces": 165
+      }
+    },
+    {
+      "id": "ublox-lara",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":160,\"input_volume\":0.00000013771761561126447,\"tool_volume\":0.000007691982446769618}\n{\"phase\":\"result\",\"seconds\":0.1493235,\"faults\":0,\"volume\":0.000007746155746137123,\"bounds_ok\":true,\"faces\":136}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.5663630420000003,
+      "input": {
+        "phase": "input",
+        "faces": 160,
+        "input_volume": 1.3771761561126447e-07,
+        "tool_volume": 7.691982446769618e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.1493235,
+        "faults": 0,
+        "volume": 7.746155746137123e-06,
+        "bounds_ok": true,
+        "faces": 136
+      }
+    },
+    {
+      "id": "ublox-lara",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":160,\"input_volume\":0.00000013771761561126447,\"tool_volume\":0.000007691982446769618}\n{\"phase\":\"result\",\"seconds\":0.071744416,\"faults\":0,\"volume\":0.00000008354431503812056,\"bounds_ok\":true,\"faces\":55}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.4787895830000002,
+      "input": {
+        "phase": "input",
+        "faces": 160,
+        "input_volume": 1.3771761561126447e-07,
+        "tool_volume": 7.691982446769618e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.071744416,
+        "faults": 0,
+        "volume": 8.354431503812056e-08,
+        "bounds_ok": true,
+        "faces": 55
+      }
+    },
+    {
+      "id": "ublox-lara",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":160,\"input_volume\":0.00000013771761561126447,\"tool_volume\":0.000007691982446769618}\n{\"phase\":\"result\",\"seconds\":0.155157833,\"faults\":0,\"volume\":0.00000005417329936750915,\"bounds_ok\":true,\"faces\":138}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.56332775,
+      "input": {
+        "phase": "input",
+        "faces": 160,
+        "input_volume": 1.3771761561126447e-07,
+        "tool_volume": 7.691982446769618e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.155157833,
+        "faults": 0,
+        "volume": 5.417329936750915e-08,
+        "bounds_ok": true,
+        "faces": 138
+      }
+    },
+    {
+      "id": "kicad-158f4c69647896f3",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "984f7bce88206d1f9efd21f272d5cc12f0cb9556f6b2b29385b0d2f2f2011079",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":74,\"input_volume\":0.0000003362482598189637,\"tool_volume\":0.00000008770608096225196}\n{\"phase\":\"result\",\"seconds\":0.091216833,\"faults\":0,\"volume\":0.00000033788052326729374,\"bounds_ok\":true,\"faces\":116}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.20675612500000007,
+      "input": {
+        "phase": "input",
+        "faces": 74,
+        "input_volume": 3.362482598189637e-07,
+        "tool_volume": 8.770608096225196e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.091216833,
+        "faults": 0,
+        "volume": 3.3788052326729374e-07,
+        "bounds_ok": true,
+        "faces": 116
+      }
+    },
+    {
+      "id": "kicad-158f4c69647896f3",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "984f7bce88206d1f9efd21f272d5cc12f0cb9556f6b2b29385b0d2f2f2011079",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":74,\"input_volume\":0.0000003362482598189637,\"tool_volume\":0.00000008770608096225196}\n{\"phase\":\"result\",\"seconds\":0.012305,\"faults\":0,\"volume\":0.00000008607381751392261,\"bounds_ok\":true,\"faces\":27}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.11833812500000018,
+      "input": {
+        "phase": "input",
+        "faces": 74,
+        "input_volume": 3.362482598189637e-07,
+        "tool_volume": 8.770608096225196e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.012305,
+        "faults": 0,
+        "volume": 8.607381751392261e-08,
+        "bounds_ok": true,
+        "faces": 27
+      }
+    },
+    {
+      "id": "kicad-158f4c69647896f3",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "984f7bce88206d1f9efd21f272d5cc12f0cb9556f6b2b29385b0d2f2f2011079",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":74,\"input_volume\":0.0000003362482598189637,\"tool_volume\":0.00000008770608096225196}\n{\"phase\":\"result\",\"seconds\":0.089414416,\"faults\":0,\"volume\":0.0000002501744423050419,\"bounds_ok\":true,\"faces\":94}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.20227433399999972,
+      "input": {
+        "phase": "input",
+        "faces": 74,
+        "input_volume": 3.362482598189637e-07,
+        "tool_volume": 8.770608096225196e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.089414416,
+        "faults": 0,
+        "volume": 2.501744423050419e-07,
+        "bounds_ok": true,
+        "faces": 94
+      }
+    },
+    {
+      "id": "kicad-158f4c69647896f3",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "984f7bce88206d1f9efd21f272d5cc12f0cb9556f6b2b29385b0d2f2f2011079",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":74,\"input_volume\":0.0000003362482598189637,\"tool_volume\":0.000004704213740248045}\n{\"phase\":\"result\",\"seconds\":0.07741375,\"faults\":0,\"volume\":0.00000480766512575518,\"bounds_ok\":true,\"faces\":61}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.19464874999999981,
+      "input": {
+        "phase": "input",
+        "faces": 74,
+        "input_volume": 3.362482598189637e-07,
+        "tool_volume": 4.704213740248045e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.07741375,
+        "faults": 0,
+        "volume": 4.80766512575518e-06,
+        "bounds_ok": true,
+        "faces": 61
+      }
+    },
+    {
+      "id": "kicad-158f4c69647896f3",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "984f7bce88206d1f9efd21f272d5cc12f0cb9556f6b2b29385b0d2f2f2011079",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":74,\"input_volume\":0.0000003362482598189637,\"tool_volume\":0.000004704213740248045}\n{\"phase\":\"result\",\"seconds\":0.039286792,\"faults\":0,\"volume\":0.0000002327968743118281,\"bounds_ok\":true,\"faces\":33}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.15489733300000008,
+      "input": {
+        "phase": "input",
+        "faces": 74,
+        "input_volume": 3.362482598189637e-07,
+        "tool_volume": 4.704213740248045e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.039286792,
+        "faults": 0,
+        "volume": 2.327968743118281e-07,
+        "bounds_ok": true,
+        "faces": 33
+      }
+    },
+    {
+      "id": "kicad-158f4c69647896f3",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "984f7bce88206d1f9efd21f272d5cc12f0cb9556f6b2b29385b0d2f2f2011079",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":74,\"input_volume\":0.0000003362482598189637,\"tool_volume\":0.000004704213740248045}\n{\"phase\":\"result\",\"seconds\":0.078739583,\"faults\":0,\"volume\":0.00000010345138550713637,\"bounds_ok\":true,\"faces\":65}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.19497666699999971,
+      "input": {
+        "phase": "input",
+        "faces": 74,
+        "input_volume": 3.362482598189637e-07,
+        "tool_volume": 4.704213740248045e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.078739583,
+        "faults": 0,
+        "volume": 1.0345138550713637e-07,
+        "bounds_ok": true,
+        "faces": 65
+      }
+    },
+    {
+      "id": "kicad-dc65bfe6af6f79b0",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "5e159b304cb347fb0fe382ae9f1da45042df8298e8408d45a50b0d3c666216d7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":288,\"input_volume\":0.000004008482319552607,\"tool_volume\":0.0000029777195400115506}\n{\"phase\":\"result\",\"seconds\":0.210859833,\"faults\":0,\"volume\":0.000006105050753304159,\"bounds_ok\":true,\"faces\":247}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.512818083,
+      "input": {
+        "phase": "input",
+        "faces": 288,
+        "input_volume": 4.008482319552607e-06,
+        "tool_volume": 2.9777195400115506e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.210859833,
+        "faults": 0,
+        "volume": 6.105050753304159e-06,
+        "bounds_ok": true,
+        "faces": 247
+      }
+    },
+    {
+      "id": "kicad-dc65bfe6af6f79b0",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "5e159b304cb347fb0fe382ae9f1da45042df8298e8408d45a50b0d3c666216d7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":288,\"input_volume\":0.000004008482319552607,\"tool_volume\":0.0000029777195400115506}\n{\"phase\":\"result\",\"seconds\":0.096142084,\"faults\":0,\"volume\":0.0000008811511057500644,\"bounds_ok\":true,\"faces\":117}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.39335125000000026,
+      "input": {
+        "phase": "input",
+        "faces": 288,
+        "input_volume": 4.008482319552607e-06,
+        "tool_volume": 2.9777195400115506e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.096142084,
+        "faults": 0,
+        "volume": 8.811511057500644e-07,
+        "bounds_ok": true,
+        "faces": 117
+      }
+    },
+    {
+      "id": "kicad-dc65bfe6af6f79b0",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "5e159b304cb347fb0fe382ae9f1da45042df8298e8408d45a50b0d3c666216d7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":288,\"input_volume\":0.000004008482319552607,\"tool_volume\":0.0000029777195400115506}\n{\"phase\":\"result\",\"seconds\":0.209912583,\"faults\":0,\"volume\":0.000003127331213292609,\"bounds_ok\":true,\"faces\":247}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.5099978329999999,
+      "input": {
+        "phase": "input",
+        "faces": 288,
+        "input_volume": 4.008482319552607e-06,
+        "tool_volume": 2.9777195400115506e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.209912583,
+        "faults": 0,
+        "volume": 3.127331213292609e-06,
+        "bounds_ok": true,
+        "faces": 247
+      }
+    },
+    {
+      "id": "kicad-dc65bfe6af6f79b0",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "5e159b304cb347fb0fe382ae9f1da45042df8298e8408d45a50b0d3c666216d7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":288,\"input_volume\":0.000004008482319552607,\"tool_volume\":0.00011717285707333789}\n{\"phase\":\"result\",\"seconds\":0.105236625,\"faults\":0,\"volume\":0.0001185790423279753,\"bounds_ok\":true,\"faces\":114}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.4029648330000004,
+      "input": {
+        "phase": "input",
+        "faces": 288,
+        "input_volume": 4.008482319552607e-06,
+        "tool_volume": 0.00011717285707333789
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.105236625,
+        "faults": 0,
+        "volume": 0.0001185790423279753,
+        "bounds_ok": true,
+        "faces": 114
+      }
+    },
+    {
+      "id": "kicad-dc65bfe6af6f79b0",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "5e159b304cb347fb0fe382ae9f1da45042df8298e8408d45a50b0d3c666216d7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":288,\"input_volume\":0.000004008482319552607,\"tool_volume\":0.00011717285707333789}\n{\"phase\":\"result\",\"seconds\":0.170115458,\"faults\":0,\"volume\":0.000002602297064937333,\"bounds_ok\":true,\"faces\":189}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.4712339590000001,
+      "input": {
+        "phase": "input",
+        "faces": 288,
+        "input_volume": 4.008482319552607e-06,
+        "tool_volume": 0.00011717285707333789
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.170115458,
+        "faults": 0,
+        "volume": 2.602297064937333e-06,
+        "bounds_ok": true,
+        "faces": 189
+      }
+    },
+    {
+      "id": "kicad-dc65bfe6af6f79b0",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "5e159b304cb347fb0fe382ae9f1da45042df8298e8408d45a50b0d3c666216d7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":288,\"input_volume\":0.000004008482319552607,\"tool_volume\":0.00011717285707333789}\n{\"phase\":\"result\",\"seconds\":0.105839583,\"faults\":0,\"volume\":0.00000140618525463739,\"bounds_ok\":true,\"faces\":114}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.40787387499999994,
+      "input": {
+        "phase": "input",
+        "faces": 288,
+        "input_volume": 4.008482319552607e-06,
+        "tool_volume": 0.00011717285707333789
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.105839583,
+        "faults": 0,
+        "volume": 1.40618525463739e-06,
+        "bounds_ok": true,
+        "faces": 114
+      }
+    },
+    {
+      "id": "kicad-b909680973ec962b",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "8590d4082bb4a55ccf0b4a24e3132b8185c6133fcf3ba1d5dd691c322d2f1066",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":192,\"input_volume\":0.0000003337405483261191,\"tool_volume\":0.0000002702982575600359}\n{\"phase\":\"result\",\"seconds\":0.202571167,\"faults\":0,\"volume\":0.000000444958831890862,\"bounds_ok\":true,\"faces\":186}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.46230533299999976,
+      "input": {
+        "phase": "input",
+        "faces": 192,
+        "input_volume": 3.337405483261191e-07,
+        "tool_volume": 2.702982575600359e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.202571167,
+        "faults": 0,
+        "volume": 4.44958831890862e-07,
+        "bounds_ok": true,
+        "faces": 186
+      }
+    },
+    {
+      "id": "kicad-b909680973ec962b",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "8590d4082bb4a55ccf0b4a24e3132b8185c6133fcf3ba1d5dd691c322d2f1066",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":192,\"input_volume\":0.0000003337405483261191,\"tool_volume\":0.0000002702982575600359}\n{\"phase\":\"result\",\"seconds\":0.07726475,\"faults\":0,\"volume\":0.00000015907997370361762,\"bounds_ok\":true,\"faces\":68}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.3376964170000001,
+      "input": {
+        "phase": "input",
+        "faces": 192,
+        "input_volume": 3.337405483261191e-07,
+        "tool_volume": 2.702982575600359e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.07726475,
+        "faults": 0,
+        "volume": 1.5907997370361762e-07,
+        "bounds_ok": true,
+        "faces": 68
+      }
+    },
+    {
+      "id": "kicad-b909680973ec962b",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "8590d4082bb4a55ccf0b4a24e3132b8185c6133fcf3ba1d5dd691c322d2f1066",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":192,\"input_volume\":0.0000003337405483261191,\"tool_volume\":0.0000002702982575600359}\n{\"phase\":\"result\",\"seconds\":0.207390708,\"faults\":0,\"volume\":0.00000017466057428148077,\"bounds_ok\":true,\"faces\":188}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.4709506250000004,
+      "input": {
+        "phase": "input",
+        "faces": 192,
+        "input_volume": 3.337405483261191e-07,
+        "tool_volume": 2.702982575600359e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.207390708,
+        "faults": 0,
+        "volume": 1.7466057428148077e-07,
+        "bounds_ok": true,
+        "faces": 188
+      }
+    },
+    {
+      "id": "kicad-b909680973ec962b",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "8590d4082bb4a55ccf0b4a24e3132b8185c6133fcf3ba1d5dd691c322d2f1066",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":192,\"input_volume\":0.0000003337405483261191,\"tool_volume\":0.0000013869413131834212}\n{\"phase\":\"result\",\"seconds\":0.18282375,\"faults\":0,\"volume\":0.0000014520633376440003,\"bounds_ok\":true,\"faces\":120}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.4414359170000015,
+      "input": {
+        "phase": "input",
+        "faces": 192,
+        "input_volume": 3.337405483261191e-07,
+        "tool_volume": 1.3869413131834212e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.18282375,
+        "faults": 0,
+        "volume": 1.4520633376440003e-06,
+        "bounds_ok": true,
+        "faces": 120
+      }
+    },
+    {
+      "id": "kicad-b909680973ec962b",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "8590d4082bb4a55ccf0b4a24e3132b8185c6133fcf3ba1d5dd691c322d2f1066",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":192,\"input_volume\":0.0000003337405483261191,\"tool_volume\":0.0000013869413131834212}\n{\"phase\":\"result\",\"seconds\":0.166874292,\"faults\":0,\"volume\":0.00000026861852376314515,\"bounds_ok\":true,\"faces\":107}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.45484533299999974,
+      "input": {
+        "phase": "input",
+        "faces": 192,
+        "input_volume": 3.337405483261191e-07,
+        "tool_volume": 1.3869413131834212e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.166874292,
+        "faults": 0,
+        "volume": 2.6861852376314515e-07,
+        "bounds_ok": true,
+        "faces": 107
+      }
+    },
+    {
+      "id": "kicad-b909680973ec962b",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "8590d4082bb4a55ccf0b4a24e3132b8185c6133fcf3ba1d5dd691c322d2f1066",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":192,\"input_volume\":0.0000003337405483261191,\"tool_volume\":0.0000013869413131834212}\n{\"phase\":\"result\",\"seconds\":0.18233025,\"faults\":0,\"volume\":0.00000006512202446057904,\"bounds_ok\":true,\"faces\":120}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.443819125000001,
+      "input": {
+        "phase": "input",
+        "faces": 192,
+        "input_volume": 3.337405483261191e-07,
+        "tool_volume": 1.3869413131834212e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.18233025,
+        "faults": 0,
+        "volume": 6.512202446057904e-08,
+        "bounds_ok": true,
+        "faces": 120
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857332115,\"tool_volume\":0.002274875762459588}\n{\"phase\":\"result\",\"seconds\":0.882636333,\"faults\":0,\"volume\":0.0038586275808107735,\"bounds_ok\":true,\"faces\":301}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 7.665407333000001,
+      "input": {
+        "phase": "input",
+        "faces": 304,
+        "input_volume": 0.0017262475857332115,
+        "tool_volume": 0.002274875762459588
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.882636333,
+        "faults": 0,
+        "volume": 0.0038586275808107735,
+        "bounds_ok": true,
+        "faces": 301
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857332115,\"tool_volume\":0.002274875762459588}\n{\"phase\":\"result\",\"seconds\":0.249420291,\"faults\":0,\"volume\":0.000142496212698006,\"bounds_ok\":true,\"faces\":35}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 7.072758958000001,
+      "input": {
+        "phase": "input",
+        "faces": 304,
+        "input_volume": 0.0017262475857332115,
+        "tool_volume": 0.002274875762459588
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.249420291,
+        "faults": 0,
+        "volume": 0.000142496212698006,
+        "bounds_ok": true,
+        "faces": 35
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857332115,\"tool_volume\":0.002274875762459588}\n{\"phase\":\"result\",\"seconds\":0.869771667,\"faults\":0,\"volume\":0.0015837518229854302,\"bounds_ok\":true,\"faces\":299}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 7.810147625000003,
+      "input": {
+        "phase": "input",
+        "faces": 304,
+        "input_volume": 0.0017262475857332115,
+        "tool_volume": 0.002274875762459588
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.869771667,
+        "faults": 0,
+        "volume": 0.0015837518229854302,
+        "bounds_ok": true,
+        "faces": 299
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857332115,\"tool_volume\":0.01323798252221994}\n{\"phase\":\"result\",\"seconds\":0.738445792,\"faults\":0,\"volume\":0.014129429416923597,\"bounds_ok\":true,\"faces\":227}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 7.572308917000001,
+      "input": {
+        "phase": "input",
+        "faces": 304,
+        "input_volume": 0.0017262475857332115,
+        "tool_volume": 0.01323798252221994
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.738445792,
+        "faults": 0,
+        "volume": 0.014129429416923597,
+        "bounds_ok": true,
+        "faces": 227
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857332115,\"tool_volume\":0.01323798252221994}\n{\"phase\":\"result\",\"seconds\":0.616877625,\"faults\":0,\"volume\":0.0008348007632289306,\"bounds_ok\":true,\"faces\":136}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 7.451876625000004,
+      "input": {
+        "phase": "input",
+        "faces": 304,
+        "input_volume": 0.0017262475857332115,
+        "tool_volume": 0.01323798252221994
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.616877625,
+        "faults": 0,
+        "volume": 0.0008348007632289306,
+        "bounds_ok": true,
+        "faces": 136
+      }
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857332115,\"tool_volume\":0.01323798252221994}\n{\"phase\":\"result\",\"seconds\":0.721616,\"faults\":0,\"volume\":0.0008914468947036525,\"bounds_ok\":true,\"faces\":224}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 7.552948209,
+      "input": {
+        "phase": "input",
+        "faces": 304,
+        "input_volume": 0.0017262475857332115,
+        "tool_volume": 0.01323798252221994
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.721616,
+        "faults": 0,
+        "volume": 0.0008914468947036525,
+        "bounds_ok": true,
+        "faces": 224
+      }
+    },
+    {
+      "id": "fusion-design-102606_28922dfc_0",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "3bfa400aa6b2b615cb3870602be3b60f7f782353e0bb965c0a5bba06322e4eb8",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":14,\"input_volume\":0.000000029016840502680814,\"tool_volume\":0.000000093758472723949}\n{\"phase\":\"result\",\"seconds\":0.021210667,\"faults\":0,\"volume\":0.00000011151446026125325,\"bounds_ok\":true,\"faces\":30}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.049844333000002905,
+      "input": {
+        "phase": "input",
+        "faces": 14,
+        "input_volume": 2.9016840502680814e-08,
+        "tool_volume": 9.3758472723949e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.021210667,
+        "faults": 0,
+        "volume": 1.1151446026125325e-07,
+        "bounds_ok": true,
+        "faces": 30
+      }
+    },
+    {
+      "id": "fusion-design-102606_28922dfc_0",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "3bfa400aa6b2b615cb3870602be3b60f7f782353e0bb965c0a5bba06322e4eb8",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":14,\"input_volume\":0.000000029016840502680814,\"tool_volume\":0.000000093758472723949}\n{\"phase\":\"result\",\"seconds\":0.008269833,\"faults\":0,\"volume\":0.00000001126085296537661,\"bounds_ok\":true,\"faces\":14}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03633579199999559,
+      "input": {
+        "phase": "input",
+        "faces": 14,
+        "input_volume": 2.9016840502680814e-08,
+        "tool_volume": 9.3758472723949e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.008269833,
+        "faults": 0,
+        "volume": 1.126085296537661e-08,
+        "bounds_ok": true,
+        "faces": 14
+      }
+    },
+    {
+      "id": "fusion-design-102606_28922dfc_0",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "3bfa400aa6b2b615cb3870602be3b60f7f782353e0bb965c0a5bba06322e4eb8",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":14,\"input_volume\":0.000000029016840502680814,\"tool_volume\":0.000000093758472723949}\n{\"phase\":\"result\",\"seconds\":0.02132525,\"faults\":0,\"volume\":0.000000017755987537304222,\"bounds_ok\":true,\"faces\":20}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.04432779200000425,
+      "input": {
+        "phase": "input",
+        "faces": 14,
+        "input_volume": 2.9016840502680814e-08,
+        "tool_volume": 9.3758472723949e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.02132525,
+        "faults": 0,
+        "volume": 1.7755987537304222e-08,
+        "bounds_ok": true,
+        "faces": 20
+      }
+    },
+    {
+      "id": "fusion-design-102606_28922dfc_0",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "3bfa400aa6b2b615cb3870602be3b60f7f782353e0bb965c0a5bba06322e4eb8",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":14,\"input_volume\":0.000000029016840502680814,\"tool_volume\":0.000004443403896636981}\n{\"phase\":\"result\",\"seconds\":0.007494208,\"faults\":0,\"volume\":0.000004449456778378986,\"bounds_ok\":true,\"faces\":11}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03045099999999934,
+      "input": {
+        "phase": "input",
+        "faces": 14,
+        "input_volume": 2.9016840502680814e-08,
+        "tool_volume": 4.443403896636981e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.007494208,
+        "faults": 0,
+        "volume": 4.449456778378986e-06,
+        "bounds_ok": true,
+        "faces": 11
+      }
+    },
+    {
+      "id": "fusion-design-102606_28922dfc_0",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "3bfa400aa6b2b615cb3870602be3b60f7f782353e0bb965c0a5bba06322e4eb8",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":14,\"input_volume\":0.000000029016840502680814,\"tool_volume\":0.000004443403896636981}\n{\"phase\":\"result\",\"seconds\":0.011430083,\"faults\":0,\"volume\":0.000000022963958760675006,\"bounds_ok\":true,\"faces\":14}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03747195900000122,
+      "input": {
+        "phase": "input",
+        "faces": 14,
+        "input_volume": 2.9016840502680814e-08,
+        "tool_volume": 4.443403896636981e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.011430083,
+        "faults": 0,
+        "volume": 2.2963958760675006e-08,
+        "bounds_ok": true,
+        "faces": 14
+      }
+    },
+    {
+      "id": "fusion-design-102606_28922dfc_0",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "3bfa400aa6b2b615cb3870602be3b60f7f782353e0bb965c0a5bba06322e4eb8",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":14,\"input_volume\":0.000000029016840502680814,\"tool_volume\":0.000004443403896636981}\n{\"phase\":\"result\",\"seconds\":0.008013,\"faults\":0,\"volume\":0.000000006052881742005824,\"bounds_ok\":true,\"faces\":12}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03444391699999727,
+      "input": {
+        "phase": "input",
+        "faces": 14,
+        "input_volume": 2.9016840502680814e-08,
+        "tool_volume": 4.443403896636981e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.008013,
+        "faults": 0,
+        "volume": 6.052881742005824e-09,
+        "bounds_ok": true,
+        "faces": 12
+      }
+    },
+    {
+      "id": "kicad-4914a7a7772e1a80",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "5c9835ae63a7a9d5c82548d9fd4d624032bcc0dfeaeb13ff7bfb924d6b1a4ad7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":17,\"input_volume\":0.000000008289016445858469,\"tool_volume\":0.000000011205206673047223}\n{\"phase\":\"result\",\"seconds\":0.026290625,\"faults\":0,\"volume\":0.000000014891322442648275,\"bounds_ok\":true,\"faces\":33}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.05286308299999831,
+      "input": {
+        "phase": "input",
+        "faces": 17,
+        "input_volume": 8.289016445858469e-09,
+        "tool_volume": 1.1205206673047223e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.026290625,
+        "faults": 0,
+        "volume": 1.4891322442648275e-08,
+        "bounds_ok": true,
+        "faces": 33
+      }
+    },
+    {
+      "id": "kicad-4914a7a7772e1a80",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "5c9835ae63a7a9d5c82548d9fd4d624032bcc0dfeaeb13ff7bfb924d6b1a4ad7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":17,\"input_volume\":0.000000008289016445858469,\"tool_volume\":0.000000011205206673047223}\n{\"phase\":\"result\",\"seconds\":0.015611166,\"faults\":0,\"volume\":0.000000004602900676257534,\"bounds_ok\":true,\"faces\":18}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.04186320799999521,
+      "input": {
+        "phase": "input",
+        "faces": 17,
+        "input_volume": 8.289016445858469e-09,
+        "tool_volume": 1.1205206673047223e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.015611166,
+        "faults": 0,
+        "volume": 4.602900676257534e-09,
+        "bounds_ok": true,
+        "faces": 18
+      }
+    },
+    {
+      "id": "kicad-4914a7a7772e1a80",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "5c9835ae63a7a9d5c82548d9fd4d624032bcc0dfeaeb13ff7bfb924d6b1a4ad7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":17,\"input_volume\":0.000000008289016445858469,\"tool_volume\":0.000000011205206673047223}\n{\"phase\":\"result\",\"seconds\":0.026440375,\"faults\":0,\"volume\":0.0000000036861157696010157,\"bounds_ok\":true,\"faces\":25}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.05220279099999914,
+      "input": {
+        "phase": "input",
+        "faces": 17,
+        "input_volume": 8.289016445858469e-09,
+        "tool_volume": 1.1205206673047223e-08
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.026440375,
+        "faults": 0,
+        "volume": 3.6861157696010157e-09,
+        "bounds_ok": true,
+        "faces": 25
+      }
+    },
+    {
+      "id": "kicad-4914a7a7772e1a80",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "5c9835ae63a7a9d5c82548d9fd4d624032bcc0dfeaeb13ff7bfb924d6b1a4ad7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":17,\"input_volume\":0.000000008289016445858469,\"tool_volume\":0.00000022607682182543933}\n{\"phase\":\"result\",\"seconds\":0.007565625,\"faults\":0,\"volume\":0.00000022822968394059649,\"bounds_ok\":true,\"faces\":4}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03389916599999765,
+      "input": {
+        "phase": "input",
+        "faces": 17,
+        "input_volume": 8.289016445858469e-09,
+        "tool_volume": 2.2607682182543933e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.007565625,
+        "faults": 0,
+        "volume": 2.2822968394059649e-07,
+        "bounds_ok": true,
+        "faces": 4
+      }
+    },
+    {
+      "id": "kicad-4914a7a7772e1a80",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "5c9835ae63a7a9d5c82548d9fd4d624032bcc0dfeaeb13ff7bfb924d6b1a4ad7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":17,\"input_volume\":0.000000008289016445858469,\"tool_volume\":0.00000022607682182543933}\n{\"phase\":\"result\",\"seconds\":0.016869417,\"faults\":0,\"volume\":0.00000000613615433070135,\"bounds_ok\":true,\"faces\":16}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.04837725000000148,
+      "input": {
+        "phase": "input",
+        "faces": 17,
+        "input_volume": 8.289016445858469e-09,
+        "tool_volume": 2.2607682182543933e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.016869417,
+        "faults": 0,
+        "volume": 6.13615433070135e-09,
+        "bounds_ok": true,
+        "faces": 16
+      }
+    },
+    {
+      "id": "kicad-4914a7a7772e1a80",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "5c9835ae63a7a9d5c82548d9fd4d624032bcc0dfeaeb13ff7bfb924d6b1a4ad7",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":17,\"input_volume\":0.000000008289016445858469,\"tool_volume\":0.00000022607682182543933}\n{\"phase\":\"result\",\"seconds\":0.007455709,\"faults\":0,\"volume\":0.0000000021528621151570646,\"bounds_ok\":true,\"faces\":4}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03450837500000148,
+      "input": {
+        "phase": "input",
+        "faces": 17,
+        "input_volume": 8.289016445858469e-09,
+        "tool_volume": 2.2607682182543933e-07
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.007455709,
+        "faults": 0,
+        "volume": 2.1528621151570646e-09,
+        "bounds_ok": true,
+        "faces": 4
+      }
+    },
+    {
+      "id": "fusion-design-104632_8b3d147d_0",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "f1ad0f4623f7913e692999d5015d58d5e2e769a86579b74c9c721e891c4f30df",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":4,\"input_volume\":0.0000010807892953806025,\"tool_volume\":0.0000010983399873330921}\n{\"phase\":\"result\",\"seconds\":0.373606334,\"faults\":0,\"volume\":0.0000016429411408971264,\"bounds_ok\":true,\"faces\":10}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.6187978330000021,
+      "input": {
+        "phase": "input",
+        "faces": 4,
+        "input_volume": 1.0807892953806025e-06,
+        "tool_volume": 1.0983399873330921e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.373606334,
+        "faults": 0,
+        "volume": 1.6429411408971264e-06,
+        "bounds_ok": true,
+        "faces": 10
+      }
+    },
+    {
+      "id": "fusion-design-104632_8b3d147d_0",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "f1ad0f4623f7913e692999d5015d58d5e2e769a86579b74c9c721e891c4f30df",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":4,\"input_volume\":0.0000010807892953806025,\"tool_volume\":0.0000010983399873330921}\n{\"phase\":\"result\",\"seconds\":0.362655625,\"faults\":0,\"volume\":0.0000005361881418165828,\"bounds_ok\":true,\"faces\":6}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.6009935419999977,
+      "input": {
+        "phase": "input",
+        "faces": 4,
+        "input_volume": 1.0807892953806025e-06,
+        "tool_volume": 1.0983399873330921e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.362655625,
+        "faults": 0,
+        "volume": 5.361881418165828e-07,
+        "bounds_ok": true,
+        "faces": 6
+      }
+    },
+    {
+      "id": "fusion-design-104632_8b3d147d_0",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "f1ad0f4623f7913e692999d5015d58d5e2e769a86579b74c9c721e891c4f30df",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":4,\"input_volume\":0.0000010807892953806025,\"tool_volume\":0.0000010983399873330921}\n{\"phase\":\"result\",\"seconds\":0.374242584,\"faults\":0,\"volume\":0.0000005446011535640202,\"bounds_ok\":true,\"faces\":7}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.6154802920000009,
+      "input": {
+        "phase": "input",
+        "faces": 4,
+        "input_volume": 1.0807892953806025e-06,
+        "tool_volume": 1.0983399873330921e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.374242584,
+        "faults": 0,
+        "volume": 5.446011535640202e-07,
+        "bounds_ok": true,
+        "faces": 7
+      }
+    },
+    {
+      "id": "fusion-design-104632_8b3d147d_0",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "f1ad0f4623f7913e692999d5015d58d5e2e769a86579b74c9c721e891c4f30df",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":4,\"input_volume\":0.0000010807892953806025,\"tool_volume\":0.000005454390341104833}\n{\"phase\":\"result\",\"seconds\":0.1642595,\"faults\":0,\"volume\":0.000005513280627147838,\"bounds_ok\":true,\"faces\":6}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.40833004099999926,
+      "input": {
+        "phase": "input",
+        "faces": 4,
+        "input_volume": 1.0807892953806025e-06,
+        "tool_volume": 5.454390341104833e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.1642595,
+        "faults": 0,
+        "volume": 5.513280627147838e-06,
+        "bounds_ok": true,
+        "faces": 6
+      }
+    },
+    {
+      "id": "fusion-design-104632_8b3d147d_0",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "f1ad0f4623f7913e692999d5015d58d5e2e769a86579b74c9c721e891c4f30df",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":4,\"input_volume\":0.0000010807892953806025,\"tool_volume\":0.000005454390341104833}\n{\"phase\":\"result\",\"seconds\":0.304233833,\"faults\":0,\"volume\":0.0000010218990093375988,\"bounds_ok\":true,\"faces\":6}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.546175084000005,
+      "input": {
+        "phase": "input",
+        "faces": 4,
+        "input_volume": 1.0807892953806025e-06,
+        "tool_volume": 5.454390341104833e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.304233833,
+        "faults": 0,
+        "volume": 1.0218990093375988e-06,
+        "bounds_ok": true,
+        "faces": 6
+      }
+    },
+    {
+      "id": "fusion-design-104632_8b3d147d_0",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "f1ad0f4623f7913e692999d5015d58d5e2e769a86579b74c9c721e891c4f30df",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":4,\"input_volume\":0.0000010807892953806025,\"tool_volume\":0.000005454390341104833}\n{\"phase\":\"result\",\"seconds\":0.169342709,\"faults\":0,\"volume\":0.000000058890286043002895,\"bounds_ok\":true,\"faces\":7}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.4105146249999976,
+      "input": {
+        "phase": "input",
+        "faces": 4,
+        "input_volume": 1.0807892953806025e-06,
+        "tool_volume": 5.454390341104833e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.169342709,
+        "faults": 0,
+        "volume": 5.8890286043002895e-08,
+        "bounds_ok": true,
+        "faces": 7
+      }
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.0000021392635563608326,\"tool_volume\":0.0000024232474544589253}\n{\"phase\":\"result\",\"seconds\":0.0571665,\"faults\":0,\"volume\":0.000003136103925232778,\"bounds_ok\":true,\"faces\":18}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.09526029199999897,
+      "input": {
+        "phase": "input",
+        "faces": 9,
+        "input_volume": 2.1392635563608326e-06,
+        "tool_volume": 2.4232474544589253e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.0571665,
+        "faults": 0,
+        "volume": 3.136103925232778e-06,
+        "bounds_ok": true,
+        "faces": 18
+      }
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.0000021392635563608326,\"tool_volume\":0.0000024232474544589253}\n{\"phase\":\"result\",\"seconds\":0.045420333,\"faults\":0,\"volume\":0.00000142640708558698,\"bounds_ok\":true,\"faces\":16}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.08618537500000656,
+      "input": {
+        "phase": "input",
+        "faces": 9,
+        "input_volume": 2.1392635563608326e-06,
+        "tool_volume": 2.4232474544589253e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.045420333,
+        "faults": 0,
+        "volume": 1.42640708558698e-06,
+        "bounds_ok": true,
+        "faces": 16
+      }
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.0000021392635563608326,\"tool_volume\":0.0000024232474544589253}\n{\"phase\":\"result\",\"seconds\":0.0577045,\"faults\":0,\"volume\":0.0000007128564707738519,\"bounds_ok\":true,\"faces\":15}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.11257283300000154,
+      "input": {
+        "phase": "input",
+        "faces": 9,
+        "input_volume": 2.1392635563608326e-06,
+        "tool_volume": 2.4232474544589253e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.0577045,
+        "faults": 0,
+        "volume": 7.128564707738519e-07,
+        "bounds_ok": true,
+        "faces": 15
+      }
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.0000021392635563608326,\"tool_volume\":0.000012988252764705916}\n{\"phase\":\"result\",\"seconds\":0.048151792,\"faults\":0,\"volume\":0.000012993456907943613,\"bounds_ok\":true,\"faces\":7}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.08727666600000106,
+      "input": {
+        "phase": "input",
+        "faces": 9,
+        "input_volume": 2.1392635563608326e-06,
+        "tool_volume": 1.2988252764705916e-05
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.048151792,
+        "faults": 0,
+        "volume": 1.2993456907943613e-05,
+        "bounds_ok": true,
+        "faces": 7
+      }
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.0000021392635563608326,\"tool_volume\":0.000012988252764705916}\n{\"phase\":\"result\",\"seconds\":0.067390208,\"faults\":0,\"volume\":0.0000021340594131231383,\"bounds_ok\":true,\"faces\":13}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.10687116600000479,
+      "input": {
+        "phase": "input",
+        "faces": 9,
+        "input_volume": 2.1392635563608326e-06,
+        "tool_volume": 1.2988252764705916e-05
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.067390208,
+        "faults": 0,
+        "volume": 2.1340594131231383e-06,
+        "bounds_ok": true,
+        "faces": 13
+      }
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.0000021392635563608326,\"tool_volume\":0.000012988252764705916}\n{\"phase\":\"result\",\"seconds\":0.0467185,\"faults\":0,\"volume\":0.000000005204143237695084,\"bounds_ok\":true,\"faces\":7}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.08943162499999602,
+      "input": {
+        "phase": "input",
+        "faces": 9,
+        "input_volume": 2.1392635563608326e-06,
+        "tool_volume": 1.2988252764705916e-05
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.0467185,
+        "faults": 0,
+        "volume": 5.204143237695084e-09,
+        "bounds_ok": true,
+        "faces": 7
+      }
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.0000011604791992505161}\n{\"phase\":\"result\",\"seconds\":0.027103334,\"faults\":0,\"volume\":0.0000047574867636407314,\"bounds_ok\":true,\"faces\":26}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.06387325000000033,
+      "input": {
+        "phase": "input",
+        "faces": 26,
+        "input_volume": 4.7574867636407314e-06,
+        "tool_volume": 1.1604791992505161e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.027103334,
+        "faults": 0,
+        "volume": 4.7574867636407314e-06,
+        "bounds_ok": true,
+        "faces": 26
+      }
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.0000011604791992505161}\n{\"phase\":\"result\",\"seconds\":0.001003667,\"faults\":0,\"volume\":0.0000011604791992505161,\"bounds_ok\":true,\"faces\":6}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.03841249999999974,
+      "input": {
+        "phase": "input",
+        "faces": 26,
+        "input_volume": 4.7574867636407314e-06,
+        "tool_volume": 1.1604791992505161e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.001003667,
+        "faults": 0,
+        "volume": 1.1604791992505161e-06,
+        "bounds_ok": true,
+        "faces": 6
+      }
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.0000011604791992505161}\n{\"phase\":\"result\",\"seconds\":0.027844666,\"faults\":0,\"volume\":0.0000035970075643902153,\"bounds_ok\":true,\"faces\":32}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.06470708299999473,
+      "input": {
+        "phase": "input",
+        "faces": 26,
+        "input_volume": 4.7574867636407314e-06,
+        "tool_volume": 1.1604791992505161e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.027844666,
+        "faults": 0,
+        "volume": 3.5970075643902153e-06,
+        "bounds_ok": true,
+        "faces": 32
+      }
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.000005742016657646266}\n{\"phase\":\"result\",\"seconds\":0.034393084,\"faults\":0,\"volume\":0.000007481731643494606,\"bounds_ok\":true,\"faces\":24}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.0711227079999972,
+      "input": {
+        "phase": "input",
+        "faces": 26,
+        "input_volume": 4.7574867636407314e-06,
+        "tool_volume": 5.742016657646266e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.034393084,
+        "faults": 0,
+        "volume": 7.481731643494606e-06,
+        "bounds_ok": true,
+        "faces": 24
+      }
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.000005742016657646266}\n{\"phase\":\"result\",\"seconds\":0.020072875,\"faults\":0,\"volume\":0.000003017771777792388,\"bounds_ok\":true,\"faces\":12}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.05703391699999827,
+      "input": {
+        "phase": "input",
+        "faces": 26,
+        "input_volume": 4.7574867636407314e-06,
+        "tool_volume": 5.742016657646266e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.020072875,
+        "faults": 0,
+        "volume": 3.017771777792388e-06,
+        "bounds_ok": true,
+        "faces": 12
+      }
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.000005742016657646266}\n{\"phase\":\"result\",\"seconds\":0.034976666,\"faults\":0,\"volume\":0.000001739714985848343,\"bounds_ok\":true,\"faces\":24}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.07606695800000551,
+      "input": {
+        "phase": "input",
+        "faces": 26,
+        "input_volume": 4.7574867636407314e-06,
+        "tool_volume": 5.742016657646266e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.034976666,
+        "faults": 0,
+        "volume": 1.739714985848343e-06,
+        "bounds_ok": true,
+        "faces": 24
+      }
+    },
+    {
+      "id": "fusion-design-100326_0602c712_0",
+      "tool": "offset_block",
+      "operation": "union",
+      "input_sha256": "18b8e9f8369321fb9783b0b24b1d3db10ee3bdbb2df4ecebddfc7e8957849b87",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":47,\"input_volume\":0.00000010984373182746433,\"tool_volume\":0.0000010030924584124832}\n{\"phase\":\"result\",\"seconds\":0.049165041,\"faults\":0,\"volume\":0.0000011129361903459894,\"bounds_ok\":true,\"faces\":53}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.11822604099999978,
+      "input": {
+        "phase": "input",
+        "faces": 47,
+        "input_volume": 1.0984373182746433e-07,
+        "tool_volume": 1.0030924584124832e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.049165041,
+        "faults": 0,
+        "volume": 1.1129361903459894e-06,
+        "bounds_ok": true,
+        "faces": 53
+      }
+    },
+    {
+      "id": "fusion-design-100326_0602c712_0",
+      "tool": "offset_block",
+      "operation": "intersection",
+      "input_sha256": "18b8e9f8369321fb9783b0b24b1d3db10ee3bdbb2df4ecebddfc7e8957849b87",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":47,\"input_volume\":0.00000010984373182746433,\"tool_volume\":0.0000010030924584124832}\n{\"phase\":\"result\",\"seconds\":0.001401625,\"faults\":0,\"volume\":0,\"bounds_ok\":true,\"faces\":0,\"empty\":true}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.07397641700000435,
+      "input": {
+        "phase": "input",
+        "faces": 47,
+        "input_volume": 1.0984373182746433e-07,
+        "tool_volume": 1.0030924584124832e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.001401625,
+        "faults": 0,
+        "volume": 0,
+        "bounds_ok": true,
+        "faces": 0,
+        "empty": true
+      }
+    },
+    {
+      "id": "fusion-design-100326_0602c712_0",
+      "tool": "offset_block",
+      "operation": "difference",
+      "input_sha256": "18b8e9f8369321fb9783b0b24b1d3db10ee3bdbb2df4ecebddfc7e8957849b87",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":47,\"input_volume\":0.00000010984373182746433,\"tool_volume\":0.0000010030924584124832}\n{\"phase\":\"result\",\"seconds\":0.047672375,\"faults\":0,\"volume\":0.00000010984373182746433,\"bounds_ok\":true,\"faces\":47}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.10912654099999486,
+      "input": {
+        "phase": "input",
+        "faces": 47,
+        "input_volume": 1.0984373182746433e-07,
+        "tool_volume": 1.0030924584124832e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.047672375,
+        "faults": 0,
+        "volume": 1.0984373182746433e-07,
+        "bounds_ok": true,
+        "faces": 47
+      }
+    },
+    {
+      "id": "fusion-design-100326_0602c712_0",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "input_sha256": "18b8e9f8369321fb9783b0b24b1d3db10ee3bdbb2df4ecebddfc7e8957849b87",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":47,\"input_volume\":0.00000010984373182746433,\"tool_volume\":0.00000479415297001632}\n{\"phase\":\"result\",\"seconds\":0.013309625,\"faults\":0,\"volume\":0.000004869102641634012,\"bounds_ok\":true,\"faces\":12}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.08146099999999734,
+      "input": {
+        "phase": "input",
+        "faces": 47,
+        "input_volume": 1.0984373182746433e-07,
+        "tool_volume": 4.79415297001632e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.013309625,
+        "faults": 0,
+        "volume": 4.869102641634012e-06,
+        "bounds_ok": true,
+        "faces": 12
+      }
+    },
+    {
+      "id": "fusion-design-100326_0602c712_0",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "input_sha256": "18b8e9f8369321fb9783b0b24b1d3db10ee3bdbb2df4ecebddfc7e8957849b87",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":47,\"input_volume\":0.00000010984373182746433,\"tool_volume\":0.00000479415297001632}\n{\"phase\":\"result\",\"seconds\":0.039967708,\"faults\":0,\"volume\":0.00000003489406019770414,\"bounds_ok\":true,\"faces\":41}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.11131037499999508,
+      "input": {
+        "phase": "input",
+        "faces": 47,
+        "input_volume": 1.0984373182746433e-07,
+        "tool_volume": 4.79415297001632e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.039967708,
+        "faults": 0,
+        "volume": 3.489406019770414e-08,
+        "bounds_ok": true,
+        "faces": 41
+      }
+    },
+    {
+      "id": "fusion-design-100326_0602c712_0",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "input_sha256": "18b8e9f8369321fb9783b0b24b1d3db10ee3bdbb2df4ecebddfc7e8957849b87",
+      "returncode": 0,
+      "stdout": "{\"phase\":\"input\",\"faces\":47,\"input_volume\":0.00000010984373182746433,\"tool_volume\":0.00000479415297001632}\n{\"phase\":\"result\",\"seconds\":0.013200125,\"faults\":0,\"volume\":0.00000007494967161769079,\"bounds_ok\":true,\"faces\":12}\n",
+      "stderr": "",
+      "status": "pass",
+      "seconds": 0.08187195900000432,
+      "input": {
+        "phase": "input",
+        "faces": 47,
+        "input_volume": 1.0984373182746433e-07,
+        "tool_volume": 4.79415297001632e-06
+      },
+      "result": {
+        "phase": "result",
+        "seconds": 0.013200125,
+        "faults": 0,
+        "volume": 7.494967161769079e-08,
+        "bounds_ok": true,
+        "faces": 12
+      }
+    }
+  ],
+  "source_patch_sha256": "f826a0258a37114ec3d0e5f11a540f41ab910711a30dc6f3eef6b74f7173ce73"
+}

@@ -1,0 +1,38 @@
+ratio=10 gap=0.1 curves=1 closed=[true]
+ratio=10 gap=0.3 curves=1 closed=[true]
+ratio=10 gap=0.6 curves=1 closed=[true]
+ratio=10 gap=0.9 curves=1 closed=[true]
+ratio=100 gap=0.1 curves=1 closed=[true]
+intersection curve failure OutOfRange("intersection curve chart, which turns too sharply") window=[Interval { low: -1.7, high: 1.7 }, Interval { low: -0.282842712474619, high: 0.282842712474619 }] closed=true count=50
+supports Cylinder(Cylinder { point: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 }, radius: 0.01, x_axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 } }) Sphere(Sphere { centre: Vec3 { x: 0.0, y: 0.0, z: 1.003 }, radius: 1.0, axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 }, x_axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 } })
+bad chord i=48 points=[Vec3 { x: -0.042696270524253704, y: -0.009185037192689222, z: 0.003954123388175402 }, Vec3 { x: -0.03535533905932736, y: 0.009302803232508625, z: 0.003668494516450458 }] dots=[0.007006768507244816, -0.00760253289337164]
+ratio=100 gap=0.3 Err(Singular)
+intersection curve failure OutOfRange("intersection curve chart, which turns too sharply") window=[Interval { low: -1.7, high: 1.7 }, Interval { low: -0.282842712474619, high: 0.282842712474619 }] closed=true count=49
+supports Cylinder(Cylinder { point: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 }, radius: 0.01, x_axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 } }) Sphere(Sphere { centre: Vec3 { x: 0.0, y: 0.0, z: 1.006 }, radius: 1.0, axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 }, x_axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 } })
+bad chord i=47 points=[Vec3 { x: -0.03083927466823048, y: -0.007595487830410413, z: 0.006504503410567736 }, Vec3 { x: -0.01767766952966371, y: 0.007856173149718966, z: 0.006187127236580382 }] dots=[0.012755310813133762, -0.013377671824719137]
+ratio=100 gap=0.6 Err(Singular)
+ratio=100 gap=0.9 curves=1 closed=[true]
+intersection curve failure OutOfRange("intersection curve chart, which turns too sharply") window=[Interval { low: -1.7, high: 1.7 }, Interval { low: -0.8944271909999159, high: 0.8944271909999159 }] closed=true count=56
+supports Cylinder(Cylinder { point: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 }, radius: 0.01, x_axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 } }) Sphere(Sphere { centre: Vec3 { x: 0.0, y: 0.0, z: 10.001 }, radius: 10.0, axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 }, x_axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 } })
+bad chord i=54 points=[Vec3 { x: -0.11487573297598866, y: -0.009860464314346087, z: 0.001664705230816368 }, Vec3 { x: -0.11180339887498947, y: 0.009866279355988458, z: 0.001629887011297402 }] dots=[0.003034273872650814, -0.003108954773724371]
+ratio=1000 gap=0.1 Err(Singular)
+intersection curve failure OutOfRange("intersection curve chart, which turns too sharply") window=[Interval { low: -1.7, high: 1.7 }, Interval { low: -0.8944271909999159, high: 0.8944271909999159 }] closed=true count=58
+supports Cylinder(Cylinder { point: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 }, radius: 0.01, x_axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 } }) Sphere(Sphere { centre: Vec3 { x: 0.0, y: 0.0, z: 10.003 }, radius: 10.0, axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 }, x_axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 } })
+bad chord i=56 points=[Vec3 { x: -0.17619754603649412, y: -0.008901660893640693, z: 0.004556361852907206 }, Vec3 { x: -0.11180339887498947, y: 0.009318140229713582, z: 0.0036293611916414876 }] dots=[0.06423363059050737, -0.06447918742564833]
+ratio=1000 gap=0.3 Err(Singular)
+intersection curve failure OutOfRange("intersection curve chart, which turns too sharply") window=[Interval { low: -1.7, high: 1.7 }, Interval { low: -0.8944271909999159, high: 0.8944271909999159 }] closed=true count=56
+supports Cylinder(Cylinder { point: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 }, radius: 0.01, x_axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 } }) Sphere(Sphere { centre: Vec3 { x: 0.0, y: 0.0, z: 10.006 }, radius: 10.0, axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 }, x_axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 } })
+bad chord i=54 points=[Vec3 { x: -0.08479237472401333, y: -0.007714854327707968, z: 0.00636246985865125 }, Vec3 { x: -0.05590169943749479, y: 0.00787796633217112, z: 0.006159354387367097 }] dots=[0.028781687254735327, -0.028959191757858656]
+ratio=1000 gap=0.6 Err(Singular)
+intersection curve failure OutOfRange("intersection curve chart, which turns too sharply") window=[Interval { low: -1.7, high: 1.7 }, Interval { low: -0.8944271909999159, high: 0.8944271909999159 }] closed=true count=60
+supports Cylinder(Cylinder { point: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 }, radius: 0.01, x_axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 } }) Sphere(Sphere { centre: Vec3 { x: 0.0, y: 0.0, z: 10.009 }, radius: 10.0, axis: Vec3 { x: 0.0, y: 0.0, z: 1.0 }, x_axis: Vec3 { x: 1.0, y: 0.0, z: 0.0 } })
+bad chord i=58 points=[Vec3 { x: -0.011580660949504697, y: -0.004343070903068254, z: 0.009007648701571454 }, Vec3 { x: 0.0, y: 0.004356938658656193, z: 0.009000949145768305 }] dots=[0.011559750255928454, -0.011580660949504697]
+ratio=1000 gap=0.9 Err(Singular)
+singular at 1891
+ratio=10000 gap=0.1 Err(Singular)
+singular at 1891
+ratio=10000 gap=0.3 Err(Singular)
+singular at 1891
+ratio=10000 gap=0.6 Err(Singular)
+singular at 1891
+ratio=10000 gap=0.9 Err(Singular)

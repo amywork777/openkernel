@@ -1322,7 +1322,8 @@ fn span_round(curve: &Curve, period: f64, piece: &arrange::Piece) -> Interval {
 
 /// Preserve the distinct traces on both sides of an intact tolerant edge.
 /// Match by support and orientation before copying anything. A merged
-/// vertex, a different chart or an ambiguous seam needs reprojection.
+/// vertex or a different support needs reprojection. Repeated seam uses
+/// retain their distinct charts when their directions identify them uniquely.
 fn reuse_traces(
     out: &mut Body,
     edge: EdgeId,
@@ -1352,13 +1353,35 @@ fn reuse_traces(
     };
     let trace = |&fin| {
         let surface = out.surface(support(out, fin)?).def.as_basic()?;
-        let mut matches = input.edge(source).fins.iter().copied().filter(|&old| {
-            support(input, old).is_some_and(|id| input.surface(id).def.as_basic() == Some(surface))
-        });
-        let old = matches.next()?;
-        if matches.next().is_some() {
-            return None;
-        }
+        let same_support = |old: &openkernel_topo::FinId| {
+            support(input, *old).is_some_and(|id| input.surface(id).def.as_basic() == Some(surface))
+        };
+        let mut matches = input.edge(source).fins.iter().copied().filter(same_support);
+        let first = matches.next()?;
+        let old = if matches.next().is_none() {
+            first
+        } else {
+            // The two uses of a periodic seam share one support but keep
+            // distinct parameter traces. Their directed edge uses identify
+            // those traces without projecting either onto the other chart.
+            let direction = if turned {
+                out.fin(fin).sense.flipped()
+            } else {
+                out.fin(fin).sense
+            };
+            let mut directed = input
+                .edge(source)
+                .fins
+                .iter()
+                .copied()
+                .filter(same_support)
+                .filter(|&old| input.fin(old).sense == direction);
+            let old = directed.next()?;
+            if directed.next().is_some() {
+                return None;
+            }
+            old
+        };
         let (curve, way) = input.fin_curve(old)?;
         let reverse = (input.fin(old).sense != out.fin(fin).sense) != turned;
         Some((fin, curve, if reverse { way.flipped() } else { way }))
@@ -1715,4 +1738,125 @@ fn nest(
         });
     }
     Ok(plan)
+}
+
+#[cfg(test)]
+mod reuse_tests {
+    use super::*;
+    use openkernel_geom::{Circle, Cone, Cylinder, NurbsCurve, Plane};
+    use openkernel_math::Frame;
+    use std::sync::Arc;
+    fn seamed(conical: bool, scale: f64, frame: &Frame) -> Body {
+        let (r, h) = (2. * scale, 3. * scale);
+        let top = r + if conical { 0.2 * h } else { 0. };
+        let support: Surface = if conical {
+            Cone::new(frame.origin(), frame.z(), r, 0.2_f64.atan(), frame.x())
+                .unwrap()
+                .into()
+        } else {
+            Cylinder::new(frame.origin(), frame.z(), r, frame.x())
+                .unwrap()
+                .into()
+        };
+        let mut s = crate::primitives::Solid::new();
+        let wall = s.outward_face(support.clone());
+        let lower = s.outward_face(Plane::new(frame.origin(), -frame.z(), frame.x()).unwrap());
+        let upper =
+            s.outward_face(Plane::new(frame.point(0., 0., h), frame.z(), frame.x()).unwrap());
+        let vertices = [frame.point(r, 0., 0.), frame.point(top, 0., h)].map(|p| {
+            let p = s.body.add_point(p);
+            s.body.add_vertex(p)
+        });
+        let low = s.body.add_curve(
+            Circle::new(frame.origin(), frame.z(), frame.x(), r).unwrap(),
+            Sense::Positive,
+        );
+        let high = s.body.add_curve(
+            Circle::new(frame.point(0., 0., h), frame.z(), frame.x(), top).unwrap(),
+            Sense::Positive,
+        );
+        let line = s.body.add_curve(
+            Line::through(s.body.position(vertices[0]), s.body.position(vertices[1])).unwrap(),
+            Sense::Positive,
+        );
+        let low = s.body.add_edge(Some([vertices[0]; 2]), Some(low));
+        let high = s.body.add_edge(Some([vertices[1]; 2]), Some(high));
+        let seam = s.body.add_edge(Some(vertices), Some(line));
+        s.add_loop(
+            wall,
+            &[
+                (low, Sense::Positive),
+                (seam, Sense::Positive),
+                (high, Sense::Negative),
+                (seam, Sense::Negative),
+            ],
+        )
+        .unwrap();
+        s.add_loop(lower, &[(low, Sense::Negative)]).unwrap();
+        s.add_loop(upper, &[(high, Sense::Positive)]).unwrap();
+        let mut body = s.finish(&[]).unwrap();
+        for fin in body.edge(seam).fins.clone() {
+            let points = if body.fin(fin).sense.is_positive() {
+                [
+                    Vec3::new(std::f64::consts::TAU, 0., 0.),
+                    Vec3::new(std::f64::consts::TAU, h, 0.),
+                ]
+            } else {
+                [Vec3::new(0., h, 0.), Vec3::ZERO]
+            };
+            let sp = SpCurve::new(
+                support.clone(),
+                NurbsCurve::segment(points[0], points[1]).unwrap(),
+            )
+            .unwrap();
+            let c = body.add_curve(sp, Sense::Positive);
+            body.set_fin_curve(fin, Some(c));
+        }
+        body.set_edge_curve(seam, None);
+        body.set_edge_tolerance(seam, Some(1e-5 * scale)).unwrap();
+        assert_eq!(check(&body), []);
+        body
+    }
+    #[test]
+    fn intact_tolerant_seams_reuse_their_directed_fin_charts() {
+        for scale in [0.01, 1., 10.] {
+            for tilted in [false, true] {
+                let frame = if tilted {
+                    Frame::from_z(Vec3::new(3., -2., 1.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                for conical in [false, true] {
+                    let input = seamed(conical, scale, &frame);
+                    let edge = input
+                        .edges()
+                        .find(|&e| input.edge(e).tolerance.is_some())
+                        .unwrap();
+                    let prepared = Prepared::new(&input, input.res_linear()).unwrap();
+                    let data = &prepared.edges[&edge];
+                    let mut sources = arrange::Sources::default();
+                    sources.push((0, edge));
+                    let piece = arrange::Piece {
+                        curve: Arc::new(data.curve.clone()),
+                        span: data.span,
+                        ends: Some([0, 1]),
+                        cut: false,
+                        sources,
+                    };
+                    let mut out = input.clone();
+                    for fin in out.edge(edge).fins.clone() {
+                        out.set_fin_curve(fin, None);
+                    }
+                    assert!(
+                        reuse_traces(&mut out, edge, &piece, [&prepared, &prepared], false)
+                            .is_some()
+                    );
+                    assert_eq!(check(&out), []);
+                    for fin in input.edge(edge).fins.clone() {
+                        assert_eq!(input.fin_curve(fin), out.fin_curve(fin));
+                    }
+                }
+            }
+        }
+    }
 }

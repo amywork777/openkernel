@@ -1,0 +1,100 @@
+Waiting for shared Cargo lock
+RUN cargo fmt --all
+RUN cargo test --release -p openkernel-model --lib
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 9.17s
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 49 tests
+test blend::variable::chain::walls::tests::fractional_linear_map_preserves_a_weighted_multispan_wall ... ok
+test blend::network::tests::support_curvature_matches_normal_variation ... ok
+test blend::variable::chain::walls::tests::transfer_a_rational_speed_only_across_common_rulings ... ok
+test boolean::table::tests::gaps_do_not_shift_live_ids ... ok
+test boolean::arrange::tests::chains_in_one_cell_and_across_grid_lines_keep_the_first_point ... ok
+test boolean::arrange::tolerant_match_tests::crossing_carriers_do_not_match_a_tolerant_rim_only_at_their_midpoint ... ok
+test blend::variable::chain::walls::tests::curved_seam_with_different_span_lengths ... ok
+test cdt::tests::orientation_is_exact_for_nearly_collinear_points ... ok
+test cdt::tests::collinear_and_repeated_points_are_handled ... ok
+test cdt::tests::a_square_with_a_hole_keeps_only_the_ring_between ... ok
+test boolean::trace::pole_tests::singular_spline_seams_and_two_branch_cuts_keep_their_unique_continuation ... ok
+test boolean::spherical::seam_region_tests::canceling_seam_uses_remain_in_their_spherical_region ... ok
+test cdt::tests::enclosing_corner_sees_every_outgoing_edge ... ok
+test cdt::tests::a_slit_does_not_change_sides ... ok
+test boolean::arrange::tests::sweep_matches_all_pairs_across_ties_and_small_gaps ... ok
+test cdt::tests::a_long_constraint_cuts_through_a_grid ... ok
+test blend::variable::chain::walls::compose::tests::nonlinear_speed_across_a_bowed_seam_preserves_both_patches ... ok
+test cdt::tests::exact_orientation_agrees_with_whole_number_arithmetic ... ok
+test facet::trim_crease::spatial::tests::small_endpoint_weight_preserves_a_nearby_crossing ... ok
+test facet::trim_crease::tests::contacts_at_endpoints_and_close_misses ... ok
+test facet::trim_crease::spatial::tests::nonlinear_rational_speed_matches_a_parabolic_crease ... ok
+test facet::trim_crease::tests::higher_order_uv_contacts ... ok
+test facet::trim_crease::tests::rational_surface_trim_crosses_a_shifted_crease_four_times ... ok
+test facet::trim_crease::tests::weighted_chord_crosses_ellipse_across_angle_wrap ... ok
+test heal::curves::tests::bounds_cover_interior_bulges_weights_and_reversed_subspans ... ok
+test facet::trim_crease::tests::rational_surface_trim_grazes_a_shifted_crease_twice ... ok
+test mass::tests::gauss_rule_is_exact_to_degree_fifteen ... ok
+test facet::trim_crease::spatial::tests::quartic_contacts_survive_a_long_run_of_spans ... ok
+test mass::tests::integrate_runs_either_way_and_respects_panels ... ok
+test sheet::certificate::contact::tests::rounded_reversed_knots_do_not_prove_exact_contact ... ok
+test heal::surfaces::tests::closing_a_chart_keeps_its_corner_and_rejects_an_interior_seam_gap ... ok
+test facet::trim_crease::spatial::tests::clustered_spatial_tangencies_in_both_directions ... ok
+test sheet::certificate::jets::tests::intervals_enclose_analytic_polynomial_and_rational_jets ... ok
+test facet::trim_crease::spatial::tests::quadratic_crease_and_quartic_trim_with_independent_speeds ... ok
+test sheet::certificate::tests::positive_piecewise_derivatives_do_not_certify_a_discontinuous_fold ... ok
+test sheet::certificate::tests::rounded_operations_enclose_cancellation_underflow_and_overflow ... ok
+test sheet::compatibility::tests::nearby_distinct_knots_do_not_move_boundary_curves ... ok
+test sheet::interference::tests::coplanar_overlap_and_disconnected_touch_are_found ... ok
+test facet::trim_crease::spatial::tests::clustered_spatial_crossings_preserve_both_parameter_directions ... ok
+test sheet::certificate::pairs::tests::clamped_endpoints_do_not_establish_uv_ownership_outside_domain ... ok
+test sheet::sewing::tests::angular_and_weight_errors_are_bounded_in_model_units ... ok
+test facet::trim_crease::tests::long_unclamped_rational_spline_has_exact_local_spans ... ok
+test facet::trim_crease::spatial::tests::higher_order_spatial_contacts ... ok
+test heal::curves::tests::support_certificate_rejects_radial_and_out_of_plane_errors ... ok
+test heal::tests::pcurve_batch_isolates_an_invalid_projection ... ok
+test boolean::reuse_tests::intact_tolerant_seams_reuse_their_directed_fin_charts ... ok
+test boolean::prepare::window_tests::narrow_analytic_windows_clear_tolerant_rim_bands ... ok
+test facet::tests::any_number_of_threads_makes_the_same_mesh ... ok
+test boolean::spherical::intersection_tests::thin_spherical_lenses_keep_both_sides_of_curved_trims ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+RUN cargo clippy --workspace --all-targets --locked -- -D warnings
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+error: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/model/src/boolean/spherical.rs:244:21
+    |
+244 |                     a.vertices = points.to_vec();
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `boolean::arrange::Arrangement { vertices: points.to_vec(), ..Default::default() }` and removing relevant reassignments
+   --> crates/model/src/boolean/spherical.rs:243:21
+    |
+243 |                     let mut a = Arrangement::default();
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#field_reassign_with_default
+    = note: `-D clippy::field-reassign-with-default` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::field_reassign_with_default)]`
+
+error: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/model/src/boolean/spherical.rs:340:21
+    |
+340 |                     a.vertices = vec![seam.point(-0.4), seam.point(0.5)];
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `boolean::arrange::Arrangement { vertices: vec![seam.point(-0.4), seam.point(0.5)], ..Default::default() }` and removing relevant reassignments
+   --> crates/model/src/boolean/spherical.rs:339:21
+    |
+339 |                     let mut a = Arrangement::default();
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#field_reassign_with_default
+
+    Checking openkernel-bench v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/bench)
+    Checking openkernel v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/openkernel)
+error: could not compile `openkernel-model` (lib test) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+Traceback (most recent call last):
+  File "/tmp/intersection-model-final-controls.py", line 8, in <module>
+    for args in cmds:print('RUN cargo '+' '.join(args),flush=True);subprocess.run(['cargo',*args],env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cargo', 'clippy', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings']' returned non-zero exit status 101.

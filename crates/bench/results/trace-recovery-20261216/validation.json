@@ -1,0 +1,43 @@
+{
+  "code_commit": "e3d2a3c68ed8f71d6f4ef7b1c00a8fb45d43439d",
+  "published_receipt_commit": "ecbe36063d72afce6c8edb585ecc7e50b55c5f81",
+  "workspace_tests_passed": 1028,
+  "fmt": true,
+  "strict_clippy_default": true,
+  "strict_clippy_all_features": true,
+  "native_passed": 9,
+  "native_denominator": 9,
+  "occt_valid": 9,
+  "max_relative_volume_difference": 6.197707032882803e-11,
+  "thin_before": {
+    "passed": 6,
+    "denominator": 16
+  },
+  "thin_after": {
+    "passed": 12,
+    "denominator": 16
+  },
+  "geometry_only": true,
+  "onshape_calls": 0,
+  "build_jobs": 4,
+  "shared_build_lock": "/tmp/openkernel-cargo-amy.lock",
+  "sha256": {
+    "run.py": "7e899f825795e9a738aed70f768dc3b56ba49dbb4ef834cc42c3f99ba4be69aa",
+    "nearest-interval-before.log": "6f4dc21f0c01171d231256f5a1e2d44f3a2a14ccc3119a80dcf0f341cc6bcef2",
+    "plan.json": "b3014d1197a5142a872773b6f2a39ca06ffe2f73bb6afef155a6dbc01dbe6c26",
+    "occt.json": "8ef23d0efdf2156ff98713b8d63d7c88299bd631ab3cef3fca478d14820d4bb3",
+    "source.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "thin-before.log": "03cdd0cdcb1683e91a339ba0f67bfaa8e4a7f55b5531cec3706153c259045e63",
+    "check_occt.py": "16a25d6fc5743c4b06ed146f70b36b4ffc42370082199d2586b6121cc2312729",
+    "results.json": "c3096fdefb80f22933b86d044eea84d51c5bb50b03c99aff002f8a4c7d45566b",
+    "occt.log": "6b610bdd9fec51f366f341a296ae225cee94483d47c1c28a33ca2f9bb14a8466",
+    "README.md": "fe259fcd735564b332629c740a090f1454012af970e8d4e8faad5e5e3b8d2c67",
+    "gates.log": "7d127ab8c65b59320b8ad82fb647ee84794db8b510600f0a1862abfd43d0c1ea",
+    "thin-probe.rs": "f06321be1b963b3c44302898eb916ea538f27975cb7735094edd285fa92c1b11",
+    "six-before.log": "6e07d17615d0af9b31ec8ab25c9a82d13203e355ddc086a8ca9a576433bff611",
+    "gates-before-seam-normalization.log": "0236655109254687fd64ec8fc90624c0112e3801561efee43d80e879e4fcd4ff",
+    "probe.rs": "a28f0405bc810a066b58ce00bd07926d00e8ca7c8ca2389368d7fb6abb28ba1a",
+    "thin-after.log": "f100f05486704235f8c138ba78a54397bc11bbcfdb971ae89f96225bb767633c",
+    "build.log": "e6139efb8f849696537d4ea33b72efb65b5ad6d8109dbaa2111b2ec357f19ce4"
+  }
+}

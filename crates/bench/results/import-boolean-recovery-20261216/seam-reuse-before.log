@@ -1,0 +1,23 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/topo)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 13.18s
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 1 test
+reuse ambiguous Edge#2 old=Fin#1 second=Fin#3 old_senses=Positive Negative new=Positive turned=false
+
+thread 'boolean::reuse_tests::intact_tolerant_seams_reuse_their_directed_fin_charts' (26677241) panicked at crates/model/src/boolean/mod.rs:1763:21:
+assertion failed: reuse_traces(&mut out, edge, &piece, [&prepared, &prepared], false).is_some()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test boolean::reuse_tests::intact_tolerant_seams_reuse_their_directed_fin_charts ... FAILED
+
+failures:
+
+failures:
+    boolean::reuse_tests::intact_tolerant_seams_reuse_their_directed_fin_charts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --lib`

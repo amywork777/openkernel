@@ -1,0 +1,34 @@
+{
+  "source_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
+  "replay_status": "completed",
+  "manifest_files": 512,
+  "rust_tests": 1050,
+  "python_controls": 22,
+  "corpus_summary": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
+    "native_imported": 473,
+    "native_mass_match": 466,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
+  },
+  "results_sha256": "423c8d62b403b6ba61504b9d91ae9b12e98e113f9ff192a0c6e618bfed9b9979",
+  "new_matches": [
+    "kicad-ef13b639f5dbd8dd"
+  ],
+  "previously_matching_regressions": [],
+  "periodic_curve_regressions": {
+    "curve-chart-before-fixed.log": "209ce8bafcf6f0d3f5715dd41740d4408a1e8dc2c1c31d3371a657fb19b30553",
+    "curve-chart-after.log": "68528f416f3432cb6176c063db29a79b0d386ade731a4457ef6ac8a2867fd6fb",
+    "curve-controls.log": "21f5479e4500777980c0eddcb2231951b6d6774aa116e6f79502f8b5f898646c",
+    "targeted-results.json": "820b70ab3343dcb46b8c7014c4430296c0cf18302e06a13a05976b8c7cb0de88"
+  },
+  "integrated_published_milestones": {
+    "kernel": "ecbe36063d72afce6c8edb585ecc7e50b55c5f81",
+    "sheets": "18e4190b6af2c933375cc530c931e9a4901ff34b"
+  }
+}

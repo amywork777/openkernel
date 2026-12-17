@@ -1,0 +1,72 @@
+{
+  "denominator": 72,
+  "baseline_counts": {
+    "pass": 61,
+    "error": 11
+  },
+  "candidate_counts": {
+    "pass": 72
+  },
+  "gains": [
+    [
+      "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "offset_block",
+      "union"
+    ],
+    [
+      "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "offset_block",
+      "difference"
+    ],
+    [
+      "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "offset_sphere",
+      "union"
+    ],
+    [
+      "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "offset_sphere",
+      "intersection"
+    ],
+    [
+      "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "offset_sphere",
+      "difference"
+    ],
+    [
+      "fusion-design-105206_3445634c_1",
+      "offset_sphere",
+      "union"
+    ],
+    [
+      "fusion-design-105206_3445634c_1",
+      "offset_sphere",
+      "intersection"
+    ],
+    [
+      "fusion-design-105206_3445634c_1",
+      "offset_sphere",
+      "difference"
+    ],
+    [
+      "fusion-design-101179_96596452_0",
+      "offset_sphere",
+      "union"
+    ],
+    [
+      "fusion-design-101179_96596452_0",
+      "offset_sphere",
+      "intersection"
+    ],
+    [
+      "fusion-design-101179_96596452_0",
+      "offset_sphere",
+      "difference"
+    ]
+  ],
+  "losses": [],
+  "independent_occt_valid": 11,
+  "independent_denominator": 11,
+  "maximum_occt_relative_difference": 9.472826319853061e-06,
+  "maximum_occt_absolute_difference": 1.2460449797403045e-08
+}

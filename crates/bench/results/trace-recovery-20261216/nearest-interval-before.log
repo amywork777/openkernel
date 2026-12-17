@@ -1,0 +1,37 @@
+Waiting for shared Cargo lock
+RUN cargo fmt --all
+RUN cargo test --release -p openkernel-geom --lib periodic_seam_exit -- --nocapture
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/geom)
+    Finished `release` profile [optimized] target(s) in 2.93s
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_geom-890e6f190301b82d)
+
+running 1 test
+test intersect::tests::periodic_seam_exit_keeps_the_nearby_boundary_root ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.00s
+
+RUN cargo test --release -p openkernel-geom --lib thin_closed_intersections -- --nocapture
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_geom-890e6f190301b82d)
+
+running 1 test
+
+thread 'intersect::tests::thin_closed_intersections_do_not_close_on_the_opposite_branch' (26699657) panicked at crates/geom/src/intersect.rs:2094:29:
+scale=0.1 tilted=false ratio=1000 gap=0.6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test intersect::tests::thin_closed_intersections_do_not_close_on_the_opposite_branch ... FAILED
+
+failures:
+
+failures:
+    intersect::tests::thin_closed_intersections_do_not_close_on_the_opposite_branch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-geom --lib`
+Traceback (most recent call last):
+  File "/tmp/intersection-focused.py", line 8, in <module>
+    for args in cmds:print('RUN cargo '+' '.join(args),flush=True);subprocess.run(['cargo',*args],env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cargo', 'test', '--release', '-p', 'openkernel-geom', '--lib', 'thin_closed_intersections', '--', '--nocapture']' returned non-zero exit status 101.

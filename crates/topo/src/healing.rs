@@ -1,8 +1,199 @@
 //! Structural repair operations. Geometric acceptance belongs to the caller.
-use crate::{Body, EdgeId, EulerError, LoopBoundary, VertexId};
+use crate::{
+    Body, BodyKind, EdgeId, EntityRef, EulerError, FaceId, LoopBoundary, ShellId, VertexId,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Body {
+    /// Separate overused solid edges only when the face fans at both endpoints
+    /// independently identify the same opposing fin pairs. Closed edges and
+    /// ambiguous or open fans are rejected without changing the body.
+    /// The caller must split endpoint fans and validate the whole transaction.
+    pub fn split_edge_fans(&mut self, edge: EdgeId) -> Result<usize, EulerError> {
+        if self.kind() != BodyKind::Solid || !self.contains(edge) {
+            return Err(EulerError::NotMergeable);
+        }
+        let held = self.edge(edge).clone();
+        let Some([a, b]) = held.ends else {
+            return Err(EulerError::NotMergeable);
+        };
+        if a == b || held.fins.len() < 4 || held.fins.len() % 2 != 0 {
+            return Err(EulerError::NotMergeable);
+        }
+        let at_vertex = |vertex| {
+            let mut graph = BTreeMap::<(EntityRef, usize), BTreeSet<(EntityRef, usize)>>::new();
+            for lp in self.loops() {
+                let fins = self.loop_(lp).fins();
+                for (i, &arriving) in fins.iter().enumerate() {
+                    let leaving = fins[(i + 1) % fins.len()];
+                    if self.fin_vertex(arriving) != Some(vertex)
+                        || self.fin_start_vertex(leaving) != Some(vertex)
+                    {
+                        continue;
+                    }
+                    let key = |fin, arrival| {
+                        let f = self.fin(fin);
+                        if f.edge == edge {
+                            (EntityRef::Fin(fin), 0)
+                        } else {
+                            (
+                                EntityRef::Edge(f.edge),
+                                usize::from(f.sense.is_positive() == arrival),
+                            )
+                        }
+                    };
+                    let (a, b) = (key(arriving, true), key(leaving, false));
+                    graph.entry(a).or_default().insert(b);
+                    graph.entry(b).or_default().insert(a);
+                }
+            }
+            let mut remaining = graph.keys().copied().collect::<BTreeSet<_>>();
+            let mut groups = Vec::new();
+            while let Some(&seed) = remaining.first() {
+                let mut pending = vec![seed];
+                let mut group = Vec::new();
+                let mut unambiguous = true;
+                while let Some(node) = pending.pop() {
+                    if remaining.remove(&node) {
+                        match node.0 {
+                            EntityRef::Fin(f) => group.push(f),
+                            EntityRef::Edge(e) => {
+                                let fins = &self.edge(e).fins;
+                                unambiguous &= fins.len() == 2
+                                    && self.fin(fins[0]).sense != self.fin(fins[1]).sense;
+                            }
+                            _ => unreachable!("fan graph contains only edges and fins"),
+                        }
+                        pending.extend(&graph[&node]);
+                    }
+                }
+                if group.is_empty() {
+                    continue;
+                }
+                if !unambiguous
+                    || group.len() != 2
+                    || self.fin(group[0]).sense == self.fin(group[1]).sense
+                {
+                    return None;
+                }
+                group.sort();
+                groups.push(group);
+            }
+            groups.sort();
+            let used = groups.iter().flatten().copied().collect::<BTreeSet<_>>();
+            (used == held.fins.iter().copied().collect() && used.len() == held.fins.len())
+                .then_some(groups)
+        };
+        let (Some(groups), Some(other)) = (at_vertex(a), at_vertex(b)) else {
+            return Err(EulerError::NotMergeable);
+        };
+        if groups != other {
+            return Err(EulerError::NotMergeable);
+        }
+        for group in groups.iter().skip(1) {
+            let new = self.add_edge(held.ends, held.curve);
+            self.edge_mut(new).tolerance = held.tolerance;
+            self.edge_mut(new).fins = held
+                .fins
+                .iter()
+                .filter(|f| group.contains(f))
+                .copied()
+                .collect();
+            self.edge_mut(edge).fins.retain(|f| !group.contains(f));
+            for &fin in group {
+                self.fin_mut(fin).edge = new;
+            }
+            self.split_notes(edge.into(), new.into());
+        }
+        Ok(groups.len().saturating_sub(1))
+    }
+
+    /// Split a sheet shell into components joined by shared edges or vertices.
+    /// Both sides of every face must belong to this void shell. Geometry,
+    /// face identities and region membership stay fixed; split notes propagate.
+    /// Solid shells, wireframe and malformed face uses are rejected unchanged.
+    pub fn split_sheet_shell(&mut self, shell: ShellId) -> Result<usize, EulerError> {
+        if self.kind() != BodyKind::Sheet || !self.contains(shell) {
+            return Err(EulerError::NotMergeable);
+        }
+        let held = self.shell(shell).clone();
+        if self.region(held.region).solid || !held.wire_edges.is_empty() || held.vertex.is_some() {
+            return Err(EulerError::NotMergeable);
+        }
+        let faces = held.faces.iter().map(|u| u.face).collect::<BTreeSet<_>>();
+        let uses = held.faces.iter().copied().collect::<BTreeSet<_>>();
+        if uses.len() != held.faces.len()
+            || uses.len() != 2 * faces.len()
+            || faces.iter().any(|&f| {
+                !self.contains(f)
+                    || self.face(f).front_shell != shell
+                    || self.face(f).back_shell != shell
+            })
+        {
+            return Err(EulerError::NotMergeable);
+        }
+        let mut graph = faces
+            .iter()
+            .map(|&f| (f, BTreeSet::new()))
+            .collect::<BTreeMap<_, _>>();
+        let mut owners = BTreeMap::<EntityRef, FaceId>::new();
+        for &face in &faces {
+            let mut members = BTreeSet::new();
+            for &lp in &self.face(face).loops {
+                if let Some(v) = self.loop_(lp).isolated_vertex() {
+                    members.insert(v.into());
+                }
+                for &fin in self.loop_(lp).fins() {
+                    let edge = self.fin(fin).edge;
+                    members.insert(edge.into());
+                    for &v in self.edge(edge).ends.iter().flatten() {
+                        members.insert(v.into());
+                    }
+                }
+            }
+            for member in members {
+                if let Some(&other) = owners.get(&member) {
+                    graph.get_mut(&face).expect("shell face").insert(other);
+                    graph.get_mut(&other).expect("shell face").insert(face);
+                } else {
+                    owners.insert(member, face);
+                }
+            }
+        }
+        let mut remaining = faces;
+        let mut groups = Vec::new();
+        while let Some(&seed) = remaining.first() {
+            let mut pending = vec![seed];
+            let mut group = BTreeSet::new();
+            while let Some(face) = pending.pop() {
+                if remaining.remove(&face) {
+                    group.insert(face);
+                    pending.extend(&graph[&face]);
+                }
+            }
+            groups.push(group);
+        }
+        for group in groups.iter().skip(1) {
+            let new = self.add_shell(held.region);
+            self.split_notes(shell.into(), new.into());
+            self.shell_mut(new).faces = held
+                .faces
+                .iter()
+                .filter(|u| group.contains(&u.face))
+                .copied()
+                .collect();
+            self.shell_mut(shell)
+                .faces
+                .retain(|u| !group.contains(&u.face));
+            for &face in group {
+                let face = self.face_mut(face);
+                face.front_shell = new;
+                face.back_shell = new;
+            }
+        }
+        Ok(groups.len().saturating_sub(1))
+    }
+
     /// Separate disconnected face fans at a shared vertex without moving geometry.
     /// Edge ends, rather than edges, distinguish the two ends of a closed edge.
     /// Isolated vertex loops and wire vertices are outside this operation's scope.

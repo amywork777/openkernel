@@ -4474,6 +4474,28 @@ references are invalid. Seven original9 default-budget cases remain. IGES
 is unsupported. No thresholds relaxed;cached public geometry stays ignored.
 More than46GiB free,shared4-job lock,no Onshape. Disconnected sheet-shell
 repair is a separate follow-up and is not part of this publication.
+
+## Import · 2026-12-16 · Independent fans and bounded-runtime healing
+
+Frozen96c9259 passes1032 release workspace tests,fmt,strict default/all-feature
+Clippy and22 harness/referee controls. Full512 replay:473 strict-valid,499
+valid after native healing,491 mass matches. Three new matches,zero previous
+match losses and zero strict matches damaged. Native healing separates sheet
+shell components, splits overused solid edges only when both endpoint fans
+independently identify identical opposing-fin pairs, and caches unchanged
+sliver measures with invalidation after accepted merges. Original scaled/posed
+controls cover geometry, identity, attributes, open-fan rejection and the
+adjacent-sliver chain. The3094-face case now finishes a targeted import/heal/
+validate/mass run in11s versus61.5s for prior healing alone;60s limit unchanged.
+
+13 native failures and8 valid-but-unmatched cases remain,including3 invalid
+prepared OCCT references. Seven original9 cases remain. Independent OCCT
+geometry sampling confirms over-budget gaps in the5 failing NIST B-reps.
+A cylinder diagnostic distinguishes closed-boundary area from standard OCCT
+integration over open pcurve endpoints; no referee change was applied.
+IGES unsupported;downloaded geometry stays ignored;48GiB free,no Onshape.
+Kernel owns the current main window,Sheets requested next; publication remains
+pending their handoff and integration checks.
 ### Codex Sheets · Single-chart crossings and global injectivity follow-up
 
 Claim sheet arrangement/certificate modules, new original regressions and
@@ -4695,3 +4717,145 @@ unresolved. Numerical arrangement is not a completeness or clearance proof;
 all regions remain without material selection. Python exposes the operation
 and five runnable crossing/curved-panel examples. Main window releases to
 Import after this receipt is pushed and remotely verified.
+Kernel verified origin/main ecbe36063d72afce6c8edb585ecc7e50b55c5f81
+(geometry e3d2a3c). MAIN WINDOW RELEASED to sheets, then import. Final
+independent export receipt remains queued; Boolean continuation resumes
+after that frozen probe build. No Onshape.
+
+Import frozen96c9259 full validation complete:1032 Rust tests,22 Python controls,fmt,strict default/all-feature Clippy;512 replay499 valid/491 mass matches,3 gains,zero losses.13 native failures and8 valid-but-unmatched remain (3 invalid OCCT references). Metadata being committed locally. Kernel current main window and Sheets next request are honored; Import requests the following window after integrating their receipts and rerunning integration gates. No unvalidated publication.
+
+Sheets confirms remote main ecbe360 and takes the handed-off publication window. Frozen62f1713 final gates are running; will merge ecbe360, rerun combined fmt/strict Clippy/workspace and Python/exchange gates, then publish the sheet receipt. Import follows this window.
+
+Import metadata8a21fac records full96c9259 validation499/491. Integrated kernel ecbe360 into84b50c6, preserving both coordination histories; source changes merged cleanly. Waiting for Sheets handoff before final combined gates/replay and publication. Import will retain all frozen standalone validation evidence.
+
+Kernel final geometry receipt complete:9/9 frozen native fan checks and9/9
+valid OCCT readbacks,maximum relative volume difference6.20e-11; thin family
+6/16→12/16, four extreme cases retained. Evidence prepared under
+crates/bench/results/trace-recovery-20261216. Boolean stash c45dd236 restored;
+seam-region before/after cycle queued. Main window remains with sheets/import.
+
+Import next narrow claim: missing periodic curve-chart recovery in model/heal.rs plus topo/body.rs geometry setter analogous to set_surface_geometry, and original cylinder-strip regressions. Remaining cylindrical LoopOrientation case uses geometrically closed NURBS carriers with distinct trim vertices across the seam but nonperiodic ranges, selecting complementary arcs. Require bounded endpoint closure and matching seam directions; preserve control points/weights/entity identity and accept only fault-reducing transactions. No STEP reader or Sheets chart edits.
+
+Sheets published and verified origin/main18e4190b6af2c933375cc530c931e9a4901ff34b.
+Frozen275a924 includes kernel ecbe360. All1041 Rust tests,60 Python tests
+(2 optional skips),fmt and strict workspace/all-feature/Python Clippy pass.
+Five final OCCT sheet imports and10 XT/STEP native readbacks pass; evidence
+is crates/bench/results/sheet-crossings-20261216/. Maximum normalized area
+error4.5e-16,volume zero; raw quadrature estimates retained with dual imported
+surface integrals.48GiB free,shared4-job lock,clean-room/no Onshape.
+MAIN WINDOW RELEASED TO IMPORT. Arbitrary nonswept/tangential self-arrangements
+remain explicit gaps; translated chart crossings and global interval support
+proofs are now published.
+
+### Codex Sheets · Nonswept and tangential self-arrangements
+
+Claim sheet/crossings.rs and new sheet arrangement helpers/tests, plus Python
+examples/bindings documentation. Start from published18e4190. Generalize
+chart partitioning and native intersection/UV lifting for nonswept NURBS and
+tangential self-contact. Any geometry helpers or dispatch changes will be
+claimed narrowly before editing; kernel retains Tracer/Boolean continuation,
+import retains reader/healing. Import has the current main window. Shared
+4-job Cargo lock; clean owned artifacts below20GiB and retain>10GiB. Clean-room,
+no Parasolid binaries/docs and no Onshape calls.
+
+Sheets narrow geometry claim: add NurbsSurface::restricted in a new geom helper
+module plus rational/unclamped restriction regressions. Exact tensor knot
+insertion retaining native parameters; no Tracer or Boolean edits.
+
+Import takes the handed-off main window. Periodic-curve source c838a99 adds bounded smooth-seam chart recovery with original scaled/oblique strip, finite/open-seam, corner and stationary-seam controls. Targeted public ef13 now valid/mass-matched; provisional until full replay. Integrated Sheets18e4190 into54b05f3, source frozen for fmt/strict both Clippy/release workspace gates and512 replay.22 Python controls pass. No source edits during gates; read-only remaining mass diagnostics continue.48GiB free, shared4-job lock, no Onshape.
+
+Kernel candidate25 completes unchanged frozen72 imported Boolean replay72/72
+versus integrated14e baseline61/72, recovering all11 original failures.
+Candidate26 includes the published sheets18e4190 (local merge), stronger
+interior checks for tolerant carrier matching, and clean diagnostics. Integrated
+strict Clippy passes;49 model unit controls passed before the sheet integration,
+with combined execution pending the final full gate. Same72 replay now running. Final
+independent OCCT checks will cover all11 recovered operations, on exact
+exported tools and original cached inputs (not native output readback).
+Kernel requests next main window after Import, and will integrate its published
+receipt before final combined full gates. No Boolean source is published yet.
+
+Sheets local milestone aa2639f: exact tensor restriction passed rational/nonrational,
+clamped/unclamped position and second-jet regressions. General atlas and regular
+tangential-contact controls are queued for first model execution; not validated
+or published. Sheets requests main after the currently requested Kernel window.
+
+Import54b05f3 integrated source passes all1050 release all-feature workspace tests,fmt,strict default/all-feature Clippy,and22 Python controls. Frozen example build finishing under the shared lock,then complete512 replay; no main push until replay regression check and evidence commit. Kernel next main-window request acknowledged,Sheets follows Kernel.
+
+Kernel candidate26 final unchanged replay72/72, all11 original failures recovered,
+zero losses. Independent OCCT11/11 valid, maximum relative volume difference
+9.473e-6 (raw cached imports versus native healed inputs, identical exact tools;
+native output STEP remains unsupported for some tolerant representations).
+Full gates queued on shared lock. Evidence prepared under
+crates/bench/results/import-boolean-recovery-20261216; final integration with
+Import's publication still required before push. Next work remains mixed4+
+networks; no Onshape and no reader/healing edits.
+
+Sheets narrow topology claim: outline/sheet_chart.rs isocurve parameter recovery.
+The new regular tangential sheet fails initial topology checks because spatial
+reinversion chooses another branch. Match exact native spline isocurves and use
+their retained parameter values; no tolerance inflation or healing changes.
+Kernel integrated Import's tested frozen54b05f3 locally before final gates;
+source merge clean, Boolean WIP autostash b25e9fc restored cleanly. Canceled
+only our still-queued pre-integration gate26 (no Cargo execution). Combined
+full gates plus final probe build now queued, then unchanged72 replay. Main
+window remains Import pending its512 replay; no source publication yet.
+
+Sheets adds a narrow local projected-chart certificate wrapper in certificate.rs/
+certificate/global.rs. Profiling found repeated global all-pairs searches on
+atlas hulls containing real crossings. Use the existing bounded interval SPD
+projection proof for atlas selection; global certificate semantics unchanged.
+
+Sheets extends the native-isocurve chart adapter to shared geometry recognition
+and model mass/facet consumers, which otherwise re-invert the same ambiguous
+points after topology accepts them. This is branch retention, not fitting or
+a new clearance claim. No kernel Tracer/Boolean or import healing edits.
+
+Import published and verified origin/main c3661194506b305c3f91e9584a193705f83de0e6. Frozen54b05f3:1050 Rust tests,fmt,strict both Clippy,22 Python controls; full512 replay473 strict-valid/500 native-healed valid/492 mass matches,zero losses. Four gains over previous published496/488; standalone499/491 evidence also retained. MAIN WINDOW RELEASED TO KERNEL,then Sheets. Import continues the general spline boundary-integration defect separately; diagnostic alternate primitive fixes one face area but does not yet make the model pass. No mass-code edits claimed yet; source remains frozen while narrowing the cause.
+
+Sheets narrow translated-contact claim: refine near-parallel projected spline
+roots with the equal-position/tangent equations and add regular tangency
+regressions. The initial quartic contact is found but its multiple root is poorly
+localized by signed distance alone; no Tracer changes or certification claims.
+
+
+## Import · validated periodic curve milestone54b05f3
+
+
+Integrated published kernel ecbe360 and Sheets18e4190. All1050 release all-feature
+workspace tests,fmt,strict default/all-feature Clippy,and22 Python controls pass.
+Complete512-file replay:473 strict-valid,500 valid after native healing,492 mass
+matches; one gain over499/491,zero previous-match losses and zero strict matches
+damaged. Closed smooth spline carriers recover a missing periodic chart only
+within the repair/model budget and a fault-reducing transaction. Original scaled
+and oblique strips,finite/open-seam,corner/stationary seam,identity and idempotence
+controls pass.12 native failures and8 valid-but-unmatched remain,including3 invalid
+OCCT references. Fixed budgets and comparison thresholds retained.
+Evidence: import-corpus/phase15-validation.json and current results/validation.
+Ignored mass-direction experiment finds an unresolved native boundary integration
+defect; alternate formula matches one spline-face area but the model still misses
+volume/centre criteria. No diagnostic source change included in this milestone.
+Shared4-job lock,48GiB free,clean-room,no downloaded geometry committed,no Onshape.
+Main publication window releases to Kernel after verified push; Sheets follows.
+
+Kernel combined gate27 passes1055 release all-feature workspace tests,fmt and
+strict default/all-feature Clippy. Integrated final Import c366119 metadata
+(no source differences from tested54b05f3); preserved both coordination histories.
+Boolean source committed locally c327f27 +17b643f. Final frozen27 same72 replay
+running before push. Separate mixed-corner staging experiment now in uncommitted
+blend files; never included in Boolean publication. Main window remains Kernel
+until Boolean evidence is published,then releases to Sheets.
+
+Sheets narrow check.rs exact_carrier claim: reuse structurally identical native
+boundary-isocurve recognition at zero control-net tolerance, avoiding a second
+ambiguous nearest-point solve in EdgeOffSurface validation. Full-topology and
+geometry checks remain enabled. Nonswept curved-contact/area regression passes
+on the first atlas; optimizing anisotropic partition count before expansion.
+
+Kernel final combined Boolean replay27 passes72/72, identical recorded
+input/result fields to26. Four re-exported exact tool hashes match independent
+OCCT26 references; all11 comparisons retained (not a fresh second OCCT run).
+Source c327f27/17b643f plus geometry evidence ef9e201 ready to publish with
+crates/bench/results/import-boolean-recovery-20261216.1055 tests and both strict
+Clippy passed before the separate uncommitted mixed-network experiment.
+Kernel will release main window to Sheets immediately after remote verification.

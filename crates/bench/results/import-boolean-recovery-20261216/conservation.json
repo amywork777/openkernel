@@ -1,0 +1,194 @@
+[
+  {
+    "id": "fusion-design-100326_0602c712_0",
+    "tool": "offset_block",
+    "union_intersection_absolute": 1.0604196049089718e-16,
+    "union_intersection_relative": 9.528125818968533e-11,
+    "difference_intersection_absolute": 0.0,
+    "difference_intersection_relative": 0.0
+  },
+  {
+    "id": "fusion-design-100326_0602c712_0",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 1.2068525432479271e-17,
+    "union_intersection_relative": 2.4609570858687154e-12,
+    "difference_intersection_absolute": 1.2069398935206127e-17,
+    "difference_intersection_relative": 1.098779032213143e-10
+  },
+  {
+    "id": "fusion-design-101179_96596452_0",
+    "tool": "offset_block",
+    "union_intersection_absolute": 4.235164736271502e-22,
+    "union_intersection_relative": 7.156453353784403e-17,
+    "difference_intersection_absolute": 0.0,
+    "difference_intersection_relative": 0.0
+  },
+  {
+    "id": "fusion-design-101179_96596452_0",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 4.235164736271502e-21,
+    "union_intersection_relative": 4.0336809907457207e-16,
+    "difference_intersection_absolute": 8.470329472543003e-22,
+    "difference_intersection_relative": 1.780421027605964e-16
+  },
+  {
+    "id": "fusion-design-102606_28922dfc_0",
+    "tool": "offset_block",
+    "union_intersection_absolute": 5.293955920339377e-23,
+    "union_intersection_relative": 4.3119058556725593e-16,
+    "difference_intersection_absolute": 1.6543612251060553e-23,
+    "difference_intersection_relative": 5.701383046693908e-16
+  },
+  {
+    "id": "fusion-design-102606_28922dfc_0",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 8.470329472543003e-22,
+    "union_intersection_relative": 1.893902646994747e-16,
+    "difference_intersection_absolute": 1.6543612251060553e-23,
+    "difference_intersection_relative": 5.701383046693908e-16
+  },
+  {
+    "id": "fusion-design-104365_f5c881dd_0",
+    "tool": "offset_block",
+    "union_intersection_absolute": 1.371263226496763e-16,
+    "union_intersection_relative": 3.6264703881713465e-10,
+    "difference_intersection_absolute": 1.371264020590151e-16,
+    "difference_intersection_relative": 7.480689679794019e-10
+  },
+  {
+    "id": "fusion-design-104365_f5c881dd_0",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 1.1128742377500625e-16,
+    "union_intersection_relative": 2.3886299127146104e-11,
+    "difference_intersection_absolute": 1.1128607381624656e-16,
+    "difference_intersection_relative": 6.071016021726505e-10
+  },
+  {
+    "id": "fusion-design-104632_8b3d147d_0",
+    "tool": "offset_block",
+    "union_intersection_absolute": 1.461131834013668e-20,
+    "union_intersection_relative": 6.705117707353754e-15,
+    "difference_intersection_absolute": 4.235164736271502e-22,
+    "difference_intersection_relative": 3.9185850140938697e-16
+  },
+  {
+    "id": "fusion-design-104632_8b3d147d_0",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 8.470329472543003e-22,
+    "union_intersection_relative": 1.2961127227863433e-16,
+    "difference_intersection_absolute": 8.470329472543003e-22,
+    "difference_intersection_relative": 7.837170028187739e-16
+  },
+  {
+    "id": "fusion-design-105206_3445634c_1",
+    "tool": "offset_block",
+    "union_intersection_absolute": 4.235164736271502e-22,
+    "union_intersection_relative": 9.282530444809949e-17,
+    "difference_intersection_absolute": 4.235164736271502e-22,
+    "difference_intersection_relative": 1.979730231779422e-16
+  },
+  {
+    "id": "fusion-design-105206_3445634c_1",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 3.3881317890172014e-21,
+    "union_intersection_relative": 2.2397145156596863e-16,
+    "difference_intersection_absolute": 8.470329472543003e-22,
+    "difference_intersection_relative": 3.959460463558844e-16
+  },
+  {
+    "id": "kicad-158f4c69647896f3",
+    "tool": "offset_block",
+    "union_intersection_absolute": 6.617444900424221e-22,
+    "union_intersection_relative": 1.5608862237924805e-15,
+    "difference_intersection_absolute": 7.940933880509066e-22,
+    "difference_intersection_relative": 2.3616282459824387e-15
+  },
+  {
+    "id": "kicad-158f4c69647896f3",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 8.470329472543003e-22,
+    "union_intersection_relative": 1.6804668842717982e-16,
+    "difference_intersection_absolute": 7.940933880509066e-22,
+    "difference_intersection_relative": 2.3616282459824387e-15
+  },
+  {
+    "id": "kicad-4914a7a7772e1a80",
+    "tool": "offset_block",
+    "union_intersection_absolute": 1.1580528575742387e-22,
+    "union_intersection_relative": 5.9404924756973136e-15,
+    "difference_intersection_absolute": 8.106370003019671e-23,
+    "difference_intersection_relative": 9.77965245450797e-15
+  },
+  {
+    "id": "kicad-4914a7a7772e1a80",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 5.293955920339377e-23,
+    "union_intersection_relative": 2.258842824273385e-16,
+    "difference_intersection_absolute": 5.459392042849983e-23,
+    "difference_intersection_relative": 6.586296550995164e-15
+  },
+  {
+    "id": "kicad-b909680973ec962b",
+    "tool": "offset_block",
+    "union_intersection_absolute": 2.916754248101039e-16,
+    "union_intersection_relative": 4.82875308618958e-10,
+    "difference_intersection_absolute": 3.4102075852050166e-16,
+    "difference_intersection_relative": 1.0218139816420168e-09
+  },
+  {
+    "id": "kicad-b909680973ec962b",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 1.0239484837825698e-16,
+    "union_intersection_relative": 5.95082976515059e-11,
+    "difference_intersection_absolute": 1.0239495425737538e-16,
+    "difference_intersection_relative": 3.0681004981545954e-10
+  },
+  {
+    "id": "kicad-dc65bfe6af6f79b0",
+    "tool": "offset_block",
+    "union_intersection_absolute": 5.099333160048757e-16,
+    "union_intersection_relative": 7.299149469990958e-11,
+    "difference_intersection_absolute": 5.099333160048757e-16,
+    "difference_intersection_relative": 1.2721356247912555e-10
+  },
+  {
+    "id": "kicad-dc65bfe6af6f79b0",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 2.2144829373016428e-17,
+    "union_intersection_relative": 1.827412494692696e-13,
+    "difference_intersection_absolute": 2.2116030252809782e-17,
+    "difference_intersection_relative": 5.517307671517481e-12
+  },
+  {
+    "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+    "tool": "offset_block",
+    "union_intersection_absolute": 4.453159798377404e-10,
+    "union_intersection_relative": 1.1129773843110278e-07,
+    "difference_intersection_absolute": 4.499502248653947e-10,
+    "difference_intersection_relative": 2.606521964659441e-07
+  },
+  {
+    "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 7.219937495084316e-11,
+    "union_intersection_relative": 4.824797161630843e-09,
+    "difference_intersection_absolute": 7.219937169823665e-11,
+    "difference_intersection_relative": 4.182445918820531e-08
+  },
+  {
+    "id": "ublox-lara",
+    "tool": "offset_block",
+    "union_intersection_absolute": 2.9116757561866574e-22,
+    "union_intersection_relative": 8.0985626454325505e-16,
+    "difference_intersection_absolute": 2.6469779601696886e-22,
+    "difference_intersection_relative": 1.922032957382383e-15
+  },
+  {
+    "id": "ublox-lara",
+    "tool": "offset_sphere",
+    "union_intersection_absolute": 1.205639592067459e-15,
+    "union_intersection_relative": 1.5398285789517766e-10,
+    "difference_intersection_absolute": 1.2056347745675715e-15,
+    "difference_intersection_relative": 8.754397679747207e-09
+  }
+]

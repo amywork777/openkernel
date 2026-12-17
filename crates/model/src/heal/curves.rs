@@ -1,6 +1,21 @@
 //! Whole-span bounds used by imported-edge repairs. No model-specific thresholds.
 use openkernel_geom::{Curve, KnotVector, NurbsCurve};
 
+/// Recover a missing wrap only at a closed, direction-continuous seam. This
+/// changes no control points, weights, knots or finite-domain evaluations.
+pub(super) fn periodic_chart(n: &NurbsCurve, tolerance: f64) -> Option<NurbsCurve> {
+    let d = n.domain();
+    if n.is_periodic() || n.point(d.low).distance(n.point(d.high)) > tolerance {
+        return None;
+    }
+    let a = n.derivs(d.low).d1.normalized()?;
+    let b = n.derivs(d.high).d1.normalized()?;
+    if a.distance(b) > openkernel_math::tol::UNIT {
+        return None;
+    }
+    n.clone().with_periodic(true).ok()
+}
+
 fn basis(c: &Curve) -> &Curve {
     if let Curve::Trimmed(t) = c {
         basis(t.basis())
@@ -184,6 +199,32 @@ mod tests {
     use super::*;
     use openkernel_geom::{Circle, Line};
     use openkernel_math::Vec3;
+
+    #[test]
+    fn periodic_recovery_rejects_corners_stationary_seams_and_excess_gaps() {
+        let circle = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 1.).unwrap();
+        let closed = NurbsCurve::circle(&circle)
+            .unwrap()
+            .with_periodic(false)
+            .unwrap();
+        assert!(periodic_chart(&closed, 1e-9).is_some());
+        for (index, point) in [
+            (1, Vec3::new(0., 1., 0.)),
+            (1, closed.points()[0]),
+            (closed.points().len() - 1, Vec3::new(1. + 2e-9, 0., 0.)),
+        ] {
+            let mut points = closed.points().to_vec();
+            points[index] = point;
+            let bad = NurbsCurve::new(
+                closed.degree(),
+                closed.knots().clone(),
+                points,
+                closed.weights().map(|w| w.to_vec()),
+            )
+            .unwrap();
+            assert!(periodic_chart(&bad, 1e-9).is_none());
+        }
+    }
 
     #[test]
     fn bounds_cover_interior_bulges_weights_and_reversed_subspans() {

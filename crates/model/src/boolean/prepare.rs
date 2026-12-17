@@ -441,18 +441,71 @@ impl<'a> Prepared<'a> {
             data.surface.v_range().interval,
         ];
         let outline = self.outline(face);
-        let Some(bounds) = outline.reach() else {
+        let Some(mut bounds) = outline.reach() else {
             return natural;
         };
+        // On a periodic support the face can occupy the complement of the
+        // coordinate bounds of its loops (for example a toroidal band across
+        // v = 0). No boundary crosses that complementary strip, so its
+        // midpoint determines whether the trace window must include it.
+        for k in 0..2 {
+            if let Some(period) = outline.periods[k] {
+                if bounds[k][1] - bounds[k][0] < period {
+                    let mut middle = bounds.map(|b| 0.5 * (b[0] + b[1]));
+                    middle[k] += 0.5 * period;
+                    if outline.contains(middle) {
+                        bounds[k][1] = bounds[k][0] + period;
+                    }
+                }
+            }
+        }
         let (low, high) = (
             outline.surface_uv([bounds[0][0], bounds[1][0]]),
             outline.surface_uv([bounds[0][1], bounds[1][1]]),
         );
-        let widened = |a: f64, b: f64| {
-            let margin = 0.02 * (b - a).abs() + 1e-9;
+        // A trace must stop outside the uncertainty band of a face's rims.
+        // Relative chart padding alone can end inside a tolerant narrow face's
+        // boundary band, making an exterior fragment look like a missing cut.
+        let tolerance = data
+            .fins
+            .iter()
+            .map(|(e, _)| self.edges[e].tolerance)
+            .fold(self.tolerance, f64::max);
+        let scales = match data.surface {
+            Surface::Plane(_) => [1., 1.],
+            Surface::Cylinder(c) => [c.radius, 1.],
+            Surface::Cone(c) => {
+                let slope = c.sin_half_angle / c.cos_half_angle;
+                [
+                    (c.radius + slope * low.1)
+                        .min(c.radius + slope * high.1)
+                        .max(0.),
+                    (1. + slope * slope).sqrt(),
+                ]
+            }
+            Surface::Sphere(s) => [
+                s.radius
+                    * low
+                        .1
+                        .abs()
+                        .max(high.1.abs())
+                        .min(std::f64::consts::FRAC_PI_2)
+                        .cos(),
+                s.radius,
+            ],
+            Surface::Torus(t) => [(t.major_radius - t.minor_radius).max(0.), t.minor_radius],
+            _ => [f64::INFINITY; 2],
+        };
+        let widened = |k: usize, a: f64, b: f64| {
+            let geometric = if scales[k] > 0. {
+                4. * tolerance / scales[k]
+            } else {
+                natural[k].length()
+            };
+            let margin = (0.02 * (b - a).abs() + 1e-9).max(geometric.min(natural[k].length()));
             Interval::new(a.min(b) - margin, a.max(b) + margin)
         };
-        [widened(low.0, high.0), widened(low.1, high.1)]
+        [widened(0, low.0, high.0), widened(1, low.1, high.1)]
     }
 
     /// Where a point of the face's surface is relative to the face.
@@ -769,4 +822,103 @@ fn face_bounds(
         });
     }
     bounds.ok_or(BooleanError::Unbounded)
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::*;
+    use openkernel_math::Frame;
+    #[test]
+    fn narrow_analytic_windows_clear_tolerant_rim_bands() {
+        let mut bounded = [0; 2];
+        for scale in [0.01, 1., 10.] {
+            for tilted in [false, true] {
+                for variant in 0..3 {
+                    let ring = variant > 0;
+                    let frame = if tilted {
+                        Frame::from_z(Vec3::new(2., -3., 1.) * scale, Vec3::new(1., 2., 3.))
+                            .unwrap()
+                    } else {
+                        Frame::world()
+                    };
+                    let initial = if ring {
+                        crate::cylinder(&frame, 2. * scale, 4. * scale).unwrap()
+                    } else {
+                        crate::block(&frame, 8. * scale, 6. * scale, 10. * scale).unwrap()
+                    };
+                    let edge = initial.edges().nth(usize::from(variant == 2)).unwrap();
+                    let mut body = crate::blend_edges(&initial, &[edge], 0.2 * scale).unwrap();
+                    for edge in body.edges().collect::<Vec<_>>() {
+                        let (curve, way) = body.edge_curve(edge).unwrap();
+                        let span = body.edge_interval(edge).unwrap();
+                        let curve: Curve = openkernel_geom::TrimmedCurve::new(
+                            curve.clone(),
+                            span.start.min(span.end),
+                            span.start.max(span.end),
+                        )
+                        .unwrap()
+                        .into();
+                        for fin in body.edge(edge).fins.clone() {
+                            let id = body.add_curve(curve.clone(), way * body.fin(fin).sense);
+                            body.set_fin_curve(fin, Some(id));
+                        }
+                        body.set_edge_curve(edge, None);
+                        body.set_edge_tolerance(edge, Some(0.01 * scale)).unwrap();
+                    }
+                    assert_eq!(openkernel_topo::check(&body), []);
+                    let prepared = Prepared::new(&body, body.res_linear()).unwrap();
+                    let face = prepared
+                        .faces
+                        .iter()
+                        .position(|f| {
+                            if ring {
+                                matches!(f.surface, Surface::Torus(_))
+                            } else {
+                                matches!(f.surface, Surface::Cylinder(_))
+                            }
+                        })
+                        .unwrap();
+                    let window = prepared.window(face);
+                    let surface = prepared.faces[face].surface;
+                    let k = usize::from(ring);
+                    if variant == 1 && !tilted {
+                        assert!(window[1].length() >= std::f64::consts::TAU);
+                    }
+                    let range = if ring {
+                        surface.v_range()
+                    } else {
+                        surface.u_range()
+                    };
+                    // A full periodic window wraps rather than ending at these coordinates.
+                    if range
+                        .period()
+                        .is_some_and(|p| window[k].length() >= p * (1. - 1e-9))
+                    {
+                        continue;
+                    }
+                    bounded[usize::from(ring)] += 1;
+                    for side in [0., 1.] {
+                        let uv = if ring {
+                            [window[0].at(0.371), window[1].at(side)]
+                        } else {
+                            [window[0].at(side), window[1].at(0.5)]
+                        };
+                        let point = surface.point(uv[0], uv[1]);
+                        assert_eq!(
+                            prepared.locate(face, point),
+                            Where::Outside,
+                            "scale={scale} tilted={tilted} ring={ring} side={side} window={window:?} reach={:?} surface={surface:?}", prepared.outline(face).reach()
+                        );
+                        let distance = prepared.faces[face]
+                            .fins
+                            .iter()
+                            .map(|(e, _)| prepared.edges[e].nearest(point).distance)
+                            .fold(f64::INFINITY, f64::min);
+                        assert!(distance > 0.02 * scale, "{distance}");
+                    }
+                }
+            }
+        }
+        assert!(bounded.iter().all(|n| *n > 0));
+    }
 }

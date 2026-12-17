@@ -1,8 +1,8 @@
 {
-  "source_commit": "450e9a090c209fb6fb86e2d89c8aefacc82f3383",
+  "source_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
   "corpus_provenance": {
-    "git_commit": "450e9a090c209fb6fb86e2d89c8aefacc82f3383",
-    "binary_sha256": "0a6748e239946ffac08917f5f65d26a57d956b87c7d39863c7cf4ddf81049515",
+    "git_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
+    "binary_sha256": "bf7f0912486eb919508d584f036ca01be54ea770d43f559e96ac45d6495c081b",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -13,10 +13,10 @@
   "corpus_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 496,
-    "mass_match_after_native_repair": 488,
-    "native_repair_imported": 496,
-    "native_repair_mass_match": 488,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
     "native_imported": 473,
     "native_mass_match": 466,
     "occt_healed_imported": 250,
@@ -50,10 +50,10 @@
     "KiCad": {
       "total": 256,
       "mass_matches_lost_by_healing": 0,
-      "imported_after_native_repair": 246,
-      "mass_match_after_native_repair": 243,
-      "native_repair_imported": 246,
-      "native_repair_mass_match": 243,
+      "imported_after_native_repair": 250,
+      "mass_match_after_native_repair": 247,
+      "native_repair_imported": 250,
+      "native_repair_mass_match": 247,
       "native_imported": 225,
       "native_mass_match": 224,
       "occt_healed_imported": 145,
@@ -100,7 +100,7 @@
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 1026
+      "tests": 1050
     },
     {
       "command": "cargo build --release -p openkernel-step --example import_corpus",
@@ -115,15 +115,15 @@
   "cargo_build_jobs": 4,
   "cargo_incremental": false,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 47.4,
+  "free_disk_gib": 48.0,
   "downloaded_public_geometry_committed": false,
-  "gate_log_sha256": "9998cbfe28874ae8f16de96a9674027a67bfd146a470da6ced70f558d2147f48",
-  "python_controls_log_sha256": "f94ec85d8aebba5f3005f90219c06ad98c6599073c34ad6d030ef409630eb89d",
-  "results_sha256": "c30b1ffd8adcec83b9aad2d6a394a43aed8185731a5901b4a06cb7666f4aa7b4",
-  "corpus_log_sha256": "33a64c4bdcbe1a5651cab993829cd321d43f8de18a84a963034053ea0cdb9b99",
+  "gate_log_sha256": "51a09326d33305a94fe01eb7eca941b4d84e0f799d1dced327c6818f4d2e559c",
+  "python_controls_log_sha256": "c2c3bb0034ebab103d86baf1f8c87a13d46ac48828dc1be464987285dd073cd4",
+  "results_sha256": "423c8d62b403b6ba61504b9d91ae9b12e98e113f9ff192a0c6e618bfed9b9979",
+  "corpus_log_sha256": "7d4b3199ff4aad389becbf81170bfd48e1ce86e46e231fc30205e27e28589732",
   "baseline_512_provenance": {
-    "git_commit": "1c33a8c123aa3e8bd1deb28298150adec7089757",
-    "binary_sha256": "ef90cc5db58a13c65c1be16d79f5be76cf6a03d64e7cde5b735770fc66223bb3",
+    "git_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
+    "binary_sha256": "2fdce628a5ed3dd38d400f94a013b9455617b8c079aa654ef449ad0acee19204",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -134,22 +134,20 @@
   "baseline_512_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 494,
-    "mass_match_after_native_repair": 486,
-    "native_repair_imported": 494,
-    "native_repair_mass_match": 486,
-    "native_imported": 472,
-    "native_mass_match": 465,
-    "occt_healed_imported": 249,
-    "occt_healed_mass_match": 249
+    "imported_after_native_repair": 499,
+    "mass_match_after_native_repair": 491,
+    "native_repair_imported": 499,
+    "native_repair_mass_match": 491,
+    "native_imported": 473,
+    "native_mass_match": 466,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
   },
   "new_matches": [
-    "kicad-b59ef2c2509495a3",
-    "kicad-f2d65c1e2cb88fa1"
+    "kicad-ef13b639f5dbd8dd"
   ],
   "new_valid_imports": [
-    "kicad-b59ef2c2509495a3",
-    "kicad-f2d65c1e2cb88fa1"
+    "kicad-ef13b639f5dbd8dd"
   ],
   "previously_matching_regressions": [],
   "mass_matches_lost_by_healing": [],
@@ -262,7 +260,7 @@
       "status": "converted"
     }
   },
-  "raw_occt_mass_matches": 478,
+  "raw_occt_mass_matches": 482,
   "revolution_and_closed_spline_regressions": {
     "apple-before.log": "f170ad47473bcc1f643f54878dfdd2cd12a94f79428112ff52aa1b3ac0081d7f",
     "apple-after.log": "7247aaf416416a59ff2ea53924bf1f7b7b0b24616316060ad88334a28536af3a",
@@ -284,10 +282,10 @@
   ],
   "pass_rates_percent": {
     "native_imported": 92.38,
-    "imported_after_native_repair": 96.88,
-    "mass_match_after_native_repair": 95.31
+    "imported_after_native_repair": 97.66,
+    "mass_match_after_native_repair": 96.09
   },
-  "build_target_note": "Fresh checkout-specific Cargo target; prior shared-target blend failures are retained in the ignored diagnostic log. No source workaround.",
+  "build_target_note": "Checkout-specific target-main; never shared with a different source checkout.",
   "segmented_rim_validation": {
     "source_commit": "7d384d8a68f3e2cff5423b96fd02f00ae469884f",
     "provenance": {
@@ -356,5 +354,80 @@
     "vertex-stitch-before.log": "b77c20d955c95ef6de6db16723c5028c6fc1aa7e8ba68239c59e3dcce6d66489",
     "vertex-stitch-after.log": "cb4b192a489b04504fb88310b7b6443bdb86ece4660bad10c5a44f15abbdf8a4",
     "vertex-stitch-controls.log": "5c6dd4d3045dbbbaf66fbbc97331a95a756316d68b084fedb8c02e2460f4dc5b"
+  },
+  "sheet_shell_regressions": {
+    "shell-before.log": "756946c9d6544de46cf7c69fd1873272ec5b2f1fa7dfa3f38f15e56e5f356b09",
+    "shell-after.log": "946e3d2e87449bc444b3edcddbd429c32577cf0c64b930ddbb7780afa9190175",
+    "shell-attribute-controls.log": "092125440b222e08080da2a34a9d64cf53492940801f0ca87074721366b28da8"
+  },
+  "edge_fan_regressions": {
+    "edge-fans-before.log": "85885f10b5c392ff4dee78dcbebd3439c1bc42bee9990d61706db11a56775a99",
+    "edge-fans-after.log": "41131f07cb9328be0e402b9b04774e2a2b90be9fb2be785fa130ee764221e36a"
+  },
+  "sliver_cache_regressions": {
+    "sliver-cache-after.log": "54536d920d43f0139b2071ffca6f33f571e0def5f5becccb02dd6a764f6523ac",
+    "combined-targeted.log": "b8d039c0ab6a19c677d9cf361f9c30c064db6b4328036af637d3e28ae673aac1",
+    "large-profile.log": "0adc6dd1cb718af36f3b58f2de63db7a424af2acf883d3ba3e805af2f09fee7c"
+  },
+  "sliver_cache_targeted_timing": {
+    "before_healing_seconds": 61.465194042,
+    "after_import_heal_validate_mass_seconds": 11.000543708999999,
+    "harness_timeout_seconds": 60,
+    "note": "Separate targeted timing, not a benchmark guarantee; full frozen replay remains authoritative."
+  },
+  "superseded_sheet_gate": {
+    "log_sha256": "bf868c6ea0c71069b1019080c7d7d5238822b93665ec1a06f7474b26449dfcd5",
+    "reason": "New metadata test incorrectly attempted shell group membership; replaced with supported shell attribute propagation. Production repair unchanged."
+  },
+  "independent_source_gap_diagnostics": {
+    "ftc11-source-gaps.json": {
+      "log_sha256": "43a5c1fd51e0a4e20d4d24e2758aa5a14c44a899bc7bbd8716680fc0f7f2283f",
+      "maximum_sampled_gap_m": 1.402841944402017e-05
+    },
+    "kicad-d171135f007377fb.source-gaps.json": {
+      "log_sha256": "93cf2f85e2dc7417d0b9551c1fe2c6a8dbce42d982656656fe23d96ab82e721b",
+      "maximum_sampled_gap_m": 3.2158641430343306e-07
+    },
+    "nist-extra-nist_stc_10_asme1_ap242-e2.source-gaps.json": {
+      "log_sha256": "52e08178f3c86d7a3dc535492832b0527f374996c9233db89e4815f9cb5cbbf7",
+      "maximum_sampled_gap_m": 5.975647115429526e-06
+    },
+    "nist-extra-nist_stc_07_asme1_ap242-e3.source-gaps.json": {
+      "log_sha256": "c25a57efa7d5019837458206426284020a219adaf9bdcdb2609abebd15da7910",
+      "maximum_sampled_gap_m": 5.192198388188971e-06
+    },
+    "nist-extra-nist_ctc_04_asme1_ap242-e2.source-gaps.json": {
+      "log_sha256": "9aec21f4041a6f0473940f3dbb982d08c5f7b4e81b5f9d178fdb475428cb93cd",
+      "maximum_sampled_gap_m": 5.061111131038805e-05
+    },
+    "nist-extra-nist_ctc_05_asme1_ap242-e1.source-gaps.json": {
+      "log_sha256": "68440cc65a31e6318a66934221f64899ad5acebd8798ea492ae2342aae4c79a3",
+      "maximum_sampled_gap_m": 2.0669685988807505e-05
+    },
+    "kicad-e6e7bc3550d3452e.source-gaps.json": {
+      "log_sha256": "7d14b0656c03331daba933a4f29fb05acd8f38ebaf74a4260f7c45c084b2091d",
+      "maximum_sampled_gap_m": 1.9945195866474395e-07
+    }
+  },
+  "reference_diagnostics_not_applied": {
+    "cylinder_boundary_primitive_comparison": {
+      "script_sha256": "e3f1a9e25009042a50f7278d32cdc6bf5c35100f958c76dc26ef6be079a9ec31",
+      "result_sha256": "e2b36df045128619df94fcf238d4968bcdc335d7bba78ae80d3f0c87e50c82ad",
+      "note": "Independent closed-boundary source projection agrees with native area; unclosed u dv integral agrees with standard OCCT. Endpoint gaps make closure convention material. No production reference change or altered pass rate."
+    },
+    "spline_surface_integration": {
+      "results_sha256": "6b0acee4a4b3e0e2af07d09b14f2a66c447ee05f0da544485e6861a96cdef325",
+      "note": "Independent stored-pcurve integration confirms OCCT area on the unresolved spline face. No production reference or comparison change."
+    }
+  },
+  "periodic_curve_regressions": {
+    "curve-chart-before-fixed.log": "209ce8bafcf6f0d3f5715dd41740d4408a1e8dc2c1c31d3371a657fb19b30553",
+    "curve-chart-after.log": "68528f416f3432cb6176c063db29a79b0d386ade731a4457ef6ac8a2867fd6fb",
+    "curve-controls.log": "21f5479e4500777980c0eddcb2231951b6d6774aa116e6f79502f8b5f898646c",
+    "targeted-results.json": "820b70ab3343dcb46b8c7014c4430296c0cf18302e06a13a05976b8c7cb0de88"
+  },
+  "integrated_published_milestones": {
+    "kernel": "ecbe36063d72afce6c8edb585ecc7e50b55c5f81",
+    "sheets": "18e4190b6af2c933375cc530c931e9a4901ff34b"
   }
 }

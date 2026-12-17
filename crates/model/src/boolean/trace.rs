@@ -449,6 +449,25 @@ pub(crate) fn group_loops(
             sample: None,
         }]);
     };
+    let exact_loops: Vec<bool> = loops
+        .iter()
+        .map(|ring| exact.as_ref().is_some_and(|e| e.supports(ring)))
+        .collect();
+    let signature_at = |uv: [f64; 2]| {
+        let mut signature = outline.crossings_by_loop(reference, uv);
+        if let Some(exact) = &exact {
+            let (u, v) = outline.surface_uv(uv);
+            let point = surface.point(u, v);
+            for (i, t) in traced.iter().enumerate() {
+                if exact_loops[i] {
+                    if let Some(t) = *t {
+                        signature[t] = exact.side(&loops[i], point)?;
+                    }
+                }
+            }
+        }
+        Some(signature)
+    };
     // Loops bound the same face when a point just to the left of each is
     // on the same side of every loop.
     //
@@ -459,13 +478,27 @@ pub(crate) fn group_loops(
     let circuits: Vec<Vec<i32>> = [0, 1]
         .into_iter()
         .filter(|&axis| outline.periods[axis].is_some())
-        .map(|axis| (outline.loops.iter().map(|l| l.winding[1 - axis])).collect())
+        .map(|axis| {
+            outline
+                .loops
+                .iter()
+                .enumerate()
+                .map(|(t, l)| {
+                    if traced
+                        .iter()
+                        .enumerate()
+                        .any(|(i, j)| *j == Some(t) && exact_loops[i])
+                    {
+                        0
+                    } else {
+                        l.winding[1 - axis]
+                    }
+                })
+                .collect()
+        })
         .filter(|round: &Vec<i32>| round.iter().any(|&w| w != 0))
         .collect();
     let same_side = |s: &[i32], t: &[i32]| {
-        if exact.is_some() {
-            return s == t;
-        }
         const TURNS: std::ops::RangeInclusive<i32> = -2..=2;
         let reaches = |turns: &[i32]| {
             (0..s.len()).all(|i| {
@@ -484,16 +517,30 @@ pub(crate) fn group_loops(
     let mut groups: Vec<Group> = Vec::new();
     let mut signatures: Vec<Vec<i32>> = Vec::new();
     for (i, left) in lefts.iter().enumerate() {
-        let signature = if let Some(exact) = &exact {
-            exact
-                .left_signature(&loops[i])
-                .ok_or(BooleanError::Unclassified)?
+        let ring = &loops[i];
+        let point = if exact_loops[i] {
+            Some(
+                exact
+                    .as_ref()
+                    .unwrap()
+                    .left_point(ring)
+                    .ok_or(BooleanError::Unclassified)?,
+            )
+        } else if exact.is_some() && ring.iter().all(|u| ring.contains(&u.reversed())) {
+            // A canceling seam has no preferred side. Its position assigns
+            // it to a region cut out by the other loops.
+            ring.first().map(|u| arrangement.pieces[u.piece].midpoint())
         } else {
-            match left {
-                Some(left) => outline.crossings_by_loop(reference, *left),
-                None => outline.crossings_by_loop(reference, reference),
-            }
+            None
         };
+        let uv = point
+            .map(|p| {
+                let (u, v) = surface.parameters_of(p);
+                outline.outline_uv(u, v)
+            })
+            .unwrap_or_else(|| left.unwrap_or(reference));
+
+        let signature = signature_at(uv).ok_or(BooleanError::Unclassified)?;
         match signatures.iter().position(|s| same_side(s, &signature)) {
             Some(g) => groups[g].loops.push(i),
             None => {
@@ -526,27 +573,12 @@ pub(crate) fn group_loops(
         } else if outline.poles[1].is_some_and(|pole| (uv[1] - pole).abs() <= inwards) {
             uv[1] -= inwards;
         }
-        let signature = if let Some(exact) = &exact {
-            let (u, v) = outline.surface_uv(uv);
-            exact
-                .signature(surface.point(u, v))
-                .ok_or(BooleanError::Unclassified)?
-        } else {
-            outline.crossings_by_loop(reference, uv)
-        };
+        let signature = signature_at(uv).ok_or(BooleanError::Unclassified)?;
         let g = (signatures.iter())
             .position(|s| same_side(s, &signature))
             .unwrap_or(0);
         groups[g].isolated.push(vertex);
     }
-    let signature_at = |uv: [f64; 2]| {
-        if let Some(exact) = &exact {
-            let (u, v) = outline.surface_uv(uv);
-            exact.signature(surface.point(u, v))
-        } else {
-            Some(outline.crossings_by_loop(reference, uv))
-        }
-    };
     let ranges = [surface.u_range(), surface.v_range()];
     // A point well inside each face: step in from the middles of the
     // longest boundary segments and keep the point with most room.

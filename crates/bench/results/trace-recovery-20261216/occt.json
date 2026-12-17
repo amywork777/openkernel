@@ -1,0 +1,77 @@
+{
+  "ocp_version": "8.0.1.1",
+  "rows": [
+    {
+      "file": "cylinder-6-3.step",
+      "sha256": "b7cf6c142118060c493798fe2201f54839b293202cdc9f168837c5832e1646cd",
+      "valid": true,
+      "occt_volume": 1001.0220595318888,
+      "native_volume": 1001.0220595461518,
+      "relative_volume_difference": 1.4248474184860718e-11
+    },
+    {
+      "file": "cylinder-7-3.step",
+      "sha256": "63c2f6cf55748f103aba114de33b221d5341b7744da0af64fc7a56db0db28e80",
+      "valid": true,
+      "occt_volume": 990.5003257710439,
+      "native_volume": 990.500325793398,
+      "relative_volume_difference": 2.2568522829068548e-11
+    },
+    {
+      "file": "cylinder-8-3.step",
+      "sha256": "6030ca2c240964a2c5a37c1d180b2de7ff78a86d9f72b22edd87870929785f19",
+      "valid": true,
+      "occt_volume": 977.5932165581248,
+      "native_volume": 977.5932165799605,
+      "relative_volume_difference": 2.233619962220225e-11
+    },
+    {
+      "file": "cylinder-9-3.step",
+      "sha256": "891eeb931c1ac8e2a373e084befdc776103a7c610946fdbd8b68f23fbf4761d1",
+      "valid": true,
+      "occt_volume": 952.7689715321835,
+      "native_volume": 952.7689715554204,
+      "relative_volume_difference": 2.438881639050844e-11
+    },
+    {
+      "file": "cylinder-10-3.step",
+      "sha256": "30dd05bb6da805191c0040462953b0ab3cb0cc060f549a929680fd4485745424",
+      "valid": true,
+      "occt_volume": 944.5135151095897,
+      "native_volume": 944.5135151249751,
+      "relative_volume_difference": 1.6289303304205872e-11
+    },
+    {
+      "file": "mixed-7-3.step",
+      "sha256": "64ed4e6791b471e794b4cd80cfa6086a8e3619cc12f0bd90f26e8bbe16b33a6e",
+      "valid": true,
+      "occt_volume": 958.4183853243043,
+      "native_volume": 958.4183853675569,
+      "relative_volume_difference": 4.5129155305074964e-11
+    },
+    {
+      "file": "mixed-8-3.step",
+      "sha256": "33dbb7f5bf0c54d8acf2cd26c89ee175e7f97b40b6a4fb40cbc7669b02e83093",
+      "valid": true,
+      "occt_volume": 955.623686344589,
+      "native_volume": 955.623686399945,
+      "relative_volume_difference": 5.792650503233503e-11
+    },
+    {
+      "file": "mixed-9-3.step",
+      "sha256": "9d9bf4b4cfad5d08d7132f881554111bbe19a039301b17bda237bfab3c824d7c",
+      "valid": true,
+      "occt_volume": 933.4218642022435,
+      "native_volume": 933.4218642484901,
+      "relative_volume_difference": 4.9545302601521207e-11
+    },
+    {
+      "file": "mixed-10-3.step",
+      "sha256": "6d776ed43efc6b9a970b845ce14e7a49aca31299723f911eaf96eefc3597f5d6",
+      "valid": true,
+      "occt_volume": 927.011588756855,
+      "native_volume": 927.0115888143084,
+      "relative_volume_difference": 6.197707032882803e-11
+    }
+  ]
+}
