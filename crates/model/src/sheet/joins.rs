@@ -10,6 +10,11 @@ pub(super) fn thicken(input: &Body, distance: f64) -> Result<Body, ModelError> {
         Err(ModelError::Unsupported(_)) => (),
         Err(error) => return Err(error),
     }
+    match super::arc_prismatic::thicken(input, distance) {
+        Ok(body) => return Ok(body),
+        Err(ModelError::Unsupported(_)) => (),
+        Err(error) => return Err(error),
+    }
     regular(input, distance).or_else(|original| {
         super::polyhedral::thicken(input, distance)
             .or_else(|_| super::polyhedral::cylindrical_closure(input, distance))

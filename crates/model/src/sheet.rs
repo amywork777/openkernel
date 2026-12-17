@@ -321,7 +321,9 @@ pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
         return thicken_sheet(&joined, distance);
     }
     if !matches!(support(sheet)?, Surface::Plane(_)) {
-        return curved::thicken(sheet, distance);
+        return curved::thicken(sheet, distance).or_else(|original| {
+            polyhedral::cylindrical_closure(sheet,distance).map_err(|_|original)
+        });
     }
     let Ok((plane, points)) = polygon(sheet) else {
         return thickening::thicken(sheet, distance);
@@ -479,6 +481,7 @@ pub use tolerance::tolerant_sheet;
 
 mod polyhedral;
 mod prismatic;
+mod arc_prismatic;
 
 mod interference;
 pub use interference::{

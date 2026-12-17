@@ -256,12 +256,12 @@ fn cell(planes: &[Halfspace], origin: Vec3, source: &Body) -> Result<Option<Body
     Ok(Some(body))
 }
 
-/// A full cylindrical wall with one planar lid has a cylindrical offset
+/// A full cylindrical wall, optionally with one planar lid, has a cylindrical offset
 /// cavity. When its radius or its remaining height reaches zero, the regular
 /// difference is the complete original cell, not an inverted inner cap.
 pub(super) fn cylindrical_closure(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if distance >= 0.
-        || sheet.faces().count() != 2
+        || !(1..=2).contains(&sheet.faces().count())
         || sheet.edges().count() != 2
         || sheet
             .edges()
@@ -288,9 +288,11 @@ pub(super) fn cylindrical_closure(sheet: &Body, distance: f64) -> Result<Body, M
         }
     }
     let c = cylinder.ok_or(bad("missing cylindrical wall"))?;
-    let (p, n) = cap.ok_or(bad("missing cylindrical lid"))?;
+    if cap.is_none() && sheet.faces().count() != 1 {
+        return Err(bad("multiple uncapped cylindrical walls"));
+    }
     let eps = sheet.res_linear();
-    if n.cross(c.axis).norm() > 1e-12 {
+    if cap.is_some_and(|(_, n)| n.cross(c.axis).norm() > 1e-12) {
         return Err(bad("oblique cylinder closure"));
     }
     let mut levels = Vec::new();
@@ -313,15 +315,20 @@ pub(super) fn cylindrical_closure(sheet: &Body, distance: f64) -> Result<Body, M
     }
     levels.sort_by(f64::total_cmp);
     let height = levels[1] - levels[0];
-    let lid = if n.dot(c.axis) > 0. {
-        levels[1]
+    let axial_collapse = if let Some((p, n)) = cap {
+        let lid = if n.dot(c.axis) > 0. {
+            levels[1]
+        } else {
+            levels[0]
+        };
+        if (p.point - c.point - c.axis * lid).dot(c.axis).abs() > eps {
+            return Err(bad("cylindrical lid is off its rim"));
+        }
+        height + distance <= eps
     } else {
-        levels[0]
+        false
     };
-    if height <= eps
-        || (p.point - c.point - c.axis * lid).dot(c.axis).abs() > eps
-        || (c.radius + distance > eps && height + distance > eps)
-    {
+    if height <= eps || (c.radius + distance > eps && !axial_collapse) {
         return Err(bad("cylindrical cavity has not collapsed"));
     }
     let frame = openkernel_math::Frame::new(c.point + c.axis * levels[0], c.axis, c.x_axis)
