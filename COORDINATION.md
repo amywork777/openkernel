@@ -3738,3 +3738,9 @@ OCCT-valid exchanges. Full-blisk STEP is byte-identical to the five-run
 benchmark (export+transfer4.42s median). Committing/publishing writer and convex
 spherical split-corner milestones now; no Onshape or measurement tuning.
 Arbitrary mixed4+ and non-spherical split networks remain explicitly open.
+
+Kernel milestones published and GitHub main verified at a58278e00253c4c589694d93d6478e754aff83ef.
+Publication window released.966 workspace tests, fmt and both strict Clippy
+modes pass;320/320 integrated offline controls and10/10 OCCT exchanges pass.
+No Onshape calls. Writer/source evidence and remaining mixed4+ limitations are
+recorded in OFFLINE.md and crates/bench/results/.
