@@ -1,0 +1,546 @@
+{
+  "source": "dbf46ba3dd58fab4320f9b1655087d9f1d5b1148",
+  "tree": "df02e8c993ef4ea4ec10769cd79906a992653559",
+  "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73",
+  "status": "pass",
+  "steps": [
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "-c",
+        "import openkernel,openkernel._native,hashlib,json,pathlib; p=pathlib.Path(openkernel._native.__file__).resolve(); assert p.is_relative_to(pathlib.Path('/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site' ).resolve()); print(json.dumps(dict(module=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest())))"
+      ],
+      "returncode": 0,
+      "seconds": 1.0061044590000001
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "-m",
+        "pytest",
+        "python/tests",
+        "-q"
+      ],
+      "returncode": 0,
+      "seconds": 139.698297209
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_revolutions",
+        "--",
+        ".referee/periodic-sheet-revolutions"
+      ],
+      "returncode": 0,
+      "seconds": 17.045929833000002
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-revolutions-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 17.08011987500001
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_blends",
+        "--",
+        ".referee/periodic-sheet-blends"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060713330000226
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-blends-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 5.026213875000025
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_sweeps",
+        "--",
+        ".referee/periodic-sheet-sweeps"
+      ],
+      "returncode": 0,
+      "seconds": 8.041542666999987
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-sweeps-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 5.026107749999994
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_lofts",
+        "--",
+        ".referee/periodic-sheet-lofts"
+      ],
+      "returncode": 0,
+      "seconds": 1.0062920839999947
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-lofts-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 5.021086083
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/fitted-field-windows-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 7.036651541999987
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/fitted-field-windows-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 53.26378920800002
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/periodic-g2-extension-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 18.09213216699999
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-g2-extension-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 4.0212233340000125
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-fitted-windows-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 73.35607470900004
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-fitted-windows-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 201.00000920900004
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-fitted-offsets-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 47.23829033300001
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-fitted-offsets-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 107.52496499999995
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-variable-fields-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 12.06210862499995
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-variable-fields-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 87.42958599999997
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "python/examples/practical_surfacing.py",
+        "--out",
+        ".referee/practical-examples"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060011250000116
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "python/benchmarks/practical_surfacing.py",
+        "--repeats",
+        "5"
+      ],
+      "returncode": 0,
+      "seconds": 1.0062048749999803
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/practical-surfacing-20261216/occt-benchmark.py",
+        "--repeats",
+        "5"
+      ],
+      "returncode": 0,
+      "seconds": 4.016783625000016
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/practical-surfacing-20261216/check-constraints.py"
+      ],
+      "returncode": 0,
+      "seconds": 3.0151503750000757
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/polar-constant-fields-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0061655830000973
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/polar-constant-fields-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0059013339999865
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-constant-fields-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.005929042000048
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-constant-fields-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.006005082999991
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/cylinder-rim-layers-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0062242919999562
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/cylinder-rim-layers-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.00624679200007
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/torus-rim-layers-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0018006250001008
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/torus-rim-layers-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.005954584000051
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-pole-layers-20261217/holdout_generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060460839999905
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-pole-layers-20261217/holdout_referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 2.01109033299997
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-pole-layers-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060150419999445
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-pole-layers-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0059721659999923
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/translated-sheet-windows-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060837500000162
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/translated-sheet-windows-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0062312500000417
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-meridian-rims-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0051131669999904
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-meridian-rims-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0061558329999798
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-polar-windows-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.005982916999983
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-polar-windows-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060736660000202
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-offsets-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.005222291999985
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-offsets-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.001642875000016
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/oriented-layers-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0059720419999394
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/oriented-layers-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060237499999403
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/conical-layers-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0060494580000068
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/conical-layers-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0059381670000676
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/variable-windows-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0061979170000086
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/variable-windows-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 29.12895145899995
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/torus-windows-20261217/generate.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.0046237500000643
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/torus-windows-20261217/referee.py"
+      ],
+      "returncode": 0,
+      "seconds": 1.005296833999978
+    }
+  ],
+  "minimum_free_GiB": 26.986209869384766,
+  "python_site": "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site",
+  "note": "New wheel installed to an isolated target directory; existing Sheets environment is read-only. Prior source/measurement budgets unchanged.",
+  "canonical_source_gates": {
+    "candidate": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563",
+    "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73"
+  },
+  "wheel": {
+    "path": "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+    "sha256": "6d914571148c07005d7abef300909ce753f4d1cd7048f121388ba89cd91e8072"
+  },
+  "previous_successful_steps": [
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        "python/Cargo.toml",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "returncode": 0,
+      "seconds": 5.022795958000017
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        "python/Cargo.toml",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "returncode": 0,
+      "seconds": 1.0063528750000046
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/maturin",
+        "build",
+        "--manifest-path",
+        "python/Cargo.toml",
+        "--release",
+        "--locked",
+        "--offline",
+        "--interpreter",
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "--out",
+        "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels"
+      ],
+      "returncode": 0,
+      "seconds": 24.108075041999996
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "-m",
+        "pip",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "--target",
+        "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site",
+        "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl"
+      ],
+      "returncode": 0,
+      "seconds": 1.0061699999999973
+    }
+  ],
+  "setup_correction": "Canonicalize both /tmp paths. Original failed guard retained in surfacing-attempt-01; loaded module hash independently matched the wheel. No source/budget/evaluator change.",
+  "prior_attempt": "surfacing-attempt-01/surfacing-validation.json"
+}

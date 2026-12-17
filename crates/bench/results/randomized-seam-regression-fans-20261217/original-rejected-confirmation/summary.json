@@ -1,0 +1,16 @@
+{
+  "fresh-mixed": {
+    "baseline": 13,
+    "candidate": 15,
+    "total": 24,
+    "regressions": [
+      "remaining-confirmation-07"
+    ]
+  },
+  "fresh-convex": {
+    "baseline": 10,
+    "candidate": 10,
+    "total": 12,
+    "regressions": []
+  }
+}

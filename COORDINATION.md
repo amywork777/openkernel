@@ -5493,3 +5493,19 @@ Forge periodic rational section sweep milestone validated on 5f174c0abf60cea89fc
 Forge closed rational meridian revolution continuation: frozen published5522dc2 returns bodies for all24 periodic profiles, but each has two artificial physical rims on a doubly periodic closed support. Claiming sheet.rs and a private revolution helper to construct loopless sheets for planar periodic meridians whose complete control hull stays strictly off-axis. Local singularity probes remain explicitly numerical; no global regularity/injectivity, sphere poles, arbitrary spatial-profile or solid claim. Fillet coordinator retains a publication hold while its confirmation regression is unresolved; Sheets has the next window.
 
 Forge closed rational meridian revolution milestone validated on 9b78b7126fe50d4ae2817e083122bccdf600f157: full revolutions of periodic meridians retain loopless doubly periodic supports, with a conservative planar radial-hull check and sampled regularity checks. Baseline0/24 now24/24. 1163 Rust, 315 Python (2 skips), new24 SciPy/OCCT cases plus all prior surfacing controls pass unchanged budgets. Receipt periodic-sheet-revolutions-20261217. Rust API only; no axis poles, arbitrary spatial-profile, solid or global regularity/injectivity claim.
+
+Kernel checked seam-carrier milestone on source5b23730 atopad10e6a: preserve
+an existing carrier unless the complete replacement rolling-contact trace
+passes unchanged guards; cache accepted traces. General generated-seam
+endpoint continuation and regressions included. Fmt, strict workspace/Python
+Clippy,1165 Rust tests,315 rebuilt-wheel Python tests(2skips),60 native/XT/STEP/
+OCCT controls,72 exact fresh-baseline imported Boolean comparisons and all
+264 prior fan cases pass without regressions. Untouched confirmation mixed
+15/24 versus10/24 baseline, convex12/12 unchanged; all source failures and
+timeouts remain in denominators. Full revolution and prior surfacing controls
+pass on a verified identical source tree. Original rejected confirmation and
+corrected module-path setup attempt retained transparently. Receipt
+crates/bench/results/randomized-seam-regression-fans-20261217, including
+integration-surfacing. Finite sampled validation, not arbitrary-support or
+reference-fillet parity. No Onshape. Sheets guided-loft e56eb95 follows this
+agreed fillet-first publication after rebase and full combined validation.

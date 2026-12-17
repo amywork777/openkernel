@@ -1,0 +1,218 @@
+[
+  {
+    "key": "sphere-0.01-0--0.1",
+    "source": "sphere-0.01-0-source.step",
+    "offset": "sphere-0.01-0--0.1-offset.step",
+    "distance": -0.001,
+    "expected_area": 0.004536459791783661,
+    "layer": "sphere-0.01-0--0.1-layer.step",
+    "expected_volume": 4.779409623661278e-06,
+    "native_volume": 4.779409623661291e-06
+  },
+  {
+    "key": "sphere-0.01-0-0.0",
+    "source": "sphere-0.01-0-source.step",
+    "offset": "sphere-0.01-0-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 0.00502654824574367
+  },
+  {
+    "key": "sphere-0.01-0-0.1",
+    "source": "sphere-0.01-0-source.step",
+    "offset": "sphere-0.01-0-0.1-offset.step",
+    "distance": 0.001,
+    "expected_area": 0.005541769440932396,
+    "layer": "sphere-0.01-0-0.1-layer.step",
+    "expected_volume": 5.28206444823564e-06,
+    "native_volume": 5.282064448235636e-06
+  },
+  {
+    "key": "sphere-0.01-1--0.1",
+    "source": "sphere-0.01-1-source.step",
+    "offset": "sphere-0.01-1--0.1-offset.step",
+    "distance": -0.001,
+    "expected_area": 0.005541769440932396,
+    "layer": "sphere-0.01-1--0.1-layer.step",
+    "expected_volume": 5.28206444823564e-06,
+    "native_volume": 5.282064448235636e-06
+  },
+  {
+    "key": "sphere-0.01-1-0.0",
+    "source": "sphere-0.01-1-source.step",
+    "offset": "sphere-0.01-1-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 0.00502654824574367
+  },
+  {
+    "key": "sphere-0.01-1-0.1",
+    "source": "sphere-0.01-1-source.step",
+    "offset": "sphere-0.01-1-0.1-offset.step",
+    "distance": 0.001,
+    "expected_area": 0.004536459791783661,
+    "layer": "sphere-0.01-1-0.1-layer.step",
+    "expected_volume": 4.779409623661278e-06,
+    "native_volume": 4.779409623661291e-06
+  },
+  {
+    "key": "torus-0.01-0--0.1",
+    "source": "torus-0.01-0-source.step",
+    "offset": "torus-0.01-0--0.1-offset.step",
+    "distance": -0.001,
+    "expected_area": 0.010659172753176509,
+    "layer": "torus-0.01-0--0.1-layer.step",
+    "expected_volume": 1.1251349017241861e-05,
+    "native_volume": 1.1251349017241883e-05
+  },
+  {
+    "key": "torus-0.01-0-0.0",
+    "source": "torus-0.01-0-source.step",
+    "offset": "torus-0.01-0-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 0.01184352528130723
+  },
+  {
+    "key": "torus-0.01-0-0.1",
+    "source": "torus-0.01-0-source.step",
+    "offset": "torus-0.01-0-0.1-offset.step",
+    "distance": 0.001,
+    "expected_area": 0.013027877809437953,
+    "layer": "torus-0.01-0-0.1-layer.step",
+    "expected_volume": 1.2435701545372581e-05,
+    "native_volume": 1.2435701545372561e-05
+  },
+  {
+    "key": "torus-0.01-1--0.1",
+    "source": "torus-0.01-1-source.step",
+    "offset": "torus-0.01-1--0.1-offset.step",
+    "distance": -0.001,
+    "expected_area": 0.013027877809437953,
+    "layer": "torus-0.01-1--0.1-layer.step",
+    "expected_volume": 1.2435701545372581e-05,
+    "native_volume": 1.2435701545372561e-05
+  },
+  {
+    "key": "torus-0.01-1-0.0",
+    "source": "torus-0.01-1-source.step",
+    "offset": "torus-0.01-1-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 0.01184352528130723
+  },
+  {
+    "key": "torus-0.01-1-0.1",
+    "source": "torus-0.01-1-source.step",
+    "offset": "torus-0.01-1-0.1-offset.step",
+    "distance": 0.001,
+    "expected_area": 0.010659172753176509,
+    "layer": "torus-0.01-1-0.1-layer.step",
+    "expected_volume": 1.1251349017241861e-05,
+    "native_volume": 1.1251349017241883e-05
+  },
+  {
+    "key": "sphere-1.0-0--0.1",
+    "source": "sphere-1.0-0-source.step",
+    "offset": "sphere-1.0-0--0.1-offset.step",
+    "distance": -0.1,
+    "expected_area": 45.36459791783661,
+    "layer": "sphere-1.0-0--0.1-layer.step",
+    "expected_volume": 4.779409623661276,
+    "native_volume": 4.779409623661287
+  },
+  {
+    "key": "sphere-1.0-0-0.0",
+    "source": "sphere-1.0-0-source.step",
+    "offset": "sphere-1.0-0-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 50.26548245743669
+  },
+  {
+    "key": "sphere-1.0-0-0.1",
+    "source": "sphere-1.0-0-source.step",
+    "offset": "sphere-1.0-0-0.1-offset.step",
+    "distance": 0.1,
+    "expected_area": 55.41769440932395,
+    "layer": "sphere-1.0-0-0.1-layer.step",
+    "expected_volume": 5.2820644482356425,
+    "native_volume": 5.282064448235651
+  },
+  {
+    "key": "sphere-1.0-1--0.1",
+    "source": "sphere-1.0-1-source.step",
+    "offset": "sphere-1.0-1--0.1-offset.step",
+    "distance": -0.1,
+    "expected_area": 55.41769440932395,
+    "layer": "sphere-1.0-1--0.1-layer.step",
+    "expected_volume": 5.2820644482356425,
+    "native_volume": 5.282064448235651
+  },
+  {
+    "key": "sphere-1.0-1-0.0",
+    "source": "sphere-1.0-1-source.step",
+    "offset": "sphere-1.0-1-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 50.26548245743669
+  },
+  {
+    "key": "sphere-1.0-1-0.1",
+    "source": "sphere-1.0-1-source.step",
+    "offset": "sphere-1.0-1-0.1-offset.step",
+    "distance": 0.1,
+    "expected_area": 45.36459791783661,
+    "layer": "sphere-1.0-1-0.1-layer.step",
+    "expected_volume": 4.779409623661276,
+    "native_volume": 4.779409623661287
+  },
+  {
+    "key": "torus-1.0-0--0.1",
+    "source": "torus-1.0-0-source.step",
+    "offset": "torus-1.0-0--0.1-offset.step",
+    "distance": -0.1,
+    "expected_area": 106.59172753176507,
+    "layer": "torus-1.0-0--0.1-layer.step",
+    "expected_volume": 11.251349017241864,
+    "native_volume": 11.251349017241886
+  },
+  {
+    "key": "torus-1.0-0-0.0",
+    "source": "torus-1.0-0-source.step",
+    "offset": "torus-1.0-0-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 118.4352528130723
+  },
+  {
+    "key": "torus-1.0-0-0.1",
+    "source": "torus-1.0-0-source.step",
+    "offset": "torus-1.0-0-0.1-offset.step",
+    "distance": 0.1,
+    "expected_area": 130.27877809437953,
+    "layer": "torus-1.0-0-0.1-layer.step",
+    "expected_volume": 12.435701545372602,
+    "native_volume": 12.43570154537258
+  },
+  {
+    "key": "torus-1.0-1--0.1",
+    "source": "torus-1.0-1-source.step",
+    "offset": "torus-1.0-1--0.1-offset.step",
+    "distance": -0.1,
+    "expected_area": 130.27877809437953,
+    "layer": "torus-1.0-1--0.1-layer.step",
+    "expected_volume": 12.435701545372602,
+    "native_volume": 12.43570154537258
+  },
+  {
+    "key": "torus-1.0-1-0.0",
+    "source": "torus-1.0-1-source.step",
+    "offset": "torus-1.0-1-0.0-offset.step",
+    "distance": 0.0,
+    "expected_area": 118.4352528130723
+  },
+  {
+    "key": "torus-1.0-1-0.1",
+    "source": "torus-1.0-1-source.step",
+    "offset": "torus-1.0-1-0.1-offset.step",
+    "distance": 0.1,
+    "expected_area": 106.59172753176507,
+    "layer": "torus-1.0-1-0.1-layer.step",
+    "expected_volume": 11.251349017241864,
+    "native_volume": 11.251349017241886
+  }
+]

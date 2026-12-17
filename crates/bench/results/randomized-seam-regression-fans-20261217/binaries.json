@@ -1,0 +1,19 @@
+{
+  "validation": {
+    "candidate": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563",
+    "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73"
+  },
+  "binaries": {
+    "candidate": {
+      "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-binaries/candidate-frozen",
+      "sha256": "6498c6348661581e5d7b41f5a3586b376f698bea29e63c5c7c20e8446bb8f3a4",
+      "commit": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563"
+    },
+    "baseline": {
+      "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-binaries/baseline-frozen",
+      "sha256": "da7b31c5a31383319cd9d411880724a1821a98ab51517b7bc4bb274543aaed77",
+      "commit": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73"
+    }
+  },
+  "fresh_plan_sha256": "c011031762820743e3d8b745a27f768634e4b6db0ca180a00d59cf7e52e57b1b"
+}

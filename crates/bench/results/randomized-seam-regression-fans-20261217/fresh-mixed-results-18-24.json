@@ -1,0 +1,243 @@
+{
+  "binaries": {
+    "validation": {
+      "candidate": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563",
+      "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73"
+    },
+    "binaries": {
+      "candidate": {
+        "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-binaries/candidate-frozen",
+        "sha256": "6498c6348661581e5d7b41f5a3586b376f698bea29e63c5c7c20e8446bb8f3a4",
+        "commit": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563"
+      },
+      "baseline": {
+        "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-binaries/baseline-frozen",
+        "sha256": "da7b31c5a31383319cd9d411880724a1821a98ab51517b7bc4bb274543aaed77",
+        "commit": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73"
+      }
+    },
+    "fresh_plan_sha256": "c011031762820743e3d8b745a27f768634e4b6db0ca180a00d59cf7e52e57b1b"
+  },
+  "plan_sha256": "c011031762820743e3d8b745a27f768634e4b6db0ca180a00d59cf7e52e57b1b",
+  "rows": [
+    {
+      "id": "seam-regression-confirmation-18",
+      "group": "mixed",
+      "n": 4,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 8.359914204599752 area 30.60054580070937\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.00000000016704855070534573 normal 0.0000004602083003234039\nV 8.352968836357011 A 30.05410205359057\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 6.598559792,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 6.441290004426234e-11,
+        "step_sha256": "e68fc23f2c00a786dae504638c1fad85960026e5ef3a5b08c5a41cd59d079c23",
+        "xt_sha256": "280bfeae036ad497136ca1c4f8d74a5c80a1265544538789cd1da176a5d562ab"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "seam-regression-confirmation-18",
+      "group": "mixed",
+      "n": 4,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 8.359914204599752 area 30.60054580070937\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.00000000016704855070534573 normal 0.0000004602083003234039\nV 8.352968836357011 A 30.05410205359057\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 6.566329459,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 6.441290004426234e-11,
+        "step_sha256": "e68fc23f2c00a786dae504638c1fad85960026e5ef3a5b08c5a41cd59d079c23",
+        "xt_sha256": "280bfeae036ad497136ca1c4f8d74a5c80a1265544538789cd1da176a5d562ab"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "seam-regression-confirmation-19",
+      "group": "mixed",
+      "n": 5,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3] census Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 14, edges: 7, vertices: 4, points: 4, curves: 7, surfaces: 5 }\nSOURCE_VALID volume 0.8611103614638904 area 7.822902536767842\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.000000000031856545745811046 normal 0.000003318839258163151\nV 0.8599336638615868 A 7.597915556243456\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 10.281234249999999,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.301678408987186e-10,
+        "step_sha256": "8af5bbe0eba91c34cd9b2ffe54858bffcdc4039c8372ff705b98505cdc7a369a",
+        "xt_sha256": "eaed68323f209f7f151f6652965bf5c4fe619b32b7efc694a3bf42d5bf294552"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "seam-regression-confirmation-19",
+      "group": "mixed",
+      "n": 5,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3] census Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 14, edges: 7, vertices: 4, points: 4, curves: 7, surfaces: 5 }\nSOURCE_VALID volume 0.8611103614638904 area 7.822902536767842\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.000000000031856545745811046 normal 0.000003318839258163151\nV 0.8599336638615868 A 7.597915556243456\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 9.877011375000002,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.301678408987186e-10,
+        "step_sha256": "8af5bbe0eba91c34cd9b2ffe54858bffcdc4039c8372ff705b98505cdc7a369a",
+        "xt_sha256": "eaed68323f209f7f151f6652965bf5c4fe619b32b7efc694a3bf42d5bf294552"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "seam-regression-confirmation-20",
+      "group": "mixed",
+      "n": 6,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 7, loops: 7, fins: 24, edges: 12, vertices: 7, points: 7, curves: 12, surfaces: 7 }\nSOURCE_VALID volume 281.43035209094455 area 258.1676388207505\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000004734179567184488 normal 0.00000007261929391839866\nV 281.36257215639733 A 256.21836544715296\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 19.109432665999996,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 6.926970732259174e-11,
+        "step_sha256": "215b40fc931c51c9c4a746eebe307fc8dd03a0869be90b1e7f11c054f94b000f",
+        "xt_sha256": "da8ea7d0463cae0dde32c9de1dd0df3edd510aaec772c11b6e576d86637f7804"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "seam-regression-confirmation-20",
+      "group": "mixed",
+      "n": 6,
+      "mode": 1,
+      "status": "blend_reject",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 7, loops: 7, fins: 24, edges: 12, vertices: 7, points: 7, curves: 12, surfaces: 7 }\nSOURCE_VALID volume 281.43035209094455 area 258.1676388207505\nSTAGE blend\nRESULT blend_reject TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 18.938696374999992,
+      "binary": "baseline"
+    },
+    {
+      "id": "seam-regression-confirmation-21",
+      "group": "cones",
+      "n": 4,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 157212.5261480211 area 22131.672902573187\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000005654390096891755 normal 0.00000002403463306279852\nV 157182.79470721938 A 21950.86466480253\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 11.472486458000006,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 1.523304211593528e-12,
+        "step_sha256": "61d619c36554b923184905a00f0590af6c822bc85ded0ce92d70acca0ffa40f3",
+        "xt_sha256": "4b92bc9034ffbd9cfcf43bcb4a8f2b61d1fa90bbe97129c9175a36a95f166f4d"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "seam-regression-confirmation-21",
+      "group": "cones",
+      "n": 4,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 157212.5261480211 area 22131.672902573187\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000005654390096891755 normal 0.00000002403463306279852\nV 157182.79470721938 A 21950.86466480253\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 11.206714625000004,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 1.523304211593528e-12,
+        "step_sha256": "61d619c36554b923184905a00f0590af6c822bc85ded0ce92d70acca0ffa40f3",
+        "xt_sha256": "4b92bc9034ffbd9cfcf43bcb4a8f2b61d1fa90bbe97129c9175a36a95f166f4d"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "seam-regression-confirmation-22",
+      "group": "cones",
+      "n": 5,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 20, edges: 10, vertices: 6, points: 6, curves: 10, surfaces: 6 }\nSOURCE_VALID volume 23080.763738340956 area 5480.010046894123\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000007395424017459167 normal 0.00000043684468297059137\nV 23060.394026854025 A 5390.871113294951\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 5.699253874999997,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 2.2391487386696892e-11,
+        "step_sha256": "5c584eb972fdfb48a909942079ac81c93144c6c2928f0efac6c7f7a383349e0f",
+        "xt_sha256": "d7e91095883804ae5d425b06d85f485aee92e7c3e10a58b6e2880e60b58a17f1"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "seam-regression-confirmation-22",
+      "group": "cones",
+      "n": 5,
+      "mode": 1,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 20, edges: 10, vertices: 6, points: 6, curves: 10, surfaces: 6 }\nSOURCE_VALID volume 23080.763738340956 area 5480.010046894123\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000007395424017459167 normal 0.00000043684468297059137\nV 23060.394026854025 A 5390.871113294951\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 5.483227709000005,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 2.2391487386696892e-11,
+        "step_sha256": "5c584eb972fdfb48a909942079ac81c93144c6c2928f0efac6c7f7a383349e0f",
+        "xt_sha256": "d7e91095883804ae5d425b06d85f485aee92e7c3e10a58b6e2880e60b58a17f1"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "seam-regression-confirmation-23",
+      "group": "cones",
+      "n": 6,
+      "mode": 1,
+      "status": "blend_reject",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 7, loops: 7, fins: 24, edges: 12, vertices: 7, points: 7, curves: 12, surfaces: 7 }\nSOURCE_VALID volume 0.16234842499113677 area 2.174668277328272\nSTAGE blend\nRESULT blend_reject TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 8.241438166999998,
+      "binary": "candidate"
+    },
+    {
+      "id": "seam-regression-confirmation-23",
+      "group": "cones",
+      "n": 6,
+      "mode": 1,
+      "status": "blend_reject",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 7, loops: 7, fins: 24, edges: 12, vertices: 7, points: 7, curves: 12, surfaces: 7 }\nSOURCE_VALID volume 0.16234842499113677 area 2.174668277328272\nSTAGE blend\nRESULT blend_reject TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 8.250968916000005,
+      "binary": "baseline"
+    }
+  ]
+}

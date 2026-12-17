@@ -1,0 +1,12 @@
+{
+  "original": "1ca8622c2ef8c06484eedb5ae343ae6ec1fa0eec",
+  "rebased": "eec610defd33334be1bea93c1c7ed28afcaa1040",
+  "base": "5522dc2991b3a100311be92a1f9ecb18b55e414a",
+  "files": {
+    "crates/model/src/blend/network/split.rs": "ed5f999e7573598ae2f63e137a899c0eb8535401690fb2b4a9f2bd3122bc34a1",
+    "crates/model/tests/clamped_seam_guides.rs": "c63a58c967594d1cc519c8da8e0229ed267c2ba62518155b17bffaacc96f96c7",
+    "crates/model/tests/fixtures/continued_seam_cones.txt": "d505aff71d71e4ce18d08695149a17006f9ee535a7d51a4f42cf047b1869c465",
+    "crates/model/tests/fixtures/continued_seam_cylinders.txt": "0f5e9a78e084d5c96723c52569cec7d84b549f2c6c632b0d972b374a7a5d4e23",
+    "crates/model/tests/fixtures/continued_seam_mixed.txt": "0579c07019aa7b63b85e3b4c642abca69b9a3f54dc4102b82e0cfc3df1115106"
+  }
+}

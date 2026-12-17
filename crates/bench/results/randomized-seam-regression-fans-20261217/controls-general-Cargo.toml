@@ -1,0 +1,12 @@
+[package]
+name="ok-seam-final-frozen"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-fan-seam-final/crates/math"}
+openkernel-geom={path="/tmp/openkernel-fan-seam-final/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-fan-seam-final/crates/topo"}
+openkernel-model={path="/tmp/openkernel-fan-seam-final/crates/model"}
+openkernel-step={path="/tmp/openkernel-fan-seam-final/crates/step"}
+openkernel-xt={path="/tmp/openkernel-fan-seam-final/xt"}

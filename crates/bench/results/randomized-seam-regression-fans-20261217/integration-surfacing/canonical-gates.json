@@ -1,0 +1,11 @@
+{
+  "canonical": {
+    "candidate": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563",
+    "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73"
+  },
+  "source_tree": "df02e8c993ef4ea4ec10769cd79906a992653559",
+  "integration_source": "dbf46ba3dd58fab4320f9b1655087d9f1d5b1148",
+  "rust_tests": 1165,
+  "status": "Source gates pass; all further controls pending",
+  "gate_sha256": "d20117b457845e18d1f350147c700a3e4a5aee06654550c8013884f77de30950"
+}

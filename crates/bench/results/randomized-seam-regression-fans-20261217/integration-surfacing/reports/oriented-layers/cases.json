@@ -1,0 +1,98 @@
+[
+  {
+    "key": "plane-0--0.03",
+    "source": "plane-0-source.step",
+    "offset": "plane-0--0.03-offset.step",
+    "layer": "plane-0--0.03-layer.step",
+    "distance": -0.03,
+    "native_volume": 0.030000000000000002
+  },
+  {
+    "key": "plane-0-0.03",
+    "source": "plane-0-source.step",
+    "offset": "plane-0-0.03-offset.step",
+    "layer": "plane-0-0.03-layer.step",
+    "distance": 0.03,
+    "native_volume": 0.030000000000000002
+  },
+  {
+    "key": "plane-1--0.03",
+    "source": "plane-1-source.step",
+    "offset": "plane-1--0.03-offset.step",
+    "layer": "plane-1--0.03-layer.step",
+    "distance": -0.03,
+    "native_volume": 0.030000000000000002
+  },
+  {
+    "key": "plane-1-0.03",
+    "source": "plane-1-source.step",
+    "offset": "plane-1-0.03-offset.step",
+    "layer": "plane-1-0.03-layer.step",
+    "distance": 0.03,
+    "native_volume": 0.030000000000000002
+  },
+  {
+    "key": "cylinder-0--0.03",
+    "source": "cylinder-0-source.step",
+    "offset": "cylinder-0--0.03-offset.step",
+    "layer": "cylinder-0--0.03-layer.step",
+    "distance": -0.03,
+    "native_volume": 0.05954999999999996
+  },
+  {
+    "key": "cylinder-0-0.03",
+    "source": "cylinder-0-source.step",
+    "offset": "cylinder-0-0.03-offset.step",
+    "layer": "cylinder-0-0.03-layer.step",
+    "distance": 0.03,
+    "native_volume": 0.06044999999999941
+  },
+  {
+    "key": "cylinder-1--0.03",
+    "source": "cylinder-1-source.step",
+    "offset": "cylinder-1--0.03-offset.step",
+    "layer": "cylinder-1--0.03-layer.step",
+    "distance": -0.03,
+    "native_volume": 0.06044999999999941
+  },
+  {
+    "key": "cylinder-1-0.03",
+    "source": "cylinder-1-source.step",
+    "offset": "cylinder-1-0.03-offset.step",
+    "layer": "cylinder-1-0.03-layer.step",
+    "distance": 0.03,
+    "native_volume": 0.05954999999999996
+  },
+  {
+    "key": "spline-0--0.03",
+    "source": "spline-0-source.step",
+    "offset": "spline-0--0.03-offset.step",
+    "layer": "spline-0--0.03-layer.step",
+    "distance": -0.03,
+    "native_volume": 0.12057457530110299
+  },
+  {
+    "key": "spline-0-0.03",
+    "source": "spline-0-source.step",
+    "offset": "spline-0-0.03-offset.step",
+    "layer": "spline-0-0.03-layer.step",
+    "distance": 0.03,
+    "native_volume": 0.12035941025505974
+  },
+  {
+    "key": "spline-1--0.03",
+    "source": "spline-1-source.step",
+    "offset": "spline-1--0.03-offset.step",
+    "layer": "spline-1--0.03-layer.step",
+    "distance": -0.03,
+    "native_volume": 0.12035941025505971
+  },
+  {
+    "key": "spline-1-0.03",
+    "source": "spline-1-source.step",
+    "offset": "spline-1-0.03-offset.step",
+    "layer": "spline-1-0.03-layer.step",
+    "distance": 0.03,
+    "native_volume": 0.12057457530110299
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "key": "plane-0--0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 0.0,
+    "relative_volume_error": 0.0
+  },
+  {
+    "key": "plane-0-0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 0.0,
+    "relative_volume_error": 0.0
+  },
+  {
+    "key": "plane-1--0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 0.0,
+    "relative_volume_error": 0.0
+  },
+  {
+    "key": "plane-1-0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 0.0,
+    "relative_volume_error": 0.0
+  },
+  {
+    "key": "cylinder-0--0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 3.1401849173675503e-16,
+    "relative_volume_error": 1.2817436262465082e-13
+  },
+  {
+    "key": "cylinder-0-0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 4.440892098500626e-16,
+    "relative_volume_error": 1.2649563411258629e-13
+  },
+  {
+    "key": "cylinder-1--0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 4.440892098500626e-16,
+    "relative_volume_error": 1.2649563411258629e-13
+  },
+  {
+    "key": "cylinder-1-0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 3.1401849173675503e-16,
+    "relative_volume_error": 1.2817436262465082e-13
+  },
+  {
+    "key": "spline-0--0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 2.613783332552202e-13,
+    "relative_volume_error": 2.301942639757738e-16
+  },
+  {
+    "key": "spline-0-0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 2.614060265102067e-13,
+    "relative_volume_error": 5.765144486170766e-16
+  },
+  {
+    "key": "spline-1--0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 2.614060265102067e-13,
+    "relative_volume_error": 2.306057794468307e-16
+  },
+  {
+    "key": "spline-1-0.03",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 2.613783332552202e-13,
+    "relative_volume_error": 4.603885279515476e-16
+  }
+]

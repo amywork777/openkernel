@@ -1,0 +1,61 @@
+RUN cargo clippy --manifest-path python/Cargo.toml --all-targets --locked --offline -- -D warnings
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+    Checking openkernel-math v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/math)
+    Checking openkernel-geom v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/geom)
+   Compiling libc v0.2.191
+    Checking openkernel-topo v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/topo)
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling pyo3-build-config v0.30.1
+   Compiling heck v0.5.0
+   Compiling syn v3.0.10
+    Checking openkernel-model v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/model)
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+    Checking openkernel-xt v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/xt)
+    Checking once_cell v1.21.4
+    Checking openkernel-step v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/step)
+    Checking openkernel v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/openkernel)
+   Compiling pyo3-macros v0.30.1
+    Checking openkernel-python v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/python)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.44s
+RUN cargo clippy --manifest-path python/Cargo.toml --all-targets --locked --offline --all-features -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+RUN /tmp/openkernel-sheets-venv/bin/maturin build --manifest-path python/Cargo.toml --release --locked --offline --interpreter /tmp/openkernel-sheets-venv/bin/python --out /tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.12 at /tmp/openkernel-sheets-venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.10 support
+💻 Using `MACOSX_DEPLOYMENT_TARGET=11.0` for aarch64-apple-darwin by default
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling openkernel-math v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/math)
+   Compiling quote v1.0.47
+   Compiling openkernel-geom v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/topo)
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling pyo3-build-config v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+   Compiling openkernel-xt v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/xt)
+   Compiling pyo3-macros v0.30.1
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/model)
+   Compiling once_cell v1.21.4
+   Compiling openkernel v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/openkernel)
+   Compiling openkernel-step v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/step)
+   Compiling openkernel-python v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/python)
+    Finished `release` profile [optimized] target(s) in 22.94s
+📦 Built wheel for abi3 Python ≥ 3.10 to /tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+RUN /tmp/openkernel-sheets-venv/bin/python -m pip install --no-index --no-deps --target /tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site /tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+Processing /tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+Installing collected packages: openkernel
+Successfully installed openkernel-0.1.0
+RUN /tmp/openkernel-sheets-venv/bin/python -c 'import openkernel,openkernel._native,hashlib,json,pathlib; p=pathlib.Path(openkernel._native.__file__).resolve(); assert str(p).startswith('"'"'/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site'"'"'); print(json.dumps(dict(module=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest())))'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AssertionError

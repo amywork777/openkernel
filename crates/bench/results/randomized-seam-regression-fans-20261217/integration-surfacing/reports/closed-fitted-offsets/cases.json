@@ -1,0 +1,482 @@
+[
+  {
+    "key": "0.01-0--1-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0--1-u-source.step",
+    "accepted": true,
+    "offset": "0.01-0--1-u-offset.step",
+    "native_area": 0.011867255197709032,
+    "layer": "0.01-0--1-u-layer.step",
+    "native_volume": 2.3971382738682237e-06
+  },
+  {
+    "key": "0.01-0--1-v",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0--1-v-source.step",
+    "accepted": true,
+    "offset": "0.01-0--1-v-offset.step",
+    "native_area": 0.011824620867854609,
+    "layer": "0.01-0--1-v-layer.step",
+    "native_volume": 2.3885255002091145e-06
+  },
+  {
+    "key": "0.01-0--1-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0--1-both-source.step",
+    "accepted": true,
+    "offset": "0.01-0--1-both-offset.step",
+    "native_area": 0.011745016725401406,
+    "layer": "0.01-0--1-both-layer.step",
+    "native_volume": 2.372673260842432e-06
+  },
+  {
+    "key": "0.01-0-1-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-1-u-source.step",
+    "accepted": true,
+    "offset": "0.01-0-1-u-offset.step",
+    "native_area": 0.012340999710203478,
+    "layer": "0.01-0-1-u-layer.step",
+    "native_volume": 2.444512725285669e-06
+  },
+  {
+    "key": "0.01-0-1-v",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-1-v-source.step",
+    "accepted": true,
+    "offset": "0.01-0-1-v-offset.step",
+    "native_area": 0.01229664721678045,
+    "layer": "0.01-0-1-v-layer.step",
+    "native_volume": 2.435728135275503e-06
+  },
+  {
+    "key": "0.01-0-1-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-1-both-source.step",
+    "accepted": true,
+    "offset": "0.01-0-1-both-offset.step",
+    "native_area": 0.012218414866660357,
+    "layer": "0.01-0-1-both-layer.step",
+    "native_volume": 2.42001307513686e-06
+  },
+  {
+    "key": "0.01-1--1-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1--1-u-source.step",
+    "accepted": true,
+    "offset": "0.01-1--1-u-offset.step",
+    "native_area": 0.011819882540205688,
+    "layer": "0.01-1--1-u-layer.step",
+    "native_volume": 2.3402892918221544e-06
+  },
+  {
+    "key": "0.01-1--1-v",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1--1-v-source.step",
+    "accepted": true,
+    "offset": "0.01-1--1-v-offset.step",
+    "native_area": 0.011863060003490578,
+    "layer": "0.01-1--1-v-layer.step",
+    "native_volume": 2.3488391010733994e-06
+  },
+  {
+    "key": "0.01-1--1-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1--1-both-source.step",
+    "accepted": true,
+    "offset": "0.01-1--1-both-offset.step",
+    "native_area": 0.011942198385858924,
+    "layer": "0.01-1--1-both-layer.step",
+    "native_volume": 2.3647354601445333e-06
+  },
+  {
+    "key": "0.01-1-1-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-1-u-source.step",
+    "accepted": true,
+    "offset": "0.01-1-1-u-offset.step",
+    "native_area": 0.011346138045972348,
+    "layer": "0.01-1-1-u-layer.step",
+    "native_volume": 2.2929148422316508e-06
+  },
+  {
+    "key": "0.01-1-1-v",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-1-v-source.step",
+    "accepted": true,
+    "offset": "0.01-1-1-v-offset.step",
+    "native_area": 0.011387601850847947,
+    "layer": "0.01-1-1-v-layer.step",
+    "native_volume": 2.301293285648084e-06
+  },
+  {
+    "key": "0.01-1-1-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-1-both-source.step",
+    "accepted": true,
+    "offset": "0.01-1-1-both-offset.step",
+    "native_area": 0.011468113875452476,
+    "layer": "0.01-1-1-both-layer.step",
+    "native_volume": 2.3173270089374033e-06
+  },
+  {
+    "key": "1.0-0--1-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0--1-u-source.step",
+    "accepted": true,
+    "offset": "1.0-0--1-u-offset.step",
+    "native_area": 118.6725525013905,
+    "layer": "1.0-0--1-u-layer.step",
+    "native_volume": 2.3971382757530577
+  },
+  {
+    "key": "1.0-0--1-v",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0--1-v-source.step",
+    "accepted": true,
+    "offset": "1.0-0--1-v-offset.step",
+    "native_area": 118.24620920268703,
+    "layer": "1.0-0--1-v-layer.step",
+    "native_volume": 2.3885255016013147
+  },
+  {
+    "key": "1.0-0--1-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0--1-both-source.step",
+    "accepted": true,
+    "offset": "1.0-0--1-both-offset.step",
+    "native_area": 117.45016776514183,
+    "layer": "1.0-0--1-both-layer.step",
+    "native_volume": 2.372673262464943
+  },
+  {
+    "key": "1.0-0-1-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-1-u-source.step",
+    "accepted": true,
+    "offset": "1.0-0-1-u-offset.step",
+    "native_area": 123.4099976174411,
+    "layer": "1.0-0-1-u-layer.step",
+    "native_volume": 2.4445127269164004
+  },
+  {
+    "key": "1.0-0-1-v",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-1-v-source.step",
+    "accepted": true,
+    "offset": "1.0-0-1-v-offset.step",
+    "native_area": 122.96647268201075,
+    "layer": "1.0-0-1-v-layer.step",
+    "native_volume": 2.435728136397451
+  },
+  {
+    "key": "1.0-0-1-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-1-both-source.step",
+    "accepted": true,
+    "offset": "1.0-0-1-both-offset.step",
+    "native_area": 122.18414916864921,
+    "layer": "1.0-0-1-both-layer.step",
+    "native_volume": 2.420013076502862
+  },
+  {
+    "key": "1.0-1--1-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1--1-u-source.step",
+    "accepted": true,
+    "offset": "1.0-1--1-u-offset.step",
+    "native_area": 118.19882587212489,
+    "layer": "1.0-1--1-u-layer.step",
+    "native_volume": 2.34028929291631
+  },
+  {
+    "key": "1.0-1--1-v",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1--1-v-source.step",
+    "accepted": true,
+    "offset": "1.0-1--1-v-offset.step",
+    "native_area": 118.63060050667382,
+    "layer": "1.0-1--1-v-layer.step",
+    "native_volume": 2.348839102675676
+  },
+  {
+    "key": "1.0-1--1-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1--1-both-source.step",
+    "accepted": true,
+    "offset": "1.0-1--1-both-offset.step",
+    "native_area": 119.42198434192335,
+    "layer": "1.0-1--1-both-layer.step",
+    "native_volume": 2.3647354615030807
+  },
+  {
+    "key": "1.0-1-1-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-1-u-source.step",
+    "accepted": true,
+    "offset": "1.0-1-1-u-offset.step",
+    "native_area": 113.46138093858161,
+    "layer": "1.0-1-1-u-layer.step",
+    "native_volume": 2.292914843578039
+  },
+  {
+    "key": "1.0-1-1-v",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-1-v-source.step",
+    "accepted": true,
+    "offset": "1.0-1-1-v-offset.step",
+    "native_area": 113.87601898796837,
+    "layer": "1.0-1-1-v-layer.step",
+    "native_volume": 2.3012932874858336
+  },
+  {
+    "key": "1.0-1-1-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-1-both-source.step",
+    "accepted": true,
+    "offset": "1.0-1-1-both-offset.step",
+    "native_area": 114.68113924645476,
+    "layer": "1.0-1-1-both-layer.step",
+    "native_volume": 2.31732701054554
+  }
+]

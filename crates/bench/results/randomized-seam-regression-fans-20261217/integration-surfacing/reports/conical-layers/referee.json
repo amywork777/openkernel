@@ -1,0 +1,98 @@
+[
+  {
+    "key": "partial-0--0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.318316798730503e-15,
+    "relative_volume_error": 1.3758844303823005e-13
+  },
+  {
+    "key": "partial-0-0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.0429598422709816e-15,
+    "relative_volume_error": 1.3849372067832727e-13
+  },
+  {
+    "key": "partial-1-0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.318316798730503e-15,
+    "relative_volume_error": 1.3758844303823005e-13
+  },
+  {
+    "key": "partial-1--0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.0429598422709816e-15,
+    "relative_volume_error": 1.3849372067832727e-13
+  },
+  {
+    "key": "periodic-0--0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.4087150935148696e-15,
+    "relative_volume_error": 8.589072440479229e-11
+  },
+  {
+    "key": "periodic-0-0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.2959208739370123e-15,
+    "relative_volume_error": 8.589162882406311e-11
+  },
+  {
+    "key": "periodic-1-0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.4087150935148696e-15,
+    "relative_volume_error": 8.589072440479229e-11
+  },
+  {
+    "key": "periodic-1--0.05",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.2959208739370123e-15,
+    "relative_volume_error": 8.589162882406311e-11
+  },
+  {
+    "key": "reanchored-0--2.5",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.1157603309187458e-15,
+    "relative_volume_error": 1.3759003730212806e-13
+  },
+  {
+    "key": "reanchored-1-2.5",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.1157603309187458e-15,
+    "relative_volume_error": 1.3759003730212806e-13
+  },
+  {
+    "key": "hole-0--2.5",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.1157603309187458e-15,
+    "relative_volume_error": 3.8741081145506154e-13
+  },
+  {
+    "key": "hole-1-2.5",
+    "valid": true,
+    "solid_count": 1,
+    "samples": 169,
+    "max_offset_error": 1.1157603309187458e-15,
+    "relative_volume_error": 3.8741081145506154e-13
+  }
+]

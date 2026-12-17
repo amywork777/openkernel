@@ -1,0 +1,434 @@
+[
+  {
+    "key": "0.01-0-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "ruled",
+    "source": "0.01-0-ruled-0-source.step",
+    "offset": "0.01-0-ruled-0-offset.step",
+    "accepted": true,
+    "area": 4.5893956651823645e-05
+  },
+  {
+    "key": "0.01-0-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "ruled",
+    "source": "0.01-0-ruled-1-source.step",
+    "offset": "0.01-0-ruled-1-offset.step",
+    "accepted": true,
+    "area": 4.6548270448386595e-05
+  },
+  {
+    "key": "0.01-0-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "ruled",
+    "source": "0.01-0-ruled-2-source.step",
+    "offset": "0.01-0-ruled-2-offset.step",
+    "accepted": true,
+    "area": 5.2022181561232314e-05
+  },
+  {
+    "key": "0.01-0-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "cylinder",
+    "source": "0.01-0-cylinder-0-source.step",
+    "offset": "0.01-0-cylinder-0-offset.step",
+    "accepted": true,
+    "area": 0.014182589159204879
+  },
+  {
+    "key": "0.01-0-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "cylinder",
+    "source": "0.01-0-cylinder-1-source.step",
+    "offset": "0.01-0-cylinder-1-offset.step",
+    "accepted": true,
+    "area": 0.014182589172418738
+  },
+  {
+    "key": "0.01-0-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "cylinder",
+    "source": "0.01-0-cylinder-2-source.step",
+    "offset": "0.01-0-cylinder-2-offset.step",
+    "accepted": true,
+    "area": 0.014182589168268409
+  },
+  {
+    "key": "0.01-1-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "ruled",
+    "source": "0.01-1-ruled-0-source.step",
+    "offset": "0.01-1-ruled-0-offset.step",
+    "accepted": true,
+    "area": 4.843654360322396e-05
+  },
+  {
+    "key": "0.01-1-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "ruled",
+    "source": "0.01-1-ruled-1-source.step",
+    "offset": "0.01-1-ruled-1-offset.step",
+    "accepted": true,
+    "area": 4.8557196073347746e-05
+  },
+  {
+    "key": "0.01-1-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "ruled",
+    "source": "0.01-1-ruled-2-source.step",
+    "offset": "0.01-1-ruled-2-offset.step",
+    "accepted": true,
+    "area": 4.7132771139362166e-05
+  },
+  {
+    "key": "0.01-1-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "cylinder",
+    "source": "0.01-1-cylinder-0-source.step",
+    "offset": "0.01-1-cylinder-0-offset.step",
+    "accepted": true,
+    "area": 0.013504014315374655
+  },
+  {
+    "key": "0.01-1-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "cylinder",
+    "source": "0.01-1-cylinder-1-source.step",
+    "offset": "0.01-1-cylinder-1-offset.step",
+    "accepted": true,
+    "area": 0.013504014301660284
+  },
+  {
+    "key": "0.01-1-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "cylinder",
+    "source": "0.01-1-cylinder-2-source.step",
+    "offset": "0.01-1-cylinder-2-offset.step",
+    "accepted": true,
+    "area": 0.013504014305810583
+  },
+  {
+    "key": "1.0-0-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "ruled",
+    "source": "1.0-0-ruled-0-source.step",
+    "offset": "1.0-0-ruled-0-offset.step",
+    "accepted": true,
+    "area": 0.45893956689976506
+  },
+  {
+    "key": "1.0-0-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "ruled",
+    "source": "1.0-0-ruled-1-source.step",
+    "offset": "1.0-0-ruled-1-offset.step",
+    "accepted": true,
+    "area": 0.4654827046363631
+  },
+  {
+    "key": "1.0-0-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "ruled",
+    "source": "1.0-0-ruled-2-source.step",
+    "offset": "1.0-0-ruled-2-offset.step",
+    "accepted": true,
+    "area": 0.5202218157216602
+  },
+  {
+    "key": "1.0-0-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "cylinder",
+    "source": "1.0-0-cylinder-0-source.step",
+    "offset": "1.0-0-cylinder-0-offset.step",
+    "accepted": true,
+    "area": 1.4188059124392098
+  },
+  {
+    "key": "1.0-0-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "cylinder",
+    "source": "1.0-0-cylinder-1-source.step",
+    "offset": "1.0-0-cylinder-1-offset.step",
+    "accepted": true,
+    "area": 1.4188059124225134
+  },
+  {
+    "key": "1.0-0-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "cylinder",
+    "source": "1.0-0-cylinder-2-source.step",
+    "offset": "1.0-0-cylinder-2-offset.step",
+    "accepted": true,
+    "area": 1.4188059124151668
+  },
+  {
+    "key": "1.0-1-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "ruled",
+    "source": "1.0-1-ruled-0-source.step",
+    "offset": "1.0-1-ruled-0-offset.step",
+    "accepted": true,
+    "area": 0.484365435598449
+  },
+  {
+    "key": "1.0-1-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "ruled",
+    "source": "1.0-1-ruled-1-source.step",
+    "offset": "1.0-1-ruled-1-offset.step",
+    "accepted": true,
+    "area": 0.48557196052745133
+  },
+  {
+    "key": "1.0-1-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "ruled",
+    "source": "1.0-1-ruled-2-source.step",
+    "offset": "1.0-1-ruled-2-offset.step",
+    "accepted": true,
+    "area": 0.47132771132610957
+  },
+  {
+    "key": "1.0-1-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "cylinder",
+    "source": "1.0-1-cylinder-0-source.step",
+    "offset": "1.0-1-cylinder-0-offset.step",
+    "accepted": true,
+    "area": 1.3509222543012884
+  },
+  {
+    "key": "1.0-1-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "cylinder",
+    "source": "1.0-1-cylinder-1-source.step",
+    "offset": "1.0-1-cylinder-1-offset.step",
+    "accepted": true,
+    "area": 1.350922254323392
+  },
+  {
+    "key": "1.0-1-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "cylinder",
+    "source": "1.0-1-cylinder-2-source.step",
+    "offset": "1.0-1-cylinder-2-offset.step",
+    "accepted": true,
+    "area": 1.3509222543307384
+  }
+]

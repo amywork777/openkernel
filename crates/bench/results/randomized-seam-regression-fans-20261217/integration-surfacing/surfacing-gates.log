@@ -1,0 +1,423 @@
+RUN /tmp/openkernel-sheets-venv/bin/python -c 'import openkernel,openkernel._native,hashlib,json,pathlib; p=pathlib.Path(openkernel._native.__file__).resolve(); assert p.is_relative_to(pathlib.Path('"'"'/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site'"'"' ).resolve()); print(json.dumps(dict(module=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest())))'
+{"module": "/private/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site/openkernel/_native.abi3.so", "sha256": "bdf639fab588a180bcb6f674f174f5cd192abd885b64cfa59e668824724d4056"}
+RUN /tmp/openkernel-sheets-venv/bin/python -m pytest python/tests -q
+........................s..s............................................ [ 22%]
+........................................................................ [ 45%]
+........................................................................ [ 68%]
+........................................................................ [ 90%]
+.............................                                            [100%]
+315 passed, 2 skipped in 139.56s (0:02:19)
+RUN cargo run -p openkernel-bench --release --locked --example periodic_sheet_revolutions -- .referee/periodic-sheet-revolutions
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/model)
+   Compiling openkernel-step v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/step)
+   Compiling openkernel-xt v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/xt)
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/bench)
+    Finished `release` profile [optimized] target(s) in 15.87s
+     Running `/tmp/openkernel-general-carriers/.referee/target-next-fans/release/examples/periodic_sheet_revolutions .referee/periodic-sheet-revolutions`
+Generated 24 periodic revolution cases
+RUN /usr/bin/python3 crates/bench/results/periodic-sheet-revolutions-20261217/referee.py
+PASS 0.01-false-0-false position 2.6479404645468863e-17 area 2.3424041127398447e-10
+PASS 0.01-false-0-true position 4.0913371354252115e-17 area 2.3424099715477075e-10
+PASS 0.01-false-1-false position 2.648295582963899e-17 area 2.342379618020293e-10
+PASS 0.01-false-1-true position 3.7570382170898963e-17 area 2.3423850258204345e-10
+PASS 0.01-false-2-false position 2.862293735361732e-17 area 2.342105623826102e-10
+PASS 0.01-false-2-true position 3.64807851372056e-17 area 2.342108837078075e-10
+PASS 0.01-true-0-false position 2.6985964133627383e-17 area 2.3424041127398447e-10
+PASS 0.01-true-0-true position 3.98609107286759e-17 area 2.3424099715477075e-10
+PASS 0.01-true-1-false position 2.6944114590534326e-17 area 2.342379618020293e-10
+PASS 0.01-true-1-true position 4.106024788599351e-17 area 2.3423850258204345e-10
+PASS 0.01-true-2-false position 2.6930150290767383e-17 area 2.3421008039481435e-10
+PASS 0.01-true-2-true position 3.64807851372056e-17 area 2.342104017200116e-10
+PASS 1-false-0-false position 2.5995582295586172e-15 area 2.342328060726725e-10
+PASS 1-false-0-true position 3.9968028886505635e-15 area 2.342326860842874e-10
+PASS 1-false-1-false position 2.5989654674417885e-15 area 2.3423758195814727e-10
+PASS 1-false-1-true position 3.623245626909823e-15 area 2.3423758195814727e-10
+PASS 1-false-2-false position 2.445012586343469e-15 area 2.342123548630912e-10
+PASS 1-false-2-true position 3.607797795906347e-15 area 2.342128813222945e-10
+PASS 1-true-0-false position 2.5995582295586172e-15 area 2.3423292606105753e-10
+PASS 1-true-0-true position 3.8266474299528865e-15 area 2.342329260610575e-10
+PASS 1-true-1-false position 2.5989654674417885e-15 area 2.3423758195814727e-10
+PASS 1-true-1-true position 3.6771686055379495e-15 area 2.342377296271431e-10
+PASS 1-true-2-false position 2.8887141192996264e-15 area 2.3421656653671784e-10
+PASS 1-true-2-true position 4.010656666373001e-15 area 2.342172246107219e-10
+OCCT passed24 closed rational meridian revolutions
+RUN cargo run -p openkernel-bench --release --locked --example periodic_sheet_blends -- .referee/periodic-sheet-blends
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running `/tmp/openkernel-general-carriers/.referee/target-next-fans/release/examples/periodic_sheet_blends .referee/periodic-sheet-blends`
+Generated 24 periodic Hermite blend cases
+RUN /usr/bin/python3 crates/bench/results/periodic-sheet-blends-20261217/referee.py
+PASS 0.01-false-0-1 position 1.0631817190634495e-17 area 3.7214606461713347e-13
+PASS 0.01-false-0-2 position 7.269816092100959e-18 area 3.4511227012408043e-15
+PASS 0.01-false-1-1 position 1.1005586668084919e-17 area 3.7097208127839175e-13
+PASS 0.01-false-1-2 position 7.757919228897728e-18 area 3.2308019373630423e-15
+PASS 0.01-false-2-1 position 1.1644957205196551e-17 area 6.7661555202829155e-12
+PASS 0.01-false-2-2 position 1.0554138746668056e-17 area 3.385741442219167e-16
+PASS 0.01-true-0-1 position 1.0631817190634495e-17 area 3.7214606461713347e-13
+PASS 0.01-true-0-2 position 7.659223786938576e-18 area 3.4511227012408043e-15
+PASS 0.01-true-1-1 position 1.1005586668084919e-17 area 3.7097208127839175e-13
+PASS 0.01-true-1-2 position 8.286616191388617e-18 area 3.2308019373630423e-15
+PASS 0.01-true-2-1 position 1.1005586668084919e-17 area 6.766381514555373e-12
+PASS 0.01-true-2-2 position 1.0565826919725339e-17 area 1.918586817257525e-15
+PASS 1-false-0-1 position 8.881784197001252e-16 area 3.682846724491679e-13
+PASS 1-false-0-2 position 8.951979947807797e-16 area 0.0
+PASS 1-false-1-1 position 9.566618574882216e-16 area 3.6960009272861386e-13
+PASS 1-false-1-2 position 9.931106305546747e-16 area 3.1137328789268226e-16
+PASS 1-false-2-1 position 1.336885555457667e-15 area 6.7659257293066795e-12
+PASS 1-false-2-2 position 1.4087150935148696e-15 area 2.7735993894659337e-15
+PASS 1-true-0-1 position 8.881784197001252e-16 area 3.682846724491679e-13
+PASS 1-true-0-2 position 8.951979947807797e-16 area 0.0
+PASS 1-true-1-1 position 9.566618574882216e-16 area 3.6960009272861386e-13
+PASS 1-true-1-2 position 9.931106305546747e-16 area 3.1137328789268226e-16
+PASS 1-true-2-1 position 1.355199909595506e-15 area 6.765000056766695e-12
+PASS 1-true-2-2 position 1.4054300946555646e-15 area 2.7735993894659333e-15
+OCCT passed24 periodic G1/G2 Hermite ring blends
+RUN cargo run -p openkernel-bench --release --locked --example periodic_sheet_sweeps -- .referee/periodic-sheet-sweeps
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running `/tmp/openkernel-general-carriers/.referee/target-next-fans/release/examples/periodic_sheet_sweeps .referee/periodic-sheet-sweeps`
+Generated 24 periodic sweep cases
+RUN /usr/bin/python3 crates/bench/results/periodic-sheet-sweeps-20261217/referee.py
+PASS 0.01-false-0-false position 7.85429459156923e-18 area 3.704205032665131e-13
+PASS 0.01-false-0-true position 5.498313877639808e-15 area 3.1424389485187057e-13
+PASS 0.01-false-1-false position 8.498374721940739e-18 area 3.6689006307352056e-13
+PASS 0.01-false-1-true position 5.910231204860833e-15 area 3.026962788626523e-13
+PASS 0.01-false-2-false position 8.043093286788956e-15 area 6.936419193642759e-11
+PASS 0.01-false-2-true position 5.787246552502135e-16 area 6.778865056126079e-11
+PASS 0.01-true-0-false position 7.85429459156923e-18 area 3.704205032665131e-13
+PASS 0.01-true-0-true position 5.498313877639808e-15 area 3.148190819687442e-13
+PASS 0.01-true-1-false position 8.498374721940739e-18 area 3.6708913527269237e-13
+PASS 0.01-true-1-true position 5.910231204860833e-15 area 3.040253514372416e-13
+PASS 0.01-true-2-false position 8.043093286788956e-15 area 6.936326138088233e-11
+PASS 0.01-true-2-true position 5.737504472716237e-16 area 6.779059146128388e-11
+PASS 1-false-0-false position 1.7798229048217483e-15 area 3.658344673612257e-13
+PASS 1-false-0-true position 5.473910917770752e-13 area 3.1585656614435236e-13
+PASS 1-false-1-false position 1.8444410139024814e-15 area 3.682345170778473e-13
+PASS 1-false-1-true position 5.90774867879055e-13 area 3.1016513510281286e-13
+PASS 1-false-2-false position 8.043981025337571e-13 area 6.936192491700832e-11
+PASS 1-false-2-true position 5.7619612348885e-14 area 6.779554215379049e-11
+PASS 1-true-0-false position 1.7798229048217483e-15 area 3.658344673612257e-13
+PASS 1-true-0-true position 5.473910917770752e-13 area 3.1774133928892396e-13
+PASS 1-true-1-false position 1.8444410139024814e-15 area 3.682345170778473e-13
+PASS 1-true-1-true position 5.90774867879055e-13 area 3.086680677547954e-13
+PASS 1-true-2-false position 8.043577689492198e-13 area 6.936402127254069e-11
+PASS 1-true-2-true position 5.6822706825891756e-14 area 6.779077219789397e-11
+OCCT passed24 periodic section sweeps
+RUN cargo run -p openkernel-bench --release --locked --example periodic_sheet_lofts -- .referee/periodic-sheet-lofts
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-fan-revolution-integration/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.31s
+     Running `/tmp/openkernel-general-carriers/.referee/target-next-fans/release/examples/periodic_sheet_lofts .referee/periodic-sheet-lofts`
+Generated 24 periodic loft cases
+RUN /usr/bin/python3 crates/bench/results/periodic-sheet-lofts-20261217/referee.py
+PASS 0.01-false-0-3 position 1.0631817190634495e-17 area 2.342482894319975e-10
+PASS 0.01-false-0-5 position 1.0631817190634495e-17 area 3.7283628915738165e-13
+PASS 0.01-false-1-3 position 1.0560819286685037e-17 area 2.342472039496067e-10
+PASS 0.01-false-1-5 position 1.0979922614496599e-17 area 3.723024114878941e-13
+PASS 0.01-false-2-3 position 1.0971890286897262e-17 area 1.3053366884412366e-09
+PASS 0.01-false-2-5 position 1.4331167885963448e-17 area 1.253970519718914e-11
+PASS 0.01-true-0-3 position 1.0631817190634495e-17 area 2.342482894319975e-10
+PASS 0.01-true-0-5 position 1.0631817190634495e-17 area 3.7283628915738165e-13
+PASS 0.01-true-1-3 position 1.0560819286685037e-17 area 2.342472039496067e-10
+PASS 0.01-true-1-5 position 1.0979922614496599e-17 area 3.723024114878941e-13
+PASS 0.01-true-2-3 position 1.0631817190634495e-17 area 1.3053369245049639e-09
+PASS 0.01-true-2-5 position 1.4979264390648768e-17 area 1.2539823229052818e-11
+PASS 1-false-0-3 position 8.881784197001252e-16 area 2.3424582615865753e-10
+PASS 1-false-0-5 position 1.3334236103572998e-15 area 3.688501043925393e-13
+PASS 1-false-1-3 position 9.305364597889227e-16 area 2.342461244816649e-10
+PASS 1-false-1-5 position 1.355199909595506e-15 area 3.6991146601650657e-13
+PASS 1-false-2-3 position 9.931106305546747e-16 area 1.305336439724493e-09
+PASS 1-false-2-5 position 1.489779066812207e-15 area 1.25397535430405e-11
+PASS 1-true-0-3 position 8.881784197001252e-16 area 2.3424582615865753e-10
+PASS 1-true-0-5 position 1.3334236103572998e-15 area 3.688501043925393e-13
+PASS 1-true-1-3 position 9.305364597889227e-16 area 2.342461244816649e-10
+PASS 1-true-1-5 position 1.355199909595506e-15 area 3.6991146601650657e-13
+PASS 1-true-2-3 position 9.934014815290038e-16 area 1.3053372132581142e-09
+PASS 1-true-2-5 position 1.4905545222651586e-15 area 1.2540333693256845e-11
+OCCT passed24 periodic section lofts
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/fitted-field-windows-20261217/generate.py
+accepted 24 / 24
+{'key': '0.01-0-ruled-0', 'u': (0.2, 0.8), 'v': (0.2, 0.8), 'scale': 0.01, 'reverse': False, 'kind': 'ruled', 'source': '0.01-0-ruled-0-source.step', 'offset': '0.01-0-ruled-0-offset.step', 'accepted': True, 'area': 4.5893956651823645e-05}
+RUN /usr/bin/python3 crates/bench/results/fitted-field-windows-20261217/referee.py
+PASS 0.01-0-ruled-0 5.659105987777399e-10 8.469512099799155e-10 8.469503240771867e-10
+PASS 0.01-0-ruled-1 3.27546105519186e-10 3.4639100835747654e-10 3.4639290083222665e-10
+PASS 0.01-0-ruled-2 4.462972734307034e-10 1.5853121553656157e-10 1.5853082476496911e-10
+PASS 0.01-0-cylinder-0 4.129707412468321e-12 5.739651096674725e-11 5.7399446493043505e-11
+PASS 0.01-0-cylinder-1 3.938364700782405e-12 5.831484138881439e-11 5.831838848308573e-11
+PASS 0.01-0-cylinder-2 4.2747435315396334e-12 5.849929030805382e-11 5.85023481479438e-11
+PASS 0.01-1-ruled-0 5.659106073556605e-10 9.106851332834522e-10 9.10685832782537e-10
+PASS 0.01-1-ruled-1 3.2847813821874604e-10 4.408857331935996e-10 4.408861518502023e-10
+PASS 0.01-1-ruled-2 4.4629727409490746e-10 8.839377059899238e-11 8.839477698677531e-11
+PASS 0.01-1-cylinder-0 4.129706995617875e-12 6.028376070025021e-11 6.02810630436762e-11
+PASS 0.01-1-cylinder-1 3.938367010528271e-12 6.124669569947458e-11 6.124476880191976e-11
+PASS 0.01-1-cylinder-2 4.274739531112498e-12 6.144169771312657e-11 6.143874313687677e-11
+PASS 1.0-0-ruled-0 4.5268099635164173e-10 1.5624878572208123e-11 1.562415284069268e-11
+PASS 1.0-0-ruled-1 7.987484481806917e-10 1.8784216634977926e-11 1.8782189299565645e-11
+PASS 1.0-0-ruled-2 9.255447614905067e-10 5.16430531614923e-11 5.16430531614923e-11
+PASS 1.0-0-cylinder-0 5.993975913936818e-12 9.976941482890376e-13 9.987896555891197e-13
+PASS 1.0-0-cylinder-1 6.056641143024503e-12 9.950336305719768e-13 9.991026576866152e-13
+PASS 1.0-0-cylinder-2 6.4677545769029314e-12 9.973811462202026e-13 9.998851629061468e-13
+PASS 1.0-1-ruled-0 4.5268076512345177e-10 1.5100248131871304e-11 1.51000189200112e-11
+PASS 1.0-1-ruled-1 7.987482853818109e-10 1.6589486921783978e-11 1.659040149108772e-11
+PASS 1.0-1-ruled-2 9.255447789812969e-10 5.484245239196837e-11 5.484339460096468e-11
+PASS 1.0-1-cylinder-0 5.99421457071504e-12 9.873417493393924e-13 9.847119061581987e-13
+PASS 1.0-1-cylinder-1 6.056309436958594e-12 9.853693669373764e-13 9.829038889550477e-13
+PASS 1.0-1-cylinder-2 6.467782279603997e-12 9.863555581249417e-13 9.853693669320155e-13
+OCCT passed 24 contained fitted-support field windows
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/periodic-g2-extension-20261217/generate.py
+Generated 24 periodic G2 extensions 24 accepted
+RUN /usr/bin/python3 crates/bench/results/periodic-g2-extension-20261217/referee.py
+PASS 0.01-0-low-u position 1.8321567291080914e-15 jets 7.995747124407377e-11
+PASS 0.01-0-low-v position 6.379679960849986e-17 jets 3.251225903582394e-12
+PASS 0.01-0-high-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-0-high-v position 6.331155859477354e-17 jets 1.3322096268865715e-10
+PASS 0.01-0-both-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-0-both-v position 6.379679960849986e-17 jets 1.3322096268865715e-10
+PASS 0.01-1-low-u position 1.8321567291080914e-15 jets 7.995747124407377e-11
+PASS 0.01-1-low-v position 6.379679960849986e-17 jets 3.251225903582394e-12
+PASS 0.01-1-high-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-1-high-v position 6.331155859477354e-17 jets 1.3322096268865715e-10
+PASS 0.01-1-both-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-1-both-v position 6.379679960849986e-17 jets 1.3322096268865715e-10
+PASS 1.0-0-low-u position 2.508274915763733e-14 jets 1.997274151012518e-11
+PASS 1.0-0-low-v position 2.0773931235143477e-14 jets 1.3830600733622805e-11
+PASS 1.0-0-high-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-0-high-v position 1.6127303111236436e-14 jets 1.826717550379538e-10
+PASS 1.0-0-both-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-0-both-v position 2.0773931235143477e-14 jets 1.826717550379538e-10
+PASS 1.0-1-low-u position 2.508274915763733e-14 jets 1.997274151012518e-11
+PASS 1.0-1-low-v position 2.0773931235143477e-14 jets 1.3830600733622805e-11
+PASS 1.0-1-high-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-1-high-v position 1.6127303111236436e-14 jets 1.826717550379538e-10
+PASS 1.0-1-both-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-1-both-v position 2.0773931235143477e-14 jets 1.826717550379538e-10
+OCCT passed24 periodic G2 continuations
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-fitted-windows-20261217/generate.py
+Generated24 closed fitted support windows 24 accepted
+RUN /usr/bin/python3 crates/bench/results/closed-fitted-windows-20261217/referee.py
+PASS 0.01-0-trim-u area 8.770650210653743e-11 volume 4.490338596210282e-09
+PASS 0.01-0-trim-both area 8.908847106365271e-11 volume 4.31942941816382e-09
+PASS 0.01-0-extend-u area 8.77067832382961e-11 volume 4.490349684331907e-09
+PASS 0.01-0-extend-both area 8.908818711135693e-11 volume 4.319407017413434e-09
+PASS 0.01-0-untrim-u area 8.770664267241676e-11 volume 4.49033305214947e-09
+PASS 0.01-0-untrim-both area 8.908889699209638e-11 volume 4.31944341863281e-09
+PASS 0.01-1-trim-u area 9.562802906377313e-11 volume 3.823210247435855e-09
+PASS 0.01-1-trim-both area 9.402053422269581e-11 volume 3.5929854141338716e-09
+PASS 0.01-1-extend-u area 9.562818195486866e-11 volume 3.823233889879012e-09
+PASS 0.01-1-extend-both area 9.402038295776291e-11 volume 3.5930117316851644e-09
+PASS 0.01-1-untrim-u area 9.562757039048655e-11 volume 3.823216158046644e-09
+PASS 0.01-1-untrim-both area 9.402053422269581e-11 volume 3.5929883383062377e-09
+PASS 1.0-0-trim-u area 6.69145760833088e-13 volume 8.317862954957964e-09
+PASS 1.0-0-trim-both area 6.399203429833717e-13 volume 6.9543592604666796e-09
+PASS 1.0-0-extend-u area 6.693760639688075e-13 volume 8.317871675011593e-09
+PASS 1.0-0-extend-both area 6.396877292636394e-13 volume 6.954379813244675e-09
+PASS 1.0-0-untrim-u area 6.692609124009478e-13 volume 8.317865861642507e-09
+PASS 1.0-0-untrim-both area 6.400366498432378e-13 volume 6.954347516022111e-09
+PASS 1.0-1-trim-u area 7.278183648640429e-13 volume 8.300228869723716e-09
+PASS 1.0-1-trim-both area 6.686519906149618e-13 volume 8.43349557350326e-11
+PASS 1.0-1-extend-u area 7.280688616339152e-13 volume 8.300235067448307e-09
+PASS 1.0-1-extend-both area 6.682802419174368e-13 volume 8.431042599943399e-11
+PASS 1.0-1-untrim-u area 7.27943613248979e-13 volume 8.300222671999122e-09
+PASS 1.0-1-untrim-both area 6.687759068474701e-13 volume 8.431349221638382e-11
+OCCT passed 24 restored fitted windows, offsets and single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-fitted-offsets-20261217/generate.py
+Generated24 closed fitted offsets 24 accepted
+RUN /usr/bin/python3 crates/bench/results/closed-fitted-offsets-20261217/referee.py
+PASS 0.01-0--1-u area 9.176178490820733e-11 volume 3.798769230459047e-09
+PASS 0.01-0--1-v area 9.60359037213948e-11 volume 4.636447337288964e-09
+PASS 0.01-0--1-both area 9.325000519420697e-11 volume 4.025209165223152e-09
+PASS 0.01-0-1-u area 8.770650210653743e-11 volume 4.490338596210282e-09
+PASS 0.01-0-1-v area 9.17903410854065e-11 volume 4.057916478208799e-09
+PASS 0.01-0-1-both area 8.908847106365271e-11 volume 4.31942941816382e-09
+PASS 0.01-1--1-u area 9.122343920490524e-11 volume 4.472455783249153e-09
+PASS 0.01-1--1-v area 8.68230338089518e-11 volume 4.931830901005166e-09
+PASS 0.01-1--1-both area 8.971285299978485e-11 volume 4.6465585138149635e-09
+PASS 0.01-1-1-u area 9.562802906377313e-11 volume 3.823210247435855e-09
+PASS 0.01-1-1-v area 9.104371947561091e-11 volume 2.9695879272888803e-09
+PASS 0.01-1-1-both area 9.402053422269581e-11 volume 3.5929854141338716e-09
+PASS 1.0-0--1-u area 6.868771331546485e-13 volume 8.508976876076298e-09
+PASS 1.0-0--1-v area 8.00880945448792e-13 volume 6.740397171321144e-11
+PASS 1.0-0--1-both area 7.635979225408178e-13 volume 7.124181396723472e-09
+PASS 1.0-0-1-u area 6.69145760833088e-13 volume 8.317862954957964e-09
+PASS 1.0-0-1-v area 7.00219879789237e-13 volume 1.065150898884652e-10
+PASS 1.0-0-1-both area 6.399203429833717e-13 volume 6.9543592604666796e-09
+PASS 1.0-1--1-u area 7.00210152264741e-13 volume 8.10651112812709e-09
+PASS 1.0-1--1-v area 7.716923431596511e-13 volume 1.5600756067030664e-10
+PASS 1.0-1--1-both area 7.024391350235314e-13 volume 6.161699377319336e-11
+PASS 1.0-1-1-u area 7.278183648640429e-13 volume 8.300228869723716e-09
+PASS 1.0-1-1-v area 4.860661586834048e-13 volume 1.6895624253052316e-10
+PASS 1.0-1-1-both area 6.686519906149618e-13 volume 8.43349557350326e-11
+OCCT passed 24 closed fitted offsets and 24 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-variable-fields-20261217/generate.py
+Generated 24 closed variable-field offsets 24 accepted
+RUN /usr/bin/python3 crates/bench/results/closed-variable-fields-20261217/referee.py
+OCCT passed 24 closed nonconstant variable-field offsets
+RUN /tmp/openkernel-sheets-venv/bin/python python/examples/practical_surfacing.py --out .referee/practical-examples
+{
+  "guided-hood": {
+    "valid": true,
+    "vertices": 340,
+    "triangles": 631
+  },
+  "twisted-blade": {
+    "valid": true,
+    "vertices": 547,
+    "triangles": 948
+  },
+  "tangent-repair-patch": {
+    "valid": true,
+    "vertices": 30,
+    "triangles": 46
+  },
+  "curvature-bridge": {
+    "valid": true,
+    "vertices": 103,
+    "triangles": 134
+  },
+  "extended-imported-panel": {
+    "valid": true,
+    "vertices": 97,
+    "triangles": 167
+  },
+  "untrimmed-imported-panel": {
+    "valid": true,
+    "vertices": 95,
+    "triangles": 164
+  }
+}
+RUN /tmp/openkernel-sheets-venv/bin/python python/benchmarks/practical_surfacing.py --repeats 5
+guided-hood 0.08929098839871585
+twist-scale-sweep 0.892625015694648
+adjacent-g1-fill 1.225167012307793
+g2-face-bridge 2.2020410106051713
+imported-untrim 0.09604200022295117
+imported-window 0.13266698806546628
+RUN /usr/bin/python3 crates/bench/results/practical-surfacing-20261216/occt-benchmark.py --repeats 5
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-guided-hood.step(110 ents)  Write  Done[0m
+guided-hood {"milliseconds": [0.04483299999996637, 0.04941699999999605, 0.039375000000008153, 0.034250000000013436, 0.03704199999998714], "median_ms": 0.039375000000008153, "valid": true, "area_mm2": 4990.299600098855, "step": "occt-guided-hood.step", "sha256": "62300c30302ee7dc365214040d6e02e1556c629154c320885e0e14b76223b948"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 3                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-twist-scale-sweep.step(154 ents)  Write  Done[0m
+twist-scale-sweep {"milliseconds": [0.5909159999999969, 0.5554170000000025, 0.5450419999999956, 0.5422909999999725, 0.5344170000000092], "median_ms": 0.5450419999999956, "valid": true, "area_mm2": 2032.7384371095188, "step": "occt-twist-scale-sweep.step", "sha256": "cebba8581d1ffdafa95288a0377dc05a4fe8c93599b6d8d3869f85204bd74807"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-adjacent-g1-fill.step(2053 ents)  Write  Done[0m
+adjacent-g1-fill {"milliseconds": [60.91316699999994, 60.850083000000055, 60.700959000000054, 60.22387499999993, 60.35866699999992], "median_ms": 60.700959000000054, "valid": true, "area_mm2": 426.7747839955736, "step": "occt-adjacent-g1-fill.step", "sha256": "a8713b550e105a05639c276a1067936b33ba33c631aa25411f86abd8ea00725c"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-g2-face-bridge.step(2183 ents)  Write  Done[0m
+g2-face-bridge {"milliseconds": [382.6340829999999, 372.13916700000004, 369.9761669999999, 370.37874999999997, 367.2434999999998], "median_ms": 370.37874999999997, "valid": true, "area_mm2": 464.66273959177676, "step": "occt-g2-face-bridge.step", "sha256": "e6ddf8439067179934213199907423d40df307c7b7010a72b2229e6987f428d3"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-imported-untrim.step(99 ents)  Write  Done[0m
+imported-untrim {"milliseconds": [0.007124999999774673, 0.006749999999833278, 0.006332999999969502, 0.0049579999998883295, 0.004958000000332419], "median_ms": 0.006332999999969502, "valid": true, "area_mm2": 1727.291476733056, "step": "occt-imported-untrim.step", "sha256": "c6ab97f19b3fef324277d1c533640e413f1269d1e76a76866eee66fcaf895ed6"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-imported-window.step(99 ents)  Write  Done[0m
+imported-window {"milliseconds": [0.006083000000156602, 0.008417000000093822, 0.005417000000118577, 0.004791999999920193, 0.0054579999999582185], "median_ms": 0.0054579999999582185, "valid": true, "area_mm2": 1099.1307207837833, "step": "occt-imported-window.step", "sha256": "1c22e82708507ebeb89436547aeaa5c4c7d4ddb0234ec747c642d684e12a759d"}
+RUN /usr/bin/python3 crates/bench/results/practical-surfacing-20261216/check-constraints.py
+native guided-hood {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 7.172831256799116e-13, 'max_boundary_error_mm': 1.475552811121985e-14, 'meets_sampled_reference_budgets': True}
+native twist-scale-sweep {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.216038212210279e-08, 'meets_sampled_reference_budgets': True}
+native adjacent-g1-fill {'valid': True, 'faces': 1, 'solids': 0, 'samples': 152, 'max_position_error_mm': 6.119578444947949e-12, 'max_tangent_sine': 8.446674949787582e-13, 'meets_sampled_reference_budgets': True}
+native g2-face-bridge {'valid': True, 'faces': 1, 'solids': 0, 'samples': 76, 'max_position_error_mm': 2.410544375096423e-12, 'max_tangent_sine': 6.057553436000035e-12, 'max_normal_curvature_error_per_mm': 7.336492524601113e-14, 'meets_sampled_reference_budgets': True}
+native imported-untrim {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.266230358403769e-13, 'meets_sampled_reference_budgets': True}
+native imported-window {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.1654802619732608e-13, 'meets_sampled_reference_budgets': True}
+occt guided-hood {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 0.08970820164442775, 'max_boundary_error_mm': 1.4460202062562766e-13, 'meets_sampled_reference_budgets': False}
+occt twist-scale-sweep {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 6.823816264617744e-09, 'meets_sampled_reference_budgets': True}
+occt adjacent-g1-fill {'valid': True, 'faces': 1, 'solids': 0, 'samples': 152, 'max_position_error_mm': 2.542902504786709e-06, 'max_tangent_sine': 2.7674771018961533e-05, 'meets_sampled_reference_budgets': False}
+occt g2-face-bridge {'valid': True, 'faces': 1, 'solids': 0, 'samples': 76, 'max_position_error_mm': 0.006248025186044906, 'max_tangent_sine': 0.019543340759956063, 'max_normal_curvature_error_per_mm': 0.49336344520373404, 'meets_sampled_reference_budgets': False}
+occt imported-untrim {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.266230358403769e-13, 'meets_sampled_reference_budgets': True}
+occt imported-window {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.1654802619732608e-13, 'meets_sampled_reference_budgets': True}
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/polar-constant-fields-20261217/generate.py
+Generated 24 polar constant-field offsets 24 accepted
+RUN /usr/bin/python3 crates/bench/results/polar-constant-fields-20261217/referee.py
+OCCT passed 24 polar constant-field offsets
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-constant-fields-20261217/generate.py
+Generated 24 closed constant-field offsets 24 accepted
+RUN /usr/bin/python3 crates/bench/results/closed-constant-fields-20261217/referee.py
+OCCT passed 24 closed constant-field offsets
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/cylinder-rim-layers-20261217/generate.py
+Generated 24 cylinder rim-layer windows 24 accepted
+RUN /usr/bin/python3 crates/bench/results/cylinder-rim-layers-20261217/referee.py
+OCCT passed 24 cylindrical rim-layer windows with offsets and 24 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/torus-rim-layers-20261217/generate.py
+Generated 24 torus rim-layer windows 24 accepted
+RUN /usr/bin/python3 crates/bench/results/torus-rim-layers-20261217/referee.py
+OCCT passed 24 toroidal rim-layer windows with offsets and 24 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-pole-layers-20261217/holdout_generate.py
+Generated 64 frozen randomized pole-layer controls
+RUN /usr/bin/python3 crates/bench/results/sphere-pole-layers-20261217/holdout_referee.py
+OCCT passed 64 frozen randomized pole-layer controls
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-pole-layers-20261217/generate.py
+Generated 24 spherical pole-layer windows 24 accepted
+RUN /usr/bin/python3 crates/bench/results/sphere-pole-layers-20261217/referee.py
+OCCT passed 24 spherical pole-layer windows with offsets and 24 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/translated-sheet-windows-20261217/generate.py
+Generated 24 translated spherical windows with offsets and layer controls accepted 24
+RUN /usr/bin/python3 crates/bench/results/translated-sheet-windows-20261217/referee.py
+OCCT passed 24 translated spherical windows with offsets and 24 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-meridian-rims-20261217/generate.py
+Generated 32 spherical meridian windows with offsets and layer controls
+RUN /usr/bin/python3 crates/bench/results/sphere-meridian-rims-20261217/referee.py
+OCCT passed 32 spherical meridian windows with offsets and 32 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-polar-windows-20261217/generate.py
+Generated 24 spherical polar windows with offsets and layer controls
+RUN /usr/bin/python3 crates/bench/results/sphere-polar-windows-20261217/referee.py
+OCCT passed 24 spherical polar windows with offsets and 24 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-offsets-20261217/generate.py
+Generated 24 closed analytic offsets and 16 layer controls
+RUN /usr/bin/python3 crates/bench/results/closed-offsets-20261217/referee.py
+OCCT passed 24 closed analytic offsets and 16 single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/oriented-layers-20261217/generate.py
+Generated 12 offset/layer pairs
+RUN /usr/bin/python3 crates/bench/results/oriented-layers-20261217/referee.py
+OCCT passed 12 oriented offsets and single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/conical-layers-20261217/generate.py
+Generated 12 conical offset/layer pairs
+RUN /usr/bin/python3 crates/bench/results/conical-layers-20261217/referee.py
+OCCT passed 12 conical offsets and single-solid layers
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/variable-windows-20261217/generate.py
+Generated 20 variable-window offset cases
+RUN /usr/bin/python3 crates/bench/results/variable-windows-20261217/referee.py
+OCCT passed 20 variable-window offsets
+RUN /tmp/openkernel-sheets-venv/bin/python crates/bench/results/torus-windows-20261217/generate.py
+Generated 24 complete torus windows with offset and layer controls
+RUN /usr/bin/python3 crates/bench/results/torus-windows-20261217/referee.py
+OCCT passed 24 complete torus windows with offsets and 24 single-solid layers

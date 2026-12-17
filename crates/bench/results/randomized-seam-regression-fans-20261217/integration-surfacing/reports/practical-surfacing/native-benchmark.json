@@ -1,0 +1,133 @@
+{
+  "python": "3.12.14 (main, Sep 24 2026, 17:46:32) [Clang 22.1.3 ]",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "repeats": 5,
+  "cases": {
+    "guided-hood": {
+      "milliseconds": [
+        0.099874974694103,
+        0.08929098839871585,
+        0.09079198935069144,
+        0.08629198418930173,
+        0.08258302113972604
+      ],
+      "median_ms": 0.08929098839871585,
+      "valid": true,
+      "area_mm2": 4989.967454498946,
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "exports": {
+        "native-guided-hood.step": "120fe0b3f6eea36294216bf53dbabf71d1f6a17315fb58d203402259e66f0a85",
+        "native-guided-hood.x_t": "734b6008c785ae9a2ff1e6da3ab959d7a37c0a9e280c1656b5c02b1913ead098"
+      }
+    },
+    "twist-scale-sweep": {
+      "milliseconds": [
+        0.8872920006979257,
+        0.8937079983297735,
+        0.8938749961089343,
+        0.892625015694648,
+        0.8758750045672059
+      ],
+      "median_ms": 0.892625015694648,
+      "valid": true,
+      "area_mm2": 2032.7384362599857,
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "exports": {
+        "native-twist-scale-sweep.step": "ecf559071dad12b7c439ac3ad0453b454f6bcc995e7ce3f62b6146dcfdd983ec",
+        "native-twist-scale-sweep.x_t": "ec5807c1375d2a60d14c8e920899f6497259f8c09e8619692a148474e8e7dff4"
+      }
+    },
+    "adjacent-g1-fill": {
+      "milliseconds": [
+        1.2292909959796816,
+        1.2608329998329282,
+        1.225167012307793,
+        1.2094159901607782,
+        1.2220409989822656
+      ],
+      "median_ms": 1.225167012307793,
+      "valid": true,
+      "area_mm2": 426.7849520723739,
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "exports": {
+        "native-adjacent-g1-fill.step": "9e52073d8a98a6e07d4a8c41aaa2608bc62bcbe3df5d8b06da8d040ec6800eaf",
+        "native-adjacent-g1-fill.x_t": "42833cca408374a0f3e151de20a21349e352e4e072ce57c9df6b8631b41fd06c"
+      }
+    },
+    "g2-face-bridge": {
+      "milliseconds": [
+        2.1912080119363964,
+        2.2161250235512853,
+        2.242207992821932,
+        2.2020410106051713,
+        2.1868750045541674
+      ],
+      "median_ms": 2.2020410106051713,
+      "valid": true,
+      "area_mm2": 463.3358743546605,
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "exports": {
+        "native-g2-face-bridge.step": "2b6c997654b4284048b34c703d96f7d57332b62f8ce064b1271ef3e697586930",
+        "native-g2-face-bridge.x_t": "39f80682816251c30243f6c1554c10978dcf14aace98ef75b4553d40569d683c"
+      }
+    },
+    "imported-untrim": {
+      "milliseconds": [
+        0.09895898983813822,
+        0.09645899990573525,
+        0.09604200022295117,
+        0.0959169992711395,
+        0.09591702837496996
+      ],
+      "median_ms": 0.09604200022295117,
+      "valid": true,
+      "area_mm2": 1727.2914767330562,
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "exports": {
+        "native-imported-untrim.step": "dbade88841dcfc6c463274221af490848bb1a60d034dd6ed0db851fd1184a34a",
+        "native-imported-untrim.x_t": "df54a77880b788c3d3634a528f7a96e03d56bfe23b026ed6fcc19bfa4c034f67"
+      }
+    },
+    "imported-window": {
+      "milliseconds": [
+        0.1337080029770732,
+        0.13345800107344985,
+        0.13266698806546628,
+        0.132125016534701,
+        0.1322499883826822
+      ],
+      "median_ms": 0.13266698806546628,
+      "valid": true,
+      "area_mm2": 1099.1307207837835,
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "exports": {
+        "native-imported-window.step": "34796beed4095b402aadd9261b54605d209a5737543ecb8486285e1c029b6888",
+        "native-imported-window.x_t": "934cff6ea8edf1d494d7f0e75e442c2f2544a7d92bd7bcd18e062e64d9bf4ad9"
+      }
+    }
+  }
+}

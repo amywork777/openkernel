@@ -1,0 +1,32 @@
+{
+  "guided-hood": {
+    "valid": true,
+    "vertices": 340,
+    "triangles": 631
+  },
+  "twisted-blade": {
+    "valid": true,
+    "vertices": 547,
+    "triangles": 948
+  },
+  "tangent-repair-patch": {
+    "valid": true,
+    "vertices": 30,
+    "triangles": 46
+  },
+  "curvature-bridge": {
+    "valid": true,
+    "vertices": 103,
+    "triangles": 134
+  },
+  "extended-imported-panel": {
+    "valid": true,
+    "vertices": 97,
+    "triangles": 167
+  },
+  "untrimmed-imported-panel": {
+    "valid": true,
+    "vertices": 95,
+    "triangles": 164
+  }
+}

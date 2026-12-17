@@ -1,0 +1,19 @@
+{
+  "reason": "Frozen fresh confirmation contains a passing-case regression. No publication, no post-opening tuning against this holdout.",
+  "case": "remaining-confirmation-07",
+  "baseline": "pass: valid single-solid OCCT readback",
+  "candidate": "blend_reject TooLarge(Edge#0)",
+  "fresh_mixed": {
+    "baseline": 13,
+    "candidate": 15,
+    "total": 24
+  },
+  "fresh_convex": {
+    "baseline": 10,
+    "candidate": 10,
+    "total": 12
+  },
+  "original_source": "1ca8622c2ef8c06484eedb5ae343ae6ec1fa0eec",
+  "rebased_source": "eec610defd33334be1bea93c1c7ed28afcaa1040",
+  "release_condition": "Resolve regression as development evidence, freeze a new independent holdout before further solver work, rerun all required gates, and pass untouched confirmation. Original failed confirmation must remain archived."
+}

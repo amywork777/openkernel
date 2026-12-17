@@ -1,0 +1,10 @@
+{
+  "candidate": "dbf46ba3dd58fab4320f9b1655087d9f1d5b1148",
+  "active_candidate": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563",
+  "identical_tree": "df02e8c993ef4ea4ec10769cd79906a992653559",
+  "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73",
+  "active_worktree": "/tmp/openkernel-fan-seam-final",
+  "active_runner": "/tmp/forge-seam-final-gates.py",
+  "queued_duplicate": "Cancelled before lock acquisition; no test evidence claimed.",
+  "status": "Validation pending. Adopt the existing source-pinned run, do not duplicate builds."
+}

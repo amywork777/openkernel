@@ -1,0 +1,462 @@
+[
+  {
+    "key": "cylinder-partial-0-0",
+    "source": "cylinder-partial-0-source.step",
+    "offset": "cylinder-partial-0-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "cylinder-partial-0-1",
+    "source": "cylinder-partial-0-source.step",
+    "offset": "cylinder-partial-0-1-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.01,
+        0.02
+      ],
+      [
+        0.03,
+        0.04
+      ]
+    ]
+  },
+  {
+    "key": "cylinder-partial-1-0",
+    "source": "cylinder-partial-1-source.step",
+    "offset": "cylinder-partial-1-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "cylinder-partial-1-1",
+    "source": "cylinder-partial-1-source.step",
+    "offset": "cylinder-partial-1-1-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.01,
+        0.02
+      ],
+      [
+        0.03,
+        0.04
+      ]
+    ]
+  },
+  {
+    "key": "cylinder-whole-u-0-0",
+    "source": "cylinder-whole-u-0-source.step",
+    "offset": "cylinder-whole-u-0-0-offset.step",
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "cylinder-whole-u-1-0",
+    "source": "cylinder-whole-u-1-source.step",
+    "offset": "cylinder-whole-u-1-0-offset.step",
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "cone-partial-0-0",
+    "source": "cone-partial-0-source.step",
+    "offset": "cone-partial-0-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "cone-partial-0-1",
+    "source": "cone-partial-0-source.step",
+    "offset": "cone-partial-0-1-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.01,
+        0.02
+      ],
+      [
+        0.03,
+        0.04
+      ]
+    ]
+  },
+  {
+    "key": "cone-partial-1-0",
+    "source": "cone-partial-1-source.step",
+    "offset": "cone-partial-1-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "cone-partial-1-1",
+    "source": "cone-partial-1-source.step",
+    "offset": "cone-partial-1-1-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.01,
+        0.02
+      ],
+      [
+        0.03,
+        0.04
+      ]
+    ]
+  },
+  {
+    "key": "cone-whole-u-0-0",
+    "source": "cone-whole-u-0-source.step",
+    "offset": "cone-whole-u-0-0-offset.step",
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "cone-whole-u-1-0",
+    "source": "cone-whole-u-1-source.step",
+    "offset": "cone-whole-u-1-0-offset.step",
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "torus-partial-0-0",
+    "source": "torus-partial-0-source.step",
+    "offset": "torus-partial-0-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "torus-partial-0-1",
+    "source": "torus-partial-0-source.step",
+    "offset": "torus-partial-0-1-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.01,
+        0.02
+      ],
+      [
+        0.03,
+        0.04
+      ]
+    ]
+  },
+  {
+    "key": "torus-partial-1-0",
+    "source": "torus-partial-1-source.step",
+    "offset": "torus-partial-1-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "torus-partial-1-1",
+    "source": "torus-partial-1-source.step",
+    "offset": "torus-partial-1-1-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.01,
+        0.02
+      ],
+      [
+        0.03,
+        0.04
+      ]
+    ]
+  },
+  {
+    "key": "torus-whole-u-0-0",
+    "source": "torus-whole-u-0-source.step",
+    "offset": "torus-whole-u-0-0-offset.step",
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "torus-whole-u-1-0",
+    "source": "torus-whole-u-1-source.step",
+    "offset": "torus-whole-u-1-0-offset.step",
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      0.2,
+      1.2
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "torus-whole-v-0-0",
+    "source": "torus-whole-v-0-source.step",
+    "offset": "torus-whole-v-0-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  },
+  {
+    "key": "torus-whole-v-1-0",
+    "source": "torus-whole-v-1-source.step",
+    "offset": "torus-whole-v-1-0-offset.step",
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "values": [
+      [
+        0.03,
+        0.03
+      ],
+      [
+        0.03,
+        0.03
+      ]
+    ]
+  }
+]

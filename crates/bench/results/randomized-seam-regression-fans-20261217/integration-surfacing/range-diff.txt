@@ -1,0 +1,5 @@
+1:  7d93733 = 1:  f95ff4d Freeze fresh remaining mixed fan confirmation before investigation
+2:  6e69db7 = 2:  b187a5a Continue generated seam rails from independently checked signed endpoints
+3:  eec610d = 3:  c69694c Continue generated seam rails from independently checked signed endpoints
+4:  81066ac = 4:  2c93c96 Freeze untouched seam-regression mixed fan confirmation
+5:  48ea961 = 5:  dbf46ba Preserve existing carriers unless replacement traces are fully checked

@@ -1,0 +1,165 @@
+diff --git a/crates/model/src/blend/network/split.rs b/crates/model/src/blend/network/split.rs
+index 3ee554c..3676136 100644
+--- a/crates/model/src/blend/network/split.rs
++++ b/crates/model/src/blend/network/split.rs
+@@ -362,6 +362,7 @@ pub(super) fn round(
+     let mut selected = BTreeSet::new();
+     let mut guides = BTreeMap::new();
+     let mut guide_indices = BTreeSet::new();
++    let mut checked_extensions = BTreeMap::<usize, Trace>::new();
+     for e in &branches {
+         let is_selected = e.old.map_or(true, |e| chosen.contains(&e));
+         let curve = if let Some(old) = e.old {
+@@ -379,7 +380,10 @@ pub(super) fn round(
+             let certified_seam_extension = generated_edges.contains(&old)
+                 && matches!(curve, Curve::Trimmed(_))
+                 && e.ends.iter().any(|&j| balls[j].seam.is_some())
+-                && e.ends.iter().any(|j| certificates.contains_key(j))
++                && e.ends.iter().all(|&j| {
++                    certificates.contains_key(&j)
++                        || continued_fan_corner(source, parents[j], &balls[j], r, &constraints[j])
++                })
+                 && inverse[0] == inverse[1]
+                 && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear()
+                 && !(balls[e.ends[1]].centre - balls[e.ends[0]].centre)
+@@ -391,9 +395,44 @@ pub(super) fn round(
+                                 > 0.
+                         })
+                     });
+-            if is_selected && certified_seam_extension {
+-                // The topology certificate supplies the displaced end; a
+-                // separately certified G1 seam fixes the other. Rebuild the
++            // A signed endpoint certificate does not prove that a straight
++            // section chart remains a normal rolling contact along this rail.
++            // Prefer the existing carrier unless the complete replacement
++            // trace passes the same path checks used by assembly. Cache that
++            // checked trace rather than spend a second continuation budget.
++            let extension = if is_selected && certified_seam_extension {
++                let arc: f64 = (0..64)
++                    .map(|i| {
++                        curve
++                            .point(span.at(i as f64 / 64.))
++                            .distance(curve.point(span.at((i + 1) as f64 / 64.)))
++                    })
++                    .sum();
++                let extent = arc
++                    + e.ends
++                        .iter()
++                        .map(|&j| balls[j].centre.distance(source.position(parents[j])))
++                        .sum::<f64>()
++                    + source.res_linear();
++                Trace::with_extent(
++                    source,
++                    e.faces,
++                    constraints[e.ends[0]]
++                        .intersection(&constraints[e.ends[1]])
++                        .copied()
++                        .collect(),
++                    e.ends.map(|j| balls[j].centre),
++                    r,
++                    extent,
++                )
++                .ok()
++            } else {
++                None
++            };
++            if let Some(trace) = extension {
++                checked_extensions.insert(mapped.len(), trace);
++                // Each displaced end follows either a checked topology
++                // event or its original signed offset branch. Rebuild the
+                 // generated section guide and let checked offset
+                 // continuation certify its whole path, not the old rail's
+                 // now-inapplicable parameter interval.
+@@ -532,6 +571,12 @@ pub(super) fn round(
+             })
+             .map(|f| faces[&f])
+             .collect();
++        if let Some(mut trace) = checked_extensions.remove(&j) {
++            trace.fs = trace.fs.map(|f| faces[&f]);
++            trace.constraints = trace.constraints.into_iter().map(|f| faces[&f]).collect();
++            guides.insert(mapped[j], trace);
++            continue;
++        }
+         guides.insert(
+             mapped[j],
+             Trace::with_extent(
+@@ -699,6 +744,27 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
+     .is_some_and(|p| p.distance(ball.centre) <= 0.01 * body.res_linear())
+ }
+ 
++// A section guide without a topology event must keep every original fan wall
++// feasible throughout endpoint continuation, not just at the target radius.
++fn continued_fan_corner(
++    body: &Body,
++    vertex: VertexId,
++    ball: &Corner,
++    radius: f64,
++    constraints: &BTreeSet<FaceId>,
++) -> bool {
++    if ball.seam.is_some() {
++        return constraints.iter().all(|f| ball.contacts.contains_key(f))
++            && continued_corner(body, vertex, ball, radius);
++    }
++    let Ok(faces) = <[FaceId; 3]>::try_from(ball.contacts.keys().copied().collect::<Vec<_>>())
++    else {
++        return false;
++    };
++    follow_corner(body, faces, body.position(vertex), 0., radius, constraints)
++        .is_some_and(|point| point.distance(ball.centre) <= 0.01 * body.res_linear())
++}
++
+ fn follow_corner(
+     body: &Body,
+     fs: [FaceId; 3],
+diff --git a/crates/model/tests/clamped_seam_guides.rs b/crates/model/tests/clamped_seam_guides.rs
+index ef1055a..594e330 100644
+--- a/crates/model/tests/clamped_seam_guides.rs
++++ b/crates/model/tests/clamped_seam_guides.rs
+@@ -107,3 +107,19 @@ fn split_parent_cells_keep_the_full_fan_wall_certificate() {
+ fn successive_centre_collisions_preserve_the_surviving_g1_rail() {
+     verify_fixture(include_str!("fixtures/successive_centre_collisions.txt"));
+ }
++
++#[test]
++fn signed_endpoint_continuation_keeps_generated_seam_rails_distinct() {
++    for fixture in [
++        include_str!("fixtures/continued_seam_cylinders.txt"),
++        include_str!("fixtures/continued_seam_cones.txt"),
++        include_str!("fixtures/continued_seam_mixed.txt"),
++    ] {
++        verify_fixture(fixture);
++    }
++}
++
++#[test]
++fn existing_carrier_survives_a_non_normal_section_chart() {
++    verify_fixture(include_str!("fixtures/preserved_seam_carrier.txt"));
++}
+diff --git a/crates/model/tests/fixtures/continued_seam_cones.txt b/crates/model/tests/fixtures/continued_seam_cones.txt
+new file mode 100644
+index 0000000..6f8792e
+--- /dev/null
++++ b/crates/model/tests/fixtures/continued_seam_cones.txt
+@@ -0,0 +1 @@
++6 1 0.006090750318232658 0.44850696395722006 -0.4513912794883434 1.1135803321703743 0.26273421627766186 0.6244630705989223 0.7355383097127765 2 0.3632856498817272 -0.7104836749530863 0.6026910354528001 -0.6317866821417542 -0.6632957244945796 -0.4011039393168865 0.6679904586477158 0.11186593754126237 2 0.7857035158246041 -0.09711744884378481 0.610932227297702 -0.6032506246607084 0.09837020289422163 0.7914619302461837 0.9306211794916533 0.10328376501172352 2 0.35960429113365183 0.700222218952047 0.6167443537513217 0.8851800587354293 -0.46509570475657647 0.011926819950237666 1.1747250245374155 0.05947988070810406 2 -0.3901055191323287 0.7910078850923326 0.47130055130908927 -0.9166765864305226 -0.38185069755297124 -0.11787315499465438 0.6834640427039673 0.12296814005980863 2 -0.7868569059618269 0.048371528582617306 0.615236868825952 0.10272216247194492 0.9932820253916685 0.05328203609953551 1.096758950188839 0.12474927021442496 2 -0.4442452579211321 -0.7640063463601965 0.46791073244362574 -0.8133150946195873 0.12488849172563732 -0.5682617543865038 1.1271550223919267 0.10595776877568308
+diff --git a/crates/model/tests/fixtures/continued_seam_cylinders.txt b/crates/model/tests/fixtures/continued_seam_cylinders.txt
+new file mode 100644
+index 0000000..f7a1d6b
+--- /dev/null
++++ b/crates/model/tests/fixtures/continued_seam_cylinders.txt
+@@ -0,0 +1 @@
++5 1 0.0077430762259213665 -1.369043163458302 1.1499540935788226 0.8119588662677901 -0.16893319220282954 0.8254561745421535 0.5385941704868292 1 -0.42654893884475636 -0.7566963428190807 0.4954459077786802 -0.4445717069563313 0.6524463164087746 0.6137343086210474 1.0719909786016129 0.07840026924560813 1 0.4684374658908802 -0.7250777421367801 0.5048055154290209 0.8776412138210676 0.3162208904270004 -0.3602086176929117 1.2341784833263014 0.05046044061154291 1 0.7631883755949089 0.22493313302765994 0.605762815814214 -0.4425842023037415 -0.5010802604663369 0.7436651104106936 0.9013303781217491 0.08768130988683176 1 0.0071939522755762805 0.8165554932790332 0.5772221179463686 -0.8891330338107665 -0.25892278563852034 0.37736115229796985 0.9637943177645549 0.060118981980327134 1 -0.8444171844675888 0.2008816958703123 0.49659456585840467 0.5209762639728304 0.09220884989416632 0.8485760192098919 0.8515997055417606 0.05822599902348399
+diff --git a/crates/model/tests/fixtures/continued_seam_mixed.txt b/crates/model/tests/fixtures/continued_seam_mixed.txt
+new file mode 100644
+index 0000000..3f7308c
+--- /dev/null
++++ b/crates/model/tests/fixtures/continued_seam_mixed.txt
+@@ -0,0 +1 @@
++6 1 0.07890291139354559 -3.931942502696137 -4.717714776485332 0.37059108235908866 -0.4735952226488126 0.5841392966454445 0.659157680072672 1 0.8087943277963578 -0.12973479146705563 0.5736031896768332 -0.5360611788998809 -0.5637463586798195 0.6283537662429616 3.965315379720902 0.05270654730940882 1 0.5584234018317655 0.6293642547948891 0.5404294024876076 -0.7813205244049268 0.1801197060114859 0.5975743716475348 6.00496768022733 0.09951513117824255 1 -0.2853488420326935 0.8046436788849564 0.520696253473255 -0.9184843512709445 -0.07438131166333406 -0.38839917217423925 6.665340040724059 0.10432231402569125 1 -0.8114789465515088 0.161618820138087 0.5615881732024154 -0.3722707423988545 0.5978032955727147 -0.7099617695032648 4.693002198739324 0.08732123017732378 1 -0.5593684328472912 -0.6383795285650015 0.5287518641509381 -0.31556660477582366 0.753848598215529 0.5763072174793068 4.089334528607762 0.09556733315159299 1 0.2767351150846088 -0.7409583158996681 0.6118810751920964 -0.09772567981002178 0.6117467612719175 0.7849940073522781 4.457776620186137 0.09314874480723515
+diff --git a/crates/model/tests/fixtures/preserved_seam_carrier.txt b/crates/model/tests/fixtures/preserved_seam_carrier.txt
+new file mode 100644
+index 0000000..0dae947
+--- /dev/null
++++ b/crates/model/tests/fixtures/preserved_seam_carrier.txt
+@@ -0,0 +1 @@
++5 1 0.368271803401343 -16.080209525531533 27.20103637411635 -16.501944923262883 -0.4051355330356726 0.8897090883839129 0.21043511569832649 0 0.7796986510408329 -0.02836216669681426 0.6255122709151016 0.6092536148384884 0.2648993256281425 -0.7474211530910739 50.486208744406476 0.09329510345403941 1 0.19936669710886099 0.8560484251824463 0.47690042338685085 0.6971940586990141 -0.46590143178415067 0.5448452077207561 45.50677952395665 0.06749327753374972 2 -0.7172335503895428 0.443218781847677 0.5377110242621703 0.13873628889082407 0.8470278564821403 -0.5131238178920101 51.38932444469793 0.07675921610081085 0 -0.6563929450914336 -0.48779021276239587 0.5755076106946031 -0.4489467611615111 -0.36050954118642775 -0.817606064285326 59.48986247118217 0.13149334886773784 1 0.2071686931872145 -0.7871988539748497 0.5808606518467102 0.10986151640545869 0.6087060655567386 0.7857527428953263 43.65374627851499 0.09606948556929411

@@ -1,0 +1,84 @@
+{
+  "binary_sha256": "b7848b26d26c0adfc77255c7de5f1b972b4f205b5144d81e823cdb59665643a9",
+  "plan_sha256": "ca0a9de4ad6c9733d6302dbf4ecdb5db744bdfe80dbc94af2688e1c76fe8827d",
+  "rows": [
+    {
+      "kind": "cylinder",
+      "n": 5,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2,
+      "status": "pass",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 9, loops: 9, fins: 34, edges: 17, vertices: 10, points: 10, curves: 17, surfaces: 9 } valences [5, 5, 3, 3, 3, 3, 3, 3, 3, 3]\nsource V 1.9296014572087683 A 9.212702273009695 faults []\nblend Census { regions: 2, shells: 2, faces: 44, loops: 44, fins: 172, edges: 86, vertices: 44, points: 44, curves: 86, surfaces: 44 } faults []\nV 1.9292460137263678 A 9.16855987660507 closed true\nG1 max_gap 0.00000000010171830332732853 max_normal 0.000000014133488640334548 tolerance 0.00000001\nSTEP faults [] V 1.9292460137263678\n",
+      "stderr": "",
+      "seconds": 4.461773249999993
+    },
+    {
+      "kind": "cylinder",
+      "n": 5,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "pass",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 9, loops: 9, fins: 34, edges: 17, vertices: 10, points: 10, curves: 17, surfaces: 9 } valences [5, 5, 3, 3, 3, 3, 3, 3, 3, 3]\nsource V 1929.6014572087677 A 921.2702273009693 faults []\nblend Census { regions: 2, shells: 2, faces: 44, loops: 44, fins: 172, edges: 86, vertices: 44, points: 44, curves: 86, surfaces: 44 } faults []\nV 1929.2460137240887 A 916.8559876590903 closed true\nG1 max_gap 0.0000000005841560409696966 max_normal 0.00000001162578578689802 tolerance 0.00000001\nSTEP faults [] V 1929.2460137240896\n",
+      "stderr": "",
+      "seconds": 5.381822416000006
+    },
+    {
+      "kind": "cylinder",
+      "n": 5,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "pass",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 9, loops: 9, fins: 34, edges: 17, vertices: 10, points: 10, curves: 17, surfaces: 9 } valences [5, 5, 3, 3, 3, 3, 3, 3, 3, 3]\nsource V 1929601.4572087657 A 92127.02273009696 faults []\nblend Census { regions: 2, shells: 2, faces: 44, loops: 44, fins: 172, edges: 86, vertices: 44, points: 44, curves: 86, surfaces: 44 } faults []\nV 1929246.0137235085 A 91685.59876582453 closed true\nG1 max_gap 0.0000000005087402000403786 max_normal 0.000000002941795292682434 tolerance 0.00000001\nSTEP faults [] V 1929246.013723509\n",
+      "stderr": "",
+      "seconds": 5.195595375000011
+    },
+    {
+      "kind": "mixed",
+      "n": 6,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2,
+      "status": "pass",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 8, loops: 8, fins: 24, edges: 12, vertices: 6, points: 6, curves: 12, surfaces: 8 } valences [6, 6, 3, 3, 3, 3]\nsource V 1.1649636099011806 A 5.777522184511099 faults []\nblend Census { regions: 2, shells: 2, faces: 38, loops: 38, fins: 148, edges: 74, vertices: 38, points: 38, curves: 74, surfaces: 38 } faults []\nV 1.1648421591461569 A 5.7642224194588705 closed true\nG1 max_gap 0.0000000000747731131485493 max_normal 0.00000041059443270003446 tolerance 0.00000001\nSTEP faults [] V 1.1648421591461569\n",
+      "stderr": "",
+      "seconds": 11.74775787500002
+    },
+    {
+      "kind": "mixed",
+      "n": 6,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "pass",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 8, loops: 8, fins: 24, edges: 12, vertices: 6, points: 6, curves: 12, surfaces: 8 } valences [6, 6, 3, 3, 3, 3]\nsource V 1164.9636098631427 A 577.7522184344514 faults []\nblend Census { regions: 2, shells: 2, faces: 38, loops: 38, fins: 148, edges: 74, vertices: 38, points: 38, curves: 74, surfaces: 38 } faults []\nV 1164.8421591495564 A 576.4222419470095 closed true\nG1 max_gap 0.0000000006955541053341191 max_normal 0.00000041072015474338565 tolerance 0.00000001\nSTEP faults [] V 1164.842159149557\n",
+      "stderr": "",
+      "seconds": 5.354122707999977
+    },
+    {
+      "kind": "mixed",
+      "n": 6,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "pass",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 8, loops: 8, fins: 24, edges: 12, vertices: 6, points: 6, curves: 12, surfaces: 8 } valences [6, 6, 3, 3, 3, 3]\nsource V 1164963.6098631427 A 57775.22184344515 faults []\nblend Census { regions: 2, shells: 2, faces: 38, loops: 38, fins: 148, edges: 74, vertices: 38, points: 38, curves: 74, surfaces: 38 } faults []\nV 1164842.159142975 A 57642.224194364724 closed true\nG1 max_gap 0.0000000005972950503030433 max_normal 0.00000035179941710985235 tolerance 0.00000001\nSTEP faults [] V 1164842.1591429752\n",
+      "stderr": "",
+      "seconds": 6.496453625000015
+    }
+  ]
+}

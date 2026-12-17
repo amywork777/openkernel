@@ -1,0 +1,94 @@
+{
+  "source": "dbf46ba3dd58fab4320f9b1655087d9f1d5b1148",
+  "tree": "df02e8c993ef4ea4ec10769cd79906a992653559",
+  "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73",
+  "status": "blocked",
+  "steps": [
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        "python/Cargo.toml",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "returncode": 0,
+      "seconds": 5.022795958000017
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        "python/Cargo.toml",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "returncode": 0,
+      "seconds": 1.0063528750000046
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/maturin",
+        "build",
+        "--manifest-path",
+        "python/Cargo.toml",
+        "--release",
+        "--locked",
+        "--offline",
+        "--interpreter",
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "--out",
+        "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels"
+      ],
+      "returncode": 0,
+      "seconds": 24.108075041999996
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "-m",
+        "pip",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "--target",
+        "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site",
+        "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl"
+      ],
+      "returncode": 0,
+      "seconds": 1.0061699999999973
+    },
+    {
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "-c",
+        "import openkernel,openkernel._native,hashlib,json,pathlib; p=pathlib.Path(openkernel._native.__file__).resolve(); assert str(p).startswith('/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site'); print(json.dumps(dict(module=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest())))"
+      ],
+      "returncode": 1,
+      "seconds": 1.0064106669999546
+    }
+  ],
+  "minimum_free_GiB": 27.574954986572266,
+  "python_site": "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site",
+  "note": "New wheel installed to an isolated target directory; existing Sheets environment is read-only. Prior source/measurement budgets unchanged.",
+  "canonical_source_gates": {
+    "candidate": "5b23730c11c1e25ebd8fd7a43cda2cc0feef9563",
+    "base": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73"
+  },
+  "wheel": {
+    "path": "/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+    "sha256": "6d914571148c07005d7abef300909ce753f4d1cd7048f121388ba89cd91e8072"
+  },
+  "error": "CalledProcessError(1, ['/tmp/openkernel-sheets-venv/bin/python', '-c', \"import openkernel,openkernel._native,hashlib,json,pathlib; p=pathlib.Path(openkernel._native.__file__).resolve(); assert str(p).startswith('/tmp/openkernel-fan-revolution-integration/.referee/revolution-integration/python-site'); print(json.dumps(dict(module=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest())))\"])"
+}

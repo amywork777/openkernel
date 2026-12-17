@@ -1,0 +1,404 @@
+{
+  "source": "dbf46ba3dd58fab4320f9b1655087d9f1d5b1148",
+  "batches": [
+    "exchange_new",
+    "exchange0",
+    "exchange1a",
+    "exchange1b",
+    "exchange1c",
+    "exchange2",
+    "controls0",
+    "controls1",
+    "controls2"
+  ],
+  "commands": [
+    {
+      "batch": "exchange_new",
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_revolutions",
+        "--",
+        ".referee/periodic-sheet-revolutions"
+      ]
+    },
+    {
+      "batch": "exchange_new",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-revolutions-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange0",
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_blends",
+        "--",
+        ".referee/periodic-sheet-blends"
+      ]
+    },
+    {
+      "batch": "exchange0",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-blends-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange0",
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_sweeps",
+        "--",
+        ".referee/periodic-sheet-sweeps"
+      ]
+    },
+    {
+      "batch": "exchange0",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-sweeps-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange1a",
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "periodic_sheet_lofts",
+        "--",
+        ".referee/periodic-sheet-lofts"
+      ]
+    },
+    {
+      "batch": "exchange1a",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-sheet-lofts-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange1a",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/fitted-field-windows-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "exchange1a",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/fitted-field-windows-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange1b",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/periodic-g2-extension-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "exchange1b",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/periodic-g2-extension-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange1c",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-fitted-windows-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "exchange1c",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-fitted-windows-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-fitted-offsets-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "exchange2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-fitted-offsets-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "exchange2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-variable-fields-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "exchange2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-variable-fields-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls0",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "python/examples/practical_surfacing.py",
+        "--out",
+        ".referee/practical-examples"
+      ]
+    },
+    {
+      "batch": "controls0",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "python/benchmarks/practical_surfacing.py",
+        "--repeats",
+        "5"
+      ]
+    },
+    {
+      "batch": "controls0",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/practical-surfacing-20261216/occt-benchmark.py",
+        "--repeats",
+        "5"
+      ]
+    },
+    {
+      "batch": "controls0",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/practical-surfacing-20261216/check-constraints.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/polar-constant-fields-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/polar-constant-fields-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-constant-fields-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-constant-fields-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/cylinder-rim-layers-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/cylinder-rim-layers-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/torus-rim-layers-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/torus-rim-layers-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-pole-layers-20261217/holdout_generate.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-pole-layers-20261217/holdout_referee.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-pole-layers-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-pole-layers-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/translated-sheet-windows-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls1",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/translated-sheet-windows-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-meridian-rims-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-meridian-rims-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/sphere-polar-windows-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/sphere-polar-windows-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/closed-offsets-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/closed-offsets-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/oriented-layers-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/oriented-layers-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/conical-layers-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/conical-layers-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/variable-windows-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/variable-windows-20261217/referee.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/tmp/openkernel-sheets-venv/bin/python",
+        "crates/bench/results/torus-windows-20261217/generate.py"
+      ]
+    },
+    {
+      "batch": "controls2",
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/torus-windows-20261217/referee.py"
+      ]
+    }
+  ]
+}

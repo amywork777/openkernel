@@ -1,0 +1,7 @@
+{
+  "path": "/Users/amyzhou/Desktop/Code/openkernel/.referee/target-kernel-20261216/debug",
+  "reason": "Old owned Kernel debug build cache; lsof found no open files. Release artifacts, frozen binaries and receipts retained.",
+  "free_before_GiB": 23.24825668334961,
+  "time": "2026-12-17T12:37:45.352261-08:00",
+  "free_after_GiB": 28.343982696533203
+}

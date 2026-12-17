@@ -1,0 +1,194 @@
+[
+  {
+    "key": "partial-0--0.05",
+    "source": "partial-0-source.step",
+    "offset": "partial-0--0.05-offset.step",
+    "layer": "partial-0--0.05-layer.step",
+    "distance": -0.05,
+    "native_volume": 0.13919299289884832,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "partial-0-0.05",
+    "source": "partial-0-source.step",
+    "offset": "partial-0-0.05-offset.step",
+    "layer": "partial-0-0.05-layer.step",
+    "distance": 0.05,
+    "native_volume": 0.1430929928988489,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "partial-1-0.05",
+    "source": "partial-1-source.step",
+    "offset": "partial-1-0.05-offset.step",
+    "layer": "partial-1-0.05-layer.step",
+    "distance": 0.05,
+    "native_volume": 0.13919299289884832,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "partial-1--0.05",
+    "source": "partial-1-source.step",
+    "offset": "partial-1--0.05-offset.step",
+    "layer": "partial-1--0.05-layer.step",
+    "distance": -0.05,
+    "native_volume": 0.1430929928988489,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "periodic-0--0.05",
+    "source": "periodic-0-source.step",
+    "offset": "periodic-0--0.05-offset.step",
+    "layer": "periodic-0--0.05-layer.step",
+    "distance": -0.05,
+    "native_volume": 0.7288128065369982,
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "periodic-0-0.05",
+    "source": "periodic-0-source.step",
+    "offset": "periodic-0-0.05-offset.step",
+    "layer": "periodic-0-0.05-layer.step",
+    "distance": 0.05,
+    "native_volume": 0.7492331587853325,
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "periodic-1-0.05",
+    "source": "periodic-1-source.step",
+    "offset": "periodic-1-0.05-offset.step",
+    "layer": "periodic-1-0.05-layer.step",
+    "distance": 0.05,
+    "native_volume": 0.7288128065369982,
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "periodic-1--0.05",
+    "source": "periodic-1-source.step",
+    "offset": "periodic-1--0.05-offset.step",
+    "layer": "periodic-1--0.05-layer.step",
+    "distance": -0.05,
+    "native_volume": 0.7492331587853325,
+    "u": [
+      0.2,
+      6.483185307179586
+    ],
+    "v": [
+      -1.5,
+      -0.2
+    ]
+  },
+  {
+    "key": "reanchored-0--2.5",
+    "source": "reanchored-0-source.step",
+    "offset": "reanchored-0--2.5-offset.step",
+    "layer": "reanchored-0--2.5-layer.step",
+    "distance": -2.5,
+    "native_volume": 13.581851067789197,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      3,
+      5
+    ]
+  },
+  {
+    "key": "reanchored-1-2.5",
+    "source": "reanchored-1-source.step",
+    "offset": "reanchored-1-2.5-offset.step",
+    "layer": "reanchored-1-2.5-layer.step",
+    "distance": 2.5,
+    "native_volume": 13.581851067789197,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      3,
+      5
+    ]
+  },
+  {
+    "key": "hole-0--2.5",
+    "source": "hole-0-source.step",
+    "offset": "hole-0--2.5-offset.step",
+    "layer": "hole-0--2.5-layer.step",
+    "distance": -2.5,
+    "native_volume": 10.752298761999777,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      3,
+      5
+    ]
+  },
+  {
+    "key": "hole-1-2.5",
+    "source": "hole-1-source.step",
+    "offset": "hole-1-2.5-offset.step",
+    "layer": "hole-1-2.5-layer.step",
+    "distance": 2.5,
+    "native_volume": 10.752298761999777,
+    "u": [
+      0.2,
+      1.4
+    ],
+    "v": [
+      3,
+      5
+    ]
+  }
+]

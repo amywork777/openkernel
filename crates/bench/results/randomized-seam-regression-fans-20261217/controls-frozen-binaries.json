@@ -1,0 +1,22 @@
+{
+  "general": {
+    "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-controls/general-frozen",
+    "sha256": "2e5d32aa46de9b826a22576f8154a98f36cb21dd23b4f7af172a72eef24066b6"
+  },
+  "primary": {
+    "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-controls/primary-frozen",
+    "sha256": "89e2e0d931787cd8ba3dd69e54036ffe3aa76c3eef629953fba4109c28baef03"
+  },
+  "import": {
+    "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-controls/import-frozen",
+    "sha256": "325aad3973071f85bb92502eb055166259e753de6f1d0c8705ff560159f7e25c"
+  },
+  "baseline-general": {
+    "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-controls/baseline-general-frozen",
+    "sha256": "b7848b26d26c0adfc77255c7de5f1b972b4f205b5144d81e823cdb59665643a9"
+  },
+  "baseline-import": {
+    "path": "/tmp/openkernel-fan-seam-final/.referee/seam-regression-controls/baseline-import-frozen",
+    "sha256": "6db1c6273b93090b2c41e0e15a283e70059cbbc05b98a8b9f572ef653b54bb03"
+  }
+}

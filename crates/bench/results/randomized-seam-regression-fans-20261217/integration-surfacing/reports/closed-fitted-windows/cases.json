@@ -1,0 +1,554 @@
+[
+  {
+    "key": "0.01-0-trim-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-trim-u-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "0.01-0-trim-u-restored.step",
+    "native_restored_area": 0.012104127453957019,
+    "offset": "0.01-0-trim-u-offset.step",
+    "native_area": 0.012340999710203478,
+    "layer": "0.01-0-trim-u-layer.step",
+    "native_volume": 2.444512725285669e-06
+  },
+  {
+    "key": "0.01-0-trim-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-trim-both-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "0.01-0-trim-both-restored.step",
+    "native_restored_area": 0.011981715796031866,
+    "offset": "0.01-0-trim-both-offset.step",
+    "native_area": 0.012218414866660357,
+    "layer": "0.01-0-trim-both-layer.step",
+    "native_volume": 2.42001307513686e-06
+  },
+  {
+    "key": "0.01-0-extend-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-extend-u-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "0.01-0-extend-u-restored.step",
+    "native_restored_area": 0.012104127453957017,
+    "offset": "0.01-0-extend-u-offset.step",
+    "native_area": 0.012340999710203474,
+    "layer": "0.01-0-extend-u-layer.step",
+    "native_volume": 2.444512725285642e-06
+  },
+  {
+    "key": "0.01-0-extend-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-extend-both-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "0.01-0-extend-both-restored.step",
+    "native_restored_area": 0.01198171579603187,
+    "offset": "0.01-0-extend-both-offset.step",
+    "native_area": 0.012218414866660353,
+    "layer": "0.01-0-extend-both-layer.step",
+    "native_volume": 2.4200130751368735e-06
+  },
+  {
+    "key": "0.01-0-untrim-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "0.01-0-untrim-u-restored.step",
+    "native_restored_area": 0.01210412745395702,
+    "offset": "0.01-0-untrim-u-offset.step",
+    "native_area": 0.012340999710203478,
+    "layer": "0.01-0-untrim-u-layer.step",
+    "native_volume": 2.4445127252856555e-06
+  },
+  {
+    "key": "0.01-0-untrim-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "0.01-0-untrim-both-restored.step",
+    "native_restored_area": 0.011981715796031866,
+    "offset": "0.01-0-untrim-both-offset.step",
+    "native_area": 0.012218414866660358,
+    "layer": "0.01-0-untrim-both-layer.step",
+    "native_volume": 2.42001307513686e-06
+  },
+  {
+    "key": "0.01-1-trim-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-trim-u-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "0.01-1-trim-u-restored.step",
+    "native_restored_area": 0.01158301029309002,
+    "offset": "0.01-1-trim-u-offset.step",
+    "native_area": 0.011346138045972348,
+    "layer": "0.01-1-trim-u-layer.step",
+    "native_volume": 2.2929148422316508e-06
+  },
+  {
+    "key": "0.01-1-trim-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-trim-both-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "0.01-1-trim-both-restored.step",
+    "native_restored_area": 0.011705156130656475,
+    "offset": "0.01-1-trim-both-offset.step",
+    "native_area": 0.011468113875452476,
+    "layer": "0.01-1-trim-both-layer.step",
+    "native_volume": 2.3173270089374033e-06
+  },
+  {
+    "key": "0.01-1-extend-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-extend-u-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "0.01-1-extend-u-restored.step",
+    "native_restored_area": 0.01158301029309002,
+    "offset": "0.01-1-extend-u-offset.step",
+    "native_area": 0.011346138045972348,
+    "layer": "0.01-1-extend-u-layer.step",
+    "native_volume": 2.2929148422316575e-06
+  },
+  {
+    "key": "0.01-1-extend-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-extend-both-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "0.01-1-extend-both-restored.step",
+    "native_restored_area": 0.011705156130656477,
+    "offset": "0.01-1-extend-both-offset.step",
+    "native_area": 0.011468113875452475,
+    "layer": "0.01-1-extend-both-layer.step",
+    "native_volume": 2.31732700893741e-06
+  },
+  {
+    "key": "0.01-1-untrim-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "0.01-1-untrim-u-restored.step",
+    "native_restored_area": 0.01158301029309002,
+    "offset": "0.01-1-untrim-u-offset.step",
+    "native_area": 0.011346138045972344,
+    "layer": "0.01-1-untrim-u-layer.step",
+    "native_volume": 2.2929148422316236e-06
+  },
+  {
+    "key": "0.01-1-untrim-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "0.01-1-untrim-both-restored.step",
+    "native_restored_area": 0.011705156130656475,
+    "offset": "0.01-1-untrim-both-offset.step",
+    "native_area": 0.011468113875452476,
+    "layer": "0.01-1-untrim-both-layer.step",
+    "native_volume": 2.317327008937383e-06
+  },
+  {
+    "key": "1.0-0-trim-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-trim-u-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "1.0-0-trim-u-restored.step",
+    "native_restored_area": 121.04127505941585,
+    "offset": "1.0-0-trim-u-offset.step",
+    "native_area": 123.4099976174411,
+    "layer": "1.0-0-trim-u-layer.step",
+    "native_volume": 2.4445127269164004
+  },
+  {
+    "key": "1.0-0-trim-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-trim-both-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "1.0-0-trim-both-restored.step",
+    "native_restored_area": 119.81715846689565,
+    "offset": "1.0-0-trim-both-offset.step",
+    "native_area": 122.18414916864921,
+    "layer": "1.0-0-trim-both-layer.step",
+    "native_volume": 2.420013076502862
+  },
+  {
+    "key": "1.0-0-extend-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-extend-u-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "1.0-0-extend-u-restored.step",
+    "native_restored_area": 121.04127505941584,
+    "offset": "1.0-0-extend-u-offset.step",
+    "native_area": 123.40999761744112,
+    "layer": "1.0-0-extend-u-layer.step",
+    "native_volume": 2.4445127269164004
+  },
+  {
+    "key": "1.0-0-extend-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-extend-both-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "1.0-0-extend-both-restored.step",
+    "native_restored_area": 119.8171584668956,
+    "offset": "1.0-0-extend-both-offset.step",
+    "native_area": 122.18414916864923,
+    "layer": "1.0-0-extend-both-layer.step",
+    "native_volume": 2.4200130765028547
+  },
+  {
+    "key": "1.0-0-untrim-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "1.0-0-untrim-u-restored.step",
+    "native_restored_area": 121.04127505941585,
+    "offset": "1.0-0-untrim-u-offset.step",
+    "native_area": 123.40999761744112,
+    "layer": "1.0-0-untrim-u-layer.step",
+    "native_volume": 2.4445127269163933
+  },
+  {
+    "key": "1.0-0-untrim-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "1.0-0-untrim-both-restored.step",
+    "native_restored_area": 119.81715846689563,
+    "offset": "1.0-0-untrim-both-offset.step",
+    "native_area": 122.1841491686492,
+    "layer": "1.0-0-untrim-both-layer.step",
+    "native_volume": 2.420013076502876
+  },
+  {
+    "key": "1.0-1-trim-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-trim-u-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "1.0-1-trim-u-restored.step",
+    "native_restored_area": 115.8301034053533,
+    "offset": "1.0-1-trim-u-offset.step",
+    "native_area": 113.46138093858161,
+    "layer": "1.0-1-trim-u-layer.step",
+    "native_volume": 2.292914843578039
+  },
+  {
+    "key": "1.0-1-trim-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-trim-both-source.step",
+    "operation": "trim",
+    "accepted": true,
+    "restored": "1.0-1-trim-both-restored.step",
+    "native_restored_area": 117.05156179418908,
+    "offset": "1.0-1-trim-both-offset.step",
+    "native_area": 114.68113924645476,
+    "layer": "1.0-1-trim-both-layer.step",
+    "native_volume": 2.31732701054554
+  },
+  {
+    "key": "1.0-1-extend-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-extend-u-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "1.0-1-extend-u-restored.step",
+    "native_restored_area": 115.8301034053533,
+    "offset": "1.0-1-extend-u-offset.step",
+    "native_area": 113.46138093858164,
+    "layer": "1.0-1-extend-u-layer.step",
+    "native_volume": 2.292914843578046
+  },
+  {
+    "key": "1.0-1-extend-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-extend-both-source.step",
+    "operation": "extend",
+    "accepted": true,
+    "restored": "1.0-1-extend-both-restored.step",
+    "native_restored_area": 117.05156179418906,
+    "offset": "1.0-1-extend-both-offset.step",
+    "native_area": 114.68113924645476,
+    "layer": "1.0-1-extend-both-layer.step",
+    "native_volume": 2.3173270105455614
+  },
+  {
+    "key": "1.0-1-untrim-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "1.0-1-untrim-u-restored.step",
+    "native_restored_area": 115.83010340535331,
+    "offset": "1.0-1-untrim-u-offset.step",
+    "native_area": 113.46138093858163,
+    "layer": "1.0-1-untrim-u-layer.step",
+    "native_volume": 2.2929148435780604
+  },
+  {
+    "key": "1.0-1-untrim-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": true,
+    "restored": "1.0-1-untrim-both-restored.step",
+    "native_restored_area": 117.05156179418908,
+    "offset": "1.0-1-untrim-both-offset.step",
+    "native_area": 114.68113924645476,
+    "layer": "1.0-1-untrim-both-layer.step",
+    "native_volume": 2.3173270105455543
+  }
+]
