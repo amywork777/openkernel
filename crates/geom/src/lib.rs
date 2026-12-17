@@ -412,3 +412,4 @@ macro_rules! from_variant {
 
 from_variant!(Curve: Line(Line), Circle(Circle), Ellipse(Ellipse), Nurbs(NurbsCurve), Intersection(IntersectionCurve), Trimmed(TrimmedCurve), Sp(SpCurve));
 from_variant!(Surface: Plane(Plane), Cylinder(Cylinder), Cone(Cone), Sphere(Sphere), Torus(Torus), Nurbs(NurbsSurface));
+mod surface_jets;
