@@ -171,30 +171,33 @@ fn support(sheet: &Body) -> Result<&Surface, ModelError> {
 /// Replace a single sheet's trims by a rectangle in its supporting surface.
 /// This is a replacement trim, not an intersection with the old boundary.
 pub fn trim_sheet(sheet: &Body, u: Interval, v: Interval) -> Result<Body, ModelError> {
-    surface_sheet(support(sheet)?, u, v)
+    editing::rebound(sheet, editing::support(sheet)?, u, v)
 }
 
 /// Restore the complete finite domain of a nonperiodic spline support.
 /// An unbounded plane needs explicit bounds through [`trim_sheet`].
 pub fn untrim_sheet(sheet: &Body) -> Result<Body, ModelError> {
-    let s = support(sheet)?;
+    let s = editing::support(sheet)?;
     match s {
-        Surface::Nurbs(n) => surface_sheet(s, n.u_domain(), n.v_domain()),
-        _ => Err(ModelError::Unsupported(
-            "untrim requires a finite spline support",
-        )),
+        Surface::Nurbs(n) => editing::rebound(sheet, s, n.u_domain(), n.v_domain()),
+        _ => Err(ModelError::Unsupported("untrim requires a finite spline support; supply explicit trim bounds for analytic supports")),
     }
 }
 
-/// Extend the supporting spline by polynomial continuation and replace its
-/// boundary, or bound a plane at the supplied parameters. For splines the
-/// requested rectangle must contain the entire existing support domain.
+/// Replace trims by a requested support window, continuing a spline only where
+/// the window exceeds its native domain. Unused original support is retained.
+/// Analytic supports are evaluated on the supplied window. Imported face
+/// orientation, resolution, and body/face attributes are preserved.
 pub fn extend_sheet(sheet: &Body, u: Interval, v: Interval) -> Result<Body, ModelError> {
-    let s = support(sheet)?;
+    let s = editing::support(sheet)?;
     match s {
-        Surface::Plane(_) => surface_sheet(s, u, v),
-        Surface::Nurbs(n) => surface_sheet(&n.extended(u, v)?.into(), u, v),
-        _ => Err(ModelError::Unsupported("surface extension")),
+        Surface::Nurbs(n) => {
+            let hull =
+                |a: Interval, b: Interval| Interval::new(a.low.min(b.low), a.high.max(b.high));
+            let grown = n.extended(hull(n.u_domain(), u), hull(n.v_domain(), v))?;
+            editing::rebound(sheet, &grown.into(), u, v)
+        }
+        _ => editing::rebound(sheet, s, u, v),
     }
 }
 
@@ -513,3 +516,5 @@ mod lofting;
 pub use lofting::{loft_sheet, SheetGuide, SheetLoftOptions};
 mod sweeping;
 pub use sweeping::{sweep_sheet, SheetSweepOptions};
+
+mod editing;

@@ -1,5 +1,5 @@
 //! Quadratic homogeneous continuation preserves the complete boundary 2-jet.
-use super::{bad, support, Body, ModelError, NurbsCurve, NurbsSurface, Surface};
+use super::{bad, Body, ModelError, NurbsCurve, NurbsSurface, Surface};
 use openkernel_geom::{KnotVector, NurbsDirection};
 use openkernel_math::{Interval, Vec3};
 
@@ -8,21 +8,16 @@ use openkernel_math::{Interval, Vec3};
 /// and second derivatives, hence G2 at regular boundaries. Positive weights
 /// are required throughout the extended control net; folds are not certified.
 pub fn extend_sheet_g2(sheet: &Body, u: Interval, v: Interval) -> Result<Body, ModelError> {
-    let source = support(sheet)?;
+    let source = super::editing::support(sheet)?;
     let Surface::Nurbs(n) = source else {
         return super::extend_sheet(sheet, u, v);
     };
-    if n.is_periodic().0
-        || n.is_periodic().1
-        || !super::interval(u)
-        || !super::interval(v)
-        || u.low > n.u_domain().low
-        || u.high < n.u_domain().high
-        || v.low > n.v_domain().low
-        || v.high < n.v_domain().high
-    {
-        return Err(bad("G2 extension requires containing nonperiodic bounds"));
+    if n.is_periodic().0 || n.is_periodic().1 || !super::interval(u) || !super::interval(v) {
+        return Err(bad("G2 extension requires finite bounds and a nonperiodic support"));
     }
+    let requested = (u, v);
+    let hull = |a: Interval, b: Interval| Interval::new(a.low.min(b.low), a.high.max(b.high));
+    let (u, v) = (hull(u, n.u_domain()), hull(v, n.v_domain()));
     let n = n.clamped()?;
     let (nu, nv) = n.counts();
     let column = |j| {
@@ -72,7 +67,7 @@ pub fn extend_sheet_g2(sheet: &Body, u: Interval, v: Interval) -> Result<Body, M
                 .collect()
         }),
     )?;
-    super::surface_sheet(&s.into(), u, v)
+    super::editing::rebound(sheet, &s.into(), requested.0, requested.1)
 }
 fn extend(c: &NurbsCurve, to: Interval) -> Result<NurbsCurve, ModelError> {
     let c = c.clamped()?.elevated(c.degree().max(2))?;

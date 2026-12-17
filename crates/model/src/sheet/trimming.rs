@@ -1,4 +1,4 @@
-use super::{bad, finish, support, Body, BodyKind, Curve, ModelError, NurbsCurve, Sense, Surface};
+use super::{bad, finish, Body, BodyKind, Curve, ModelError, NurbsCurve, Sense, Surface};
 use openkernel_geom::{SpCurve, TrimmedCurve};
 
 /// Replace a single face's boundary with closed UV spline wires. Coordinates
@@ -7,7 +7,7 @@ use openkernel_geom::{SpCurve, TrimmedCurve};
 /// the topology/outline checker validates closure and region orientation, but
 /// this operation does not certify absence of all spline self-intersections.
 pub fn trim_sheet_wires(sheet: &Body, wires: &[Vec<NurbsCurve>]) -> Result<Body, ModelError> {
-    wire_sheet(support(sheet)?, wires)
+    super::editing::inherit(sheet, wire_sheet(super::editing::support(sheet)?, wires)?)
 }
 
 pub(super) fn wire_sheet(surface: &Surface, wires: &[Vec<NurbsCurve>]) -> Result<Body, ModelError> {
