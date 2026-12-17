@@ -89,7 +89,7 @@ struct Samples {
     us: Vec<f64>,
     vs: Vec<f64>,
     cloud: Cloud,
-    patches: Vec<ProjectionPatch>,
+    patches: Lazy<Vec<ProjectionPatch>>,
 }
 
 /// Positive rational basis functions keep each knot patch inside the box of
@@ -98,11 +98,45 @@ struct Samples {
 #[derive(Clone)]
 struct ProjectionPatch {
     bounds: Aabb,
+    // First sample of this knot patch in each retained grid direction.
+    u_index: usize,
+    v_index: usize,
+    controls: Vec<Point3>,
     u: Interval,
     v: Interval,
 }
 
 impl ProjectionPatch {
+    fn transformed(&self, t: &Transform) -> Self {
+        let controls: Vec<_> = self.controls.iter().map(|&p| t.point(p)).collect();
+        Self {
+            bounds: Aabb::from_points(controls.iter().copied()).expect("nonempty control patch"),
+            controls,
+            ..self.clone()
+        }
+    }
+
+    fn directional_bound(&self, p: Point3, axis: Vec3) -> f64 {
+        let (mut low, mut high) = (f64::INFINITY, f64::NEG_INFINITY);
+        for &point in &self.controls {
+            let d = (point - p).dot(axis);
+            low = low.min(d);
+            high = high.max(d);
+        }
+        low.max(-high).max(0.)
+    }
+
+    fn roundoff(&self, p: Point3) -> f64 {
+        // Account for world-coordinate subtraction and convex knot insertion.
+        let size = self
+            .bounds
+            .min
+            .norm()
+            .max(self.bounds.max.norm())
+            .max(p.norm());
+        64. * f64::EPSILON * size.max(1.)
+    }
+
     fn distance_bound(&self, p: Point3) -> f64 {
         Vec3::new(
             (self.bounds.min.x - p.x)
@@ -116,32 +150,6 @@ impl ProjectionPatch {
                 .max(0.),
         )
         .norm()
-    }
-
-    fn transformed(&self, t: &Transform) -> Self {
-        let corners = (0..8).map(|i| {
-            t.point(Vec3::new(
-                if i & 1 == 0 {
-                    self.bounds.min.x
-                } else {
-                    self.bounds.max.x
-                },
-                if i & 2 == 0 {
-                    self.bounds.min.y
-                } else {
-                    self.bounds.max.y
-                },
-                if i & 4 == 0 {
-                    self.bounds.min.z
-                } else {
-                    self.bounds.max.z
-                },
-            ))
-        });
-        Self {
-            bounds: Aabb::from_points(corners).expect("eight box corners"),
-            ..self.clone()
-        }
     }
 }
 
@@ -221,14 +229,18 @@ impl NurbsSurface {
     /// parameters. Under a reflection the natural normal of the image is
     /// the opposite of the image of the natural normal.
     pub fn transformed(&self, t: &Transform) -> NurbsSurface {
+        let points: Vec<_> = self.points.iter().map(|&p| t.point(p)).collect();
+        let samples = self.samples.map(|held| Samples {
+            us: held.us.clone(),
+            vs: held.vs.clone(),
+            cloud: held.cloud.transformed(t),
+            patches: held
+                .patches
+                .map(|patches| patches.iter().map(|patch| patch.transformed(t)).collect()),
+        });
         NurbsSurface {
-            points: self.points.iter().map(|&p| t.point(p)).collect(),
-            samples: self.samples.map(|held| Samples {
-                us: held.us.clone(),
-                vs: held.vs.clone(),
-                cloud: held.cloud.transformed(t),
-                patches: held.patches.iter().map(|p| p.transformed(t)).collect(),
-            }),
+            points,
+            samples,
             ..self.clone()
         }
     }
@@ -763,32 +775,70 @@ impl NurbsSurface {
                     us,
                     vs,
                     cloud,
-                    patches: self.projection_patches(),
+                    patches: Lazy::default(),
                 }
             })
         })
     }
 
-    fn projection_patches(&self) -> Vec<ProjectionPatch> {
+    fn projection_patches(&self, controls: &[Point3]) -> Vec<ProjectionPatch> {
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
         let mut patches = Vec::new();
+        let mut u_index = 0;
         for i in self.u_degree..self.n_u {
             if uk[i] == uk[i + 1] {
                 continue;
             }
+            let mut v_index = 0;
             for j in self.v_degree..self.n_v {
                 if vk[j] == vk[j + 1] {
                     continue;
                 }
-                let points = (i - self.u_degree..=i).flat_map(|a| {
-                    (j - self.v_degree..=j).map(move |b| self.points[a * self.n_v + b])
-                });
+                let u = Interval::new(uk[i], uk[i + 1]);
+                let v = Interval::new(vk[j], vk[j + 1]);
+                let indices: Vec<_> = (i - self.u_degree..=i)
+                    .flat_map(|a| (j - self.v_degree..=j).map(move |b| a * self.n_v + b))
+                    .collect();
+                let points: Vec<_> = indices.iter().map(|&k| controls[k]).collect();
+                // Clamp only the active local tensor net. This is exact knot
+                // insertion, so its positive-weight control hull encloses the
+                // same knot patch much more tightly than the original net.
+                let local = NurbsSurface::new(
+                    NurbsDirection {
+                        degree: self.u_degree,
+                        count: self.u_degree + 1,
+                        knots: KnotVector::new(
+                            uk[i - self.u_degree..i + self.u_degree + 2].to_vec(),
+                        )
+                        .expect("valid local knots"),
+                    },
+                    NurbsDirection {
+                        degree: self.v_degree,
+                        count: self.v_degree + 1,
+                        knots: KnotVector::new(
+                            vk[j - self.v_degree..j + self.v_degree + 2].to_vec(),
+                        )
+                        .expect("valid local knots"),
+                    },
+                    points.clone(),
+                    self.weights
+                        .as_ref()
+                        .map(|w| indices.iter().map(|&k| w[k]).collect()),
+                )
+                .and_then(|net| net.restricted(u, v));
+                let points = local.map_or(points, |net| net.points().to_vec());
                 patches.push(ProjectionPatch {
-                    bounds: Aabb::from_points(points).expect("nonempty control patch"),
-                    u: Interval::new(uk[i], uk[i + 1]),
-                    v: Interval::new(vk[j], vk[j + 1]),
+                    bounds: Aabb::from_points(points.iter().copied())
+                        .expect("nonempty control patch"),
+                    u_index,
+                    v_index,
+                    controls: points,
+                    u,
+                    v,
                 });
+                v_index += 2 * self.v_degree + 2;
             }
+            u_index += 2 * self.u_degree + 2;
         }
         patches
     }
@@ -935,8 +985,8 @@ impl NurbsSurface {
 
     /// The parameters of a point on the surface nearest to `p`.
     ///
-    /// Refines the nearest sample, then starts from other knot patches whose
-    /// control hulls could contain a closer point. This avoids capture by a
+    /// Refines the nearest sample, then the closest sample of other knot
+    /// patches whose control hulls could contain a closer point. This avoids capture by a
     /// nearby return branch. The local searches are not a global certificate
     /// for a patch containing multiple unresolved minima.
     pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
@@ -963,6 +1013,7 @@ impl NurbsSurface {
         // endpoint: a tiny spatial error can still change the normal.
         let stop = 8. * f64::EPSILON * p.norm().max(1.);
         let (u, v, _) = self.settle_on(p, best.1, best.2, stop);
+        let first_seed = (best.1, best.2);
         let distance = self.point(u, v).distance(p);
         let mut best = if distance <= best.0 {
             (distance, u, v)
@@ -974,22 +1025,78 @@ impl NurbsSurface {
         }
         let fresh;
         let patches = if let Some(held) = held {
-            &held.patches
+            held.patches
+                .get_or_init(|| self.projection_patches(&self.points))
         } else {
-            fresh = self.projection_patches();
+            fresh = self.projection_patches(&self.points);
             &fresh
         };
+        let mut axis = (self.point(best.1, best.2) - p)
+            .normalized()
+            .unwrap_or(Vec3::X);
         for patch in patches {
-            if patch.distance_bound(p) > best.0 + stop {
+            let threshold = best.0 - stop - patch.roundoff(p);
+            if patch.distance_bound(p) >= threshold {
                 continue;
             }
-            let (u, v, _) = self.settle_on(p, patch.u.at(0.5), patch.v.at(0.5), stop);
+            // Any unit direction bounds the distance to the positive-weight
+            // control hull. The current residual direction is especially
+            // useful for nearby, nearly planar patches in arbitrary poses.
+            if patch.directional_bound(p, axis) >= threshold {
+                continue;
+            }
+            // Keep the already evaluated grid values and avoid repeating the
+            // global seed. A patch centre can need many needless local steps.
+            let mut seed = (f64::INFINITY, patch.u.low, patch.v.low);
+            for i in 0..2 * self.u_degree + 2 {
+                let u = held.map_or_else(
+                    || patch.u.low + patch.u.length() * i as f64 / (2 * self.u_degree + 1) as f64,
+                    |h| h.us[patch.u_index + i],
+                );
+                for j in 0..2 * self.v_degree + 2 {
+                    let v = held.map_or_else(
+                        || {
+                            patch.v.low
+                                + patch.v.length() * j as f64 / (2 * self.v_degree + 1) as f64
+                        },
+                        |h| h.vs[patch.v_index + j],
+                    );
+                    let point = if let Some(held) = held {
+                        held.cloud.points()[(patch.u_index + i) * held.vs.len() + patch.v_index + j]
+                    } else {
+                        self.point(u, v)
+                    };
+                    let distance = (point - p).norm_squared();
+                    if distance < seed.0 {
+                        seed = (distance, u, v);
+                    }
+                }
+            }
+            // At an interior upper knot the evaluator uses the next patch's
+            // derivative. Start just inside this patch to retain its side.
+            let inside = |t: f64, range: Interval, domain: Interval| {
+                if t != range.high || t == domain.high {
+                    return t;
+                }
+                let back = range.high - 32. * f64::EPSILON * range.high.abs().max(range.length());
+                if range.low < back && back < range.high {
+                    back
+                } else {
+                    range.at(0.5)
+                }
+            };
+            let (u, v) = (inside(seed.1, patch.u, ud), inside(seed.2, patch.v, vd));
+            if (u, v) == first_seed {
+                continue;
+            }
+            let (u, v, _) = self.settle_on(p, u, v, stop);
             let distance = self.point(u, v).distance(p);
             if distance < best.0 {
                 best = (distance, u, v);
                 if distance <= stop {
                     break;
                 }
+                axis = (self.point(u, v) - p).normalized().unwrap_or(axis);
             }
         }
         (best.1, best.2)
@@ -2957,5 +3064,75 @@ mod tests {
         )
         .unwrap();
         assert!(flat.with_periodic(true, false).is_err());
+    }
+}
+
+#[cfg(test)]
+mod projection_bounds_tests {
+    use super::*;
+
+    #[test]
+    fn restricted_control_hulls_enclose_nonuniform_rational_tensor_patches() {
+        let u = NurbsDirection {
+            degree: 3,
+            count: 7,
+            knots: KnotVector::new(vec![-2., -2., -2., -2., -0.8, 0.1, 0.7, 3., 3., 3., 3.])
+                .unwrap(),
+        };
+        let v = NurbsDirection {
+            degree: 2,
+            count: 4,
+            knots: KnotVector::new(vec![1., 1., 1., 1.3, 4., 4., 4.]).unwrap(),
+        };
+        let points: Vec<_> = (0..7)
+            .flat_map(|i| {
+                (0..4).map(move |j| {
+                    Vec3::new(
+                        i as f64,
+                        j as f64,
+                        ((i * i + 3 * j * j + i * j) % 11) as f64 * 0.2,
+                    )
+                })
+            })
+            .collect();
+        for rational in [false, true] {
+            let original = NurbsSurface::new(
+                u.clone(),
+                v.clone(),
+                points.clone(),
+                rational.then(|| (0..28).map(|i| 0.2 + ((7 * i) % 13) as f64).collect()),
+            )
+            .unwrap();
+            for scale in [1e-4, 1., 1e4] {
+                let pose = Transform::scaling(Vec3::ZERO, scale)
+                    .unwrap()
+                    .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., -3.), 0.63).unwrap())
+                    .then(&Transform::translation(Vec3::new(-5., 4., 3.) * scale));
+                let net = original.transformed(&pose);
+                let patches = net.projection_patches(&net.points);
+                for patch in &patches {
+                    for i in 0..=8 {
+                        for j in 0..=8 {
+                            let q = net.point(patch.u.at(i as f64 / 8.), patch.v.at(j as f64 / 8.));
+                            assert!(patch.distance_bound(q) < 2e-12 * scale);
+                            for axis in [
+                                Vec3::X,
+                                Vec3::Y,
+                                Vec3::Z,
+                                Vec3::new(1., -2., 3.).normalized().unwrap(),
+                            ] {
+                                let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+                                for &p in &patch.controls {
+                                    let d = (p - q).dot(axis);
+                                    lo = lo.min(d);
+                                    hi = hi.max(d);
+                                }
+                                assert!(lo.max(-hi) < 2e-12 * scale);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
