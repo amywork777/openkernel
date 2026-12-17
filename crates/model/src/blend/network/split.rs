@@ -381,7 +381,7 @@ pub(super) fn round(
                 && e.ends.iter().any(|&j| balls[j].seam.is_some())
                 && e.ends.iter().all(|&j| {
                     certificates.contains_key(&j)
-                        || continued_corner(source, parents[j], &balls[j], r)
+                        || continued_fan_corner(source, parents[j], &balls[j], r, &constraints[j])
                 })
                 && inverse[0] == inverse[1]
                 && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear()
@@ -700,6 +700,27 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
         &ball.contacts.keys().copied().collect(),
     )
     .is_some_and(|p| p.distance(ball.centre) <= 0.01 * body.res_linear())
+}
+
+// A section guide without a topology event must keep every original fan wall
+// feasible throughout endpoint continuation, not just at the target radius.
+fn continued_fan_corner(
+    body: &Body,
+    vertex: VertexId,
+    ball: &Corner,
+    radius: f64,
+    constraints: &BTreeSet<FaceId>,
+) -> bool {
+    if ball.seam.is_some() {
+        return constraints.iter().all(|f| ball.contacts.contains_key(f))
+            && continued_corner(body, vertex, ball, radius);
+    }
+    let Ok(faces) = <[FaceId; 3]>::try_from(ball.contacts.keys().copied().collect::<Vec<_>>())
+    else {
+        return false;
+    };
+    follow_corner(body, faces, body.position(vertex), 0., radius, constraints)
+        .is_some_and(|point| point.distance(ball.centre) <= 0.01 * body.res_linear())
 }
 
 fn follow_corner(
