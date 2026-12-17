@@ -265,23 +265,42 @@ impl IntersectionCurve {
     /// The parameter of the point of the curve nearest to `p`, for a point
     /// on or near the curve.
     pub fn parameter_of(&self, p: Point3) -> f64 {
-        let nearest = (0..self.chart.len())
-            .min_by(|&a, &b| {
-                self.chart[a]
-                    .point
-                    .distance(p)
-                    .total_cmp(&self.chart[b].point.distance(p))
-            })
-            .expect("a chart has points");
-        // The intervals either side of the nearest chart point.
-        let last = self.chart.len() - 2;
-        let candidates = if self.closed && nearest == 0 {
-            [0, last]
-        } else {
-            [nearest.saturating_sub(1), nearest.min(last)]
+        // A long chart interval can pass close to the query even when both
+        // endpoints are farther away than a point on a neighbouring branch.
+        // Choose an interval by its chord, then refine that interval and its
+        // neighbours on the exact supports.
+        let distance = |i: usize| {
+            let a = self.chart[i].point;
+            let chord = self.chart[i + 1].point - a;
+            let t = ((p - a).dot(chord) / chord.norm_squared()).clamp(0., 1.);
+            (p - (a + chord * t)).norm_squared()
         };
+        let last = self.chart.len() - 2;
+        let nearest = (0..=last)
+            .min_by(|&a, &b| distance(a).total_cmp(&distance(b)))
+            .expect("a chart has intervals");
+        let candidates = [
+            nearest,
+            if nearest > 0 {
+                nearest - 1
+            } else if self.closed {
+                last
+            } else {
+                0
+            },
+            if nearest < last {
+                nearest + 1
+            } else if self.closed {
+                0
+            } else {
+                last
+            },
+        ];
         let mut best = (f64::INFINITY, self.chart[nearest].t);
-        for i in candidates {
+        for (index, &i) in candidates.iter().enumerate() {
+            if candidates[..index].contains(&i) {
+                continue;
+            }
             let (from, to) = (&self.chart[i], &self.chart[i + 1]);
             let rate = (to.t - from.t) / (to.point - from.point).dot(from.tangent);
             let mut t = (from.t + rate * (p - from.point).dot(from.tangent)).clamp(from.t, to.t);
@@ -300,7 +319,13 @@ impl IntersectionCurve {
                 best = (gap, t);
             }
         }
-        best.1
+        // Give the periodic seam its first chart parameter, regardless of
+        // which adjacent interval won the distance comparison.
+        if self.closed && best.1 == self.domain().high {
+            self.domain().low
+        } else {
+            best.1
+        }
     }
 
     /// The image of the curve, and whether it runs the other way from the

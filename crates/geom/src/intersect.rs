@@ -1746,7 +1746,18 @@ impl Tracer<'_> {
 
     /// Where the intersection leaves the window, on its way from
     /// parameters inside to parameters outside.
-    fn exit(&self, from: [f64; 2], to: [f64; 2]) -> Option<Point3> {
+    fn exit(&self, from: [f64; 2], mut to: [f64; 2]) -> Option<Point3> {
+        // A wrapped coordinate can jump by a full period while another
+        // coordinate leaves its window. Interpolate the local continuation,
+        // not the jump across the seam, to seed the boundary root solve.
+        for k in 0..2 {
+            if self.wraps[k] {
+                if let Some(period) = self.periods[k] {
+                    let shift = ((from[k] - to[k]) / period).round() * period;
+                    to[k] += shift;
+                }
+            }
+        }
         // The side of the window that is reached first.
         let mut first: Option<(f64, usize, f64)> = None;
         for k in 0..2 {
@@ -1865,7 +1876,8 @@ impl Tracer<'_> {
     /// whether the curve closed.
     fn march(&self, seed: Point3, way: f64) -> Result<(Vec<Point3>, bool), IntersectError> {
         let mut points: Vec<Point3> = Vec::new();
-        let (mut p, mut t) = (seed, self.tangent(seed)? * way);
+        let initial_tangent = self.tangent(seed)? * way;
+        let (mut p, mut t) = (seed, initial_tangent);
         let mut uv = self.parameters(p);
         let mut h = self.size / GRID as f64;
         for _ in 0..200_000 {
@@ -1918,7 +1930,11 @@ impl Tracer<'_> {
             };
             // Back at the start: the seed lies between this point and the last.
             let reach = 1.01 * q.distance(p);
+            // Nearby branches can pass the seed in the opposite direction.
+            // Closing also requires the same oriented tangent as at the seed.
             if !points.is_empty()
+                && t.dot(initial_tangent) >= COS_TURN
+                && tq.dot(initial_tangent) >= COS_TURN
                 && (seed - p).dot(t) > 0.0
                 && (seed - q).dot(tq) <= 0.0
                 && seed.distance(p) <= reach
@@ -1980,6 +1996,111 @@ mod tests {
     use super::*;
     use crate::{Cone, Cylinder, Plane, Sphere, Torus};
     use std::f64::consts::{FRAC_PI_4, PI, TAU};
+
+    #[test]
+    fn periodic_seam_exit_keeps_the_nearby_boundary_root() {
+        use openkernel_math::Frame;
+        for scale in [0.001, 1., 100.] {
+            for tilted in [false, true] {
+                let frame = if tilted {
+                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                for sign in [-1., 1.] {
+                    let a: Surface = Cylinder::new(frame.origin(), frame.z(), scale, frame.x())
+                        .unwrap()
+                        .into();
+                    let b: Surface = Plane::new(
+                        frame.point(0., 0., scale),
+                        (frame.y() + frame.z() * (0.5 * sign)).normalized().unwrap(),
+                        frame.x(),
+                    )
+                    .unwrap()
+                    .into();
+                    let tracer = Tracer {
+                        a: &a,
+                        b: &b,
+                        spans: [Interval::new(0., TAU), Interval::new(0., scale)],
+                        wraps: [true, false],
+                        periods: [Some(TAU), None],
+                        size: 3. * scale,
+                    };
+                    let angle = 0.1_f64;
+                    let from = [
+                        (sign * angle).rem_euclid(TAU),
+                        scale * (1. - 2. * angle.sin()),
+                    ];
+                    let to = [
+                        (-sign * angle).rem_euclid(TAU),
+                        scale * (1. + 2. * angle.sin()),
+                    ];
+                    let found = tracer.exit(from, to).unwrap();
+                    assert!(found.distance(frame.point(scale, 0., scale)) < 1e-10 * scale);
+                    assert!(a.signed_distance(found).abs() < 1e-10 * scale);
+                    assert!(b.signed_distance(found).abs() < 1e-10 * scale);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn thin_closed_intersections_do_not_close_on_the_opposite_branch() {
+        use openkernel_math::Frame;
+        for scale in [0.1, 1.] {
+            for tilted in [false, true] {
+                let frame = if tilted {
+                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                for ratio in [10., 100., 1000.] {
+                    for gap in [0.1, 0.3, 0.6, 0.9] {
+                        let r = 0.01 * scale;
+                        let radius = r * ratio;
+                        let a: Surface = Cylinder::new(frame.origin(), frame.x(), r, frame.z())
+                            .unwrap()
+                            .into();
+                        let b: Surface = Sphere::new(
+                            frame.point(0., 0., radius + gap * r),
+                            radius,
+                            frame.z(),
+                            frame.x(),
+                        )
+                        .unwrap()
+                        .into();
+                        let reach = 2. * (2. * radius * r).sqrt();
+                        let window = [Interval::new(-1.7, 1.7), Interval::new(-reach, reach)];
+                        let found = curves(&a, &b, window);
+                        assert_eq!(
+                            found.len(),
+                            1,
+                            "scale={scale} tilted={tilted} ratio={ratio} gap={gap}"
+                        );
+                        assert!(found[0].range().periodic);
+                        assert_on_both(&found, &a, &b);
+                        // Both ends of the long axis and both sides of the
+                        // narrow waist must belong to the same closed loop.
+                        let x = ((1. - gap) * r * (2. * radius - (1. - gap) * r)).sqrt();
+                        let z = (r * r + 2. * radius * gap * r + (gap * r).powi(2))
+                            / (2. * (radius + gap * r));
+                        let y = ((r - z) * (r + z)).sqrt();
+                        for p in [
+                            frame.point(x, 0., r),
+                            frame.point(-x, 0., r),
+                            frame.point(0., y, z),
+                            frame.point(0., -y, z),
+                        ] {
+                            assert!(
+                                found[0].distance_to(p) < 1e-6 * r,
+                                "scale={scale} tilted={tilted} ratio={ratio} gap={gap}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     const TOL: f64 = 1e-8;
     const WIDE: [Interval; 2] = [Interval::new(-10.0, 10.0), Interval::new(-10.0, 10.0)];

@@ -193,7 +193,14 @@ fn verify_network(b: &Body, scale: f64) {
 
 #[test]
 fn non_spherical_offset_cores_split_higher_valence_corners() {
-    for (n, mixed) in [(4, false), (5, false), (4, true), (5, true), (6, true)] {
+    for (n, mixed) in [
+        (4, false),
+        (5, false),
+        (6, false),
+        (4, true),
+        (5, true),
+        (6, true),
+    ] {
         for (scale, frame) in [
             (0.1, Frame::world()),
             (1., Frame::world()),
