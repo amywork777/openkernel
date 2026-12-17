@@ -1,7 +1,10 @@
 use openkernel_geom::{Line, Plane};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{heal_body, mass_properties, HealOptions};
-use openkernel_topo::{check, Body, BodyKind, FaultCode, GroupKind, Sense};
+use openkernel_topo::{
+    check, Action, AttributeDef, Body, BodyKind, Event, FaultCode, FieldKind, FieldValue,
+    GroupKind, OwnerKind, Sense,
+};
 
 fn sheet(scale: f64, oblique: bool, disconnected: bool) -> Body {
     let frame = if oblique {
@@ -85,8 +88,12 @@ fn sheet(scale: f64, oblique: bool, disconnected: bool) -> Body {
     for face in b.faces().collect::<Vec<_>>() {
         b.add_to_group(group, face).unwrap();
     }
-    let group = b.add_group(GroupKind::Mixed);
-    b.add_to_group(group, shell).unwrap();
+    let mut definition =
+        AttributeDef::new("source shell", 1, &[OwnerKind::Shell], vec![FieldKind::Int]);
+    definition.actions[Event::Split as usize] = Action::Propagate;
+    let definition = b.add_attribute_def(definition).unwrap();
+    b.add_attribute(definition, shell, vec![FieldValue::Ints(vec![7])])
+        .unwrap();
     b
 }
 
@@ -128,15 +135,15 @@ fn disconnected_sheet_components_get_separate_shells_without_geometry_changes() 
             }
             let group = body.groups().next().unwrap();
             assert_eq!(body.group(group), result.body.group(group));
-            let shell_group = body.groups().nth(1).unwrap();
-            assert_eq!(body.group(shell_group).members.len(), 1);
-            assert_eq!(result.body.group(shell_group).members.len(), 2);
+            assert_eq!(body.attributes().count(), 1);
+            assert_eq!(result.body.attributes().count(), 2);
             for shell in result.body.shells() {
-                assert!(result
-                    .body
-                    .group(shell_group)
-                    .members
-                    .contains(&shell.into()));
+                let attrs = result.body.attributes_of(shell);
+                assert_eq!(attrs.len(), 1);
+                assert_eq!(
+                    result.body.attribute(attrs[0]).fields,
+                    vec![FieldValue::Ints(vec![7])]
+                );
             }
             assert_eq!(body.region(body.exterior()).shells.len(), 1);
             assert_eq!(result.body.region(body.exterior()).shells.len(), 2);
