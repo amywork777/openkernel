@@ -1,0 +1,9 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+git rev-parse HEAD
+ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73
+cargo run -p openkernel-bench --release --locked --example guided_rational_lofts -- .referee/guided-rational-lofts-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running `target/release/examples/guided_rational_lofts .referee/guided-rational-lofts-baseline --record-baseline`
+Generated 24 guided rational loft cases

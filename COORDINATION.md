@@ -5509,3 +5509,5 @@ crates/bench/results/randomized-seam-regression-fans-20261217, including
 integration-surfacing. Finite sampled validation, not arbitrary-support or
 reference-fillet parity. No Onshape. Sheets guided-loft e56eb95 follows this
 agreed fillet-first publication after rebase and full combined validation.
+
+Forge single-guide rational loft continuation: published ad10e6a rejects all24 frozen periodic-section fixtures and both new open/periodic rational success regressions. Claiming only sheet/lofting.rs to support one open polynomial rail as a common section translation when aligned rational weights are proportional, with full control-point and normalized-weight interpolation checks. No rational rails, multiple rails for rational/periodic sections, caps, solids or global regularity/intersection claim. Fillet work is pending; final gate source will rebase on any new publication.

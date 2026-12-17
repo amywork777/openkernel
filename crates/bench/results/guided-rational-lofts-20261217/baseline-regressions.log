@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+git rev-parse HEAD
+ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73
+cargo test -p openkernel-model --release --locked --test sheet_guided_rational_lofts
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.35s
+     Running tests/sheet_guided_rational_lofts.rs (target/release/deps/sheet_guided_rational_lofts-f33ec2f367828dad)
+
+running 3 tests
+test rational_guides_reject_unrelated_denominators_and_incompatible_constraints ... ok
+test single_guide_preserves_complete_rational_sections_and_periodic_seam ... FAILED
+test single_guide_also_retains_open_rational_arcs ... FAILED
+
+failures:
+
+---- single_guide_preserves_complete_rational_sections_and_periodic_seam stdout ----
+
+thread 'single_guide_preserves_complete_rational_sections_and_periodic_seam' (36349469) panicked at crates/model/tests/sheet_guided_rational_lofts.rs:91:79:
+called `Result::unwrap()` on an `Err` value: Unsupported("guided lofts require open sections")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- single_guide_also_retains_open_rational_arcs stdout ----
+
+thread 'single_guide_also_retains_open_rational_arcs' (36349468) panicked at crates/model/tests/sheet_guided_rational_lofts.rs:148:6:
+called `Result::unwrap()` on an `Err` value: Unsupported("guided lofts require polynomial sections and guides")
+
+
+failures:
+    single_guide_also_retains_open_rational_arcs
+    single_guide_preserves_complete_rational_sections_and_periodic_seam
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_guided_rational_lofts`
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-model --release --locked --test sheet_guided_rational_lofts' returned non-zero exit status 101.

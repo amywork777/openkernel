@@ -1,0 +1,9 @@
+{
+  "source": "ad10e6aba2bcf6d45f00abd60a49ee5a9bae1e73",
+  "fixture_sha256": "dd0360700d6f94672c123b93830f64ef83acfc3356b5b238fccad8520fbba366",
+  "accepted": 0,
+  "cases": 24,
+  "focused_passed": 1,
+  "focused_failed": 2,
+  "production_diff_empty": true
+}
