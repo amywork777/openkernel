@@ -1,0 +1,194 @@
+[
+  {
+    "key": "0.01-0-low-u",
+    "valid": true,
+    "max_position_error": 1.8321567291080914e-15,
+    "normalized_jet_error": 7.995747124407377e-11,
+    "relative_area_error": 9.794317475173685e-14,
+    "native_relative_area_error": 9.627747450085697e-14
+  },
+  {
+    "key": "0.01-0-low-v",
+    "valid": true,
+    "max_position_error": 6.379679960849986e-17,
+    "normalized_jet_error": 3.251225903582394e-12,
+    "relative_area_error": 1.067861229935837e-12,
+    "native_relative_area_error": 6.014909361939939e-15
+  },
+  {
+    "key": "0.01-0-high-u",
+    "valid": true,
+    "max_position_error": 7.660591619015656e-15,
+    "normalized_jet_error": 2.7341952642001393e-09,
+    "relative_area_error": 9.727689465138612e-14,
+    "native_relative_area_error": 9.61109044757702e-14
+  },
+  {
+    "key": "0.01-0-high-v",
+    "valid": true,
+    "max_position_error": 6.331155859477354e-17,
+    "normalized_jet_error": 1.3322096268865715e-10,
+    "relative_area_error": 1.070653866425314e-12,
+    "native_relative_area_error": 3.222272872467839e-15
+  },
+  {
+    "key": "0.01-0-both-u",
+    "valid": true,
+    "max_position_error": 7.660591619015656e-15,
+    "normalized_jet_error": 2.7341952642001393e-09,
+    "relative_area_error": 9.744346467647401e-14,
+    "native_relative_area_error": 9.620608734724894e-14
+  },
+  {
+    "key": "0.01-0-both-v",
+    "valid": true,
+    "max_position_error": 6.379679960849986e-17,
+    "normalized_jet_error": 1.3322096268865715e-10,
+    "relative_area_error": 1.068925808577416e-12,
+    "native_relative_area_error": 4.306050638811766e-15
+  },
+  {
+    "key": "0.01-1-low-u",
+    "valid": true,
+    "max_position_error": 1.8321567291080914e-15,
+    "normalized_jet_error": 7.995747124407377e-11,
+    "relative_area_error": 9.794317475173685e-14,
+    "native_relative_area_error": 9.627747450085697e-14
+  },
+  {
+    "key": "0.01-1-low-v",
+    "valid": true,
+    "max_position_error": 6.379679960849986e-17,
+    "normalized_jet_error": 3.251225903582394e-12,
+    "relative_area_error": 1.067861229935837e-12,
+    "native_relative_area_error": 6.014909361939939e-15
+  },
+  {
+    "key": "0.01-1-high-u",
+    "valid": true,
+    "max_position_error": 7.660591619015656e-15,
+    "normalized_jet_error": 2.7341952642001393e-09,
+    "relative_area_error": 9.727689465138612e-14,
+    "native_relative_area_error": 9.59443344506822e-14
+  },
+  {
+    "key": "0.01-1-high-v",
+    "valid": true,
+    "max_position_error": 6.331155859477354e-17,
+    "normalized_jet_error": 1.3322096268865715e-10,
+    "relative_area_error": 1.070653866425314e-12,
+    "native_relative_area_error": 3.007454680969983e-15
+  },
+  {
+    "key": "0.01-1-both-u",
+    "valid": true,
+    "max_position_error": 7.660591619015656e-15,
+    "normalized_jet_error": 2.7341952642001393e-09,
+    "relative_area_error": 9.744346467647401e-14,
+    "native_relative_area_error": 9.60514151810958e-14
+  },
+  {
+    "key": "0.01-1-both-v",
+    "valid": true,
+    "max_position_error": 6.379679960849986e-17,
+    "normalized_jet_error": 1.3322096268865715e-10,
+    "relative_area_error": 1.068925808577416e-12,
+    "native_relative_area_error": 4.511100669231374e-15
+  },
+  {
+    "key": "1.0-0-low-u",
+    "valid": true,
+    "max_position_error": 2.508274915763733e-14,
+    "normalized_jet_error": 1.997274151012518e-11,
+    "relative_area_error": 3.874019008805417e-13,
+    "native_relative_area_error": 3.846301756678576e-13
+  },
+  {
+    "key": "1.0-0-low-v",
+    "valid": true,
+    "max_position_error": 2.0773931235143477e-14,
+    "normalized_jet_error": 1.3830600733622805e-11,
+    "relative_area_error": 9.578716334177233e-12,
+    "native_relative_area_error": 3.308406369211148e-14
+  },
+  {
+    "key": "1.0-0-high-u",
+    "valid": true,
+    "max_position_error": 3.0367593321746896e-14,
+    "normalized_jet_error": 4.685278330416403e-11,
+    "relative_area_error": 3.908132549884791e-13,
+    "native_relative_area_error": 3.8463017566787574e-13
+  },
+  {
+    "key": "1.0-0-high-v",
+    "valid": true,
+    "max_position_error": 1.6127303111236436e-14,
+    "normalized_jet_error": 1.826717550379538e-10,
+    "relative_area_error": 9.586811371038124e-12,
+    "native_relative_area_error": 2.4989026831275834e-14
+  },
+  {
+    "key": "1.0-0-both-u",
+    "valid": true,
+    "max_position_error": 3.0367593321746896e-14,
+    "normalized_jet_error": 4.685278330416403e-11,
+    "relative_area_error": 3.460696908408489e-13,
+    "native_relative_area_error": 3.4408988711750307e-13
+  },
+  {
+    "key": "1.0-0-both-v",
+    "valid": true,
+    "max_position_error": 2.0773931235143477e-14,
+    "normalized_jet_error": 1.826717550379538e-10,
+    "relative_area_error": 9.572672401256955e-12,
+    "native_relative_area_error": 3.846672948494143e-14
+  },
+  {
+    "key": "1.0-1-low-u",
+    "valid": true,
+    "max_position_error": 2.508274915763733e-14,
+    "normalized_jet_error": 1.997274151012518e-11,
+    "relative_area_error": 3.874019008805417e-13,
+    "native_relative_area_error": 3.848433852996025e-13
+  },
+  {
+    "key": "1.0-1-low-v",
+    "valid": true,
+    "max_position_error": 2.0773931235143477e-14,
+    "normalized_jet_error": 1.3830600733622805e-11,
+    "relative_area_error": 9.578716334177233e-12,
+    "native_relative_area_error": 3.308406369211148e-14
+  },
+  {
+    "key": "1.0-1-high-u",
+    "valid": true,
+    "max_position_error": 3.0367593321746896e-14,
+    "normalized_jet_error": 4.685278330416403e-11,
+    "relative_area_error": 3.908132549884791e-13,
+    "native_relative_area_error": 3.8463017566787574e-13
+  },
+  {
+    "key": "1.0-1-high-v",
+    "valid": true,
+    "max_position_error": 1.6127303111236436e-14,
+    "normalized_jet_error": 1.826717550379538e-10,
+    "relative_area_error": 9.586811371038124e-12,
+    "native_relative_area_error": 2.5165005893467918e-14
+  },
+  {
+    "key": "1.0-1-both-u",
+    "valid": true,
+    "max_position_error": 3.0367593321746896e-14,
+    "normalized_jet_error": 4.685278330416403e-11,
+    "relative_area_error": 3.460696908408489e-13,
+    "native_relative_area_error": 3.4408988711750307e-13
+  },
+  {
+    "key": "1.0-1-both-v",
+    "valid": true,
+    "max_position_error": 2.0773931235143477e-14,
+    "normalized_jet_error": 1.826717550379538e-10,
+    "relative_area_error": 9.572672401256955e-12,
+    "native_relative_area_error": 3.846672948494143e-14
+  }
+]

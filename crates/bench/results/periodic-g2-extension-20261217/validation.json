@@ -1,0 +1,22 @@
+{
+  "source": "7508c62fabc6d42d64e2cc0332025c22a6e4d660",
+  "base": "721c5b274620f3a18a6478a1a3d38f685bc0c407",
+  "rust_tests": 1146,
+  "python_passed": 291,
+  "python_skipped": 2,
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "max_position_error": 3.0367593321746896e-14,
+  "max_normalized_jet_error": 2.7341952642001393e-09,
+  "max_relative_area_error": 9.586811371038124e-12,
+  "max_native_relative_area_error": 3.848433852996025e-13,
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "b68fb8be7ca49176fba8262bf455bcd0558111afd1116edf0a9c46839124494c",
+  "budgets": {
+    "position": 1e-06,
+    "normalized_two_jet": 1e-07,
+    "relative_area": 1e-07
+  },
+  "scope": "G2 continuation in the open direction of singly periodic spline supports; paired v-winding band integration; no global fold/intersection certificate",
+  "execution_note": "The first core runner timed out; its full warm-cache rerun passed. Exchange runner timed out during its final closed-variable referee; that referee was rerun completely and passed. Remaining prior controls were split into two complete groups. All final gates used the same clean source and rebuilt wheel under the shared lock, unchanged budgets."
+}

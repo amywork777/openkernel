@@ -1,0 +1,2597 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+git rev-parse HEAD
+7508c62fabc6d42d64e2cc0332025c22a6e4d660
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+cargo test --workspace --all-features --release --locked
+    Finished `release` profile [optimized] target(s) in 0.06s
+     Running unittests src/lib.rs (target/release/deps/openkernel-23dd984ebc8760dc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/roundtrip.rs (target/release/deps/roundtrip-df549f563725ec77)
+
+running 6 tests
+test an_invalid_body_is_not_written ... ok
+test files_have_the_xt_header_and_schema ... ok
+test geometry_and_orientation_survive_exactly ... ok
+test damaged_text_is_refused_not_misread ... ok
+test primitives_round_trip_through_xt_text ... ok
+test a_second_trip_changes_nothing ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_bench-f9d192256d010d37)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/block_matrix.rs (target/release/deps/block_matrix-b035a2b5a9813976)
+
+running 4 tests
+test separated_and_split ... ok
+test tolerance_controls_small_gaps_and_overlaps ... ok
+test contact_and_identity ... ok
+test resolved_slivers_keep_both_planar_caps ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/boolean_exchange.rs (target/release/deps/boolean_exchange-d357955bebcbf7ef)
+
+running 5 tests
+test through_bore ... ok
+test enclosed_void ... ok
+test spherical_caps ... ok
+test rotated_common ... ok
+test cylinder_contours_match_independent_section_integrals ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/bores.rs (target/release/deps/bores-4671f390a7437674)
+
+running 2 tests
+test offset_saddles ... ok
+test narrow_offset_saddles ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/collars.rs (target/release/deps/collars-306290a467946515)
+
+running 6 tests
+test independent_cap_shifts_on_a_tilted_box ... ok
+test inward_and_outward_parallel_faces_in_a_tilted_frame ... ok
+test open_top_after_rolling_the_lower_rim ... ok
+test moving_caps_and_both_cone_tapers ... ok
+test tangent_patches_and_nested_skins_move_with_their_normals ... ok
+test top_bottom_both_and_neither_cap_open ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/corners.rs (target/release/deps/corners-8b36797a36dfb6b6)
+
+running 5 tests
+test concave_corner_adds_material ... ok
+test circular_rims_cut_and_fill ... ok
+test both_frustum_rims_in_either_taper_direction ... ok
+test acute_and_obtuse_exterior_corners ... ok
+test all_box_edges_in_either_order ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/crossed.rs (target/release/deps/crossed-b3624bfe2228770d)
+
+running 3 tests
+test crossed_mass ... ok
+test tangency_fans_remain_watertight ... ok
+test four_branches_between_two_tangencies ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/loft.rs (target/release/deps/loft-778f030edae202a6)
+
+running 2 tests
+test cubic_through_seven_uneven_stations ... ok
+test explicit_station_parameters_and_both_seam_policies ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/multiple.rs (target/release/deps/multiple-582397aef4cb38fe)
+
+running 2 tests
+test incompatible_linear_resolutions_do_not_share_a_context ... ok
+test split_block_retains_two_separate_solids_in_one_product ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/occupancy.rs (target/release/deps/occupancy-7d441c29012af04f)
+
+running 5 tests
+test rotated_cubes_clip_to_an_octagonal_prism ... ok
+test off_axis_crossed_cylinder_queries ... ok
+test closed_void_through_bore_and_exterior ... ok
+test concentric_heel_offsets_leave_one_unit_of_material ... ok
+test sphere_operations_distinguish_both_caps ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/painted.rs (target/release/deps/painted-b829aa917249d711)
+
+running 1 test
+test two_cut_walls_inherit_colour_and_both_top_halves_share_one_named_group ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/panel.rs (target/release/deps/panel-718737b0909949aa)
+
+running 2 tests
+test cropped_and_perforated_roofs_keep_their_trims ... ok
+test rational_roofs_control_gap_and_normal_turn_without_a_dense_global_grid ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/plate.rs (target/release/deps/plate-4e2b3f6b3cd07f1a)
+
+running 1 test
+test repeated_through_and_counterbores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/probe.rs (target/release/deps/probe-b0a0c2d2fe416b00)
+
+running 1 test
+test indexed_queries_match_single_queries_including_ties ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/profiles.rs (target/release/deps/profiles-fa44e5c8cf765252)
+
+running 5 tests
+test xt_keeps_a_rational_parameter_curve_attached_to_an_accurate_ring ... ok
+test step_uses_the_same_rational_surface_for_the_edge_and_face ... ok
+test rational_loft_retains_elliptical_sections_through_both_formats ... ok
+test tessellated_rational_wall_is_closed_with_positive_volume ... ok
+test twisted_rulings_survive_both_formats ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/rounded_box.rs (target/release/deps/rounded_box-001e21a00bea788f)
+
+running 5 tests
+test rational_edge_trims_cross_the_periodic_seam ... ok
+test rolling_ball_corners_round_trip_and_mesh ... ok
+test thin_rounded_walls_without_a_boolean ... ok
+test direct_rounded_shells ... ok
+test hollow_parallel_boxes_preserve_the_inner_skin ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/sections.rs (target/release/deps/sections-0d1ed52ef8e5a6bb)
+
+running 7 tests
+test both_torus_circles ... ok
+test rim ... ok
+test flange ... ok
+test cup ... ok
+test rolled ... ok
+test loft ... ok
+test rotating_elliptical_sections ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/sectors.rs (target/release/deps/sectors-68b227a205868521)
+
+running 4 tests
+test collar ... ok
+test semicircle_meeting_axis ... ok
+test generators_of_a_frustum ... ok
+test circular_meridian ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/skins.rs (target/release/deps/skins-b2a986e0ee89883e)
+
+running 3 tests
+test hollow_ball ... ok
+test hollow_ring ... ok
+test hollow_frustum ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/spherical.rs (target/release/deps/spherical-62ab6a0883510fe1)
+
+running 6 tests
+test cap_integrals_obey_inclusion_exclusion ... ok
+test explicit_intersection_curve_on_two_spheres ... ok
+test spherical_caps_keep_their_side_across_both_formats ... ok
+test closed_intersection_chart_keeps_its_branch_and_parameters ... ok
+test retained_caps_have_analytic_mass_after_exchange ... ok
+test analytic_caps_survive_production_tessellation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sweeps.rs (target/release/deps/sweeps-54bdf8ada1c3fbf6)
+
+running 3 tests
+test sloping_prism_uses_perpendicular_height ... ok
+test capsule_extruded_in_both_directions ... ok
+test revolve_profiles_in_both_axis_directions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/turned.rs (target/release/deps/turned-34203e91d620c645)
+
+running 3 tests
+test concave_root_is_tangent_at_both_contact_circles ... ok
+test hollow_cup_integrals_are_independent_of_both_torus_seams ... ok
+test rounded_and_hollow_blanks_survive_reflection_and_exchange ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_corpus-701d4c09070c6025)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/boxes.rs (target/release/deps/boxes-f2f088b1d45c3da0)
+
+running 4 tests
+test through_hole_and_split ... ok
+test enclosed_subtraction_keeps_both_shell_pairs ... ok
+test tolerance_and_mesh ... ok
+test overlapping_touching_separated_and_coincident ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/branches.rs (target/release/deps/branches-d2ac03420179f30a)
+
+running 3 tests
+test clipping_a_small_crossing_respects_the_first_surface_window ... ok
+test narrow_saddles_survive_xt ... ok
+test two_saddles_survive_xt ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/checker.rs (target/release/deps/checker-ffdfb8621877a8ee)
+
+running 2 tests
+test half_span_excursion_is_not_hidden_by_matching_knots ... ok
+test interior_knot_excursion_is_not_hidden_by_long_straight_spans ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edit.rs (target/release/deps/edit-9275632bba06523a)
+
+running 3 tests
+test split_and_join ... ok
+test tiled_cube_is_watertight ... ok
+test euler_edits_match_independently_rebuilt_faces_and_survive_xt ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/intersections.rs (target/release/deps/intersections-f9abd95157089857)
+
+running 3 tests
+test adjacent_short_spans_have_four_plane_hits ... ok
+test changing_line_origin_preserves_contact_class ... ok
+test narrow_nurbs_spans_retain_all_crossings ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mesh.rs (target/release/deps/mesh-27e69f4310c6a1f2)
+
+running 2 tests
+test disjoint_closed_components_cannot_share_a_single_vertex ... ok
+test watertightness_is_more_than_an_area_test ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_geom-890e6f190301b82d)
+
+running 101 tests
+test bspline::tests::inline_basis_matches_de_boor_at_nonuniform_repeated_knots ... ok
+test implicit::tests::signed_distance_is_zero_on_the_surface_and_grows_along_the_normal ... ok
+test implicit::tests::solve3_inverts_and_refuses_dependent_rows ... ok
+test intersect::tests::a_line_meets_planes_spheres_and_cylinders_exactly ... ok
+test intersect::tests::a_line_tangent_at_the_tube_crown_has_one_contact ... ok
+test intersect::tests::a_plane_cuts_a_cylinder_in_a_circle_rulings_or_an_ellipse ... ok
+test intersect::tests::axial_arc_keeps_tangent_ends_and_close_secants_distinct ... ok
+test intersect::tests::a_ray_from_a_surface_that_dips_through_it_crosses_twice ... ok
+test bspline::tests::fixed_derivatives_preserve_de_boor_at_knots_and_all_orders ... ok
+test intersect::tests::curved_edges_meet_surfaces_at_every_crossing_and_touch ... ok
+test intersect::tests::ellipse_plane_touches_and_short_chords_across_a_seam ... ok
+test intersect::tests::lines_meet_only_the_positive_half_of_a_cone ... ok
+test intersect::tests::exact_sections_are_found_only_where_the_net_shows_them ... ok
+test intersect::tests::curve_boxes_hold_their_curves ... ok
+test intersect::tests::long_rays_resolve_both_sides_of_a_thin_tube ... ok
+test intersect::separate::tests::bezier_extraction_and_subdivision_preserve_rational_unclamped_nets ... ok
+test intersect::tests::oblique_torus_secants_and_tangent_roots ... ok
+test intersect::tests::parallel_cylinders_meet_in_rulings ... ok
+test intersect::tests::periodic_seam_exit_keeps_the_nearby_boundary_root ... ok
+test intersect::tests::planes_cut_cones_in_generators_and_ellipses ... ok
+test intersect::tests::planes_meet_in_a_line_or_coincide ... ok
+test intersect::tests::planes_square_to_the_axis_cut_a_turned_spline_in_exact_rings ... ok
+test intersect::tests::planes_through_the_axis_cut_a_turned_spline_in_exact_meridians ... ok
+test intersect::tests::surfaces_on_one_axis_meet_in_circles ... ok
+test intersect::tests::nearly_equal_crossing_cylinders_are_followed_out_of_the_window ... ok
+test intersect::tests::tilted_cone_secants_recover_both_known_points_in_either_direction ... ok
+test intersect::tests::crossing_cylinders_are_contoured ... ok
+test intersect::tests::transverse_circles_keep_tangencies_and_nearby_secants_distinct ... ok
+test intersect::separate::tests::separation_proof_keeps_crossing_and_near_touching_patches ... ok
+test intersect::tests::axial_torus_sections_close_across_trim_windows ... ok
+test intersection_curve::tests::a_plane_and_a_sphere_meet_in_an_exact_circle ... ok
+test intersection_curve::tests::bad_charts_are_refused ... ok
+test intersection_curve::tests::support_curvature_stays_exact_at_both_sides_of_chart_joins ... ok
+test knots::tests::checks_counts_and_multiplicity ... ok
+test knots::tests::distinct_form_round_trips ... ok
+test intersection_curve::tests::the_tangent_is_the_cross_product_of_the_normals_and_is_continuous ... ok
+test knots::tests::rejects_malformed_knots ... ok
+test nurbs_curve::tests::a_conic_is_the_ellipse_on_its_half_diameters ... ok
+test nurbs_curve::tests::arc_ends_where_asked ... ok
+test nurbs_curve::tests::bezier_matches_bernstein_form ... ok
+test nurbs_curve::tests::a_reversed_curve_runs_back_over_the_same_points ... ok
+test nurbs_curve::tests::derivatives_match_finite_differences ... ok
+test intersection_curve::tests::first_order_evaluation_preserves_traced_curves_at_chart_boundaries ... ok
+test nurbs_curve::tests::evaluation_clamps_to_the_domain ... ok
+test nurbs_curve::tests::homogeneous_form_round_trips ... ok
+test nurbs_curve::tests::inversion_crosses_the_seam_of_a_periodic_curve ... ok
+test nurbs_curve::tests::a_clamped_curve_is_the_same_curve_over_its_range ... ok
+test nurbs_curve::tests::curves_made_alike_keep_their_shapes ... ok
+test nurbs_curve::tests::a_smooth_conic_is_the_conic_with_weights_that_turn_no_corner ... ok
+test nurbs_curve::tests::inversion_recovers_the_parameter ... ok
+test nurbs_curve::tests::nurbs_circle_lies_on_the_circle ... ok
+test nurbs_curve::tests::knot_insertion_keeps_the_shape ... ok
+test nurbs_curve::tests::rejects_inconsistent_definitions ... ok
+test nurbs_curve::tests::interpolation_passes_through_its_points_in_order ... ok
+test nurbs_curve::tests::a_raised_curve_is_the_same_curve ... ok
+test nurbs_surface::tests::bilinear_patch_interpolates_its_corners ... ok
+test nurbs_surface::tests::a_surface_carried_on_is_the_same_polynomial_beyond_its_edges ... ok
+test nurbs_surface::tests::a_search_from_nearby_finds_what_the_whole_search_finds ... ok
+test nurbs_surface::tests::cap_inversion_preserves_normals_at_slow_endpoints ... ok
+test nurbs_surface::tests::both_ways_of_evaluating_agree ... ok
+test nurbs_surface::tests::inversion_recovers_points_on_the_patch ... ok
+test nurbs_surface::tests::iso_curves_lie_on_their_surface ... ok
+test nurbs_surface::projection_bounds_tests::restricted_control_hulls_enclose_nonuniform_rational_tensor_patches ... ok
+test nurbs_surface::tests::partial_derivatives_match_finite_differences ... ok
+test intersect::tests::loops_far_smaller_than_the_window_are_found ... ok
+test nurbs_surface::tests::inversion_crosses_the_seam_of_a_periodic_surface ... ok
+test nurbs_surface::tests::rational_second_partials_agree_in_both_orders ... ok
+test intersection_curve::tests::every_point_lies_on_both_surfaces ... ok
+test nurbs_surface::tests::rejects_a_net_of_the_wrong_size ... ok
+test nurbs_surface::tests::revolved_half_circle_is_a_sphere ... ok
+test nurbs_surface::tests::sections_that_are_not_alike_are_not_skinned ... ok
+test nurbs_surface::tests::sections_with_different_weights_are_skinned_weights_and_all ... ok
+test nurbs_surface::tests::inversion_damps_steps_near_slow_rational_endpoints ... ok
+test nurbs_surface::tests::skinned_surfaces_go_through_their_sections ... ok
+test nurbs_curve::tests::first_derivative_preserves_rational_knots_clamping_and_wrapping ... ok
+test samples::tests::the_nearest_sample_is_the_one_a_full_search_finds ... ok
+test seam::tests::a_short_span_and_a_degenerate_edge ... ok
+test seam::tests::reversed_transposed_sides_and_a_crease ... ok
+test seam::tests::tangent_parabolas_with_skew_parameters_and_opposite_normals ... ok
+test nurbs_surface::tests::point_only_evaluation_preserves_full_evaluator ... ok
+test sp_curve::tests::a_line_in_the_parameters_of_a_cylinder_is_a_helix ... ok
+test sp_curve::tests::a_parabola_on_a_bilinear_saddle_has_cubic_height ... ok
+test sp_curve::tests::images_keep_each_point_at_its_parameter ... ok
+test sp_curve::tests::once_round_a_cylinder_is_a_closed_curve ... ok
+test trimmed_curve::tests::a_trim_may_run_past_the_seam_of_a_periodic_spline ... ok
+test trimmed_curve::tests::a_trimmed_curve_is_a_part_of_its_basis ... ok
+test trimmed_curve::tests::an_arc_may_cross_the_seam_and_the_whole_circle_is_periodic ... ok
+test trimmed_curve::tests::images_cover_the_images_of_the_points ... ok
+test nurbs_surface::tests::fitting_local_curvature_changes_does_not_refine_the_whole_tensor_grid ... ok
+test nurbs_surface::tests::prepared_isoparametric_partials_match_direct_rational_evaluation ... ok
+test nurbs_surface::tests::the_offset_of_a_wall_from_a_circle_to_an_ellipse_has_one_normal_everywhere ... ok
+test nurbs_surface::tests::a_clamped_surface_is_the_same_surface_and_can_be_offset ... ok
+test nurbs_surface::tests::rectangular_grids_match_scalar_evaluation ... ok
+test implicit::tests::distance_ranges_hold_every_point_of_their_box ... ok
+test sp_curve::tests::a_curve_in_a_surface_projects_onto_itself ... ok
+test intersect::tests::thin_closed_intersections_do_not_close_on_the_opposite_branch ... ok
+test samples::tests::a_dense_folded_grid_keeps_nearest_ties_and_transformations_exact ... ok
+test nurbs_surface::tests::offsets_of_turned_surfaces_are_exact_and_others_are_within_tolerance ... ok
+test implicit::tests::shared_projection_preserves_distance_and_normal ... ok
+test nurbs_surface::tests::a_surface_is_fitted_to_points_that_come_from_no_spline ... ok
+test intersect::tests::lines_meet_spline_surfaces_where_looking_along_them_finds ... ok
+
+test result: ok. 101 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running tests/analytic.rs (target/release/deps/analytic-02b8acdf57b9e968)
+
+running 11 tests
+test cone_apex ... ok
+test curve_derivatives_match_finite_differences ... ok
+test distance_is_measured_to_the_nearest_point ... ok
+test inversion_recovers_parameters ... ok
+test malformed_definitions_are_rejected ... ok
+test natural_normals_point_the_documented_way ... ok
+test inversion_reports_periodic_parameters_in_the_base_range ... ok
+test parametrisations_match_the_reference_formulas ... ok
+test sphere_poles_and_ranges ... ok
+test surface_derivatives_match_finite_differences_and_give_the_normal ... ok
+test torus_kinds_have_the_right_v_range ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/closed_sp.rs (target/release/deps/closed_sp-796fd199a3661568)
+
+running 2 tests
+test a_cornered_sp_curve_is_closed_without_becoming_periodic ... ok
+test a_spatial_ring_wraps_uv_jets_even_when_its_uv_curve_is_open ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/closest_curvature.rs (target/release/deps/closest_curvature-637090321e5ed8b2)
+
+running 1 test
+test nearest_point_converges_near_a_centre_of_curvature ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cone_projection.rs (target/release/deps/cone_projection-c43c5c87bd28b58d)
+
+running 2 tests
+test cone_chart_inversion_preserves_height_for_off_surface_points ... ok
+test cone_normal_foot_is_orthogonal_on_both_sides ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/curve_windows.rs (target/release/deps/curve_windows-590e96d6f0aba422)
+
+running 2 tests
+test rational_seam_weights_are_normalised_without_changing_spans ... ok
+test periodic_windows_retain_native_positions_and_seam_sides ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/intersection_curvature.rs (target/release/deps/intersection_curvature-aed536643a2d4692)
+
+running 1 test
+test cylinder_intersection_acceleration_obeys_both_support_equations_at_chart_joins ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/narrow_iso.rs (target/release/deps/narrow_iso-3b9737c3a69d38b9)
+
+running 1 test
+test prepared_rational_partials_are_stable_on_translated_narrow_strips ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/normal_scale.rs (target/release/deps/normal_scale-ba76886c6e8d3c0a)
+
+running 2 tests
+test a_collapsed_patch_has_no_normal ... ok
+test regular_patch_normals_do_not_depend_on_units_or_parameter_speed ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/offset_focal.rs (target/release/deps/offset_focal-561088ff19ffe564)
+
+running 1 test
+test offset_rejects_crossing_both_principal_focal_distances ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/projected_tangencies.rs (target/release/deps/projected_tangencies-659c476f45fe9dcb)
+
+running 1 test
+test projected_contacts_distinguish_tangency_two_crossings_and_clearance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/surface_inversion_branches.rs (target/release/deps/surface_inversion_branches-62b4ea84b7cc434d)
+
+running 2 tests
+test cached_patch_bounds_follow_rotations_reflections_and_scaling ... ok
+test a_nearby_return_branch_cannot_capture_surface_inversion ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/surface_jets.rs (target/release/deps/surface_jets-bb037eabd23f95fa)
+
+running 1 test
+test analytic_second_partials_match_independent_first_derivative_differences ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/surface_restriction.rs (target/release/deps/surface_restriction-998ddf3908e2a2b7)
+
+running 2 tests
+test periodic_rational_support_is_cut_at_native_knots_and_between_them ... ok
+test rational_tensor_restriction_retains_positions_and_two_jets ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/translated_profiles.rs (target/release/deps/translated_profiles-aed78d72ff2f199a)
+
+running 2 tests
+test translation_recognition_requires_constant_rulings_and_equal_paired_weights ... ok
+test rational_restriction_retains_the_original_parameters_and_derivatives ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_math-fe067b0ef359681f)
+
+running 11 tests
+test frame::tests::local_inverts_point ... ok
+test frame::tests::rejects_bad_axes ... ok
+test transform::tests::parts_round_trip_and_bad_parts_are_refused ... ok
+test frame::tests::world_frame_is_right_handed ... ok
+test transform::tests::axes_stay_orthonormal ... ok
+test transform::tests::then_composes_and_inverse_undoes ... ok
+test transform::tests::rotation_turns_anticlockwise_about_its_axis_and_fixes_it ... ok
+test vec3::tests::any_perpendicular_is_unit_and_perpendicular ... ok
+test vec3::tests::cross_of_x_and_y_is_z ... ok
+test transform::tests::scaling_keeps_its_centre_and_reflection_keeps_its_plane ... ok
+test vec3::tests::normalizing_zero_fails ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_model-268402bd31074fad)
+
+running 66 tests
+test blend::network::split::tests::arbitrary_nurbs_support_is_not_a_generated_rolling_carrier ... ok
+test blend::variable::chain::walls::tests::fractional_linear_map_preserves_a_weighted_multispan_wall ... ok
+test blend::network::tests::conical_corner_uses_normal_contacts_not_axial_projection ... ok
+test blend::network::split::tests::trace_rejects_nonlocal_and_infeasible_sections ... ok
+test blend::variable::chain::walls::tests::transfer_a_rational_speed_only_across_common_rulings ... ok
+test blend::network::tests::support_curvature_matches_normal_variation ... ok
+test blend::variable::spline::carrier_tests::internal_normal_check_rejects_a_folded_full_multiplicity_join ... ok
+test blend::variable::spline::carrier_tests::spherical_offsets_preserve_exact_rolling_carriers ... ok
+test blend::variable::spline::fan::tests::nonempty_middle_span_is_retained_and_multiple_crossings_reject ... ok
+test blend::network::split::tests::checked_trace_reuses_one_root_for_out_of_order_station_queries ... ok
+test blend::variable::chain::walls::tests::curved_seam_with_different_span_lengths ... ok
+test blend::network::split::tests::acute_corner_continuation_requires_the_same_signed_root ... ok
+test blend::variable::spline::fan::tests::consumed_middle_stop_is_removed_from_the_boundary_not_the_body ... ok
+test blend::descendant_tests::descendants_require_resolvable_overlap_and_allow_extended_rails ... ok
+test boolean::arrange::tests::chains_in_one_cell_and_across_grid_lines_keep_the_first_point ... ok
+test blend::variable::spline::rail::tests::quintic_map_has_exact_endpoints_and_one_sided_jets ... ok
+test blend::variable::chain::walls::compose::tests::nonlinear_speed_across_a_bowed_seam_preserves_both_patches ... ok
+test boolean::arrange::tolerant_match_tests::crossing_carriers_do_not_match_a_tolerant_rim_only_at_their_midpoint ... ok
+test blend::variable::spline::fan::tests::bridge_window_tracks_unbounded_support_chart_origins ... ok
+test boolean::table::tests::gaps_do_not_shift_live_ids ... ok
+test cdt::tests::a_long_constraint_cuts_through_a_grid ... ok
+test cdt::tests::a_slit_does_not_change_sides ... ok
+test boolean::trace::pole_tests::singular_spline_seams_and_two_branch_cuts_keep_their_unique_continuation ... ok
+test boolean::arrange::tests::sweep_matches_all_pairs_across_ties_and_small_gaps ... ok
+test cdt::tests::collinear_and_repeated_points_are_handled ... ok
+test cdt::tests::a_square_with_a_hole_keeps_only_the_ring_between ... ok
+test cdt::tests::enclosing_corner_sees_every_outgoing_edge ... ok
+test cdt::tests::orientation_is_exact_for_nearly_collinear_points ... ok
+test boolean::spherical::seam_region_tests::canceling_seam_uses_remain_in_their_spherical_region ... ok
+test facet::trim_crease::spatial::tests::nonlinear_rational_speed_matches_a_parabolic_crease ... ok
+test cdt::tests::exact_orientation_agrees_with_whole_number_arithmetic ... ok
+test facet::trim_crease::spatial::tests::small_endpoint_weight_preserves_a_nearby_crossing ... ok
+test facet::trim_crease::spatial::tests::clustered_spatial_crossings_preserve_both_parameter_directions ... ok
+test facet::trim_crease::tests::contacts_at_endpoints_and_close_misses ... ok
+test facet::trim_crease::tests::higher_order_uv_contacts ... ok
+test facet::trim_crease::tests::rational_surface_trim_crosses_a_shifted_crease_four_times ... ok
+test facet::trim_crease::spatial::tests::quartic_contacts_survive_a_long_run_of_spans ... ok
+test facet::trim_crease::tests::rational_surface_trim_grazes_a_shifted_crease_twice ... ok
+test facet::trim_crease::tests::weighted_chord_crosses_ellipse_across_angle_wrap ... ok
+test facet::trim_crease::spatial::tests::quadratic_crease_and_quartic_trim_with_independent_speeds ... ok
+test heal::curves::tests::periodic_recovery_rejects_corners_stationary_seams_and_excess_gaps ... ok
+test facet::trim_crease::spatial::tests::clustered_spatial_tangencies_in_both_directions ... ok
+test mass::tests::gauss_rule_is_exact_to_degree_fifteen ... ok
+test heal::curves::tests::bounds_cover_interior_bulges_weights_and_reversed_subspans ... ok
+test heal::surfaces::tests::closing_a_chart_keeps_its_corner_and_rejects_an_interior_seam_gap ... ok
+test mass::tests::integrate_runs_either_way_and_respects_panels ... ok
+test sheet::certificate::contact::tests::rounded_reversed_knots_do_not_prove_exact_contact ... ok
+test facet::trim_crease::spatial::tests::higher_order_spatial_contacts ... ok
+test sheet::certificate::tests::positive_piecewise_derivatives_do_not_certify_a_discontinuous_fold ... ok
+test sheet::certificate::jets::tests::intervals_enclose_analytic_polynomial_and_rational_jets ... ok
+test sheet::certificate::tests::rounded_operations_enclose_cancellation_underflow_and_overflow ... ok
+test sheet::certificate::pairs::tests::clamped_endpoints_do_not_establish_uv_ownership_outside_domain ... ok
+test sheet::compatibility::tests::nearby_distinct_knots_do_not_move_boundary_curves ... ok
+test sheet::interference::tests::coplanar_overlap_and_disconnected_touch_are_found ... ok
+test sheet::sewing::tests::angular_and_weight_errors_are_bounded_in_model_units ... ok
+test boolean::reuse_tests::intact_tolerant_seams_reuse_their_directed_fin_charts ... ok
+test facet::trim_crease::tests::long_unclamped_rational_spline_has_exact_local_spans ... ok
+test heal::tests::pcurve_batch_isolates_an_invalid_projection ... ok
+test heal::curves::tests::support_certificate_rejects_radial_and_out_of_plane_errors ... ok
+test boolean::prepare::window_tests::narrow_analytic_windows_clear_tolerant_rim_bands ... ok
+test blend::network::split::tests::long_straight_offset_rails_do_not_spend_newton_budget_on_axial_travel ... ok
+test blend::variable::spline::rail::tests::intersection_chart_map_preserves_locus_and_continuous_geometric_jets ... ok
+test sheet::certificate::global::tests::a_closed_nonperiodic_chart_cannot_pass_the_global_proof ... ok
+test facet::tests::any_number_of_threads_makes_the_same_mesh ... ok
+test boolean::spherical::intersection_tests::thin_spherical_lenses_keep_both_sides_of_curved_trims ... ok
+test blend::network::smooth::tests::distant_g1_corner_follows_the_seam_not_a_singular_three_wall_system ... ok
+
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/along.rs (target/release/deps/along-ea46a9d54c3440c2)
+
+running 6 tests
+test a_circle_along_a_line_is_a_cylinder ... ok
+test sweeps_that_cannot_be_made_are_refused ... ok
+test a_circle_round_a_quarter_turn_is_a_quarter_of_a_torus ... ok
+test a_circle_carried_round_a_circle_is_a_torus ... ok
+test sections_carried_round_a_path_that_leaves_its_plane_come_back_as_they_left ... ok
+test sections_carried_square_to_a_wandering_path_sweep_area_times_length ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/analytic_mixed_fans.rs (target/release/deps/analytic_mixed_fans-2a4e7d0c1b0ddce8)
+
+running 2 tests
+test oversized_cylindrical_stopping_fans_are_transactional ... ok
+test cylindrical_stopping_fans_preserve_all_wall_contacts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.66s
+
+     Running tests/attributes.rs (target/release/deps/attributes-d355c27b29f0a60e)
+
+running 11 tests
+test standard_classes_match_the_published_table ... ok
+test deleting_an_owner_takes_its_attributes_and_memberships ... ok
+test groups_are_found_from_both_ends ... ok
+test splitting_a_face_propagates_or_deletes_and_merging_undoes_it ... ok
+test attributes_attach_only_where_their_definition_allows ... ok
+test splitting_and_joining_an_edge_carries_its_attributes ... ok
+test transformations_move_delete_or_leave_attributes ... ok
+test merging_follows_each_definition ... ok
+test a_copy_compares_equal_until_an_attribute_or_group_changes ... ok
+test a_definition_that_clashes_is_left_behind_and_plain_bodies_gain_nothing ... ok
+test booleans_carry_attributes_and_groups_onto_the_result ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/blend.rs (target/release/deps/blend-b52687a6ed1512b0)
+
+running 12 tests
+test blends_that_cannot_be_made_are_refused ... ok
+test a_blend_runs_out_through_slanted_ends ... ok
+test a_concave_edge_is_filled_in ... ok
+test two_blends_meet_in_a_mitre ... ok
+test the_rim_of_a_cone_is_rounded ... ok
+test rims_are_rounded_with_tori ... ok
+test edges_of_a_block ... ok
+test nearly_consumed_box_rounds_keep_the_flat_strips ... ok
+test subdivided_ring_shares_the_seam_law ... ok
+test variable_spline_ring_returns_to_its_seam ... ok
+test a_spline_boss_on_a_plate_gets_a_fillet_round_its_foot ... ok
+test the_rims_of_a_prism_on_a_spline_are_rounded ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/blend_chain.rs (target/release/deps/blend_chain-3ae5b9bb80b42287)
+
+running 5 tests
+test open_rim_chain_with_two_quarter_turns ... ok
+test the_rim_of_a_rounded_plate_is_rounded_in_one_call ... ok
+test one_corner_of_a_rim_alone ... ok
+test the_foot_of_a_rounded_boss_is_filled_in_one_call ... ok
+test open_both_rounded_rectangle_lids_across_toroidal_lips ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/blend_corner.rs (target/release/deps/blend_corner-0ef279f412246f79)
+
+running 7 tests
+test corner_rounds_end_in_oblique_ellipses ... ok
+test oblique_mixed_corners ... ok
+test concave_corner ... ok
+test radius_assignment_is_by_edge_and_handles_both_handednesses ... ok
+test unequal_rounds_meet_smoothly ... ok
+test three_distinct_radii_at_a_mixed_corner ... ok
+test three_radii_at_obtuse_and_acute_corners ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/blend_cylinder.rs (target/release/deps/blend_cylinder-f775110e49ba49ca)
+
+running 5 tests
+test unknown_edge_is_refused_before_corner_analysis ... ok
+test the_foot_of_a_rod_lying_in_a_plate_is_filled_in ... ok
+test the_long_edges_of_a_d_shaped_bar_are_rounded ... ok
+test concave_boss_rim_stops_at_the_flat ... ok
+test circular_chamfer_runs_through_the_flat_of_a_d_bar ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/blend_mixed.rs (target/release/deps/blend_mixed-599d4eba33dca260)
+
+running 3 tests
+test two_concave_edges_meet_a_convex_one ... ok
+test reentrant_primary_accepts_larger_and_smaller_rim_radii ... ok
+test two_convex_edges_meet_a_concave_one ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/blend_variable.rs (target/release/deps/blend_variable-c29db464a9b875c6)
+
+running 24 tests
+test acute_and_obtuse_wedges_share_the_wall_contact_law ... ok
+test constant_limit_and_invalid_laws ... ok
+test concave_radius_fills_a_reentrant_corner ... ok
+test oblique_stops_cut_the_cone_at_the_wall_contacts ... ok
+test rolling_radius_increases_or_decreases_along_a_block ... ok
+test shallow_and_steep_rates_on_short_edges ... ok
+test a_cylinder_trims_the_end_of_a_variable_round ... ok
+test an_interior_tangent_stop_must_still_cross ... ok
+test a_round_stops_on_a_tangent_quarter_cylinder ... ok
+test varying_radius_along_both_rims_of_a_conical_sector ... ok
+test variable_radius_fills_a_concave_circular_step ... ok
+test oblique_cylinder_rim_uses_the_length_of_the_ellipse ... ok
+test varying_radius_on_a_quarter_circle ... ok
+test varying_radius_on_a_d_bar ... ok
+test spatial_spline_meets_a_bowed_spline_stop ... ok
+test a_chain_crosses_independent_spline_walls ... ok
+test trimmed_spatial_blend_mass_is_invariant_under_reflection ... ok
+test variable_radius_on_a_spatial_spline ... ok
+test small_tapered_fillet_stop_roots_resolve_the_fitting_scale ... ok
+test small_spatial_blends_refine_to_preserve_wall_tangency ... ok
+test one_radius_law_across_subdivided_spline_edges ... ok
+test rational_fillet_station_convergence_preserves_wall_normals ... ok
+test short_extensions_of_rational_fillets_refine_their_sampling_step ... ok
+test variable_fillets_on_cubic_rails_refine_local_curvature_changes ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.99s
+
+     Running tests/blend_vertex.rs (target/release/deps/blend_vertex-e4c202a2e1cbaf77)
+
+running 1 test
+test larger_primary_round_carries_the_other_two_around_a_torus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/boolean.rs (target/release/deps/boolean-7d16f64db20b85ce)
+
+running 19 tests
+test bodies_that_are_not_solids_are_refused ... ok
+test classify_a_nearly_parallel_wedge_at_its_wide_end ... ok
+test blocks_apart_unite_into_two_lumps ... ok
+test a_block_inside_a_block_leaves_a_hollow ... ok
+test blocks_with_faces_in_one_plane ... ok
+test faces_that_carry_on_from_each_other_become_one ... ok
+test a_cylinder_drilled_through_a_block ... ok
+test a_cylinder_standing_in_a_block ... ok
+test two_blocks_that_overlap_at_a_corner ... ok
+test a_block_through_a_block ... ok
+test a_torus_cut_through_by_a_plane ... ok
+test two_spheres_meet_in_a_lens ... ok
+test thin_wall_boss_retains_the_annular_top ... ok
+test a_sphere_and_a_block ... ok
+test slicing_a_weighted_waist ... ok
+test planes_cut_spline_walls_along_their_own_curves ... ok
+test thin_overlaps_are_right_or_refused ... ok
+test cylinders_that_cross ... ok
+test a_thin_bore_off_the_axis ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/boolean_identities.rs (target/release/deps/boolean_identities-d0e28409a95cb59f)
+
+running 1 test
+test tilted_box_pairs_obey_volume_and_first_moment_identities ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/boolean_many.rs (target/release/deps/boolean_many-b169ba0e68c81fcf)
+
+running 3 tests
+test overlapping_tools_remove_the_lens_once ... ok
+test patterned_counterbores_preserve_the_floors_and_the_stock ... ok
+test rotated_gasket_ports_leave_a_thin_outer_ligament ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/chamfer.rs (target/release/deps/chamfer-5a4711008496b571)
+
+running 5 tests
+test chamfers_run_out_through_slanted_ends ... ok
+test a_concave_edge_is_filled_in ... ok
+test two_distances_and_an_angle ... ok
+test rims_are_cut_with_cones ... ok
+test edges_of_a_block ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/checker.rs (target/release/deps/checker-dcc750b4c51410be)
+
+running 25 tests
+test a_loop_may_not_use_an_edge_twice_the_same_way ... ok
+test a_sphere_with_an_isolated_vertex_loop_is_valid ... ok
+test an_edge_on_the_wrong_curve_leaves_its_faces ... ok
+test a_reversed_ring_edge_curve_turns_its_loops_round ... ok
+test a_ring_edge_fills_its_loop ... ok
+test a_loop_whose_fins_do_not_meet_is_reported ... ok
+test a_face_without_a_surface_is_reported ... ok
+test a_face_turned_inside_out_is_reported ... ok
+test a_solid_exterior_is_reported ... ok
+test an_open_face_is_not_a_solid ... ok
+test a_moved_vertex_is_off_its_curves_and_drags_edges_off_their_faces ... ok
+test a_solid_body_needs_solid_behind_every_face ... ok
+test a_hole_must_lie_inside_its_face ... ok
+test a_tolerant_edge_may_not_keep_its_own_curve ... ok
+test a_surface_of_the_opposite_sense_cancels_a_flipped_face ... ok
+test duplicate_node_ids_are_reported ... ok
+test faces_that_meet_only_at_a_vertex_are_not_manifold ... ok
+test geometry_outside_the_size_box_or_malformed_is_reported ... ok
+test loops_round_a_cylinder_keep_the_face_between_them ... ok
+test loops_round_a_torus_come_in_pairs ... ok
+test two_lumps_in_one_shell_are_reported ... ok
+test one_loop_on_a_sphere_bounds_a_cap_either_way_round ... ok
+test stray_vertices_and_misfiled_wire_edges_are_reported ... ok
+test valid_bodies_of_every_kind_pass ... ok
+test wire_bodies_are_one_dimensional_and_unbranched ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/close_contacts.rs (target/release/deps/close_contacts-fe97e0b9f6326ea3)
+
+running 4 tests
+test tangency_and_separation_do_not_create_slivers ... ok
+test shallow_circular_segments_and_lenses ... ok
+test offset_blocks_and_nearly_coincident_walls ... ok
+test shallow_caps_have_a_resolved_side_away_from_the_rim ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/compare.rs (target/release/deps/compare-a2f9f1ea535fc6bb)
+
+running 6 tests
+test the_order_round_a_ring_does_matter ... ok
+test where_a_ring_starts_does_not_matter ... ok
+test different_shapes_differ ... ok
+test real_numbers_match_within_the_tolerance ... ok
+test equal_bodies_compare_equal ... ok
+test topology_and_senses_must_match_exactly ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compat.rs (target/release/deps/compat-1d8a3493d241fced)
+
+running 16 tests
+test nested_intersection_retains_the_trim_lines_and_shared_vertices ... ok
+test near_equal_coaxial_bore_keeps_the_drill_radius_under_the_post ... ok
+test tilted_pad_keeps_free_corner_and_mass_under_rotation ... ok
+test ordered_slots_keep_the_entry_and_exit_contacts ... ok
+test through_cut_preserves_two_rims_after_a_later_cut ... ok
+test a_tolerant_vertex_between_two_traces_is_itself_on_the_boundary ... ok
+test a_thin_post_drills_cleanly_without_building_a_sliver_cutter ... ok
+test thin_exit_floor_is_distinct_from_radial_tangency ... ok
+test an_annular_groove_can_break_through_the_floor ... ok
+test annular_floors_depend_on_radius_and_absolute_clearance ... ok
+test a_pair_of_inclined_caps_has_a_frame_independent_reading ... ok
+test corner_transition_follows_displacement_in_the_stock_frame ... ok
+test arbitrary_length_slot_rows_retain_the_original_end_arc_lengths ... ok
+test tolerant_rings_are_rigid_motion_invariant_with_or_without_vertices ... ok
+test rib_imprints_require_two_buried_ends_and_a_near_flush_step ... ok
+test suppress_only_thin_webs_in_an_aligned_through_pattern ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/curved_junction.rs (target/release/deps/curved_junction-7c15c172075499d9)
+
+running 1 test
+test lofted_blades_fuse_and_blend_to_a_cylindrical_hub ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.57s
+
+     Running tests/curved_network.rs (target/release/deps/curved_network-1829be140bfb16dd)
+
+running 30 tests
+test higher_valence_overflow_is_transactional ... ok
+test excessive_network_radius_fails_without_changing_input ... ok
+test network_contacts_preserve_attribute_split_policies_and_groups ... ok
+test curved_split_core_uses_temporary_bounds_without_changing_resolution ... ok
+test mixed_envelope_cliff_is_transactional ... ok
+test compatible_higher_valence_curved_supports_share_one_ball ... ok
+test long_curved_stop_edges_can_be_trimmed_at_both_ends ... ok
+test network_radius_validation_is_transactional ... ok
+test irregular_polar_vertex_caps_have_manifold_meshes ... ok
+test setback_network_joins_different_edge_radii_to_common_caps ... ok
+test curved_mixed_caps_cross_smooth_support_seams ... ok
+test split_higher_valence_vertices_preserve_metadata ... ok
+test short_setback_continuations_match_each_others_tangent_planes ... ok
+test split_spherical_corners_keep_distinct_vertex_ownership_and_overflow_is_transactional ... ok
+test complementary_mixed_caps_reverse_convexity ... ok
+test variable_seam_tessellation_avoids_sub_resolution_endpoint_spans ... ok
+test variable_strips_cross_existing_smooth_blend_seams ... ok
+test small_mixed_caps_retain_angular_accuracy_under_pose_changes ... ok
+test short_setbacks_preserve_contacts_away_from_the_cap ... ok
+test variable_caps_cover_planar_cube_and_four_sphere_networks ... ok
+test higher_valence_caps_follow_split_offset_vertices ... ok
+test concave_pipe_junctions_share_inward_spherical_caps ... ok
+test curved_convex_corners_split_the_exact_spherical_offset_network ... ok
+test curved_vertex_caps_follow_scale_rotation_and_reflection ... ok
+test collector_has_external_junctions_and_internal_vertex_caps ... ok
+test variable_unequal_bores_cross_chart_joins ... ok
+test short_split_edges_and_curved_cut_witnesses_survive_oblique_reflections ... ok
+test variable_network_caps_are_tangent_on_convex_and_concave_supports ... ok
+test curved_split_corners_follow_scale_pose_and_reflection ... ok
+test unequal_bores_roll_through_intersection_chart_joins ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.28s
+
+     Running tests/curved_pole.rs (target/release/deps/curved_pole-fa72283bc3b5642a)
+
+running 1 test
+test curved_sphere_trims_are_independent_of_the_pole_axis ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/draft.rs (target/release/deps/draft-2e5d743d36e7059e)
+
+running 5 tests
+test round_collapse_and_unsupported_wall_are_rejected ... ok
+test invalid_drafts_fail_without_changing_source ... ok
+test one_wall_and_rotated_pull ... ok
+test planar_draft_preserves_neutral_section_and_reverses ... ok
+test round_walls_and_bores_draft_with_material_orientation ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/euler.rs (target/release/deps/euler-3a62989cf82b8039)
+
+running 9 tests
+test every_step_of_the_cube_keeps_references_consistent ... ok
+test loops_of_one_face_join_and_part ... ok
+test a_sphere_splits_into_hemispheres_and_back ... ok
+test make_edge_face_with_one_fin_makes_a_closed_edge ... ok
+test a_cube_grows_from_one_vertex ... ok
+test kill_edge_vertex_undoes_make_edge_vertex ... ok
+test make_edge_vertex_checks_its_arguments ... ok
+test kill_edge_face_undoes_make_edge_face ... ok
+test split_edge_and_join_edges_are_inverses ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/facet.rs (target/release/deps/facet-2409f15be74c3ff8)
+
+running 10 tests
+test bad_options_are_refused ... ok
+test a_block_is_twelve_exact_triangles ... ok
+test hood_with_a_thin_lip_at_the_bridge ... ok
+test eccentric_bores_clear_round_and_oblique_rims ... ok
+test keyway_corners_clear_the_faceted_rim ... ok
+test finer_tolerances_converge_on_the_true_volume ... ok
+test thin_cylinder_between_oblique_planes ... ok
+test curved_primitives_mesh_watertight_within_tolerance ... ok
+test spherical_lens_respects_chord_inside_each_triangle ... ok
+test blends_and_sweeps_mesh_within_tolerance ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/general_corners.rs (target/release/deps/general_corners-6f9e480f874ff66e)
+
+running 4 tests
+test varying_roll_radius_and_corner_metadata_survive_a_split_stop ... ok
+test split_stops_preserve_unrelated_acorns_and_reject_consuming_shared_ones ... ok
+test single_rolls_split_mixed_four_way_stops_at_all_scales_and_poses ... ok
+test non_spherical_offset_cores_split_higher_valence_corners ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.91s
+
+     Running tests/general_volume.rs (target/release/deps/general_volume-af996154e27e187f)
+
+running 5 tests
+test a_tangent_bore_has_four_sheet_edges_without_open_boundaries ... ok
+test vertex_pinches_can_become_part_of_one_connected_material_region ... ok
+test a_bridged_line_contact_has_one_material_region_and_four_radial_fins ... ok
+test a_circular_pinch_keeps_the_cavity_separate_from_the_exterior ... ok
+test tangent_bore_clipping_and_cap_mesh_are_invariant_under_pose_and_scale ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/healing.rs (target/release/deps/healing-1daf450132d45c01)
+
+running 16 tests
+test normalized_spline_parameters_preserve_geometry_and_bad_budgets_fail ... ok
+test a_nearly_closed_spline_skin_is_not_closed_beyond_the_repair_budget ... ok
+test disconnected_vertex_fans_split_without_moving_geometry ... ok
+test bounded_welding_preserves_the_input_and_refuses_large_gaps ... ok
+test invalid_spline_trim_reconstructed_from_supports_only_within_budget ... ok
+test sliver_merge_removes_only_a_coplanar_partition ... ok
+test tiny_edge_merge_checks_deviation_over_the_whole_long_segment ... ok
+test curved_sewing_preserves_both_traces_and_honors_the_gap_budget ... ok
+test tiny_split_edge_is_merged_without_changing_the_solid ... ok
+test structurally_invalid_weld_is_atomic_and_reversal_is_involutive ... ok
+test restores_closed_spline_charts_without_moving_control_points ... ok
+test pcurve_repair_does_not_collapse_a_single_vertex_hole ... ok
+test orientation_and_missing_pcurves_are_repaired ... ok
+test pcurve_repair_preserves_closed_edge_parameter_intervals ... ok
+test coupled_vertex_pinches_are_repaired_as_one_transaction ... ok
+test repairs_cavity_and_exterior_shell_orientation_independently ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/healing_curve_charts.rs (target/release/deps/healing_curve_charts-610dba63eb8ed90f)
+
+running 2 tests
+test valid_finite_charts_and_over_budget_seams_stay_unmodified ... ok
+test a_closed_spline_carrier_recovers_its_missing_periodic_chart ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/healing_edge_fans.rs (target/release/deps/healing_edge_fans-de3c31a6a26746fa)
+
+running 2 tests
+test open_endpoint_fans_and_already_manifold_edges_reject_unchanged ... ok
+test endpoint_connectivity_separates_independent_edge_fans ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/healing_shells.rs (target/release/deps/healing_shells-d3a669192eb8f8d5)
+
+running 3 tests
+test solid_and_wire_shells_reject_without_mutation ... ok
+test already_separate_shells_and_connected_faces_are_unchanged ... ok
+test disconnected_sheet_components_get_separate_shells_without_geometry_changes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/healing_slivers.rs (target/release/deps/healing_slivers-ae11de8c6cff46dc)
+
+running 1 test
+test merging_adjacent_slivers_recomputes_the_surviving_faces_width ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/healing_vertices.rs (target/release/deps/healing_vertices-ecbfb0f77affb41b)
+
+running 3 tests
+test distant_gaps_and_already_connected_near_vertices_stay_distinct ... ok
+test a_broken_corner_and_an_unrelated_touching_fan_are_repaired_together ... ok
+test disconnected_loop_corners_are_stitched_within_budget ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/imprint.rs (target/release/deps/imprint-c29b71a200f6cb8d)
+
+running 5 tests
+test a_block_over_a_corner_marks_three_faces ... ok
+test a_body_that_misses_leaves_no_mark ... ok
+test a_body_standing_on_a_face_leaves_its_footprint ... ok
+test a_rod_through_a_block_marks_both_sides ... ok
+test a_ball_draws_a_circle_on_a_face ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/loft.rs (target/release/deps/loft-785d983c61038d6c)
+
+running 11 tests
+test lofts_that_cannot_be_made_are_refused ... ok
+test a_circle_between_splines_leaves_no_crease ... ok
+test the_wall_is_one_rational_face_on_the_given_rims ... ok
+test twisted_ruled_lofts_integrate_area_between_rulings ... ok
+test three_sections_follow_given_parameters ... ok
+test circles_on_one_axis ... ok
+test ellipses_a_quarter_turn_apart ... ok
+test sections_in_tilted_planes ... ok
+test a_loft_through_splines_can_be_cut ... ok
+test splines_of_one_shape_make_prisms_and_tapers ... ok
+test circles_and_splines_in_one_loft ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+
+     Running tests/mass.rs (target/release/deps/mass-de1bb45421e6deac)
+
+running 12 tests
+test a_sheet_has_area_and_no_volume ... ok
+test off_centre_spline_peak_integrates_across_both_knot_lines ... ok
+test a_face_between_two_regions_serves_both ... ok
+test densities_weigh_regions_faces_edges_and_vertices ... ok
+test tilted_cap_inertia_matches_axial_disk_integrals ... ok
+test a_closed_spline_wall_is_measured_whichever_way_it_faces ... ok
+test bands_of_a_torus_between_circles_that_go_round_both_ways ... ok
+test mass_properties_follow_a_transformation ... ok
+test primitives_have_their_closed_form_mass_properties ... ok
+test bands_of_a_torus_are_measured_whichever_way_round_they_lie ... ok
+test weighted_meridian_resolves_mass_near_the_caps ... ok
+test parts_of_a_torus_between_loops_round_its_tube ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mass_nearby_branches.rs (target/release/deps/mass_nearby_branches-d7b4be589f715676)
+
+running 1 test
+test a_trimmed_hairpin_wall_keeps_both_close_branches_in_its_mass ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/measurement_model.rs (target/release/deps/measurement_model-2d72fc0c397e8206)
+
+running 3 tests
+test tolerant_vertices_and_face_traces_are_distinct_distance_targets ... ok
+test experimental_measurement_does_not_replace_exact_or_default ... ok
+test mesh_reporting_respects_scale_and_translation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mixed_four_way.rs (target/release/deps/mixed_four_way-97243201c973fc51)
+
+running 6 tests
+test oversized_consumed_fans_are_transactional ... ok
+test consumed_five_and_six_way_stops_preserve_the_remaining_faces ... ok
+test boolean_reduced_six_input_fans_have_four_active_walls ... ok
+test complete_five_and_six_way_fans_preserve_all_contact_normals ... ok
+test asymmetric_four_way_seams_preserve_all_contact_normals ... ok
+test unequal_spherical_four_way_networks_preserve_all_contact_normals ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running tests/noncircular_mixed_fans.rs (target/release/deps/noncircular_mixed_fans-2b57495f8dc24977)
+
+running 3 tests
+test oversized_noncircular_fans_leave_the_source_unchanged ... ok
+test noncircular_four_way_fans_preserve_all_wall_contacts ... ok
+test generated_noncircular_strips_continue_five_and_six_way_caps has been running for over 60 seconds
+test generated_noncircular_strips_continue_five_and_six_way_caps ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.01s
+
+     Running tests/offset.rs (target/release/deps/offset-965fb21741ef9ca0)
+
+running 16 tests
+test faces_move_by_their_own_distances ... ok
+test offsets_that_cannot_be_made_are_refused ... ok
+test individual_wall_thicknesses_in_an_open_tray ... ok
+test replaced_geometry_cleanup_keeps_free_and_fin_owned_curves ... ok
+test holes_close_up_as_the_body_grows ... ok
+test a_cone_keeps_its_angle ... ok
+test sharp_corners_stay_sharp ... ok
+test translated_edges_may_pass_the_old_midpoint_but_cannot_reverse ... ok
+test hollow_bodies_have_walls_of_one_thickness ... ok
+test primitives_grow_and_shrink ... ok
+test faces_that_meet_smoothly_stay_smooth ... ok
+test rounded_bodies_are_hollowed ... ok
+test prisms_on_splines_grow_and_shrink ... ok
+test prisms_on_splines_are_hollowed ... ok
+test close_spline_shell_walls_are_separated_without_exhausting_intersection_search ... ok
+test a_tapered_wall_moves_off_by_the_distance_everywhere ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+
+     Running tests/organic_blend.rs (target/release/deps/organic_blend-2e2ce8980ee3ecb6)
+
+running 2 tests
+test external_collector_junction_rings_blend_as_one_solid ... ok
+test variable_round_on_an_elliptical_loft_rim ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.50s
+
+     Running tests/pattern.rs (target/release/deps/pattern-b2754284a27072b5)
+
+running 5 tests
+test a_plane_cuts_a_solid_in_two ... ok
+test mirror_images ... ok
+test rows_of_a_solid ... ok
+test rings_of_a_solid ... ok
+test round_solids_cut_in_two ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/periodic_trims.rs (target/release/deps/periodic_trims-f3f9e4074fd77f21)
+
+running 1 test
+test diagonal_windows_leave_a_meshable_periodic_wall ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/polar_mesh.rs (target/release/deps/polar_mesh-0045f3831ce28838)
+
+running 1 test
+test eccentric_bores_keep_polar_meshes_closed_and_accurate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/poles.rs (target/release/deps/poles-2f417dc3b34bc57f)
+
+running 7 tests
+test a_face_that_closes_over_a_pole_holds_what_is_under_it ... ok
+test a_slanted_plane_through_the_apex_cuts_along_two_generators ... ok
+test a_plane_through_the_apex_and_axis_halves_a_cone ... ok
+test two_planes_through_the_axis_quarter_a_cone ... ok
+test a_circle_through_one_pole ... ok
+test a_plane_through_both_poles_halves_a_ball ... ok
+test curved_surfaces_through_an_apex ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/primitives.rs (target/release/deps/primitives-43cbd2bc2c7e47be)
+
+running 11 tests
+test bad_dimensions_are_refused ... ok
+test cylinder_faces_point_outward_and_lie_on_their_loops_left ... ok
+test sphere_is_one_loopless_face ... ok
+test block_edges_and_faces_are_consistently_oriented ... ok
+test bodies_must_fit_in_the_size_box ... ok
+test torus_is_one_loopless_face_facing_away_from_its_spine ... ok
+test cylinder_has_three_faces_two_ring_edges_and_no_vertices ... ok
+test node_ids_are_unique_and_dense ... ok
+test block_has_six_faces_twelve_edges_and_eight_vertices ... ok
+test frustums_have_three_faces_and_pointed_cones_two ... ok
+test sphere_face_encloses_the_volume_of_a_ball ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/projected_mass.rs (target/release/deps/projected_mass-862ac29ab5c186bd)
+
+running 9 tests
+test clamped_spline_projection_has_zero_velocity_across_an_active_boundary ... ok
+test tolerant_circular_trim_uses_the_speed_of_its_surface_projection ... ok
+test tolerant_spline_trims_close_their_parameter_gap ... ok
+test tolerant_closed_boundary_moments_follow_rigid_motion ... ok
+test collapsed_spline_corner_area_is_independent_of_loop_start ... ok
+test spherical_seam_with_a_hole_keeps_the_complement_area ... ok
+test spherical_cap_areas_are_positive_when_a_split_trim_touches_a_pole ... ok
+test collapsed_high_boundary_has_exact_area_with_warped_parameters ... ok
+test revolved_spline_poles_use_an_orientation_preserving_boundary_chart ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/query.rs (target/release/deps/query-6a4283bdf1afdbbc)
+
+running 9 tests
+test nearest_points_of_a_brick ... ok
+test nearest_points_of_round_solids ... ok
+test rays_through_solids ... ok
+test points_in_on_and_out_of_solids ... ok
+test how_far_apart_two_bodies_are ... ok
+test the_rim_of_a_slanted_cut_is_an_ellipse ... ok
+test bodies_apart_touching_overlapping_and_inside ... ok
+test distances_agree_with_a_search_over_a_mesh ... ok
+test nearest_points_agree_with_a_fine_mesh ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/ref_mining.rs (target/release/deps/ref_mining-44c85c20cab791f0)
+
+running 3 tests
+test a_thin_partition_rejoins_with_the_original_inertia ... ok
+test a_short_countersink_keeps_the_drill_wall_below_the_flare ... ok
+test repeated_countersinks_meet_the_bores_at_the_included_angle ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rejoin.rs (target/release/deps/rejoin-2b72831055186c98)
+
+running 8 tests
+test arcs_that_do_not_close_join_into_one_arc ... ok
+test circles_that_run_opposite_ways_join ... ok
+test halves_of_a_rod_make_the_rod ... ok
+test halves_of_a_cone_keep_its_apex ... ok
+test cut_and_rejoin_rational_rims ... ok
+test halves_of_a_slanted_cut_join_round_its_ellipse ... ok
+test cut_and_rejoin_a_spline_wall ... ok
+test halves_of_a_ball_and_of_a_ring_leave_no_edge ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_arrangements.rs (target/release/deps/sheet_arrangements-bbaacf14cd086b5b)
+
+running 7 tests
+test three_sheet_arrangement_preserves_all_input_areas ... ok
+test native_arrangement_splits_curved_annular_trim_without_chords ... ok
+test nonadjacent_curved_ribbon_charts_split_at_their_transverse_crossing ... ok
+test imprinted_face_tags_follow_all_resulting_regions ... ok
+test a_shared_tangent_seam_preserves_a_second_transverse_crossing ... ok
+test closed_nonswept_intersection_preserves_both_sides_and_supports ... ok
+test curved_support_with_nonpolygonal_outer_trim_and_hole_is_partitioned ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/sheet_certificate.rs (target/release/deps/sheet_certificate-f34a588b7ed18206)
+
+running 9 tests
+test planar_tolerance_residuals_are_not_certified_as_clearance ... ok
+test multiple_faces_are_unresolved_even_when_mesh_is_clear ... ok
+test multi_span_graph_with_internal_knots_is_certified ... ok
+test multispan_different_support_boundaries_certify ... ok
+test multi_face_certificates_cover_exact_seams_and_separated_supports ... ok
+test coincident_crossing_and_tolerant_contacts_are_not_certified ... ok
+test different_support_contact_requires_full_accurate_boundary_ownership ... ok
+test distinct_rational_supports_certify_exact_owned_boundary_contact ... ok
+test continuous_certificate_is_pose_scale_and_rational_safe ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+     Running tests/sheet_closed_fields.rs (target/release/deps/sheet_closed_fields-17732454ccba43dd)
+
+running 1 test
+test complete_analytic_constant_fields_preserve_oriented_closed_geometry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_closed_offsets.rs (target/release/deps/sheet_closed_offsets-be69d9249aff633b)
+
+running 4 tests
+test complete_analytic_offsets_still_reject_singular_and_self_intersecting_supports ... ok
+test complete_torus_windows_restore_a_closed_face_from_arbitrary_chart_origins ... ok
+test complete_analytic_offsets_preserve_closed_topology_and_oriented_normals ... ok
+test spherical_polar_windows_have_only_physical_boundaries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/sheet_closed_variable_fields.rs (target/release/deps/sheet_closed_variable_fields-050ef30d5e85f59c)
+
+running 5 tests
+test g2_extension_preserves_periodic_directions_and_open_boundary_jets ... ok
+test singly_v_periodic_fitted_bands_have_integrable_area ... ok
+test smooth_nonconstant_closed_torus_fields_retain_a_loopless_periodic_face ... ok
+test periodic_fitted_support_windows_restore_complete_faces ... ok
+test closed_periodic_fits_support_normal_offsets_and_layers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.59s
+
+     Running tests/sheet_conical.rs (target/release/deps/sheet_conical-3d141c775c1ebc01)
+
+running 3 tests
+test surviving_band_reanchors_after_reference_circle_collapse ... ok
+test periodic_conical_layers_match_normal_coordinate_volume ... ok
+test conical_offsets_and_layers_keep_exact_normal_correspondence ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/sheet_cylinder_rims.rs (target/release/deps/sheet_cylinder_rims-790bdf01938f7008)
+
+running 1 test
+test cylinder_patch_layers_have_analytic_volume_at_all_scales_and_poses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/sheet_focal.rs (target/release/deps/sheet_focal-43f74e37f6986191)
+
+running 4 tests
+test closed_multiface_skin_keeps_its_shared_edges_without_material ... ok
+test radial_horn_pinch_is_rejected_but_neighboring_envelopes_are_valid ... ok
+test closed_radial_skins_regularize_collapsed_and_overlapping_offsets ... ok
+test spherical_caps_thicken_through_their_focal_collapse ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_global_certificate.rs (target/release/deps/sheet_global_certificate-dd3e7346d908e211)
+
+running 4 tests
+test a_transverse_self_crossing_is_not_certified ... ok
+test a_nonswept_rational_c_band_is_globally_injective ... ok
+test wide_rational_bends_have_a_global_continuous_certificate ... ok
+test nested_curved_supports_with_overlapping_hulls_are_proved_disjoint ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/sheet_layers.rs (target/release/deps/sheet_layers-956b19428e63e485)
+
+running 2 tests
+test bounded_spline_intersections_end_on_real_supports ... ok
+test nonswept_layers_change_topology_at_both_bounded_supports ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.27s
+
+     Running tests/sheet_meridian_rims.rs (target/release/deps/sheet_meridian_rims-413605c508740cc3)
+
+running 1 test
+test spherical_meridian_layers_keep_analytic_volume_across_scales_and_poses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/sheet_native_charts.rs (target/release/deps/sheet_native_charts-7d72142347882a02)
+
+running 2 tests
+test rational_native_charts_survive_body_transforms ... ok
+test native_isocurves_keep_their_branch_at_regular_tangential_contacts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_offset_certificate.rs (target/release/deps/sheet_offset_certificate-c7f7364066ea0e9b)
+
+running 6 tests
+test c2_multispan_charts_are_covered_but_crease_joins_are_unresolved ... ok
+test a_focal_event_inside_a_tiny_knot_span_cannot_hide_between_probes ... ok
+test a_local_focal_certificate_does_not_claim_global_injectivity ... ok
+test exact_focal_contact_and_bad_inputs_are_not_certified ... ok
+test focal_distance_follows_face_orientation ... ok
+test continuous_focal_bounds_cover_rational_scale_and_pose_controls ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/sheet_oriented_offsets.rs (target/release/deps/sheet_oriented_offsets-2719e8b955b04e79)
+
+running 2 tests
+test variable_displacement_preserves_reversed_support_and_notes ... ok
+test imported_senses_offset_and_thicken_along_the_oriented_normal ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/sheet_polar_fields.rs (target/release/deps/sheet_polar_fields-2804046e8d257542)
+
+running 1 test
+test polar_constant_fields_keep_the_exact_requested_spherical_patch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/sheet_pole_layers.rs (target/release/deps/sheet_pole_layers-31d1a7154882fe9b)
+
+running 1 test
+test exact_pole_wedges_thicken_without_degenerate_walls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running tests/sheet_practical_contacts.rs (target/release/deps/sheet_practical_contacts-104029bcf4bee67f)
+
+running 3 tests
+test g2_face_bridges_use_analytic_sphere_curvature ... ok
+test adjacent_face_fill_accepts_a_five_sided_hole ... ok
+test fills_take_tangent_planes_from_neighbor_faces_and_sew_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_practical_edit.rs (target/release/deps/sheet_practical_edit-6d7ee4733ea65911)
+
+running 2 tests
+test analytic_imported_faces_trim_and_extend_in_native_parameters ... ok
+test support_edits_preserve_imported_orientation_resolution_and_notes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_practical_loft.rs (target/release/deps/sheet_practical_loft-b2acbb3989fea975)
+
+running 2 tests
+test open_lofts_make_different_rational_section_spaces_compatible ... ok
+test interior_and_single_guides_preserve_whole_sections_and_rails ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_practical_sweep.rs (target/release/deps/sheet_practical_sweep-a3769a097de9ba32)
+
+running 2 tests
+test twist_scale_sweeps_follow_analytic_motion_and_rigid_poses ... ok
+test curved_sweep_transport_and_many_turn_laws_do_not_alias ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_self_arrangements.rs (target/release/deps/sheet_self_arrangements-b9ce1d964d2f21d2)
+
+running 6 tests
+test reversed_v_profile_retains_orientation_and_face_tags ... ok
+test arbitrary_outer_trim_and_hole_survive_crossing_partitions ... ok
+test regular_tangential_self_contact_is_partitioned ... ok
+test a_single_chart_transverse_crossing_is_partitioned_without_discarding_skin ... ok
+test nonswept_curved_outer_trim_and_hole_keep_all_skin ... ok
+test nonswept_tensor_crossing_keeps_all_skin ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.99s
+
+     Running tests/sheet_torus_rims.rs (target/release/deps/sheet_torus_rims-d4a462b1ee85201d)
+
+running 1 test
+test torus_patch_layers_have_analytic_volume_at_all_scales_and_poses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/sheet_translated_windows.rs (target/release/deps/sheet_translated_windows-26e9dfc5366bce34)
+
+running 1 test
+test translated_sheet_edits_keep_geometry_outside_the_default_builder_size_box ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/sheet_variable_windows.rs (target/release/deps/sheet_variable_windows-20c3de0ccbe9632f)
+
+running 3 tests
+test finite_periodic_support_windows_do_not_force_seam_closure ... ok
+test torus_windows_keep_only_the_complete_direction_periodic ... ok
+test full_turn_keeps_periodic_seam_constraints ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/spline_mesh.rs (target/release/deps/spline_mesh-991445f134575b2e)
+
+running 14 tests
+test folded_panel_separates_shading_at_a_shared_ridge ... ok
+test crossing_ridges_share_one_position_and_four_normals ... ok
+test clustered_crease_hits_on_a_round_hole ... ok
+test creases_cross_a_periodic_seam ... ok
+test clustered_crease_hits_on_a_periodic_rational_trim ... ok
+test holes_touch_or_follow_a_crease ... ok
+test four_crease_hits_between_two_adjacent_probes ... ok
+test four_crease_hits_on_a_single_straight_chord ... ok
+test ridge_ending_on_straight_edges_is_shared_with_side_faces ... ok
+test two_grazing_crease_hits_inside_a_chord ... ok
+test crease_contacts_with_matching_curvature ... ok
+test two_crease_families_stop_at_a_hole ... ok
+test closed_spline_band ... ok
+test weighted_meridians_refine_locally_across_seams ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.29s
+
+     Running tests/sweep.rs (target/release/deps/sweep-188ae73b774586bc)
+
+running 9 tests
+test outlines_that_are_not_closed_flat_outlines_are_refused ... ok
+test a_revolved_arc_must_stay_clear_between_samples ... ok
+test spline_sides_that_do_not_fit_are_refused ... ok
+test arcs_pushed_square_to_their_plane_make_cylinders ... ok
+test a_polygon_pushed_along_a_vector ... ok
+test profiles_turned_about_an_axis ... ok
+test profiles_turned_through_part_of_a_turn ... ok
+test a_closed_spline_is_a_whole_profile ... ok
+test spline_sides_sweep_spline_faces ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/tangent_union.rs (target/release/deps/tangent_union-37a2732263485170)
+
+running 4 tests
+test a_contact_inside_one_connected_region_has_general_topology ... ok
+test conical_generator_touching_a_plane ... ok
+test tangent_regions_survive_transform_repetition_and_subsequent_booleans ... ok
+test circular_contact_regions_have_additive_boundary_area ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/tolerant.rs (target/release/deps/tolerant-47eb09ca255474be)
+
+running 10 tests
+test fin_curves_must_lie_in_their_faces_and_end_at_the_vertices ... ok
+test nearest_tracks_both_trimmed_surface_curves ... ok
+test subtraction_reverses_the_fin_curves_on_a_tolerant_cavity ... ok
+test fin_curves_may_differ_by_the_tolerance_and_no_more ... ok
+test a_trimmed_curve_says_what_an_accurate_edge_covers ... ok
+test booleans_trim_a_trimmed_curve_again ... ok
+test mass_uses_each_tolerant_fin_trace_on_its_own_face ... ok
+test a_block_with_a_tolerant_edge_is_still_a_block ... ok
+test a_rim_of_spline_arcs_measures_as_a_circle ... ok
+test booleans_keep_tolerant_edges_tolerant ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/tolerant_mass_quadrature.rs (target/release/deps/tolerant_mass_quadrature-3f51f0767930b1a8)
+
+running 1 test
+test separated_rational_fin_mass_is_invariant_under_exact_knot_insertion ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/touching.rs (target/release/deps/touching-8f570746f5ba9e55)
+
+running 9 tests
+test a_rod_on_the_end_of_a_bar_as_wide_as_it ... ok
+test a_bore_that_pinches_the_slab_has_general_edges ... ok
+test a_rod_resting_on_a_plate_has_no_solid_joint ... ok
+test a_ball_on_the_end_of_a_rod_as_wide_as_it ... ok
+test round_things_inside_a_slab_they_touch ... ok
+test tangent_parallel_cylinders_preserve_pinched_results ... ok
+test a_ball_in_a_cone_and_a_plug_in_a_ring ... ok
+test equal_rods_that_cross_meet_in_two_ellipses_that_cross ... ok
+test circular_contacts_on_a_torus_and_a_ball ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/transform.rs (target/release/deps/transform-aff4663c3c71929c)
+
+running 4 tests
+test a_reflection_reverses_edges_and_loops_but_not_fins ... ok
+test a_transform_moves_every_vertex_and_scales_sizes ... ok
+test transformed_primitives_stay_valid_and_face_outward ... ok
+test the_inverse_transform_restores_the_body ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wide_rims.rs (target/release/deps/wide_rims-30b73f18ce72bc6c)
+
+running 1 test
+test wide_rims_blend_and_offset_without_closing_the_axis ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_step-5397fc7cb88ce849)
+
+running 15 tests
+test part21::tests::capacity_hints_leave_complex_and_extended_records_intact ... ok
+test write::approximate::tests::bounded_circle_trace_does_not_extend_through_unused_sphere_poles ... ok
+test write::approximate::tests::short_source_spans_are_checked_when_coarsening ... ok
+test write::tests::signed_and_exponential_reals_remain_exact_in_the_file_buffer ... ok
+test part21::tests::complex_units_quotes_and_sparse_references ... ok
+test write::approximate::tests::unclamped_master_uses_its_valid_domain_only ... ok
+test write::section::tests::unequal_weights_survive_fixing_either_parameter_and_reversing ... ok
+test write::trim::tests::periodic_surface_trim_can_cross_a_uv_seam ... ok
+test write::traces::tests::oblique_ring_lifts_from_both_directions_across_the_seam ... ok
+test write::traces::iso_tests::rational_iso_boundaries_have_exact_linear_uv_traces ... ok
+test write::traces::tests::tilted_cone_section_retains_the_space_curve_parameter ... ok
+test write::approximate::tests::redundant_master_knots_do_not_inflate_planar_traces ... ok
+test write::approximate::tests::rational_closed_traces_keep_winding_and_lift_accuracy ... ok
+test write::traces::tests::spherical_hole_traces_preserve_zero_and_single_winding ... ok
+test part21::tests::parallel_records_keep_sparse_labels_and_serial_diagnostics ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/ap242.rs (target/release/deps/ap242-334161a6499c9a8a)
+
+running 5 tests
+test ap242_identifies_the_protocol_and_preserves_a_solid ... ok
+test roundness_on_cone_and_sphere ... ok
+test tessellation_uses_the_exact_shapes_context_and_one_based_indices ... ok
+test form_tolerances_follow_their_faces_and_length_units ... ok
+test two_orientation_tolerances_share_a_primary_datum ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/approximation.rs (target/release/deps/approximation-4579469c2bd0caa2)
+
+running 5 tests
+test invalid_or_unattainable_tolerances_fail ... ok
+test small_intersections_keep_relative_mass_accuracy ... ok
+test trimmed_intersection_export_crosses_the_periodic_seam ... ok
+test transformed_oblique_torus_roundtrip ... ok
+test intersection_splines_meet_export_tolerance_and_preserve_mass ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/assembly.rs (target/release/deps/assembly-1c78e4ce61861ac5)
+
+running 9 tests
+test source_frame_is_inverted_before_the_parent_placement ... ok
+test invalid_child_links_and_unplaced_products_are_rejected ... ok
+test associated_brep_and_reversed_placement_frames ... ok
+test reject_nonrigid_transforms_and_ambiguous_structure ... ok
+test repeated_subassemblies_retain_local_frames_without_flattening ... ok
+test repeated_parts_retain_placements_in_all_protocols ... ok
+test assembly_repair_decode_preserves_faults_sharing_and_metric_budget ... ok
+test thousands_of_placements_share_two_definitions ... ok
+test disconnected_pattern_parts_keep_regions_voids_and_definition_sharing ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/assembly_geometry.rs (target/release/deps/assembly_geometry-1c95ec089113226b)
+
+running 1 test
+test assembly_products_can_own_geometry_and_children ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/blend.rs (target/release/deps/blend-339a32241efee635)
+
+running 7 tests
+test curved_blend_stop_through_xt_and_step ... ok
+test tangent_stop_through_xt_and_step ... ok
+test analytic_blends_through_xt_and_step ... ok
+test oblique_three_radius_corner_through_xt_and_step ... ok
+test curved_and_setback_blends_through_xt_and_step ... ok
+test fitted_mixed_corner_and_oblique_rim_through_xt_and_step ... ok
+test variable_ring_through_xt_and_step ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/bounded.rs (target/release/deps/bounded-decb7d8bc30959fa)
+
+running 4 tests
+test reject_cyclic_trims_invalid_limits_and_contradictory_endpoints ... ok
+test full_turn_with_reversed_basis_sense ... ok
+test across_seam_and_inside_polynomial_basis ... ok
+test trims_keep_line_vector_lengths_and_conic_angles ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/caps.rs (target/release/deps/caps-631f158ab98a1ff7)
+
+running 3 tests
+test oblique_spherical_caps_and_polar_halves ... ok
+test spherical_band_on_either_side_of_a_coordinate_pole ... ok
+test tilted_flats_on_opposite_sides_of_a_ball ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/curved_junction.rs (target/release/deps/curved_junction-59b5976a50f0c11a)
+
+running 1 test
+test a_rolled_loft_hub_intersection_survives_step ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.64s
+
+     Running tests/curved_network.rs (target/release/deps/curved_network-681cd4962c696057)
+
+running 6 tests
+test multiple_spherical_holes_keep_surface_parameter_traces ... ok
+test bounded_spherical_circle_arcs_keep_parameter_traces ... ok
+test split_curved_offset_corners_keep_caps_through_native_exchange ... ok
+test mixed_and_higher_valence_caps_survive_step_exchange ... ok
+test variable_and_setback_caps_survive_step_exchange ... ok
+test rolling_strips_and_vertex_caps_survive_native_exchange ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.23s
+
+     Running tests/cut.rs (target/release/deps/cut-f0b7a273ed9f3ccc)
+
+running 1 test
+test preserve_off_axis_torus_sections_as_a_half_space_intersection ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/empty_assemblies.rs (target/release/deps/empty_assemblies-e5438859692cc9bf)
+
+running 2 tests
+test empty_geometry_does_not_hide_orphans_or_cycles ... ok
+test geometry_free_components_preserve_occurrences_and_frames ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/extrusion.rs (target/release/deps/extrusion-a969bed02f52eeeb)
+
+running 5 tests
+test straight_spline_profiles_retain_their_ruled_support ... ok
+test extrusion_station_bounds_include_interior_trim_extrema ... ok
+test periodic_rational_profile_and_malformed_rims ... ok
+test signed_oblique_walls_keep_the_end_profiles ... ok
+test open_profile_and_shared_support_preserve_exact_sweep ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/general_boundary.rs (target/release/deps/general_boundary-cb33fb5d134c899f)
+
+running 4 tests
+test general_boundary_declares_local_vertex_accuracy_as_shared_uncertainty ... ok
+test partial_ellipses_carry_traces_on_both_incident_cylinders ... ok
+test whole_torus_contact_seams_split_in_either_periodic_direction ... ok
+test general_boundary_exchange_preserves_contacts_without_claiming_material_regions ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/healing.rs (target/release/deps/healing-3cbc4535d88004d3)
+
+running 3 tests
+test identified_feature_maps_do_not_create_physical_occurrences ... ok
+test complex_presentation_views_do_not_instantiate_mapped_geometry ... ok
+test repair_decode_preserves_faults_until_explicit_native_healing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/implicit.rs (target/release/deps/implicit-98026838b171b17d)
+
+running 2 tests
+test refuse_extra_bezier_poles_and_ambiguous_variants ... ok
+test implicit_knots_fix_both_parameter_domains ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/oblique.rs (target/release/deps/oblique-8a246a84cd45608d)
+
+running 5 tests
+test one_hyperbola_bounds_two_distinct_edges ... ok
+test sloping_cap_preserves_ellipse_and_edge_direction_in_either_chart_order ... ok
+test horizontal_torus_charts_keep_both_branches ... ok
+test oblique_cone_cap_preserves_the_removed_pyramid_moments ... ok
+test d_bar_bevel_keeps_its_hyperbolic_edges ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/occurrence_representations.rs (target/release/deps/occurrence_representations-18f9abbd8386272c)
+
+running 2 tests
+test occurrence_geometry_is_never_silently_discarded ... ok
+test occurrence_placement_representations_preserve_shared_instances ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/offset.rs (target/release/deps/offset-712d54cc8f74dce7)
+
+running 4 tests
+test invalid_offsets_do_not_create_substitute_surfaces ... ok
+test simple_offsets_and_metric_lengths ... ok
+test conical_parallel_distance_is_perpendicular_to_the_generator ... ok
+test spline_shell_planar_caps_keep_mass_across_two_step_generations ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s
+
+     Running tests/parallel.rs (target/release/deps/parallel-c49be08fb89e6882)
+
+running 1 test
+test products_and_failures_stay_in_record_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/pcurve.rs (target/release/deps/pcurve-f95ddb27a4caac60)
+
+running 6 tests
+test selected_representation_must_identify_one_2d_curve ... ok
+test planar_master_uses_local_axes_and_file_units ... ok
+test cylinder_angles_are_radians_and_heights_are_lengths ... ok
+test inclined_plane_parameter_spline_is_lifted_in_the_same_frame ... ok
+test rational_cylindrical_parameter_spline_keeps_angles_and_scales_axial_poles ... ok
+test rational_planar_circle_survives_step_and_xt ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/periodic.rs (target/release/deps/periodic-5e85afd474d26886)
+
+running 7 tests
+test segmented_rims_do_not_hide_a_broken_walk_or_malformed_seam ... ok
+test malformed_seam_does_not_disappear ... ok
+test explicit_tolerance_repairs_only_bounded_closed_edge_gaps ... ok
+test seam_pair_becomes_two_rings ... ok
+test closed_edges_keep_vertices_at_physical_junctions ... ok
+test explicit_seams_keep_segmented_physical_rims ... ok
+test segmented_torus_rims_preserve_the_outer_band ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/presentation_assemblies.rs (target/release/deps/presentation_assemblies-3ce32465ab1e892b)
+
+running 4 tests
+test physical_styled_map_ownership_still_rejects_independent_import ... ok
+test mechanical_presentation_does_not_duplicate_independent_geometry ... ok
+test physical_ownership_of_a_view_map_still_rejects ... ok
+test presentation_views_do_not_add_assembly_occurrences ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/roundtrip.rs (target/release/deps/roundtrip-91b1402687f7b38b)
+
+running 13 tests
+test independent_metric_sphere ... ok
+test explicit_space_curve_master_and_missing_associations ... ok
+test cavity_keeps_an_inward_normal_across_both_formats ... ok
+test island_in_a_void_is_a_separate_step_solid ... ok
+test references_can_straddle_holes_and_the_largest_part21_label ... ok
+test euler_splits_retain_shared_curves_and_surfaces ... ok
+test open_sheet_through_step_and_xt ... ok
+test intersecting_planes_share_their_step_surface_ids ... ok
+test closed_shells ... ok
+test units_and_broken_references ... ok
+test rectangular_spline_grid_and_weighted_curve ... ok
+test cone_axis_and_resolution_on_both_sides_of_apex ... ok
+test restored_geometry_and_topology ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_arrangement.rs (target/release/deps/sheet_arrangement-fe95109f61d10a25)
+
+running 2 tests
+test self_crossing_parameter_branches_survive_xt_and_step ... ok
+test rational_trimmed_arrangements_retain_supports_and_measures_through_exchange ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.52s
+
+     Running tests/sheet_bridges.rs (target/release/deps/sheet_bridges-3dd2200a4bdaa147)
+
+running 3 tests
+test rolling_sheet_fillet_has_exact_radius_contacts_and_clipped_span ... ok
+test curved_sheet_fillet_trims_neighbors_without_creating_a_solid ... ok
+test edge_blends_derive_g1_and_g2_from_curved_supports ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/sheet_curved_topology.rs (target/release/deps/sheet_curved_topology-5a1145c2a43a91bf)
+
+running 3 tests
+test open_cylindrical_skin_closes_its_radial_cavity ... ok
+test circular_wall_bands_collapse_without_inverting_the_inner_cap ... ok
+test smooth_nonconvex_arc_walls_split_and_then_remove_the_cavity ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/sheet_deformations.rs (target/release/deps/sheet_deformations-5d6f8c176fbe739f)
+
+running 3 tests
+test rational_extension_retains_interior_and_boundary_two_jets ... ok
+test draft_generators_keep_angle_and_reject_collapse ... ok
+test variable_offset_tracks_field_and_rejects_bad_scalar_data ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/sheet_envelopes.rs (target/release/deps/sheet_envelopes-2a365485163c1b03)
+
+running 5 tests
+test falsely_closed_sheet_with_open_edges_is_rejected ... ok
+test pole_seam_angular_error_must_fit_the_linear_budget ... ok
+test apple_torus_requires_an_explicit_valid_pole_to_pole_seam ... ok
+test closed_skins_and_regularized_radial_layers_roundtrip ... ok
+test capped_sphere_collapse_roundtrips ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_generalized.rs (target/release/deps/sheet_generalized-ad731d8d31234038)
+
+running 7 tests
+test partial_edge_sewing_preserves_area_and_inputs ... ok
+test partial_circle_sewing_splits_a_ring_without_changing_curves ... ok
+test rational_fill_preserves_homogeneous_jets ... ok
+test thicken_same_support_partition_and_creased_join ... ok
+test partial_spline_sewing_and_trimmed_support_partition ... ok
+test trimmed_thickening_with_holes_and_concave_boundary ... ok
+test revolved_sheet_and_round_trim_thickening ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/sheet_interference.rs (target/release/deps/sheet_interference-3bb9a3273070af38)
+
+running 3 tests
+test shared_edges_are_allowed_and_screen_scales_with_geometry ... ok
+test checked_thickening_rejects_global_crossings_and_accepts_a_regular_sheet ... ok
+test detects_nonlocal_crossing_within_one_face_and_across_trimmed_faces ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_miter_topology.rs (target/release/deps/sheet_miter_topology-1a1e52c5badcfb66)
+
+running 2 tests
+test curved_miter_closure_removes_collapsed_radial_and_axial_cavities ... ok
+test inward_miter_removes_a_bevel_and_collapses_the_cavity ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_miters.rs (target/release/deps/sheet_miters-ea753d56525905eb)
+
+running 3 tests
+test tolerant_miter_retains_a_real_gap_on_the_original_cap ... ok
+test three_plane_miters_and_round_cap_joins ... ok
+test tolerant_miter_caps_preserve_curves_and_budgets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/sheet_modeling.rs (target/release/deps/sheet_modeling-001d65fec94ff11e)
+
+running 11 tests
+test reject_disconnected_nonmanifold_and_nonfinite_sheets ... ok
+test smooth_closed_bezier_trim_and_nonmatching_curved_edges ... ok
+test extract_trimmed_analytic_faces_without_mutation ... ok
+test sew_curved_faces_and_multiface_sheets ... ok
+test arbitrary_trim_wires_and_holes ... ok
+test planar_polygon_spline_trims_thicken_without_losing_concavity ... ok
+test sew_cube_and_open_corner ... ok
+test plane_trim_offset_thicken_exchange ... ok
+test ruled_trim_untrim_extend_exchange ... ok
+test curved_trim_holes_and_cylindrical_offsets ... ok
+test curved_offset_and_thickening ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/sheet_nonconvex.rs (target/release/deps/sheet_nonconvex-51b65dda5908932b)
+
+running 2 tests
+test oblique_reentrant_profile_can_fill_completely ... ok
+test inward_nonconvex_prisms_close_necks_and_remove_cavities ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/sheet_nonswept.rs (target/release/deps/sheet_nonswept-57c1ba5cae57adf4)
+
+running 1 test
+test nonswept_layer_boolean_exchange ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.37s
+
+     Running tests/sheet_patches.rs (target/release/deps/sheet_patches-ba89a066cc63e2c8)
+
+running 4 tests
+test gordon_network_interpolates_every_input_curve ... ok
+test coons_interpolates_all_four_boundaries ... ok
+test hermite_blends_match_dense_boundary_jets_through_second_order ... ok
+test n_sided_fills_match_compatible_first_and_second_order_jets ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_seam_proof.rs (target/release/deps/sheet_seam_proof-2f1c87154efed6b4)
+
+running 3 tests
+test tolerant_exact_surface_traces_retain_intervals_and_directions ... ok
+test partial_seams_and_shared_corners_have_exact_contact_coverage ... ok
+test step_chart_canonicalization_retains_exact_seam_proofs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_tolerant.rs (target/release/deps/sheet_tolerant-025ef041c674cbea)
+
+running 4 tests
+test curved_tolerant_partial_sewing_and_boundary_exchange ... ok
+test tolerant_partial_sewing_retains_both_face_curves ... ok
+test tolerant_sewing_closed_solid_exchange ... ok
+test tolerant_ring_splits_away_from_its_parameter_seam ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/skin.rs (target/release/deps/skin-1ce485266b9d0f38)
+
+running 6 tests
+test circular_station_between_nonuniform_sections_has_no_crease ... ok
+test unequal_spline_sections_and_a_rational_middle_section ... ok
+test round_section_on_a_curved_path ... ok
+test closed_sweep_keeps_both_periods_without_a_vertex_loop ... ok
+test blended_spline_rims_keep_weighted_faces_and_closed_edges ... ok
+test fitted_spline_offsets_keep_the_wall_and_void ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/spline_parameter_lines.rs (target/release/deps/spline_parameter_lines-29eab96f075ad0ca)
+
+running 3 tests
+test uv_lines_must_cross_the_finite_spline_domain ... ok
+test uv_line_offsets_magnitudes_and_edge_sense_preserve_the_trim ... ok
+test straight_uv_lines_lift_exactly_on_a_curved_spline ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/swept.rs (target/release/deps/swept-bd148a13ea6bb91f)
+
+running 8 tests
+test oblique_extrusion_of_a_line_is_a_plane ... ok
+test revolve_profiles_into_periodic_rational_surfaces ... ok
+test clamped_spline_with_a_corner_retains_its_closed_face_boundary ... ok
+test revolving_an_offset_meridian_produces_a_ring_torus ... ok
+test revolving_parallel_line_profiles_respects_direction ... ok
+test circular_extrusions_obey_the_face_and_sweep_senses ... ok
+test closed_spline_wall_and_rims_can_return_to_xt ... ok
+test revolved_circle_bands_use_the_kept_apple_and_horn_branches ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/tangent.rs (target/release/deps/tangent-9b996aff3d87108c)
+
+running 1 test
+test line_and_ring_contacts_roundtrip_as_touching_solids ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/torus_parameter_charts.rs (target/release/deps/torus_parameter_charts-19666d022b30687f)
+
+running 3 tests
+test a_torus_pcurve_crossing_the_excluded_lobe_is_not_folded ... ok
+test an_unshifted_chart_has_no_angular_translation_error_budget ... ok
+test whole_torus_pcurves_can_change_angular_origin_without_changing_geometry ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/traces.rs (target/release/deps/traces-fdc5adc52adda731)
+
+running 5 tests
+test a_small_bow_survives_and_wrong_supports_are_rejected ... ok
+test one_edge_two_opposing_fin_splines ... ok
+test ring::closed_rims_can_start_at_different_seams ... ok
+test mitered_tube_keeps_both_exact_ellipses_with_cylinder_traces ... ok
+test hood_keeps_an_exact_ellipse_with_a_cone_trace ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/trimmed.rs (target/release/deps/trimmed-6f41166ccdf84f30)
+
+running 2 tests
+test rational_subarc_preserves_its_parameters_after_xt_and_step ... ok
+test accurate_analytic_edge_trims_keep_their_path_through_xt_then_step ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/units.rs (target/release/deps/units-de5bfeff49f2dd1a)
+
+running 9 tests
+test degree_chart_with_mm_height_and_trimmed_arc ... ok
+test angle_scaling_on_rational_chart_controls_leaves_knots_alone ... ok
+test reject_cycles_wrong_dimensions_and_conflicting_assignments ... ok
+test converted_assembly_scales_translations_and_shapes_once ... ok
+test auxiliary_context_does_not_change_brep_units_or_uncertainty ... ok
+test derived_conversion_dimensions_follow_the_base_unit ... ok
+test plane_angle_context_converts_semi_angles_but_not_radii ... ok
+test convert_geometry_and_uncertainty_by_their_own_units ... ok
+test angular_spline_charts_on_curved_supports ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_topo-60884f0e0a289c4b)
+
+running 1 test
+test outline::tests::a_path_that_turns_on_a_segment_crosses_it_once ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/closed_spline_edges.rs (target/release/deps/closed_spline_edges-ea82cf89e8027467)
+
+running 1 test
+test clamped_closed_splines_keep_the_whole_domain_at_the_seam_vertex ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/short_periodic_edges.rs (target/release/deps/short_periodic_edges-dd361346b582b12e)
+
+running 1 test
+test distinct_vertices_keep_short_periodic_arcs_below_model_tolerance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/openkernel_xt-ead68731ef5f1879)
+
+running 27 tests
+test links::tests::interleaved_rings_span_pages_and_leave_gaps ... ok
+test tests::common_numeric_fields_are_compact_and_exact ... ok
+test seen::tests::direct_and_sparse_indices_are_distinct ... ok
+test tests::only_an_isolated_fin_has_null_sense ... ok
+test nodes::tests::sparse_forward_references_and_dense_replacements_stay_ordered ... ok
+test spline::extend::tests::subdivide_either_direction_or_both_and_refuse_a_true_zero ... ok
+test tests::cylinder_has_two_ring_edges_and_a_reversed_bottom ... ok
+test tests::keep_both_signs_when_surface_and_face_are_reversed ... ok
+test tests::parameter_traces_follow_a_periodic_spline_wall_across_the_seam ... ok
+test tests::unresolved_pointer_is_null_but_an_entity_id_is_not_a_pointer ... ok
+test tests::box_has_three_incoming_fins_at_each_corner ... ok
+test tests::reject_broken_envelopes ... ok
+test tests::far_forward_reference_does_not_allocate_by_index_or_lose_order ... ok
+test tests::reject_inconsistent_graphs ... ok
+test spline::extend::tests::nonuniform_tensor_net_survives_overlapping_end_changes ... ok
+test tests::translated_sphere ... ok
+test tests::emitted_knot_codes_distinguish_uniform_clamped_and_piecewise_bezier ... ok
+test text::physical_padding_and_mixed_terminators ... ok
+test tests::writer_uses_changed_geometry_and_rejects_invalid_edits ... ok
+test tests::part_array_compacts_sparse_indices_without_reordering_the_records ... ok
+test text::tests::read_counted_prefix_from_fixture ... ok
+test text::tests::preserve_delimiters_at_every_wrap_position ... ok
+test tests::reject_all_truncated_sphere_prefixes ... ok
+test parallel::tests::parallel_reals_leave_following_fields_and_preserve_error_order ... ok
+test parallel::tests::interleaved_transforms_retain_file_labels ... ok
+test parallel::tests::dense_part_array_reserves_slot_one_and_preserves_roots ... ok
+test parallel::tests::dense_single_body_matches_serial_records_and_rejects_false_boundaries ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/assembly.rs (target/release/deps/assembly-cf6ca07de2028ae0)
+
+running 7 tests
+test reject_broken_occurrences_and_bad_transforms ... ok
+test rewrite_validates_both_assembly_link_orders ... ok
+test shared_definition_and_transform_order ... ok
+test shared_subassembly_reuses_an_occurrence_chain_across_levels ... ok
+test application_words_remain_attached_to_occurrences_and_transform ... ok
+test interleaved_rotated_occurrences_use_part_local_ids ... ok
+test deep_dag_does_not_expand_into_individual_leaf_paths ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/attributes.rs (target/release/deps/attributes-ab8f8113906a9c16)
+
+running 9 tests
+test reject_count_kind_and_owner_mismatches ... ok
+test attribute_text_cannot_stall_physical_record_wrapping ... ok
+test custom_definition_survives_record_rewrite ... ok
+test attributes_on_bodies_shells_and_groups ... ok
+test labelled_fields_and_unicode_values_retain_their_references ... ok
+test a_single_definition_serves_multiple_independent_parts ... ok
+test directed_and_vertex_loop_fin_attributes ... ok
+test many_attribute_types_share_one_body_chain ... ok
+test annotations_follow_an_euler_split_and_a_transform ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/blend.rs (target/release/deps/blend-14ac98fbf75e23f3)
+
+running 10 tests
+test circular_spine_pairs_arbitrary_limits_on_the_offset_intersection ... ok
+test preserve_signed_offsets_both_boundary_slots_and_spine_sense ... ok
+test inconsistent_blend_data_is_rejected ... ok
+test a_convex_roll_cannot_be_mistaken_for_the_other_three_quarters ... ok
+test coaxial_torus_contact_and_wrong_supports ... ok
+test implicit_contact_charts_recover_oppositely_parameterized_rings ... ok
+test a_plane_contact_line_is_oriented_by_the_chart ... ok
+test exact_boss_root_respects_spine_sense_and_support_order ... ok
+test cone_and_sphere_meet_a_plane_through_a_partial_roll ... ok
+test all_twelve_straight_blends_share_the_six_planes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bodies.rs (target/release/deps/bodies-2d529bfda2773ed5)
+
+running 8 tests
+test sparse_entity_ids_and_custom_resolution_survive ... ok
+test ignore_obsolete_body_state_and_key ... ok
+test cone_parameterization_and_outward_mantle ... ok
+test reject_geometry_that_disagrees_with_the_topology ... ok
+test torus_and_ellipse ... ok
+test corpus_through_core ... ok
+test generated_solids_round_trip_in_world_and_oblique_frames ... ok
+test multiple_parts_with_local_ids_and_over_twenty_entries ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/colour.rs (target/release/deps/colour-84c3eab97c128733)
+
+running 7 tests
+test check_owners_definition_and_values ... ok
+test colour_and_group_membership_share_an_owner_list ... ok
+test version_twelve_owner_flags_follow_actions_directly ... ok
+test face_colour_and_independent_parts ... ok
+test generated_trims_avoid_reserved_colour_ids_on_shared_lines ... ok
+test long_edge_chain_and_stale_owners ... ok
+test repeated_rewriting_does_not_accumulate_file_offsets ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dependent.rs (target/release/deps/dependent-3c8d9a822c0b5ee5)
+
+running 13 tests
+test preserve_null_frame_for_a_profile_skew_to_the_axis ... ok
+test reject_wrong_bases_directions_and_offsets ... ok
+test reversed_oblique_rulings_have_negative_v ... ok
+test sweeping_a_line_keeps_the_positive_cross_product_orientation ... ok
+test parallel_plane_moves_along_its_normal ... ok
+test cone_offset_moves_the_reference_circle_outward_and_up ... ok
+test offsets_of_sweeps_and_spins_use_the_converted_normal ... ok
+test offsets_use_the_sensed_normal_and_keep_the_original_basis ... ok
+test spun_frustum_uses_the_correct_side_of_the_apex ... ok
+test dependent_surfaces_keep_profile_links_and_senses ... ok
+test reversed_oblique_mass_matches_forward ... ok
+test spun_circles_give_a_sphere_between_poles_or_a_complete_ring_torus ... ok
+test oblique_circular_sweep_and_elliptical_sweep_have_exact_rulings ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/general_volume.rs (target/release/deps/general_volume-6210e4218ffc9ab0)
+
+running 2 tests
+test a_shifted_full_circle_trim_survives_parameter_subtraction_roundoff ... ok
+test general_volume_regions_seams_and_radial_order_survive_exchange ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/groups.rs (target/release/deps/groups-9212466e0fa0aeff)
+
+running 2 tests
+test wrong_type_owner_and_cycles_are_rejected ... ok
+test two_independent_group_chains_survive_rewriting ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/header.rs (target/release/deps/header-aea0b0e362e5ffb9)
+
+running 3 tests
+test trailer_letters_inside_a_value_do_not_end_the_header ... ok
+test full_width_exchange_markers ... ok
+test carets_and_semicolons_can_straddle_a_record_boundary ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/intersection.rs (target/release/deps/intersection-11e31433541f69ab)
+
+running 6 tests
+test terminator_hint_selects_the_branch ... ok
+test trim_on_a_scaled_intersection_respects_the_chart_domain ... ok
+test open_chart_and_arbitrary_limits ... ok
+test duplicate_planes_use_the_surface_incident_to_the_intersection_edge ... ok
+test intersection_chart_on_swept_plane_checks_position_and_sense ... ok
+test sensed_normals_preserve_the_edge_direction ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/island.rs (target/release/deps/island-cd5db3ec482d0857)
+
+running 1 test
+test island_in_a_void_has_outward_normal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/manifolds.rs (target/release/deps/manifolds-44d3c20c931e0a6e)
+
+running 6 tests
+test mixed_dimension_general_body ... ok
+test acorn_and_wire ... ok
+test explicit_vertex_precision_adds_an_edge_trim ... ok
+test general_edges_reject_broken_radial_order ... ok
+test circular_sheet_boundary_and_isolated_vertex ... ok
+test radial_order_survives_a_three_page_edge ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/material.rs (target/release/deps/material-615c6841f760d012)
+
+running 2 tests
+test transparency_is_a_single_bounded_face_coefficient ... ok
+test density_overrides_and_point_masses_remain_distinct ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parallel.rs (target/release/deps/parallel-844053fa7e79da0e)
+
+running 1 test
+test multipart_order_survives_nested_pool_use ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rim.rs (target/release/deps/rim-c83715657d23aaad)
+
+running 5 tests
+test conical_rim_preserves_longitude_across_the_seam ... ok
+test reversed_sweep_and_spun_line_preserve_the_upper_rim ... ok
+test full_tolerant_rim_across_the_cylinder_seam ... ok
+test spun_frustum_rim_uses_axial_height_from_either_profile_limit ... ok
+test spun_meridians_carry_an_upper_rim_with_a_shifted_profile_origin ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/splines.rs (target/release/deps/splines-8fda7cdc65527486)
+
+running 12 tests
+test reject_inconsistent_nets ... ok
+test reject_inconsistent_classification_or_implicit_extension ... ok
+test record_rewrites_enforce_geometry_constraints ... ok
+test repeated_surface_data_bounds_must_match_net_and_flags ... ok
+test implicit_polynomial_patch_stays_unweighted ... ok
+test positive_denominator_with_mixed_bernstein_coefficients ... ok
+test asymmetric_surface_and_rational_curve ... ok
+test explicit_and_implicit_surface_extensions ... ok
+test optional_classification_records_do_not_change_geometry ... ok
+test periodic_rational_mantle_and_rim ... ok
+test auxiliary_helical_forms_survive_record_rewrite ... ok
+test implicit_rational_patch_continues_through_all_four_sides ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/trim.rs (target/release/deps/trim-34bc0bbd2f5e235b)
+
+running 16 tests
+test reject_bad_trim_parameters_owners_and_precision ... ok
+test a_parameter_curve_cannot_leave_a_bounded_patch_and_be_clamped_back ... ok
+test interior_gap_counts_even_with_coincident_trim_ends ... ok
+test negative_trim_reverses_travel_on_a_positive_wrapper ... ok
+test tolerant_start_with_trimmed_line ... ok
+test group_on_an_sp_basis_retains_its_curve_handle_and_link ... ok
+test groups_on_explicit_fin_curves_remain_attached ... ok
+test negative_sp_basis_preserves_reversed_parameter_travel ... ok
+test periodic_trim_crosses_the_spline_seam ... ok
+test each_tolerant_fin_has_its_own_trimmed_surface_curve ... ok
+test a_trace_given_in_edge_order_is_reoriented_to_the_fin ... ok
+test fin_validation_resolves_short_spans_of_the_support_itself ... ok
+test oblique_sweeps_remap_both_polynomial_and_rational_fin_traces ... ok
+test unused_sp_distance_is_not_the_edge_precision ... ok
+test every_pair_of_radial_fins_must_agree ... ok
+test cutting_across_a_tolerant_edge_preserves_both_shortened_traces ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/user_fields.rs (target/release/deps/user_fields-4adfed5758f281f3)
+
+running 4 tests
+test refuse_impossible_widths_overflow_and_missing_words ... ok
+test preserve_opaque_words_including_on_the_body ... ok
+test part_array_keeps_global_indices_even_with_repeated_body_local_ids ... ok
+test chained_part_arrays_follow_list_order_and_validate_links ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel
+
+running 1 test
+test crates/openkernel/src/lib.rs - (line 11) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+   Doc-tests openkernel_bench
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel_corpus
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel_geom
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel_math
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel_step
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel_topo
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests openkernel_xt
+
+running 1 test
+test xt/src/lib.rs - (line 4) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+cargo clippy --manifest-path python/Cargo.toml --all-targets --locked -- -D warnings
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Checking openkernel v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/openkernel)
+    Checking openkernel-python v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/python)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.67s
+/tmp/openkernel-sheets-venv/bin/maturin build --manifest-path python/Cargo.toml --release --locked --interpreter /tmp/openkernel-sheets-venv/bin/python --out /tmp/openkernel-sheets-wheels
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.12 at /tmp/openkernel-sheets-venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.10 support
+💻 Using `MACOSX_DEPLOYMENT_TARGET=11.0` for aarch64-apple-darwin by default
+    Finished `release` profile [optimized] target(s) in 0.02s
+📦 Built wheel for abi3 Python ≥ 3.10 to /tmp/openkernel-sheets-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+/tmp/openkernel-sheets-venv/bin/python -m pip install --force-reinstall /tmp/openkernel-sheets-wheels/*.whl
+Processing /tmp/openkernel-sheets-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+Installing collected packages: openkernel
+  Attempting uninstall: openkernel
+    Found existing installation: openkernel 0.1.0
+    Uninstalling openkernel-0.1.0:
+      Successfully uninstalled openkernel-0.1.0
+Successfully installed openkernel-0.1.0
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: /tmp/openkernel-sheets-venv/bin/python -m pip install --upgrade pip
+/tmp/openkernel-sheets-venv/bin/python -m pytest python/tests -q
+........................s..s............................................ [ 24%]
+........................................................................ [ 49%]
+........................................................................ [ 73%]
+........................................................................ [ 98%]
+.....                                                                    [100%]
+291 passed, 2 skipped in 127.41s (0:02:07)
+PERIODIC_G2_CORE_PASS
+
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/periodic-g2-extension-20261217/generate.py
+Generated 24 periodic G2 extensions 24 accepted
+/usr/bin/python3 crates/bench/results/periodic-g2-extension-20261217/referee.py
+PASS 0.01-0-low-u position 1.8321567291080914e-15 jets 7.995747124407377e-11
+PASS 0.01-0-low-v position 6.379679960849986e-17 jets 3.251225903582394e-12
+PASS 0.01-0-high-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-0-high-v position 6.331155859477354e-17 jets 1.3322096268865715e-10
+PASS 0.01-0-both-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-0-both-v position 6.379679960849986e-17 jets 1.3322096268865715e-10
+PASS 0.01-1-low-u position 1.8321567291080914e-15 jets 7.995747124407377e-11
+PASS 0.01-1-low-v position 6.379679960849986e-17 jets 3.251225903582394e-12
+PASS 0.01-1-high-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-1-high-v position 6.331155859477354e-17 jets 1.3322096268865715e-10
+PASS 0.01-1-both-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-1-both-v position 6.379679960849986e-17 jets 1.3322096268865715e-10
+PASS 1.0-0-low-u position 2.508274915763733e-14 jets 1.997274151012518e-11
+PASS 1.0-0-low-v position 2.0773931235143477e-14 jets 1.3830600733622805e-11
+PASS 1.0-0-high-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-0-high-v position 1.6127303111236436e-14 jets 1.826717550379538e-10
+PASS 1.0-0-both-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-0-both-v position 2.0773931235143477e-14 jets 1.826717550379538e-10
+PASS 1.0-1-low-u position 2.508274915763733e-14 jets 1.997274151012518e-11
+PASS 1.0-1-low-v position 2.0773931235143477e-14 jets 1.3830600733622805e-11
+PASS 1.0-1-high-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-1-high-v position 1.6127303111236436e-14 jets 1.826717550379538e-10
+PASS 1.0-1-both-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-1-both-v position 2.0773931235143477e-14 jets 1.826717550379538e-10
+OCCT passed24 periodic G2 continuations
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-fitted-windows-20261217/generate.py
+Generated24 closed fitted support windows 24 accepted
+/usr/bin/python3 crates/bench/results/closed-fitted-windows-20261217/referee.py
+PASS 0.01-0-trim-u area 8.770650210653743e-11 volume 4.490338596210282e-09
+PASS 0.01-0-trim-both area 8.908847106365271e-11 volume 4.31942941816382e-09
+PASS 0.01-0-extend-u area 8.77067832382961e-11 volume 4.490349684331907e-09
+PASS 0.01-0-extend-both area 8.908818711135693e-11 volume 4.319407017413434e-09
+PASS 0.01-0-untrim-u area 8.770664267241676e-11 volume 4.49033305214947e-09
+PASS 0.01-0-untrim-both area 8.908889699209638e-11 volume 4.31944341863281e-09
+PASS 0.01-1-trim-u area 9.562802906377313e-11 volume 3.823210247435855e-09
+PASS 0.01-1-trim-both area 9.402053422269581e-11 volume 3.5929854141338716e-09
+PASS 0.01-1-extend-u area 9.562818195486866e-11 volume 3.823233889879012e-09
+PASS 0.01-1-extend-both area 9.402038295776291e-11 volume 3.5930117316851644e-09
+PASS 0.01-1-untrim-u area 9.562757039048655e-11 volume 3.823216158046644e-09
+PASS 0.01-1-untrim-both area 9.402053422269581e-11 volume 3.5929883383062377e-09
+PASS 1.0-0-trim-u area 6.69145760833088e-13 volume 8.317862954957964e-09
+PASS 1.0-0-trim-both area 6.399203429833717e-13 volume 6.9543592604666796e-09
+PASS 1.0-0-extend-u area 6.693760639688075e-13 volume 8.317871675011593e-09
+PASS 1.0-0-extend-both area 6.396877292636394e-13 volume 6.954379813244675e-09
+PASS 1.0-0-untrim-u area 6.692609124009478e-13 volume 8.317865861642507e-09
+PASS 1.0-0-untrim-both area 6.400366498432378e-13 volume 6.954347516022111e-09
+PASS 1.0-1-trim-u area 7.278183648640429e-13 volume 8.300228869723716e-09
+PASS 1.0-1-trim-both area 6.686519906149618e-13 volume 8.43349557350326e-11
+PASS 1.0-1-extend-u area 7.280688616339152e-13 volume 8.300235067448307e-09
+PASS 1.0-1-extend-both area 6.682802419174368e-13 volume 8.431042599943399e-11
+PASS 1.0-1-untrim-u area 7.27943613248979e-13 volume 8.300222671999122e-09
+PASS 1.0-1-untrim-both area 6.687759068474701e-13 volume 8.431349221638382e-11
+OCCT passed 24 restored fitted windows, offsets and single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-fitted-offsets-20261217/generate.py
+Generated24 closed fitted offsets 24 accepted
+/usr/bin/python3 crates/bench/results/closed-fitted-offsets-20261217/referee.py
+PASS 0.01-0--1-u area 9.176178490820733e-11 volume 3.798769230459047e-09
+PASS 0.01-0--1-v area 9.60359037213948e-11 volume 4.636447337288964e-09
+PASS 0.01-0--1-both area 9.325000519420697e-11 volume 4.025209165223152e-09
+PASS 0.01-0-1-u area 8.770650210653743e-11 volume 4.490338596210282e-09
+PASS 0.01-0-1-v area 9.17903410854065e-11 volume 4.057916478208799e-09
+PASS 0.01-0-1-both area 8.908847106365271e-11 volume 4.31942941816382e-09
+PASS 0.01-1--1-u area 9.122343920490524e-11 volume 4.472455783249153e-09
+PASS 0.01-1--1-v area 8.68230338089518e-11 volume 4.931830901005166e-09
+PASS 0.01-1--1-both area 8.971285299978485e-11 volume 4.6465585138149635e-09
+PASS 0.01-1-1-u area 9.562802906377313e-11 volume 3.823210247435855e-09
+PASS 0.01-1-1-v area 9.104371947561091e-11 volume 2.9695879272888803e-09
+PASS 0.01-1-1-both area 9.402053422269581e-11 volume 3.5929854141338716e-09
+PASS 1.0-0--1-u area 6.868771331546485e-13 volume 8.508976876076298e-09
+PASS 1.0-0--1-v area 8.00880945448792e-13 volume 6.740397171321144e-11
+PASS 1.0-0--1-both area 7.635979225408178e-13 volume 7.124181396723472e-09
+PASS 1.0-0-1-u area 6.69145760833088e-13 volume 8.317862954957964e-09
+PASS 1.0-0-1-v area 7.00219879789237e-13 volume 1.065150898884652e-10
+PASS 1.0-0-1-both area 6.399203429833717e-13 volume 6.9543592604666796e-09
+PASS 1.0-1--1-u area 7.00210152264741e-13 volume 8.10651112812709e-09
+PASS 1.0-1--1-v area 7.716923431596511e-13 volume 1.5600756067030664e-10
+PASS 1.0-1--1-both area 7.024391350235314e-13 volume 6.161699377319336e-11
+PASS 1.0-1-1-u area 7.278183648640429e-13 volume 8.300228869723716e-09
+PASS 1.0-1-1-v area 4.860661586834048e-13 volume 1.6895624253052316e-10
+PASS 1.0-1-1-both area 6.686519906149618e-13 volume 8.43349557350326e-11
+OCCT passed 24 closed fitted offsets and 24 single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-variable-fields-20261217/generate.py
+Generated 24 closed variable-field offsets 24 accepted
+/usr/bin/python3 crates/bench/results/closed-variable-fields-20261217/referee.py
+Runner timeout interrupted final closed-variable referee; rerunning that referee completely on unchanged source/wheel.
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+/usr/bin/python3 crates/bench/results/closed-variable-fields-20261217/referee.py
+OCCT passed 24 closed nonconstant variable-field offsets
+PERIODIC_G2_EXCHANGE_PASS
+
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/polar-constant-fields-20261217/generate.py
+Generated 24 polar constant-field offsets 24 accepted
+/usr/bin/python3 crates/bench/results/polar-constant-fields-20261217/referee.py
+OCCT passed 24 polar constant-field offsets
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-constant-fields-20261217/generate.py
+Generated 24 closed constant-field offsets 24 accepted
+/usr/bin/python3 crates/bench/results/closed-constant-fields-20261217/referee.py
+OCCT passed 24 closed constant-field offsets
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/cylinder-rim-layers-20261217/generate.py
+Generated 24 cylinder rim-layer windows 24 accepted
+/usr/bin/python3 crates/bench/results/cylinder-rim-layers-20261217/referee.py
+OCCT passed 24 cylindrical rim-layer windows with offsets and 24 single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/torus-rim-layers-20261217/generate.py
+Generated 24 torus rim-layer windows 24 accepted
+/usr/bin/python3 crates/bench/results/torus-rim-layers-20261217/referee.py
+OCCT passed 24 toroidal rim-layer windows with offsets and 24 single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-pole-layers-20261217/holdout_generate.py
+Generated 64 frozen randomized pole-layer controls
+/usr/bin/python3 crates/bench/results/sphere-pole-layers-20261217/holdout_referee.py
+OCCT passed 64 frozen randomized pole-layer controls
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-pole-layers-20261217/generate.py
+Generated 24 spherical pole-layer windows 24 accepted
+/usr/bin/python3 crates/bench/results/sphere-pole-layers-20261217/referee.py
+OCCT passed 24 spherical pole-layer windows with offsets and 24 single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/translated-sheet-windows-20261217/generate.py
+Generated 24 translated spherical windows with offsets and layer controls accepted 24
+/usr/bin/python3 crates/bench/results/translated-sheet-windows-20261217/referee.py
+OCCT passed 24 translated spherical windows with offsets and 24 single-solid layers
+PERIODIC_G2_CONTROLS1_PASS
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-meridian-rims-20261217/generate.py
+Generated 32 spherical meridian windows with offsets and layer controls
+/usr/bin/python3 crates/bench/results/sphere-meridian-rims-20261217/referee.py
+OCCT passed 32 spherical meridian windows with offsets and 32 single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-polar-windows-20261217/generate.py
+Generated 24 spherical polar windows with offsets and layer controls
+/usr/bin/python3 crates/bench/results/sphere-polar-windows-20261217/referee.py
+OCCT passed 24 spherical polar windows with offsets and 24 single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-offsets-20261217/generate.py
+Generated 24 closed analytic offsets and 16 layer controls
+/usr/bin/python3 crates/bench/results/closed-offsets-20261217/referee.py
+OCCT passed 24 closed analytic offsets and 16 single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/oriented-layers-20261217/generate.py
+Generated 12 offset/layer pairs
+/usr/bin/python3 crates/bench/results/oriented-layers-20261217/referee.py
+OCCT passed 12 oriented offsets and single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/conical-layers-20261217/generate.py
+Generated 12 conical offset/layer pairs
+/usr/bin/python3 crates/bench/results/conical-layers-20261217/referee.py
+OCCT passed 12 conical offsets and single-solid layers
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/variable-windows-20261217/generate.py
+Generated 20 variable-window offset cases
+/usr/bin/python3 crates/bench/results/variable-windows-20261217/referee.py
+OCCT passed 20 variable-window offsets
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/torus-windows-20261217/generate.py
+Generated 24 complete torus windows with offset and layer controls
+/usr/bin/python3 crates/bench/results/torus-windows-20261217/referee.py
+OCCT passed 24 complete torus windows with offsets and 24 single-solid layers
+PERIODIC_G2_CONTROLS2_PASS
+PERIODIC_G2_CONTROLS_PASS
