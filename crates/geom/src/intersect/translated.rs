@@ -104,11 +104,77 @@ pub fn projected_spline_contacts(
                 s = end;
             }
         }
-        if p.distance(cb.point(s)) <= tolerance {
+        let refined = tangent_root(&ca, &cb, axis, (t, s), tolerance, extent);
+        (t, s) = refined;
+        if ca.point(t).distance(cb.point(s)) <= tolerance
+            && !contacts.iter().any(|&(u, v)| {
+                ca.point(u).distance(ca.point(t)) <= tolerance
+                    && cb.point(v).distance(cb.point(s)) <= tolerance
+            })
+        {
             contacts.push((t, s));
         }
     }
     Ok(contacts)
+}
+
+// A multiple signed-distance root can have a tiny residual while lying far
+// along the common tangent. Deflate it using equality along a fixed tangent
+// and parallelism of the two curve tangents. This remains a numerical contact
+// finder, not an exclusion or multiplicity certificate.
+fn tangent_root(
+    a: &NurbsCurve,
+    b: &NurbsCurve,
+    axis: Vec3,
+    initial: (f64, f64),
+    tolerance: f64,
+    extent: f64,
+) -> (f64, f64) {
+    let (mut t, mut s) = initial;
+    let (ta, tb) = (a.derivs(t), b.derivs(s));
+    let (Some(direction), Some(other)) = (ta.d1.normalized(), tb.d1.normalized()) else {
+        return initial;
+    };
+    if direction.cross(other).norm() > 1e-7 {
+        return initial;
+    }
+    let radius = (tolerance * extent).sqrt();
+    for _ in 0..64 {
+        let (pa, pb) = (a.derivs(t), b.derivs(s));
+        let f = (pa.point - pb.point).dot(direction);
+        let g = pa.d1.cross(pb.d1).dot(axis);
+        let (x, y) = (pa.d1.dot(direction), -pb.d1.dot(direction));
+        let (c, d) = (pa.d2.cross(pb.d1).dot(axis), pa.d1.cross(pb.d2).dot(axis));
+        let det = x * d - y * c;
+        if det == 0. || !det.is_finite() {
+            break;
+        }
+        let (dt, ds) = ((-f * d + y * g) / det, (-x * g + c * f) / det);
+        if !(dt.is_finite() && ds.is_finite()) {
+            break;
+        }
+        let (nt, ns) = (t + dt, s + ds);
+        if nt < a.domain().low
+            || nt > a.domain().high
+            || ns < b.domain().low
+            || ns > b.domain().high
+            || a.point(nt).distance(ta.point) > radius
+            || b.point(ns).distance(tb.point) > radius
+        {
+            break;
+        }
+        (t, s) = (nt, ns);
+        if dt.abs() <= 16. * f64::EPSILON * a.domain().length()
+            && ds.abs() <= 16. * f64::EPSILON * b.domain().length()
+        {
+            break;
+        }
+    }
+    if a.point(t).distance(b.point(s)) <= tolerance {
+        (t, s)
+    } else {
+        initial
+    }
 }
 
 pub(super) fn intersections(a: &Surface, b: &Surface, tolerance: f64) -> Option<Vec<Curve>> {
