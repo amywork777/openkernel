@@ -1,0 +1,23 @@
+[
+  {
+    "mode": 0,
+    "status": "completed",
+    "returncode": 0,
+    "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 1330.9837273933438 A 606.2946066303607 faults []\nblend error Unsupported(Edge#0, \"mixed vertices above valence three\")\nsingle Edge#0: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 1330.9893687363372, true))\nsingle Edge#1: Err(TooLarge(Edge#1))\nsingle Edge#2: Err(TooLarge(Edge#2))\nsingle Edge#3: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 1330.9799782984655, true))\n",
+    "stderr": ""
+  },
+  {
+    "mode": 1,
+    "status": "completed",
+    "returncode": 0,
+    "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 2304.7937738028495 A 878.5805367653884 faults []\nblend error Unsupported(Edge#0, \"mixed vertices above valence three\")\nsingle Edge#0: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2304.799421714369, true))\nsingle Edge#1: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2304.787334421516, true))\nsingle Edge#2: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2304.7864560433236, true))\nsingle Edge#3: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2304.797172368681, true))\n",
+    "stderr": ""
+  },
+  {
+    "mode": 2,
+    "status": "completed",
+    "returncode": 0,
+    "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 2313.898149931808 A 881.0822489289146 faults []\nblend error Unsupported(Edge#0, \"mixed vertices above valence three\")\nsingle Edge#0: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2313.8892183895246, true))\nsingle Edge#1: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2313.9023862902927, true))\nsingle Edge#2: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2313.902914163329, true))\nsingle Edge#3: Ok((Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 18, edges: 9, vertices: 6, points: 6, curves: 10, surfaces: 5 }, 2313.893091756087, true))\n",
+    "stderr": ""
+  }
+]

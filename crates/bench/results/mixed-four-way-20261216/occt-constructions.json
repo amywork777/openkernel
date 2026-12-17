@@ -1,0 +1,50 @@
+[
+  {
+    "n": 5,
+    "mode": 0,
+    "returncode": 0,
+    "stdout": "{\"mode\": 0, \"input_valid\": true}\n{\"input_faces\": 5, \"input_volume\": 1112.6508837755596, \"unique_edges\": 5, \"sharp_edges\": 5, \"contours\": 5}\n{\"mode\": 0, \"edges\": 5, \"done\": true, \"seconds\": 0.029755541996564716, \"valid\": true, \"volume\": 1112.6173336939382}\n",
+    "stderr": "",
+    "seconds": 1.098845584
+  },
+  {
+    "n": 5,
+    "mode": 1,
+    "returncode": 0,
+    "stdout": "{\"mode\": 1, \"input_valid\": true}\n{\"input_faces\": 7, \"input_volume\": 2610.378651994201, \"unique_edges\": 13, \"sharp_edges\": 10, \"contours\": 4}\n{\"mode\": 1, \"edges\": 10, \"done\": true, \"seconds\": 0.02428970899200067, \"valid\": true, \"volume\": 2610.3850927957405}\n",
+    "stderr": "",
+    "seconds": 0.6388648750000001
+  },
+  {
+    "n": 5,
+    "mode": 2,
+    "returncode": 0,
+    "stdout": "{\"mode\": 2, \"input_valid\": true}\n{\"input_faces\": 5, \"input_volume\": 2149.188166238946, \"unique_edges\": 7, \"sharp_edges\": 6, \"contours\": 4}\n{\"mode\": 2, \"edges\": 6, \"done\": true, \"seconds\": 0.017131541986600496, \"valid\": true, \"volume\": 2149.1723519628445}\n",
+    "stderr": "",
+    "seconds": 0.5351842500000001
+  },
+  {
+    "n": 6,
+    "mode": 0,
+    "returncode": 0,
+    "stdout": "{\"mode\": 0, \"input_valid\": true}\n{\"input_faces\": 7, \"input_volume\": 1028.554695543582, \"unique_edges\": 7, \"sharp_edges\": 6, \"contours\": 6}\n{\"mode\": 0, \"edges\": 6, \"done\": false, \"seconds\": 0.013777625004877336}\n",
+    "stderr": "",
+    "seconds": 0.5428953340000002
+  },
+  {
+    "n": 6,
+    "mode": 1,
+    "returncode": 0,
+    "stdout": "{\"mode\": 1, \"input_valid\": true}\n{\"input_faces\": 5, \"input_volume\": 2813.344624902275, \"unique_edges\": 7, \"sharp_edges\": 6, \"contours\": 4}\n{\"mode\": 1, \"edges\": 6, \"done\": true, \"seconds\": 0.018748791990219615, \"valid\": true, \"volume\": 2813.357300545259}\n",
+    "stderr": "",
+    "seconds": 0.708922625
+  },
+  {
+    "n": 6,
+    "mode": 2,
+    "returncode": 0,
+    "stdout": "{\"mode\": 2, \"input_valid\": true}\n{\"input_faces\": 5, \"input_volume\": 1878.6823541970243, \"unique_edges\": 7, \"sharp_edges\": 6, \"contours\": 4}\n{\"mode\": 2, \"edges\": 6, \"done\": true, \"seconds\": 0.01500500000838656, \"valid\": true, \"volume\": 1878.661753718632}\n",
+    "stderr": "",
+    "seconds": 0.5627394580000002
+  }
+]

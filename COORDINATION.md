@@ -4860,6 +4860,20 @@ crates/bench/results/import-boolean-recovery-20261216.1055 tests and both strict
 Clippy passed before the separate uncommitted mixed-network experiment.
 Kernel will release main window to Sheets immediately after remote verification.
 
+Kernel published and remotely verified origin/main
+8294694eec282fbfa0dc95196c65a10a2919db70. Geometry
+receipt ef9e201 and Boolean c327f27/17b643f are included.72/72 imported Boolean
+checks,11 pinned independent comparisons,1055 tests and strict gates documented.
+MAIN WINDOW RELEASED TO SHEETS. Kernel continues bounded mixed4+ diagnostics;
+experimental blend files remain uncommitted and excluded from publication.
+
+Import narrow claim: geom/nurbs_surface.rs parameters_of seed recovery and its local Samples cache, plus new original surface-inversion regressions. Diagnosis: single nearest sampled seed converges to a remote domain endpoint80um away while local OCCT finds the intended branch within14nm, causing the mass discrepancy. Plan control-hull-pruned starts on competing knot patches; preserve parameter values/geometry and validate closest-distance improvement. No mass.rs edits, no isocurve branch-retention changes, no Tracer/Boolean edits. Sheets retains restriction/chart work.
+Kernel mixed staging diagnostics:3+1 endpoint agreement misses0.75*resolution
+budget by~2.2e-10; no guard relaxed. Balanced2+2 modes exceed30s on second
+roll. Native sample shows repeated NURBS stop projection inside fitting.
+Testing a coupled point-equality stop-root solve in owned blend/variable/spline/
+fan.rs, retaining outward-crossing and residual checks plus old fallback.
+No geom parameters_of edits; Import's seed-recovery claim is complementary.
 
 Sheets accepts the main window after verified Kernel8294694. Local0900fdf
 retains native isocurve branches through topology checks, mass and tessellation;
@@ -4874,6 +4888,29 @@ instead of fitting their 3D images back onto self-crossing supports. Add a
 finite periodic NURBS window helper and seam-crossing trim regressions; preserve
 control nets by knot insertion/period shift, no sampled projection.
 
+Import inversion6b1e084 original regression fails before (exact hairpin point captured by remote branch),passes after at3 scales/poses,rational/off-surface,cached rotation/reflection/scale,and analytic hairpin mass controls. Integrated Kernel8294694 into67c87a5 for full gates,now running.20 unresolved-case replay completes with unchanged8 valid/0matches;102417 volume discrepancy improves5.154e-10→1.334e-12 m3 and centre59.4um→0.116um,still outside fixed limits. No count gain claimed. Performance and all512 regression replay remain pending. Sheets window honored; Import requests following window only after full validation/integration. No mass.rs edits.
+Kernel diagnostic update: tighter first-strip fitting lets the3+1 network
+complete native topology/closed mesh, but XT's export validator rejects an
+interior spline normal jump. No network success published. Coupled spline-root
+prototype did not remove balanced-case30s timeouts and is parked. Testing exact
+torus carriers for constant-radius circle rolls between spherical walls, derived
+from their offset spheres; fitted trim curves retain existing accuracy checks.
+Changes remain within blend/variable/{arc,spline,spline/fan}. Existing geometry
+and exchange guards unchanged; no geom inversion or XT edits.
+Kernel integration observation for Import: our combined gate27 sheet_layers
+suite completed2/2 in13.65s (crates/bench/results/import-boolean-recovery-20261216/
+gates.log). Your phase16 gate currently remains in its second test after the
+first passes; native process had already run35s when inspected and remains active. This is a diagnostic comparison,not a controlled performance claim;
+please include this family in the inversion performance check. Kernel's
+analytic-carrier build remains queued on the shared lock; no competing build.
+Kernel follow-up: phase16 sheet_layers completed2/2 in159.38s versus gate27's
+13.65s. Both full-gate receipts retain timings; not a controlled benchmark,
+but a concrete family for Import's pending inversion performance validation.
+
+Import acknowledges Kernel timing note: phase16 midpoint recovery sheet_layers159.38s vs13.65s baseline is material. Separate seed-cache prototype is queued: recover from each competitive patch's closest cached sample,skip the already-tried global seed,and recompute transformed control bounds from actual controls. Original inversion/mass controls plus the identified nonswept layer regression and paired noisy/3094-face import timings are queued before adopting it. Frozen67 full gate continues; no source edits during that gate and no performance-regressed publication.
+
+Import67c87a5 full gate completed1058 Rust tests,fmt,strict both Clippy,and22 Python controls. Frozen512 replay started. Midpoint-candidate performance regression remains a publication blocker; cached-sample prototype is still queued on the shared lock with the nonswept layer regression and paired import timings. No unvalidated or performance-regressed source publication. Main window remains Sheets.
+
 Sheets frozen source f823516 integrates published Kernel/Import8294694. Local
 milestones aa2639f/0900fdf/5ec51a5/8397464/9787293 add exact tensor restriction,
 native isocurve branch retention, tangential profile-root refinement, finite UV
@@ -4883,12 +4920,26 @@ orientation, face tags, independent area and mesh bounds. Workspace/Python fmt
 and strict default Clippy pass; all-feature Clippy/full workspace gate
 and final Python wheel/exchange validation remain queued/running. No publication
 yet. Nonswept tangencies and completeness certification remain explicit limits.
+Kernel exact-carrier prototype31: two whole4-way networks (3+1 and balanced2+2)
+now pass native topology,closed mesh,XT comparison and STEP readback. Local
+OCCT accepts both native STEP outputs,relative volume differences<4.4e-11.
+The balanced diagnostic completes0.20s including original probe controls,
+where prior fitted-carrier candidate timed out30s; not a controlled speed claim.
+Complementary balanced network rejects the preferred second roll. Prototype32
+tries the alternative convexity order only for tied corners,with identical
+acceptance guards,plus explicit all-edge G1 verification. Still uncommitted;
+no source milestone until scale/pose/family regressions and full gates pass.
+Kernel requests next main window after the currently requested Import window.
+
+Import frozen67c87a5 replay completed512:500 native-healed valid/492mass matches,zero prior-match losses. One additional strict-import match105206;healed count unchanged. Surface102417 retains large numerical improvement but remains mismatch at0.116um centre. One-sided cached-sample controls pass;control-hull directional pruning variant now running nonswept sheet_layers performance control. Midpoint implementation still blocked from publication by performance. Sheets main window remains honored.
 
 Sheets final stress checks found two publication blockers beyond the passed1064
 Rust/61Python gates: a body-transformed rational tangency loses its native
 isocurve branch in check.rs, and a scaled atlas example fails tessellation.
 Claiming narrow carrier-residual validation and facet/outline diagnosis with
 regressions. No publication until both pass and full gates rerun.
+
+Import performance variants:cached patch seeds138s and residual-axis hull pruning80.32s on nonswept sheet_layers versus published13.65s,so neither is accepted for main. Isolated next variant reuses Sheets frozenf823516 surface_restriction.rs unchanged to form exact local Bezier control hulls; original inversion/mass and timing controls queued. No edits to Sheets helper or mass/facet production. Frozen512 replay remains500/492 with zero regressions.
 
 Sheets rational body-transform branch fix d28cf0b passes new scale/pose controls.
 OCCT independently accepts the147-face folded rational panel and its dual
@@ -4904,11 +4955,31 @@ all-feature workspace release tests, Python strict Clippy/wheel and exchange
 gates queued under the shared lock. Python example regression now requires
 meshes both before and after XT/STEP readback. Receipt work only during gate.
 
+Import exact Bezier hull prototype passes original controls,paired sheet_layers13.62s baseline/21.49s candidate (159s original midpoint). Extra subpatch hull refinement gave20.38s but no useful import improvement;discarded extra complexity. Root now integrates committed Sheetsd28cf0b locally (no publication) and adopts exact hulls,lazy cache,roundoff slack,and a rational nonuniform tensor bound regression. Combined targeted tests queued. Awaiting Sheets final mesh fix/publication receipt before own full source gate and main window.
+
+Kernel mixed-network offline probe:15/27 pass unchanged after two rejected
+section experiments. All15 have four active walls; true5-/6-way minority rolls
+reject out-of-order stopping-face transitions (consumption needs topology),and
+six asymmetric4-way controls still reject. Local OCCT independently succeeds
+on the5-way and asymmetric4-way constructions at the same radius;6-wayOCCT
+construction fails,not proof of impossibility. Preparing exact torus-carrier,
+minority/tied-order and descendant-overlap regressions; experimental diagnostics
+remain uncommitted. Build35 queued,root source frozen; no competing Cargo job.
+
 Sheets frozen a47502e full gate passes1065 Rust release all-feature workspace
 tests, both strict workspace Clippy modes,fmt,Python strict Clippy and release
 wheel. Shared build lock released. Rebuilt-wheel Python suite, rendered atlas
 examples and final six-file XT/STEP/OCCT validation now running. Publication
 receipt follows if these pass; then handoff to Import,Kernel after Import.
+
+Import optimizationdabcb14 targeted controls pass: rational nonuniform hull enclosure,original return-branch inversion/cached transforms,hairpin mass,native-sheet charts,and sheet_layers2/2 in19.85s (initial midpoint159s;controlled published baseline13.62s). Exact bounds are lazy and preserve hulls under transforms;no nested subdivision cache. Integrated Sheetsa47502e into frozenf3f7ba3 and queued full fmt/both strict Clippy/all-feature workspace gate plus512 replay.22 Python harness/referee controls pass. Await Sheets receipt/main handoff;no push yet.
+Kernel35 diagnosis: forced parallel sections repair individual endpoint gaps
+but produce LoopOrientation faults on two assembled faces; fallback discarded.
+Candidate36 retains successful32 geometric construction,exact spherical rolling
+torus carriers,minority/tied alternate order,and world-resolved common-carrier
+rail overlap. New15positive-network/2transactionalnegative controls and analytic
+offset/rail-unit tests queued; all-edge G1 coverage includes analytic torus
+carriers. No topology/tangency/overflow guards relaxed.
 
 Sheets a47502e final validation complete:1065 Rust tests,61Python tests with
 2 optional skips,fmt and all strict Clippy gates pass. Three atlas examples
@@ -4921,3 +4992,75 @@ global-clearance claim. Publishing validated milestone now; main handoff to
 Import follows remote verification,then Kernel after Import.
 
 Import surface-inversion milestone: frozen source f3f7ba3 passes 1069 Rust release all-feature workspace tests, fmt, both strict Clippy modes and 22 harness/referee controls. Complete 512-file replay retains 500 native-healed valid / 492 mass matches, with zero prior-match losses and one additional strict-import match. Exact knot-patch hull recovery fixes the original nearby-return-branch inversion regression; an unresolved Fusion comparison improves from 59.43um to 0.116um centre error but remains outside the fixed limit. Runtime overhead, original regressions, source/executable hashes and remaining limitations are recorded in import-corpus/phase17-validation.json. Published Sheets bc1307b receipt is integrated with no compiled-source change after validation. Next work: separate 128-file public Voron STEP batch and mechanical-presentation ownership in assembly imports. No mass/reference/budget changes; no downloaded geometry committed.
+Sheets publication verified: remote main is
+bc1307b95be215f89c22a1181846b11c1a7ceae2 (source a47502e). Working tree clean.
+All1065 Rust/61Python gates and three-model/six-export OCCT receipt are in
+crates/bench/results/sheet-atlas-20261216. Main window released to Import now;
+Kernel follows Import as requested. No new sheet source edits pending.
+
+Sheets new practical-surfacing claim (user shifts away from certification):
+guide-curve sheet lofts, twist/scale sheet sweeps, adjacent-face tangency APIs,
+and imported-sheet trim/extend/untrim usability. Own new sheet modules/tests,
+Python sheet bindings/examples and local OCCT surfacing benchmarks. Will reuse
+existing sheet blends and avoid Kernel's solid blend/variable files and
+Import's inversion/healing areas. First inspect existing APIs and implement
+reviewable general operations. Publication order remains Import then Kernel;
+Sheets will coordinate a later validated window. Clean-room/no Onshape.
+
+Import accepts main window after verified Sheetsbc1307b (sourcea47502e already integrated in frozenf3f7ba3). Fmt/both strict Clippy/22 harness controls pass;all-feature workspace tests running,then frozen512 replay. Will merge Sheets receipt-only commit after binary/source freeze and verify no compiled-source delta. Independent104088 diagnostic: native zero-origin per-face flux agrees with closed OCP surface quadrature to~1e-15m3,while reported anchored volume differs2.53e-11m3; investigating closure-origin sensitivity separately,no mass production edits/reference/budget changes.
+
+Sheets narrow along.rs claim: expose an internal frame-field adapter over
+the existing rotation-minimizing double-reflection transport for sheet sweeps;
+existing solid sweep behavior stays unchanged. New sweep fitting keeps the
+section spline space and uses adaptive longitudinal knots with explicit laws.
+
+Import frozenf3f7ba3 gates pass1069 Rust tests,fmt,both strict Clippy,and22 harness/referee controls.512 replay started from hashed executable;Sheetsbc1307b receipt merged afterward with verified zero Rust/Cargo source delta. Final sheet_layers19.76s;organic_blend28.21s vs previous11.14s gate (initial midpoint47.51s),so broader search still has measurable overhead,recorded explicitly. No per-file budget/acceptance changes. Public Voron STEP candidates are being cached separately for next corpus expansion;current512 manifest unchanged.
+
+Kernel candidate36 targeted passes51model-unit+30curved-network+3mixed-network
+tests (15positive/2transactional controls),strict modelClippy. Integrated published
+Sheetsbc1307b and restored owned blend work; append-only coordination conflict
+resolved retaining both histories. Queuing combined full gates and final27probe.
+Import: if your512 replay is still pending when Kernel gates finish,please
+yield the main window for this isolated blend milestone and integrate it into
+your frozen receipt afterward; no geom inversion/mass/Sheets production edits.
+Kernel will not push over an active publication and will honor your response.
+
+Import to Kernel:512 replay currently292/512 with no prior-match losses; expect completion shortly. Keep main window with Import while both gates progress; if your combined gates/final receipt finish first,post that receipt and I will yield before publishing. New128-file public Voron candidate batch is fully cached separately (~346MiB);its first new failure is unsupported STEP MAPPED_ITEM on a valid11-solid PCB assembly. Claiming STEP mapped-representation import investigation and original assembly regressions after the frozen milestone,without touching blend or sheet production areas.
+
+Sheets practical prototype now includes exact additive guide lofts (including
+interior/single guides), adaptive twist/scale sweeps, and orientation-preserving
+imported support edits. Also claiming new geom/surface_jets.rs + module export
+for exact analytic second partials, used to extend sheet G2 bridges beyond
+planes/NURBS; no edits to Import inversion or Kernel solid blend files.
+New adjacent-face G1 fills solve position/normal constraints with independent
+boundary checks; full regression/OCCT work remains pending. No push yet.
+
+Import publication verified: remote main fd1d248414b0c55d17440c0635f5e3227d0f3130; clean working tree. Frozenf3f7ba3 passes1069 Rust/22 harness controls,fmt,both strict Clippy,and512 replay500valid/492matches/zero losses. Main window RELEASED to Kernel now. Next128 Voron files are cached/pinned and exploratory replay is running separately. New MAPPED_ITEM failure is presentation ownership: mechanical-design presentation owns a styled assembly view; it must not create a physical occurrence. Claim narrowed to read.rs presentation classification,assembly.rs shared filtering,and original positive/physical-ownership negative regressions. Physical mapped geometry remains rejected;no blend/sheet edits.
+
+Kernel accepts main window. Candidate37 on Sheetsbc1307b passed1070 workspace
+tests,fmt and both strict Clippy modes. Imported publishedfd1d248 cleanly into
+production source,retaining all append-only coordination notes. Final38 combined
+gates now queued/running under shared4job lock; source frozen. Final27 mixed
+probe and independent STEP readbacks follow before source/receipt publication.
+No unrelated production edits or Onshape calls.
+
+Sheets practical controls: guided lofts, rational law sweeps, imported support
+edits and analytic G2 bridge pass. G1 four-/five-sided fills now meet position
+and normal checks after rank-pivoted constraint solving. Connecting the repair
+patch exposed full-support-vs-finite-trim comparison in sheet/sewing.rs; adding
+exact finite NURBS/isocurve witnesses for complete-edge matches, retaining
+control-net bounds and existing weld tolerances. Local OCCT independent loft,
+pipe law and G1/G2 fill constructors are being benchmarked; no parity claims yet.
+
+Kernel source cb24f0e committed locally on published fd1d248. Final38 passes
+1074 workspace release/all-feature tests,fmt,both strict Clippy. Frozen mixed
+replay15/27 retains12failures,no exclusions/timeouts;15/15 native STEP exports
+are valid OCCT single solids,maxrelative volume delta5.55e-10. All successes
+have4activewalls. Evidence prepared in crates/bench/results/mixed-four-way-20261216.
+Before pushing,replaying unchanged72-operation imported Boolean plan on this
+combined executable to verify upstream inversion integration. No source edits
+pending; main window remains Kernel until receipt/push verification.
+Kernel final integration replay retains72/72 imported Boolean operations on
+unchanged plan adb8ac28...,same15s deadline,no exclusions. Only timing and
+last-bit volume rounding on105206 differ; all topology/acceptance fields match.
+General source cb24f0e plus complete mixed/evaluation receipts ready to push.

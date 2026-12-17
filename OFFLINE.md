@@ -1728,3 +1728,39 @@ robustness results,not new Parasolid parity or holdout measurements.
 [Plans,source pins,all72 results,gates and independent evidence](crates/bench/results/import-boolean-recovery-20261216/README.md)
 are retained. Arbitrary mixed4+ fillet networks and overlaps below edge
 uncertainty remain separate open frontiers. No Onshape calls.
+
+## Mixed spherical four-way networks · 2026-12-16
+
+Constant-radius circular rolls between spherical walls now retain their exact
+rolling torus, with the existing fitted trims and geometric acceptance checks.
+Mixed corners stage the smaller convexity group; balanced corners can try the
+opposite order with unchanged guards. Identical-carrier rail inheritance allows
+extended edges only with resolvable common arc length. Monotone parallel
+sections are selected before projecting endpoints, keeping one station map.
+
+Source `cb24f0e` passes 1,074 release all-feature workspace tests, formatting
+and both strict Clippy configurations after integrating the published sheet
+and import milestones. New controls cover 15 complete four-way networks,
+two transactional rejections, 24 analytic offset configurations and 60 rail
+matches. Contact checks include both fitted and analytic rolling supports.
+
+The frozen offline development family passes 15/27; all 27 cases are retained,
+with 12 explicit failures and no timeouts or exclusions. Every accepted shape
+has four active walls, even where six input spheres reduce to four walls.
+All 15 native STEP exports are valid single solids in local OCCT; maximum
+relative readback volume difference is 5.55e-10. This is exchange validation,
+not equality to an independently constructed fillet or Parasolid parity.
+
+True five-/six-way stopping-face consumption, asymmetric four-way seam
+continuation and arbitrary non-spherical mixed networks remain open. An
+endpoint seed experiment did not help; forced parallel sections produced
+incorrectly oriented loops and were discarded. No topology, G1 or overflow
+guard was relaxed. No Onshape calls.
+
+[Plans, all results, source pins and independent checks](crates/bench/results/mixed-four-way-20261216/README.md)
+include the original three-case rejection baseline and the unresolved examples.
+
+The final combined integration replay also retains all 72/72 imported Boolean
+successes using the unchanged frozen plan and deadline. Only timing and
+last-bit volume rounding on one input differ from the prior accepted result.
+This does not rerun or relabel the earlier independent OCCT references.

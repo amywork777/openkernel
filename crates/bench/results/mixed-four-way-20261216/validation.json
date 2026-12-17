@@ -1,0 +1,126 @@
+{
+  "source_commit": "cb24f0ec6b1f34ed6195672c0a7e16d0eba4e691",
+  "gated_base": "fd1d248414b0c55d17440c0635f5e3227d0f3130",
+  "compiled_source_patch_sha256": "97746f950f7a82e231b4475698bf574984bf87175ada8bd907f887bbca842603",
+  "new_test_sha256": "f2b8a23d931de552ef7e8df79161bf597a389e9cad1f227770390a06039acde7",
+  "executable_sha256": "501866814393c880d57c12d8cb456ba05cc3c70664a51ba4132cd527665351b5",
+  "native_cases_attempted": 27,
+  "native_accepted": 15,
+  "native_failures": 12,
+  "timeouts": 0,
+  "exclusions": 0,
+  "accepted_active_valences": [
+    4
+  ],
+  "occt_valid_single_solids": 15,
+  "occt_readback_max_relative_volume_difference": 5.548475073852893e-10,
+  "workspace_tests_passed": 1074,
+  "build_jobs": 4,
+  "shared_lock": "/tmp/openkernel-cargo-amy.lock",
+  "onshape_calls": 0,
+  "scope": "Offline development robustness; not parity or a holdout result",
+  "remaining": [
+    "Stopping-face consumption in true five-/six-way fans",
+    "Asymmetric four-way seam continuation",
+    "Arbitrary non-spherical mixed networks"
+  ],
+  "evidence_sha256": {
+    "occt-constructions.json": "8365e3c9e7358f6c6c24da396d8033de15cbeda6503bdae170ee50ba9c369f0a",
+    "probe.Cargo.toml": "283981f221a9afdc66180a3ec29f87c740819abd969a789eb25d988b4349ec65",
+    "run.py": "25e92f93e98754248bf3989ef30fa8dde262c33b6c28fb43d643285978fe9aae",
+    "plan.json": "55b79d94d9520c43f2b4aa3a4fa47513202433c9541640b9410fd66f44ed2045",
+    "construct_occt.py": "1869cd19b4da595e88fd37fa451e1ad5cdfb8c87cedc3cabceb6e07256289482",
+    "source.patch": "e7afe464db6dbc2698aa8a8b843d8b35ee79fe7ad24acb3c4e30018c271d52b9",
+    "occt-readback.log": "069cd5ed863ad2d556313e0b37b9e25addbf076a5d01f53d64fc8593934e4037",
+    "check_occt.py": "e5f7bd65383a7703ec88cc311e1921672966483f7bd9537b06ba0f69edc1ac52",
+    "integration-import-plan.json": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "results.json": "ec2e7786d63457af0cab5b3ffc08921ebb19d6970c76cbb8514b767dc65f9324",
+    "targeted.log": "947860f9d3985537285110f38bf6b2af78e4bf7f426f2baaa11c8aedc1c7a02f",
+    "gates.py": "89394ad1e75edf7a22599769a840d503d8dff07fdbcab826c22991e80ef40a20",
+    "discarded-section-diagnostic.json": "011e47afa24dea5d46482f7afc0ed48fa004d7a700664c92d8475cb943c022ac",
+    "README.md": "fb8bd2004619340558486079cf87a1e6fc4a526107d98dcc509d7888069293cc",
+    "integration-import-build.log": "e1785fb8e9fdf911b16b73449d77e02ddcbcf0aa008b3a66742f216475d6790c",
+    "occt-readback.json": "f780bf198660c7dfed67e6a81c943a0ff756ecab34f96854eb83491ef3649b4b",
+    "construct_original_four.py": "cfa2dd7a148ed58f965deab9378d67ad57d12abb93f99f692c53ea3157153e53",
+    "gates.log": "dacb564fe4e4521b0fdbac377ebeabe1537a847716821b4e884ae4b2d5edff24",
+    "occt-original-four.json": "905f0eb615ab352961cfeb0bdcab555fd6f7b93ffb9442ad25fad1e3e0f05a04",
+    "probe.rs": "e01ba8d0c3387b6fc63d2223a859f531723a6ac9fb5dd3f93ff005f62950e99d",
+    "baseline-three.json": "ebce7bf1dd5b28e6cbb43d1488e56bc8b40948724fdff63eb3de873cb9975f9c",
+    "integration-import-results.json": "a5d8fc662b85334e423aebc52e2584f1b287be501dd4aeca2782c74d2f5e577c"
+  },
+  "occt_binding_version": "8.0.1.1.0",
+  "integration_import": {
+    "attempted": 72,
+    "accepted": 72,
+    "exclusions": 0,
+    "plan_sha256": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "executable_sha256": "ac5e950d8d18751f83d6b304374b1c1f1a2dfcf4e14a5f785306a96b34bf019e",
+    "probe_source_sha256": "52433b42cdfea6df8f694ea2bd3aba8b61f34ab3fb048f1820c15a8c71035979",
+    "untimed_input_result_field_deltas": [
+      {
+        "id": "fusion-design-105206_3445634c_1",
+        "tool": "offset_block",
+        "operation": "union",
+        "phase": "input",
+        "field": "input_volume",
+        "before": 2.1392635563608326e-06,
+        "after": 2.139263556360833e-06
+      },
+      {
+        "id": "fusion-design-105206_3445634c_1",
+        "tool": "offset_block",
+        "operation": "intersection",
+        "phase": "input",
+        "field": "input_volume",
+        "before": 2.1392635563608326e-06,
+        "after": 2.139263556360833e-06
+      },
+      {
+        "id": "fusion-design-105206_3445634c_1",
+        "tool": "offset_block",
+        "operation": "difference",
+        "phase": "input",
+        "field": "input_volume",
+        "before": 2.1392635563608326e-06,
+        "after": 2.139263556360833e-06
+      },
+      {
+        "id": "fusion-design-105206_3445634c_1",
+        "tool": "offset_block",
+        "operation": "difference",
+        "phase": "result",
+        "field": "volume",
+        "before": 7.128564707738519e-07,
+        "after": 7.128564707738521e-07
+      },
+      {
+        "id": "fusion-design-105206_3445634c_1",
+        "tool": "offset_sphere",
+        "operation": "union",
+        "phase": "input",
+        "field": "input_volume",
+        "before": 2.1392635563608326e-06,
+        "after": 2.139263556360833e-06
+      },
+      {
+        "id": "fusion-design-105206_3445634c_1",
+        "tool": "offset_sphere",
+        "operation": "intersection",
+        "phase": "input",
+        "field": "input_volume",
+        "before": 2.1392635563608326e-06,
+        "after": 2.139263556360833e-06
+      },
+      {
+        "id": "fusion-design-105206_3445634c_1",
+        "tool": "offset_sphere",
+        "operation": "difference",
+        "phase": "input",
+        "field": "input_volume",
+        "before": 2.1392635563608326e-06,
+        "after": 2.139263556360833e-06
+      }
+    ],
+    "independent_references": "Previously published import-boolean-recovery receipt; not rerun here"
+  }
+}
