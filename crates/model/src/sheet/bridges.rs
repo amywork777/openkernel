@@ -170,7 +170,10 @@ impl<'a> Rail<'a> {
     fn jet(&self, u: f64, into: bool, length: f64, order: usize) -> Option<[Vec3; 3]> {
         let t = self.parameter(u);
         let p = self.curve.point(t);
-        let (a, b) = self.surface.parameters_of(p);
+        let trace = crate::mass::parameter_trace(self.curve, self.surface, self.body.res_linear());
+        let (a, b) = trace
+            .as_ref()
+            .map_or_else(|| self.surface.parameters_of(p), |uv| uv.uv(t));
         let n = self.body.face_normal(self.face, a, b)?;
         let along = self.curve.derivative(t) * (self.span.high - self.span.low);
         let mut d = along.cross(n).normalized()? * length;
@@ -180,32 +183,24 @@ impl<'a> Rail<'a> {
         let second = if order == 1 {
             Vec3::ZERO
         } else {
-            match self.surface {
-                Surface::Plane(_) => Vec3::ZERO,
-                Surface::Nurbs(s) => {
-                    let jet = s.derivs2(a, b);
-                    let (x, y) = (jet.first.du, jet.first.dv);
-                    let (aa, ab, bb) = (x.dot(x), x.dot(y), y.dot(y));
-                    let det = aa * bb - ab * ab;
-                    if det <= f64::MIN_POSITIVE {
-                        return None;
-                    }
-                    let alpha = (d.dot(x) * bb - d.dot(y) * ab) / det;
-                    let beta = (d.dot(y) * aa - d.dot(x) * ab) / det;
-                    jet.duu * (alpha * alpha)
-                        + jet.duv * (2. * alpha * beta)
-                        + jet.dvv * (beta * beta)
-                }
-                _ => return None,
+            let jet = self.surface.derivs2(a, b);
+            let (x, y) = (jet.first.du, jet.first.dv);
+            let (aa, ab, bb) = (x.dot(x), x.dot(y), y.dot(y));
+            let det = aa * bb - ab * ab;
+            if det <= f64::MIN_POSITIVE {
+                return None;
             }
+            let alpha = (d.dot(x) * bb - d.dot(y) * ab) / det;
+            let beta = (d.dot(y) * aa - d.dot(x) * ab) / det;
+            jet.duu * (alpha * alpha) + jet.duv * (2. * alpha * beta) + jet.dvv * (beta * beta)
         };
         Some([p, d, second])
     }
 }
 /// Fit a Hermite bridge between two boundary edges, deriving transverse jets
 /// from their incident supports. Positive `length` is the endpoint handle
-/// length in model units. `order` is 1 (G1) or 2 (G2). G2 currently requires
-/// planes/NURBS. Rail direction is aligned by endpoint distance. Position and
+/// length in model units. `order` is 1 (G1) or 2 (G2). Analytic and NURBS
+/// supports provide exact native second partials. Rail direction is aligned by endpoint distance. Position and
 /// derivative residuals are independently checked at quarter knot spans; this
 /// is an approximate bridge, not a global continuity/injectivity certificate.
 pub fn blend_sheet_edges(
@@ -351,3 +346,6 @@ fn rail_knots(a: &Rail<'_>, b: &Rail<'_>) -> Result<KnotVector, ModelError> {
             .collect::<Vec<_>>(),
     )?)
 }
+
+mod filling;
+pub use filling::fill_sheet_edges;

@@ -93,15 +93,57 @@ pub(super) fn same_support(a: &Curve, b: &Curve, eps: f64) -> bool {
     }
 }
 
+fn finite_curve(curve: &Curve, a: f64, b: f64) -> Option<NurbsCurve> {
+    match basis(curve) {
+        Curve::Line(_) => NurbsCurve::segment(curve.point(a), curve.point(b)).ok(),
+        Curve::Nurbs(n) => n.unwrapped(a.min(b), a.max(b)).ok(),
+        Curve::Sp(sp) => {
+            let uv = sp.uv_curve();
+            if uv.degree() != 1 || uv.points().len() != 2 || uv.is_rational() {
+                return None;
+            }
+            let (a, b) = (sp.uv(a), sp.uv(b));
+            if matches!(sp.surface(), super::Surface::Plane(_)) {
+                return NurbsCurve::segment(
+                    sp.surface().point(a.0, a.1),
+                    sp.surface().point(b.0, b.1),
+                )
+                .ok();
+            }
+            let super::Surface::Nurbs(s) = sp.surface() else {
+                return None;
+            };
+            let (along, at, lo, hi) = if a.1 == b.1 {
+                (true, a.1, a.0, b.0)
+            } else if a.0 == b.0 {
+                (false, a.0, a.1, b.1)
+            } else {
+                return None;
+            };
+            s.iso_curve(along, at)
+                .ok()?
+                .unwrapped(lo.min(hi), lo.max(hi))
+                .ok()
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn matching(a: &Body, ea: EdgeId, b: &Body, eb: EdgeId, eps: f64) -> Option<Sense> {
     let eps = eps.max(a.edge_tolerance(ea)).max(b.edge_tolerance(eb));
     let (ca, sa) = a.edge_curve(ea)?;
     let (cb, sb) = b.edge_curve(eb)?;
-    if !same_support(ca, cb, eps) {
-        return None;
-    }
     let ia = a.edge_interval(ea)?;
     let ib = b.edge_interval(eb)?;
+    if !same_support(ca, cb, eps) {
+        // Imported neighbors can retain a larger native isocurve than a new
+        // fill. Compare their actual finite windows by complete control nets.
+        let x = finite_curve(ca, ia.start, ia.end)?;
+        let y = finite_curve(cb, ib.start, ib.end)?;
+        if !same_support(&x.into(), &y.into(), eps) {
+            return None;
+        }
+    }
     match (a.edge(ea).ends, b.edge(eb).ends) {
         (None, None) => {
             let p = ca.point(ia.start);

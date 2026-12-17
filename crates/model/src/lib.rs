@@ -76,3 +76,5 @@ pub use sheet::{
 
 pub use sheet::{loft_sheet, SheetGuide, SheetLoftOptions};
 pub use sheet::{sweep_sheet, SheetSweepOptions};
+
+pub use sheet::fill_sheet_edges;
