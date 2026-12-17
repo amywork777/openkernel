@@ -1,0 +1,27 @@
+{
+  "source": "e6db3941dec07d227c9b68dd1cbc24ce9e5601da",
+  "baseline_source": "0536628f4fee4747fa1da007564552090c943ddf",
+  "rust_workspace_tests": 1132,
+  "python_passed": 139,
+  "python_skipped": 2,
+  "sphere_pole_windows": 24,
+  "diagnostic_random_controls": 64,
+  "diagnostic_baseline_source": "09cfbad",
+  "diagnostic_baseline_exchange_failures": 4,
+  "max_random_relative_volume_error": 2.3819667339237973e-09,
+  "offset_controls": 24,
+  "layer_controls": 24,
+  "baseline_native_rejected": 24,
+  "baseline_native_accepted": 0,
+  "max_native_relative_volume_error": 4.27915906622566e-15,
+  "max_offset_error": 1.4217791915866692e-15,
+  "max_relative_source_area_error": 3.2214338514889767e-16,
+  "max_relative_area_error": 8.005319532184869e-16,
+  "max_relative_volume_error": 2.3384001380870943e-09,
+  "wheel_sha256": "3329050cd710dacdf3778f7210290298c98331fa2ee4a8ee8dc511ed946583b0",
+  "fixed_budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "relative_volume": 1e-07
+  }
+}
