@@ -83,6 +83,13 @@ pub(super) fn wires(sheet: &Body) -> Result<Vec<Vec<NurbsCurve>>, ModelError> {
                     wire.push(uv.reversed());
                     continue;
                 }
+                let kept = uv.unwrapped(range.start.min(range.end), range.start.max(range.end))?;
+                wire.push(if range.start < range.end {
+                    kept
+                } else {
+                    kept.reversed()
+                });
+                continue;
             }
             // Preserve isoparametric spline boundaries algebraically. A fitted
             // projection can overshoot a finite support domain by roundoff.

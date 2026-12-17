@@ -9,6 +9,7 @@
 
 mod bspline;
 mod curve;
+mod curve_window;
 mod error;
 mod implicit;
 mod intersect;
@@ -21,6 +22,7 @@ mod samples;
 mod seam;
 mod sp_curve;
 mod surface;
+mod surface_restriction;
 mod trimmed_curve;
 
 pub use curve::{Circle, CurveDerivs, Ellipse, Line};

@@ -188,10 +188,11 @@ class Sheet:
         return Sheet(self._solid.imprint(tool._solid))
 
     def arrange_self_intersections(self):
-        """Partition translated NURBS charts at transverse self-crossings.
+        """Partition NURBS self-crossings while keeping distinct UV branches.
 
-        Curved trims and all regions remain. Other support classes and
-        unresolved tangencies raise ValueError. This is not a clearance proof.
+        Supports transverse nonswept charts and regular translated tangencies.
+        Curved trims and all regions remain, including artificial chart cuts.
+        Unresolved contacts raise ValueError. This is not a clearance proof.
         """
         return Sheet(self._solid.arrange_self_intersections())
 

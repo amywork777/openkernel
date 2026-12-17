@@ -24,10 +24,32 @@ use std::fmt;
 pub(crate) fn parameter_trace<'a>(
     curve: &'a Curve,
     surface: &Surface,
-) -> Option<&'a openkernel_geom::SpCurve> {
+    tolerance: f64,
+) -> Option<std::borrow::Cow<'a, openkernel_geom::SpCurve>> {
     match curve {
-        Curve::Trimmed(t) => parameter_trace(t.basis(), surface),
-        Curve::Sp(c) if c.surface() == surface => Some(c),
+        Curve::Trimmed(t) => parameter_trace(t.basis(), surface, tolerance),
+        Curve::Sp(c) if c.surface() == surface => Some(std::borrow::Cow::Borrowed(c)),
+        Curve::Nurbs(c) => {
+            let Surface::Nurbs(s) = surface else {
+                return None;
+            };
+            let (along, at) = s.boundary_isocurve(c, tolerance * 0.1)?;
+            let point = |t| {
+                if along {
+                    Vec3::new(t, at, 0.)
+                } else {
+                    Vec3::new(at, t, 0.)
+                }
+            };
+            let domain = c.domain();
+            let uv = openkernel_geom::NurbsCurve::segment(point(domain.low), point(domain.high))
+                .ok()?
+                .over(domain.low, domain.high)
+                .ok()?;
+            Some(std::borrow::Cow::Owned(
+                openkernel_geom::SpCurve::new(surface.clone(), uv).ok()?,
+            ))
+        }
         _ => None,
     }
 }
@@ -1197,9 +1219,9 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 }
                 _ => curve,
             };
-            let parameter_curve = parameter_trace(curve, surface);
+            let parameter_curve = parameter_trace(curve, surface, body.res_linear());
             let parameters = |t| {
-                if let Some(uv) = parameter_curve {
+                if let Some(uv) = parameter_curve.as_ref() {
                     uv.uv(t)
                 } else {
                     surface.parameters_of(curve.point(t))
@@ -1239,7 +1261,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                         uv[axis] += period * ((expected - uv[axis]) / period).round();
                     }
                 }
-                let (u_rate, v_rate) = if let Some(uv) = parameter_curve {
+                let (u_rate, v_rate) = if let Some(uv) = parameter_curve.as_ref() {
                     let d = uv.uv_derivs(t0 + s * (t1 - t0)).d1;
                     (d.x, d.y)
                 } else {

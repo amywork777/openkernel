@@ -1,15 +1,15 @@
-//! Single-chart translation crossings, partitioned in parameter space.
+//! Single-chart arrangements preserving the distinct parameter branches.
 use super::{bad, finish, support, Body, Curve, ModelError, NurbsCurve, Sense, Surface};
 use openkernel_geom::{projected_spline_contacts, Plane, SpCurve, TrimmedCurve};
 use openkernel_math::{Interval, Vec3};
 
-/// Partition a single translated NURBS sheet at transverse self-crossings.
-/// Curved trim wires and holes are retained through a planar UV arrangement.
-/// Entire generators are cut, so the partition may extend beyond the contact
-/// interval. Every region remains; no material side or removal is selected.
-/// Each profile piece must have a continuous injectivity certificate. Numerical
-/// contact tracing is separate from global certification. Other surface classes,
-/// nontrivial tangential contacts and unresolved charts fail explicitly.
+/// Partition a single NURBS sheet at numerically traced self-contacts.
+/// Translated profiles admit transverse and regular tangential contacts;
+/// other supports use continuously certified local charts and native transverse
+/// intersections. Curved trims and holes remain. Every region is retained;
+/// artificial chart cuts and full ruling cuts can over-partition the sheet.
+/// This is not a completeness or clearance certificate. Singular or unresolved
+/// charts, nonswept tangencies and tolerant input trims remain unsupported.
 pub fn arrange_sheet_self_intersections(sheet: &Body) -> Result<Body, ModelError> {
     if sheet.kind() != super::BodyKind::Sheet || !openkernel_topo::check(sheet).is_empty() {
         return Err(bad("self arrangement needs a valid sheet"));
@@ -56,11 +56,11 @@ fn arrange_positive(sheet: &Body) -> Result<Body, ModelError> {
         return Err(ModelError::Unsupported("tolerant self arrangement"));
     }
     let scale = n.points().iter().map(|p| p.norm()).fold(1., f64::max);
-    let (rail, ruling, along_u) = n
-        .translation_profile((64. * f64::EPSILON * scale).min(sheet.res_linear() * 0.01))
-        .ok_or(ModelError::Unsupported(
-            "self arrangement needs a tensor translation",
-        ))?;
+    let Some((rail, ruling, along_u)) =
+        n.translation_profile((64. * f64::EPSILON * scale).min(sheet.res_linear() * 0.01))
+    else {
+        return super::self_atlas::arrange(sheet, n);
+    };
     let axis = ruling.normalized().ok_or(bad("collapsed ruling"))?;
     let domain = rail.domain();
     let mid = domain.at(0.5);
@@ -75,7 +75,7 @@ fn arrange_positive(sheet: &Body) -> Result<Body, ModelError> {
         } else {
             [n.u_domain(), span]
         };
-        if super::certificate::injective_chart(n, domain) {
+        if super::certificate::projected_chart(n, domain) {
             pieces.push(rail.restricted(span.low, span.high)?);
         } else {
             if depth == 8 {
@@ -100,19 +100,14 @@ fn arrange_positive(sheet: &Body) -> Result<Body, ModelError> {
                 if separation.abs() >= ruling.norm() - sheet.res_linear() {
                     continue;
                 }
-                let na = rail
-                    .derivative(a)
+                rail.derivative(a)
                     .cross(axis)
                     .normalized()
                     .ok_or(bad("singular self contact"))?;
-                let nb = rail
-                    .derivative(b)
+                rail.derivative(b)
                     .cross(axis)
                     .normalized()
                     .ok_or(bad("singular self contact"))?;
-                if na.cross(nb).norm() <= 1e-7 {
-                    return Err(ModelError::Unsupported("tangential self contact"));
-                }
                 cuts.extend([a, b]);
             }
         }
@@ -143,7 +138,7 @@ fn arrange_positive(sheet: &Body) -> Result<Body, ModelError> {
     }
     lift(flat, surface, sheet)
 }
-fn flatten(sheet: &Body, plane: &Surface) -> Result<Body, ModelError> {
+pub(super) fn flatten(sheet: &Body, plane: &Surface) -> Result<Body, ModelError> {
     let wires = super::curved::wires(sheet)?;
     let face = sheet.face(sheet.faces().next().ok_or(bad("empty sheet"))?);
     let mut flat = sheet.clone();
@@ -181,7 +176,7 @@ fn flatten(sheet: &Body, plane: &Surface) -> Result<Body, ModelError> {
         .map_err(|_| bad("UV resolution"))?;
     finish(flat)
 }
-fn lift(mut body: Body, surface: &Surface, source: &Body) -> Result<Body, ModelError> {
+pub(super) fn lift(mut body: Body, surface: &Surface, source: &Body) -> Result<Body, ModelError> {
     let edges: Vec<_> = body.edges().collect();
     for e in edges {
         let span = body.edge_interval(e).ok_or(bad("missing UV interval"))?;

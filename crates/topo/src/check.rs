@@ -750,17 +750,8 @@ impl Checker<'_> {
             else {
                 continue;
             };
-            let on_carrier = exact_carrier(curve, surface);
-            let worst = samples
-                .iter()
-                .map(|&t| {
-                    if on_carrier {
-                        0.
-                    } else {
-                        surface.distance_to(curve.point(t))
-                    }
-                })
-                .fold(0.0, f64::max);
+            let distance = carrier_distance(curve, surface, body.res_linear());
+            let worst = samples.iter().map(|&t| distance(t)).fold(0.0, f64::max);
             if worst.is_nan() || worst > body.res_linear().max(body.edge_tolerance(id)) {
                 self.fault(
                     FaultCode::EdgeOffSurface,
@@ -813,16 +804,8 @@ impl Checker<'_> {
             let face = body.loop_(held.loop_id).face;
             let surface = (body.face(face).surface).and_then(|s| body.surface(s).def.as_basic());
             if let Some(surface) = surface {
-                let on_carrier = exact_carrier(curve, surface);
-                let worst = (samples.iter())
-                    .map(|&t| {
-                        if on_carrier {
-                            0.
-                        } else {
-                            surface.distance_to(curve.point(t))
-                        }
-                    })
-                    .fold(0.0, f64::max);
+                let distance = carrier_distance(curve, surface, body.res_linear());
+                let worst = (samples.iter()).map(|&t| distance(t)).fold(0.0, f64::max);
                 if worst.is_nan() || worst > body.res_linear() {
                     self.fault(
                         FaultCode::EdgeOffSurface,
@@ -1012,11 +995,30 @@ fn edge_samples(curve: &Curve, start: f64, end: f64) -> Vec<f64> {
     samples
 }
 
-// A surface curve is defined by evaluation on this exact carrier. Inverting
-// the resulting 3D point is unnecessary and can select another local branch.
-fn exact_carrier(mut curve: &Curve, surface: &Surface) -> bool {
+// Recognise a native chart within roundoff, but measure its actual residual.
+// Independent affine transforms of rational curve/surface nets can differ by
+// rounding. Inverting the 3D point may instead choose a distant local branch.
+fn carrier_distance<'a>(
+    mut curve: &'a Curve,
+    surface: &'a Surface,
+    tolerance: f64,
+) -> impl Fn(f64) -> f64 + 'a {
     while let Curve::Trimmed(trim) = curve {
         curve = trim.basis();
     }
-    matches!(curve,Curve::Sp(sp) if sp.surface()==surface)
+    let exact = matches!(curve, Curve::Sp(sp) if sp.surface() == surface);
+    let chart = match (curve, surface) {
+        (Curve::Nurbs(c), Surface::Nurbs(s)) => s.boundary_isocurve(c, tolerance * 0.1),
+        _ => None,
+    };
+    move |t| {
+        if exact {
+            0.
+        } else if let Some((along, at)) = chart {
+            let (u, v) = if along { (t, at) } else { (at, t) };
+            curve.point(t).distance(surface.point(u, v))
+        } else {
+            surface.distance_to(curve.point(t))
+        }
+    }
 }
