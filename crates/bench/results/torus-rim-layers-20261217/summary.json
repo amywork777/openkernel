@@ -1,0 +1,16 @@
+{
+  "source": "0e3a1f49f35d43f6f0c857031213e54f0a639580",
+  "baseline": "293263c22252d157d4079245dcd3e3a25b88192c",
+  "rust_passed": 1133,
+  "python_passed": 155,
+  "python_skipped": 2,
+  "cases": 24,
+  "baseline_native_passed": 20,
+  "baseline_occt_volume_passed": 8,
+  "native_passed": 24,
+  "occt_volume_passed": 24,
+  "max_native_relative_volume_error": 1.963043301754624e-14,
+  "max_occt_relative_volume_error": 4.32651445407478e-10,
+  "max_offset_error": 1.616509124176106e-15,
+  "wheel_sha256": "cdb7d57082789f7e8428941958a8dcd2622802e3bfb314408010e76396bd9b0b"
+}
