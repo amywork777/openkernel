@@ -147,6 +147,24 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
             }
         }
     }
+    if sheet.face(sheet.faces().next().unwrap()).loops.is_empty()
+        && fit.is_periodic() == (true, true)
+    {
+        // A complete doubly periodic fit has no physical boundary. Rebuilding
+        // an empty trim list invents a failure instead of retaining that face.
+        let mut body = Body::new(super::BodyKind::Sheet);
+        let size = fit.points().iter().fold(sheet.res_size(), |size, p| {
+            size.max(2. * p.x.abs())
+                .max(2. * p.y.abs())
+                .max(2. * p.z.abs())
+        });
+        body.set_resolution(size, sheet.res_linear())
+            .map_err(|_| bad("invalid closed offset resolution"))?;
+        let shell = body.add_shell(body.exterior());
+        let sid = body.add_surface(fit, super::Sense::Positive);
+        body.add_face(Some(sid), super::Sense::Positive, shell, shell);
+        return super::editing::inherit(sheet, body);
+    }
     super::editing::inherit(
         sheet,
         super::trimming::wire_sheet(&fit.into(), &super::curved::wires(sheet)?)?,

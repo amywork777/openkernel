@@ -818,3 +818,37 @@ def test_imported_polar_constant_fields(tmp_path, scale, reverse, extension, ope
             assert readback.area == pytest.approx(factor*r*r, rel=1e-8, abs=0)
         with pytest.raises(ValueError):
             source.variable_offset([[.01]*2]*2, u=(u[0], sum(u)/2), v=v)
+
+
+@pytest.mark.parametrize("scale", [.01, 1.])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("mode", ["u", "v", "both"])
+def test_imported_closed_nonconstant_torus_fields(tmp_path, scale, reverse, extension, mode):
+    import math
+    from openkernel import Torus
+    source = Sheet.from_faces(Torus(3*scale, scale), [0])
+    if reverse:
+        source = source.reversed()
+    path = tmp_path / f"closed-variable-field.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    u, v = (-8., -8.+math.tau), (.2, .2+math.tau)
+    nu, nv = (2 if mode == "v" else 5), (2 if mode == "u" else 5)
+    values = [[scale*(.01+.06*int((mode == "v" or i == 2) and (mode == "u" or j == 2)))
+               for j in range(nv)] for i in range(nu)]
+    offset = source.variable_offset(values, u=u, v=v)
+    assert offset.is_valid and offset.counts == (1, 0, 0)
+    assert offset.area > 0
+    (offset.export_step if extension == "step" else offset.export_xt)(path)
+    readback = Sheet.read(path)
+    assert readback.is_valid and readback.counts == offset.counts
+    assert readback.area == pytest.approx(offset.area, rel=1e-7, abs=0)
+    with pytest.raises(ValueError):
+        source.variable_offset(values, u=(0., 1.), v=v)
+    with pytest.raises(ValueError):
+        source.variable_offset(values, u=u, v=(0., 1.))
+    with pytest.raises(ValueError):
+        source.variable_offset([[(x-2*scale)*(-1 if reverse else 1) for x in row] for row in values], u=u, v=v)
+    with pytest.raises(ValueError):
+        source.variable_offset([[.01*scale]*2, [.08*scale]*2], u=u, v=v)
