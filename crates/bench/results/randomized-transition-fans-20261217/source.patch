@@ -1,0 +1,621 @@
+diff --git a/crates/model/src/blend/network.rs b/crates/model/src/blend/network.rs
+index 4193951..93068cd 100644
+--- a/crates/model/src/blend/network.rs
++++ b/crates/model/src/blend/network.rs
+@@ -171,6 +171,16 @@ fn inspect(body: &Body, e: EdgeId) -> Result<Edge> {
+ }
+ 
+ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64) -> Result<Corner> {
++    corner_at(body, body.position(v), faces, side, r)
++}
++
++fn corner_at(
++    body: &Body,
++    start: Vec3,
++    faces: &BTreeSet<FaceId>,
++    side: f64,
++    r: f64,
++) -> Result<Corner> {
+     let fs: Vec<_> = faces.iter().copied().collect();
+     if fs.len() < 3 {
+         return Err("at least three supports required".into());
+@@ -183,7 +193,7 @@ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64)
+         .iter()
+         .map(|&f| body.face_orientation(f).unwrap().sign())
+         .collect();
+-    let mut c = body.position(v);
++    let mut c = start;
+     for _ in 0..40 {
+         let mut ns = vec![Vec3::ZERO; fs.len()];
+         let mut rhs = vec![0.; fs.len()];
+diff --git a/crates/model/src/blend/network/split.rs b/crates/model/src/blend/network/split.rs
+index 0524c7a..6535438 100644
+--- a/crates/model/src/blend/network/split.rs
++++ b/crates/model/src/blend/network/split.rs
+@@ -9,6 +9,8 @@ use openkernel_math::Vec3;
+ use openkernel_topo::{Body, EdgeId, EntityRef, FaceId, Sense, VertexId};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
++mod transition;
++
+ struct Branch {
+     ends: [usize; 2],
+     faces: [FaceId; 2],
+@@ -180,7 +182,6 @@ pub(super) fn round(
+             old: Some(id),
+         });
+     }
+-    let mut synthetic = 0;
+     for ids in clusters.values() {
+         for (k, &a) in ids.iter().enumerate() {
+             for &b in &ids[k + 1..] {
+@@ -202,11 +203,26 @@ pub(super) fn round(
+                         faces: [*u, *v],
+                         old: None,
+                     });
+-                    synthetic += 1;
+                 }
+             }
+         }
+     }
++    let certificates = transition::apply(source, chosen, &parents, &mut balls, &mut branches, r)?;
++    old_images = branches
++        .iter()
++        .enumerate()
++        .filter_map(|(j, e)| e.old.map(|old| (old, j)))
++        .collect();
++    let synthetic = branches.iter().filter(|e| e.old.is_none()).count();
++    let constraints: Vec<_> = parents
++        .iter()
++        .enumerate()
++        .map(|(j, v)| {
++            certificates
++                .get(&j)
++                .map_or_else(|| original[v].clone(), |c| c.constraints.clone())
++        })
++        .collect();
+     for (j, ball) in balls.iter().enumerate() {
+         let incident: Vec<_> = branches.iter().filter(|e| e.ends.contains(&j)).collect();
+         let fs: Vec<_> = ball.contacts.keys().copied().collect();
+@@ -231,7 +247,13 @@ pub(super) fn round(
+     let mut rings = Vec::new();
+     for f in source.faces() {
+         for &l in &source.face(f).loops {
+-            let fins = source.loop_(l).fins();
++            let fins: Vec<_> = source
++                .loop_(l)
++                .fins()
++                .iter()
++                .copied()
++                .filter(|&h| old_images.contains_key(&source.fin(h).edge))
++                .collect();
+             if fins.is_empty() {
+                 return Err("isolated centre carrier loop".into());
+             }
+@@ -293,6 +315,9 @@ pub(super) fn round(
+     body.set_resolution(source.res_size(), source.res_linear())
+         .map_err(|_| Failure::Overflow)?;
+     let mut images = BTreeMap::<EntityRef, Vec<EntityRef>>::new();
++    for old in source.edges().filter(|e| !old_images.contains_key(e)) {
++        images.insert(old.into(), Vec::new());
++    }
+     let mut regions = BTreeMap::from([(source.exterior(), body.exterior())]);
+     for x in source.regions() {
+         if x != source.exterior() {
+@@ -462,8 +487,8 @@ pub(super) fn round(
+             .first()
+             .into_iter()
+             .flat_map(|&i| {
+-                original[&parents[i]]
+-                    .intersection(&original[&parents[e.ends[1]]])
++                constraints[i]
++                    .intersection(&constraints[e.ends[1]])
+                     .copied()
+             })
+             .map(|f| faces[&f])
+@@ -495,17 +520,23 @@ pub(super) fn round(
+                         .map(|&j| balls[j].centre.distance(source.position(parents[j])))
+                         .sum::<f64>()
+                         + source.res_linear()
+-                } else if e
+-                    .ends
+-                    .iter()
+-                    .all(|&j| continued_corner(source, parents[j], &balls[j], r))
+-                {
++                } else if let Some(extent) = transition::connector_extent(&certificates, e) {
++                    extent + source.res_linear()
++                } else if e.ends.iter().all(|&j| {
++                    certificates.contains_key(&j)
++                        || continued_corner(source, parents[j], &balls[j], r)
++                }) {
+                     // A new connector can span an acute fan. Bound it by
+                     // its two independently followed radius-zero branches,
+                     // not an increased multiple of the blend radius.
+                     e.ends
+                         .iter()
+-                        .map(|&j| balls[j].centre.distance(source.position(parents[j])))
++                        .map(|&j| {
++                            certificates.get(&j).map_or_else(
++                                || balls[j].centre.distance(source.position(parents[j])),
++                                |c| c.extent,
++                            )
++                        })
+                         .sum::<f64>()
+                         + source.res_linear()
+                 } else {
+@@ -528,8 +559,8 @@ pub(super) fn round(
+                     .first()
+                     .into_iter()
+                     .flat_map(|&i| {
+-                        original[&parents[i]]
+-                            .intersection(&original[&parents[e.ends[1]]])
++                        constraints[i]
++                            .intersection(&constraints[e.ends[1]])
+                             .copied()
+                     })
+                     .map(|f| faces[&f])
+@@ -615,20 +646,37 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
+         return super::smooth::continued_corner(body, v, ball, radius);
+     }
+     let fs: Vec<_> = ball.contacts.keys().copied().collect();
+-    let [a, b, c] = fs.as_slice() else {
++    let Ok(fs) = <[FaceId; 3]>::try_from(fs) else {
+         return false;
+     };
+-    let fs = [*a, *b, *c];
+-    let start = body.position(v);
++    follow_corner(
++        body,
++        fs,
++        body.position(v),
++        0.,
++        radius,
++        &ball.contacts.keys().copied().collect(),
++    )
++    .is_some_and(|p| p.distance(ball.centre) <= 0.01 * body.res_linear())
++}
++
++fn follow_corner(
++    body: &Body,
++    fs: [FaceId; 3],
++    start: Vec3,
++    start_radius: f64,
++    radius: f64,
++    constraints: &BTreeSet<FaceId>,
++) -> Option<Vec3> {
+     let mut point = start;
+     let mut orientation = None::<f64>;
+-    let mut reached = 0.;
++    let mut reached = start_radius;
+     let mut increment = radius / 64.;
+     let mut attempts = 0;
+     while reached < radius {
+         attempts += 1;
+         if attempts > 4096 || increment < radius / 1048576. {
+-            return false;
++            return None;
+         }
+         let r = (reached + increment).min(radius);
+         let anchor = point;
+@@ -640,15 +688,11 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
+             let mut rhs = [0.; 3];
+             for i in 0..3 {
+                 let Ok(s) = support(body, fs[i]) else {
+-                    return false;
++                    return None;
+                 };
+                 let (d, n) = s.distance_and_normal(trial);
+-                let Some(n) = n else {
+-                    return false;
+-                };
+-                let Some(sense) = body.face_orientation(fs[i]) else {
+-                    return false;
+-                };
++                let n = n?;
++                let sense = body.face_orientation(fs[i])?;
+                 rows[i] = n * sense.sign();
+                 rhs[i] = -r - d * sense.sign();
+             }
+@@ -693,12 +737,20 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
+             increment *= 0.5;
+             continue;
+         }
++        if constraints.iter().any(|&f| {
++            support(body, f).map_or(true, |s| {
++                let d = s.signed_distance(trial) * body.face_orientation(f).unwrap().sign() + r;
++                !d.is_finite() || d > 0.01 * body.res_linear()
++            })
++        }) {
++            return None;
++        }
+         point = trial;
+         orientation = trial_orientation;
+         reached = r;
+         increment = (increment * 1.5).min(radius / 64.);
+     }
+-    point.distance(ball.centre) <= 0.01 * body.res_linear()
++    Some(point)
+ }
+ 
+ /// A bounded local continuation, not a general certified offset solver.
+diff --git a/crates/model/src/blend/network/split/transition.rs b/crates/model/src/blend/network/split/transition.rs
+new file mode 100644
+index 0000000..0916f5e
+--- /dev/null
++++ b/crates/model/src/blend/network/split/transition.rs
+@@ -0,0 +1,283 @@
++//! A single isolated four-support collision, followed by its dual edge flip.
++//! No reversed centre guide is accepted without locating the collision first.
++use super::*;
++
++pub(super) struct Certificate {
++    pub(super) constraints: BTreeSet<FaceId>,
++    pub(super) extent: f64,
++    event: Vec3,
++    event_radius: f64,
++    target_distance: f64,
++}
++
++pub(super) fn connector_extent(
++    certificates: &BTreeMap<usize, Certificate>,
++    branch: &Branch,
++) -> Option<f64> {
++    if branch.old.is_some() {
++        return None;
++    }
++    let a = certificates.get(&branch.ends[0])?;
++    let b = certificates.get(&branch.ends[1])?;
++    (a.event == b.event && a.event_radius == b.event_radius)
++        .then_some(a.target_distance + b.target_distance)
++}
++
++pub(super) fn apply(
++    source: &Body,
++    chosen: &BTreeSet<EdgeId>,
++    parents: &[VertexId],
++    balls: &mut [Corner],
++    branches: &mut [Branch],
++    radius: f64,
++) -> Result<BTreeMap<usize, Certificate>> {
++    let mut consumed = Vec::new();
++    for (j, branch) in branches.iter().enumerate() {
++        let Some(old) = branch.old.filter(|e| chosen.contains(e)) else {
++            continue;
++        };
++        if branch.ends.iter().any(|&i| balls[i].seam.is_some()) {
++            continue;
++        }
++        let (curve, _) = need(source.edge_curve(old), "transition source curve")?;
++        let curve = match curve {
++            Curve::Trimmed(t) => t.basis(),
++            _ => curve,
++        };
++        let span = need(source.edge_interval(old), "transition source interval")?;
++        let ts = [0, 1].map(|i| {
++            projection(
++                source,
++                curve,
++                span.at(i as f64),
++                balls[branch.ends[i]].centre,
++            )
++        });
++        if let [Some(a), Some(b)] = ts {
++            if (b - a) * (span.end - span.start) <= 0. {
++                consumed.push(j);
++            }
++        }
++    }
++    if consumed.is_empty() {
++        return Ok(BTreeMap::new());
++    }
++    let [edge] = consumed.as_slice() else {
++        return Err("coupled centre collisions require continuation".into());
++    };
++    let edge = *edge;
++    let ends = branches[edge].ends;
++    let shared = branches[edge].faces;
++    if parents[ends[0]] == parents[ends[1]]
++        || ends.iter().any(|&i| {
++            balls[i].contacts.len() != 3
++                || balls[i].seam.is_some()
++                || parents.iter().filter(|&&v| v == parents[i]).count() != 1
++                || branches.iter().filter(|b| b.ends.contains(&i)).count() != 3
++        })
++    {
++        return Err("centre collision requires two isolated trivalent cells".into());
++    }
++    let opposite = ends.map(|i| {
++        balls[i]
++            .contacts
++            .keys()
++            .copied()
++            .find(|f| !shared.contains(f))
++    });
++    let [Some(c), Some(d)] = opposite else {
++        return Err(Failure::Overflow);
++    };
++    // Different components of the same two supports may already meet on
++    // another edge. The oriented face cycles below validate the new local
++    // incidence; a global face-pair uniqueness test would reject valid flips.
++    if c == d {
++        return Err("collision has no distinct opposite supports".into());
++    }
++    let domain = BTreeSet::from([shared[0], shared[1], c, d]);
++    let old_faces = ends.map(|i| balls[i].contacts.keys().copied().collect::<BTreeSet<_>>());
++    let other = [d, c];
++    let residual = |point: Vec3, f: FaceId, r: f64| -> Result<f64> {
++        Ok(
++            support(source, f)?.signed_distance(point) * source.face_orientation(f).unwrap().sign()
++                + r,
++        )
++    };
++    let tolerance = 0.01 * source.res_linear();
++    for i in 0..2 {
++        if residual(source.position(parents[ends[i]]), other[i], 0.)? >= -tolerance
++            || residual(balls[ends[i]].centre, other[i], radius)? <= tolerance
++            || !continued_corner(source, parents[ends[i]], &balls[ends[i]], radius)
++        {
++            return Err("unbracketed signed centre collision".into());
++        }
++    }
++    let mut low = 0.;
++    let mut high = radius;
++    for _ in 0..64 {
++        let r = (low + high) * 0.5;
++        let ball = super::super::corner_at(
++            source,
++            source.position(parents[ends[0]]),
++            &old_faces[0],
++            -1.,
++            r,
++        )?;
++        if residual(ball.centre, d, r)? > 0. {
++            high = r;
++        } else {
++            low = r;
++        }
++    }
++    let event_radius = (low + high) * 0.5;
++    if event_radius <= source.res_linear() || radius - event_radius <= source.res_linear() {
++        return Err("unresolved endpoint centre collision".into());
++    }
++    let mut event_roots = Vec::new();
++    for i in 0..2 {
++        let ball = super::super::corner_at(
++            source,
++            source.position(parents[ends[i]]),
++            &old_faces[i],
++            -1.,
++            event_radius,
++        )?;
++        let fs: [FaceId; 3] = old_faces[i]
++            .iter()
++            .copied()
++            .collect::<Vec<_>>()
++            .try_into()
++            .map_err(|_| Failure::Overflow)?;
++        let incoming = follow_corner(
++            source,
++            fs,
++            source.position(parents[ends[i]]),
++            0.,
++            event_radius,
++            &domain,
++        )
++        .ok_or("infeasible incoming centre collision")?;
++        if incoming.distance(ball.centre) > tolerance {
++            return Err("disconnected incoming centre collision".into());
++        }
++        event_roots.push(ball.centre);
++    }
++    let event = event_roots[0];
++    if event.distance(event_roots[1]) > tolerance
++        || domain.iter().any(|&f| {
++            residual(event, f, event_radius).map_or(true, |x| !x.is_finite() || x.abs() > tolerance)
++        })
++    {
++        return Err("four supports did not meet at one centre collision".into());
++    }
++    let mut replacements = Vec::new();
++    let mut certificates = BTreeMap::new();
++    for i in 0..2 {
++        let fs = [shared[i], c, d];
++        let point = follow_corner(source, fs, event, event_radius, radius, &domain)
++            .ok_or("disconnected outgoing centre collision")?;
++        let ball = super::super::corner_at(source, point, &fs.into_iter().collect(), -1., radius)?;
++        if ball.centre.distance(point) > tolerance {
++            return Err("outgoing collision endpoint mismatch".into());
++        }
++        certificates.insert(
++            ends[i],
++            Certificate {
++                constraints: domain.clone(),
++                extent: source.position(parents[ends[i]]).distance(event)
++                    + event.distance(ball.centre),
++                event,
++                event_radius,
++                target_distance: event.distance(ball.centre),
++            },
++        );
++        replacements.push(ball);
++    }
++    if replacements[0].centre.distance(replacements[1].centre) <= source.res_linear() {
++        return Err("collapsed outgoing centre branch".into());
++    }
++    // Surviving A-C/A-D branches meet at the new A-C-D cell; B-C/B-D
++    // meet at B-C-D. The consumed A-B edge is replaced by a new C-D edge.
++    let mut rewired = Vec::new();
++    for (j, branch) in branches.iter().enumerate() {
++        if j == edge {
++            continue;
++        }
++        let mut new_ends = branch.ends;
++        for endpoint in &mut new_ends {
++            if ends.contains(endpoint) {
++                let matches: Vec<_> = (0..2)
++                    .filter(|&i| {
++                        branch
++                            .faces
++                            .iter()
++                            .all(|f| replacements[i].contacts.contains_key(f))
++                    })
++                    .collect();
++                let [i] = matches.as_slice() else {
++                    return Err("ambiguous collision branch incidence".into());
++                };
++                *endpoint = ends[*i];
++            }
++        }
++        if new_ends[0] == new_ends[1] {
++            return Err("collision created a self branch".into());
++        }
++        rewired.push((j, new_ends));
++    }
++    for (j, new_ends) in rewired {
++        branches[j].ends = new_ends;
++    }
++    branches[edge] = Branch {
++        ends,
++        faces: [c, d],
++        old: None,
++    };
++    for (i, ball) in replacements.into_iter().enumerate() {
++        balls[ends[i]] = ball;
++    }
++    Ok(certificates)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use openkernel_geom::Plane;
++    use openkernel_topo::BodyKind;
++
++    #[test]
++    fn continuation_preserves_signed_roots_and_rejects_a_fourth_wall_crossing() {
++        let mut body = Body::new(BodyKind::Solid);
++        body.set_resolution(100., 1e-8).unwrap();
++        let void = body.add_shell(body.exterior());
++        let region = body.add_region(true);
++        let solid = body.add_shell(region);
++        let fs = [Vec3::X, Vec3::Y, Vec3::Z].map(|normal| {
++            let x = if normal == Vec3::X { Vec3::Y } else { Vec3::X };
++            let surface =
++                body.add_surface(Plane::new(Vec3::ZERO, normal, x).unwrap(), Sense::Positive);
++            body.add_face(Some(surface), Sense::Positive, void, solid)
++        });
++        let domain = fs.into_iter().collect();
++        let target = follow_corner(&body, fs, Vec3::ZERO, 0., 0.1, &domain).unwrap();
++        assert!(target.distance(Vec3::new(-0.1, -0.1, -0.1)) < 0.01 * body.res_linear());
++        let restarted = follow_corner(
++            &body,
++            fs,
++            Vec3::new(-0.05, -0.05, -0.05),
++            0.05,
++            0.1,
++            &domain,
++        )
++        .unwrap();
++        assert!(restarted.distance(target) < 0.01 * body.res_linear());
++        let surface = body.add_surface(
++            Plane::new(Vec3::new(0., 0., -0.1), -Vec3::Z, Vec3::X).unwrap(),
++            Sense::Positive,
++        );
++        let extra = body.add_face(Some(surface), Sense::Positive, void, solid);
++        let mut blocked = domain;
++        blocked.insert(extra);
++        assert!(follow_corner(&body, fs, Vec3::ZERO, 0., 0.1, &blocked).is_none());
++    }
++}
+diff --git a/crates/model/tests/fixtures/reversed_centre_cones.txt b/crates/model/tests/fixtures/reversed_centre_cones.txt
+new file mode 100644
+index 0000000..be367f8
+--- /dev/null
++++ b/crates/model/tests/fixtures/reversed_centre_cones.txt
+@@ -0,0 +1 @@
++5 1 0.7058006265603618 -56.443035486615635 39.030283161490864 -51.4715355340885 0.9242632644869181 0.2775479439181409 0.26211554083418587 2 -0.16360593539095464 0.844522022324615 0.5099172988961965 0.610619513826329 -0.31928189320866446 0.7247088256697227 41.334581237065606 0.07143975577647126 2 -0.8268544953234421 -0.05838898611717594 0.559376769149045 -0.5582861752573323 -0.03509590371268167 -0.8289057992674013 71.13003350573806 0.05506718589319161 2 -0.26180014314060734 -0.706916628524144 0.65706131020447 0.8726941809760718 0.11733817077176728 0.4739584582750252 68.88583333044097 0.10032209810766518 2 0.6323097447785351 -0.6126135369664394 0.47422467352888004 -0.7000061835072691 -0.7140531721910663 0.010927503624475648 37.2401141104521 0.13581111636838716 2 0.7704598526707617 0.40371009655462675 0.49336576022501005 -0.24308926811344778 0.9014995791923592 -0.35805881701763353 59.94455361583344 0.13770580649607503
+diff --git a/crates/model/tests/reversed_centre_transition.rs b/crates/model/tests/reversed_centre_transition.rs
+new file mode 100644
+index 0000000..9657280
+--- /dev/null
++++ b/crates/model/tests/reversed_centre_transition.rs
+@@ -0,0 +1,79 @@
++//! Regression from the already opened randomized discovery set, not a holdout.
++use openkernel_math::{Frame, Vec3};
++use openkernel_model::{blend_edges, cone, intersect, tessellate, unite, FacetOptions};
++use openkernel_topo::check;
++
++#[test]
++fn consumed_conical_centre_edge_changes_adjacency_without_reversing_the_guide() {
++    let values: Vec<f64> = include_str!("fixtures/reversed_centre_cones.txt")
++        .split_whitespace()
++        .map(|s| s.parse().unwrap())
++        .collect();
++    let n = values[0] as usize;
++    assert_eq!(values[1], 1.);
++    let radius = values[2];
++    let origin = Vec3::new(values[3], values[4], values[5]);
++    let frame = Frame::from_z(origin, Vec3::new(values[6], values[7], values[8])).unwrap();
++    let walls: Vec<_> = (0..n)
++        .map(|i| {
++            let p = &values[9 + i * 9..9 + (i + 1) * 9];
++            assert_eq!(p[0], 2.);
++            let normal = frame.vector(p[1], p[2], p[3]);
++            let tangent = frame.vector(p[4], p[5], p[6]);
++            let r = p[7];
++            let slope = p[8];
++            let alpha = slope.atan();
++            let axis = tangent * alpha.cos() - normal * alpha.sin();
++            let radial = normal * alpha.cos() + tangent * alpha.sin();
++            let centre = origin - radial * r;
++            let height = 6. * r;
++            cone(
++                &Frame::from_z(centre - axis * (height / 2.), axis).unwrap(),
++                r - slope * height / 2.,
++                r + slope * height / 2.,
++                height,
++            )
++            .unwrap()
++        })
++        .collect();
++    let source = walls[2..]
++        .iter()
++        .fold(unite(&walls[0], &walls[1]).unwrap(), |b, w| {
++            intersect(&b, w).unwrap()
++        });
++    assert!(check(&source).is_empty());
++    let saved = source.clone();
++    let result = blend_edges(&source, &source.edges().collect::<Vec<_>>(), radius).unwrap();
++    openkernel_topo::compare(&source, &saved).unwrap();
++    assert!(check(&result).is_empty());
++    assert_eq!(
++        result.regions().filter(|&r| result.region(r).solid).count(),
++        1
++    );
++    assert!(tessellate(&result, &FacetOptions::new(radius * 0.1, 0.15))
++        .unwrap()
++        .is_closed());
++    for edge in result.edges() {
++        let faces = result.faces_of_edge(edge);
++        assert_eq!(faces.len(), 2);
++        let (curve, _) = result.edge_curve(edge).unwrap();
++        let span = result.edge_interval(edge).unwrap();
++        for i in 0..=24 {
++            let point = curve.point(span.at(i as f64 / 24.));
++            let normals: Vec<_> = faces
++                .iter()
++                .map(|&f| {
++                    let surface = result
++                        .surface(result.face(f).surface.unwrap())
++                        .def
++                        .as_basic()
++                        .unwrap();
++                    let (u, v) = surface.parameters_of(point);
++                    assert!(surface.point(u, v).distance(point) <= result.res_linear());
++                    result.face_normal(f, u, v).unwrap()
++                })
++                .collect();
++            assert!(normals[0].distance(normals[1]) < 2e-5);
++        }
++    }
++}

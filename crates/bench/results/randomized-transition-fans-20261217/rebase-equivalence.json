@@ -1,0 +1,13 @@
+{
+  "original": "27dfd4b20672f181af62b9588edbe4c6ceb3653c",
+  "rebased": "de09c4aa9bca007fa884cee3fd9138fd29e266b1",
+  "base": "a827715a44a260ce3ce141aebda4c1e52b1424eb",
+  "files": {
+    "crates/model/src/blend/network.rs": "7e07dd30bf0d0ef8bc2f1307bed65e3b8fd6fa04610dfe972901d4b7db20511f",
+    "crates/model/src/blend/network/split.rs": "83191edcf84482d590e0330ba50daad770cd22ea02a6a8444edb00d17d85d692",
+    "crates/model/src/blend/network/split/transition.rs": "344d15f21dc1109b1a260753ec1b4f5a5cedd4bd9437c781462ecbcc79c83fa2",
+    "crates/model/tests/fixtures/reversed_centre_cones.txt": "77645b565ac2313492f189db45447e268ff2ad9c50b6e0100177520289d1d728",
+    "crates/model/tests/reversed_centre_transition.rs": "c43887237016f981da647318fc42b0a983e89514d3f769261a50c61326bb7b7a"
+  },
+  "policy": "No solver tuning after confirmation opening. All five changed model files are byte-identical across the integration rebase."
+}

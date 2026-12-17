@@ -1,0 +1,498 @@
+{
+  "scope": "Development fixtures and independent STEP readback, not independently constructed reference-fillet parity. Six new remaining high-valence cases, cylinder five-way and mixed six-way across three scale/poses, not arbitrary supports or general fan parity.",
+  "deadline_seconds": 180,
+  "groups": {
+    "existing": [
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 1,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 1,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 1,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 2,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 2,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 4,
+        "mode": 2,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 1,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 1,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 1,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 2,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 2,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 2,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 1,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 1,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 1,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 2,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 2,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 2,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      }
+    ],
+    "cylindrical-stops": [
+      {
+        "kind": "stops-cylinder",
+        "n": 4,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 4,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 4,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 5,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 5,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 5,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 6,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 6,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "stops-cylinder",
+        "n": 6,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      }
+    ],
+    "noncircular": [
+      {
+        "kind": "cylinder",
+        "n": 4,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "cylinder",
+        "n": 4,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "cylinder",
+        "n": 4,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 4,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 4,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 4,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      }
+    ],
+    "primary": [
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 5,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "sphere",
+        "n": 6,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      }
+    ],
+    "prior-high-valence": [
+      {
+        "kind": "mixed",
+        "n": 5,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 5,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 5,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "cylinder",
+        "n": 6,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "cylinder",
+        "n": 6,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "cylinder",
+        "n": 6,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      }
+    ],
+    "extended": [
+      {
+        "kind": "cylinder",
+        "n": 5,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "cylinder",
+        "n": 5,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "cylinder",
+        "n": 5,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 6,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 6,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1,
+        "radius": 0.2
+      },
+      {
+        "kind": "mixed",
+        "n": 6,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1,
+        "radius": 0.2
+      }
+    ]
+  }
+}
