@@ -1,6 +1,7 @@
 //! Conservative, transactional native repairs of imported boundary models.
 mod curves;
 mod surfaces;
+mod vertices;
 use crate::{mass_properties, ModelError};
 use openkernel_geom::{Curve, SpCurve, Surface};
 use openkernel_topo::{check, Body, EdgeId, EntityRef, Fault, FaultCode, FinId, Sense};
@@ -28,6 +29,7 @@ pub struct HealReport {
     pub before_faults: Vec<Fault>,
     pub after_faults: Vec<Fault>,
     pub sewn_edges: usize,
+    pub welded_vertices: usize,
     pub merged_tiny_edges: usize,
     pub merged_sliver_faces: usize,
     pub repaired_orientations: usize,
@@ -125,7 +127,8 @@ fn accept_pcurves(
     }
 }
 
-/// Repair bounded line/circle/spline edge gaps, redundant collinear tiny edges,
+/// Repair disconnected loop corners, bounded line/circle/spline edge gaps,
+/// redundant collinear tiny edges,
 /// coplanar slivers, disconnected vertex fans, reversed orientation, ill-scaled
 /// spline parameters, reconstructible analytic trims and absent fin pcurves.
 /// Non-coplanar sliver removal is unsupported. Validity is reported, never assumed.
@@ -143,6 +146,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         before_faults: check(input),
         ..Default::default()
     };
+    vertices::stitch(&mut body, options, &mut report);
     // Multiple pinches can be coupled by the shell's Euler characteristic.
     // Validate the complete fan split transaction, not its odd intermediate
     // vertex counts. If the batch is unsupported, retain independent repairs.
