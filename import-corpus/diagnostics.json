@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_commit": "450e9a090c209fb6fb86e2d89c8aefacc82f3383",
-    "binary_sha256": "0a6748e239946ffac08917f5f65d26a57d956b87c7d39863c7cf4ddf81049515",
+    "git_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
+    "binary_sha256": "2fdce628a5ed3dd38d400f94a013b9455617b8c079aa654ef449ad0acee19204",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -36,6 +36,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 2092,
@@ -63,6 +65,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 2,
@@ -78,7 +82,7 @@
             }
           ]
         },
-        "seconds": 9.864898708
+        "seconds": 9.607509333999928
       },
       "comparison": {
         "status": "unavailable"
@@ -109,6 +113,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 2100,
@@ -136,6 +142,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 2,
@@ -151,7 +159,7 @@
             }
           ]
         },
-        "seconds": 0.7998329999999996
+        "seconds": 0.7701577079999424
       },
       "comparison": {
         "status": "unavailable"
@@ -182,6 +190,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 536,
@@ -197,7 +207,7 @@
             }
           ]
         },
-        "seconds": 0.26892162499999905
+        "seconds": 0.2549728750000213
       },
       "comparison": {
         "status": "unavailable"
@@ -228,6 +238,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 552,
@@ -243,7 +255,7 @@
             }
           ]
         },
-        "seconds": 0.28830108400000043
+        "seconds": 0.2811302079999223
       },
       "comparison": {
         "status": "match",
@@ -282,6 +294,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 2,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 192,
@@ -297,7 +311,7 @@
             }
           ]
         },
-        "seconds": 0.07104287499999984
+        "seconds": 0.0684360000000197
       },
       "comparison": {
         "status": "unavailable"
@@ -328,6 +342,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 3,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 200,
@@ -343,7 +359,7 @@
             }
           ]
         },
-        "seconds": 0.06726616699999965
+        "seconds": 0.06624295899996469
       },
       "comparison": {
         "status": "match",
@@ -382,6 +398,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 3,
@@ -409,6 +427,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 3,
@@ -436,6 +456,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 1634,
@@ -451,7 +473,7 @@
             }
           ]
         },
-        "seconds": 0.6813795000000002
+        "seconds": 0.6980458329999237
       },
       "comparison": {
         "status": "unavailable"
@@ -482,6 +504,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 3,
@@ -509,6 +533,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 3,
@@ -536,6 +562,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 1698,
@@ -551,7 +579,7 @@
             }
           ]
         },
-        "seconds": 0.6518037500000009
+        "seconds": 0.6236707500000875
       },
       "comparison": {
         "status": "match",
@@ -590,6 +618,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 924,
@@ -605,7 +635,7 @@
             }
           ]
         },
-        "seconds": 1.2733769170000002
+        "seconds": 1.278509999999983
       },
       "comparison": {
         "status": "unavailable"
@@ -636,6 +666,8 @@
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
                 "split_vertices": 0,
+                "split_edge_fans": 0,
+                "split_shells": 0,
                 "reconstructed_splines": 0,
                 "reparameterized_splines": 0,
                 "rebuilt_pcurves": 926,
@@ -651,7 +683,7 @@
             }
           ]
         },
-        "seconds": 0.8560014579999997
+        "seconds": 0.8312621659999877
       },
       "comparison": {
         "status": "unavailable"
@@ -1351,31 +1383,7 @@
       "healed_comparison": "mismatch"
     },
     {
-      "id": "kicad-bdb7c9dc80404d06",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-2c8192863e8ef809",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "timeout",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-d171135f007377fb",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-b71a70a0f28156d8",
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",

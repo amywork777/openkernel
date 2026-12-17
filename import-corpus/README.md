@@ -45,17 +45,17 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | --- | ---: | ---: | ---: | ---: |
 | ABC | 1 | 0 | 1 | 1 |
 | Fusion 360 Gallery | 224 | 223 | 224 | 219 |
-| KiCad | 256 | 225 | 246 | 243 |
+| KiCad | 256 | 225 | 249 | 246 |
 | NIST MBE PMI | 28 | 22 | 22 | 22 |
 | u-blox | 3 | 3 | 3 | 3 |
-| **Total** | 512 | 473 | 496 | 488 |
+| **Total** | 512 | 473 | 499 | 491 |
 
-Source `450e9a0` passes fmt, strict default/all-feature Clippy, 1026 release workspace
+Source `96c9259` passes fmt, strict default/all-feature Clippy, 1032 release workspace
 tests and 22 harness/referee controls. `validation.json` records the clean source,
 frozen executable, manifest and log hashes.
 
-Default-budget validity is 96.9% and strict-or-healed mass matching is 95.3%. Healing
-alone matches 488/512. **Strict matches lost after healing: 0**, unchanged from the
+Default-budget validity is 97.5% and strict-or-healed mass matching is 95.9%. Healing
+alone matches 491/512. **Strict matches lost after healing: 0**, unchanged from the
 previous validated replay. Previously matching cases lost: 0. All 20/20 pilot cases
 match.
 
@@ -64,13 +64,24 @@ default-budget failures, 2 have resolved and 7 remain. The original 124-file sub
 117 matches versus its first 108. Unsupported inputs, invalid references and timeouts
 stay in the denominator.
 
-New native changes translate whole torus UV control hulls by integer turns into the
-retained radial chart, with a bound on floating-point phase loss. Original scaled
-apple/horn patches and excluded-lobe controls cover the reader change. Native healing
-stitches only explicitly disconnected consecutive loop vertices within one fixed
-geometric budget, then separates unrelated vertex fans in the same validated
-transaction. Connected nearby vertices and edge collapse remain excluded, and shell-
-disconnecting repairs are rejected. Original scaled/oblique corner, metadata and
+The latest native healing separates overused solid edges only when face connectivity at
+both endpoints independently gives identical opposing-fin pairs, then separates endpoint
+fans in the same validated transaction. Original scaled/posed tetrahedra and open-fan
+rejection controls pass. A per-face sliver-measure cache avoids repeated whole-body
+validation; accepted merges invalidate both affected faces. An adjacent-sliver chain
+verifies recomputation prevents extra merges. The previously timed-out 3,094-face model
+completes a targeted import/heal/validate/mass run in 11 seconds versus 61.5 seconds for
+the prior healing step alone, under the unchanged 60-second harness budget. Native
+healing also separates disconnected sheet-shell components after sewing, preserving
+geometry, face identities and region membership. Original scaled/oblique two-component
+sheets, connected-face controls, shell attribute propagation, idempotence and solid/wire
+rejection controls pass. Earlier native changes translate whole torus UV control hulls
+by integer turns into the retained radial chart, with a bound on floating-point phase
+loss. Original scaled apple/horn patches and excluded-lobe controls cover the reader
+change. Native healing stitches only explicitly disconnected consecutive loop vertices
+within one fixed geometric budget, then separates unrelated vertex fans in the same
+validated transaction. Connected nearby vertices and edge collapse remain excluded, and
+shell-disconnecting repairs are rejected. Original scaled/oblique corner, metadata and
 coupled-fan controls pass. Earlier STEP reader changes preserve segmented physical rims
 when removing verified explicit seam pairs and lift straight UV lines exactly on finite
 spline supports. Original cylinder/torus bands, malformed seam controls and a scaled
@@ -110,8 +121,8 @@ properties and its original error estimates remain recorded alongside per-face
 refinement estimates.
 
 There are 3 invalid prepared OCCT references; these cannot pass comparisons even when
-numerical measures agree. Raw OCCT properties match 478/512; prepared references match
-488/512. No comparison threshold was relaxed. The rewritten-OCCT-file diagnostic matches
+numerical measures agree. Raw OCCT properties match 481/512; prepared references match
+491/512. No comparison threshold was relaxed. The rewritten-OCCT-file diagnostic matches
 250/512 and does not increase native counts.
 
 `diagnostics.json` records the explicit larger-budget NIST trials and unresolved cases.
