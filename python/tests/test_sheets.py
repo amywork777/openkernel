@@ -718,3 +718,36 @@ def test_imported_torus_rim_layers(tmp_path, reverse, extension, operation, scal
             layer = sheet.thicken(distance)
             assert layer.is_valid
             assert layer.volume == pytest.approx(volume, rel=1e-7, abs=0)
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend"])
+@pytest.mark.parametrize("scale", [.01, 1.])
+def test_imported_cylinder_rim_layers(tmp_path, reverse, extension, operation, scale):
+    import math
+    from openkernel import Cylinder
+    source = Sheet.from_faces(Cylinder(scale, 3*scale), [2])
+    if reverse:
+        source = source.reversed()
+    path = tmp_path / f"cylinder.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    for u, v in [
+        ((.2, 1.4), (.3*scale, 1.2*scale)),
+        ((-8., -8.+math.tau), (-.7*scale, .8*scale)),
+        ((.3, 5.8), (2.*scale, 3.5*scale)),
+    ]:
+        sheet = getattr(source, operation)(u, v)
+        (sheet.export_step if extension == "step" else sheet.export_xt)(path)
+        sheet = Sheet.read(path)
+        radius = scale
+        du, dv = u[1]-u[0], v[1]-v[0]
+        assert sheet.is_valid
+        assert sheet.area == pytest.approx(du*radius*dv, rel=1e-8, abs=0)
+        for sign in [-1., 1.]:
+            distance = sign*.05*scale
+            r = radius+distance*(-1 if reverse else 1)
+            volume = du*dv*abs(r*r-radius*radius)/2
+            layer = sheet.thicken(distance)
+            assert layer.is_valid
+            assert layer.volume == pytest.approx(volume, rel=1e-7, abs=0)

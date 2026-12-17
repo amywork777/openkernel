@@ -68,6 +68,12 @@ pub(super) fn circular_rim(
     };
     let direction = if end > start { 1. } else { -1. };
     let (centre, axis, x_axis, radius) = match surface {
+        super::Surface::Cylinder(cylinder) => (
+            cylinder.point + cylinder.axis * v,
+            cylinder.axis,
+            cylinder.x_axis,
+            cylinder.radius,
+        ),
         super::Surface::Cone(cone) => (
             cone.point + cone.axis * v,
             cone.axis,
