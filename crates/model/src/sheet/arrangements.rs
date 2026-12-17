@@ -7,8 +7,12 @@ use super::{bad, Body, ModelError};
 /// Unresolved tangencies, overlaps and cuts that cannot bound valid faces fail
 /// explicitly. Neither input changes.
 pub fn imprint_sheet(sheet: &Body, tool: &Body) -> Result<Body, ModelError> {
-    crate::boolean::imprint_sheet(sheet, tool)
-        .map_err(|_| bad("sheet intersection arrangement could not be resolved"))
+    crate::boolean::imprint_sheet(sheet, tool).map_err(|error| match error {
+        crate::BooleanError::Intersection(_) => {
+            ModelError::Unsupported("unresolved sheet surface intersection")
+        }
+        _ => bad("sheet intersection arrangement could not be resolved"),
+    })
 }
 
 /// Imprint every sheet with every other input, returning one split sheet per
@@ -22,7 +26,10 @@ pub fn arrange_sheets(sheets: &[&Body]) -> Result<Vec<Body>, ModelError> {
     }
     let mut result = Vec::new();
     for (i, source) in sheets.iter().enumerate() {
-        if source.kind() != super::BodyKind::Sheet || !openkernel_topo::check(source).is_empty() {
+        if source.kind() != super::BodyKind::Sheet
+            || source.faces().next().is_none()
+            || !openkernel_topo::check(source).is_empty()
+        {
             return Err(bad("sheet arrangement needs valid sheets"));
         }
         let mut body = (*source).clone();
