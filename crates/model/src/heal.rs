@@ -517,6 +517,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         }
     }
     // Remove only coplanar split faces, never an actual thin wall or bevel.
+    let mut sliver_measures = std::collections::BTreeMap::new();
     for edge in body.edges().collect::<Vec<_>>() {
         if !body.contains(edge) {
             continue;
@@ -540,23 +541,25 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         {
             continue;
         }
-        let thin = |f| {
-            let Ok(sheet) = crate::extract_sheet(&body, &[f]) else {
-                return false;
-            };
-            let Ok(m) = mass_properties(&sheet) else {
-                return false;
-            };
-            let perimeter: f64 = sheet
-                .edges()
-                .filter_map(|e| {
-                    sheet
-                        .edge(e)
-                        .ends
-                        .map(|v| sheet.position(v[0]).distance(sheet.position(v[1])))
-                })
-                .sum();
-            perimeter > 0. && 2. * m.area / perimeter <= options.sliver_width
+        let mut thin = |f| {
+            *sliver_measures.entry(f).or_insert_with(|| {
+                let Ok(sheet) = crate::extract_sheet(&body, &[f]) else {
+                    return false;
+                };
+                let Ok(m) = mass_properties(&sheet) else {
+                    return false;
+                };
+                let perimeter: f64 = sheet
+                    .edges()
+                    .filter_map(|e| {
+                        sheet
+                            .edge(e)
+                            .ends
+                            .map(|v| sheet.position(v[0]).distance(sheet.position(v[1])))
+                    })
+                    .sum();
+                perimeter > 0. && 2. * m.area / perimeter <= options.sliver_width
+            })
         };
         if !thin(f) && !thin(g) {
             continue;
@@ -569,6 +572,10 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         if acceptable(&before, &candidate) {
             body = candidate;
             report.merged_sliver_faces += 1;
+            // A merged face has a new area and perimeter. Its old thinness
+            // must never trigger another merge. Other faces are unchanged.
+            sliver_measures.remove(&f);
+            sliver_measures.remove(&g);
         } else {
             report.rejected_repairs += 1;
         }
