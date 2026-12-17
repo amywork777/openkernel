@@ -29,6 +29,27 @@ impl SurfaceDerivs2 {
         let k = normal.dot(bend) / tangent.norm_squared();
         k.is_finite().then_some(k)
     }
+    // The normal map stays before both focal distances exactly when I-dS
+    // is positive definite in the tangent metric. Checking only its
+    // determinant (or the fitted normal) misses reversal of both directions.
+    fn regular_offset(&self, normal: Vec3, distance: f64) -> bool {
+        let (u, v) = (self.first.du.norm(), self.first.dv.norm());
+        if u == 0. || v == 0. || !u.is_finite() || !v.is_finite() {
+            return false;
+        }
+        let corr = (self.first.du / u).dot(self.first.dv / v);
+        let l = normal.dot(self.duu / u) * (distance / u);
+        let m = normal.dot(self.duv / u) * (distance / v);
+        let n = normal.dot(self.dvv / v) * (distance / v);
+        let (a, b, c) = (1. - l, corr - m, 1. - n);
+        let slack = 64. * f64::EPSILON * (1. + l.abs() + m.abs() + n.abs());
+        a.is_finite()
+            && b.is_finite()
+            && c.is_finite()
+            && a > slack
+            && c > slack
+            && a * c - b * b > slack * (a.abs() + c.abs() + 2. * b.abs())
+    }
 }
 
 fn unit_normal(du: Vec3, dv: Vec3) -> Option<Vec3> {
@@ -1151,7 +1172,10 @@ impl NurbsSurface {
     /// offset turns its slope there, is met only slowly or not at all. Fails if the offset turns the surface inside
     /// out, which it does where the distance is more than the radius the
     /// surface curves with on that side, or if the tolerance cannot be
-    /// met with a few hundred thousand control points.
+    /// met with a few hundred thousand control points. Principal focal crossings
+    /// are rejected at the fitting/validation samples, including simultaneous
+    /// reversal of both tangent directions. This is not a continuous regularity
+    /// or global injectivity certificate.
     pub fn offset(&self, distance: f64, tolerance: f64) -> Result<NurbsSurface> {
         // The least degree of a fitted offset. To a hundred millionth of
         // its size a cubic needs some hundreds of spans each way where
@@ -1168,6 +1192,7 @@ impl NurbsSurface {
         // The point of the true offset, the normal there and the weight
         // of this surface. Where the normal is not defined, as at a pole,
         // it is taken from a little way in.
+        let turned = GeomError::OutOfRange("distance to offset a surface by, which folds it");
         let target = |u: f64, v: f64| -> Result<(Point3, Vec3, f64)> {
             let [held, ..] = self.homogeneous_derivs(u, v);
             let point = xyz(held) / held[3];
@@ -1179,18 +1204,24 @@ impl NurbsSurface {
                     t - step
                 }
             };
-            let normal = (self.normal(u, v))
-                .or_else(|| self.normal(u, inward(v, vd)))
-                .or_else(|| self.normal(inward(u, ud), v))
-                .or_else(|| self.normal(inward(u, ud), inward(v, vd)))
-                .ok_or(GeomError::OutOfRange(
-                    "surface to offset, which has no normal",
-                ))?;
+            let (at, normal) = [
+                (u, v),
+                (u, inward(v, vd)),
+                (inward(u, ud), v),
+                (inward(u, ud), inward(v, vd)),
+            ]
+            .into_iter()
+            .find_map(|at| self.normal(at.0, at.1).map(|normal| (at, normal)))
+            .ok_or(GeomError::OutOfRange(
+                "surface to offset, which has no normal",
+            ))?;
+            if !self.derivs2(at.0, at.1).regular_offset(normal, distance) {
+                return Err(turned);
+            }
             Ok((point + normal * distance, normal, held[3]))
         };
         // How far a fitted surface is from the true offset at the worst
         // of some places, and whether it faces the other way there.
-        let turned = GeomError::OutOfRange("distance to offset a surface by, which folds it");
         let strays = |fit: &NurbsSurface, us: &[f64], vs: &[f64]| -> Result<f64> {
             let mut worst: f64 = 0.0;
             for &u in us {
