@@ -21,6 +21,7 @@ pub(super) fn round(
     chosen: &BTreeSet<EdgeId>,
     r: f64,
     generated: &BTreeSet<FaceId>,
+    generated_edges: &BTreeSet<EdgeId>,
 ) -> Result<Body> {
     if !r.is_finite() || r <= 0. {
         return Err(Failure::Overflow);
@@ -374,7 +375,40 @@ pub(super) fn round(
             let collapsed = !matches!(curve, Curve::Trimmed(_))
                 && inverse[0] == inverse[1]
                 && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear();
-            if is_selected && (collapsed || !e.ends.iter().any(|&j| balls[j].seam.is_some())) {
+            let span = need(source.edge_interval(old), "source guide span")?;
+            let certified_seam_extension = (!matches!(curve, Curve::Trimmed(_))
+                || generated_edges.contains(&old))
+                && e.ends.iter().any(|&j| balls[j].seam.is_some())
+                && e.ends.iter().any(|j| certificates.contains_key(j))
+                && ((inverse[0] == inverse[1]
+                    && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre)
+                        > source.res_linear())
+                    || inverse.iter().any(|&t| {
+                        t < span.start.min(span.end)
+                            && curve
+                                .point(t)
+                                .distance(curve.point(span.start.min(span.end)))
+                                > source.res_linear()
+                            || t > span.start.max(span.end)
+                                && curve
+                                    .point(t)
+                                    .distance(curve.point(span.start.max(span.end)))
+                                    > source.res_linear()
+                    }));
+            if is_selected && certified_seam_extension {
+                // The topology certificate supplies the displaced end; a
+                // separately certified G1 seam fixes the other. Rebuild the
+                // generated section guide and let checked offset
+                // continuation certify its whole path, not the old rail's
+                // now-inapplicable parameter interval.
+                guide_indices.insert(mapped.len());
+                body.add_curve(
+                    Line::through(balls[e.ends[0]].centre, balls[e.ends[1]].centre)
+                        .ok_or(Failure::Overflow)?,
+                    Sense::Positive,
+                )
+            } else if is_selected && (collapsed || !e.ends.iter().any(|&j| balls[j].seam.is_some()))
+            {
                 let base = match curve {
                     Curve::Trimmed(t) => t.basis(),
                     _ => curve,
@@ -1084,7 +1118,13 @@ mod tests {
             template.back_shell,
         );
         assert!(matches!(
-            round(&body, &BTreeSet::new(), 0.2, &BTreeSet::new()),
+            round(
+                &body,
+                &BTreeSet::new(),
+                0.2,
+                &BTreeSet::new(),
+                &BTreeSet::new()
+            ),
             Err(Failure::Unsupported(
                 "unsupported local offset configuration"
             ))

@@ -1,4 +1,4 @@
-//! A single four-support collision between trivalent centre cells and its dual flip.
+//! Checked sequential four-support collisions between trivalent centre cells.
 //! No reversed centre guide is accepted without locating the collision first.
 use super::*;
 
@@ -182,31 +182,276 @@ pub(super) fn apply(
     {
         return Err("four supports did not meet at one centre collision".into());
     }
-    let mut replacements = Vec::new();
-    let mut certificates = BTreeMap::new();
-    for i in 0..2 {
-        let fs = [shared[i], c, d];
-        let point = follow_corner(source, fs, event, event_radius, radius, &domain)
-            .ok_or("disconnected outgoing centre collision")?;
-        let ball = super::super::corner_at(source, point, &fs.into_iter().collect(), -1., radius)?;
-        if ball.centre.distance(point) > tolerance {
-            return Err("outgoing collision endpoint mismatch".into());
+    let mut roots = BTreeMap::new();
+    let mut next = Event {
+        edge,
+        point: event,
+        radius: event_radius,
+        domain,
+        proof: Vec::new(),
+    };
+    for _ in 0..8 {
+        flip(source, parents, balls, branches, &mut roots, &next)?;
+        let mut targets = BTreeMap::new();
+        for (&j, root) in &roots {
+            let fs = active(&balls[j])?;
+            let point = follow_corner(
+                source,
+                fs,
+                root.point,
+                root.radius,
+                radius,
+                &fs.into_iter().collect(),
+            )
+            .ok_or("disconnected signed outgoing root")?;
+            targets.insert(j, point);
         }
-        certificates.insert(
-            ends[i],
-            Certificate {
-                constraints: domain.clone(),
-                extent: source.position(parents[ends[i]]).distance(event)
-                    + event.distance(ball.centre),
-                event,
-                event_radius,
-                target_distance: event.distance(ball.centre),
-            },
-        );
-        replacements.push(ball);
+        let mut events = Vec::new();
+        for (edge, branch) in branches.iter().enumerate() {
+            if !branch.ends.iter().any(|j| roots.contains_key(j))
+                || branch.ends.iter().any(|&j| balls[j].seam.is_some())
+            {
+                continue;
+            }
+            let ends = branch.ends;
+            let shared = branch.faces;
+            let fs = [active(&balls[ends[0]])?, active(&balls[ends[1]])?];
+            let opposite = [0, 1].map(|i| fs[i].iter().copied().find(|f| !shared.contains(f)));
+            let [Some(c), Some(d)] = opposite else {
+                return Err(Failure::Overflow);
+            };
+            if c == d {
+                return Err("non-isolated repeated outgoing supports".into());
+            }
+            let other = [d, c];
+            let start_radius = ends
+                .iter()
+                .filter_map(|j| roots.get(j).map(|r| r.radius))
+                .fold(0., f64::max);
+            let mut starts = Vec::new();
+            let mut proof = Vec::new();
+            let mut domain = BTreeSet::from([shared[0], shared[1], c, d]);
+            for i in 0..2 {
+                let j = ends[i];
+                let (point, at) = roots
+                    .get(&j)
+                    .map_or((source.position(parents[j]), 0.), |r| (r.point, r.radius));
+                proof.push((fs[i], point, at));
+                let point = follow_corner(
+                    source,
+                    fs[i],
+                    point,
+                    at,
+                    start_radius,
+                    &fs[i].into_iter().collect(),
+                )
+                .ok_or("disconnected secondary start")?;
+                starts.push(point);
+                if let Some(root) = roots.get(&j) {
+                    domain.extend(&root.domain);
+                }
+                for edge in source.edges_at(parents[j]) {
+                    domain.extend(source.faces_of_edge(edge));
+                }
+            }
+            // A wall can be crossed and re-entered before the target radius.
+            // Locate the FIRST signed crossing along the continued roots,
+            // rather than deciding from target endpoints alone.
+            let mut sample = [starts[0], starts[1]];
+            let mut at = start_radius;
+            let mut inside =
+                (0..2).all(|i| residual(sample[i], other[i], at).is_ok_and(|d| d < -tolerance));
+            let mut bracket = None;
+            for station in 1..=64 {
+                let r = start_radius + (radius - start_radius) * station as f64 / 64.;
+                for i in 0..2 {
+                    sample[i] = follow_corner(
+                        source,
+                        fs[i],
+                        sample[i],
+                        at,
+                        r,
+                        &fs[i].into_iter().collect(),
+                    )
+                    .ok_or("disconnected secondary sampled root")?;
+                }
+                let signed = [
+                    residual(sample[0], other[0], r)?,
+                    residual(sample[1], other[1], r)?,
+                ];
+                if signed.iter().any(|d| *d > tolerance) {
+                    if !inside {
+                        return Err("unresolved simultaneous outgoing collision".into());
+                    }
+                    bracket = Some((at, r));
+                    break;
+                }
+                inside |= signed.iter().all(|d| *d < -tolerance);
+                at = r;
+            }
+            let Some((mut low, mut high)) = bracket else {
+                continue;
+            };
+            for _ in 0..64 {
+                let r = (low + high) * 0.5;
+                let ball = super::super::corner_at(
+                    source,
+                    starts[0],
+                    &fs[0].into_iter().collect(),
+                    -1.,
+                    r,
+                )?;
+                if residual(ball.centre, d, r)? > 0. {
+                    high = r;
+                } else {
+                    low = r;
+                }
+            }
+            let r = (low + high) * 0.5;
+            if r - start_radius <= source.res_linear() || radius - r <= source.res_linear() {
+                return Err("unresolved secondary event radius".into());
+            }
+            let point =
+                super::super::corner_at(source, starts[0], &fs[0].into_iter().collect(), -1., r)?
+                    .centre;
+            events.push(Event {
+                edge,
+                point,
+                radius: r,
+                domain,
+                proof,
+            });
+        }
+        if events.is_empty() {
+            let mut certificates = BTreeMap::new();
+            for (j, root) in roots {
+                let point = targets[&j];
+                if root.domain.iter().any(|&f| {
+                    residual(point, f, radius).map_or(true, |d| !d.is_finite() || d > tolerance)
+                }) {
+                    return Err("outgoing root crossed an unpaired wall".into());
+                }
+                let fs = active(&balls[j])?;
+                // Certify the whole final interval, not only its endpoints.
+                let followed =
+                    follow_corner(source, fs, root.point, root.radius, radius, &root.domain)
+                        .ok_or("disconnected outgoing centre collision")?;
+                if followed.distance(point) > tolerance {
+                    return Err("outgoing collision endpoint mismatch".into());
+                }
+                balls[j] =
+                    super::super::corner_at(source, point, &fs.into_iter().collect(), -1., radius)?;
+                certificates.insert(
+                    j,
+                    Certificate {
+                        constraints: root.domain,
+                        extent: root.extent + root.point.distance(point),
+                        event: root.point,
+                        event_radius: root.radius,
+                        target_distance: root.point.distance(point),
+                    },
+                );
+            }
+            return Ok(certificates);
+        }
+        events.sort_by(|a, b| a.radius.total_cmp(&b.radius));
+        if events
+            .get(1)
+            .is_some_and(|e| e.radius - events[0].radius <= source.res_linear())
+        {
+            return Err("simultaneous secondary centre collisions".into());
+        }
+        next = events.remove(0);
+        // Only the earliest event may be certified. A later proposed event
+        // can cross a wall that the earlier topology change must resolve.
+        for &(fs, point, at) in &next.proof {
+            let reached = follow_corner(source, fs, point, at, next.radius, &next.domain)
+                .ok_or("secondary event crosses an earlier wall")?;
+            if reached.distance(next.point) > tolerance {
+                return Err("secondary signed roots did not meet".into());
+            }
+        }
+        let branch = &branches[next.edge];
+        let mut collision: BTreeSet<_> = branch.faces.into_iter().collect();
+        for &j in &branch.ends {
+            collision.extend(balls[j].contacts.keys().copied());
+        }
+        if collision.len() != 4
+            || collision.iter().any(|&f| {
+                residual(next.point, f, next.radius)
+                    .map_or(true, |d| !d.is_finite() || d.abs() > tolerance)
+            })
+            || next.domain.iter().any(|&f| {
+                residual(next.point, f, next.radius)
+                    .map_or(true, |d| !d.is_finite() || d > tolerance)
+            })
+        {
+            return Err("secondary supports did not meet at one event".into());
+        }
     }
-    if replacements[0].centre.distance(replacements[1].centre) <= source.res_linear() {
-        return Err("collapsed outgoing centre branch".into());
+    Err("secondary centre event limit".into())
+}
+
+struct Station {
+    point: Vec3,
+    radius: f64,
+    extent: f64,
+    domain: BTreeSet<FaceId>,
+}
+struct Event {
+    proof: Vec<([FaceId; 3], Vec3, f64)>,
+    edge: usize,
+    point: Vec3,
+    radius: f64,
+    domain: BTreeSet<FaceId>,
+}
+fn active(ball: &Corner) -> Result<[FaceId; 3]> {
+    ball.contacts
+        .keys()
+        .copied()
+        .collect::<Vec<_>>()
+        .try_into()
+        .map_err(|_| "nontrivalent secondary centre cell".into())
+}
+fn flip(
+    source: &Body,
+    parents: &[VertexId],
+    balls: &mut [Corner],
+    branches: &mut [Branch],
+    roots: &mut BTreeMap<usize, Station>,
+    event: &Event,
+) -> Result<()> {
+    let edge = event.edge;
+    let ends = branches[edge].ends;
+    let shared = branches[edge].faces;
+    if ends.iter().any(|&j| {
+        balls[j].seam.is_some() || branches.iter().filter(|b| b.ends.contains(&j)).count() != 3
+    }) {
+        return Err("nontrivalent secondary branch incidence".into());
+    }
+    let opposite = ends.map(|j| {
+        balls[j]
+            .contacts
+            .keys()
+            .copied()
+            .find(|f| !shared.contains(f))
+    });
+    let [Some(c), Some(d)] = opposite else {
+        return Err(Failure::Overflow);
+    };
+    if c == d {
+        return Err("secondary event needs distinct opposite supports".into());
+    }
+    let mut replacements = Vec::new();
+    for f in shared {
+        let fs = [f, c, d].into_iter().collect();
+        replacements.push(super::super::corner_at(
+            source,
+            event.point,
+            &fs,
+            -1.,
+            event.radius,
+        )?);
     }
     // Surviving A-C/A-D branches meet at the new A-C-D cell; B-C/B-D
     // meet at B-C-D. The consumed A-B edge is replaced by a new C-D edge.
@@ -248,7 +493,22 @@ pub(super) fn apply(
     for (i, ball) in replacements.into_iter().enumerate() {
         balls[ends[i]] = ball;
     }
-    Ok(certificates)
+    for &j in &ends {
+        let extent = roots.get(&j).map_or_else(
+            || source.position(parents[j]).distance(event.point),
+            |r| r.extent + r.point.distance(event.point),
+        );
+        roots.insert(
+            j,
+            Station {
+                point: event.point,
+                radius: event.radius,
+                extent,
+                domain: event.domain.clone(),
+            },
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]

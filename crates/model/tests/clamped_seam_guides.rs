@@ -1,4 +1,4 @@
-//! Two already opened discovery regressions, not independent holdout cases.
+//! Already opened discovery regressions, not independent holdout cases.
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
     blend_edges, cone, cylinder, intersect, sphere, tessellate, unite, FacetOptions,
@@ -101,4 +101,9 @@ fn finite_generated_rail_keeps_separate_centres_at_a_g1_seam() {
 #[test]
 fn split_parent_cells_keep_the_full_fan_wall_certificate() {
     verify_fixture(include_str!("fixtures/clamped_seam_cylinders.txt"));
+}
+
+#[test]
+fn successive_centre_collisions_preserve_the_surviving_g1_rail() {
+    verify_fixture(include_str!("fixtures/successive_centre_collisions.txt"));
 }

@@ -34,7 +34,8 @@ pub(super) fn try_round(
     }
     if let Some(result) = curved::try_round(body, chosen, radius) {
         return Some(result.or_else(|original| {
-            split::round(body, chosen, radius, &BTreeSet::new()).map_err(|_| original)
+            split::round(body, chosen, radius, &BTreeSet::new(), &BTreeSet::new())
+                .map_err(|_| original)
         }));
     }
     if body.kind() != BodyKind::Solid || chosen.len() < 2 {
@@ -91,7 +92,8 @@ pub(super) fn try_round(
     Some(
         round(body, &Radii::constant(body, chosen, radius))
             .or_else(|original| {
-                split::round(body, chosen, radius, &BTreeSet::new()).map_err(|_| original)
+                split::round(body, chosen, radius, &BTreeSet::new(), &BTreeSet::new())
+                    .map_err(|_| original)
             })
             .map_err(|e| match e {
                 Failure::Unsupported(why) => BlendError::Unsupported(edge, why),

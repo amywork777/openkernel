@@ -119,7 +119,7 @@ fn ordered(
     // A free-form continuation must have been created by the primary roll
     // above, not supplied as an arbitrary input support. Positive analytic
     // walls make that provenance unambiguous even after topology renumbering.
-    let generated = if body.faces().all(|f| {
+    let analytic_source = body.faces().all(|f| {
         body.face_orientation(f)
             .is_some_and(|sense| sense.sign() == 1.)
             && matches!(
@@ -128,7 +128,8 @@ fn ordered(
                     | super::Surface::Cylinder(_)
                     | super::Surface::Cone(_))
             )
-    }) {
+    });
+    let generated = if analytic_source {
         out.faces()
             .filter(|&f| matches!(super::support(&out, f), Ok(super::Surface::Nurbs(_))))
             .collect()
@@ -136,9 +137,18 @@ fn ordered(
         BTreeSet::new()
     };
 
+    // Only rails newly created by the primary roll may lose their generated
+    // trim interval during a certified topology change. Descendants of input
+    // edges retain user-supplied trims, even on the same support.
+    let generated_edges = if analytic_source {
+        out.edges().filter(|e| !inherited.contains(e)).collect()
+    } else {
+        BTreeSet::new()
+    };
     network_round(&out, &Radii::constant(&out, &rest, radius))
         .or_else(|original| {
-            super::split::round(&out, &rest, radius, &generated).map_err(|_| original)
+            super::split::round(&out, &rest, radius, &generated, &generated_edges)
+                .map_err(|_| original)
         })
         .map_err(|e| match e {
             super::Failure::Overflow => BlendError::TooLarge(first),
