@@ -77,3 +77,56 @@ fn native_isocurves_keep_their_branch_at_regular_tangential_contacts() {
         .iter()
         .any(|f| f.code == openkernel_topo::FaultCode::EdgeOffSurface));
 }
+
+#[test]
+fn rational_native_charts_survive_body_transforms() {
+    use openkernel_math::Transform;
+    let weights = [1.2, 1., 14. / 15., 1., 1.2];
+    let poles = [
+        (-0.5, 0.25),
+        (0.75, -0.75),
+        (0., 19. / 12.),
+        (-0.75, -0.75),
+        (0.5, 0.25),
+    ];
+    let surface = NurbsSurface::new(
+        NurbsDirection {
+            degree: 4,
+            knots: KnotVector::bezier(4, 0., 1.).unwrap(),
+            count: 5,
+        },
+        NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+            count: 2,
+        },
+        poles
+            .into_iter()
+            .zip(weights)
+            .flat_map(|((x, y), w)| [Vec3::new(x / w, y / w, 0.), Vec3::new(x / w, y / w, 1.)])
+            .collect(),
+        Some(weights.into_iter().flat_map(|w| [w, w]).collect()),
+    )
+    .unwrap();
+    let body = openkernel_model::surface_sheet(
+        &surface.into(),
+        Interval::new(0., 1.),
+        Interval::new(0., 1.),
+    )
+    .unwrap();
+    let area = openkernel_model::mass_properties(&body).unwrap().area;
+    for scale in [0.1, 1., 10.] {
+        let pose = Transform::scaling(Vec3::ZERO, scale)
+            .unwrap()
+            .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 0.4).unwrap())
+            .then(&Transform::translation(Vec3::new(3., -2., 1.)));
+        let moved = openkernel_model::copy_under(&body, &pose);
+        let faults = openkernel_topo::check(&moved);
+
+        assert!(faults.is_empty(), "{faults:?}");
+        assert!(
+            (openkernel_model::mass_properties(&moved).unwrap().area - area * scale * scale).abs()
+                < 1e-7 * scale * scale
+        );
+    }
+}
