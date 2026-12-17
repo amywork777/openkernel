@@ -1,0 +1,90 @@
+{
+  "source": "d7917c55e49c18bbca0f9f639e82a84d9867be42",
+  "wheel_sha256": "91fef5f2675462db7a9eed4d062b35d59870cf7d023cded8324291172c282630",
+  "cases": [
+    {
+      "kind": "sphere",
+      "reverse": false,
+      "distance": -0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "sphere",
+      "reverse": false,
+      "distance": 0.0,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "sphere",
+      "reverse": false,
+      "distance": 0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "sphere",
+      "reverse": true,
+      "distance": -0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "sphere",
+      "reverse": true,
+      "distance": 0.0,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "sphere",
+      "reverse": true,
+      "distance": 0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "torus",
+      "reverse": false,
+      "distance": -0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "torus",
+      "reverse": false,
+      "distance": 0.0,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "torus",
+      "reverse": false,
+      "distance": 0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "torus",
+      "reverse": true,
+      "distance": -0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "torus",
+      "reverse": true,
+      "distance": 0.0,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    },
+    {
+      "kind": "torus",
+      "reverse": true,
+      "distance": 0.1,
+      "accepted": false,
+      "error": "bad profile: trim wires cannot be empty"
+    }
+  ]
+}

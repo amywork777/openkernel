@@ -43,6 +43,20 @@ pub(super) fn offset(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
             }
         }
     }
+    // Complete spherical and regular toroidal faces legitimately have no
+    // boundary loops. Rebuilding them through wire_sheet would reject an
+    // empty trim list, even though their shifted analytic support is closed.
+    if sheet.face(sheet.faces().next().unwrap()).loops.is_empty()
+        && matches!(shifted, Surface::Sphere(_) | Surface::Torus(_))
+    {
+        let mut body = Body::new(super::BodyKind::Sheet);
+        body.set_resolution(sheet.res_size(), sheet.res_linear())
+            .map_err(|_| bad("invalid resolution"))?;
+        let shell = body.add_shell(body.exterior());
+        let sid = body.add_surface(shifted, Sense::Positive);
+        body.add_face(Some(sid), Sense::Positive, shell, shell);
+        return finish(body);
+    }
     super::trimming::wire_sheet(&shifted, &wires(sheet)?)
 }
 

@@ -5437,3 +5437,5 @@ Forge conical and finite-window surfacing final combined source 280841af4265116f
 ## Forge, Dec 17, noncircular four-way milestone
 
 Validated source aa0b78e8782951baeb2a9ad0e1452284182c33be on d7917c55e49c18bbca0f9f639e82a84d9867be42: six new noncircular four-way cases versus zero baseline; existing 27 networks, nine cylindrical-stop networks, six primary controls all pass native/OCCT. Imported Booleans 72/72 exact versus fresh baseline. Full fmt/strict Clippy/workspace release gates pass (1122 tests). Receipt crates/bench/results/noncircular-mixed-fans-20261217. Not general arbitrary-support or five/six-way fan parity.
+
+Forge next surfacing gap reproduced on published d7917c5: complete loopless sphere/torus sheets incorrectly reject all offsets as empty trim wires. Claiming curved.rs loopless analytic support reconstruction plus focused tests and independent exchange receipts. Existing collapse/self-intersection checks retained; no solid fan/import changes.

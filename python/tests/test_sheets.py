@@ -489,3 +489,38 @@ def test_imported_partial_periodic_variable_offsets(tmp_path, kind, reverse):
             restored = Sheet.read(path)
             assert restored.is_valid
             assert restored.area == pytest.approx(offset.area, rel=1e-7)
+
+
+@pytest.mark.parametrize("kind", ["sphere", "torus"])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+def test_imported_closed_analytic_offsets(tmp_path, kind, reverse, extension):
+    import math
+    from openkernel import Sphere, Torus
+    solid = Sphere(2) if kind == "sphere" else Torus(3, 1)
+    source = Sheet.from_faces(solid, [0])
+    if reverse:
+        source = source.reversed()
+    source_path = tmp_path / f"closed-source.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(source_path)
+    source = Sheet.read(source_path)
+    assert source.is_valid and source.counts == (1, 0, 0)
+    for distance in [-.1, 0., .1]:
+        shifted = source.offset(distance)
+        radius_change = distance * (-1 if reverse else 1)
+        area = (4 * math.pi * (2 + radius_change)**2 if kind == "sphere"
+                else 4 * math.pi**2 * 3 * (1 + radius_change))
+        assert shifted.is_valid and shifted.counts == source.counts
+        assert shifted.area == pytest.approx(area, rel=1e-8)
+        path = tmp_path / f"closed-offset-{distance}.{extension}"
+        (shifted.export_step if extension == "step" else shifted.export_xt)(path)
+        restored = Sheet.read(path)
+        assert restored.is_valid and restored.counts == source.counts
+        assert restored.area == pytest.approx(area, rel=1e-8)
+        if distance:
+            assert restored.thicken(-distance).volume == pytest.approx(
+                source.thicken(distance).volume, rel=1e-7)
+    invalid = [-2, -3] if kind == "sphere" else [-1, -2, 2, 3]
+    for natural_distance in invalid:
+        with pytest.raises(ValueError):
+            source.offset(natural_distance * (-1 if reverse else 1))
