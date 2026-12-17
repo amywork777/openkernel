@@ -1035,3 +1035,5 @@ allows direct mapped views and styled views of shape representations. Used only
 for entity ownership semantics: presentation views do not add physical assembly
 occurrences, and geometric ownership takes precedence through style wrappers.
 Implementation and nested-assembly/independent-part regressions are original.
+
+- STEP occurrence shape ownership (2026-12-16): public EXPRESS definitions of [shape_definition_representation](https://steptools.com/stds/stp_aim/html/t_shape_definition_representation.html), [product_definition_shape](https://steptools.com/stds/stp_aim/html/t_product_definition_shape.html), and [characterized_product_definition](https://steptools.com/stds/stp_aim/html/t_characterized_product_definition.html). A shape can characterize a product relationship as well as a product definition. Used to distinguish redundant occurrence placement representations from occurrence-specific geometry; original generated regressions only.

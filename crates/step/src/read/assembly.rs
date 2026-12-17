@@ -24,6 +24,30 @@ impl Model<'_> {
         }
         r.links(i, 1)
     }
+    fn representation_items(
+        &self,
+        id: u32,
+        associated: &BTreeMap<u32, Vec<u32>>,
+    ) -> Result<BTreeSet<u32>> {
+        let list = self.representation(id)?;
+        let mut set: BTreeSet<_> = list.iter().copied().collect();
+        if set.len() != list.len() {
+            return Err(invalid(id));
+        }
+        // Untransformed representation relationships can separate a product's
+        // coordinate representation from its B-rep or other representation items.
+        let mut pending = vec![id];
+        let mut visited = BTreeSet::from([id]);
+        while let Some(current) = pending.pop() {
+            for &related in associated.get(&current).into_iter().flatten() {
+                if visited.insert(related) {
+                    set.extend(self.representation(related)?);
+                    pending.push(related);
+                }
+            }
+        }
+        Ok(set)
+    }
     fn product_of_shape(&self, i: u32) -> Result<u32> {
         self.expect(i, "PRODUCT_DEFINITION_SHAPE")?.link(i, 2)
     }
@@ -80,6 +104,7 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
     let lookup = Lookup::new(&d);
     let model = Model::new(&lookup, scale, radians, false);
     let mut reprs = BTreeMap::new();
+    let mut occurrence_reprs = BTreeMap::new();
     let mut links = BTreeMap::new();
     let mut usages = BTreeSet::new();
     let mut shapes = BTreeSet::new();
@@ -97,8 +122,12 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
                 "CSG_SOLID" | "BOOLEAN_RESULT" => return Err(Error::Unsupported(r.name.clone())),
                 "SHAPE_DEFINITION_REPRESENTATION" => {
                     let def = model.product_of_shape(r.link(id, 0)?)?;
-                    model.expect(def, "PRODUCT_DEFINITION")?;
-                    if reprs.insert(def, r.link(id, 1)?).is_some() {
+                    let representations = match model.get(def)?.name.as_str() {
+                        "PRODUCT_DEFINITION" => &mut reprs,
+                        "NEXT_ASSEMBLY_USAGE_OCCURRENCE" => &mut occurrence_reprs,
+                        _ => return Err(invalid(def)),
+                    };
+                    if representations.insert(def, r.link(id, 1)?).is_some() {
                         return Err(invalid(id));
                     }
                 }
@@ -130,23 +159,7 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
     // placement records and occurs again in every relationship.
     let mut items = BTreeMap::new();
     for &id in reprs.values() {
-        let list = model.representation(id)?;
-        let mut set: BTreeSet<_> = list.iter().copied().collect();
-        if set.len() != list.len() {
-            return Err(invalid(id));
-        }
-        // Exporters can separate a product's placement representation from
-        // its B-rep through an untransformed representation relationship.
-        let mut pending = vec![id];
-        let mut visited = BTreeSet::from([id]);
-        while let Some(current) = pending.pop() {
-            for &related in associated.get(&current).into_iter().flatten() {
-                if visited.insert(related) {
-                    set.extend(model.representation(related)?);
-                    pending.push(related);
-                }
-            }
-        }
+        let set = model.representation_items(id, &associated)?;
         if items.insert(id, set).is_some() {
             return Err(invalid(id));
         }
@@ -194,6 +207,18 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
             } else {
                 return Err(invalid(tid));
             };
+        if let Some(&representation) = occurrence_reprs.get(&id) {
+            // An occurrence can carry a shape representation of its placement.
+            // Only the already resolved parent frame is redundant. A different
+            // frame or any direct/associated geometry could override the child
+            // definition and must not be silently discarded.
+            let annotation = model.representation_items(representation, &associated)?;
+            if annotation != BTreeSet::from([parent_frame]) {
+                return Err(Error::Unsupported(
+                    "occurrence-specific shape representation".into(),
+                ));
+            }
+        }
         let transform = model
             .placement(child_frame)?
             .inverse()
