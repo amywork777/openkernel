@@ -187,6 +187,14 @@ class Sheet:
         """Split along a trimmed sheet tool, keeping all original surface regions."""
         return Sheet(self._solid.imprint(tool._solid))
 
+    def arrange_self_intersections(self):
+        """Partition translated NURBS charts at transverse self-crossings.
+
+        Curved trims and all regions remain. Other support classes and
+        unresolved tangencies raise ValueError. This is not a clearance proof.
+        """
+        return Sheet(self._solid.arrange_self_intersections())
+
     def certify_injective(self):
         """Continuous support proof: 'certified' or 'unresolved', never a mesh test."""
         return "certified" if self._solid.certify_injective() else "unresolved"

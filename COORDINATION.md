@@ -4384,3 +4384,52 @@ Limits remain explicit: the focal certificate is local, not global injectivity,
 offset-fitting accuracy or joined-face validity. Intrinsic one-chart crossings
 and a shared tangent seam plus a second crossing remain unresolved. Sheet
 arrangements retain all regions without automatic material selection.
+
+### Codex Sheets · Single-chart crossings and global injectivity follow-up
+
+Claim sheet arrangement/certificate modules, new original regressions and
+Python APIs/examples. Starting from published14e726d. Investigate single-chart
+crossings, tangent boundary seam plus transverse crossing, and stronger
+continuous global injectivity proofs. Kernel retains Boolean trace/intersector
+continuation; coordinate any narrow seam-contact integration before edits.
+Import owns reader/healing changes. Shared4-job Cargo lock, cleanup owned
+build artifacts below20GiB, retain>10GiB; clean-room/no Onshape. The shared
+log currently ends at the older kernel receipt; local published coordination
+retains the later import/sheet handoffs and ongoing kernel/import claims.
+
+Sheets narrow geometry claim: add rational curve restriction and a translated
+NURBS profile recognizer (nurbs_curve.rs/nurbs_surface.rs); add a new child
+intersect/translated.rs with only declaration/dispatch in intersect.rs. This
+reduces parallel translated-spline contacts to existing curve/surface roots,
+avoiding tangent boundary marching. No Tracer, hidden/exit, or Boolean trace
+changes; kernel retains those. Single-chart sheet partition/lift stays in new
+sheet module. Global interval proof stays separate from numerical arrangements.
+
+Sheets found a general mass boundary bug while validating split self-crossing
+charts: the Green integral re-inverts stored SP curves onto a potentially
+multivalued support. Claim narrow mass.rs change to use an exact matching
+SP curve's UV position/derivative through trim wrappers; retain the existing
+projection path otherwise. No quadrature, thresholds, or reference changes.
+Original rational/scale/pose self-arrangement area controls reproduce it.
+
+Sheets exchange follow-up claim: finite closed SP trims with a corner are
+currently rejected by XT, although finite closed NURBS trims are accepted.
+Add SpCurve::is_closed (geometric endpoint closure, independent of smooth
+periodicity) and use that same finite-closure rule in xt/trim.rs. Keep domain,
+sense, nonzero interval and endpoint validation intact. Original cornered
+planar SP and self-crossing ribbon exchange controls; no vendor docs used.
+
+Sheets diagnosis: STEP drops the explicit parameter interval of finite SP trims;
+a closed spatial arc with distinct coincident endpoint vertices can then invert
+to a zero-length edge. Claim narrow write.rs SP parameter trim emission and
+read/bounded.rs support for a PCURVE basis, preserving explicit selectors.
+No reader/healing or periodic-chart logic changes. Also claim facet.rs
+segments_for_faces only: consume matching stored SP UV normals instead of
+reinverting a multiply covered support (observed runaway edge refinement).
+Regressions cover round-trip intervals/area and bounded mesh size.
+
+Sheets OCCT check rejected the outer TRIMMED_CURVE-on-PCURVE representation:
+OCCT silently used full supports despite validity. Move explicit selectors into
+the UV definition (standard trimmed UV spline), with new read/parameter_trim.rs
+and declaration/early dispatch only in read.rs. Share the existing bounded trim
+selector parser. Import retains all other reader/healing edits.
