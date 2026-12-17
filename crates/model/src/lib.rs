@@ -69,6 +69,7 @@ pub use sheet::{
 };
 
 pub use sheet::{
-    blend_sheet_edges, canonicalize_sheet_charts, certify_sheet_injective,
-    certify_sheets_injective, fillet_sheet_edge, fillet_sheets, SheetInjectivity,
+    arrange_sheets, blend_sheet_edges, canonicalize_sheet_charts, certify_sheet_injective,
+    certify_sheet_offset, certify_sheets_injective, fillet_sheet_edge, fillet_sheets,
+    imprint_sheet, SheetInjectivity, SheetOffsetRegularity,
 };

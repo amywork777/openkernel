@@ -358,3 +358,23 @@ looks unchanged. This guard does not certify continuous regularity between
 samples or absence of global self-intersections.
 `python/examples/offset_envelopes.py` exports closed skins and layers on both
 sides of the sphere-collapse and torus-hole-closure events.
+
+`sheet.certify_offset(distance)` now returns `certified` or `unresolved` using
+outward-rounded homogeneous NURBS derivative bounds and adaptive parameter-cell
+subdivision. A certificate proves that neither principal focal distance is
+crossed anywhere on the full supporting chart between zero and the requested
+signed offset. Rational weights and C2 multi-span nonperiodic charts are handled.
+This does not certify global injectivity, fitted offset accuracy or face joins.
+Singular charts, non-C2 joins, unsupported carriers and exhausted subdivision
+budgets remain unresolved; trims can only reduce the proved region, so a problem
+outside a trim can conservatively leave that sheet unresolved.
+
+`sheet.imprint(tool)` partitions a sheet using native surface-intersection curves
+and UV loop reconstruction. `arrange_sheets([...])` partitions every input with
+the others and returns the same ordered list of skins, retaining all regions.
+Curved trims, holes and closed intersection loops are supported by the native
+arrangement path. No chord mesh makes the intersection decision. Unresolved
+configurations fail explicitly; these operations do not choose solid interiors,
+remove crossing regions or resolve intrinsic self-crossings in one NURBS chart.
+`python/examples/surfacing_arrangements.py` demonstrates a perforated mold surface
+partitioned by two inspection planes, with local focal proof and XT/STEP exports.

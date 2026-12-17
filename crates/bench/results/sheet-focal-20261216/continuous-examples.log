@@ -1,0 +1,28 @@
+{
+  "perforated-dome": {
+    "valid": true,
+    "vertices": 160,
+    "triangles": 224
+  },
+  "partitioned-dome": {
+    "valid": true,
+    "vertices": 276,
+    "triangles": 456
+  },
+  "lower-inspection-plane": {
+    "valid": true,
+    "vertices": 78,
+    "triangles": 150
+  },
+  "upper-inspection-plane": {
+    "valid": true,
+    "vertices": 70,
+    "triangles": 134
+  },
+  "mold-layer": {
+    "valid": true,
+    "vertices": 320,
+    "triangles": 640,
+    "volume": 416.39408073753987
+  }
+}

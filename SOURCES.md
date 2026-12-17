@@ -986,3 +986,17 @@ validity passing: a point-only apple-torus bound measured as the full torus.
 Original paired pole-to-pole meridian traces now encode the retained domain;
 OCCT independently matches analytic area/volume. Closed sheet shell integrals
 are recorded separately from material volume, since their solid count is zero.
+
+### Codex Sheets · continuous focal bounds and trimmed arrangements
+
+Original implementation using outward-rounded IEEE binary64 operations on the
+stored rational B-spline controls/knots: homogeneous derivative control nets,
+interval Cox–de Boor evaluation, quotient-rule jets and positive definiteness
+of G-d II over whole parameter rectangles. Continuity and finite subdivision
+budgets are explicit prerequisites. No sampled positivity is promoted to proof.
+The trimmed sheet adapter reuses OpenKernel's native curve arrangement and UV
+loop reconstruction with void-only sheet shell planning; no solid selection or
+intersection algorithm is copied or changed. Original analytic, rational,
+small-span, scale/pose, trim/hole and exchange regressions. No external vendor
+documents, binaries or source consulted; no Onshape calls. OCCT is only the
+independent local exchange validity/measure referee.

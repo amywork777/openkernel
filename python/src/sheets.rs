@@ -66,6 +66,24 @@ impl Sheet {
     fn certify_injective(&self) -> PyResult<bool> {
         Ok(m::certify_sheet_injective(&self.body).map_err(err)? == m::SheetInjectivity::Certified)
     }
+    fn certify_offset(&self, distance: f64) -> PyResult<bool> {
+        Ok(m::certify_sheet_offset(&self.body, distance).map_err(err)?
+            == m::SheetOffsetRegularity::Certified)
+    }
+    fn imprint(&self, tool: &Sheet) -> PyResult<Self> {
+        Ok(Self {
+            body: m::imprint_sheet(&self.body, &tool.body).map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn arrange(sheets: Vec<PyRef<'_, Sheet>>) -> PyResult<Vec<Self>> {
+        let bodies: Vec<_> = sheets.iter().map(|s| &s.body).collect();
+        Ok(m::arrange_sheets(&bodies)
+            .map_err(err)?
+            .into_iter()
+            .map(|body| Self { body })
+            .collect())
+    }
     fn self_intersections(&self, chord: f64) -> PyResult<IntersectionData> {
         surface_report(&self.body, chord)
     }

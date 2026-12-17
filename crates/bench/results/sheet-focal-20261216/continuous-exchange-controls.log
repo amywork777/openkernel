@@ -1,0 +1,55 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+PYO3_PYTHON=/tmp/openkernel-sheets-venv/bin/python /tmp/openkernel-sheets-venv/bin/maturin build --manifest-path python/Cargo.toml --release --out /tmp/openkernel-sheets-wheels
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.12 at /tmp/openkernel-sheets-venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.10 support
+💻 Using `MACOSX_DEPLOYMENT_TARGET=11.0` for aarch64-apple-darwin by default
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+   Compiling openkernel v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/openkernel)
+   Compiling openkernel-python v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/python)
+    Finished `release` profile [optimized] target(s) in 11.95s
+📦 Built wheel for abi3 Python ≥ 3.10 to /tmp/openkernel-sheets-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+cargo test -p openkernel-model --test sheet_offset_certificate --release --locked
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.29s
+     Running tests/sheet_offset_certificate.rs (target/release/deps/sheet_offset_certificate-8c05441ea58123d5)
+
+running 5 tests
+test a_local_focal_certificate_does_not_claim_global_injectivity ... ok
+test c2_multispan_charts_are_covered_but_crease_joins_are_unresolved ... ok
+test a_focal_event_inside_a_tiny_knot_span_cannot_hide_between_probes ... ok
+test exact_focal_contact_and_bad_inputs_are_not_certified ... ok
+test continuous_focal_bounds_cover_rational_scale_and_pose_controls ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+cargo test -p openkernel-step --test sheet_arrangement --release --locked
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running tests/sheet_arrangement.rs (target/release/deps/sheet_arrangement-9f7cf3f4e5d10f61)
+
+running 1 test
+test rational_trimmed_arrangements_retain_supports_and_measures_through_exchange ... FAILED
+
+failures:
+
+---- rational_trimmed_arrangements_retain_supports_and_measures_through_exchange stdout ----
+
+thread 'rational_trimmed_arrangements_retain_supports_and_measures_through_exchange' (26207429) panicked at crates/step/tests/sheet_arrangement.rs:45:82:
+called `Result::unwrap()` on an `Err` value: Unsupported("ambiguous curve support")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rational_trimmed_arrangements_retain_supports_and_measures_through_exchange
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p openkernel-step --test sheet_arrangement`
+Traceback (most recent call last):
+  File "/tmp/openkernel-sheets-build.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-step --test sheet_arrangement --release --locked' returned non-zero exit status 101.

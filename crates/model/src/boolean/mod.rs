@@ -19,7 +19,9 @@ mod compat;
 mod general;
 pub use compat::{BooleanMode, MeasurementError, Measurements, MeshMeasurementModel};
 pub(crate) mod prepare;
+mod sheets;
 mod spherical;
+pub(crate) use sheets::imprint_sheet;
 mod table;
 mod trace;
 

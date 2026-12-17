@@ -496,10 +496,23 @@ impl File {
                         .fins
                         .iter()
                         .filter_map(|&f| b.face(b.fin_face(f)).surface)
-                        .find(|&sid| b.surface(sid).def.as_basic() == Some(support))
-                        .ok_or_else(|| {
-                            Error::Unsupported("curve support outside adjacent faces".into())
-                        })?;
+                        .find(|&sid| b.surface(sid).def.as_basic() == Some(support));
+                    let sid = if let Some(sid) = sid {
+                        sid
+                    } else {
+                        // Imprinted sheets retain the tool carrier as explicit
+                        // construction geometry without retaining its faces.
+                        let mut candidates = b
+                            .surfaces()
+                            .filter(|&sid| b.surface(sid).def.as_basic() == Some(support));
+                        let sid = candidates
+                            .next()
+                            .ok_or_else(|| Error::Unsupported("missing curve support".into()))?;
+                        if candidates.next().is_some() {
+                            return Err(Error::Unsupported("ambiguous curve support".into()));
+                        }
+                        sid
+                    };
                     let value = match surfaces.entry(sid) {
                         std::collections::hash_map::Entry::Vacant(entry) => {
                             *entry.insert(self.surface(support)?)

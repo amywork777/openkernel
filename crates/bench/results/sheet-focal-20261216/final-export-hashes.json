@@ -1,0 +1,16 @@
+{
+  "identical_to_independently_checked_exports": true,
+  "files": 10,
+  "sha256": {
+    "arrangements-lower-inspection-plane.step": "abf6f5ce672df962fd1c1412d9553d64f7cdbea6ba8a3382f4438dd17999e97c",
+    "arrangements-lower-inspection-plane.x_t": "91b7dd47ced8b72a9f555c8560e436ff8b7e7afe8b9731496ee696fc39c04723",
+    "arrangements-mold-layer.step": "bdbf562b634246b1a7d7a00ef96bb1e5fa2297965f333f184295158c16fb6670",
+    "arrangements-mold-layer.x_t": "75a181e0e1045089059d1f34e070392c4461adcbd887b8ced11f6c2d398ff919",
+    "arrangements-partitioned-dome.step": "e23574da1622d656b8ea0f2e7ef5f1b3cb5206a577bb2a8573853efca04cf78a",
+    "arrangements-partitioned-dome.x_t": "8b55c454d07295e83cfce7a7caa28b8beaf3ec007679799b0a795bc075472b3b",
+    "arrangements-perforated-dome.step": "3ff5cd9e31578d43a54ded8c704d30cd2d9b51414e581699ec2ee592326c75ff",
+    "arrangements-perforated-dome.x_t": "4ccdff42122b8ba5411e4744a99d7556b688aec36f2dfa91779dc202f9d25ca8",
+    "arrangements-upper-inspection-plane.step": "45e9be64cb4c166dcf48b286141bcee4063c081851fdc4590f43fdd8ba8bf493",
+    "arrangements-upper-inspection-plane.x_t": "14cdf70a85005f6dff13b6c8d19bd39d3ca7c05e591fcfb6cd5a03e76fa6b806"
+  }
+}
