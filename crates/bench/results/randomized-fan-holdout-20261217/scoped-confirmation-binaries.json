@@ -1,0 +1,10 @@
+{
+  "baseline": {
+    "commit": "7ad7d93a2b1ad097dc929feb372b34e443f9cbcb",
+    "sha256": "0d64db8dda191030337fa4cf1c8bebeed8df14db59e59eb7476b98ea586aaded"
+  },
+  "candidate": {
+    "commit": "4609dd3acf81cfc8daf3961fd0722ad7f0d169f0",
+    "sha256": "28e06bd416462f58f19cd99aab6928c616a55a3e90cd2eef12c2dcf5b4ba65ad"
+  }
+}

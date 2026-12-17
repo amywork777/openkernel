@@ -1,0 +1,22 @@
+{
+  "general": {
+    "path": "/tmp/openkernel-fan-holdout/.referee/holdout-controls-20261217/general-frozen",
+    "sha256": "1529c46016e388535c1fceb7efdda0214ea43519dcc72fb495c2871d9811f2e4"
+  },
+  "primary": {
+    "path": "/tmp/openkernel-fan-holdout/.referee/holdout-controls-20261217/primary-frozen",
+    "sha256": "73f6a3f07bdb1f0754f51e343f748b3613abb3862f25670a074c1c5d130680be"
+  },
+  "import": {
+    "path": "/tmp/openkernel-fan-holdout/.referee/holdout-controls-20261217/import-frozen",
+    "sha256": "f6109544c052d11e517d9d8f5930f733f4b1c43e2f07527b71be580413be42a6"
+  },
+  "baseline-general": {
+    "path": "/tmp/openkernel-fan-holdout/.referee/holdout-controls-20261217/baseline-general-frozen",
+    "sha256": "9f785b9f363781a8fe68399279d24574e61e94f789fd990ffa2726ad876584da"
+  },
+  "baseline-import": {
+    "path": "/tmp/openkernel-fan-holdout/.referee/holdout-controls-20261217/baseline-import-frozen",
+    "sha256": "ee5207a2a296d76e10e1f80e7df547c0118e0563b6819eff2ba31941203f2b43"
+  }
+}

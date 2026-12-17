@@ -1,0 +1,168 @@
+{
+  "baseline_discovery": {
+    "passed": 8,
+    "total": 24,
+    "source_valid": 24,
+    "source_failures": [],
+    "status_counts": {
+      "blend_reject": 15,
+      "pass": 8,
+      "blend_timeout": 1
+    },
+    "groups": {
+      "cones": {
+        "passed": 0,
+        "total": 6
+      },
+      "cylinders": {
+        "passed": 3,
+        "total": 6
+      },
+      "mixed": {
+        "passed": 0,
+        "total": 6
+      },
+      "spheres": {
+        "passed": 5,
+        "total": 6
+      }
+    }
+  },
+  "candidate_discovery": {
+    "passed": 13,
+    "total": 24,
+    "source_valid": 24,
+    "source_failures": [],
+    "status_counts": {
+      "pass": 13,
+      "blend_reject": 10,
+      "blend_timeout": 1
+    },
+    "groups": {
+      "cones": {
+        "passed": 3,
+        "total": 6
+      },
+      "cylinders": {
+        "passed": 3,
+        "total": 6
+      },
+      "mixed": {
+        "passed": 2,
+        "total": 6
+      },
+      "spheres": {
+        "passed": 5,
+        "total": 6
+      }
+    }
+  },
+  "discovery_regressions": [],
+  "discovery_improvements": [
+    "discovery-06",
+    "discovery-07",
+    "discovery-09",
+    "discovery-10",
+    "discovery-11"
+  ],
+  "baseline_confirmation": {
+    "passed": 5,
+    "total": 12,
+    "source_valid": 11,
+    "source_failures": [
+      "confirmation-05"
+    ],
+    "status_counts": {
+      "pass": 5,
+      "source_primitive": 1,
+      "blend_reject": 6
+    },
+    "groups": {
+      "cones": {
+        "passed": 0,
+        "total": 3
+      },
+      "cylinders": {
+        "passed": 2,
+        "total": 3
+      },
+      "mixed": {
+        "passed": 0,
+        "total": 3
+      },
+      "spheres": {
+        "passed": 3,
+        "total": 3
+      }
+    }
+  },
+  "candidate_confirmation": {
+    "passed": 10,
+    "total": 12,
+    "source_valid": 11,
+    "source_failures": [
+      "confirmation-05"
+    ],
+    "status_counts": {
+      "pass": 10,
+      "source_primitive": 1,
+      "blend_reject": 1
+    },
+    "groups": {
+      "cones": {
+        "passed": 3,
+        "total": 3
+      },
+      "cylinders": {
+        "passed": 2,
+        "total": 3
+      },
+      "mixed": {
+        "passed": 2,
+        "total": 3
+      },
+      "spheres": {
+        "passed": 3,
+        "total": 3
+      }
+    }
+  },
+  "confirmation_regressions": [],
+  "confirmation_improvements": [
+    "confirmation-06",
+    "confirmation-07",
+    "confirmation-09",
+    "confirmation-10",
+    "confirmation-11"
+  ],
+  "scope": "Frozen randomized discovery plus previously untouched convex-only confirmation; not arbitrary-support coverage or independent reference-fillet equivalence.",
+  "fresh_scoped_confirmation": {
+    "baseline": {
+      "passed": 6,
+      "total": 12,
+      "source_valid": 11,
+      "counts": {
+        "pass": 6,
+        "blend_reject": 5,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 11,
+      "counts": {
+        "pass": 10,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "regressions": []
+  },
+  "candidate_commit": "4609dd3acf81cfc8daf3961fd0722ad7f0d169f0",
+  "fresh_control_comparison_base": "7ad7d93a2b1ad097dc929feb372b34e443f9cbcb",
+  "workspace_tests_passed": 1137,
+  "prior_native_xt_step_occt_controls": 60,
+  "imported_booleans": 72,
+  "imported_fields_exact": true
+}

@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "passed": 6,
+    "total": 12,
+    "source_valid": 11,
+    "counts": {
+      "pass": 6,
+      "blend_reject": 5,
+      "source_primitive": 1
+    }
+  },
+  "candidate": {
+    "passed": 10,
+    "total": 12,
+    "source_valid": 11,
+    "counts": {
+      "pass": 10,
+      "blend_reject": 1,
+      "source_primitive": 1
+    }
+  },
+  "regressions": []
+}
