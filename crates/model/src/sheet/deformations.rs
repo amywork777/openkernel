@@ -70,10 +70,17 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
             1.,
         ))
     };
+    // Periodicity belongs to the finite fit window, not just its support.
+    // A partial cylinder/torus patch must not close its unrelated endpoints.
+    let full_period = |window: Interval, range: openkernel_geom::ParamRange| {
+        range.period().is_some_and(|period| {
+            (window.length() - period).abs() <= 64. * f64::EPSILON * period.abs().max(1.)
+        })
+    };
     let fit = NurbsSurface::approximating(
         (degree.0, union(distances.u_knots(), uk, degree.0)?),
         (degree.1, union(distances.v_knots(), vk, degree.1)?),
-        (s.u_range().periodic, s.v_range().periodic),
+        (full_period(u, s.u_range()), full_period(v, s.v_range())),
         (true, true),
         sheet.res_linear() * 0.25,
         &mut target,

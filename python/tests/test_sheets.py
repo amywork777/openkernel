@@ -463,3 +463,29 @@ def test_imported_conical_offsets_and_layers(tmp_path, reverse, reanchor):
     if reanchor:
         with pytest.raises(ValueError):
             sheet.offset(-4 * (-1 if reverse else 1))
+
+
+@pytest.mark.parametrize("kind", ["cylinder", "cone", "torus"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_imported_partial_periodic_variable_offsets(tmp_path, kind, reverse):
+    from openkernel import Cylinder, Cone, Torus
+    solid = {"cylinder": Cylinder(2, 3), "cone": Cone(2, 1, 3),
+             "torus": Torus(3, 1)}[kind]
+    sheet = next(s for s in [Sheet.from_faces(solid, [i])
+                            for i in range(1 if kind == "torus" else 3)]
+                 if s.counts[1] == 2)
+    sheet = sheet.trim((.2, 1.4), (.2, 1.2))
+    if reverse:
+        sheet = sheet.reversed()
+    path = tmp_path / "variable-source.step"
+    sheet.export_step(path)
+    source = Sheet.read(path)
+    for values in [[[.03, .03], [.03, .03]], [[.01, .02], [.03, .04]]]:
+        offset = source.variable_offset(values, u=(.2, 1.4), v=(.2, 1.2))
+        assert offset.is_valid
+        for ext in ["step", "x_t"]:
+            path = tmp_path / f"variable-offset.{ext}"
+            (offset.export_step if ext == "step" else offset.export_xt)(path)
+            restored = Sheet.read(path)
+            assert restored.is_valid
+            assert restored.area == pytest.approx(offset.area, rel=1e-7)
