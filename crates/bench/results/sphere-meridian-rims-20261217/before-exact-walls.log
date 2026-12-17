@@ -1,0 +1,52 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo test -p openkernel-model --release --locked --test sheet_closed_offsets
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 13.05s
+     Running tests/sheet_closed_offsets.rs (target/release/deps/sheet_closed_offsets-7018e30266973f44)
+
+running 4 tests
+test complete_analytic_offsets_still_reject_singular_and_self_intersecting_supports ... ok
+test complete_torus_windows_restore_a_closed_face_from_arbitrary_chart_origins ... ok
+test complete_analytic_offsets_preserve_closed_topology_and_oriented_normals ... ok
+test spherical_polar_windows_have_only_physical_boundaries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+cargo clippy -p openkernel-model --all-targets --locked -- -D warnings
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.93s
+/tmp/openkernel-sheets-venv/bin/maturin build --manifest-path python/Cargo.toml --release --locked --interpreter /tmp/openkernel-sheets-venv/bin/python --out /tmp/openkernel-sheets-wheels
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.12 at /tmp/openkernel-sheets-venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.10 support
+💻 Using `MACOSX_DEPLOYMENT_TARGET=11.0` for aarch64-apple-darwin by default
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+   Compiling openkernel v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/openkernel)
+   Compiling openkernel-python v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/python)
+    Finished `release` profile [optimized] target(s) in 13.88s
+📦 Built wheel for abi3 Python ≥ 3.10 to /tmp/openkernel-sheets-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+/tmp/openkernel-sheets-venv/bin/python -m pip install --force-reinstall /tmp/openkernel-sheets-wheels/*.whl
+Processing /tmp/openkernel-sheets-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+Installing collected packages: openkernel
+  Attempting uninstall: openkernel
+    Found existing installation: openkernel 0.1.0
+    Uninstalling openkernel-0.1.0:
+      Successfully uninstalled openkernel-0.1.0
+Successfully installed openkernel-0.1.0
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: /tmp/openkernel-sheets-venv/bin/python -m pip install --upgrade pip
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-meridian-rims-20261217/generate.py
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/sphere-meridian-rims-20261217/generate.py", line 55, in <module>
+    assert native_volume_error < 1e-7, (key, native_volume_error)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('0.01-0-trim-0', 3.621384924875116e-07)
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '/tmp/openkernel-sheets-venv/bin/python crates/bench/results/sphere-meridian-rims-20261217/generate.py' returned non-zero exit status 1.

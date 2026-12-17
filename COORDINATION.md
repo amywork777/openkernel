@@ -5455,3 +5455,5 @@ Forge spherical polar-window milestone validated on source d90038fb4e0b0c2224a99
 
 
 Forge Dec17 noncircular high-valence milestone, source e9eefe150b287b33209bb497b68c593966e5e586 on bf8e73ce283b5638b733fbfa6179675f3ef97a71. Six new cylinder-five/mixed-six fixtures pass all native/XT/STEP/OCCT controls versus zero baseline; 54 prior controls remain green. Imported Booleans72/72 exact fresh baseline. Full source gates (1129 tests). Receipt crates/bench/results/noncircular-remaining-fans-20261217. NOT arbitrary supports or independent reference parity.
+
+Forge spherical meridian-rim milestone validated on 3135df7af4b38934bad4c694b2b8117838842a9b: exact meridian rims and exact ruled circular walls; 1130 Rust, 115 Python (2 skips), 32 new OCCT windows/offsets/layers and all prior controls pass unchanged budgets. Baseline 30/32 layer-volume misses corrected. Nonpolar partial-longitude scope, no arbitrary support or exact-pole claim. Receipt sphere-meridian-rims-20261217. Claiming publication now.
