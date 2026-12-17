@@ -1,0 +1,23 @@
+{
+  "source": "2e84acd1c58b8aca40dd7243bb5ad19862afc98d",
+  "base": "bc9cd6f97614e283343eaed0cdc93e859bb93097",
+  "rust_tests": 1157,
+  "python_passed": 315,
+  "python_skipped": 2,
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "max_position_error": 1.4087150935148696e-15,
+  "max_relative_area_error": 6.766381514555373e-12,
+  "max_native_relative_area_error": 2.9909730077420312e-15,
+  "max_normalized_partial_derivative_error": 4.403464933587383e-14,
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "d458ab0191277d43f930dd7de7b21c83011a8cd98b7bc5774c15241c2da6ddd0",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "normalized_derivatives": 1e-07,
+    "quadrature_convergence": 1e-09
+  },
+  "scope": "Rust API open or periodic rational Hermite blends with proportional aligned weights; preserves endpoint transverse jets, no unrelated denominators, caps, seam alignment or global regularity/injectivity certificate",
+  "execution_note": "The combined core runner reached its ten-minute command limit in the final Python batch. Its completed Rust batches were retained; the incomplete Python batch was discarded and rerun from the beginning. The combined exchange runner also reached its command limit. Its completed new-fixture batch was retained and the incomplete prior-control group was discarded and rerun in three smaller batches. Final core ran in five source-guarded batches covering every integration test binary once; independent exchange and all prior controls ran on the same source and rebuilt wheel. Focused development corrected an MSRV repeat helper, normalized input parameters in a unit fixture, and piecewise circle second-derivative observation in the referee. No acceptance budgets were relaxed."
+}
