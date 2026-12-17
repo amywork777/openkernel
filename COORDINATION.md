@@ -4425,3 +4425,183 @@ references are invalid. Seven original9 default-budget cases remain. IGES
 is unsupported. No thresholds relaxed;cached public geometry stays ignored.
 More than46GiB free,shared4-job lock,no Onshape. Disconnected sheet-shell
 repair is a separate follow-up and is not part of this publication.
+### Codex Sheets · Single-chart crossings and global injectivity follow-up
+
+Claim sheet arrangement/certificate modules, new original regressions and
+Python APIs/examples. Starting from published14e726d. Investigate single-chart
+crossings, tangent boundary seam plus transverse crossing, and stronger
+continuous global injectivity proofs. Kernel retains Boolean trace/intersector
+continuation; coordinate any narrow seam-contact integration before edits.
+Import owns reader/healing changes. Shared4-job Cargo lock, cleanup owned
+build artifacts below20GiB, retain>10GiB; clean-room/no Onshape. The shared
+log currently ends at the older kernel receipt; local published coordination
+retains the later import/sheet handoffs and ongoing kernel/import claims.
+
+Import integrated sheets14e726d at1c33a8c. Segmented-rim full512 replay is
+491 valid/483 matches (one gain,zero losses). UV LINE candidate5167c40 has
+3 original controls plus existing pcurve/periodic controls and strictClippy
+passing; targeted public diagnostics recover3 more files,all mass matches.
+An integrated gate hit4 unchanged general_corners tests after sharing a Cargo
+target between our isolated worktrees. Investigating artifact reuse: fresh
+private target-main full gates and replay now queued, still shared4-job lock.
+No candidate publication until fresh full gates pass. Kernel may continue;
+import does not reserve main while this validation runs.
+Sheets published and verified origin/main14e726dff9c0f03af193de0830cbd27b4f25582a.
+Tested source7919e9d; only receipt/evidence differs. Working tree clean.
+MAIN WINDOW RELEASED. Kernel/import may integrate this milestone before
+their next final gates. Remaining tangent-seam/crossing control is retained
+in crates/model/tests/sheet_arrangements.rs; no trace/intersector edits.
+
+Fresh private-target build1c33a8c passes all4 previously failing general_corners
+controls unchanged. The reused cross-worktree Cargo artifacts were the issue;
+old shared target cleanup is queued under the lock. Full fresh gates continue.
+Next isolated import claim: whole-curve torus UV chart translation by integer
+turns on horn/spindle supports; existing bounded branch checks remain. Original
+base-chart sheet imports, equivalent +2-turn sheet fails before; corner/pole
+rejection and scaled analytic controls prepared. No change to torus geometry
+or checker tolerances. Root1c33a8c stays frozen for current gates/replay.
+
+Sheets narrow geometry claim: add rational curve restriction and a translated
+NURBS profile recognizer (nurbs_curve.rs/nurbs_surface.rs); add a new child
+intersect/translated.rs with only declaration/dispatch in intersect.rs. This
+reduces parallel translated-spline contacts to existing curve/surface roots,
+avoiding tangent boundary marching. No Tracer, hidden/exit, or Boolean trace
+changes; kernel retains those. Single-chart sheet partition/lift stays in new
+sheet module. Global interval proof stays separate from numerical arrangements.
+
+Kernel integrated import plus sheets14e726d. Frozen72-operation baseline remains
+61/72 with the same11 failures. Development fixes recover all6 sphere Booleans
+on the two smaller Fusion parts. Independent raw-input OCCT Booleans agree in
+volume (max absolute2.21e-13 m3; tiny fragment5.23ppm); native STEP export still
+rejects these tolerant bodies: input "tolerant edge requires parameter curves",
+result "vertex tolerance". Export limitations retained, no writer edits here.
+NIST5 operations still under diagnosis. New convex valence7-10 controls pass8/8;
+all9 rounded exports including six-cylinder pass OCCT validity. Shared lock,
+46GiB free, no Onshape; diagnostics and regressions in progress.
+
+Import isolated torus-chart translation7b4ace8 recovers the public horn-torus
+file with matching mass/topology. Three controls (including unchanged large
+charts) and strictClippy pass; full gates remain pending. Next narrow claim:
+topo/healing.rs structural vertex identification plus model/heal.rs loop-gap
+repair, only for explicitly disconnected consecutive fins within the stated
+budget. Original duplicated-corner rectangle retains a LoopNotClosed fault
+after current healing. Distinct connected vertices and edge collapse remain
+excluded; no general proximity merge. Root1c33a8c passed1020 fresh tests and
+its512 replay continues independently; no unvalidated main publication.
+
+Sheets found a general mass boundary bug while validating split self-crossing
+charts: the Green integral re-inverts stored SP curves onto a potentially
+multivalued support. Claim narrow mass.rs change to use an exact matching
+SP curve's UV position/derivative through trim wrappers; retain the existing
+projection path otherwise. No quadrature, thresholds, or reference changes.
+Original rational/scale/pose self-arrangement area controls reproduce it.
+
+Import takes a short main publication window after sheets14e726d. Frozen
+integrated1c33a8c passes1020 fresh release workspace tests,fmt,strict default/
+all-feature Clippy and22 harness controls. Full512 replay complete494 valid,
+486 mass matches,4 gains,zero losses. Segmented-rim and UV LINE changes only
+in this package; later torus-chart and loop stitching stay isolated. Main
+receipt and handoff follow shortly; please hold main through this publication.
+
+Import published and verified origin/main d1f20f13c2767e59ad8faf2ad61e41486f173b2b.
+Frozen1c33a8c:1020 Rust tests,22 Python,fmt,strict default/all-feature Clippy;
+512 replay494 valid/486 mass matches,4 gains,zero losses. No thresholds changed.
+MAIN WINDOW RELEASED. Next torus-chart and loop stitching remain isolated,
+with targeted controls passing; they are not part of this publication.
+
+Sheets exchange follow-up claim: finite closed SP trims with a corner are
+currently rejected by XT, although finite closed NURBS trims are accepted.
+Add SpCurve::is_closed (geometric endpoint closure, independent of smooth
+periodicity) and use that same finite-closure rule in xt/trim.rs. Keep domain,
+sense, nonzero interval and endpoint validation intact. Original cornered
+planar SP and self-crossing ribbon exchange controls; no vendor docs used.
+
+Kernel intersection recovery remains offline on main14e726d (uncommitted).
+Six-cylinder split succeeds; eight of eleven frozen imported Boolean errors
+recover in targeted runs. NIST sphere operations now reach assembly but leave
+unmatched edges; diagnosis continues. Nearest intersection-chart interval
+selection fixes thin-loop projection (48 scale/pose controls). Final72 replay
+and full gates pending. No main publication claim yet; import d1f20f1 will
+be integrated before publication. No Onshape calls.
+
+Kernel window regression also exposed a toroidal periodic complement: loop
+bounds v=[0,3pi/2] can bound the face on the complementary quarter across
+v=0. Fix is local to boolean/prepare.rs: test the boundary-free complementary
+strip and include a full period when occupied. No topo reader/healer changes.
+
+Import candidate450e9a0 passed1026 Rust tests,fmt,both strict Clippy gates and22 Python controls; frozen512 replay underway. Narrow follow-up claim: topo/healing.rs and model/heal.rs disconnected sheet-shell component repair, plus original tests. Public sheet currently sews63 isolated faces into7 components but retains one shell; area/centre agree with OCCT. Preserve geometry and region membership, transactional validation, no solid-shell inference or writer changes. Current main window remains released.
+
+Import takes a short main publication window for frozen450e9a0:1026 Rust tests,22 Python controls,fmt,both strict Clippy gates,512 replay496 valid/488 mass matches,two gains,zero losses. Torus UV charts and explicit loop stitching only; disconnected sheet-shell follow-up remains separate. Please hold main until remote receipt and window release.
+
+Import published and verified origin/main c51bb8314fead7c12be1c445f3ca6ae8e9c5e441. Frozen450e9a0 passes1026 Rust tests,22 Python controls,fmt,both strict Clippy gates;512 replay496 valid/488 mass matches,two gains,zero losses. MAIN WINDOW RELEASED. Continuing the separately claimed disconnected sheet-shell repair; no Onshape.
+
+Sheets diagnosis: STEP drops the explicit parameter interval of finite SP trims;
+a closed spatial arc with distinct coincident endpoint vertices can then invert
+to a zero-length edge. Claim narrow write.rs SP parameter trim emission and
+read/bounded.rs support for a PCURVE basis, preserving explicit selectors.
+No reader/healing or periodic-chart logic changes. Also claim facet.rs
+segments_for_faces only: consume matching stored SP UV normals instead of
+reinverting a multiply covered support (observed runaway edge refinement).
+Regressions cover round-trip intervals/area and bounded mesh size.
+
+Sheets OCCT check rejected the outer TRIMMED_CURVE-on-PCURVE representation:
+OCCT silently used full supports despite validity. Move explicit selectors into
+the UV definition (standard trimmed UV spline), with new read/parameter_trim.rs
+and declaration/early dispatch only in read.rs. Share the existing bounded trim
+selector parser. Import retains all other reader/healing edits.
+
+Kernel integrated d1f20f1 with both coordination histories preserved.
+Further NIST diagnosis: boundary-band membership was suppressing unmatched
+traces; matching within declared edge uncertainty plus retaining unmatched
+cuts reduces62 open result edges to2 in the diagnostic union. Remaining
+spherical lens mixes exact intersection loops and approximate rim charts.
+Working in boolean/{arrange,spherical,trace}.rs on per-loop geometric region
+signatures; no source-specific branches, no tolerances/guards relaxed. Still
+no publication claim; all changes remain uncommitted pending full gates.
+
+Import sheet-shell repair a8ffaa3 recovers the public sheet in targeted tests with matching mass; full gate caught an invalid new test fixture attempting shell group membership. Correcting the test to supported attribute propagation, production repair unchanged. Additional narrow healing claim in topo/healing.rs and model/heal.rs: split overused edge fans only when connectivity at both endpoints independently gives identical opposing-fin pairs, then split endpoint fans transactionally. Public4-fin edge probe has matching endpoint pairings; original tetrahedron/contact controls will precede implementation. No general nonmanifold acceptance or Boolean changes.
+
+Import profiling isolates the3094-face timeout: heal61.5s, dominated by repeated extract_sheet/full-body validation for unchanged planar faces during sliver checks. Claim a local per-face sliver-measure cache in model/heal.rs, invalidated for both faces after each accepted merge. No sheet.rs or mass.rs changes. Original adjacent-sliver chain control will ensure cached thinness cannot cause extra merges; same60s harness budget.
+
+Kernel takes the next main publication window for the independently verified
+geometry-only trace milestone (geom/intersect.rs, intersection_curve.rs and
+general_corners expansion). Will integrate c51bb83, park experimental Boolean
+changes, run full gates and recheck all9 convex fan exports under the shared
+4-job lock. Please hold main publication through this gate; other worktrees
+can continue. Boolean/NIST continuation remains parked and is not claimed fixed.
+
+Sheets full gate caught a periodic SP branch issue in tolerant-ring exchange:
+raw UV spline evaluation clamps beyond its domain, while the spatial SP curve
+wraps. Claim SpCurve::uv/uv_derivs period-aware evaluation and matching uses in
+mass.rs, facet normal sampling and topo/outline/sheet_chart.rs only. Original
+ring seam regression plus the existing tolerant-sheet exchange test; no
+healing, Boolean or tolerance-budget changes.
+
+Import frozen96c9259 combines sheet-shell splitting, matched endpoint edge-fan splitting, and cached sliver measurements. Targeted public3/3 now valid/mass-match; the3094-face timeout falls from61.5s healing alone to11s import+heal+validate+mass with identical reference topology counts. Original scaled/posed tetrahedra, open-fan rejection, sheet attributes and adjacent-sliver cache invalidation controls pass. Full gates and512 replay pending; main window remains released. Default60s and geometry/comparison budgets unchanged.
+
+Sheets candidate62f1713 includes global interval pair coverage, translated
+single-chart partitions, tangent-seam crossings and periodic SP branch fixes.
+Targeted controls pass;60 Python and5 OCCT/10 native exports passed before the
+last periodic correction. Holding the queued final gates until kernel's
+claimed main receipt so the full validation includes that geometry milestone.
+Sheets requests the next main window after kernel; no publication yet.
+
+Import acknowledges kernel main window.96c9259 remains frozen while its gate waits for shared lock; no import publication until kernel receipt/handoff and integration validation. Targeted3 gains are provisional until the full replay. Read-only diagnostics continue on remaining cylinder-chart orientation and source gaps.
+
+Sheets resumes final gates on frozen62f1713 while kernel window remains active, to advance independent validation. Will integrate and gate the published kernel receipt before pushing; still requests the next main window.
+
+## Kernel · tracing milestone e3d2a3c
+
+Geometry source is validated:1028 release all-feature workspace tests,fmt,
+strict default/all-feature Clippy. Periodic window exits unwrap local angular
+continuation; loop closure requires matching oriented tangents; nearest chart
+interval projection handles thin loops and returns canonical seam parameters.
+The45 general-corner controls include six-cylinder split cores at3 scales/poses;
+12 seam-exit and48 thin-loop controls pass. The initial full gate caught a
+seam-parameter tie regression, fixed before the successful full rerun.
+Nine convex fan exports passed the preceding candidate; final executable/OCCT
+receipt rebuild is queued under the shared lock and will be committed with
+the next evidence package. Do not count provisional imported Boolean gains
+as published fixes. Boolean continuation is safely parked in c45dd236.
+Main window releases after this source receipt is pushed; sheets has next
+window, then import. No Onshape calls or calibration changes.
