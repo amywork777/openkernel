@@ -109,6 +109,21 @@ fn boolean_reduced_six_input_fans_have_four_active_walls() {
     }
 }
 #[test]
+fn asymmetric_four_way_seams_preserve_all_contact_normals() {
+    // Five inputs reduce to four active walls but retain asymmetric seam
+    // continuations that cannot all use the same primary traversal order.
+    for mode in [1, 2] {
+        for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
+            let body = network(5, mode, scale, rotated);
+            assert_eq!(body.faces().count(), 4);
+            assert!(body.vertices().all(|v| body.edges_at(v).len() == 4));
+            let result = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2 * scale)
+                .unwrap_or_else(|e| panic!("mode {mode} scale {scale}: {e:?}"));
+            verify(&result, scale);
+        }
+    }
+}
+#[test]
 fn unresolved_stopping_face_consumption_is_transactional() {
     for n in [5, 6] {
         let body = network(n, 0, 1., false);

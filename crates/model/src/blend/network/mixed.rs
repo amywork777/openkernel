@@ -8,7 +8,7 @@ pub(super) fn round(
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
 ) -> Result<Body, BlendError> {
-    let first = ordered(body, chosen, radius, true);
+    let first = ordered(body, chosen, radius, true, false);
     if first.is_ok() {
         return first;
     }
@@ -26,11 +26,18 @@ pub(super) fn round(
         };
         sides.iter().filter(|&&s| s > 0.).count() * 2 == around.len()
     });
-    if balanced {
-        ordered(body, chosen, radius, false).or(first)
-    } else {
-        first
+    // Primary strips can meet the same stopping fan. Their order changes
+    // which seam continues across that fan, so try the reverse traversal too.
+    // Keep this search bounded, independent of valence, and transactional.
+    for (positive_tie, reverse) in [(false, false), (true, true), (false, true)] {
+        if !positive_tie && !balanced {
+            continue;
+        }
+        if let Ok(result) = ordered(body, chosen, radius, positive_tie, reverse) {
+            return Ok(result);
+        }
     }
+    first
 }
 
 fn ordered(
@@ -38,6 +45,7 @@ fn ordered(
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
     positive_tie: bool,
+    reverse: bool,
 ) -> Result<Body, BlendError> {
     let first = *chosen.first().unwrap();
     let mut primary = BTreeSet::new();
@@ -78,7 +86,11 @@ fn ordered(
     }
 
     let mut out = body.clone();
-    for &e in &primary {
+    let mut sequence: Vec<_> = primary.iter().copied().collect();
+    if reverse {
+        sequence.reverse();
+    }
+    for e in sequence {
         let found = super::super::descendants(body, e, &out);
         if found.len() != 1 {
             return Err(BlendError::Unsupported(e, "interrupted primary mixed rail"));
