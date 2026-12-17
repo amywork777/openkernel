@@ -1,0 +1,12 @@
+[package]
+name="ok-next-primary"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-general-five-six/crates/math"}
+openkernel-geom={path="/tmp/openkernel-general-five-six/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-general-five-six/crates/topo"}
+openkernel-model={path="/tmp/openkernel-general-five-six/crates/model"}
+openkernel-step={path="/tmp/openkernel-general-five-six/crates/step"}
+openkernel-xt={path="/tmp/openkernel-general-five-six/xt"}

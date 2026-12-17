@@ -1,0 +1,210 @@
+diff --git a/crates/model/src/blend/network/mixed.rs b/crates/model/src/blend/network/mixed.rs
+index 1cbbd69..f91f54e 100644
+--- a/crates/model/src/blend/network/mixed.rs
++++ b/crates/model/src/blend/network/mixed.rs
+@@ -116,8 +116,28 @@ fn ordered(
+         }
+     }
+ 
++    // A free-form continuation must have been created by the primary roll
++    // above, not supplied as an arbitrary input support. Positive analytic
++    // walls make that provenance unambiguous even after topology renumbering.
++    let generated = if body.faces().all(|f| {
++        body.face_orientation(f)
++            .is_some_and(|sense| sense.sign() == 1.)
++            && matches!(
++                super::support(body, f),
++                Ok(super::Surface::Sphere(_) | super::Surface::Cylinder(_))
++            )
++    }) {
++        out.faces()
++            .filter(|&f| matches!(super::support(&out, f), Ok(super::Surface::Nurbs(_))))
++            .collect()
++    } else {
++        BTreeSet::new()
++    };
++
+     network_round(&out, &Radii::constant(&out, &rest, radius))
+-        .or_else(|original| super::split::round(&out, &rest, radius).map_err(|_| original))
++        .or_else(|original| {
++            super::split::round(&out, &rest, radius, &generated).map_err(|_| original)
++        })
+         .map_err(|e| match e {
+             super::Failure::Overflow => BlendError::TooLarge(first),
+             super::Failure::Unsupported(s) => BlendError::Unsupported(first, s),
+diff --git a/crates/model/src/blend/network/split.rs b/crates/model/src/blend/network/split.rs
+index 1474969..5775a5e 100644
+--- a/crates/model/src/blend/network/split.rs
++++ b/crates/model/src/blend/network/split.rs
+@@ -14,24 +14,34 @@ struct Branch {
+     faces: [FaceId; 2],
+     old: Option<EdgeId>,
+ }
+-pub(super) fn round(source: &Body, chosen: &BTreeSet<EdgeId>, r: f64) -> Result<Body> {
++pub(super) fn round(
++    source: &Body,
++    chosen: &BTreeSet<EdgeId>,
++    r: f64,
++    generated: &BTreeSet<FaceId>,
++) -> Result<Body> {
+     if !r.is_finite() || r <= 0. {
+         return Err(Failure::Overflow);
+     }
+-    let mut tori = 0;
++    let mut carriers = 0;
+     for f in source.faces() {
+         let sign = need(source.face_orientation(f), "support orientation")?.sign();
+         match support(source, f)? {
+             Surface::Sphere(s) if sign == 1. && s.radius > r + source.res_linear() => {}
+             Surface::Cylinder(c) if sign == 1. && c.radius > r + source.res_linear() => {}
+             Surface::Torus(t) if sign == -1. && t.major_radius > 2. * (t.minor_radius + r) => {
+-                tori += 1;
++                carriers += 1;
++            }
++            // Only a freshly rolled strip may continue this local fan. An
++            // arbitrary imported free-form support has no such provenance.
++            Surface::Nurbs(_) if generated.contains(&f) => {
++                carriers += 1;
+             }
+             _ => return Err("unsupported local offset configuration".into()),
+         }
+     }
+-    if tori != 1 {
+-        return Err("single regular torus continuation required".into());
++    if carriers != 1 {
++        return Err("single regular rolling continuation required".into());
+     }
+     let edges: BTreeMap<_, _> = chosen
+         .iter()
+@@ -699,6 +709,37 @@ impl Trace {
+             {
+                 return Err("infeasible centre section".into());
+             }
++            if let Surface::Nurbs(patch) = s {
++                let (u, v) = patch.parameters_of(c);
++                let d = patch.derivs2(u, v);
++                let n = need(patch.normal(u, v), "regular rolling normal")?;
++                let offset = c - d.first.point;
++                if (offset - n * offset.dot(n)).norm() > tolerance {
++                    return Err("non-normal rolling contact".into());
++                }
++                let a = d.first.du;
++                let b = d.first.dv;
++                let aa = a.norm_squared();
++                let bb = b.norm_squared();
++                let ab = a.dot(b);
++                let metric = aa * bb - ab * ab;
++                let h = self.radius * sign;
++                let e = aa + h * n.dot(d.duu);
++                let g = bb + h * n.dot(d.dvv);
++                let f = ab + h * n.dot(d.duv);
++                let offset_metric = e * g - f * f;
++                if !metric.is_finite()
++                    || metric <= 1e-18 * aa * bb
++                    || !offset_metric.is_finite()
++                    || offset_metric <= 1e-5 * metric
++                    || self
++                        .ends
++                        .iter()
++                        .any(|&p| s.normal_near(p).map_or(true, |m| m.dot(n) <= 0.5))
++                {
++                    return Err("singular or disconnected rolling offset".into());
++                }
++            }
+             if let openkernel_geom::Surface::Torus(t) = s {
+                 let q = c - t.centre;
+                 let radial = q - t.axis * q.dot(t.axis);
+@@ -741,6 +782,38 @@ mod tests {
+         let ends = [-0.02_f64, 0.02].map(|a| Vec3::new(0., rho * a.cos(), rho * a.sin()));
+         (body, fs, ends)
+     }
++    #[test]
++    fn arbitrary_nurbs_support_is_not_a_generated_rolling_carrier() {
++        use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
++        let (mut body, fs, _) = supports();
++        let direction = NurbsDirection {
++            degree: 1,
++            knots: KnotVector::new(vec![0., 0., 1., 1.]).unwrap(),
++            count: 2,
++        };
++        let patch = NurbsSurface::new(
++            direction.clone(),
++            direction,
++            vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::X + Vec3::Y],
++            None,
++        )
++        .unwrap();
++        let template = body.face(fs[0]).clone();
++        let surface = body.add_surface(patch, Sense::Positive);
++        body.add_face(
++            Some(surface),
++            Sense::Positive,
++            template.front_shell,
++            template.back_shell,
++        );
++        assert!(matches!(
++            round(&body, &BTreeSet::new(), 0.2, &BTreeSet::new()),
++            Err(Failure::Unsupported(
++                "unsupported local offset configuration"
++            ))
++        ));
++    }
++
+     #[test]
+     fn checked_trace_reuses_one_root_for_out_of_order_station_queries() {
+         let (body, fs, ends) = supports();
+diff --git a/crates/model/tests/noncircular_mixed_fans.rs b/crates/model/tests/noncircular_mixed_fans.rs
+index 7fae4c4..5626228 100644
+--- a/crates/model/tests/noncircular_mixed_fans.rs
++++ b/crates/model/tests/noncircular_mixed_fans.rs
+@@ -3,8 +3,7 @@ use openkernel_math::{Frame, Vec3};
+ use openkernel_model::{blend_edges, cylinder, intersect, sphere, tessellate, unite, FacetOptions};
+ use openkernel_topo::{check, Body};
+ 
+-fn network(mixed: bool, scale: f64, rotated: bool) -> Body {
+-    let n = 4;
++fn network_with_valence(mixed: bool, n: usize, scale: f64, rotated: bool) -> Body {
+     let frame = if rotated {
+         Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+     } else {
+@@ -37,6 +36,10 @@ fn network(mixed: bool, scale: f64, rotated: bool) -> Body {
+         })
+ }
+ 
++fn network(mixed: bool, scale: f64, rotated: bool) -> Body {
++    network_with_valence(mixed, 4, scale, rotated)
++}
++
+ fn verify(body: &Body, scale: f64) {
+     assert_eq!(check(body), []);
+     assert_eq!(body.regions().filter(|&r| body.region(r).solid).count(), 1);
+@@ -101,3 +104,29 @@ fn oversized_noncircular_fans_leave_the_source_unchanged() {
+         openkernel_topo::compare(&body, &saved).unwrap();
+     }
+ }
++
++#[test]
++fn generated_noncircular_strips_continue_five_and_six_way_caps() {
++    for (mixed, n) in [(true, 5), (false, 6)] {
++        for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
++            let body = network_with_valence(mixed, n, scale, rotated);
++            assert_eq!(check(&body), []);
++            assert!(body.vertices().any(|v| body.edges_at(v).len() == n));
++            let saved = body.clone();
++            let rounded = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2 * scale)
++                .unwrap_or_else(|err| panic!("mixed {mixed} n {n} scale {scale}: {err:?}"));
++            openkernel_topo::compare(&body, &saved).unwrap();
++            verify(&rounded, scale);
++            for f in body.faces() {
++                let original = body.surface(body.face(f).surface.unwrap()).def.as_basic();
++                assert!(rounded.faces().any(|g| rounded
++                    .surface(rounded.face(g).surface.unwrap())
++                    .def
++                    .as_basic()
++                    == original));
++            }
++            assert!(blend_edges(&body, &body.edges().collect::<Vec<_>>(), 100. * scale).is_err());
++            openkernel_topo::compare(&body, &saved).unwrap();
++        }
++    }
++}

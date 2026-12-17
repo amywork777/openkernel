@@ -1,0 +1,14 @@
+{
+  "source_commit": "6258f534a713c04d355fa1ce713b2a7e29a0b10a",
+  "comparison_base": "3623e7b75942fc87baca0b6b1d9ea5ecca2e2399",
+  "workspace_tests_passed": 1127,
+  "existing_native_and_occt": 27,
+  "cylindrical_stop_native_and_occt": 9,
+  "prior_noncircular_four_way_native_and_occt": 6,
+  "new_high_valence_native_and_occt": 6,
+  "new_baseline_accepted": 0,
+  "primary_native_and_occt": 6,
+  "imported_booleans": 72,
+  "imported_fields_exact": true,
+  "scope": "Mixed five-way and cylinder six-way fixture families across three scale/poses. Cylinder five-way and mixed six-way remain unsupported. Not arbitrary-support or independent reference-fillet parity."
+}

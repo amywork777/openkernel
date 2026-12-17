@@ -1,0 +1,84 @@
+{
+  "binary_sha256": "772e952d1f0d2faf4c0ca5ecab4c6e8f7fcf42980fd337d45e9275c48e207e08",
+  "plan_sha256": "18d64b8a67b7dff7b1c6f99821eb43bc441fd97c7343a1a99302ba366d0ec386",
+  "rows": [
+    {
+      "kind": "mixed",
+      "n": 5,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2,
+      "status": "rejected",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]\nsource V 1.1765232070887615 A 5.662628165442417 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 12.88101204100002
+    },
+    {
+      "kind": "mixed",
+      "n": 5,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "rejected",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]\nsource V 1176.5232070899388 A 566.2628165446882 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 14.371018458999998
+    },
+    {
+      "kind": "mixed",
+      "n": 5,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "rejected",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]\nsource V 1176523.2070899385 A 56626.281654468825 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 13.951600500000012
+    },
+    {
+      "kind": "cylinder",
+      "n": 6,
+      "mode": 0,
+      "scale": 0.1,
+      "pose": 0,
+      "radius": 0.2,
+      "status": "rejected",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]\nsource V 1.3466589727243123 A 6.827522086581942 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 5.108633500000025
+    },
+    {
+      "kind": "cylinder",
+      "n": 6,
+      "mode": 0,
+      "scale": 1.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "rejected",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]\nsource V 1346.6589727243127 A 682.7522086581944 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 5.276122665999992
+    },
+    {
+      "kind": "cylinder",
+      "n": 6,
+      "mode": 0,
+      "scale": 10.0,
+      "pose": 1,
+      "radius": 0.2,
+      "status": "rejected",
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]\nsource V 1346658.9727243125 A 68275.22086581941 faults []\nblend error TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 7.230680958999983
+    }
+  ]
+}
