@@ -215,10 +215,14 @@ pub fn extend_sheet(sheet: &Body, u: Interval, v: Interval) -> Result<Body, Mode
     }
 }
 
-/// Exact ruled patch between compatible open or periodic NURBS rails. Rails must
-/// have the same degree, knots and control-point count; their directions pair.
+/// Exact ruled patch between consistently open or periodic NURBS rails.
+/// Degrees and knots are aligned without fitting. Normalized parameters pair
+/// in the supplied directions, retaining the first rail's domain. Rulings
+/// interpolate positive homogeneous controls; their Cartesian parameter is
+/// linear when the aligned weights match. No automatic seam alignment.
 pub fn ruled_sheet(first: &NurbsCurve, second: &NurbsCurve) -> Result<Body, ModelError> {
-    let s = NurbsSurface::skin(&[first.clone(), second.clone()], None, 1)?;
+    let rails = compatible_curves(&[first.clone(), second.clone()])?;
+    let s = NurbsSurface::skin(&rails, None, 1)?;
     patches::sheet(s)
 }
 
