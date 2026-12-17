@@ -277,7 +277,7 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
                 transform: Transform::IDENTITY,
             });
         }
-        for &(child, transform) in outgoing.get(&parent).ok_or_else(|| invalid(parent))? {
+        for &(child, transform) in outgoing.get(&parent).into_iter().flatten() {
             let part = if let Some(&i) = indices.get(&child) {
                 i
             } else if outgoing.contains_key(&child) {
@@ -286,9 +286,18 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
                 indices.insert(child, i);
                 i
             } else {
-                let index = load_part(child, &mut result.parts)?.ok_or_else(|| invalid(child))?;
-                indices.insert(child, Component::Body(index));
-                Component::Body(index)
+                let i = if let Some(index) = load_part(child, &mut result.parts)? {
+                    Component::Body(index)
+                } else {
+                    // A geometry-free product is still an occurrence with a
+                    // frame. Preserve it as an empty assembly rather than
+                    // dropping the instance or inventing a material body.
+                    let i = Component::Assembly(queue.len());
+                    queue.push(child);
+                    i
+                };
+                indices.insert(child, i);
+                i
             };
             list.push(Instance { part, transform });
         }

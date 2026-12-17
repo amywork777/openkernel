@@ -68,12 +68,12 @@ pub enum Component {
 
 fn validate_graph(assemblies: &[Vec<Instance<Component>>], parts: usize) -> Result<()> {
     let invalid = || Error::Unsupported("invalid assembly graph".into());
+    if parts == 0 {
+        return Err(invalid());
+    }
     let mut incoming = vec![0usize; assemblies.len()];
     let mut used = vec![false; parts];
     for occurrences in assemblies {
-        if occurrences.is_empty() {
-            return Err(invalid());
-        }
         for instance in occurrences {
             let t = instance.transform;
             if t.scale() != 1. || t.is_reflection() || !t.offset().is_finite() {
