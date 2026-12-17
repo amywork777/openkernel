@@ -29,7 +29,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             {
                 return Err(original.into());
             }
-            let graph = openkernel_step::read_graph(&text)?;
+            let graph = if healing {
+                openkernel_step::read_graph_for_healing(&text, 1e-7)?
+            } else {
+                openkernel_step::read_graph(&text)?
+            };
             let mut bodies = Vec::new();
             let mut stack = vec![(0, openkernel_math::Transform::IDENTITY)];
             while let Some((assembly, placement)) = stack.pop() {

@@ -285,3 +285,62 @@ fn associated_brep_and_reversed_placement_frames() {
         }
     }
 }
+
+#[test]
+fn assembly_repair_decode_preserves_faults_sharing_and_metric_budget() {
+    use openkernel_model::{heal_body, mass_properties, HealOptions};
+    use openkernel_step::{read_graph, read_graph_for_healing};
+    use openkernel_topo::{check, FaultCode};
+    let source = write_assembly(&fixture(), Schema::Ap242).unwrap();
+    for (source, scale) in [
+        (source.clone(), 1.),
+        (
+            source.replace("SI_UNIT($,.METRE.)", "SI_UNIT(.MILLI.,.METRE.)"),
+            0.001,
+        ),
+    ] {
+        let baseline = read_graph(&source).unwrap();
+        let face = source
+            .lines()
+            .find(|l| l.contains("ADVANCED_FACE("))
+            .unwrap();
+        let changed = if face.ends_with(",.T.);") {
+            face.replace(",.T.);", ",.F.);")
+        } else {
+            face.replace(",.F.);", ",.T.);")
+        };
+        let broken = source.replace(face, &changed);
+        assert!(read_graph(&broken).is_err());
+        let graph = read_graph_for_healing(&broken, 1e-7).unwrap();
+        assert_eq!(graph.parts.len(), 2);
+        assert_eq!(graph.assemblies, baseline.assemblies);
+        assert!(check(&graph.parts[0])
+            .iter()
+            .any(|f| f.code == FaultCode::LoopOrientation));
+        assert!(graph.parts[0].res_linear() >= 1e-7);
+        let healed = heal_body(
+            &graph.parts[0],
+            &HealOptions {
+                rebuild_pcurves: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(healed.report.after_faults.is_empty());
+        assert_eq!(healed.report.repaired_orientations, 1);
+        assert!(
+            (mass_properties(&healed.body).unwrap().volume / (6. * scale * scale * scale) - 1.)
+                .abs()
+                < 1e-10
+        );
+        assert!(read_graph_for_healing(
+            &source.replace("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION", "BAD_PLACEMENT"),
+            1e-7
+        )
+        .is_err());
+        for budget in [0., -1., f64::NAN, f64::INFINITY] {
+            assert!(read_graph_for_healing(&source, budget).is_err());
+        }
+    }
+    assert!(read_graph_for_healing("not STEP", 1e-7).is_err());
+}
