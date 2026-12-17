@@ -379,12 +379,10 @@ impl File {
                 .all(|s| b.shell(s).wire_edges.is_empty() && b.shell(s).vertex.is_none());
         if (!matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid) && !general)
             || (sheet
-                && (b.regions().count() != 1
-                    || b.shells().count() != 1
-                    || !b.edges().any(|e| b.edge(e).fins.len() == 1)))
+                && (b.regions().count() != 1 || b.shells().count() != 1))
         {
             return Err(Error::Unsupported(
-                "expected solid or one open sheet".into(),
+                "expected solid or one sheet".into(),
             ));
         }
         let outer = if sheet || general {
@@ -729,9 +727,14 @@ impl File {
                 .into_values()
                 .next()
                 .ok_or(Error::Invalid(0, "empty sheet"))?;
-            let open = self.add(format!("OPEN_SHELL('',{})", refs(&faces)));
+            let kind = if b.edges().all(|e| b.edge(e).fins.len() == 2) {
+                "CLOSED_SHELL"
+            } else {
+                "OPEN_SHELL"
+            };
+            let shell = self.add(format!("{kind}('',{})", refs(&faces)));
             return Ok(vec![
-                self.add(format!("SHELL_BASED_SURFACE_MODEL('',(#{open}))"))
+                self.add(format!("SHELL_BASED_SURFACE_MODEL('',(#{shell}))"))
             ]);
         }
         let mut items = Vec::new();
