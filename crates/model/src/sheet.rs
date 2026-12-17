@@ -499,3 +499,5 @@ mod chart_vertices;
 pub use chart_vertices::canonicalize_sheet_charts;
 
 mod radial;
+
+pub use certificate::{certify_sheet_offset, SheetOffsetRegularity};

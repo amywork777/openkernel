@@ -2,6 +2,9 @@
 use super::{bad, Body, BodyKind, ModelError, NurbsSurface, Surface};
 use openkernel_math::Vec3;
 mod contact;
+mod focal;
+mod jets;
+pub use focal::{certify_sheet_offset, SheetOffsetRegularity};
 mod pairs;
 
 /// `Unresolved` is neither a collision nor a clearance claim.
