@@ -52,8 +52,10 @@ pub(super) fn circular_rim(
         return Ok(None);
     }
     let points = uv.points();
-    let meridian = matches!(surface, super::Surface::Sphere(_))
-        && points[0].x == points[1].x
+    let meridian = matches!(
+        surface,
+        super::Surface::Sphere(_) | super::Surface::Torus(_)
+    ) && points[0].x == points[1].x
         && points[0].y != points[1].y;
     if !meridian && (points[0].y != points[1].y || points[0].x == points[1].x) {
         return Ok(None);
@@ -87,6 +89,22 @@ pub(super) fn circular_rim(
             sphere.axis,
             sphere.x_axis,
             sphere.radius * v.cos(),
+        ),
+        super::Surface::Torus(torus) if meridian => {
+            let u = points[0].x;
+            let radial = torus.x_axis * u.cos() + torus.axis.cross(torus.x_axis) * u.sin();
+            (
+                torus.centre + radial * torus.major_radius,
+                radial.cross(torus.axis),
+                radial,
+                torus.minor_radius,
+            )
+        }
+        super::Surface::Torus(torus) => (
+            torus.centre + torus.axis * (torus.minor_radius * v.sin()),
+            torus.axis,
+            torus.x_axis,
+            torus.major_radius + torus.minor_radius * v.cos(),
         ),
         _ => return Ok(None),
     };

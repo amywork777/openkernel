@@ -684,3 +684,37 @@ def test_imported_sphere_exact_pole_layers(tmp_path, reverse, extension, operati
                 assert layer.volume == pytest.approx(factor*abs(r**3-radius**3)/3, rel=1e-7, abs=0)
 
 
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend"])
+@pytest.mark.parametrize("scale", [.01, 1.])
+def test_imported_torus_rim_layers(tmp_path, reverse, extension, operation, scale):
+    import math
+    from openkernel import Torus
+    source = Sheet.from_faces(Torus(3*scale, scale), [0])
+    if reverse:
+        source = source.reversed()
+    path = tmp_path / f"torus.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    for u, v in [
+        ((.2, 1.4), (.3, 1.2)),
+        ((-8., -8.+math.tau), (-.7, .8)),
+        ((.3, 1.8), (-8., -8.+math.tau)),
+    ]:
+        sheet = getattr(source, operation)(u, v)
+        (sheet.export_step if extension == "step" else sheet.export_xt)(path)
+        sheet = Sheet.read(path)
+        radius, major = scale, 3*scale
+        du, dv = u[1]-u[0], v[1]-v[0]
+        ds = math.sin(v[1])-math.sin(v[0])
+        assert sheet.is_valid
+        assert sheet.area == pytest.approx(du*radius*(major*dv+radius*ds), rel=1e-8, abs=0)
+        for sign in [-1., 1.]:
+            distance = sign*.05*scale
+            r = radius+distance*(-1 if reverse else 1)
+            volume = du*abs(major*dv*(r*r-radius*radius)/2+ds*(r**3-radius**3)/3)
+            layer = sheet.thicken(distance)
+            assert layer.is_valid
+            assert layer.volume == pytest.approx(volume, rel=1e-7, abs=0)
