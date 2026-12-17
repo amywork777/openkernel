@@ -95,6 +95,11 @@ pub(crate) fn trace_loops(
         let normal = match (surface.normal_near(at), surface) {
             (Some(normal), _) => normal,
             (None, Surface::Cone(cone)) => -cone.axis,
+            // A doubled seam has one departure at its pole; a single cut
+            // through a pole has two. In either case the successor is unique,
+            // regardless of angular ordering. A singular parametrisation
+            // must not prevent walking that already determined connection.
+            (None, _) if around.len() <= 2 => continue,
             (None, _) => return Err(BooleanError::Unsupported("a cut through a pole")),
         } * orientation.sign();
         let x = normal
@@ -626,4 +631,101 @@ pub(crate) fn group_loops(
         group.sample = best;
     }
     Ok(groups)
+}
+
+#[cfg(test)]
+mod pole_tests {
+    use super::*;
+    use openkernel_geom::{Circle, Cone, Line, NurbsCurve, NurbsSurface};
+    use openkernel_math::Frame;
+    use std::sync::Arc;
+
+    #[test]
+    fn singular_spline_seams_and_two_branch_cuts_keep_their_unique_continuation() {
+        for scale in [0.001, 1., 10.] {
+            for tilted in [false, true] {
+                let frame = if tilted {
+                    Frame::from_z(Vec3::new(3., -1., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                let foot = frame.point(2. * scale, 0., 0.);
+                let apex = frame.point(0., 0., 4. * scale);
+                let profile = NurbsCurve::segment(foot, apex).unwrap();
+                let spline = Surface::Nurbs(
+                    NurbsSurface::revolve(&profile, frame.origin(), frame.z()).unwrap(),
+                );
+                let analytic = Surface::Cone(
+                    Cone::new(
+                        frame.origin(),
+                        -frame.z(),
+                        2. * scale,
+                        0.5_f64.atan(),
+                        frame.x(),
+                    )
+                    .unwrap(),
+                );
+                assert!(spline.normal_near(apex).is_none());
+                for seam in [false, true] {
+                    let mut arrangement = Arrangement {
+                        vertices: vec![foot, apex, frame.point(0., 2. * scale, 0.)],
+                        ..Default::default()
+                    };
+                    let mut add = |curve: Curve, span, ends| {
+                        arrangement.pieces.push(Piece {
+                            curve: Arc::new(curve),
+                            span,
+                            ends: Some(ends),
+                            cut: false,
+                            sources: Default::default(),
+                        });
+                    };
+                    add(
+                        Line::through(foot, apex).unwrap().into(),
+                        (0., foot.distance(apex)),
+                        [0, 1],
+                    );
+                    let circle =
+                        Circle::new(frame.origin(), frame.z(), frame.x(), 2. * scale).unwrap();
+                    let uses = if seam {
+                        add(circle.into(), (0., 2. * PI), [0, 0]);
+                        vec![
+                            Use {
+                                piece: 1,
+                                forward: true,
+                            },
+                            Use {
+                                piece: 0,
+                                forward: true,
+                            },
+                            Use {
+                                piece: 0,
+                                forward: false,
+                            },
+                        ]
+                    } else {
+                        let other = arrangement.vertices[2];
+                        add(
+                            Line::through(apex, other).unwrap().into(),
+                            (0., apex.distance(other)),
+                            [1, 2],
+                        );
+                        add(circle.into(), (PI / 2., 0.), [2, 0]);
+                        (0..3)
+                            .map(|piece| Use {
+                                piece,
+                                forward: true,
+                            })
+                            .collect()
+                    };
+                    let expected =
+                        trace_loops(&arrangement, &analytic, Sense::Positive, &uses).unwrap();
+                    let found = trace_loops(&arrangement, &spline, Sense::Positive, &uses).unwrap();
+                    assert_eq!(found, expected);
+                    assert_eq!(found.len(), 1);
+                    assert_eq!(found[0].len(), 3);
+                }
+            }
+        }
+    }
 }
