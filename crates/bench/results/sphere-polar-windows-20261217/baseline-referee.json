@@ -1,0 +1,32 @@
+[
+  {
+    "file": "full-layer.step",
+    "sha256": "9ef0a2265ddb0217a8eeb6173eee6a6ab3bbbd1c391ee085d30b3bda6a2a76e4",
+    "occt_valid": false
+  },
+  {
+    "file": "full.step",
+    "sha256": "d344171949474330a2e5e5adc359a19816af13c227c18076113cf93d26e4de8a",
+    "occt_valid": true
+  },
+  {
+    "file": "north-layer.step",
+    "sha256": "56d8c65d25753866e4e78a18514768c3eff833c97d36f0abfe83f176369d72ae",
+    "occt_valid": false
+  },
+  {
+    "file": "north.step",
+    "sha256": "31f0e332a4e091f533b971f1ea6928169fcc9dc05072256a3706fd80c9a52f32",
+    "occt_valid": true
+  },
+  {
+    "file": "south-layer.step",
+    "sha256": "8b99342f1737d53ac5a629d68fa252efce9707baee45fd850faa80c7a9952928",
+    "occt_valid": false
+  },
+  {
+    "file": "south.step",
+    "sha256": "abfa46fe182ebec7804d54c37a6abfc4a15878dfcf9b6b1c0c51db09096e01df",
+    "occt_valid": true
+  }
+]

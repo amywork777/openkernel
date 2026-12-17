@@ -1,0 +1,11 @@
+Full-longitude spherical support edits now remove exact collapsed pole boundaries. Complete spheres restore a loopless face; north and south caps retain only their physical latitude rim. Ordinary zones retain both rims. Circular latitude rims are exported as exact rational arcs, using the same checked construction as cone rims. No near-pole snapping is used.
+
+An initial full gate run found a thin-cap STEP volume error of 8.2e-5 relative after removing pole rings. Preserving exact spatial latitude rims fixed that mismatch; the 1e-7 volume budget was not loosened. before-rim-fix.log records the failed attempt.
+
+Before the fix, full-sphere and both polar-cap edits passed native validation, but their thickened STEP layers were all independently OCCT-invalid. The three source sheets were valid. baseline-referee.json records all six file hashes and validity results. The baseline wheel came from source 10149aef; sheet modeling and Python sheet sources are unchanged between that source and the integrated fillet 27976f9.
+
+Rust controls cover three scales, an oblique translated frame, both orientations, two chart origins, trim and extend, full sphere/caps/ordinary zone, area, boundary counts, face attributes, resolution, unchanged inputs, offset area, layer volume and invalid window rejection. Eight Python parameter combinations cover STEP/XT imports, reversal and both edit operations, with exchange round-trips and downstream offsets/layers.
+
+Independent OCCT checks accept all 24 polar-window source sheets, 24 offsets and 24 single-solid layers. They check area, oriented normal displacement, offset area and analytic layer volume. Both signs are exercised. Prior torus windows/offsets/layers, closed analytic offsets/layers and oriented/conical/variable controls also pass. Fixed budgets and measured errors are in summary.json. Formatting, both strict Clippy modes, all-feature release Rust tests, Python Clippy and rebuilt-wheel Python tests pass. Source and counts are in summary.json; validation.log records the run.
+
+This is limited to full-longitude analytic sphere windows. Partial-longitude pole handling, arbitrary-support editing and global self-intersection certification are not claimed. No performance or reference-fillet parity claims. OCCT is an independent exchange referee only.
