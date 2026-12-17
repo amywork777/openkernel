@@ -1,0 +1,17 @@
+{
+  "folded-rational-panel": {
+    "valid": true,
+    "vertices": 1703,
+    "triangles": 3254
+  },
+  "perforated-folded-panel": {
+    "valid": true,
+    "vertices": 1521,
+    "triangles": 2749
+  },
+  "tangential-contact-skin": {
+    "valid": true,
+    "vertices": 158,
+    "triangles": 156
+  }
+}

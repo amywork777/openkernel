@@ -1,0 +1,20 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/atlas-rational-pose.py
+scale=0.1 faults=[Fault { code: EdgeOffSurface, entity: Some(Edge(Edge#2)), detail: "is up to 1.239895241222901e-3 from the surface of Face#0" }]
+
+thread 'main' (27878492) panicked at /tmp/atlas-rational-pose.rs:21:3:
+assertion failed: faults.is_empty()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+Traceback (most recent call last):
+  File "/tmp/atlas-rational-pose.py", line 7, in <module>
+    subprocess.run(['/tmp/atlas-rational-pose'],check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/atlas-rational-pose']' returned non-zero exit status 101.
+Traceback (most recent call last):
+  File "/tmp/openkernel-sheets-build.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'python3 /tmp/atlas-rational-pose.py' returned non-zero exit status 1.

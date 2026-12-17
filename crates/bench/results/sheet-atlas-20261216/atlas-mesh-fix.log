@@ -1,0 +1,23 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo test -p openkernel-model --release --test sheet_self_arrangements nonswept_tensor
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 12.34s
+     Running tests/sheet_self_arrangements.rs (target/release/deps/sheet_self_arrangements-8b5e12b5a7e6b934)
+
+running 1 test
+test nonswept_tensor_crossing_keeps_all_skin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 26.80s
+
+cargo test -p openkernel --release --test atlas_mesh_probe
+   Compiling openkernel v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/openkernel)
+    Finished `release` profile [optimized] target(s) in 0.23s
+     Running tests/atlas_mesh_probe.rs (target/release/deps/atlas_mesh_probe-5b50bd241b661c45)
+
+running 1 test
+test imported_atlas_mesh_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
