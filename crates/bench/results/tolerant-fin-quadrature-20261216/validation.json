@@ -1,0 +1,36 @@
+{
+  "summary": {
+    "total": 256,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 250,
+    "mass_match_after_native_repair": 245,
+    "native_repair_imported": 250,
+    "native_repair_mass_match": 245,
+    "native_imported": 248,
+    "native_mass_match": 243,
+    "occt_healed_imported": 105,
+    "occt_healed_mass_match": 105
+  },
+  "new_matches": [],
+  "lost_matches": [],
+  "source": "0a2024422e1d1b2f23485a057f0f94ec0fcc4cfa",
+  "workspace_release_all_feature_tests_passed": 1094,
+  "gates": [
+    "cargo fmt --all -- --check",
+    "strict default workspace all-target Clippy",
+    "strict all-feature workspace all-target Clippy",
+    "full workspace locked release all-feature tests",
+    "release import_corpus example build"
+  ],
+  "artifacts_sha256": {
+    "mass-before.log": "6fc3648ed3423277bee0389be137f2ec7843895f1c3abb374ceef55cfb5b513c",
+    "mass-after.log": "31f0e3406ed4c99439dc4d4ee921c3f4386f12b16caf133d0e3e2098821eae71",
+    "gates-and-replay.log": "4754607217041cedf47b1a6c5c837e22f9766fda2d6210ed5fe0f5c1b081e7c3",
+    "manifest.json": "21bcba2843279cc7ece366e53ce3bec1042727f99a0bd2bf2f985ceda205db5e",
+    "results.json": "d0a51dac470455a68548b2812af93527de2b86370246a64d8966d0f94140ded8",
+    "import_corpus-frozen": "55e4252cf4e59b0979aaaaaf4dc7887edc01a630a06e0e0b76c662b90c4d0e2b"
+  },
+  "repair_budget_m": 1e-07,
+  "thresholds_unchanged": true,
+  "projection_experiment_included": false
+}

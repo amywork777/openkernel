@@ -5239,3 +5239,12 @@ rotated/scaled regression cases pass. This does not establish an improvement in
 the frozen import corpus. Full gates and replay remain required before push.
 The separate projection-fitter experiment was withheld after review identified
 unbounded correspondence risks; it is not part of this source change.
+
+Tolerant-fin quadrature final validation: source 0a20244, rebased onto the
+complete mixed-fan milestone a01d8ae, passes fmt, strict default/all-feature
+Clippy, and all 1,094 workspace release/all-feature tests. Frozen 256-file
+replay remains 250 imports and 245 mass matches, with no lost/new matches.
+No acceptance thresholds or repair budgets changed. Receipt and artifact hashes
+are in crates/bench/results/tolerant-fin-quadrature-20261216. Projection-fitter
+experiments remain excluded. General quadrature regression is fixed; none of
+the remaining six import misses or five mass mismatches is claimed resolved.
