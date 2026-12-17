@@ -215,12 +215,11 @@ pub fn extend_sheet(sheet: &Body, u: Interval, v: Interval) -> Result<Body, Mode
     }
 }
 
-/// Exact ruled patch between compatible nonperiodic NURBS rails. Rails must
+/// Exact ruled patch between compatible open or periodic NURBS rails. Rails must
 /// have the same degree, knots and control-point count; their directions pair.
 pub fn ruled_sheet(first: &NurbsCurve, second: &NurbsCurve) -> Result<Body, ModelError> {
     let s = NurbsSurface::skin(&[first.clone(), second.clone()], None, 1)?;
-    let (u, v) = (s.u_domain(), s.v_domain());
-    surface_sheet(&s.into(), u, v)
+    patches::sheet(s)
 }
 
 /// Signed normal offset of a single planar, cylindrical, conical, spherical, toroidal

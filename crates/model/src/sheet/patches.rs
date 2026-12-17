@@ -29,6 +29,14 @@ fn greville(c: &NurbsCurve, i: usize) -> f64 {
 }
 pub(super) fn sheet(s: NurbsSurface) -> Result<Body, ModelError> {
     let (u, v) = (s.u_domain(), s.v_domain());
+    if s.is_periodic() == (true, false) {
+        // A periodic section has two boundary rings, not four sides joined
+        // by an artificial seam. The surface's periodic flag closes each rim.
+        let low = NurbsCurve::segment(Vec3::new(u.low, v.low, 0.), Vec3::new(u.high, v.low, 0.))?;
+        let high =
+            NurbsCurve::segment(Vec3::new(u.high, v.high, 0.), Vec3::new(u.low, v.high, 0.))?;
+        return super::trimming::wire_sheet(&s.into(), &[vec![low], vec![high]]);
+    }
     surface_sheet(&s.into(), u, v)
 }
 

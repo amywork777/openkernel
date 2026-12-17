@@ -1,4 +1,4 @@
-//! Open-section lofts, with exact additive guide corrections.
+//! Section lofts, with exact additive guide corrections for open sections.
 use super::{bad, compatible_curves, patches, Body, ModelError, NurbsCurve, NurbsSurface};
 use openkernel_math::Interval;
 
@@ -28,16 +28,23 @@ impl Default for SheetLoftOptions {
     }
 }
 
-/// Loft open nonperiodic sections of differing degrees/knots. Unguided lofts
-/// retain rational sections; guided lofts currently require polynomial curves.
+/// Loft consistently open or periodic sections of differing degrees/knots.
+/// Unguided lofts retain rational sections and periodic seams. A periodic loft
+/// is an uncapped sheet bounded only by its first and last section rings.
+/// Guided lofts currently require open polynomial curves.
 /// Guides may include boundary or interior rails, including a single rail.
 /// An additive interpolated correction retains all sections and guides, checked
 /// by complete compatible control nets. No automatic rail matching, fairness
 /// optimization, or global self-intersection certificate is implied.
 pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result<Body, ModelError> {
-    if sections.len() < 2 || options.degree == 0 || sections.iter().any(NurbsCurve::is_periodic) {
+    if sections.len() < 2 || options.degree == 0 {
         return Err(bad(
-            "sheet loft needs nonperiodic sections and positive degree",
+            "sheet loft needs at least two sections and positive degree",
+        ));
+    }
+    if sections.iter().any(NurbsCurve::is_periodic) && !options.guides.is_empty() {
+        return Err(ModelError::Unsupported(
+            "guided lofts require open sections",
         ));
     }
     let sections = sections
