@@ -1,0 +1,21 @@
+{
+  "source": "376adb3c7b106c3b2c6a4bb6edacdfa2b98c1774",
+  "rust_test_executions": 1126,
+  "rust_workspace_tests": 1124,
+  "python_passed": 83,
+  "python_skipped": 2,
+  "closed_offsets": 24,
+  "closed_layer_controls": 16,
+  "prior_oriented_pairs": 12,
+  "prior_conical_pairs": 12,
+  "prior_variable_window_offsets": 20,
+  "max_offset_error": 1.9984014443252818e-15,
+  "max_relative_area_error": 6.657736207504568e-16,
+  "max_relative_volume_error": 9.461252201248088e-15,
+  "wheel_sha256": "5f19a339b49de4c0415cca5a0cd415ff998ded53ce48a756349cadd813e13dec",
+  "fixed_budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "relative_volume": 1e-07
+  }
+}
