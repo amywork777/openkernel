@@ -490,10 +490,22 @@ mod splitting;
 mod rational;
 pub use rational::{rational_fill_sheet, RationalSheetJet};
 
-/// An exact rational sheet of revolution with two open end rings. The profile
-/// must stay off the axis and have distinct ends. No end caps are introduced.
+mod revolution;
+
+/// An exact rational sheet of revolution. Open profiles have two end rings;
+/// periodic meridians produce a closed, loopless sheet. Closed meridians must
+/// lie in a plane containing the axis, with their positive-weight control hull
+/// strictly to one side of it. Regularity probes are not a continuous or global
+/// self-intersection certificate. Unmarked closed profiles are refused. No
+/// caps or solid regions are introduced.
 pub fn revolved_sheet(profile: &NurbsCurve, origin: Vec3, axis: Vec3) -> Result<Body, ModelError> {
+    if profile.is_closed() && !profile.is_periodic() {
+        return Err(bad("closed revolution profile must be marked periodic"));
+    }
     let s = NurbsSurface::revolve(profile, origin, axis)?;
+    if profile.is_periodic() {
+        return revolution::closed(profile, s, origin, axis);
+    }
     let (u, v) = (s.u_domain(), s.v_domain());
     let bottom = NurbsCurve::segment(Vec3::new(u.low, v.low, 0.), Vec3::new(u.high, v.low, 0.))?;
     let top = NurbsCurve::segment(Vec3::new(u.high, v.high, 0.), Vec3::new(u.low, v.high, 0.))?;

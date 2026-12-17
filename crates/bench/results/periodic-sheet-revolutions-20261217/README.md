@@ -31,3 +31,10 @@ Axis contact/crossing, nonmeridian profiles and sampled singularities reject.
 Local regularity probes are not a continuous regularity or self-intersection
 certificate. No sphere-pole, arbitrary spatial-profile, caps, solids or Python
 API extension is claimed. Existing open-profile revolutions retain two rims.
+
+All 24 baseline calls returned native bodies, but each retained two physical
+rims on the closed periodic support. None met the frozen closed-topology
+acceptance criterion. The focused baseline has two failing regressions
+(closed topology and axis/nonmeridian rejection); the open-profile control
+passes. The fix retains the exact rational support and removes only the
+inapplicable boundary construction for supported periodic meridians.
