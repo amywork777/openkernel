@@ -4408,3 +4408,20 @@ prepared OCCT references. Seven original9 default-budget cases remain. IGES
 is still unsupported. Geometry stays ignored;more than46GiB free,no Onshape.
 Later whole-torus-chart and loop-vertex stitching changes remain isolated
 pending their own full validation. Main window releases after remote receipt.
+
+## Import · 2026-12-16 · Torus charts and explicit loop stitching
+
+Frozen450e9a0 passes1026 release workspace tests,fmt,strict default/all-feature
+Clippy and22 harness/referee controls. Complete512 replay:473 strict-valid,
+496 valid after native healing,488 mass matches;two gains,zero previous-match
+losses and zero strict matches damaged. Whole torus UV charts translate by
+integer turns within a bounded phase error; explicit disconnected loop
+vertices stitch within one fixed geometric budget and unrelated fans split
+in the same accepted transaction. Original scaled/oblique/malformed controls
+cover geometry, metadata and rejection of shell-disconnecting repairs.
+
+16 native failures and8 valid-but-unmatched cases remain;3 prepared OCCT
+references are invalid. Seven original9 default-budget cases remain. IGES
+is unsupported. No thresholds relaxed;cached public geometry stays ignored.
+More than46GiB free,shared4-job lock,no Onshape. Disconnected sheet-shell
+repair is a separate follow-up and is not part of this publication.
