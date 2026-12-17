@@ -171,6 +171,10 @@ class Sheet:
         """Prove continuous separation within and between sheets; contacts unresolved."""
         return "certified" if _native.Sheet.certify_together([s._solid for s in sheets]) else "unresolved"
 
+    def canonicalize_charts(self):
+        """Return a copy with redundant vertices reconciled to exact UV endpoints."""
+        return Sheet(self._solid.canonicalize_charts())
+
     def certify_injective(self):
         """Continuous support proof: 'certified' or 'unresolved', never a mesh test."""
         return "certified" if self._solid.certify_injective() else "unresolved"

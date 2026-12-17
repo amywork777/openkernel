@@ -29,7 +29,12 @@ if __name__ == '__main__':
     out = Path(parser.parse_args().out)
     shapes = build()
     export('certified-panels', shapes, out)
+    step=Sheet.read(out/'certified-panels-fender-panels.step')
+    xt=Sheet.read(out/'certified-panels-fender-panels.x_t')
+    assert step.certify_injective() == xt.certify_injective() == 'certified'
     (out / 'certificate.json').write_text(json.dumps({
+        'step-readback': step.certify_injective(),
+        'xt-readback': xt.certify_injective(),
         'fender-panels': shapes['fender-panels'].certify_injective(),
         'closed-neck-volume-mm3': shapes['closed-neck'].volume,
     }, indent=2) + '\n')

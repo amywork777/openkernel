@@ -58,6 +58,11 @@ impl Sheet {
         let bodies: Vec<_> = sheets.iter().map(|s| &s.body).collect();
         Ok(m::certify_sheets_injective(&bodies).map_err(err)? == m::SheetInjectivity::Certified)
     }
+    fn canonicalize_charts(&self) -> PyResult<Self> {
+        Ok(Self {
+            body: m::canonicalize_sheet_charts(&self.body).map_err(err)?,
+        })
+    }
     fn certify_injective(&self) -> PyResult<bool> {
         Ok(m::certify_sheet_injective(&self.body).map_err(err)? == m::SheetInjectivity::Certified)
     }
@@ -374,6 +379,7 @@ impl Sheet {
             body.transform(&Transform::scaling(Vec3::ZERO, factor).expect("positive scale"));
             body.set_resolution(resolution.0, resolution.1)
                 .map_err(err)?;
+            body = m::canonicalize_sheet_charts(&body).map_err(err)?;
         }
         Ok(Self { body })
     }

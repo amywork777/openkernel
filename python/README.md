@@ -287,7 +287,7 @@ with a certificate, STEP/XT geometry and SVG preview.
 Multi-face certificates combine support injectivity with continuous pair
 exclusion. Strictly separated positive-weight control hulls are certified using
 outward-rounded projections. Rectangular trims of an identical carrier may
-share an exactly owned UV edge; tolerant, merely coincident and unsupported
+share exactly owned UV edge intervals (including collinear splits) or vertices; tolerant, merely coincident and unsupported
 trim contacts remain unresolved. `Sheet.certify_together([a, b, ...])` also
 checks pairs between distinct sheets; unsewn contacts are not certified.
 
@@ -298,8 +298,23 @@ inner faces. This path requires two translated polygonal rims and outward
 planar walls. Curved walls, multiple profile loops, tolerant seams and outward
 topology changes retain the existing supported paths or return an error.
 
-Certificates are recomputed from the available representation. The segmented
-fender retains its certificate through XT. Its current STEP readback preserves
-geometry and topology but returns unresolved because the exact seam proof is
-not recovered from the imported curve representation; that is not a detected
-intersection.
+Certificates are recomputed from the available representation. `Sheet.read`
+canonicalizes STEP chart vertices after unit conversion: a unique UV endpoint
+must belong to every incident accurate linear trace on the same carrier, and
+movement cannot exceed the existing resolution. Curves, surfaces, topology and
+tolerances remain unchanged. This restores the segmented fender's STEP proof;
+it does not replace a failed proof with a tolerance test. The explicit
+`sheet.canonicalize_charts()` and Rust `canonicalize_sheet_charts` return a copy;
+the generic strict STEP reader is unchanged. Tolerant or ambiguous vertices
+are left alone.
+Smooth line/circular-arc prismatic walls now use exact inward wall bands clipped
+against the original cell. Convex arc radii can collapse; nonconvex cavities can
+split and disappear. This requires two translated rims and G1 joins. General
+spline walls, arbitrary nonswept surface arrangements and nonsmooth curved
+corner reconstruction remain unsupported. An uncapped full cylindrical sheet
+also fills completely when its inward radial cavity collapses.
+`python/examples/curved_sheet_topology.py` exports a rounded skin and three
+thickness stages; `certified_panels.py` verifies both XT and STEP certificates.
+
+For planar pair exclusion, hull bounds include the permitted endpoint/curve/
+surface resolution budgets; sub-resolution residuals cannot prove clearance.

@@ -310,3 +310,16 @@ def test_continuous_multi_face_and_collection_certificates():
     far = Sheet.bezier_surface([[(i,j,10+.02*(i*i+j*j)) for j in range(4)] for i in range(4)])
     assert Sheet.certify_together([base,far]) == 'certified'
     assert Sheet.certify_together([base,base]) == 'unresolved'
+
+
+def test_step_retains_seam_certificates_in_each_unit(tmp_path):
+    from openkernel import sew_sheets
+    base=Sheet.bezier_surface([[(i*30,j*15,(i*i+j*j)*.3) for j in range(4)] for i in range(4)])
+    parts=[base.trim((a,b),(0,1)) for a,b in [(0,.25),(.25,.75),(.75,1)]]
+    joined=sew_sheets(parts)
+    path=tmp_path/'panels.step'
+    joined.export_step(path)
+    for unit in ['mm','cm','m']:
+        restored=Sheet.read(path,unit=unit)
+        assert restored.certify_injective()=='certified'
+        assert restored.canonicalize_charts().counts==restored.counts
