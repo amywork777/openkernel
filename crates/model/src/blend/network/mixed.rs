@@ -116,8 +116,28 @@ fn ordered(
         }
     }
 
+    // A free-form continuation must have been created by the primary roll
+    // above, not supplied as an arbitrary input support. Positive analytic
+    // walls make that provenance unambiguous even after topology renumbering.
+    let generated = if body.faces().all(|f| {
+        body.face_orientation(f)
+            .is_some_and(|sense| sense.sign() == 1.)
+            && matches!(
+                super::support(body, f),
+                Ok(super::Surface::Sphere(_) | super::Surface::Cylinder(_))
+            )
+    }) {
+        out.faces()
+            .filter(|&f| matches!(super::support(&out, f), Ok(super::Surface::Nurbs(_))))
+            .collect()
+    } else {
+        BTreeSet::new()
+    };
+
     network_round(&out, &Radii::constant(&out, &rest, radius))
-        .or_else(|original| super::split::round(&out, &rest, radius).map_err(|_| original))
+        .or_else(|original| {
+            super::split::round(&out, &rest, radius, &generated).map_err(|_| original)
+        })
         .map_err(|e| match e {
             super::Failure::Overflow => BlendError::TooLarge(first),
             super::Failure::Unsupported(s) => BlendError::Unsupported(first, s),

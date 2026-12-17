@@ -3,8 +3,7 @@ use openkernel_math::{Frame, Vec3};
 use openkernel_model::{blend_edges, cylinder, intersect, sphere, tessellate, unite, FacetOptions};
 use openkernel_topo::{check, Body};
 
-fn network(mixed: bool, scale: f64, rotated: bool) -> Body {
-    let n = 4;
+fn network_with_valence(mixed: bool, n: usize, scale: f64, rotated: bool) -> Body {
     let frame = if rotated {
         Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
     } else {
@@ -35,6 +34,10 @@ fn network(mixed: bool, scale: f64, rotated: bool) -> Body {
         .fold(unite(&walls[0], &walls[1]).unwrap(), |body, wall| {
             intersect(&body, wall).unwrap()
         })
+}
+
+fn network(mixed: bool, scale: f64, rotated: bool) -> Body {
+    network_with_valence(mixed, 4, scale, rotated)
 }
 
 fn verify(body: &Body, scale: f64) {
@@ -99,5 +102,31 @@ fn oversized_noncircular_fans_leave_the_source_unchanged() {
         let saved = body.clone();
         assert!(blend_edges(&body, &body.edges().collect::<Vec<_>>(), 100.).is_err());
         openkernel_topo::compare(&body, &saved).unwrap();
+    }
+}
+
+#[test]
+fn generated_noncircular_strips_continue_five_and_six_way_caps() {
+    for (mixed, n) in [(true, 5), (false, 6)] {
+        for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
+            let body = network_with_valence(mixed, n, scale, rotated);
+            assert_eq!(check(&body), []);
+            assert!(body.vertices().any(|v| body.edges_at(v).len() == n));
+            let saved = body.clone();
+            let rounded = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2 * scale)
+                .unwrap_or_else(|err| panic!("mixed {mixed} n {n} scale {scale}: {err:?}"));
+            openkernel_topo::compare(&body, &saved).unwrap();
+            verify(&rounded, scale);
+            for f in body.faces() {
+                let original = body.surface(body.face(f).surface.unwrap()).def.as_basic();
+                assert!(rounded.faces().any(|g| rounded
+                    .surface(rounded.face(g).surface.unwrap())
+                    .def
+                    .as_basic()
+                    == original));
+            }
+            assert!(blend_edges(&body, &body.edges().collect::<Vec<_>>(), 100. * scale).is_err());
+            openkernel_topo::compare(&body, &saved).unwrap();
+        }
     }
 }

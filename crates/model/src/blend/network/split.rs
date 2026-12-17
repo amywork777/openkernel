@@ -14,24 +14,34 @@ struct Branch {
     faces: [FaceId; 2],
     old: Option<EdgeId>,
 }
-pub(super) fn round(source: &Body, chosen: &BTreeSet<EdgeId>, r: f64) -> Result<Body> {
+pub(super) fn round(
+    source: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    r: f64,
+    generated: &BTreeSet<FaceId>,
+) -> Result<Body> {
     if !r.is_finite() || r <= 0. {
         return Err(Failure::Overflow);
     }
-    let mut tori = 0;
+    let mut carriers = 0;
     for f in source.faces() {
         let sign = need(source.face_orientation(f), "support orientation")?.sign();
         match support(source, f)? {
             Surface::Sphere(s) if sign == 1. && s.radius > r + source.res_linear() => {}
             Surface::Cylinder(c) if sign == 1. && c.radius > r + source.res_linear() => {}
             Surface::Torus(t) if sign == -1. && t.major_radius > 2. * (t.minor_radius + r) => {
-                tori += 1;
+                carriers += 1;
+            }
+            // Only a freshly rolled strip may continue this local fan. An
+            // arbitrary imported free-form support has no such provenance.
+            Surface::Nurbs(_) if generated.contains(&f) => {
+                carriers += 1;
             }
             _ => return Err("unsupported local offset configuration".into()),
         }
     }
-    if tori != 1 {
-        return Err("single regular torus continuation required".into());
+    if carriers != 1 {
+        return Err("single regular rolling continuation required".into());
     }
     let edges: BTreeMap<_, _> = chosen
         .iter()
@@ -699,6 +709,37 @@ impl Trace {
             {
                 return Err("infeasible centre section".into());
             }
+            if let Surface::Nurbs(patch) = s {
+                let (u, v) = patch.parameters_of(c);
+                let d = patch.derivs2(u, v);
+                let n = need(patch.normal(u, v), "regular rolling normal")?;
+                let offset = c - d.first.point;
+                if (offset - n * offset.dot(n)).norm() > tolerance {
+                    return Err("non-normal rolling contact".into());
+                }
+                let a = d.first.du;
+                let b = d.first.dv;
+                let aa = a.norm_squared();
+                let bb = b.norm_squared();
+                let ab = a.dot(b);
+                let metric = aa * bb - ab * ab;
+                let h = self.radius * sign;
+                let e = aa + h * n.dot(d.duu);
+                let g = bb + h * n.dot(d.dvv);
+                let f = ab + h * n.dot(d.duv);
+                let offset_metric = e * g - f * f;
+                if !metric.is_finite()
+                    || metric <= 1e-18 * aa * bb
+                    || !offset_metric.is_finite()
+                    || offset_metric <= 1e-5 * metric
+                    || self
+                        .ends
+                        .iter()
+                        .any(|&p| s.normal_near(p).map_or(true, |m| m.dot(n) <= 0.5))
+                {
+                    return Err("singular or disconnected rolling offset".into());
+                }
+            }
             if let openkernel_geom::Surface::Torus(t) = s {
                 let q = c - t.centre;
                 let radial = q - t.axis * q.dot(t.axis);
@@ -741,6 +782,38 @@ mod tests {
         let ends = [-0.02_f64, 0.02].map(|a| Vec3::new(0., rho * a.cos(), rho * a.sin()));
         (body, fs, ends)
     }
+    #[test]
+    fn arbitrary_nurbs_support_is_not_a_generated_rolling_carrier() {
+        use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+        let (mut body, fs, _) = supports();
+        let direction = NurbsDirection {
+            degree: 1,
+            knots: KnotVector::new(vec![0., 0., 1., 1.]).unwrap(),
+            count: 2,
+        };
+        let patch = NurbsSurface::new(
+            direction.clone(),
+            direction,
+            vec![Vec3::ZERO, Vec3::Y, Vec3::X, Vec3::X + Vec3::Y],
+            None,
+        )
+        .unwrap();
+        let template = body.face(fs[0]).clone();
+        let surface = body.add_surface(patch, Sense::Positive);
+        body.add_face(
+            Some(surface),
+            Sense::Positive,
+            template.front_shell,
+            template.back_shell,
+        );
+        assert!(matches!(
+            round(&body, &BTreeSet::new(), 0.2, &BTreeSet::new()),
+            Err(Failure::Unsupported(
+                "unsupported local offset configuration"
+            ))
+        ));
+    }
+
     #[test]
     fn checked_trace_reuses_one_root_for_out_of_order_station_queries() {
         let (body, fs, ends) = supports();
