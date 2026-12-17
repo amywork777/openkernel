@@ -696,3 +696,128 @@ fn pcurve_repair_does_not_collapse_a_single_vertex_hole() {
         );
     }
 }
+
+#[test]
+fn restores_closed_spline_charts_without_moving_control_points() {
+    use openkernel_geom::{NurbsCurve, NurbsSurface, Surface};
+    for scale in [0.001, 1., 10.] {
+        let mut body = openkernel_model::cylinder(&Frame::world(), scale, 2. * scale).unwrap();
+        let wall = body
+            .faces()
+            .find(|&f| {
+                matches!(
+                    body.surface(body.face(f).surface.unwrap()).def.as_basic(),
+                    Some(Surface::Cylinder(_))
+                )
+            })
+            .unwrap();
+        let profile =
+            NurbsCurve::segment(Vec3::X * scale, (Vec3::X + Vec3::Z * 2.) * scale).unwrap();
+        let spline = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z)
+            .unwrap()
+            .with_periodic(false, false)
+            .unwrap();
+        let points = spline.points().to_vec();
+        let weights = spline.weights().unwrap().to_vec();
+        let source = body.add_surface(spline, Sense::Positive);
+        body.set_face_surface(wall, Some(source), Sense::Positive);
+        assert!(!check(&body).is_empty());
+        let healed = heal_body(
+            &body,
+            &HealOptions {
+                rebuild_pcurves: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(
+            healed.report.after_faults.is_empty(),
+            "{:?}",
+            healed.report.after_faults
+        );
+        assert_eq!(healed.report.reparameterized_splines, 1);
+        assert_eq!(healed.body.face(wall).surface, Some(source));
+        assert_eq!(
+            healed.body.surface(source).node_id,
+            body.surface(source).node_id
+        );
+        let s = healed
+            .body
+            .surface(healed.body.face(wall).surface.unwrap())
+            .def
+            .as_basic()
+            .unwrap();
+        let Surface::Nurbs(s) = s else {
+            panic!("expected unchanged spline")
+        };
+        assert_eq!(s.points(), points);
+        assert_eq!(s.weights().unwrap(), weights);
+        assert_eq!(s.is_periodic(), (true, false));
+        assert!(
+            !body
+                .surface(source)
+                .def
+                .as_basic()
+                .unwrap()
+                .u_range()
+                .periodic
+        );
+        let m = mass_properties(&healed.body).unwrap();
+        assert!((m.volume / (2. * std::f64::consts::PI * scale.powi(3)) - 1.).abs() < 1e-10);
+        assert!((m.area / (6. * std::f64::consts::PI * scale * scale) - 1.).abs() < 1e-10);
+    }
+}
+
+#[test]
+fn a_nearly_closed_spline_skin_is_not_closed_beyond_the_repair_budget() {
+    use openkernel_geom::{NurbsCurve, NurbsDirection, NurbsSurface, Surface};
+    let mut body = openkernel_model::cylinder(&Frame::world(), 1., 2.).unwrap();
+    let wall = body
+        .faces()
+        .find(|&f| {
+            matches!(
+                body.surface(body.face(f).surface.unwrap()).def.as_basic(),
+                Some(Surface::Cylinder(_))
+            )
+        })
+        .unwrap();
+    let profile = NurbsCurve::segment(Vec3::X, Vec3::X + Vec3::Z * 2.).unwrap();
+    let spline = NurbsSurface::revolve(&profile, Vec3::ZERO, Vec3::Z).unwrap();
+    let (rows, cols) = spline.counts();
+    let mut points = spline.points().to_vec();
+    for p in &mut points[(rows - 1) * cols..] {
+        p.x += 1e-3;
+    }
+    let spline = NurbsSurface::new(
+        NurbsDirection {
+            degree: spline.u_degree(),
+            knots: spline.u_knots().clone(),
+            count: rows,
+        },
+        NurbsDirection {
+            degree: spline.v_degree(),
+            knots: spline.v_knots().clone(),
+            count: cols,
+        },
+        points.clone(),
+        spline.weights().map(Vec::from),
+    )
+    .unwrap();
+    let source = body.add_surface(spline, Sense::Positive);
+    body.set_face_surface(wall, Some(source), Sense::Positive);
+    let healed = heal_body(
+        &body,
+        &HealOptions {
+            rebuild_pcurves: false,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(healed.report.reparameterized_splines, 0);
+    let Some(Surface::Nurbs(s)) = healed.body.surface(source).def.as_basic() else {
+        panic!("expected spline")
+    };
+    assert_eq!(s.points(), points);
+    assert_eq!(s.is_periodic(), (false, false));
+    assert!(!healed.report.after_faults.is_empty());
+}
