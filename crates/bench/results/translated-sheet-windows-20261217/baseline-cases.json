@@ -1,0 +1,350 @@
+[
+  {
+    "key": "0-0-trim-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "source": "0-0-trim-0-source.step",
+    "offset": "0-0-trim-0-offset.step",
+    "layer": "0-0-trim-0-layer.step",
+    "native_relative_volume_error": 3.167529278514571e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-0-trim-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "0-0-extend-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "source": "0-0-extend-0-source.step",
+    "offset": "0-0-extend-0-offset.step",
+    "layer": "0-0-extend-0-layer.step",
+    "native_relative_volume_error": 2.2572648128503207e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-0-extend-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "0-1-trim-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "source": "0-1-trim-0-source.step",
+    "offset": "0-1-trim-0-offset.step",
+    "layer": "0-1-trim-0-layer.step",
+    "native_relative_volume_error": 2.5464185698683367e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-1-trim-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "0-1-extend-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "source": "0-1-extend-0-source.step",
+    "offset": "0-1-extend-0-offset.step",
+    "layer": "0-1-extend-0-layer.step",
+    "native_relative_volume_error": 1.3663851789670699e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-1-extend-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-0-trim-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-0-trim-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-0-extend-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-0-extend-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-1-trim-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-1-trim-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-1-extend-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "1-1-extend-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-0-trim-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-0-trim-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-0-extend-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-0-extend-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-1-trim-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-1-trim-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-1-extend-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  },
+  {
+    "key": "2-1-extend-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "accepted": false,
+    "error": "ValueError: bad profile: sheet topology or geometry is invalid"
+  }
+]

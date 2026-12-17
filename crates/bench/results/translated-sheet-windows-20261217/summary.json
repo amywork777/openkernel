@@ -1,0 +1,23 @@
+{
+  "source": "ba65a2f5f18d168031b24ffd2df8f183c86e7dda",
+  "baseline_source": "3e6141ffd5a0ba5d58655a9d0db5dc7ced5edfbe",
+  "rust_workspace_tests": 1131,
+  "python_passed": 123,
+  "python_skipped": 2,
+  "translated_windows": 24,
+  "offset_controls": 24,
+  "layer_controls": 24,
+  "baseline_native_rejected": 20,
+  "baseline_native_accepted": 4,
+  "max_native_relative_volume_error": 4.407262909387506e-14,
+  "max_offset_error": 9.094947017729282e-13,
+  "max_relative_source_area_error": 3.752221800054102e-16,
+  "max_relative_area_error": 2.631406916540243e-16,
+  "max_relative_volume_error": 1.6128313785189486e-12,
+  "wheel_sha256": "3f68fef32ef559b0777c6dbedc55608ba7adde962eaff8cb16f1258c32ed9da8",
+  "fixed_budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "relative_volume": 1e-07
+  }
+}

@@ -1,0 +1,410 @@
+[
+  {
+    "key": "0-0-trim-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "source": "0-0-trim-0-source.step",
+    "offset": "0-0-trim-0-offset.step",
+    "layer": "0-0-trim-0-layer.step",
+    "native_relative_volume_error": 3.167529278514571e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-0-trim-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "source": "0-0-trim-1-source.step",
+    "offset": "0-0-trim-1-offset.step",
+    "layer": "0-0-trim-1-layer.step",
+    "native_relative_volume_error": 3.167529278514571e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-0-extend-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "source": "0-0-extend-0-source.step",
+    "offset": "0-0-extend-0-offset.step",
+    "layer": "0-0-extend-0-layer.step",
+    "native_relative_volume_error": 2.2572648128503207e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-0-extend-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "source": "0-0-extend-1-source.step",
+    "offset": "0-0-extend-1-offset.step",
+    "layer": "0-0-extend-1-layer.step",
+    "native_relative_volume_error": 3.28329427323683e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-1-trim-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "source": "0-1-trim-0-source.step",
+    "offset": "0-1-trim-0-offset.step",
+    "layer": "0-1-trim-0-layer.step",
+    "native_relative_volume_error": 2.5464185698683367e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-1-trim-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "source": "0-1-trim-1-source.step",
+    "offset": "0-1-trim-1-offset.step",
+    "layer": "0-1-trim-1-layer.step",
+    "native_relative_volume_error": 5.6804721943216745e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-1-extend-0",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "source": "0-1-extend-0-source.step",
+    "offset": "0-1-extend-0-offset.step",
+    "layer": "0-1-extend-0-layer.step",
+    "native_relative_volume_error": 1.3663851789670699e-15,
+    "accepted": true
+  },
+  {
+    "key": "0-1-extend-1",
+    "centre": [
+      200.0,
+      -300.0,
+      400.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "source": "0-1-extend-1-source.step",
+    "offset": "0-1-extend-1-offset.step",
+    "layer": "0-1-extend-1-layer.step",
+    "native_relative_volume_error": 1.951978827095814e-15,
+    "accepted": true
+  },
+  {
+    "key": "1-0-trim-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "source": "1-0-trim-0-source.step",
+    "offset": "1-0-trim-0-offset.step",
+    "layer": "1-0-trim-0-layer.step",
+    "native_relative_volume_error": 2.5712884731471224e-14,
+    "accepted": true
+  },
+  {
+    "key": "1-0-trim-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "source": "1-0-trim-1-source.step",
+    "offset": "1-0-trim-1-offset.step",
+    "layer": "1-0-trim-1-layer.step",
+    "native_relative_volume_error": 9.316262583866385e-15,
+    "accepted": true
+  },
+  {
+    "key": "1-0-extend-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "source": "1-0-extend-0-source.step",
+    "offset": "1-0-extend-0-offset.step",
+    "layer": "1-0-extend-0-layer.step",
+    "native_relative_volume_error": 1.1081118172174302e-14,
+    "accepted": true
+  },
+  {
+    "key": "1-0-extend-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "source": "1-0-extend-1-source.step",
+    "offset": "1-0-extend-1-offset.step",
+    "layer": "1-0-extend-1-layer.step",
+    "native_relative_volume_error": 1.641647136618415e-14,
+    "accepted": true
+  },
+  {
+    "key": "1-1-trim-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "source": "1-1-trim-0-source.step",
+    "offset": "1-1-trim-0-offset.step",
+    "layer": "1-1-trim-0-layer.step",
+    "native_relative_volume_error": 3.0752901189948375e-14,
+    "accepted": true
+  },
+  {
+    "key": "1-1-trim-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "source": "1-1-trim-1-source.step",
+    "offset": "1-1-trim-1-offset.step",
+    "layer": "1-1-trim-1-layer.step",
+    "native_relative_volume_error": 4.0155062063308387e-14,
+    "accepted": true
+  },
+  {
+    "key": "1-1-extend-0",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "source": "1-1-extend-0-source.step",
+    "offset": "1-1-extend-0-offset.step",
+    "layer": "1-1-extend-0-layer.step",
+    "native_relative_volume_error": 1.951978827095814e-14,
+    "accepted": true
+  },
+  {
+    "key": "1-1-extend-1",
+    "centre": [
+      2000.0,
+      -3000.0,
+      4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "source": "1-1-extend-1-source.step",
+    "offset": "1-1-extend-1-offset.step",
+    "layer": "1-1-extend-1-layer.step",
+    "native_relative_volume_error": 3.2793244295209675e-14,
+    "accepted": true
+  },
+  {
+    "key": "2-0-trim-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "source": "2-0-trim-0-source.step",
+    "offset": "2-0-trim-0-offset.step",
+    "layer": "2-0-trim-0-layer.step",
+    "native_relative_volume_error": 9.688913087221041e-15,
+    "accepted": true
+  },
+  {
+    "key": "2-0-trim-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 32014.301747911315,
+    "expected_volume": 156199.06692590876,
+    "source": "2-0-trim-1-source.step",
+    "offset": "2-0-trim-1-offset.step",
+    "layer": "2-0-trim-1-layer.step",
+    "native_relative_volume_error": 2.42222827180526e-14,
+    "accepted": true
+  },
+  {
+    "key": "2-0-extend-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "source": "2-0-extend-0-source.step",
+    "offset": "2-0-extend-0-offset.step",
+    "layer": "2-0-extend-0-layer.step",
+    "native_relative_volume_error": 1.0670706388019698e-14,
+    "accepted": true
+  },
+  {
+    "key": "2-0-extend-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 55300.89298199314,
+    "expected_volume": 283654.920062141,
+    "source": "2-0-extend-1-source.step",
+    "offset": "2-0-extend-1-offset.step",
+    "layer": "2-0-extend-1-layer.step",
+    "native_relative_volume_error": 1.3954000661256528e-14,
+    "accepted": true
+  },
+  {
+    "key": "2-1-trim-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "source": "2-1-trim-0-source.step",
+    "offset": "2-1-trim-0-offset.step",
+    "layer": "2-1-trim-0-layer.step",
+    "native_relative_volume_error": 4.407262909387506e-14,
+    "accepted": true
+  },
+  {
+    "key": "2-1-trim-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": 5.0,
+    "expected_source_area": 30471.67328772047,
+    "expected_area": 28967.134419139267,
+    "expected_volume": 148581.14860397865,
+    "source": "2-1-trim-1-source.step",
+    "offset": "2-1-trim-1-offset.step",
+    "layer": "2-1-trim-1-layer.step",
+    "native_relative_volume_error": 2.6835334159381703e-14,
+    "accepted": true
+  },
+  {
+    "key": "2-1-extend-0",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "source": "2-1-extend-0-source.step",
+    "offset": "2-1-extend-0-offset.step",
+    "layer": "2-1-extend-0-layer.step",
+    "native_relative_volume_error": 1.5811028499476094e-14,
+    "accepted": true
+  },
+  {
+    "key": "2-1-extend-1",
+    "centre": [
+      -2000.0,
+      3000.0,
+      -4000.0
+    ],
+    "distance": -5.0,
+    "expected_source_area": 58173.19445837543,
+    "expected_area": 61118.212427830695,
+    "expected_volume": 298198.2186767349,
+    "source": "2-1-extend-1-source.step",
+    "offset": "2-1-extend-1-offset.step",
+    "layer": "2-1-extend-1-layer.step",
+    "native_relative_volume_error": 1.7763007326571908e-14,
+    "accepted": true
+  }
+]
