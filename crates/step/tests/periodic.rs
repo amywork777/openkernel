@@ -109,3 +109,135 @@ fn explicit_tolerance_repairs_only_bounded_closed_edge_gaps() {
     let large = BAND.replace("(1.,0.,0.)", "(1.001,0.,0.)");
     assert!(read_with_tolerance(&large, 1e-7).is_err());
 }
+
+fn segmented_band(counts: [usize; 2]) -> String {
+    segmented_band_from(BAND, 1., counts)
+}
+
+fn segmented_band_from(base: &str, radius: f64, counts: [usize; 2]) -> String {
+    let mut text = base.to_owned();
+    let mut records = String::new();
+    let mut next = 9000;
+    for (rim, count) in counts.into_iter().enumerate() {
+        if count == 1 {
+            continue;
+        }
+        let (vertex, edge, circle, use_id, z) = if rim == 0 {
+            (6, 10, 11, 31, 0.)
+        } else {
+            (8, 12, 13, 33, 2.)
+        };
+        let mut vertices = vec![vertex];
+        for j in 1..count {
+            let angle = std::f64::consts::TAU * j as f64 / count as f64;
+            let (v, p) = (next, next + 1);
+            next += 2;
+            records += &format!(
+                "#{v}=VERTEX_POINT('',#{p});\n#{p}=CARTESIAN_POINT('',({:.17e},{:.17e},{z}));\n",
+                radius * angle.cos(),
+                radius * angle.sin()
+            );
+            vertices.push(v);
+        }
+        text = text.replace(
+            &format!("#{edge}=EDGE_CURVE('',#{vertex},#{vertex},#{circle},.T.);"),
+            &format!(
+                "#{edge}=EDGE_CURVE('',#{vertex},#{},#{circle},.T.);",
+                vertices[1]
+            ),
+        );
+        let mut uses = vec![use_id];
+        for j in 1..count {
+            let (e, u) = (next, next + 1);
+            next += 2;
+            records+=&format!("#{e}=EDGE_CURVE('',#{},#{},#{circle},.T.);\n#{u}=ORIENTED_EDGE('',*,*,#{e},.{}.);\n",vertices[j],vertices[(j+1)%count],if rim==0 {"T"}else{"F"});
+            uses.push(u);
+        }
+        if rim == 1 {
+            uses.reverse();
+        }
+        let sequence = uses
+            .iter()
+            .map(|id| format!("#{id}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        text = text.replace(
+            &format!("#{use_id},#{}", if rim == 0 { 32 } else { 34 }),
+            &format!("{sequence},#{}", if rim == 0 { 32 } else { 34 }),
+        );
+    }
+    text.replace("#40=", &(records + "#40="))
+}
+
+#[test]
+fn explicit_seams_keep_segmented_physical_rims() {
+    for counts in [[2, 1], [2, 3]] {
+        for (prefix, scale) in [("$", 1_f64), (".MILLI.", 0.001)] {
+            let file = segmented_band(counts)
+                .replace("SI_UNIT($,.METRE.)", &format!("SI_UNIT({prefix},.METRE.)"));
+            let reverse = file
+                .replace("#35,.T.", "#35,.F.")
+                .replace("#5,.T.", "#5,.F.");
+            for text in [&file, &reverse] {
+                let body = read_text(text).unwrap().remove(0);
+                assert!(check(&body).is_empty());
+                assert_eq!(body.census().edges, counts.iter().sum::<usize>());
+                assert_eq!(
+                    body.census().vertices,
+                    counts.iter().filter(|&&n| n > 1).sum::<usize>()
+                );
+                assert_eq!(body.face(body.faces().next().unwrap()).loops.len(), 2);
+                let m = openkernel_model::mass_properties(&body).unwrap();
+                assert!((m.area / (4. * std::f64::consts::PI * scale * scale) - 1.).abs() < 1e-10);
+                assert!(m.centre.distance(openkernel_math::Vec3::Z * scale) < 1e-10 * scale);
+                let copy = read_text(&write_text(&body, Schema::Ap214).unwrap())
+                    .unwrap()
+                    .remove(0);
+                assert_eq!(copy.census(), body.census());
+            }
+        }
+    }
+}
+
+fn torus_band() -> String {
+    BAND.replace("#5=CYLINDRICAL_SURFACE('',#1,1.);", "#5=TOROIDAL_SURFACE('',#200,2.,1.4142135623730951);")
+        .replace("#7=CARTESIAN_POINT('',(1.,0.,0.));", "#7=CARTESIAN_POINT('',(3.,0.,0.));")
+        .replace("#9=CARTESIAN_POINT('',(1.,0.,2.));", "#9=CARTESIAN_POINT('',(3.,0.,2.));")
+        .replace("#11=CIRCLE('',#1,1.);", "#11=CIRCLE('',#1,3.);")
+        .replace("#13=CIRCLE('',#3,1.);", "#13=CIRCLE('',#3,3.);")
+        .replace("#16=LINE('',#7,#17);", "#16=CIRCLE('',#202,1.4142135623730951);")
+        .replace("#26=CARTESIAN_POINT('',(0.,0.));", "#26=CARTESIAN_POINT('',(0.,5.497787143782138));")
+        .replace("#27=CARTESIAN_POINT('',(6.283185307179586,0.));", "#27=CARTESIAN_POINT('',(6.283185307179586,5.497787143782138));")
+        .replace("#40=", "#200=AXIS2_PLACEMENT_3D('',#201,$,$);\n#201=CARTESIAN_POINT('',(0.,0.,1.));\n#202=AXIS2_PLACEMENT_3D('',#203,#204,$);\n#203=CARTESIAN_POINT('',(2.,0.,1.));\n#204=DIRECTION('',(0.,-1.,0.));\n#40=")
+}
+
+#[test]
+fn segmented_torus_rims_preserve_the_outer_band() {
+    for counts in [[1, 1], [2, 3]] {
+        let file = segmented_band_from(&torus_band(), 3., counts);
+        let reversed = file
+            .replace("#35,.T.", "#35,.F.")
+            .replace("#5,.T.", "#5,.F.");
+        for text in [&file, &reversed] {
+            let body = read_text(text).unwrap().remove(0);
+            let m = openkernel_model::mass_properties(&body).unwrap();
+            let area = 2. * std::f64::consts::PI * 2_f64.sqrt() * (std::f64::consts::PI + 2.);
+            assert!((m.area / area - 1.).abs() < 1e-10, "{} vs {}", m.area, area);
+            assert!(m.centre.distance(openkernel_math::Vec3::Z) < 1e-10);
+            assert_eq!(body.census().edges, counts.iter().sum::<usize>());
+        }
+    }
+}
+
+#[test]
+fn segmented_rims_do_not_hide_a_broken_walk_or_malformed_seam() {
+    let file = segmented_band([2, 3]);
+    for bad in [
+        file.replace("#10,.T.", "#10,.F."),
+        file.replace("#14,.F.", "#14,.T."),
+        file.replace("#20,#21", "#20,#20"),
+        file.replace("#21=PCURVE('',#5", "#21=PCURVE('',#6"),
+    ] {
+        assert!(read_text(&bad).is_err());
+    }
+}
