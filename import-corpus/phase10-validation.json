@@ -1,0 +1,54 @@
+{
+  "source_commit": "7d384d8a68f3e2cff5423b96fd02f00ae469884f",
+  "provenance": {
+    "git_commit": "7d384d8a68f3e2cff5423b96fd02f00ae469884f",
+    "binary_sha256": "6385d90a01ca38fe51a6224b5b61726d98c76430569bfc9a33b9ba78fb75805f",
+    "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+    "working_tree_dirty": false,
+    "timeout_seconds": 60.0,
+    "native_repair_budget_m": 1e-07,
+    "pipeline_version": 3,
+    "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+  },
+  "corpus_summary": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 491,
+    "mass_match_after_native_repair": 483,
+    "native_repair_imported": 491,
+    "native_repair_mass_match": 483,
+    "native_imported": 469,
+    "native_mass_match": 462,
+    "occt_healed_imported": 241,
+    "occt_healed_mass_match": 241
+  },
+  "baseline_summary": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 490,
+    "mass_match_after_native_repair": 482,
+    "native_repair_imported": 490,
+    "native_repair_mass_match": 482,
+    "native_imported": 468,
+    "native_mass_match": 461,
+    "occt_healed_imported": 228,
+    "occt_healed_mass_match": 228
+  },
+  "new_matches": [
+    "kicad-b62a8d75a1f6cb3a"
+  ],
+  "previously_matching_regressions": [],
+  "rust_tests": 997,
+  "python_controls": 22,
+  "checks": [
+    "fmt",
+    "strict default Clippy",
+    "strict all-feature Clippy",
+    "all-feature release workspace tests"
+  ],
+  "gate_log_sha256": "d9443d478a92a71a8457db1c052cb0b163728002caa69c2b83da4ce8418046fb",
+  "results_sha256": "c27393547c702ccac974c7b909fe59ea76d13ff8a587f957552400d3ae5f44bd",
+  "python_log_sha256": "66606674fc7733d8f6cb3d7f8e8999d7fe13aeb0fb7c79b0ccc6c4b1b1ed8b2d",
+  "segmented_rim_regression_before_sha256": "0e6c9268fa84a3caee08bcd38df91e2b5734c5b83e81f1a3defa3c54d861b185",
+  "segmented_rim_regression_after_sha256": "894f4099ad3650498e6a7c5dd840e099c5de08fc0b9982a3b91634305961f06c"
+}

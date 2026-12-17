@@ -4384,3 +4384,27 @@ Limits remain explicit: the focal certificate is local, not global injectivity,
 offset-fitting accuracy or joined-face validity. Intrinsic one-chart crossings
 and a shared tangent seam plus a second crossing remain unresolved. Sheet
 arrangements retain all regions without automatic material selection.
+
+## Import · 2026-12-16 · Segmented rims and exact UV lines
+
+Frozen integrated1c33a8c (includes sheets14e726d) passes1020 release workspace
+tests,fmt,strict default/all-feature Clippy and22 harness/referee controls.
+Full512 public-file replay:472 strict-valid,494 valid after native healing,
+486 mass matches. Four new matches versus490/482,zero previous-match losses
+and zero strict matches damaged by healing. Source/binary/manifest/log hashes
+and separate prior491/483 segmented-rim replay are recorded in import-corpus.
+
+Explicit seam removal preserves segmented physical rim cycles; malformed
+walks/seams still reject. UV LINEs on spline supports retain exact affine
+parameters within the finite domain. Original scaled/reversed cylinder/torus
+bands and curved saddle controls fail before and pass afterward. No per-file
+branch, reference changes or comparison threshold relaxation. The fresh
+checkout-specific build directory also resolved stale artifacts from reusing
+a target across isolated worktrees; all four affected unchanged blend tests
+pass. The old shared artifacts were removed under the build lock.
+
+18 native failures and8 valid-but-unmatched cases remain,including3 invalid
+prepared OCCT references. Seven original9 default-budget cases remain. IGES
+is still unsupported. Geometry stays ignored;more than46GiB free,no Onshape.
+Later whole-torus-chart and loop-vertex stitching changes remain isolated
+pending their own full validation. Main window releases after remote receipt.
