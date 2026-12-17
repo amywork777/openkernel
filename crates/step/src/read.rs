@@ -1124,7 +1124,7 @@ pub fn read_for_healing(text: &str, tolerance: f64) -> Result<Vec<Body>> {
 }
 // Presentation views may map the same model for drawing purposes. They do
 // not instantiate physical geometry. Only exclude mapped items demonstrably
-// owned by a draughting representation and absent from geometric ones.
+// owned by a presentation representation and absent from geometric ones.
 fn presentation_items(d: &Document) -> BTreeSet<u32> {
     fn identified(value: &Value, result: &mut BTreeSet<u32>) {
         match value {
@@ -1152,7 +1152,12 @@ fn presentation_items(d: &Document) -> BTreeSet<u32> {
     let mut presentation = BTreeSet::new();
     let mut geometry = BTreeSet::new();
     for (&id, parts) in &d.data {
-        let drawing = parts.iter().any(|p| p.name == "DRAUGHTING_MODEL");
+        let drawing = parts.iter().any(|p| {
+            matches!(
+                p.name.as_str(),
+                "DRAUGHTING_MODEL" | "MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION"
+            )
+        });
         for r in parts {
             // Feature/PMI associations identify representation items without
             // placing a new physical occurrence. Direct geometric ownership
@@ -1189,14 +1194,18 @@ fn presentation_items(d: &Document) -> BTreeSet<u32> {
             }
         }
     }
-    let mut pending = presentation.iter().copied().collect::<Vec<_>>();
-    while let Some(id) = pending.pop() {
-        if let Some(parts) = d.data.get(&id) {
-            for r in parts {
-                if r.name == "STYLED_ITEM" {
-                    if let Ok(item) = r.link(id, 2) {
-                        if presentation.insert(item) {
-                            pending.push(item);
+    // A style wrapper does not change ownership. Walk both sets so a styled
+    // physical map cannot be mistaken for a presentation-only occurrence.
+    for owned in [&mut presentation, &mut geometry] {
+        let mut pending = owned.iter().copied().collect::<Vec<_>>();
+        while let Some(id) = pending.pop() {
+            if let Some(parts) = d.data.get(&id) {
+                for r in parts {
+                    if r.name == "STYLED_ITEM" {
+                        if let Ok(item) = r.link(id, 2) {
+                            if owned.insert(item) {
+                                pending.push(item);
+                            }
                         }
                     }
                 }

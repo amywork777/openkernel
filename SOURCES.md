@@ -1026,3 +1026,12 @@ normal sampling. STEP trim selectors are parsed through the existing bounded
 curve validation and emitted inside UV definitions. Final exchange evidence
 includes independently integrated imported OCCT surface Jacobians in both UV
 directions, preserving raw OCCT quadrature estimates without calibration.
+
+### Import corpus · STEP presentation ownership · 2026-12-16
+
+The public STEP merged-AP EXPRESS definition of
+[mechanical_design_geometric_presentation_representation](https://steptools.com/stds/stp_aim/html/t_mechanical_design_geometric_presentation_representation.html)
+allows direct mapped views and styled views of shape representations. Used only
+for entity ownership semantics: presentation views do not add physical assembly
+occurrences, and geometric ownership takes precedence through style wrappers.
+Implementation and nested-assembly/independent-part regressions are original.

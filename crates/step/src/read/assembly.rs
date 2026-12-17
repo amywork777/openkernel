@@ -84,6 +84,7 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
     let mut usages = BTreeSet::new();
     let mut shapes = BTreeSet::new();
     let mut associated = BTreeMap::<u32, Vec<u32>>::new();
+    let presentation = presentation_items(&d);
     for (&id, records) in &d.data {
         for r in records {
             match r.name.as_str() {
@@ -113,6 +114,7 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
                 "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS" | "SHELL_BASED_SURFACE_MODEL" => {
                     shapes.insert(id);
                 }
+                "MAPPED_ITEM" if presentation.contains(&id) => (),
                 "MAPPED_ITEM" | "FACETED_BREP" => return Err(Error::Unsupported(r.name.clone())),
                 _ => {}
             }
