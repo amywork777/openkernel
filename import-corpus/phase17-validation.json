@@ -1,0 +1,74 @@
+{
+  "source_commit": "f3f7ba32eaaf47d4d26cd17ad51cd18baf5dd526",
+  "corpus_summary": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
+    "native_imported": 473,
+    "native_mass_match": 467,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
+  },
+  "results_sha256": "f597d20bc098cdce388f000d5c90a84cc60a56094c3a70ff58f16aa1166571c4",
+  "new_matches": [],
+  "new_strict_matches": [
+    "fusion-design-105206_3445634c_1"
+  ],
+  "previously_matching_regressions": [],
+  "surface_inversion_regressions": {
+    "inversion-before.log": "05435a6889127fb1e1a99b69096bf82033d6d86fad7c5e1c1b108385498b5668",
+    "mass-branches-before.log": "81c0ee7a5f38b902f829fd80cf68d403f1cd265eeb3ad2beb024dd1c5368cf3a",
+    "paired-layers.log": "516f287b42a7cc792b9beaacb057e5acff0a53ffa1b9c46d4e9aad6ddf1a5a97",
+    "paired-layers.json": "e15e0257901ab4a4385ce86e3d8dc2d629b811e4f3f0e00535c0f343f573d041",
+    "controlled-baseline-imports.json": "8e5d2a9723dbd48317f282b93094b01134335b96cd01a0c65c2079c784f29b4b",
+    "bezier-bounds-comparison.json": "cc5e5334b56ce0281ab72f793c3b683f1674dcbf83b6ce8c501028e63bafa4b7",
+    "targeted.log": "8586e159603343bb07e01e39faf0e47f5268616bda5d1c225052dc6899424f60"
+  },
+  "surface_inversion_numerical_improvement": {
+    "id": "fusion-design-102417_1e32cb96_0",
+    "before": {
+      "status": "mismatch",
+      "centre_distance_m": 5.943357989354539e-05,
+      "volume_delta_m3": -5.15390586567431e-10,
+      "area_delta_m2": -5.330653811922575e-07,
+      "topology_delta": {
+        "faces": 0,
+        "edges": -1,
+        "vertices": 0
+      }
+    },
+    "after": {
+      "status": "mismatch",
+      "centre_distance_m": 1.1601017417420283e-07,
+      "volume_delta_m3": -1.334140631750374e-12,
+      "area_delta_m2": -1.7416669032552581e-09,
+      "topology_delta": {
+        "faces": 0,
+        "edges": -1,
+        "vertices": 0
+      }
+    }
+  },
+  "surface_inversion_performance": {
+    "controlled_baseline_sheet_layers_seconds": 13.62,
+    "initial_midpoint_recovery_sheet_layers_seconds": 159.38,
+    "exact_hull_sheet_layers_seconds": 21.49,
+    "combined_targeted_sheet_layers_seconds": 19.85,
+    "combined_full_gate_sheet_layers_seconds": 19.76,
+    "prior_gate_organic_blend_seconds": 11.14,
+    "initial_midpoint_organic_blend_seconds": 47.51,
+    "combined_full_gate_organic_blend_seconds": 28.21,
+    "note": "Controlled baseline/exact-hull binaries share source67c87a5 except the documented inversion overlay and unchanged Sheets restriction helper. Combined timing also integrates Sheetsd28cf0b. Added search remains slower than a single-seed heuristic; no budget or comparison limit changed."
+  },
+  "integrated_published_milestones": {
+    "kernel": "8294694eec282fbfa0dc95196c65a10a2919db70",
+    "sheets": "bc1307b95be215f89c22a1181846b11c1a7ceae2"
+  },
+  "replay_status": "completed",
+  "manifest_files": 512,
+  "rust_tests": 1069,
+  "python_controls": 22
+}

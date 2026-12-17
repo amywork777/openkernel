@@ -50,13 +50,19 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | u-blox | 3 | 3 | 3 | 3 |
 | **Total** | 512 | 473 | 500 | 492 |
 
-Source `54b05f3` integrates the published kernel and sheet milestones and passes fmt, strict default/all-feature Clippy, 1050 release workspace tests and 22 harness/referee controls. `validation.json` records clean source, frozen executable, manifest and log hashes.
+Source `f3f7ba3` integrates the published kernel and sheet source milestones and passes fmt, strict default/all-feature Clippy, 1069 release workspace tests and 22 harness/referee controls. `validation.json` records clean source, frozen executable, manifest and log hashes.
 
 Default-budget validity is 97.7% and strict-or-healed mass matching is 96.1%. Healing alone matches 492/512. **Strict matches lost after healing: 0. Previously matching cases lost: 0.** All 20 pilot cases match.
 
 The previous 256-file subset retains 245 matches. Of the nine outstanding original default-budget failures, 2 have resolved and 7 remain. The original 124-file subset has 117 matches versus its first 108. Unsupported inputs, invalid references and timeouts stay in the denominator.
 
-Closed spline carriers now recover a missing periodic chart only at a geometrically closed, direction-continuous seam within both the explicit repair budget and model resolution. Recovery is restricted to carriers taking a backwards finite interval on a face with an orientation fault, and accepted only when the transaction reduces faults without introducing any. Curve identity, control points, knots, weights and metadata remain unchanged. Original scaled/oblique cylinder-strip, already-valid finite chart, over-budget gap, corner and stationary-seam controls pass. The complete replay adds one valid import and mass match over the preceding 499/491 milestone.
+NURBS inversion now searches competing knot patches when the nearest sample converges to a wrong return branch. Exact rational control hulls and directional distance bounds prune the search; cached samples supply starts on the correct side of interior knots. Original nearby-branch, rational/scaled/oblique, cached-transform, analytic wall-mass, and nonuniform tensor-hull regressions pass. Geometry and parameter values are unchanged. Local searches still do not certify every minimum inside a knot patch.
+
+On one unresolved Fusion model this reduces volume disagreement from 5.154e-10 to about 1.334e-12 m³ and centre disagreement from 59.43 to 0.116 µm. It remains outside the fixed limits and is not counted as a new pass. A controlled sheet-family run is 21.49 seconds versus 13.62 seconds for the original single-seed method; the combined sheet-source run is 19.85 seconds. The rejected midpoint prototype took 159 seconds. The organic-blend family takes 28.21 seconds versus 11.14 seconds in the prior gate (different integrated sources, not a controlled speed claim). Pass criteria and the 60-second per-file budget are unchanged.
+
+Independent closed-surface flux diagnostics on another unresolved Fusion model agree with native per-face integration but expose a nonzero total oriented normal integral. Its volume is sensitive to integration origin within the tolerance-closed boundary (the source declares 10 µm connection uncertainty). This is recorded as a limitation, with no reference or comparison adjustment.
+
+Closed spline carriers now recover a missing periodic chart only at a geometrically closed, direction-continuous seam within both the explicit repair budget and model resolution. Recovery is restricted to carriers taking a backwards finite interval on a face with an orientation fault, and accepted only when the transaction reduces faults without introducing any. Curve identity, control points, knots, weights and metadata remain unchanged. Original scaled/oblique cylinder-strip, already-valid finite chart, over-budget gap, corner and stationary-seam controls pass. That earlier milestone added one valid import and mass match over the preceding 499/491 replay.
 
 The latest native healing separates overused solid edges only when face connectivity at
 both endpoints independently gives identical opposing-fin pairs, then separates endpoint

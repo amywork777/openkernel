@@ -1,8 +1,8 @@
 {
-  "source_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
+  "source_commit": "f3f7ba32eaaf47d4d26cd17ad51cd18baf5dd526",
   "corpus_provenance": {
-    "git_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
-    "binary_sha256": "bf7f0912486eb919508d584f036ca01be54ea770d43f559e96ac45d6495c081b",
+    "git_commit": "f3f7ba32eaaf47d4d26cd17ad51cd18baf5dd526",
+    "binary_sha256": "836be35ec06ec5b6007b9ed8a066df420e34739bb739a25395a51d973c4e45a9",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -18,7 +18,7 @@
     "native_repair_imported": 500,
     "native_repair_mass_match": 492,
     "native_imported": 473,
-    "native_mass_match": 466,
+    "native_mass_match": 467,
     "occt_healed_imported": 250,
     "occt_healed_mass_match": 250
   },
@@ -43,7 +43,7 @@
       "native_repair_imported": 224,
       "native_repair_mass_match": 219,
       "native_imported": 223,
-      "native_mass_match": 217,
+      "native_mass_match": 218,
       "occt_healed_imported": 104,
       "occt_healed_mass_match": 104
     },
@@ -100,7 +100,7 @@
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 1050
+      "tests": 1069
     },
     {
       "command": "cargo build --release -p openkernel-step --example import_corpus",
@@ -115,15 +115,15 @@
   "cargo_build_jobs": 4,
   "cargo_incremental": false,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 48.0,
+  "free_disk_gib": 47.2,
   "downloaded_public_geometry_committed": false,
-  "gate_log_sha256": "51a09326d33305a94fe01eb7eca941b4d84e0f799d1dced327c6818f4d2e559c",
-  "python_controls_log_sha256": "c2c3bb0034ebab103d86baf1f8c87a13d46ac48828dc1be464987285dd073cd4",
-  "results_sha256": "423c8d62b403b6ba61504b9d91ae9b12e98e113f9ff192a0c6e618bfed9b9979",
-  "corpus_log_sha256": "7d4b3199ff4aad389becbf81170bfd48e1ce86e46e231fc30205e27e28589732",
+  "gate_log_sha256": "300e0af5db9d96cf945f90ef6d151d06e772f6a65e0037554dff657954468dd6",
+  "python_controls_log_sha256": "46bef81620209fb69d8b12e238bb86b2395671b132363e43673472ba4fbefb63",
+  "results_sha256": "f597d20bc098cdce388f000d5c90a84cc60a56094c3a70ff58f16aa1166571c4",
+  "corpus_log_sha256": "c5a0b99fc054ce1de3c154c160b9cdd1425275f9ca5e83b75f41229d15a2a249",
   "baseline_512_provenance": {
-    "git_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
-    "binary_sha256": "2fdce628a5ed3dd38d400f94a013b9455617b8c079aa654ef449ad0acee19204",
+    "git_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
+    "binary_sha256": "bf7f0912486eb919508d584f036ca01be54ea770d43f559e96ac45d6495c081b",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -134,21 +134,17 @@
   "baseline_512_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 499,
-    "mass_match_after_native_repair": 491,
-    "native_repair_imported": 499,
-    "native_repair_mass_match": 491,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
     "native_imported": 473,
     "native_mass_match": 466,
     "occt_healed_imported": 250,
     "occt_healed_mass_match": 250
   },
-  "new_matches": [
-    "kicad-ef13b639f5dbd8dd"
-  ],
-  "new_valid_imports": [
-    "kicad-ef13b639f5dbd8dd"
-  ],
+  "new_matches": [],
+  "new_valid_imports": [],
   "previously_matching_regressions": [],
   "mass_matches_lost_by_healing": [],
   "original_9": {
@@ -196,7 +192,7 @@
     "native_repair_imported": 250,
     "native_repair_mass_match": 245,
     "native_imported": 248,
-    "native_mass_match": 242,
+    "native_mass_match": 243,
     "occt_healed_imported": 105,
     "occt_healed_mass_match": 105
   },
@@ -418,6 +414,16 @@
     "spline_surface_integration": {
       "results_sha256": "6b0acee4a4b3e0e2af07d09b14f2a66c447ee05f0da544485e6861a96cdef325",
       "note": "Independent stored-pcurve integration confirms OCCT area on the unresolved spline face. No production reference or comparison change."
+    },
+    "closed_surface_flux": {
+      "id": "fusion-design-104088_c5e6365d_1",
+      "artifacts": {
+        "closed-flux.json": "8c825f72d164492fd49efd865bfc249d3b4436097ac49e73ed56c6bb328b3376",
+        "closed-flux-normal.json": "dedcedcbf8f4d5967f7b2dd9a13532beb01d4b4821ea62830b06e151ce2390c7",
+        "104088-flux-comparison.json": "071d21e82cac8aa9227f5f482f39651b7debbee705d1edb5992a004dd230f2c6",
+        "reference-rigid-motion.json": "cc1ca1fc41cba874b8a95d055a193791e8fc85fef476bf4cded9f516f9d11062"
+      },
+      "note": "Independent knot-panel/closed-pcurve flux agrees with native zero-origin face integrals. Total oriented normal integral is nonzero, so the tolerance-closed imported boundary has integration-origin sensitivity. No mass implementation, reference, budget, or comparison change."
     }
   },
   "periodic_curve_regressions": {
@@ -427,7 +433,55 @@
     "targeted-results.json": "820b70ab3343dcb46b8c7014c4430296c0cf18302e06a13a05976b8c7cb0de88"
   },
   "integrated_published_milestones": {
-    "kernel": "ecbe36063d72afce6c8edb585ecc7e50b55c5f81",
-    "sheets": "18e4190b6af2c933375cc530c931e9a4901ff34b"
+    "kernel": "8294694eec282fbfa0dc95196c65a10a2919db70",
+    "sheets": "bc1307b95be215f89c22a1181846b11c1a7ceae2"
+  },
+  "new_strict_matches": [
+    "fusion-design-105206_3445634c_1"
+  ],
+  "surface_inversion_regressions": {
+    "inversion-before.log": "05435a6889127fb1e1a99b69096bf82033d6d86fad7c5e1c1b108385498b5668",
+    "mass-branches-before.log": "81c0ee7a5f38b902f829fd80cf68d403f1cd265eeb3ad2beb024dd1c5368cf3a",
+    "paired-layers.log": "516f287b42a7cc792b9beaacb057e5acff0a53ffa1b9c46d4e9aad6ddf1a5a97",
+    "paired-layers.json": "e15e0257901ab4a4385ce86e3d8dc2d629b811e4f3f0e00535c0f343f573d041",
+    "controlled-baseline-imports.json": "8e5d2a9723dbd48317f282b93094b01134335b96cd01a0c65c2079c784f29b4b",
+    "bezier-bounds-comparison.json": "cc5e5334b56ce0281ab72f793c3b683f1674dcbf83b6ce8c501028e63bafa4b7",
+    "targeted.log": "8586e159603343bb07e01e39faf0e47f5268616bda5d1c225052dc6899424f60"
+  },
+  "surface_inversion_numerical_improvement": {
+    "id": "fusion-design-102417_1e32cb96_0",
+    "before": {
+      "status": "mismatch",
+      "centre_distance_m": 5.943357989354539e-05,
+      "volume_delta_m3": -5.15390586567431e-10,
+      "area_delta_m2": -5.330653811922575e-07,
+      "topology_delta": {
+        "faces": 0,
+        "edges": -1,
+        "vertices": 0
+      }
+    },
+    "after": {
+      "status": "mismatch",
+      "centre_distance_m": 1.1601017417420283e-07,
+      "volume_delta_m3": -1.334140631750374e-12,
+      "area_delta_m2": -1.7416669032552581e-09,
+      "topology_delta": {
+        "faces": 0,
+        "edges": -1,
+        "vertices": 0
+      }
+    }
+  },
+  "surface_inversion_performance": {
+    "controlled_baseline_sheet_layers_seconds": 13.62,
+    "initial_midpoint_recovery_sheet_layers_seconds": 159.38,
+    "exact_hull_sheet_layers_seconds": 21.49,
+    "combined_targeted_sheet_layers_seconds": 19.85,
+    "combined_full_gate_sheet_layers_seconds": 19.76,
+    "prior_gate_organic_blend_seconds": 11.14,
+    "initial_midpoint_organic_blend_seconds": 47.51,
+    "combined_full_gate_organic_blend_seconds": 28.21,
+    "note": "Controlled baseline/exact-hull binaries share source67c87a5 except the documented inversion overlay and unchanged Sheets restriction helper. Combined timing also integrates Sheetsd28cf0b. Added search remains slower than a single-seed heuristic; no budget or comparison limit changed."
   }
 }
