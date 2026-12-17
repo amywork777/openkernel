@@ -1,0 +1,25 @@
+{
+  "source": "2923de5b8a4a4e8e08ac2c130c1bf81ae8abb54f",
+  "base": "a22c2a14051192e6e14d3f99612e3e1717f01cfd",
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "execution_note": "Three sequential full-validation segments on the same clean rebased source and rebuilt wheel. Earlier pre-rebase checks are not counted.",
+  "rust_tests": 1144,
+  "python_passed": 275,
+  "python_skipped": 2,
+  "max_offset_error": 6.8667757870085084e-12,
+  "max_restoration_error": 8.684462899209202e-15,
+  "max_restored_relative_area_error": 2.6125527752813393e-11,
+  "max_relative_area_error": 9.562818195486866e-11,
+  "max_native_relative_area_error": 7.373968115484624e-11,
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "07d738a291eb14baff38d943af03a4c978f433c77ac7992c7e7a0177cb9d0751",
+  "max_relative_volume_error": 8.317871675011593e-09,
+  "max_native_relative_volume_error": 3.6990686371866535e-09,
+  "budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "relative_volume": 1e-07
+  },
+  "scope": "complete periodic fitted torus trim/extend/untrim restoration with offset/layer controls; no global intersection certificate"
+}
