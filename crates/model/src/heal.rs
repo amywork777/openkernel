@@ -210,6 +210,63 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
     }
     // A geometrically closed spline can arrive with a nonperiodic chart.
     // Certify the full seam before recovering the missing parameter wrap.
+    let before = check(&body);
+    let chart_faces = before
+        .iter()
+        .filter_map(|fault| match (fault.code, fault.entity) {
+            (FaultCode::LoopOrientation, Some(EntityRef::Face(face))) => Some(face),
+            _ => None,
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut chart_curves = std::collections::BTreeMap::new();
+    for edge in body.edges() {
+        let e = body.edge(edge);
+        if !e
+            .fins
+            .iter()
+            .any(|&f| chart_faces.contains(&body.fin_face(f)))
+        {
+            continue;
+        }
+        let (Some(id), Some([a, b]), Some(interval)) = (e.curve, e.ends, body.edge_interval(edge))
+        else {
+            continue;
+        };
+        let c = body.curve(id);
+        if a == b || (interval.end - interval.start) * c.sense.sign() >= 0. {
+            continue;
+        }
+        let Some(Curve::Nurbs(n)) = c.def.as_basic() else {
+            continue;
+        };
+        if let Some(n) = curves::periodic_chart(n, options.tolerance.min(body.res_linear())) {
+            chart_curves.insert(id, n);
+        }
+    }
+    if !chart_curves.is_empty() {
+        // Shared carriers can couple several faulty loops. Validate their
+        // chart recovery together before trying independent changes.
+        let mut candidate = body.clone();
+        for (&id, n) in &chart_curves {
+            candidate.set_curve_geometry(id, n.clone());
+        }
+        if acceptable(&before, &candidate) && check(&candidate).len() < before.len() {
+            body = candidate;
+            report.reparameterized_splines += chart_curves.len();
+        } else {
+            for (id, n) in chart_curves {
+                let before = check(&body);
+                let mut candidate = body.clone();
+                candidate.set_curve_geometry(id, n);
+                if acceptable(&before, &candidate) && check(&candidate).len() < before.len() {
+                    body = candidate;
+                    report.reparameterized_splines += 1;
+                } else {
+                    report.rejected_repairs += 1;
+                }
+            }
+        }
+    }
     let chart_surfaces = check(&body)
         .into_iter()
         .filter_map(|fault| {

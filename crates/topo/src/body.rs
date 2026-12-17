@@ -376,6 +376,13 @@ impl Body {
         })
     }
 
+    /// Replaces a curve definition while retaining its identity and sense.
+    /// Edge, fin, attribute and group references keep the same entity.
+    /// As with other low-level edits, callers validate the resulting body.
+    pub fn set_curve_geometry(&mut self, curve: CurveId, def: impl Into<CurveDef>) {
+        self.curves.get_mut(curve).expect("unknown curve").def = def.into();
+    }
+
     pub fn add_surface(&mut self, def: impl Into<SurfaceDef>, sense: Sense) -> SurfaceId {
         let node_id = self.fresh_node_id();
         self.surfaces.insert(SurfaceEntity {
