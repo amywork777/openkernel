@@ -939,3 +939,8 @@ through radius collapse and cavity splitting. Original analytic and topology
 regressions, positive/negative contact controls, and rounded wall examples.
 No vendor implementation material or Onshape calls. Local OCCT is a read-only
 STEP validity and measurement referee, never a source of modeling results.
+
+Frozen combined source750de46: six original STEP studies are OCCT7.7.2-valid;
+12 native STEP/XT readbacks agree in counts/measurements. All measured normalized
+area/volume differences are below9e-16. Evidence, source pin and artifact hashes
+in .referee/curved-proof; no OCCT output is used for kernel construction.

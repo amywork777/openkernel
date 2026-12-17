@@ -3454,3 +3454,40 @@ without editing active reader/writer owners. Claim any necessary narrow shared
 adapter explicitly before changing it. Then broaden contact proofs and curved
 wall topology handling. Clean-room, no Onshape, shared Cargo lock/four jobs,
 >10 GiB free and full gates before validated small milestones to main.
+
+### Codex Sheets · Curved wall/contact/STEP certificate milestone
+
+Frozen source750de46 integrates import main23d4186. Smooth accurate line/arc
+prismatic wall sheets use exact inward bands clipped against the original cell
+and native Boolean unions. Convex radii may collapse; nonconvex necks close,
+cavities split and disappear. Full uncapped cylinder walls also fill on radial
+collapse. Analytic radius/volume controls, scale and oblique-pose variants,
+nonconvex cap-loop counts, and XT/STEP regressions cover these transitions.
+This does not solve arbitrary NURBS/nonswept curved arrangements, nonsmooth
+curved joins, multiple profile loops, tolerant or outward topology changes.
+
+Exact shared-carrier rectangular charts now admit partial/split shared edge
+coverage and genuinely shared corner vertices. Unsewn or different-support
+contacts remain unresolved. Planar hulls include outward-rounded resolution
+budgets, preventing sub-resolution residuals from proving false clearance.
+
+Correction to the previous STEP diagnosis: the segmented fender retains its
+shared surface and UV traces; rounded redundant vertex positions after units
+prevented exact ownership. Explicit canonicalize_sheet_charts aligns only
+unique accurate same-carrier UV endpoints within existing resolution; tolerant
+or ambiguous vertices remain unchanged. Curves, surfaces, topology and budgets
+are preserved. Python STEP Sheet.read applies this after unit conversion;
+Sheet.canonicalize_charts is also exposed. Generic STEP reader remains unchanged.
+Both XT/STEP fender imports now certify; mm/cm/m, idempotence and immutability
+controls pass. An existing limitation was observed separately: converting the
+imported fender to a tolerant sheet then writing XT reports "expected fin trim".
+No writer workaround was introduced; this exchange gap remains open.
+
+Final integrated fmt, strict default/all-feature/binding Clippy and 956 Rust
+workspace tests pass. Final wheel:52 Python pass/2 optional skips. All six STEP
+studies are OCCT7.7.2 valid; all12 XT/STEP exports preserve counts and measures.
+Worst normalized area/volume errors8.67e-16/4.86e-16. Evidence/source pin/hash/logs:
+.referee/curved-proof/{gate-manifest,validation}.json. Original rounded wall
+example has thin, split-cavity and fully filled stages; filled volume
+29973.174770424674 mm^3. Shared lock/four jobs,50.2GiB free; clean-room and no
+Onshape calls. No reader/writer/healing/network source edits in this milestone.
