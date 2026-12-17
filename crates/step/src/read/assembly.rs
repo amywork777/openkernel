@@ -210,14 +210,48 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
         parts: vec![],
         assemblies: vec![],
     };
+    // A product may own B-rep geometry as well as child occurrences. Its
+    // geometry stays in that product's local coordinates and is shared by
+    // every occurrence of the containing assembly, just like a leaf part.
+    let mut load_part = |definition: u32, parts: &mut Vec<Body>| -> Result<Option<usize>> {
+        let mut roots = Vec::new();
+        for &item in &items[&reprs[&definition]] {
+            if model.get(item)?.name == "AXIS2_PLACEMENT_3D" {
+                continue;
+            }
+            if !shapes.remove(&item) {
+                return Err(invalid(item));
+            }
+            roots.push(item);
+        }
+        let Some(&item) = roots.first() else {
+            return Ok(None);
+        };
+        let sheet = model.get(item)?.name == "SHELL_BASED_SURFACE_MODEL";
+        for &id in &roots {
+            if (model.get(id)?.name == "SHELL_BASED_SURFACE_MODEL") != sheet {
+                return Err(Error::Unsupported(
+                    "mixed sheet and solid part definition".into(),
+                ));
+            }
+        }
+        let index = parts.len();
+        let mut part = Model::new(&lookup, scale, radians, sheet);
+        part.for_healing = tolerance.is_some();
+        parts.push(part.load_roots(&roots, linear, false, None)?);
+        Ok(Some(index))
+    };
     let mut queue = vec![root];
     let mut indices = BTreeMap::from([(root, Component::Assembly(0))]);
     while result.assemblies.len() < queue.len() {
         let parent = queue[result.assemblies.len()];
-        for &item in &items[&reprs[&parent]] {
-            model.expect(item, "AXIS2_PLACEMENT_3D")?;
-        }
         let mut list = vec![];
+        if let Some(part) = load_part(parent, &mut result.parts)? {
+            list.push(Instance {
+                part: Component::Body(part),
+                transform: Transform::IDENTITY,
+            });
+        }
         for &(child, transform) in outgoing.get(&parent).ok_or_else(|| invalid(parent))? {
             let part = if let Some(&i) = indices.get(&child) {
                 i
@@ -227,32 +261,7 @@ fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<Assembly
                 indices.insert(child, i);
                 i
             } else {
-                let child_items = &items[&reprs[&child]];
-                let mut roots = Vec::new();
-                for &item in child_items {
-                    if model.get(item)?.name == "AXIS2_PLACEMENT_3D" {
-                        continue;
-                    }
-                    if !shapes.remove(&item) {
-                        return Err(invalid(item));
-                    }
-                    roots.push(item);
-                }
-                let &item = roots.first().ok_or_else(|| invalid(child))?;
-                let sheet = model.get(item)?.name == "SHELL_BASED_SURFACE_MODEL";
-                for &id in &roots {
-                    if (model.get(id)?.name == "SHELL_BASED_SURFACE_MODEL") != sheet {
-                        return Err(Error::Unsupported(
-                            "mixed sheet and solid part definition".into(),
-                        ));
-                    }
-                }
-                let index = result.parts.len();
-                let mut part = Model::new(&lookup, scale, radians, sheet);
-                part.for_healing = tolerance.is_some();
-                result
-                    .parts
-                    .push(part.load_roots(&roots, linear, false, None)?);
+                let index = load_part(child, &mut result.parts)?.ok_or_else(|| invalid(child))?;
                 indices.insert(child, Component::Body(index));
                 Component::Body(index)
             };
