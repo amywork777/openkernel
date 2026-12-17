@@ -1,0 +1,22 @@
+{
+  "source": "a364849029db68fb14171fc51dd9b437c92070c2",
+  "base": "c758d0391e65146230bf892c477b5a2e352b5a7a",
+  "rust_tests": 1154,
+  "python_passed": 315,
+  "python_skipped": 2,
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "max_position_error": 1.4905545222651586e-15,
+  "max_relative_area_error": 1.3053372132581142e-09,
+  "max_native_relative_area_error": 2.9909730077420312e-15,
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "ac0d7c865f6e3c7e64ab33b3f997e23af8e630463a896d99e04c987667890091",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "normalized_derivatives": 1e-07,
+    "quadrature_convergence": 1e-09
+  },
+  "scope": "Rust API unguided periodic section lofts and ruled ring bands; arbitrary compatible rational NURBS sections, no caps, seam alignment, periodic guides or global intersection certificate",
+  "execution_note": "All pre-rebase gates were discarded when fillet c758d03 landed. Full core and all independent exchanges were rerun after rebasing. The first monolithic core run exceeded the remote command time limit and was discarded. Final core was rerun completely in five source-guarded batches, with each integration test binary covered once. All independent exchange groups were rerun on the same clean source and rebuilt wheel. Initial referee observation errors (OCP seam duplication and default metre-to-millimetre transfer) were corrected without changing acceptance budgets."
+}
