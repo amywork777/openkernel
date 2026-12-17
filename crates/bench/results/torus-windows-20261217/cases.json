@@ -1,0 +1,242 @@
+[
+  {
+    "key": "0.01-0-trim-0",
+    "source": "0.01-0-trim-0-source.step",
+    "offset": "0.01-0-trim-0-offset.step",
+    "layer": "0.01-0-trim-0-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.012435701545372593,
+    "expected_volume": 6.0698067066699585e-06
+  },
+  {
+    "key": "0.01-0-trim-1",
+    "source": "0.01-0-trim-1-source.step",
+    "offset": "0.01-0-trim-1-offset.step",
+    "layer": "0.01-0-trim-1-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.012435701545372593,
+    "expected_volume": 6.0698067066699585e-06
+  },
+  {
+    "key": "0.01-0-trim-2",
+    "source": "0.01-0-trim-2-source.step",
+    "offset": "0.01-0-trim-2-offset.step",
+    "layer": "0.01-0-trim-2-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.012435701545372593,
+    "expected_volume": 6.0698067066699585e-06
+  },
+  {
+    "key": "0.01-0-extend-0",
+    "source": "0.01-0-extend-0-source.step",
+    "offset": "0.01-0-extend-0-offset.step",
+    "layer": "0.01-0-extend-0-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.012435701545372593,
+    "expected_volume": 6.0698067066699585e-06
+  },
+  {
+    "key": "0.01-0-extend-1",
+    "source": "0.01-0-extend-1-source.step",
+    "offset": "0.01-0-extend-1-offset.step",
+    "layer": "0.01-0-extend-1-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.012435701545372593,
+    "expected_volume": 6.0698067066699585e-06
+  },
+  {
+    "key": "0.01-0-extend-2",
+    "source": "0.01-0-extend-2-source.step",
+    "offset": "0.01-0-extend-2-offset.step",
+    "layer": "0.01-0-extend-2-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.012435701545372593,
+    "expected_volume": 6.0698067066699585e-06
+  },
+  {
+    "key": "0.01-1-trim-0",
+    "source": "0.01-1-trim-0-source.step",
+    "offset": "0.01-1-trim-0-offset.step",
+    "layer": "0.01-1-trim-0-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.011251349017241868,
+    "expected_volume": 5.773718574637279e-06
+  },
+  {
+    "key": "0.01-1-trim-1",
+    "source": "0.01-1-trim-1-source.step",
+    "offset": "0.01-1-trim-1-offset.step",
+    "layer": "0.01-1-trim-1-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.011251349017241868,
+    "expected_volume": 5.773718574637279e-06
+  },
+  {
+    "key": "0.01-1-trim-2",
+    "source": "0.01-1-trim-2-source.step",
+    "offset": "0.01-1-trim-2-offset.step",
+    "layer": "0.01-1-trim-2-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.011251349017241868,
+    "expected_volume": 5.773718574637279e-06
+  },
+  {
+    "key": "0.01-1-extend-0",
+    "source": "0.01-1-extend-0-source.step",
+    "offset": "0.01-1-extend-0-offset.step",
+    "layer": "0.01-1-extend-0-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.011251349017241868,
+    "expected_volume": 5.773718574637279e-06
+  },
+  {
+    "key": "0.01-1-extend-1",
+    "source": "0.01-1-extend-1-source.step",
+    "offset": "0.01-1-extend-1-offset.step",
+    "layer": "0.01-1-extend-1-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.011251349017241868,
+    "expected_volume": 5.773718574637279e-06
+  },
+  {
+    "key": "0.01-1-extend-2",
+    "source": "0.01-1-extend-2-source.step",
+    "offset": "0.01-1-extend-2-offset.step",
+    "layer": "0.01-1-extend-2-layer.step",
+    "distance": 0.0005,
+    "expected_source_area": 0.01184352528130723,
+    "expected_area": 0.011251349017241868,
+    "expected_volume": 5.773718574637279e-06
+  },
+  {
+    "key": "1.0-0-trim-0",
+    "source": "1.0-0-trim-0-source.step",
+    "offset": "1.0-0-trim-0-offset.step",
+    "layer": "1.0-0-trim-0-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 124.35701545372592,
+    "expected_volume": 6.069806706669957
+  },
+  {
+    "key": "1.0-0-trim-1",
+    "source": "1.0-0-trim-1-source.step",
+    "offset": "1.0-0-trim-1-offset.step",
+    "layer": "1.0-0-trim-1-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 124.35701545372592,
+    "expected_volume": 6.069806706669957
+  },
+  {
+    "key": "1.0-0-trim-2",
+    "source": "1.0-0-trim-2-source.step",
+    "offset": "1.0-0-trim-2-offset.step",
+    "layer": "1.0-0-trim-2-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 124.35701545372592,
+    "expected_volume": 6.069806706669957
+  },
+  {
+    "key": "1.0-0-extend-0",
+    "source": "1.0-0-extend-0-source.step",
+    "offset": "1.0-0-extend-0-offset.step",
+    "layer": "1.0-0-extend-0-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 124.35701545372592,
+    "expected_volume": 6.069806706669957
+  },
+  {
+    "key": "1.0-0-extend-1",
+    "source": "1.0-0-extend-1-source.step",
+    "offset": "1.0-0-extend-1-offset.step",
+    "layer": "1.0-0-extend-1-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 124.35701545372592,
+    "expected_volume": 6.069806706669957
+  },
+  {
+    "key": "1.0-0-extend-2",
+    "source": "1.0-0-extend-2-source.step",
+    "offset": "1.0-0-extend-2-offset.step",
+    "layer": "1.0-0-extend-2-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 124.35701545372592,
+    "expected_volume": 6.069806706669957
+  },
+  {
+    "key": "1.0-1-trim-0",
+    "source": "1.0-1-trim-0-source.step",
+    "offset": "1.0-1-trim-0-offset.step",
+    "layer": "1.0-1-trim-0-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 112.51349017241867,
+    "expected_volume": 5.773718574637276
+  },
+  {
+    "key": "1.0-1-trim-1",
+    "source": "1.0-1-trim-1-source.step",
+    "offset": "1.0-1-trim-1-offset.step",
+    "layer": "1.0-1-trim-1-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 112.51349017241867,
+    "expected_volume": 5.773718574637276
+  },
+  {
+    "key": "1.0-1-trim-2",
+    "source": "1.0-1-trim-2-source.step",
+    "offset": "1.0-1-trim-2-offset.step",
+    "layer": "1.0-1-trim-2-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 112.51349017241867,
+    "expected_volume": 5.773718574637276
+  },
+  {
+    "key": "1.0-1-extend-0",
+    "source": "1.0-1-extend-0-source.step",
+    "offset": "1.0-1-extend-0-offset.step",
+    "layer": "1.0-1-extend-0-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 112.51349017241867,
+    "expected_volume": 5.773718574637276
+  },
+  {
+    "key": "1.0-1-extend-1",
+    "source": "1.0-1-extend-1-source.step",
+    "offset": "1.0-1-extend-1-offset.step",
+    "layer": "1.0-1-extend-1-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 112.51349017241867,
+    "expected_volume": 5.773718574637276
+  },
+  {
+    "key": "1.0-1-extend-2",
+    "source": "1.0-1-extend-2-source.step",
+    "offset": "1.0-1-extend-2-offset.step",
+    "layer": "1.0-1-extend-2-layer.step",
+    "distance": 0.05,
+    "expected_source_area": 118.4352528130723,
+    "expected_area": 112.51349017241867,
+    "expected_volume": 5.773718574637276
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "source": "10149aef9ea6d99a21f205f9af29335372bc7b8a",
+  "rust_workspace_tests": 1125,
+  "python_passed": 91,
+  "python_skipped": 2,
+  "complete_torus_windows": 24,
+  "offset_controls": 24,
+  "layer_controls": 24,
+  "prior_closed_offsets": 24,
+  "prior_closed_layers": 16,
+  "prior_offset_or_layer_pairs": 44,
+  "max_offset_error": 1.616509124176106e-15,
+  "max_relative_source_area_error": 5.858807862604019e-16,
+  "max_relative_area_error": 4.1848627590028707e-16,
+  "max_relative_volume_error": 1.1559856606175967e-14,
+  "wheel_sha256": "efc1915506d3089fba17934106f641b67824e9ba333aea6cbc4ca721b6a3ff53",
+  "fixed_budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "relative_volume": 1e-07
+  }
+}
