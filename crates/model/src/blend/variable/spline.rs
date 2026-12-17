@@ -155,7 +155,7 @@ pub(super) fn roll(
         // section plane. Differentiate all three for the centre velocity.
         for _ in 0..24 {
             let contact = |k: usize| {
-                let (x, y) = walls[k].parameters_of(centre);
+                let (x, y) = super::super::contact_parameters(walls[k], centre);
                 let n = walls[k].normal(x, y)? * signs[k];
                 Some((n, (walls[k].point(x, y) - centre).dot(n) - r))
             };

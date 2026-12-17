@@ -90,7 +90,7 @@ pub(super) fn smooth_corner(
     if residual.abs() > 0.01 * body.res_linear() {
         return Err(Failure::Overflow);
     }
-    let (u, w) = other.parameters_of(centre);
+    let (u, w) = super::contact_parameters(other, centre);
     let contact = other.point(u, w);
     let contacts = [(fs[0], q), (fs[1], q), (common, contact)]
         .into_iter()

@@ -30,6 +30,14 @@ use openkernel_topo::{Body, EdgeId, FaceId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+/// Normal contacts for rolling centres, distinct from chart inversion.
+fn contact_parameters(surface: &Surface, centre: Point3) -> (f64, f64) {
+    match surface {
+        Surface::Cone(cone) => cone.normal_foot_parameters(centre),
+        _ => surface.parameters_of(centre),
+    }
+}
+
 /// Sines of angles below this are zero.
 const FLAT: f64 = 1e-9;
 

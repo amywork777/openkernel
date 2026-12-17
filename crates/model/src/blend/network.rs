@@ -11,7 +11,7 @@ mod mixed;
 mod polyhedral;
 mod smooth;
 mod split;
-use super::{solve, BlendError};
+use super::{contact_parameters, solve, BlendError};
 pub use law::{blend_setback_network, blend_variable_network};
 use law::{Law, Radii};
 use openkernel_geom::{KnotVector, NurbsSurface, Sphere, Surface};
@@ -216,7 +216,7 @@ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64)
     }
     let mut contacts = BTreeMap::new();
     for i in 0..fs.len() {
-        let (u, v) = surfaces[i].parameters_of(c);
+        let (u, v) = contact_parameters(surfaces[i], c);
         let p = surfaces[i].point(u, v);
         if (p.distance(c) - r).abs() > 0.01 * body.res_linear()
             || (surfaces[i].distance_and_normal(c).0 * signs[i] - side * r).abs()
@@ -421,7 +421,7 @@ fn strip(
             }
         }
         let contacts = surfaces.map(|s| {
-            let (u, v) = s.parameters_of(c);
+            let (u, v) = contact_parameters(s, c);
             s.point(u, v)
         });
         if !contacts.iter().enumerate().all(|(i, p)| {

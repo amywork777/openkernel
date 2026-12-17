@@ -231,10 +231,18 @@ impl Cone {
 
     pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
         let d = p - self.point;
+        (angle_about(self.axis, self.x_axis, d), d.dot(self.axis))
+    }
+
+    /// The normal foot on the regular positive half of this cone.
+    /// Unlike chart inversion, an off-surface normal foot changes height.
+    /// The caller must keep the contact clear of the apex.
+    pub fn normal_foot_parameters(&self, p: Point3) -> (f64, f64) {
+        let d = p - self.point;
         let along = d.dot(self.axis);
         let radial = (d - self.axis * along).norm();
-        // Off-surface inversion must find the normal foot, not preserve the
-        // target's axial coordinate. A cone's normal has an axial component.
+        // A cone's normal has an axial component, so projecting a rolling
+        // centre cannot use the axial-coordinate-preserving chart inverse.
         let distance = (radial - self.radius) * self.cos_half_angle - along * self.sin_half_angle;
         (
             angle_about(self.axis, self.x_axis, d),
