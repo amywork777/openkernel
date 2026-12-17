@@ -887,3 +887,42 @@ def test_closed_fitted_normal_offsets_and_layers(tmp_path, scale, reverse, exten
     assert fitted.area == original_area
     with pytest.raises(ValueError):
         fitted.offset(-2*scale*(-1 if reverse else 1))
+
+
+@pytest.mark.parametrize("scale", [.01, 1.])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend", "untrim"])
+def test_closed_fitted_support_windows(tmp_path, scale, reverse, extension, operation):
+    import math
+    from openkernel import Torus
+    source = Sheet.from_faces(Torus(3*scale, scale), [0])
+    if reverse:
+        source = source.reversed()
+    u, v = (-8., -8.+math.tau), (.2, .2+math.tau)
+    values = [[scale*(.01+.06*int(i == 2 and j == 2)) for j in range(5)]
+              for i in range(5)]
+    fitted = source.variable_offset(values, u=u, v=v)
+    original_area = fitted.area
+    path = tmp_path / f"closed-fitted-window.{extension}"
+    (fitted.export_step if extension == "step" else fitted.export_xt)(path)
+    fitted = Sheet.read(path)
+    if operation == "trim":
+        result = fitted.trim((u[0]+math.tau, u[1]+math.tau), v)
+    else:
+        partial = fitted.trim((u[0]+.5, u[1]-.5), (v[0]+.4, v[1]-.4))
+        assert partial.is_valid and partial.area < original_area
+        (partial.export_step if extension == "step" else partial.export_xt)(path)
+        partial = Sheet.read(path)
+        result = partial.untrim() if operation == "untrim" else partial.extend(u, v)
+    assert result.is_valid and result.counts == (1, 0, 0)
+    assert result.area == pytest.approx(original_area, rel=1e-7, abs=0)
+    (result.export_step if extension == "step" else result.export_xt)(path)
+    readback = Sheet.read(path)
+    assert readback.is_valid and readback.counts == (1, 0, 0)
+    assert readback.area == pytest.approx(original_area, rel=1e-7, abs=0)
+    assert fitted.area == pytest.approx(original_area, rel=1e-7, abs=0)
+    with pytest.raises(ValueError):
+        fitted.trim((u[0], u[1]+.1), v)
+    with pytest.raises(ValueError):
+        fitted.trim(u, (v[0], v[1]+.1))

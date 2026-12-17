@@ -92,9 +92,13 @@ fn rectangle(
     let full_sphere =
         matches!(surface, Surface::Sphere(_)) && u_whole && v == surface.v_range().interval;
     if (u_whole && v_whole) || full_sphere {
-        // Complete sphere and ring-torus charts cover a closed face. Their
-        // seams and collapsed pole circles are not physical boundaries.
-        if full_sphere || matches!(surface, Surface::Torus(t) if t.minor_radius < t.major_radius) {
+        // Complete sphere, ring-torus and doubly periodic spline charts cover
+        // a closed face. Seams and collapsed pole circles are not physical
+        // boundaries.
+        if full_sphere
+            || matches!(surface, Surface::Torus(t) if t.minor_radius < t.major_radius)
+            || matches!(surface, Surface::Nurbs(n) if n.is_periodic() == (true, true))
+        {
             let mut body = Body::new(BodyKind::Sheet);
             body.set_resolution(source.res_size(), source.res_linear())
                 .map_err(|_| bad("invalid resolution"))?;

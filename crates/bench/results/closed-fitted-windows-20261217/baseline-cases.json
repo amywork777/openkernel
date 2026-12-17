@@ -1,0 +1,434 @@
+[
+  {
+    "key": "0.01-0-trim-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-trim-u-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-0-trim-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-trim-both-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-0-extend-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-extend-u-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-0-extend-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-extend-both-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-0-untrim-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-0-untrim-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-1-trim-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-trim-u-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-1-trim-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-trim-both-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-1-extend-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-extend-u-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-1-extend-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-extend-both-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-1-untrim-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "0.01-1-untrim-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-0-trim-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-trim-u-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-0-trim-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-trim-both-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-0-extend-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-extend-u-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-0-extend-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-extend-both-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-0-untrim-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-0-untrim-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-1-trim-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-trim-u-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-1-trim-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-trim-both-source.step",
+    "operation": "trim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-1-extend-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-extend-u-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-1-extend-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-extend-both-source.step",
+    "operation": "extend",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-1-untrim-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-untrim-u-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "key": "1.0-1-untrim-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-untrim-both-source.step",
+    "operation": "untrim",
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  }
+]

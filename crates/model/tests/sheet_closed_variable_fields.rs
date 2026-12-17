@@ -175,3 +175,92 @@ fn closed_periodic_fits_support_normal_offsets_and_layers() {
         }
     }
 }
+
+#[test]
+fn periodic_fitted_support_windows_restore_complete_faces() {
+    let tau = std::f64::consts::TAU;
+    let u = Interval::new(-8., -8. + tau);
+    let v = Interval::new(0.2, 0.2 + tau);
+    for scale in [0.01, 1., 10.] {
+        let solid = torus(&Frame::world(), 3. * scale, scale).unwrap();
+        let source = extract_sheet(&solid, &[solid.faces().next().unwrap()]).unwrap();
+        for reverse in [false, true] {
+            let mut fitted = variable_offset_sheet(&source, &field(u, v, 2, scale, false)).unwrap();
+            if reverse {
+                fitted.reverse_orientation();
+            }
+            let face = fitted.faces().next().unwrap();
+            let def = fitted
+                .add_attribute_def(AttributeDef::new(
+                    "restored-periodic-fit",
+                    1,
+                    &[OwnerKind::Face],
+                    vec![FieldKind::Int],
+                ))
+                .unwrap();
+            fitted
+                .add_attribute(def, face, vec![FieldValue::Ints(vec![71])])
+                .unwrap();
+            let before = fitted.clone();
+            let partial = trim_sheet(
+                &fitted,
+                Interval::new(u.low + 0.5, u.high - 0.5),
+                Interval::new(v.low + 0.4, v.high - 0.4),
+            )
+            .unwrap();
+            assert!(!partial
+                .face(partial.faces().next().unwrap())
+                .loops
+                .is_empty());
+            for result in [
+                trim_sheet(&fitted, u, v).unwrap(),
+                extend_sheet(&partial, u, v).unwrap(),
+                untrim_sheet(&partial).unwrap(),
+                trim_sheet(
+                    &fitted,
+                    Interval::new(u.low + tau, u.high + tau),
+                    Interval::new(v.low - tau, v.high - tau),
+                )
+                .unwrap(),
+            ] {
+                assert!(openkernel_topo::check(&result).is_empty());
+                assert_eq!(result.census(), fitted.census());
+                assert_eq!(result.res_linear(), fitted.res_linear());
+                let new_face = result.faces().next().unwrap();
+                assert!(result.face(new_face).loops.is_empty());
+                assert_eq!(
+                    result.face_orientation(new_face),
+                    fitted.face_orientation(face)
+                );
+                let attrs = result.attributes_of(new_face);
+                assert_eq!(attrs.len(), 1);
+                assert_eq!(
+                    result.attribute(attrs[0]).fields,
+                    vec![FieldValue::Ints(vec![71])]
+                );
+                assert!(
+                    (mass_properties(&result).unwrap().area
+                        / mass_properties(&fitted).unwrap().area
+                        - 1.)
+                        .abs()
+                        < 1e-7
+                );
+                for i in 0..=12 {
+                    for j in 0..=13 {
+                        let a = u.low + u.length() * i as f64 / 12.;
+                        let b = v.low + v.length() * j as f64 / 13.;
+                        assert!(
+                            support(&result)
+                                .point(a, b)
+                                .distance(support(&fitted).point(a, b))
+                                < 1e-13 * scale
+                        );
+                    }
+                }
+            }
+            assert!(trim_sheet(&fitted, Interval::new(u.low, u.high + 0.1), v).is_err());
+            assert!(trim_sheet(&fitted, u, Interval::new(v.low, v.high + 0.1)).is_err());
+            openkernel_topo::compare(&fitted, &before).unwrap();
+        }
+    }
+}
