@@ -27,7 +27,7 @@ fn greville(c: &NurbsCurve, i: usize) -> f64 {
         .sum::<f64>()
         / c.degree() as f64
 }
-fn sheet(s: NurbsSurface) -> Result<Body, ModelError> {
+pub(super) fn sheet(s: NurbsSurface) -> Result<Body, ModelError> {
     let (u, v) = (s.u_domain(), s.v_domain());
     surface_sheet(&s.into(), u, v)
 }
@@ -150,7 +150,7 @@ pub fn blend_sheet(first: &SheetJet, second: &SheetJet) -> Result<Body, ModelErr
     )?)
 }
 
-fn transpose(s: &NurbsSurface) -> Result<NurbsSurface, ModelError> {
+pub(super) fn transpose(s: &NurbsSurface) -> Result<NurbsSurface, ModelError> {
     let (nu, nv) = s.counts();
     let points = (0..nv)
         .flat_map(|j| (0..nu).map(move |i| s.points()[i * nv + j]))
@@ -174,7 +174,7 @@ fn transpose(s: &NurbsSurface) -> Result<NurbsSurface, ModelError> {
 // Put several polynomial tensor-product nets into exactly the same spaces by
 // applying the existing curve degree-elevation/knot-insertion machinery to
 // each control column and then each row.
-fn align(surfaces: &[NurbsSurface]) -> Result<Vec<NurbsSurface>, ModelError> {
+pub(super) fn align(surfaces: &[NurbsSurface]) -> Result<Vec<NurbsSurface>, ModelError> {
     let mut columns = Vec::new();
     for s in surfaces {
         let (nu, nv) = s.counts();

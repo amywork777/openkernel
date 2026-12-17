@@ -73,3 +73,5 @@ pub use sheet::{
     certify_sheet_injective, certify_sheet_offset, certify_sheets_injective, fillet_sheet_edge,
     fillet_sheets, imprint_sheet, SheetInjectivity, SheetOffsetRegularity,
 };
+
+pub use sheet::{loft_sheet, SheetGuide, SheetLoftOptions};
