@@ -102,11 +102,48 @@ pub struct SheetJet {
     pub curvature: Option<NurbsCurve>,
 }
 
+// A Hermite combination of rational vector fields has the same denominator
+// when their aligned weights are proportional. Combine Cartesian controls
+// only in that case; unrelated denominators need a different spline space.
+fn blend_fields(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
+    let normalized = curves
+        .iter()
+        .map(|curve| curve.over(0., 1.))
+        .collect::<Result<Vec<_>, _>>()?;
+    let fields = super::compatible_curves(&normalized)?;
+    let weights = |curve: &NurbsCurve| {
+        let mut weights = curve
+            .weights()
+            .map_or_else(|| vec![1.; curve.points().len()], <[f64]>::to_vec);
+        let maximum = weights.iter().copied().fold(0., f64::max);
+        for weight in &mut weights {
+            *weight /= maximum;
+        }
+        weights
+    };
+    let common = weights(&fields[0]);
+    for field in &fields[1..] {
+        if weights(field)
+            .iter()
+            .zip(&common)
+            .any(|(a, b)| (a - b).abs() > 64. * f64::EPSILON * a.max(*b))
+        {
+            return Err(ModelError::Unsupported(
+                "blend fields require proportional aligned rational weights",
+            ));
+        }
+    }
+    Ok(fields)
+}
+
 /// Exact Hermite blend between two boundary jets. Cubic without curvature,
 /// quintic with both curvature fields. It matches first or first-and-second
 /// transverse derivatives exactly (C1/C2, hence G1/G2 at regular boundaries
 /// when jets come from compatible neighboring supports). Mixed derivatives
-/// follow by differentiating the supplied fields. No global injectivity test.
+/// follow by differentiating the supplied fields. Open or periodic fields must
+/// have consistent periodicity and proportional weights after exact spline
+/// alignment. This includes shared-denominator rational rings. Periodic blends
+/// have only two boundary rims, no physical seam. No global injectivity test.
 pub fn blend_sheet(first: &SheetJet, second: &SheetJet) -> Result<Body, ModelError> {
     if first.curvature.is_some() != second.curvature.is_some() {
         return Err(bad(
@@ -123,7 +160,7 @@ pub fn blend_sheet(first: &SheetJet, second: &SheetJet) -> Result<Body, ModelErr
         fields.push(a.clone());
         fields.push(b.clone());
     }
-    let fields = polynomial(&fields)?;
+    let fields = blend_fields(&fields)?;
     let degree = if fields.len() == 6 { 5 } else { 3 };
     let mut points = Vec::new();
     for i in 0..fields[0].points().len() {
@@ -146,16 +183,24 @@ pub fn blend_sheet(first: &SheetJet, second: &SheetJet) -> Result<Body, ModelErr
             ]);
         }
     }
-    sheet(NurbsSurface::new(
-        direction(&fields[0]),
-        NurbsDirection {
-            degree,
-            knots: KnotVector::bezier(degree, 0., 1.)?,
-            count: degree + 1,
-        },
-        points,
-        None,
-    )?)
+    sheet(
+        NurbsSurface::new(
+            direction(&fields[0]),
+            NurbsDirection {
+                degree,
+                knots: KnotVector::bezier(degree, 0., 1.)?,
+                count: degree + 1,
+            },
+            points,
+            fields[0].weights().map(|weights| {
+                weights
+                    .iter()
+                    .flat_map(|&weight| std::iter::repeat(weight).take(degree + 1))
+                    .collect()
+            }),
+        )?
+        .with_periodic(fields[0].is_periodic(), false)?,
+    )
 }
 
 pub(super) fn transpose(s: &NurbsSurface) -> Result<NurbsSurface, ModelError> {
