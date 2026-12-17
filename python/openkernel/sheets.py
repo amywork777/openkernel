@@ -124,7 +124,7 @@ class Sheet:
 
     @classmethod
     def from_faces(cls, shape, indices):
-        """Copy zero-based native face indices from a solid, preserving trims."""
+        """Copy native face indices, preserving trims. All faces form a closed skin."""
         return cls(_native.Sheet.from_faces(shape._solid, list(indices)))
 
     @classmethod

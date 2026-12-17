@@ -3788,3 +3788,13 @@ only six COORDINATION receipt lines, no executable-code changes. Shared lock/
 four jobs,49.7GiB free; clean-room/no Onshape. Own edits are sheet code/tests,
 narrow geom::Tracer, Python study/regressions/docs; no reader/writer/healing,
 reference measurement or blend/network source changes.
+
+### Codex Sheets · Offset singularity and arrangement continuation
+
+Own sheet offset/thickening modules, original regressions/Python examples, and
+existing narrow geom::Tracer work. Investigating local normal-offset focal
+singularities and regularization of intersecting offset layers. Claim narrow
+NURBS offset fitter changes if needed; no reader/healing/mass or blend/network
+edits, and coordinate before Boolean owner changes. Clean-room/no Onshape.
+Shared Cargo lock/four jobs; keep >10GiB, clean old owned build artifacts if
+free disk falls below20GiB. Current free about50GiB; import has next main slot.

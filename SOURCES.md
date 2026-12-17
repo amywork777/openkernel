@@ -969,3 +969,15 @@ knots; an original0.1-versus0.9 rounding control rejects false exact equality.
 Frozen source07c625c:6 original STEP studies are OCCT7.7.2-valid;13 native
 readbacks pass. Normalized area/volume differences are below1.3e-12. Provenance,
 hashes and logs:.referee/surface-continuation. No OCCT output enters modeling.
+
+### Codex Sheets · radial offset singularities and envelopes
+
+Original derivation from the local first/second surface derivatives: the
+normal-map differential is regular before either focal crossing when the
+symmetric tangent form G-d II is positive definite. Implemented as a sampled
+fitter rejection guard, not a continuous proof. Original analytic radial
+sphere/cap layers and positive-radius torus envelopes use existing OpenKernel
+surfaces and native subtraction. Independent volume controls integrate the
+sphere solid angle and the torus meridian disk clipped to nonnegative radius.
+No external implementation or vendor documents consulted; OCCT is only a local
+exchange validity/measure referee. No Onshape calls.
