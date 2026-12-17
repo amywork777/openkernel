@@ -9,6 +9,8 @@ use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, EntityRef, FaceId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod transition;
+
 struct Branch {
     ends: [usize; 2],
     faces: [FaceId; 2],
@@ -180,7 +182,6 @@ pub(super) fn round(
             old: Some(id),
         });
     }
-    let mut synthetic = 0;
     for ids in clusters.values() {
         for (k, &a) in ids.iter().enumerate() {
             for &b in &ids[k + 1..] {
@@ -202,11 +203,26 @@ pub(super) fn round(
                         faces: [*u, *v],
                         old: None,
                     });
-                    synthetic += 1;
                 }
             }
         }
     }
+    let certificates = transition::apply(source, chosen, &parents, &mut balls, &mut branches, r)?;
+    old_images = branches
+        .iter()
+        .enumerate()
+        .filter_map(|(j, e)| e.old.map(|old| (old, j)))
+        .collect();
+    let synthetic = branches.iter().filter(|e| e.old.is_none()).count();
+    let constraints: Vec<_> = parents
+        .iter()
+        .enumerate()
+        .map(|(j, v)| {
+            certificates
+                .get(&j)
+                .map_or_else(|| original[v].clone(), |c| c.constraints.clone())
+        })
+        .collect();
     for (j, ball) in balls.iter().enumerate() {
         let incident: Vec<_> = branches.iter().filter(|e| e.ends.contains(&j)).collect();
         let fs: Vec<_> = ball.contacts.keys().copied().collect();
@@ -231,7 +247,13 @@ pub(super) fn round(
     let mut rings = Vec::new();
     for f in source.faces() {
         for &l in &source.face(f).loops {
-            let fins = source.loop_(l).fins();
+            let fins: Vec<_> = source
+                .loop_(l)
+                .fins()
+                .iter()
+                .copied()
+                .filter(|&h| old_images.contains_key(&source.fin(h).edge))
+                .collect();
             if fins.is_empty() {
                 return Err("isolated centre carrier loop".into());
             }
@@ -293,6 +315,9 @@ pub(super) fn round(
     body.set_resolution(source.res_size(), source.res_linear())
         .map_err(|_| Failure::Overflow)?;
     let mut images = BTreeMap::<EntityRef, Vec<EntityRef>>::new();
+    for old in source.edges().filter(|e| !old_images.contains_key(e)) {
+        images.insert(old.into(), Vec::new());
+    }
     let mut regions = BTreeMap::from([(source.exterior(), body.exterior())]);
     for x in source.regions() {
         if x != source.exterior() {
@@ -462,8 +487,8 @@ pub(super) fn round(
             .first()
             .into_iter()
             .flat_map(|&i| {
-                original[&parents[i]]
-                    .intersection(&original[&parents[e.ends[1]]])
+                constraints[i]
+                    .intersection(&constraints[e.ends[1]])
                     .copied()
             })
             .map(|f| faces[&f])
@@ -495,17 +520,23 @@ pub(super) fn round(
                         .map(|&j| balls[j].centre.distance(source.position(parents[j])))
                         .sum::<f64>()
                         + source.res_linear()
-                } else if e
-                    .ends
-                    .iter()
-                    .all(|&j| continued_corner(source, parents[j], &balls[j], r))
-                {
+                } else if let Some(extent) = transition::connector_extent(&certificates, e) {
+                    extent + source.res_linear()
+                } else if e.ends.iter().all(|&j| {
+                    certificates.contains_key(&j)
+                        || continued_corner(source, parents[j], &balls[j], r)
+                }) {
                     // A new connector can span an acute fan. Bound it by
                     // its two independently followed radius-zero branches,
                     // not an increased multiple of the blend radius.
                     e.ends
                         .iter()
-                        .map(|&j| balls[j].centre.distance(source.position(parents[j])))
+                        .map(|&j| {
+                            certificates.get(&j).map_or_else(
+                                || balls[j].centre.distance(source.position(parents[j])),
+                                |c| c.extent,
+                            )
+                        })
                         .sum::<f64>()
                         + source.res_linear()
                 } else {
@@ -528,8 +559,8 @@ pub(super) fn round(
                     .first()
                     .into_iter()
                     .flat_map(|&i| {
-                        original[&parents[i]]
-                            .intersection(&original[&parents[e.ends[1]]])
+                        constraints[i]
+                            .intersection(&constraints[e.ends[1]])
                             .copied()
                     })
                     .map(|f| faces[&f])
@@ -615,20 +646,37 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
         return super::smooth::continued_corner(body, v, ball, radius);
     }
     let fs: Vec<_> = ball.contacts.keys().copied().collect();
-    let [a, b, c] = fs.as_slice() else {
+    let Ok(fs) = <[FaceId; 3]>::try_from(fs) else {
         return false;
     };
-    let fs = [*a, *b, *c];
-    let start = body.position(v);
+    follow_corner(
+        body,
+        fs,
+        body.position(v),
+        0.,
+        radius,
+        &ball.contacts.keys().copied().collect(),
+    )
+    .is_some_and(|p| p.distance(ball.centre) <= 0.01 * body.res_linear())
+}
+
+fn follow_corner(
+    body: &Body,
+    fs: [FaceId; 3],
+    start: Vec3,
+    start_radius: f64,
+    radius: f64,
+    constraints: &BTreeSet<FaceId>,
+) -> Option<Vec3> {
     let mut point = start;
     let mut orientation = None::<f64>;
-    let mut reached = 0.;
+    let mut reached = start_radius;
     let mut increment = radius / 64.;
     let mut attempts = 0;
     while reached < radius {
         attempts += 1;
         if attempts > 4096 || increment < radius / 1048576. {
-            return false;
+            return None;
         }
         let r = (reached + increment).min(radius);
         let anchor = point;
@@ -640,15 +688,11 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
             let mut rhs = [0.; 3];
             for i in 0..3 {
                 let Ok(s) = support(body, fs[i]) else {
-                    return false;
+                    return None;
                 };
                 let (d, n) = s.distance_and_normal(trial);
-                let Some(n) = n else {
-                    return false;
-                };
-                let Some(sense) = body.face_orientation(fs[i]) else {
-                    return false;
-                };
+                let n = n?;
+                let sense = body.face_orientation(fs[i])?;
                 rows[i] = n * sense.sign();
                 rhs[i] = -r - d * sense.sign();
             }
@@ -693,12 +737,20 @@ fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> boo
             increment *= 0.5;
             continue;
         }
+        if constraints.iter().any(|&f| {
+            support(body, f).map_or(true, |s| {
+                let d = s.signed_distance(trial) * body.face_orientation(f).unwrap().sign() + r;
+                !d.is_finite() || d > 0.01 * body.res_linear()
+            })
+        }) {
+            return None;
+        }
         point = trial;
         orientation = trial_orientation;
         reached = r;
         increment = (increment * 1.5).min(radius / 64.);
     }
-    point.distance(ball.centre) <= 0.01 * body.res_linear()
+    Some(point)
 }
 
 /// A bounded local continuation, not a general certified offset solver.

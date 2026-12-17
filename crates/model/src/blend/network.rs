@@ -171,6 +171,16 @@ fn inspect(body: &Body, e: EdgeId) -> Result<Edge> {
 }
 
 fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64) -> Result<Corner> {
+    corner_at(body, body.position(v), faces, side, r)
+}
+
+fn corner_at(
+    body: &Body,
+    start: Vec3,
+    faces: &BTreeSet<FaceId>,
+    side: f64,
+    r: f64,
+) -> Result<Corner> {
     let fs: Vec<_> = faces.iter().copied().collect();
     if fs.len() < 3 {
         return Err("at least three supports required".into());
@@ -183,7 +193,7 @@ fn corner(body: &Body, v: VertexId, faces: &BTreeSet<FaceId>, side: f64, r: f64)
         .iter()
         .map(|&f| body.face_orientation(f).unwrap().sign())
         .collect();
-    let mut c = body.position(v);
+    let mut c = start;
     for _ in 0..40 {
         let mut ns = vec![Vec3::ZERO; fs.len()];
         let mut rhs = vec![0.; fs.len()];
