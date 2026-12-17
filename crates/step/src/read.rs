@@ -525,7 +525,7 @@ impl<'a> Model<'a> {
         }
     }
     fn parameter_spline(&self, i: u32, surface: Surface, fields: Spline<'_>) -> Result<Curve> {
-        let points = list(i, &fields.base[1])?
+        let mut points = list(i, &fields.base[1])?
             .iter()
             .map(|item| {
                 let Value::Ref(p) = item else {
@@ -561,6 +561,30 @@ impl<'a> Model<'a> {
                 Ok(Vec3::new(u, v, 0.))
             })
             .collect::<Result<Vec<_>>>()?;
+        // A torus' trigonometric chart repeats every turn even when its
+        // valid radial branch is bounded by poles. Translate the whole
+        // UV control hull together; pointwise wrapping could fold a trim
+        // across a singularity or exchange the selected spindle lobe.
+        if let Surface::Torus(torus) = &surface {
+            if !torus.v_range().periodic {
+                let (low, high) = points
+                    .iter()
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), p| {
+                        (low.min(p.y), high.max(p.y))
+                    });
+                let turn = std::f64::consts::TAU;
+                let shift = ((low * 0.5 + high * 0.5) / turn).round() * turn;
+                // Bound floating-point phase loss in model units before
+                // translating a chart with an extreme angular origin.
+                let phase_error = 8. * f64::EPSILON * low.abs().max(high.abs()).max(shift.abs());
+                if !shift.is_finite() || phase_error * torus.minor_radius > self.body.res_linear() {
+                    return Err(invalid(i));
+                }
+                for point in &mut points {
+                    point.y -= shift;
+                }
+            }
+        }
         let uv = self.spline_curve(i, fields, points)?;
         crate::check_uv(&surface, &uv)?;
         openkernel_geom::SpCurve::new(surface, uv)
