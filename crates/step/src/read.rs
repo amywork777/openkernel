@@ -900,7 +900,7 @@ impl<'a> Model<'a> {
                         }
                         if periodic
                             && !general
-                            && refs.len() >= 3
+                            && refs.len() >= 2
                             && self.periodic_bound(face, surface, &refs, direction, traces)?
                         {
                             continue;

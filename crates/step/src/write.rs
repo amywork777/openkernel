@@ -1,6 +1,7 @@
 //! Deterministic Part 21 output in metres and radians.
 mod approximate;
 mod general;
+mod poles;
 mod section;
 mod traces;
 mod trim;
@@ -378,12 +379,9 @@ impl File {
             && b.shells()
                 .all(|s| b.shell(s).wire_edges.is_empty() && b.shell(s).vertex.is_none());
         if (!matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid) && !general)
-            || (sheet
-                && (b.regions().count() != 1 || b.shells().count() != 1))
+            || (sheet && (b.regions().count() != 1 || b.shells().count() != 1))
         {
-            return Err(Error::Unsupported(
-                "expected solid or one sheet".into(),
-            ));
+            return Err(Error::Unsupported("expected solid or one sheet".into()));
         }
         let outer = if sheet || general {
             HashMap::new()
@@ -696,6 +694,13 @@ impl File {
                     self.emit(format_args!("EDGE_LOOP('',{})", refs(&fins)))
                 };
                 bounds.push(self.emit(format_args!("FACE_BOUND('',#{loop_id},{})", flag(!inner))));
+            }
+            if bounds.is_empty() {
+                if let Surface::Torus(t) = s {
+                    if t.major_radius > 0. && t.major_radius < t.minor_radius {
+                        bounds.push(self.torus_poles(t, surface, inner)?);
+                    }
+                }
             }
             if bounds.is_empty() {
                 let p = self.emit(format_args!("POINT_ON_SURFACE('',#{surface},0.,0.)"));

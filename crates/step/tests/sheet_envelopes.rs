@@ -53,7 +53,15 @@ fn capped_sphere_collapse_roundtrips() {
     for h in [-0.8, 0., 0.8] {
         let clip = block(&Frame::at(Vec3::Z * h), 6., 6., 4.).unwrap();
         let cut = intersect(&ball, &clip).unwrap();
-        let f = cut.faces().find(|&f| matches!(cut.surface(cut.face(f).surface.unwrap()).def.as_basic(), Some(Surface::Sphere(_)))).unwrap();
+        let f = cut
+            .faces()
+            .find(|&f| {
+                matches!(
+                    cut.surface(cut.face(f).surface.unwrap()).def.as_basic(),
+                    Some(Surface::Sphere(_))
+                )
+            })
+            .unwrap();
         let skin = extract_sheet(&cut, &[f]).unwrap();
         for d in [-3., -0.3, 0.3] {
             exchange(&thicken_sheet(&skin, d).unwrap());
@@ -68,4 +76,28 @@ fn falsely_closed_sheet_with_open_edges_is_rejected() {
     let step = write_text(&patch, Schema::Ap242).unwrap();
     assert!(read_text(&step).is_ok());
     assert!(read_text(&step.replace("OPEN_SHELL(", "CLOSED_SHELL(")).is_err());
+}
+
+#[test]
+fn apple_torus_requires_an_explicit_valid_pole_to_pole_seam() {
+    let source = torus(&Frame::world(), 3., 1.).unwrap();
+    let skin = extract_sheet(&source, &source.faces().collect::<Vec<_>>()).unwrap();
+    let layer = thicken_sheet(&skin, 2.5).unwrap();
+    let step = write_text(&layer, Schema::Ap242).unwrap();
+    assert!(step.contains("SEAM_CURVE("));
+    assert!(read_text(&step).is_ok());
+    let turn = step
+        .lines()
+        .find(|line| line.contains("CARTESIAN_POINT") && line.contains("6.283185307179586"))
+        .unwrap();
+    let bad = step.replace(
+        turn,
+        &turn.replace("6.283185307179586", "3.141592653589793"),
+    );
+    assert!(read_text(&bad).is_err());
+    let down = step
+        .lines()
+        .find(|line| line.contains("ORIENTED_EDGE") && line.contains(".F."))
+        .unwrap();
+    assert!(read_text(&step.replace(down, &down.replace(".F.", ".T."))).is_err());
 }
