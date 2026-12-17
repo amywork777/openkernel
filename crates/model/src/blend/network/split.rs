@@ -376,25 +376,21 @@ pub(super) fn round(
                 && inverse[0] == inverse[1]
                 && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear();
             let span = need(source.edge_interval(old), "source guide span")?;
-            let certified_seam_extension = (!matches!(curve, Curve::Trimmed(_))
-                || generated_edges.contains(&old))
+            let certified_seam_extension = generated_edges.contains(&old)
+                && matches!(curve, Curve::Trimmed(_))
                 && e.ends.iter().any(|&j| balls[j].seam.is_some())
                 && e.ends.iter().any(|j| certificates.contains_key(j))
-                && ((inverse[0] == inverse[1]
-                    && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre)
-                        > source.res_linear())
-                    || inverse.iter().any(|&t| {
-                        t < span.start.min(span.end)
-                            && curve
-                                .point(t)
-                                .distance(curve.point(span.start.min(span.end)))
-                                > source.res_linear()
-                            || t > span.start.max(span.end)
-                                && curve
-                                    .point(t)
-                                    .distance(curve.point(span.start.max(span.end)))
-                                    > source.res_linear()
-                    }));
+                && inverse[0] == inverse[1]
+                && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear()
+                && !(balls[e.ends[1]].centre - balls[e.ends[0]].centre)
+                    .normalized()
+                    .is_some_and(|axis| {
+                        (0..=64).all(|i| {
+                            curve.derivative(span.at(i as f64 / 64.)).dot(axis)
+                                * (span.end - span.start)
+                                > 0.
+                        })
+                    });
             if is_selected && certified_seam_extension {
                 // The topology certificate supplies the displaced end; a
                 // separately certified G1 seam fixes the other. Rebuild the

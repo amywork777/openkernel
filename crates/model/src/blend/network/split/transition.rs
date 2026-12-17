@@ -259,8 +259,16 @@ pub(super) fn apply(
             // rather than deciding from target endpoints alone.
             let mut sample = [starts[0], starts[1]];
             let mut at = start_radius;
+            // An untouched remote cell need not obey the opposite wall of
+            // this local fan. Only a continued cell crossing a wall from its
+            // feasible side can initiate a new event; both roots must still
+            // meet and pass the complete incoming-domain proof below.
+            let eligible = [0, 1].map(|i| {
+                roots.contains_key(&ends[i])
+                    && residual(sample[i], other[i], at).is_ok_and(|d| d <= tolerance)
+            });
             let mut inside =
-                (0..2).all(|i| residual(sample[i], other[i], at).is_ok_and(|d| d < -tolerance));
+                [0, 1].map(|i| residual(sample[i], other[i], at).is_ok_and(|d| d < -tolerance));
             let mut bracket = None;
             for station in 1..=64 {
                 let r = start_radius + (radius - start_radius) * station as f64 / 64.;
@@ -279,29 +287,31 @@ pub(super) fn apply(
                     residual(sample[0], other[0], r)?,
                     residual(sample[1], other[1], r)?,
                 ];
-                if signed.iter().any(|d| *d > tolerance) {
-                    if !inside {
+                if let Some(i) = (0..2).find(|&i| eligible[i] && signed[i] > tolerance) {
+                    if !inside[i] {
                         return Err("unresolved simultaneous outgoing collision".into());
                     }
-                    bracket = Some((at, r));
+                    bracket = Some((at, r, i));
                     break;
                 }
-                inside |= signed.iter().all(|d| *d < -tolerance);
+                for i in 0..2 {
+                    inside[i] |= signed[i] < -tolerance;
+                }
                 at = r;
             }
-            let Some((mut low, mut high)) = bracket else {
+            let Some((mut low, mut high, crossing)) = bracket else {
                 continue;
             };
             for _ in 0..64 {
                 let r = (low + high) * 0.5;
                 let ball = super::super::corner_at(
                     source,
-                    starts[0],
-                    &fs[0].into_iter().collect(),
+                    starts[crossing],
+                    &fs[crossing].into_iter().collect(),
                     -1.,
                     r,
                 )?;
-                if residual(ball.centre, d, r)? > 0. {
+                if residual(ball.centre, other[crossing], r)? > 0. {
                     high = r;
                 } else {
                     low = r;
@@ -311,9 +321,14 @@ pub(super) fn apply(
             if r - start_radius <= source.res_linear() || radius - r <= source.res_linear() {
                 return Err("unresolved secondary event radius".into());
             }
-            let point =
-                super::super::corner_at(source, starts[0], &fs[0].into_iter().collect(), -1., r)?
-                    .centre;
+            let point = super::super::corner_at(
+                source,
+                starts[crossing],
+                &fs[crossing].into_iter().collect(),
+                -1.,
+                r,
+            )?
+            .centre;
             events.push(Event {
                 edge,
                 point,
