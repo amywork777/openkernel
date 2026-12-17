@@ -65,6 +65,41 @@ impl Body {
         Ok(groups.len().saturating_sub(1))
     }
 
+    /// Identify two vertices, retaining `keep` and its point geometry.
+    /// The caller must bound the displacement and validate the transaction.
+    /// Refuses edge collapse, wire vertices and isolated vertex loops.
+    pub fn weld_vertices(&mut self, keep: VertexId, remove: VertexId) -> Result<(), EulerError> {
+        if keep == remove || !self.contains(keep) || !self.contains(remove) {
+            return Err(EulerError::NotMergeable);
+        }
+        let vertices = [keep, remove];
+        if self.loops().any(|l| {
+            self.loop_(l)
+                .isolated_vertex()
+                .is_some_and(|v| vertices.contains(&v))
+        }) || self
+            .shells()
+            .any(|s| self.shell(s).vertex.is_some_and(|v| vertices.contains(&v)))
+            || self.edges().any(|e| {
+                self.edge(e).ends.is_some_and(|ends| {
+                    (ends.contains(&keep) && ends.contains(&remove))
+                        || (ends.iter().any(|v| vertices.contains(v))
+                            && self.edge(e).fins.is_empty())
+                })
+            })
+        {
+            return Err(EulerError::NotMergeable);
+        }
+        for edge in self.edges().collect::<Vec<_>>() {
+            if let Some(ends) = self.edge(edge).ends {
+                self.edge_mut(edge).ends = Some(ends.map(|v| if v == remove { keep } else { v }));
+            }
+        }
+        self.merge_notes(keep.into(), remove.into());
+        self.delete_vertex(remove);
+        Ok(())
+    }
+
     /// Identify two singly used edges, retaining `keep` and its geometry.
     /// `reversed` pairs the removed edge's start with the retained edge's end.
     /// The caller must establish geometric coincidence and validate the result.

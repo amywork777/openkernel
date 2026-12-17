@@ -4433,3 +4433,44 @@ OCCT silently used full supports despite validity. Move explicit selectors into
 the UV definition (standard trimmed UV spline), with new read/parameter_trim.rs
 and declaration/early dispatch only in read.rs. Share the existing bounded trim
 selector parser. Import retains all other reader/healing edits.
+
+## Import · 2026-12-16 · Segmented rims and exact UV lines
+
+Frozen integrated1c33a8c (includes sheets14e726d) passes1020 release workspace
+tests,fmt,strict default/all-feature Clippy and22 harness/referee controls.
+Full512 public-file replay:472 strict-valid,494 valid after native healing,
+486 mass matches. Four new matches versus490/482,zero previous-match losses
+and zero strict matches damaged by healing. Source/binary/manifest/log hashes
+and separate prior491/483 segmented-rim replay are recorded in import-corpus.
+
+Explicit seam removal preserves segmented physical rim cycles; malformed
+walks/seams still reject. UV LINEs on spline supports retain exact affine
+parameters within the finite domain. Original scaled/reversed cylinder/torus
+bands and curved saddle controls fail before and pass afterward. No per-file
+branch, reference changes or comparison threshold relaxation. The fresh
+checkout-specific build directory also resolved stale artifacts from reusing
+a target across isolated worktrees; all four affected unchanged blend tests
+pass. The old shared artifacts were removed under the build lock.
+
+18 native failures and8 valid-but-unmatched cases remain,including3 invalid
+prepared OCCT references. Seven original9 default-budget cases remain. IGES
+is still unsupported. Geometry stays ignored;more than46GiB free,no Onshape.
+Later whole-torus-chart and loop-vertex stitching changes remain isolated
+pending their own full validation. Main window releases after remote receipt.
+
+## Import · 2026-12-16 · Torus charts and explicit loop stitching
+
+Frozen450e9a0 passes1026 release workspace tests,fmt,strict default/all-feature
+Clippy and22 harness/referee controls. Complete512 replay:473 strict-valid,
+496 valid after native healing,488 mass matches;two gains,zero previous-match
+losses and zero strict matches damaged. Whole torus UV charts translate by
+integer turns within a bounded phase error; explicit disconnected loop
+vertices stitch within one fixed geometric budget and unrelated fans split
+in the same accepted transaction. Original scaled/oblique/malformed controls
+cover geometry, metadata and rejection of shell-disconnecting repairs.
+
+16 native failures and8 valid-but-unmatched cases remain;3 prepared OCCT
+references are invalid. Seven original9 default-budget cases remain. IGES
+is unsupported. No thresholds relaxed;cached public geometry stays ignored.
+More than46GiB free,shared4-job lock,no Onshape. Disconnected sheet-shell
+repair is a separate follow-up and is not part of this publication.

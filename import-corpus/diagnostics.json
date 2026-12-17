@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_commit": "1bdf4b607718238d3b6f7d466aa62ef3d6844998",
-    "binary_sha256": "5bff0af4c9a31c804ba0ed506b10e1e38192479203a0ea0448f48d7ac8b800df",
+    "git_commit": "450e9a090c209fb6fb86e2d89c8aefacc82f3383",
+    "binary_sha256": "0a6748e239946ffac08917f5f65d26a57d956b87c7d39863c7cf4ddf81049515",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -31,6 +31,7 @@
                 "before_faults": 6,
                 "after_faults": 6,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -57,6 +58,7 @@
                 "before_faults": 0,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -76,7 +78,7 @@
             }
           ]
         },
-        "seconds": 9.641379416999996
+        "seconds": 9.864898708
       },
       "comparison": {
         "status": "unavailable"
@@ -102,6 +104,7 @@
                 "before_faults": 6,
                 "after_faults": 6,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -128,6 +131,7 @@
                 "before_faults": 0,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -147,7 +151,7 @@
             }
           ]
         },
-        "seconds": 0.7281553750000285
+        "seconds": 0.7998329999999996
       },
       "comparison": {
         "status": "unavailable"
@@ -173,6 +177,7 @@
                 "before_faults": 8,
                 "after_faults": 8,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -192,7 +197,7 @@
             }
           ]
         },
-        "seconds": 0.24048537499999156
+        "seconds": 0.26892162499999905
       },
       "comparison": {
         "status": "unavailable"
@@ -218,6 +223,7 @@
                 "before_faults": 8,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -237,7 +243,7 @@
             }
           ]
         },
-        "seconds": 0.2642356250000262
+        "seconds": 0.28830108400000043
       },
       "comparison": {
         "status": "match",
@@ -271,6 +277,7 @@
                 "before_faults": 3,
                 "after_faults": 1,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -290,7 +297,7 @@
             }
           ]
         },
-        "seconds": 0.06956987500001333
+        "seconds": 0.07104287499999984
       },
       "comparison": {
         "status": "unavailable"
@@ -316,6 +323,7 @@
                 "before_faults": 3,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -335,7 +343,7 @@
             }
           ]
         },
-        "seconds": 0.07006599999999708
+        "seconds": 0.06726616699999965
       },
       "comparison": {
         "status": "match",
@@ -369,6 +377,7 @@
                 "before_faults": 0,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -395,6 +404,7 @@
                 "before_faults": 0,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -421,6 +431,7 @@
                 "before_faults": 8,
                 "after_faults": 8,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -440,7 +451,7 @@
             }
           ]
         },
-        "seconds": 0.6725812919999612
+        "seconds": 0.6813795000000002
       },
       "comparison": {
         "status": "unavailable"
@@ -466,6 +477,7 @@
                 "before_faults": 0,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -492,6 +504,7 @@
                 "before_faults": 0,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -518,6 +531,7 @@
                 "before_faults": 8,
                 "after_faults": 0,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -537,7 +551,7 @@
             }
           ]
         },
-        "seconds": 0.5983181670000022
+        "seconds": 0.6518037500000009
       },
       "comparison": {
         "status": "match",
@@ -571,6 +585,7 @@
                 "before_faults": 6,
                 "after_faults": 6,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -590,7 +605,7 @@
             }
           ]
         },
-        "seconds": 1.2750357500000291
+        "seconds": 1.2733769170000002
       },
       "comparison": {
         "status": "unavailable"
@@ -616,6 +631,7 @@
                 "before_faults": 6,
                 "after_faults": 6,
                 "sewn_edges": 0,
+                "welded_vertices": 0,
                 "merged_tiny_edges": 0,
                 "merged_sliver_faces": 0,
                 "repaired_orientations": 0,
@@ -635,7 +651,7 @@
             }
           ]
         },
-        "seconds": 0.814601625000023
+        "seconds": 0.8560014579999997
       },
       "comparison": {
         "status": "unavailable"
@@ -1351,14 +1367,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-b59ef2c2509495a3",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-d171135f007377fb",
       "source": "KiCad",
       "native": "error",
@@ -1386,23 +1394,7 @@
       "id": "kicad-ef13b639f5dbd8dd",
       "source": "KiCad",
       "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-26bd5491421152c8",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-b62a8d75a1f6cb3a",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
+      "healing": "invalid_topology",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },
@@ -1431,22 +1423,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-f2d65c1e2cb88fa1",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-256462468c52f7d4",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-28908024d3baf074",
       "source": "KiCad",
       "native": "error",
@@ -1467,14 +1443,6 @@
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-bf9f0db3a1b5a632",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },

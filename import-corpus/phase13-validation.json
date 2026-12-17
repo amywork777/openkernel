@@ -1,0 +1,21 @@
+{
+  "source_commit": "450e9a090c209fb6fb86e2d89c8aefacc82f3383",
+  "replay_status": "completed",
+  "manifest_files": 512,
+  "rust_tests": 1026,
+  "python_controls": 22,
+  "corpus_summary": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 496,
+    "mass_match_after_native_repair": 488,
+    "native_repair_imported": 496,
+    "native_repair_mass_match": 488,
+    "native_imported": 473,
+    "native_mass_match": 466,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
+  },
+  "results_sha256": "c30b1ffd8adcec83b9aad2d6a394a43aed8185731a5901b4a06cb7666f4aa7b4",
+  "details": "validation.json"
+}
