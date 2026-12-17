@@ -365,7 +365,15 @@ pub(super) fn round(
         let is_selected = e.old.map_or(true, |e| chosen.contains(&e));
         let curve = if let Some(old) = e.old {
             let (curve, sense) = need(source.edge_curve(old), "source centre guide")?;
-            if is_selected && !e.ends.iter().any(|&j| balls[j].seam.is_some()) {
+            // A generated finite rail can clamp both displaced endpoint
+            // inverses to one boundary even though their centres differ.
+            // That is not a zero-length physical edge. Reconstruct its
+            // section guide through checked offset continuation, including
+            // when one endpoint lies on a separately certified G1 seam.
+            let inverse = e.ends.map(|j| curve.parameter_of(balls[j].centre));
+            let collapsed = inverse[0] == inverse[1]
+                && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear();
+            if is_selected && (collapsed || !e.ends.iter().any(|&j| balls[j].seam.is_some())) {
                 let base = match curve {
                     Curve::Trimmed(t) => t.basis(),
                     _ => curve,
@@ -386,7 +394,7 @@ pub(super) fn round(
                         || t > high
                             && base.point(t).distance(base.point(high)) > source.res_linear()
                 });
-                if extended {
+                if extended || collapsed {
                     guide_indices.insert(mapped.len());
                     body.add_curve(
                         Line::through(balls[e.ends[0]].centre, balls[e.ends[1]].centre)

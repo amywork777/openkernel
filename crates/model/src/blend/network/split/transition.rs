@@ -1,4 +1,4 @@
-//! A single isolated four-support collision, followed by its dual edge flip.
+//! A single four-support collision between trivalent centre cells and its dual flip.
 //! No reversed centre guide is accepted without locating the collision first.
 use super::*;
 
@@ -72,11 +72,10 @@ pub(super) fn apply(
         || ends.iter().any(|&i| {
             balls[i].contacts.len() != 3
                 || balls[i].seam.is_some()
-                || parents.iter().filter(|&&v| v == parents[i]).count() != 1
                 || branches.iter().filter(|b| b.ends.contains(&i)).count() != 3
         })
     {
-        return Err("centre collision requires two isolated trivalent cells".into());
+        return Err("centre collision requires two distinct trivalent cells".into());
     }
     let opposite = ends.map(|i| {
         balls[i]
@@ -94,7 +93,17 @@ pub(super) fn apply(
     if c == d {
         return Err("collision has no distinct opposite supports".into());
     }
-    let domain = BTreeSet::from([shared[0], shared[1], c, d]);
+    let collision = BTreeSet::from([shared[0], shared[1], c, d]);
+    // A source vertex can split into several trivalent offset cells. Sharing
+    // that parent does not couple a collision by itself. Certify every wall
+    // of both original fans, not just the four active collision supports, so
+    // no neighbouring cell can be crossed silently during continuation.
+    let mut domain = collision.clone();
+    for &i in &ends {
+        for edge in source.edges_at(parents[i]) {
+            domain.extend(source.faces_of_edge(edge));
+        }
+    }
     let old_faces = ends.map(|i| balls[i].contacts.keys().copied().collect::<BTreeSet<_>>());
     let other = [d, c];
     let residual = |point: Vec3, f: FaceId, r: f64| -> Result<f64> {
@@ -164,8 +173,11 @@ pub(super) fn apply(
     }
     let event = event_roots[0];
     if event.distance(event_roots[1]) > tolerance
-        || domain.iter().any(|&f| {
+        || collision.iter().any(|&f| {
             residual(event, f, event_radius).map_or(true, |x| !x.is_finite() || x.abs() > tolerance)
+        })
+        || domain.iter().any(|&f| {
+            residual(event, f, event_radius).map_or(true, |x| !x.is_finite() || x > tolerance)
         })
     {
         return Err("four supports did not meet at one centre collision".into());
