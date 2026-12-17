@@ -1,4 +1,4 @@
-"""Finite open sheets with explicit support limits; lengths use model units."""
+"""Surface sheets with explicit support limits; lengths use model units."""
 from pathlib import Path
 from . import _native, Plane, Shape, _point, export_step, export_xt
 

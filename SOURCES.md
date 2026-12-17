@@ -981,3 +981,8 @@ surfaces and native subtraction. Independent volume controls integrate the
 sphere solid angle and the torus meridian disk clipped to nonnegative radius.
 No external implementation or vendor documents consulted; OCCT is only a local
 exchange validity/measure referee. No Onshape calls.
+The new radial envelope study exposed a STEP domain mismatch despite OCCT
+validity passing: a point-only apple-torus bound measured as the full torus.
+Original paired pole-to-pole meridian traces now encode the retained domain;
+OCCT independently matches analytic area/volume. Closed sheet shell integrals
+are recorded separately from material volume, since their solid count is zero.

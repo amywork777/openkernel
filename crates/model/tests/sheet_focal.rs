@@ -117,5 +117,12 @@ fn closed_multiface_skin_keeps_its_shared_edges_without_material() {
     assert!(skin.edges().all(|e| skin.edge(e).fins.len() == 2));
     assert_eq!(skin.edges().count(), solid.edges().count());
     assert_eq!(mass_properties(&skin).unwrap().volume, 0.);
-    assert!((mass_properties(&sew_sheets(&[&skin]).unwrap()).unwrap().volume - 24.).abs() < 1e-9);
+    assert!(
+        (mass_properties(&sew_sheets(&[&skin]).unwrap())
+            .unwrap()
+            .volume
+            - 24.)
+            .abs()
+            < 1e-9
+    );
 }
