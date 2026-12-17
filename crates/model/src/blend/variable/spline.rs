@@ -474,9 +474,10 @@ pub(super) fn roll(
                 }
             }
         }
-        // A positional fit across a change of stopping face can leave
-        // different one-sided normals. Refine rather than exporting a kink.
-        if !smooth_internal_normals(&patch) {
+        // A noncircular fit across a change of stopping face can leave
+        // different one-sided normals. Refine these numerical carriers;
+        // analytic circles retain their established radius-scaled fit above.
+        if !analytic_circle && !smooth_internal_normals(&patch) {
             let finer = fit_tolerance * 0.1;
             let floor = (tol * 1e-5).max(64. * f64::EPSILON * mid.point.norm().max(total));
             if finer < floor {
