@@ -1,0 +1,12 @@
+[package]
+name="ok-second-rebased-primary"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-fan-second-rebased/crates/math"}
+openkernel-geom={path="/tmp/openkernel-fan-second-rebased/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-fan-second-rebased/crates/topo"}
+openkernel-model={path="/tmp/openkernel-fan-second-rebased/crates/model"}
+openkernel-step={path="/tmp/openkernel-fan-second-rebased/crates/step"}
+openkernel-xt={path="/tmp/openkernel-fan-second-rebased/xt"}

@@ -1,0 +1,264 @@
+{
+  "binaries": {
+    "validation": {
+      "candidate": "ca3b9060ce4175f4fd3b790a0b20e3ecb1ed275c",
+      "base": "bd86dc913445483c88b7b845c217cfe3dbbbca34"
+    },
+    "binaries": {
+      "candidate": {
+        "path": "/tmp/openkernel-fan-second-rebased/.referee/second-binaries/candidate-frozen",
+        "sha256": "2916f99082dc26111c579546e9e9fea371f0f32322ccd2a16f55608198b6a426",
+        "commit": "ca3b9060ce4175f4fd3b790a0b20e3ecb1ed275c"
+      },
+      "baseline": {
+        "path": "/tmp/openkernel-fan-second-rebased/.referee/second-binaries/baseline-frozen",
+        "sha256": "3181128a6ada183504f6d11e06a81d425a8057feaaed197150a4595f2ab3eceb",
+        "commit": "bd86dc913445483c88b7b845c217cfe3dbbbca34"
+      }
+    },
+    "fresh_plan_sha256": "d5c3c89f6f8e7acb3697dbc1f11861be5750deecb78e44e9313557cb834eae37"
+  },
+  "plan_sha256": "5970240bfae4cdc3ca712d5c679023a1ebacc2d5f8542cafc24906674356b44e",
+  "rows": [
+    {
+      "id": "coupled-convex-00",
+      "group": "spheres",
+      "n": 4,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 580.6450468034801 area 421.6739103905104\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000005775387996211424 normal 0.000000017750621251098665\nV 579.2950468848579 A 413.7922534927165\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.07280099999999999,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 2.410974418455889e-11,
+        "step_sha256": "83c05a0462683fc168bc0be04112cef325fa0539dd6aea303d5a5ada1ccf4e0a",
+        "xt_sha256": "58a6e31410bd99479d9ad15198b23ff593715f36a10925724301e65330347164"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "coupled-convex-00",
+      "group": "spheres",
+      "n": 4,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 580.6450468034801 area 421.6739103905104\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000005775387996211424 normal 0.000000017750621251098665\nV 579.2950468848579 A 413.7922534927165\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.08362987499999996,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 2.410974418455889e-11,
+        "step_sha256": "83c05a0462683fc168bc0be04112cef325fa0539dd6aea303d5a5ada1ccf4e0a",
+        "xt_sha256": "58a6e31410bd99479d9ad15198b23ff593715f36a10925724301e65330347164"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "coupled-convex-01",
+      "group": "spheres",
+      "n": 5,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3] census Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 14, edges: 7, vertices: 4, points: 4, curves: 7, surfaces: 5 }\nSOURCE_VALID volume 11556.85483734405 area 3059.7026976480483\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000005617771217811741 normal 0.000000002875362875229032\nV 11552.013280424222 A 3038.560358810664\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.10982020800000003,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.906130389429832e-12,
+        "step_sha256": "c29dabc3e67a3988ce252515e9dcf3058a9aba4056f2da0ce4e220c8e674ea12",
+        "xt_sha256": "859d700518f7c6e2ed1c9855d6da0d4c88907b6d56d781f4ede7e312ad94c75b"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "coupled-convex-01",
+      "group": "spheres",
+      "n": 5,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3] census Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 14, edges: 7, vertices: 4, points: 4, curves: 7, surfaces: 5 }\nSOURCE_VALID volume 11556.85483734405 area 3059.7026976480483\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000005617771217811741 normal 0.000000002875362875229032\nV 11552.013280424222 A 3038.560358810664\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.11048545899999995,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.906130389429832e-12,
+        "step_sha256": "c29dabc3e67a3988ce252515e9dcf3058a9aba4056f2da0ce4e220c8e674ea12",
+        "xt_sha256": "859d700518f7c6e2ed1c9855d6da0d4c88907b6d56d781f4ede7e312ad94c75b"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "coupled-convex-02",
+      "group": "spheres",
+      "n": 6,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 18, edges: 9, vertices: 5, points: 5, curves: 9, surfaces: 6 }\nSOURCE_VALID volume 0.38046604334321366 area 3.2225649597026904\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.00000000015369451591053867 normal 0.00000002250423733223638\nV 0.38020302451785304 A 3.1918185912119776\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.09050945799999988,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.9388177379856724e-10,
+        "step_sha256": "e93baad73dbf35a698096270532ab03b21d443dc2c38670dc67ddbdc8d490537",
+        "xt_sha256": "004b6b4322b14013b701bfbf7e03b1f6fb6a62e31e942847c82939bec1c1c924"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "coupled-convex-02",
+      "group": "spheres",
+      "n": 6,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 18, edges: 9, vertices: 5, points: 5, curves: 9, surfaces: 6 }\nSOURCE_VALID volume 0.38046604334321366 area 3.2225649597026904\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.00000000015369451591053867 normal 0.00000002250423733223638\nV 0.38020302451785304 A 3.1918185912119776\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.08708125,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.9388177379856724e-10,
+        "step_sha256": "e93baad73dbf35a698096270532ab03b21d443dc2c38670dc67ddbdc8d490537",
+        "xt_sha256": "004b6b4322b14013b701bfbf7e03b1f6fb6a62e31e942847c82939bec1c1c924"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "coupled-convex-03",
+      "group": "cylinders",
+      "n": 4,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 137.74054218045393 area 170.65703262093507\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.000000000225602976904719 normal 0.000000005416399497394757\nV 137.6703689113656 A 168.89605666921642\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.3072554169999999,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.226878323671394e-11,
+        "step_sha256": "2d0774780435a99d295736b559f79a4ee3232a48dd7778a87b29b2e09756649f",
+        "xt_sha256": "70778f284dcd85eae1e8491a3c4a069ae48dc1994391521eba2d48d3cdd23b70"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "coupled-convex-03",
+      "group": "cylinders",
+      "n": 4,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 137.74054218045393 area 170.65703262093507\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.000000000225602976904719 normal 0.000000005416399497394757\nV 137.6703689113656 A 168.89605666921642\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.31441245800000006,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.226878323671394e-11,
+        "step_sha256": "2d0774780435a99d295736b559f79a4ee3232a48dd7778a87b29b2e09756649f",
+        "xt_sha256": "70778f284dcd85eae1e8491a3c4a069ae48dc1994391521eba2d48d3cdd23b70"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "coupled-convex-04",
+      "group": "cylinders",
+      "n": 5,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3] census Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 14, edges: 7, vertices: 4, points: 4, curves: 7, surfaces: 5 }\nSOURCE_VALID volume 63.970626841046084 area 100.81759101104953\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000001858913223096692 normal 0.000000013866523418927872\nV 63.942820293243095 A 99.83484313325891\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.2731757079999997,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 1.2457396087600962e-11,
+        "step_sha256": "90701aa1b2d3c4b3489b35a16ca42593c7f4b90df10c8db64b898f88e22c2640",
+        "xt_sha256": "aa4ddee86e0bb5dd1fc79122ea593c27f8c84b55923b3794c10d4c3cb50e226b"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "coupled-convex-04",
+      "group": "cylinders",
+      "n": 5,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3] census Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 14, edges: 7, vertices: 4, points: 4, curves: 7, surfaces: 5 }\nSOURCE_VALID volume 63.970626841046084 area 100.81759101104953\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000001858913223096692 normal 0.000000013866523418927872\nV 63.942820293243095 A 99.83484313325891\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.27114170800000004,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 1.2457396087600962e-11,
+        "step_sha256": "90701aa1b2d3c4b3489b35a16ca42593c7f4b90df10c8db64b898f88e22c2640",
+        "xt_sha256": "aa4ddee86e0bb5dd1fc79122ea593c27f8c84b55923b3794c10d4c3cb50e226b"
+      },
+      "binary": "baseline"
+    },
+    {
+      "id": "coupled-convex-05",
+      "group": "cylinders",
+      "n": 6,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 18, edges: 9, vertices: 5, points: 5, curves: 9, surfaces: 6 }\nSOURCE_VALID volume 190097.42693019935 area 22351.345966272136\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000004371007883061773 normal 0.0000000025771838315431806\nV 190012.88591705207 A 22125.001456813825\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.3521163340000002,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.61307209945534e-12,
+        "step_sha256": "8d8ba707e789f15eb411be8d938692a9d747b8b8e8f9c8dd6bc55067f2dc9649",
+        "xt_sha256": "780f67a55c0d47f348160d2608d383c0aacd2b39ba9882f8107c5bd2752e81d0"
+      },
+      "binary": "candidate"
+    },
+    {
+      "id": "coupled-convex-05",
+      "group": "cylinders",
+      "n": 6,
+      "mode": 0,
+      "status": "pass",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 6, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 18, edges: 9, vertices: 5, points: 5, curves: 9, surfaces: 6 }\nSOURCE_VALID volume 190097.42693019935 area 22351.345966272136\nSTAGE blend\nSTAGE native_validation\nCONTACT gap 0.0000000004371007883061773 normal 0.0000000025771838315431806\nV 190012.88591705207 A 22125.001456813825\nSTAGE exchange\nRESULT native_exchange_pass\n",
+      "stderr": "",
+      "seconds": 0.349126375,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.61307209945534e-12,
+        "step_sha256": "8d8ba707e789f15eb411be8d938692a9d747b8b8e8f9c8dd6bc55067f2dc9649",
+        "xt_sha256": "780f67a55c0d47f348160d2608d383c0aacd2b39ba9882f8107c5bd2752e81d0"
+      },
+      "binary": "baseline"
+    }
+  ]
+}

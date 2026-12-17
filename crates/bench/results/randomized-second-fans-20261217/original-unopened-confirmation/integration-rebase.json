@@ -1,0 +1,19 @@
+{
+  "original": {
+    "candidate": "6fcfa857d9d0de389e19435d4a43a38343f7faef",
+    "base": "bc9cd6f97614e283343eaed0cdc93e859bb93097"
+  },
+  "rebased": {
+    "candidate": "ca3b9060ce4175f4fd3b790a0b20e3ecb1ed275c",
+    "base": "bd86dc913445483c88b7b845c217cfe3dbbbca34"
+  },
+  "model_source_byte_identical": [
+    "crates/model/src/blend/network.rs",
+    "crates/model/src/blend/network/mixed.rs",
+    "crates/model/src/blend/network/split.rs",
+    "crates/model/src/blend/network/split/transition.rs",
+    "crates/model/tests/clamped_seam_guides.rs",
+    "crates/model/tests/fixtures/successive_centre_collisions.txt"
+  ],
+  "confirmation_plan_sha256": "d5c3c89f6f8e7acb3697dbc1f11861be5750deecb78e44e9313557cb834eae37"
+}

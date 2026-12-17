@@ -1,0 +1,22 @@
+{
+  "general": {
+    "path": "/tmp/openkernel-fan-second-rebased/.referee/second-controls/general-frozen",
+    "sha256": "95c1af1542da5e0055fe8bd10bf0a1033bc9084030f5c506c3c30ccc4a7825ee"
+  },
+  "primary": {
+    "path": "/tmp/openkernel-fan-second-rebased/.referee/second-controls/primary-frozen",
+    "sha256": "7109b666f29db9a4bc4d6b2adc1a46e8f2c2782990d7bb4f761ba726a6dc067e"
+  },
+  "import": {
+    "path": "/tmp/openkernel-fan-second-rebased/.referee/second-controls/import-frozen",
+    "sha256": "0f06da3cb25768b7c324292a3c696448578101414267c9c899a318c116b8bf6c"
+  },
+  "baseline-general": {
+    "path": "/tmp/openkernel-fan-second-rebased/.referee/second-controls/baseline-general-frozen",
+    "sha256": "9470f088e907bcf7b3ed1b0cff99b1a746399c0f39ad954463f507d5d29b73c7"
+  },
+  "baseline-import": {
+    "path": "/tmp/openkernel-fan-second-rebased/.referee/second-controls/baseline-import-frozen",
+    "sha256": "bb40557cd85bc3a6389f1458c50e8aedcd0b892ca63fd87948e6d41ca1a0f082"
+  }
+}
