@@ -249,16 +249,51 @@ impl IntersectionCurve {
         };
         let point = self.point(t);
         let d1 = velocity(point);
-        // The second derivative by differences.
-        let h = 1e-5 * (to.t - from.t);
-        let domain = self.domain();
-        let inside = |s: f64| self.closed || (domain.low..=domain.high).contains(&s);
-        let d2 = match (inside(t - h), inside(t + h)) {
-            (true, true) => (velocity(self.point(t + h)) - velocity(self.point(t - h))) / (2.0 * h),
-            (false, true) => (velocity(self.point(t + h)) - d1) / h,
-            (true, false) => (d1 - velocity(self.point(t - h))) / h,
-            (false, false) => Vec3::ZERO,
+        // Differentiate the two support equations and the local chart plane.
+        // Finite differences near a chart join mix two parameter speeds and
+        // introduce noise into rolling-ball curvature and fitted surfaces.
+        let exact = || -> Option<Vec3> {
+            let mut normals = [Vec3::ZERO; 2];
+            let mut rhs = [0.; 2];
+            for i in 0..2 {
+                let surface = &self.surfaces[i];
+                let (u, v) = surface.parameters_of(point);
+                let jet = surface.derivs2(u, v);
+                let (du, dv) = (jet.first.du, jet.first.dv);
+                let n = du.cross(dv).normalized()?;
+                // Recover parameter rates using normalized tangent vectors,
+                // avoiding a determinant scaled by the support's chart units.
+                let (su, sv) = (du.norm(), dv.norm());
+                let (au, av) = (du / su, dv / sv);
+                let dot = au.dot(av);
+                let det = 1. - dot * dot;
+                if !det.is_finite() || det <= 64. * f64::EPSILON {
+                    return None;
+                }
+                let (x, y) = (d1.dot(au), d1.dot(av));
+                let (ut, vt) = ((x - dot * y) / (det * su), (y - dot * x) / (det * sv));
+                let bend = jet.duu * (ut * ut) + jet.duv * (2. * ut * vt) + jet.dvv * (vt * vt);
+                normals[i] = n;
+                rhs[i] = n.dot(bend);
+            }
+            let d2 = solve3([normals[0], normals[1], from.tangent], [rhs[0], rhs[1], 0.])?;
+            d2.is_finite().then_some(d2)
         };
+        // Singular parameter charts retain the previous bounded difference
+        // estimate. Regular support charts use exact second support partials.
+        let d2 = exact().unwrap_or_else(|| {
+            let h = 1e-5 * (to.t - from.t);
+            let domain = self.domain();
+            let inside = |s: f64| self.closed || (domain.low..=domain.high).contains(&s);
+            match (inside(t - h), inside(t + h)) {
+                (true, true) => {
+                    (velocity(self.point(t + h)) - velocity(self.point(t - h))) / (2.0 * h)
+                }
+                (false, true) => (velocity(self.point(t + h)) - d1) / h,
+                (true, false) => (d1 - velocity(self.point(t - h))) / h,
+                (false, false) => Vec3::ZERO,
+            }
+        });
         CurveDerivs { point, d1, d2 }
     }
 
@@ -463,6 +498,31 @@ mod tests {
         assert!(d.d1.distance(numeric) < 1e-8);
         let numeric = (curve.derivs(t + h).d1 - curve.derivs(t - h).d1) / (2.0 * h);
         assert!(d.d2.distance(numeric) < 1e-4);
+    }
+
+    #[test]
+    fn support_curvature_stays_exact_at_both_sides_of_chart_joins() {
+        let plane: Surface = Plane::new(Vec3::Z * 0.3, Vec3::Z, Vec3::X).unwrap().into();
+        let sphere: Surface = Sphere::new(Vec3::ZERO, 1., Vec3::Z, Vec3::X)
+            .unwrap()
+            .into();
+        let radius = (1.0_f64 - 0.09).sqrt();
+        let points = (0..=12)
+            .map(|i| {
+                let angle = i as f64 * 0.19;
+                Vec3::new(radius * angle.cos(), radius * angle.sin(), 0.3)
+            })
+            .collect();
+        let curve = IntersectionCurve::new(plane, sphere, points, false).unwrap();
+        for chart in &curve.chart()[1..curve.chart().len() - 1] {
+            for offset in [-1e-10, 0., 1e-10] {
+                let d = curve.derivs(chart.t + offset);
+                let curvature = d.d1.cross(d.d2).norm() / d.d1.norm().powi(3);
+                assert!((curvature - 1. / radius).abs() < 1e-11);
+                assert!(d.d2.z.abs() < 1e-12);
+                assert!((d.point.dot(d.d2) + d.d1.norm_squared()).abs() < 1e-11);
+            }
+        }
     }
 
     #[test]
