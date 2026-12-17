@@ -1,0 +1,11 @@
+{
+  "source": "043eb7e740264bae93209242b279a0e19c7134b2",
+  "rust_tests_including_doctests": 1109,
+  "python_passed": 69,
+  "python_skipped": 2,
+  "occt_conical_pairs": 12,
+  "occt_oriented_control_pairs": 12,
+  "wheel_sha256": "ed7b9da3a719dcb0827e7e6c845f3ce1346166ea124d14d79c35735fa08a932e",
+  "max_position_error": 1.4087150935148696e-15,
+  "max_relative_volume_error": 1.979634755919316e-10
+}
