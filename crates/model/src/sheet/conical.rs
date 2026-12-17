@@ -40,11 +40,11 @@ pub(super) fn offset(sheet: &Body, cone: &Cone, distance: f64) -> Result<Body, M
     super::trimming::wire_sheet(&shifted.into(), &wires)
 }
 
-// Keep circular cone isoparameters analytic through STEP. Exchanging only a
+// Keep circular analytic isoparameters exact through STEP. Exchanging only a
 // pcurve makes readers reconstruct a spatial spline at their own tolerance,
 // which is too loose for thin periodic layer volume comparisons.
 pub(super) fn circular_rim(
-    cone: &Cone,
+    surface: &super::Surface,
     uv: &openkernel_geom::NurbsCurve,
 ) -> Result<Option<openkernel_geom::TrimmedCurve>, ModelError> {
     use openkernel_geom::{Circle, NurbsCurve, TrimmedCurve};
@@ -57,12 +57,22 @@ pub(super) fn circular_rim(
     }
     let v = points[0].y;
     let direction = if points[1].x > points[0].x { 1. } else { -1. };
-    let circle = Circle::new(
-        cone.point + cone.axis * v,
-        cone.axis * direction,
-        cone.x_axis,
-        cone.radius + v * cone.sin_half_angle / cone.cos_half_angle,
-    )?;
+    let (centre, axis, x_axis, radius) = match surface {
+        super::Surface::Cone(cone) => (
+            cone.point + cone.axis * v,
+            cone.axis,
+            cone.x_axis,
+            cone.radius + v * cone.sin_half_angle / cone.cos_half_angle,
+        ),
+        super::Surface::Sphere(sphere) => (
+            sphere.centre + sphere.axis * (sphere.radius * v.sin()),
+            sphere.axis,
+            sphere.x_axis,
+            sphere.radius * v.cos(),
+        ),
+        _ => return Ok(None),
+    };
+    let circle = Circle::new(centre, axis * direction, x_axis, radius)?;
     let arc = NurbsCurve::arc(&circle, points[0].x * direction, points[1].x * direction)?;
     let domain = arc.domain();
     Ok(Some(TrimmedCurve::new(

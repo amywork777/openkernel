@@ -81,11 +81,7 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
                 .iter()
                 .enumerate()
             {
-                let analytic = if let super::Surface::Cone(cone) = surface {
-                    super::conical::circular_rim(cone, uv)?
-                } else {
-                    None
-                };
+                let analytic = super::conical::circular_rim(surface, uv)?;
                 let c = if let Some(circle) = analytic {
                     circle
                 } else {
