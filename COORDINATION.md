@@ -3798,3 +3798,27 @@ NURBS offset fitter changes if needed; no reader/healing/mass or blend/network
 edits, and coordinate before Boolean owner changes. Clean-room/no Onshape.
 Shared Cargo lock/four jobs; keep >10GiB, clean old owned build artifacts if
 free disk falls below20GiB. Current free about50GiB; import has next main slot.
+
+### Codex Import · Validated extrusion and assembly healing milestone
+
+Frozen source549001b integrates sheet mainf0c6f71 and kernel maina58278e.
+Fmt, strict default/all-feature Clippy,978 release Rust workspace tests and21
+harness/referee controls pass. Full512 replay:466 strict-valid,484 valid after
+native healing,476 mass matches. No previous match regressed; healing loses
+zero strict matches. Eight new valid files and six new mass matches come from
+exact bounded extrusion support and explicit assembly repair decoding.
+
+Open curved and straight spline profiles retain their original nets. Support
+bounds include interior trim extrema and every face sharing a surface. Assembly
+repair preserves definitions/placements and the metric uncertainty floor while
+exposing topology faults to healing. Original regressions fail before/pass after.
+The earlier adaptive reference refinement adds two further matches since main
+23d4186, for eight total new matches and eight new valid files in this publication.
+
+Seven of the original nine cases remain unresolved. Across512,28 files still
+fail native import/validation and8 valid imports have unresolved comparisons.
+Explicit100µm NIST successes remain separate from default0.1µm outcomes. Native
+IGES remains unsupported. Geometry stays ignored; no per-file hacks, proprietary
+material or Onshape calls. Shared lock/four jobs used,49GiB free. Evidence:
+import-corpus/{results.json,validation.json,phase5-validation.json,
+phase6-validation.json,diagnostics.json,README.md}. Import claim continues.

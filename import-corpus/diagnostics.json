@@ -1,13 +1,13 @@
 {
   "provenance": {
-    "git_commit": "15a4c5945455fb6db5eb8aafafd13b54d128afbb",
-    "binary_sha256": "a1b058dfea78c7ba7c5c0695f090f9359499d9ce34212369ef965172c709161b",
+    "git_commit": "549001b640f2e2ab3c7677ebde4d5278f9934569",
+    "binary_sha256": "f469ce79cfb8562ba698c93e39178696abe2b237b03b653cd962bd08a482c9ea",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
     "native_repair_budget_m": 1e-07,
     "pipeline_version": 3,
-    "occt_probe_sha256": "9383e37bd701f758ad1c5e119cbdedb12a3be51872da4c41a557e65836acaa23"
+    "occt_probe_sha256": "6f19e6f048521606c3e794bcee5e1ba401d7faa9cbe7d0959da7f075859f8000"
   },
   "larger_budget_note": "Explicit 10/100 micrometre repair trials, excluded from default rates. Reader floor remains 0.1 micrometre.",
   "budget_sweep": [
@@ -76,7 +76,7 @@
             }
           ]
         },
-        "seconds": 9.480727875000001
+        "seconds": 9.532681582999999
       },
       "comparison": {
         "status": "unavailable"
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "seconds": 0.7124180419999995
+        "seconds": 0.7440331669999978
       },
       "comparison": {
         "status": "unavailable"
@@ -192,7 +192,7 @@
             }
           ]
         },
-        "seconds": 0.22746029099999987
+        "seconds": 0.2259161249999977
       },
       "comparison": {
         "status": "unavailable"
@@ -237,7 +237,7 @@
             }
           ]
         },
-        "seconds": 0.25325466600000013
+        "seconds": 0.25425891699998715
       },
       "comparison": {
         "status": "match",
@@ -290,7 +290,7 @@
             }
           ]
         },
-        "seconds": 0.06954391599999887
+        "seconds": 0.07053291700000841
       },
       "comparison": {
         "status": "unavailable"
@@ -335,7 +335,7 @@
             }
           ]
         },
-        "seconds": 0.07132400000000061
+        "seconds": 0.07211733300002265
       },
       "comparison": {
         "status": "match",
@@ -440,7 +440,7 @@
             }
           ]
         },
-        "seconds": 0.6654412500000007
+        "seconds": 0.6711187500000051
       },
       "comparison": {
         "status": "unavailable"
@@ -537,7 +537,7 @@
             }
           ]
         },
-        "seconds": 0.6001514579999991
+        "seconds": 0.5954871250000053
       },
       "comparison": {
         "status": "match",
@@ -590,7 +590,7 @@
             }
           ]
         },
-        "seconds": 1.2531896669999991
+        "seconds": 1.2626457920000007
       },
       "comparison": {
         "status": "unavailable"
@@ -635,7 +635,7 @@
             }
           ]
         },
-        "seconds": 0.8040801250000005
+        "seconds": 0.8105787920000012
       },
       "comparison": {
         "status": "unavailable"
@@ -1295,14 +1295,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "fusion-design-100904_5bc74d44_0",
-      "source": "Fusion 360 Gallery",
-      "native": "ok",
-      "healing": "ok",
-      "comparison": "mismatch",
-      "healed_comparison": "mismatch"
-    },
-    {
       "id": "fusion-design-101605_59c455b1_0",
       "source": "Fusion 360 Gallery",
       "native": "ok",
@@ -1343,14 +1335,6 @@
       "healed_comparison": "mismatch"
     },
     {
-      "id": "fusion-design-106562_10f3d340_0",
-      "source": "Fusion 360 Gallery",
-      "native": "ok",
-      "healing": "ok",
-      "comparison": "mismatch",
-      "healed_comparison": "mismatch"
-    },
-    {
       "id": "kicad-94e00a8dff73b32c",
       "source": "KiCad",
       "native": "error",
@@ -1363,14 +1347,6 @@
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-d2ef570a85e87c12",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },
@@ -1439,14 +1415,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-419d69eb8b519812",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-97bc03775f2e7964",
       "source": "KiCad",
       "native": "error",
@@ -1459,14 +1427,6 @@
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-39e6c14aa96b675a",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },
@@ -1489,10 +1449,10 @@
     {
       "id": "kicad-64a0bff8c3a93352",
       "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
+      "native": "ok",
+      "healing": "ok",
+      "comparison": "mismatch",
+      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-0ee5791d1381a580",
@@ -1519,26 +1479,10 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-5ce328a181ea6864",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-7284a27c8dcd5662",
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-3f19d3b10308809a",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },
@@ -1578,23 +1522,15 @@
       "id": "kicad-462b44695e2cdcdc",
       "source": "KiCad",
       "native": "error",
-      "healing": "error",
+      "healing": "ok",
       "comparison": "unavailable",
-      "healed_comparison": "unavailable"
+      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-14249e55a57bb6e1",
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-ccb959f9214465b5",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     }

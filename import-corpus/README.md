@@ -44,40 +44,46 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | Source | Files | Strict valid | Valid after native healing | OCCT mass matches, strict or healed |
 | --- | ---: | ---: | ---: | ---: |
 | ABC | 1 | 0 | 1 | 1 |
-| Fusion 360 Gallery | 224 | 223 | 224 | 217 |
-| KiCad | 256 | 212 | 226 | 225 |
+| Fusion 360 Gallery | 224 | 223 | 224 | 219 |
+| KiCad | 256 | 218 | 234 | 231 |
 | NIST MBE PMI | 28 | 22 | 22 | 22 |
 | u-blox | 3 | 3 | 3 | 3 |
-| **Total** | 512 | 460 | 476 | 468 |
+| **Total** | 512 | 466 | 484 | 476 |
 
-Source `15a4c59` passes fmt, strict default/all-feature Clippy, 950 release workspace
-tests and 19 harness/referee controls. `validation.json` records the clean source,
+Source `549001b` passes fmt, strict default/all-feature Clippy, 978 release workspace
+tests and 21 harness/referee controls. `validation.json` records the clean source,
 frozen executable, manifest and log hashes.
 
-Default-budget validity is 93.0% and strict-or-healed mass matching is 91.4%. Healing
-alone matches 468/512. **Strict matches lost after healing: 0**, down from three in the
-first 512-file replay. Previously matching cases lost: 0. All 20/20 pilot cases match.
+Default-budget validity is 94.5% and strict-or-healed mass matching is 93.0%. Healing
+alone matches 476/512. **Strict matches lost after healing: 0**, unchanged from the
+previous validated replay. Previously matching cases lost: 0. All 20/20 pilot cases
+match.
 
-The previous 256-file subset now has 243 matches versus 239. Of the nine outstanding
-original default-budget failures, 1 more resolve and 8 remain. The original 124-file
-subset has 116 matches versus its first 108. Unsupported inputs, invalid references and
-timeouts stay in the denominator.
+The previous 256-file subset retains 245 matches. Of the nine outstanding original
+default-budget failures, 2 have resolved and 7 remain. The original 124-file subset has
+117 matches versus its first 108. Unsupported inputs, invalid references and timeouts
+stay in the denominator.
 
-Native changes orient exterior and cavity shells independently, retain short periodic
-arcs between distinct vertices, and reject fitted pcurves that collapse single-vertex
-closed edges. Original scaled controls fail before the arc/hole fixes and pass
-afterwards. The hole guard preserves all three BGA strict-import matches previously
-damaged by healing.
+New native extrusion support preserves open curved and straight spline profiles. Finite
+supports enclose the control hulls of all face trims sharing the source surface,
+including interior extrema beyond trim vertices. Original scaled and shared-support
+controls fail before and pass after. Explicit assembly repair decoding preserves shared
+definitions and placements, applies the metric uncertainty floor, and exposes faults to
+native healing instead of failing in the strict fallback. Original metre/millimetre
+orientation and malformed-assembly controls pass. Earlier shell-orientation, short-arc
+and closed-hole fixes remain covered.
 
 Reference changes are separate: explicit OCCT overload selection retains cavity shells;
 bounded knot-panel quadrature refines recognized rectangular spline faces of solids only
-when successive orders converge. Analytic cylinder and box controls, a valid hole
-rejection control, polynomial quadrature controls and work-limit checks pass. This
-numerical convergence estimate is not a certified global error bound. Raw OCCT
-properties and its original error estimates remain recorded alongside per-face
-refinement estimates.
+when mixed quadrature orders converge on every adaptively subdivided knot panel. Split
+rectangle sides require complete, nonoverlapping coverage. Stationary-line and split-
+side controls fail before the new refinements and pass afterward. Analytic cylinder and
+box controls, a valid hole rejection control, polynomial quadrature controls and work-
+limit checks pass. This numerical convergence estimate is not a certified global error
+bound. Raw OCCT properties and its original error estimates remain recorded alongside
+per-face refinement estimates.
 
-Raw OCCT properties match 461/512; prepared references match 468/512. No comparison
+Raw OCCT properties match 467/512; prepared references match 476/512. No comparison
 threshold was relaxed. The rewritten-OCCT-file diagnostic matches 227/512 and does not
 increase native counts.
 
@@ -90,7 +96,8 @@ models stay in the ignored cache.
 
 - **native**: strict import, validation and mass properties in metres.
   Assemblies use placed occurrences.
-- **native_healing**: `read_for_healing(text, 1e-7)` followed by `heal_body`.
+- **native_healing**: `read_for_healing(text, 1e-7)` or, for assemblies,
+  `read_graph_for_healing(text, 1e-7)`, followed by `heal_body`.
   The decoder raises understated file uncertainty to the fixed 0.1 µm minimum,
   retains larger existing uncertainties, and exposes topology faults for
   repair. Syntax, bad references and unsupported geometry still fail.

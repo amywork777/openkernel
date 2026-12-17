@@ -1,4 +1,4 @@
-//! Resolve a linear extrusion between two parallel, complete rims.
+//! Resolve a linear extrusion over a finite interval enclosing every trim.
 //! The face supplies the finite interval missing from the support.
 use super::{invalid, Curve, Error, Model, NurbsCurve, NurbsSurface, Result, Surface, Vec3};
 use openkernel_math::{tol, Transform};
@@ -25,9 +25,10 @@ impl Model<'_> {
         dir: Vec3,
         bounds: &[u32],
     ) -> Result<Surface> {
-        let unsupported = || Error::Unsupported("extrusion needs two closed planar rims".into());
-        let [a, b] = bounds else {
-            return Err(unsupported());
+        let unsupported = || {
+            Error::Unsupported(
+                "extrusion requires a planar profile and bounded spatial trims".into(),
+            )
         };
         profile.validate().map_err(|_| invalid(id))?;
         let (c, normal) = match profile {
@@ -41,11 +42,26 @@ impl Model<'_> {
                 .map_err(|_| invalid(id))?,
                 e.normal,
             ),
-            Curve::Nurbs(n) if n.is_periodic() => {
+            Curve::Nurbs(n) => {
+                let origin = n.points()[0];
+                let chord = n
+                    .points()
+                    .iter()
+                    .map(|p| *p - origin)
+                    .max_by(|a, b| a.norm().total_cmp(&b.norm()))
+                    .ok_or_else(unsupported)?;
+                let axis = chord.normalized().ok_or_else(unsupported)?;
                 let normal = n
                     .points()
-                    .windows(3)
-                    .find_map(|p| (p[1] - p[0]).cross(p[2] - p[0]).normalized())
+                    .iter()
+                    .map(|p| axis.cross(*p - origin))
+                    .max_by(|a, b| a.norm().total_cmp(&b.norm()))
+                    .filter(|v| v.norm() > 64. * f64::EPSILON * chord.norm())
+                    .and_then(Vec3::normalized)
+                    // A straight spline has no unique profile plane. Choose
+                    // the plane normal perpendicular to its line and facing
+                    // the sweep. The skin still retains the original curve.
+                    .or_else(|| (dir - axis * dir.dot(axis)).normalized())
                     .ok_or_else(unsupported)?;
                 (n, normal)
             }
@@ -61,13 +77,91 @@ impl Model<'_> {
         {
             return Err(unsupported());
         }
-        // One vertex fixes each rim plane. The body checker validates
-        // the edge geometry against the resulting wall. Use axial
-        // travel lengths instead of the arbitrary VECTOR magnitude.
-        let mut stations = [self.rim_point(*a)?, self.rim_point(*b)?]
-            .map(|p| (p - origin).dot(normal) / projection);
-        stations.sort_by(f64::total_cmp);
-        if stations[1] - stations[0] <= res {
+        // A STEP support can be shared by several faces. Its cached finite
+        // replacement must enclose every use, not only the first face read.
+        let mut all_bounds = bounds.to_vec();
+        for (&face, parts) in &self.data.document.data {
+            for r in parts {
+                if matches!(r.name.as_str(), "ADVANCED_FACE" | "FACE_SURFACE")
+                    && r.link(face, 2)? == id
+                {
+                    all_bounds.extend(r.links(face, 1)?);
+                }
+            }
+        }
+        all_bounds.sort_unstable();
+        all_bounds.dedup();
+        let mut stations = [f64::INFINITY, f64::NEG_INFINITY];
+        let mut include = |p: Vec3| {
+            let t = (p - origin).dot(normal) / projection;
+            stations[0] = stations[0].min(t);
+            stations[1] = stations[1].max(t);
+        };
+        if all_bounds.iter().all(|&b| self.rim_point(b).is_ok()) {
+            if !c.is_periodic() {
+                return Err(unsupported());
+            }
+            for bound in all_bounds {
+                include(self.rim_point(bound)?);
+            }
+        } else {
+            for bound in all_bounds {
+                let loop_id = self.get(bound)?.link(bound, 1)?;
+                for use_id in self.expect(loop_id, "EDGE_LOOP")?.links(loop_id, 1)? {
+                    let edge_id = self.expect(use_id, "ORIENTED_EDGE")?.link(use_id, 3)?;
+                    let edge = self.expect(edge_id, "EDGE_CURVE")?;
+                    for endpoint in [1, 2] {
+                        include(self.vertex_point(edge.link(edge_id, endpoint)?)?);
+                    }
+                    // Inspect only the 3-D carrier: resolving a PCURVE here
+                    // could recurse back into the extrusion under construction.
+                    let mut geometry = edge.link(edge_id, 3)?;
+                    let mut visited = std::collections::BTreeSet::new();
+                    loop {
+                        if !visited.insert(geometry) {
+                            return Err(invalid(geometry));
+                        }
+                        match self.data.parts(geometry) {
+                            Some([r])
+                                if matches!(
+                                    r.name.as_str(),
+                                    "SURFACE_CURVE"
+                                        | "SEAM_CURVE"
+                                        | "INTERSECTION_CURVE"
+                                        | "TRIMMED_CURVE"
+                                ) =>
+                            {
+                                geometry = r.link(geometry, 1)?;
+                            }
+                            _ => break,
+                        }
+                    }
+                    // Positive rational weights put the full curve inside its
+                    // control hull. Using the untrimmed hull can only enlarge
+                    // the exact support; it does not move the trimmed face.
+                    match self.curve(geometry)? {
+                        Curve::Line(_) => {} // Its finite trim is between endpoints.
+                        Curve::Nurbs(n) => n.points().iter().copied().for_each(&mut include),
+                        Curve::Circle(c) => {
+                            let a = c.x_axis * c.radius;
+                            let b = c.y_axis() * c.radius;
+                            let radius = normal.dot(a).hypot(normal.dot(b));
+                            include(c.centre + normal * radius);
+                            include(c.centre - normal * radius);
+                        }
+                        Curve::Ellipse(e) => {
+                            let a = e.x_axis * e.major_radius;
+                            let b = e.y_axis() * e.minor_radius;
+                            let radius = normal.dot(a).hypot(normal.dot(b));
+                            include(e.centre + normal * radius);
+                            include(e.centre - normal * radius);
+                        }
+                        _ => return Err(unsupported()),
+                    }
+                }
+            }
+        }
+        if !stations.iter().all(|t| t.is_finite()) || stations[1] - stations[0] <= res {
             return Err(invalid(id));
         }
         let sections = stations.map(|t| c.transformed(&Transform::translation(dir * t)));

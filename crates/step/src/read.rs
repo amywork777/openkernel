@@ -134,7 +134,7 @@ mod bounded;
 mod extrusion;
 mod periodic;
 mod traces;
-pub use assembly::{read_assembly, read_graph};
+pub use assembly::{read_assembly, read_graph, read_graph_for_healing};
 impl<'a> Model<'a> {
     fn new(data: &'a Lookup<'a>, scale: f64, radians: f64, sheet: bool) -> Self {
         Self {

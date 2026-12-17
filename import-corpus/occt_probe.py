@@ -57,8 +57,9 @@ def rectangular_spline_face(face):
     from OCP.BRep import BRep_Tool
     from OCP.BRepTools import BRepTools
     from OCP.TopExp import TopExp_Explorer
-    from OCP.TopAbs import TopAbs_EDGE, TopAbs_WIRE
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_WIRE, TopAbs_FORWARD, TopAbs_REVERSED
     from OCP.TopoDS import TopoDS
+    face = TopoDS.Face(face.Oriented(TopAbs_FORWARD))
     surface = BRep_Tool.Surface_s(face)
     if surface.DynamicType().Name() != 'Geom_BSplineSurface':
         return None
@@ -74,7 +75,7 @@ def rectangular_spline_face(face):
     if wires.More():
         return None
     edges = TopExp_Explorer(face, TopAbs_EDGE)
-    sides, count = set(), 0
+    sides, signed_area = {}, 0.
     while edges.More():
         edge = TopoDS.Edge(edges.Current())
         curve = BRep_Tool.CurveOnSurface_s(edge, face, 0., 0.)
@@ -92,22 +93,39 @@ def rectangular_spline_face(face):
             other = 1-axis
             for side in range(2):
                 value = bounds[2*axis+side]
+                low, high = sorted([p[other], q[other]])
                 if (max(abs(p[axis]-value), abs(q[axis]-value)) > eps[axis]
-                        or abs(min(p[other], q[other])-bounds[2*other]) > eps[other]
-                        or abs(max(p[other], q[other])-bounds[2*other+1]) > eps[other]):
+                        or low < bounds[2*other]-eps[other]
+                        or high > bounds[2*other+1]+eps[other]
+                        or high-low <= eps[other]):
                     continue
                 if any(abs(c[axis]-value) > eps[axis] for c in poles):
                     continue
                 direction = 1 if q[other] > p[other] else -1
                 if any((d[other]-c[other])*direction < -eps[other] for c, d in zip(poles, poles[1:])):
                     continue
-                sides.add((axis, side))
+                sides.setdefault((axis, side), []).append((low, high))
                 found = True
         if not found:
             return None
-        count += 1
+        orientation = edge.Orientation()
+        if orientation not in (TopAbs_FORWARD, TopAbs_REVERSED):
+            return None
+        direction = -1 if orientation == TopAbs_REVERSED else 1
+        signed_area += direction*((p[0]-bounds[0])*(q[1]-bounds[2])-(q[0]-bounds[0])*(p[1]-bounds[2]))
         edges.Next()
-    return (surface, bounds) if count == 4 and len(sides) == 4 else None
+    if len(sides) != 4 or signed_area <= 0:
+        return None  # The bounded rectangle, never its periodic complement.
+    for (axis, _), segments in sides.items():
+        other = 1-axis
+        end = bounds[2*other]
+        for low, high in sorted(segments):
+            if abs(low-end) > eps[other]:
+                return None  # A gap or overlapping coverage is not a rectangle.
+            end = high
+        if abs(end-bounds[2*other+1]) > eps[other]:
+            return None
+    return surface, bounds
 
 
 def gauss_rule(order):
@@ -132,7 +150,7 @@ def gauss_rule(order):
 def spline_rectangle_area(surface, bounds, evaluation_budget=200000):
     """Knot-panel quadrature with a convergence estimate, not a certificate.
 
-    Return square metres only when successive orders agree. Work is bounded;
+    Return square metres only when mixed quadrature orders agree on every panel. Work is bounded;
     unresolved panels keep the existing referee measurement.
     """
     import math
@@ -141,28 +159,52 @@ def spline_rectangle_area(surface, bounds, evaluation_budget=200000):
     us = [u0]+[surface.UKnot(i) for i in range(1, surface.NbUKnots()+1) if u0 < surface.UKnot(i) < u1]+[u1]
     vs = [v0]+[surface.VKnot(i) for i in range(1, surface.NbVKnots()+1) if v0 < surface.VKnot(i) < v1]+[v1]
     point, du, dv = gp_Pnt(), gp_Vec(), gp_Vec()
-    used, previous = 0, None
-    for order in (24, 48, 96):
-        required = (len(us)-1)*(len(vs)-1)*order*order
-        if used+required > evaluation_budget:
-            return None, dict(status='work_limit', evaluations=used)
-        rule = gauss_rule(order)
+    rules = {order: gauss_rule(order) for order in (12, 24)}
+    def panel(a, b, c, d, nu, nv):
         terms = []
-        for a, b in zip(us, us[1:]):
-            for c, d in zip(vs, vs[1:]):
-                for u, wu in rule:
-                    for v, wv in rule:
-                        surface.D1((a+b+u*(b-a))/2, (c+d+v*(d-c))/2, point, du, dv)
-                        terms.append(wu*wv*du.Crossed(dv).Magnitude()*(b-a)*(d-c)/4e6)
+        for u, wu in rules[nu]:
+            for v, wv in rules[nv]:
+                surface.D1((a+b+u*(b-a))/2, (c+d+v*(d-c))/2, point, du, dv)
+                terms.append(wu*wv*du.Crossed(dv).Magnitude()*(b-a)*(d-c)/4e6)
+        return math.fsum(terms)
+    pending = [(a, b, c, d, 0) for a, b in zip(us, us[1:]) for c, d in zip(vs, vs[1:])]
+    used, subdivisions = 0, 0
+    accepted, errors = [], []
+    while pending:
+        a, b, c, d, depth = pending.pop()
+        # Mixed orders isolate the direction needing refinement. This avoids
+        # multiplying work in the smooth direction of a narrow or ruled face.
+        required = 24*24 + 2*12*24
+        if used+required > evaluation_budget:
+            return None, dict(status='work_limit', evaluations=used, subdivisions=subdivisions)
+        fine = panel(a, b, c, d, 24, 24)
+        along_u = panel(a, b, c, d, 12, 24)
+        along_v = panel(a, b, c, d, 24, 12)
         used += required
-        value = math.fsum(terms)
-        if not math.isfinite(value) or value <= 0:
+        if not all(math.isfinite(x) for x in [fine, along_u, along_v]) or fine < 0:
             return None, dict(status='invalid_integral', evaluations=used)
-        error = None if previous is None else abs(value-previous)
-        if error is not None and error <= max(1e-14, value*1e-10):
-            return value, dict(status='converged', evaluations=used, order=order, estimated_error_m2=error)
-        previous = value
-    return None, dict(status='unresolved', evaluations=used, estimated_error_m2=error)
+        error_u, error_v = abs(fine-along_u), abs(fine-along_v)
+        error = error_u+error_v
+        fraction = (b-a)/(u1-u0)*(d-c)/(v1-v0)
+        if error <= max(1e-14*fraction, abs(fine)*1e-10):
+            accepted.append(fine)
+            errors.append(error)
+            continue
+        if depth == 20:
+            return None, dict(status='unresolved', evaluations=used, estimated_error_m2=error, subdivisions=subdivisions)
+        if error_u >= error_v:
+            middle = (a+b)/2
+            children = [(a, middle, c, d, depth+1), (middle, b, c, d, depth+1)]
+        else:
+            middle = (c+d)/2
+            children = [(a, b, c, middle, depth+1), (a, b, middle, d, depth+1)]
+        pending.extend(children)
+        subdivisions += 1
+    value = math.fsum(accepted)
+    if value <= 0:
+        return None, dict(status='invalid_integral', evaluations=used)
+    return value, dict(status='converged', evaluations=used, order=24, subdivisions=subdivisions,
+                       panels=len(accepted), estimated_error_m2=math.fsum(errors))
 
 
 def refine_rectangular_areas(shape, measurement):
