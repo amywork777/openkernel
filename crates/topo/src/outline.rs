@@ -344,6 +344,19 @@ impl Body {
         face: FaceId,
         polyline: impl Fn(EdgeId) -> Option<&'a EdgePolyline>,
     ) -> Option<(std::borrow::Cow<'_, Surface>, FaceOutline)> {
+        self.face_chart_from_fins(face, |_, edge| polyline(edge))
+    }
+
+    /// Trace a face using a separate boundary polyline for each fin.
+    ///
+    /// Most edges have one exact curve shared by all of their fins. A tolerant
+    /// edge can retain a different curve on each adjacent face, in which case
+    /// the fin is the identity of the boundary being traced.
+    pub fn face_chart_from_fins<'a>(
+        &self,
+        face: FaceId,
+        polyline: impl Fn(FinId, EdgeId) -> Option<&'a EdgePolyline>,
+    ) -> Option<(std::borrow::Cow<'_, Surface>, FaceOutline)> {
         use std::borrow::Cow;
         let stored = self.surface(self.face(face).surface?).def.as_basic()?;
         let surface = match self.ring_sphere(face) {
@@ -384,6 +397,15 @@ impl Body {
         face: FaceId,
         polyline: impl Fn(EdgeId) -> Option<&'a EdgePolyline>,
     ) -> Option<FaceOutline> {
+        self.face_outline_from_fins(face, |_, edge| polyline(edge))
+    }
+
+    /// Trace a face from per-fin polylines already computed by the caller.
+    pub fn face_outline_from_fins<'a>(
+        &self,
+        face: FaceId,
+        polyline: impl Fn(FinId, EdgeId) -> Option<&'a EdgePolyline>,
+    ) -> Option<FaceOutline> {
         let surface = self.surface(self.face(face).surface?).def.as_basic()?;
         self.outline_in(face, surface, polyline)
     }
@@ -392,7 +414,7 @@ impl Body {
         &self,
         face: FaceId,
         surface: &Surface,
-        polyline: impl Fn(EdgeId) -> Option<&'a EdgePolyline>,
+        polyline: impl Fn(FinId, EdgeId) -> Option<&'a EdgePolyline>,
     ) -> Option<FaceOutline> {
         let u_negated = self.face_orientation(face)? == Sense::Negative;
         let periods = [surface.u_range().period(), surface.v_range().period()];
@@ -424,14 +446,22 @@ impl Body {
             let mut samples: Vec<Sample> = Vec::new();
             for &fin_id in self.loop_(loop_id).fins() {
                 let fin = self.fin(fin_id);
-                let line = polyline(fin.edge)?;
+                let line = polyline(fin_id, fin.edge)?;
                 let last = line.points.len() - 1;
                 let repeated = matches!(surface, Surface::Nurbs(_))
+                    // Opposite uses of an accurate edge share a parameter
+                    // sample grid. Tolerant fins can have different curves
+                    // and sample counts, so they must choose branches alone.
+                    && self.fin(fin_id).curve.is_none()
                     && self
                         .edge(fin.edge)
                         .fins
                         .iter()
-                        .any(|&other| other != fin_id && self.fin_face(other) == face);
+                        .any(|&other| {
+                            other != fin_id
+                                && self.fin_face(other) == face
+                                && self.fin(other).curve.is_none()
+                        });
                 let mut cache = repeated.then(|| {
                     shared
                         .entry(fin.edge)

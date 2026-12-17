@@ -62,6 +62,24 @@ fn make_tolerant(body: &mut Body, edge: EdgeId, tolerance: f64, bows: [f64; 2]) 
 }
 
 #[test]
+fn mass_uses_each_tolerant_fin_trace_on_its_own_face() {
+    let measured = |bows| {
+        let mut body = cube();
+        let edge = body.edges().next().unwrap();
+        make_tolerant(&mut body, edge, 1e-4, bows);
+        assert!(check(&body).is_empty(), "{:?}", check(&body));
+        mass_properties(&body).unwrap().volume
+    };
+    let first_fin_bowed = measured([1e-5, 0.]);
+    let second_fin_bowed = measured([0., 1e-5]);
+    assert!(
+        (first_fin_bowed - second_fin_bowed).abs() < 1e-10,
+        "swapping equivalent face traces changed volume: {first_fin_bowed} vs {second_fin_bowed}"
+    );
+    assert!((first_fin_bowed - 8.).abs() > 1e-8);
+}
+
+#[test]
 fn a_block_with_a_tolerant_edge_is_still_a_block() {
     let mut body = cube();
     let edge = body.edges().next().unwrap();

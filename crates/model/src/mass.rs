@@ -14,7 +14,9 @@
 
 use openkernel_geom::{Curve, NurbsSurface, Surface};
 use openkernel_math::{Point3, Vec3};
-use openkernel_topo::{Body, EdgeId, EntityRef, FaceId, FieldValue, Owner, RegionId, VertexId};
+use openkernel_topo::{
+    Body, EdgeId, EdgeInterval, EntityRef, FaceId, FieldValue, FinId, Owner, RegionId, VertexId,
+};
 use std::collections::BTreeMap;
 use std::f64::consts::{FRAC_PI_4, PI};
 use std::fmt;
@@ -903,6 +905,50 @@ fn planar_rings(body: &Body, face: FaceId) -> Option<Vec<Vec<Vec3>>> {
     Some(rings)
 }
 
+/// Whether a fin's curve and its edge's canonical curve trace the same 3D
+/// boundary. Coincident p-curves can have unrelated parameter directions on
+/// differently oriented supports; use the shared edge trace for those, and
+/// keep the per-fin trace when the curves actually separate.
+fn fin_trace_matches_edge(body: &Body, fin: FinId) -> bool {
+    const SAMPLES: usize = 32;
+    let edge = body.fin(fin).edge;
+    let Some((edge_curve, _)) = body.edge_curve(edge) else {
+        return false;
+    };
+    let Some((fin_curve, _)) = body.fin_curve(fin) else {
+        return false;
+    };
+    if std::ptr::eq(edge_curve, fin_curve) {
+        return true;
+    }
+    let (Some(edge_interval), Some(fin_interval)) =
+        (body.edge_interval(edge), body.fin_interval(fin))
+    else {
+        return false;
+    };
+    let samples = |curve: &Curve, interval: EdgeInterval| {
+        (0..=SAMPLES)
+            .map(|i| curve.point(interval.at(i as f64 / SAMPLES as f64)))
+            .collect::<Vec<_>>()
+    };
+    let (edge_points, fin_points) = (
+        samples(edge_curve, edge_interval),
+        samples(fin_curve, fin_interval),
+    );
+    let scale = edge_points
+        .iter()
+        .chain(&fin_points)
+        .map(|p| p.norm())
+        .fold(1.0, f64::max);
+    let tolerance = 256.0 * f64::EPSILON * scale;
+    edge_points
+        .iter()
+        .all(|p| fin_curve.point(fin_curve.parameter_of(*p)).distance(*p) <= tolerance)
+        && fin_points
+            .iter()
+            .all(|p| edge_curve.point(edge_curve.parameter_of(*p)).distance(*p) <= tolerance)
+}
+
 fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result<Terms, MassError> {
     let missing = MassError::MissingGeometry(face);
     let unsupported = |why| MassError::Unsupported(face, why);
@@ -911,15 +957,24 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         .surface
         .and_then(|s| body.surface(s).def.as_basic())
         .ok_or(missing)?;
-    let mut lines = BTreeMap::new();
+    let mut lines = BTreeMap::<FinId, _>::new();
+    let mut curves = BTreeMap::<FinId, Curve>::new();
     for &loop_id in &body.face(face).loops {
         for &fin in body.loop_(loop_id).fins() {
             let edge = body.fin(fin).edge;
-            if let std::collections::btree_map::Entry::Vacant(slot) = lines.entry(edge) {
+            if let std::collections::btree_map::Entry::Vacant(slot) = lines.entry(fin) {
+                let uses_fin_trace =
+                    body.fin_curve(fin).is_some() && !fin_trace_matches_edge(body, fin);
+                let curve = if uses_fin_trace {
+                    body.fin_curve(fin)
+                } else {
+                    body.edge_curve(edge)
+                }
+                .ok_or(missing)?;
                 // An oblique ring can turn rapidly in longitude near
                 // a sphere pole. Its higher moments need shorter panels
                 // than the same circle in a latitude-aligned frame.
-                let angle = match (surface, body.edge_curve(edge)) {
+                let angle = match (surface, Some(curve)) {
                     (Surface::Sphere(s), Some((Curve::Circle(c), _)))
                         if body.edge_ends(edge).is_none()
                             && s.axis.cross(c.normal).norm() > 1e-10 =>
@@ -928,15 +983,29 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                     }
                     _ => PI / 8.0,
                 };
-                slot.insert(
+                let line = if uses_fin_trace {
+                    let mut line = body
+                        .fin_polyline(fin, f64::INFINITY, angle)
+                        .ok_or(missing)?;
+                    // The outline stores a polyline in edge direction and
+                    // applies the fin sense itself. `fin_polyline` is in fin
+                    // direction, so reverse negative fins back to edge order.
+                    if !body.fin(fin).sense.is_positive() {
+                        line.parameters.reverse();
+                        line.points.reverse();
+                    }
+                    line
+                } else {
                     body.edge_polyline(edge, f64::INFINITY, angle)
-                        .ok_or(missing)?,
-                );
+                        .ok_or(missing)?
+                };
+                curves.insert(fin, curve.0.clone());
+                slot.insert(line);
             }
         }
     }
     let (mut basis, mut outline) = body
-        .face_chart_from(face, |edge| lines.get(&edge))
+        .face_chart_from_fins(face, |fin, _| lines.get(&fin))
         .ok_or(missing)?;
     // At a single collapsed u boundary, anchor the Green primitive there.
     // Its value is exactly zero along the entire pole, so the arbitrary v
@@ -953,7 +1022,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
     if pole_base.is_some() {
         basis = std::borrow::Cow::Borrowed(surface);
         outline = body
-            .face_outline_from(face, |edge| lines.get(&edge))
+            .face_outline_from_fins(face, |fin, _| lines.get(&fin))
             .ok_or(missing)?;
     }
     // On a closed support, a loop made entirely of opposite uses of the
@@ -1198,14 +1267,14 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                         outline.periods[axis].unwrap_or(0.0) * traced.winding[axis] as f64;
                 }
             }
-            let line = &lines[&start.edge];
+            let line = &lines[&start.fin];
             let next = if body.fin(start.fin).sense.is_positive() {
                 start.index + 1
             } else {
                 start.index - 1
             };
             let (t0, t1) = (line.parameters[start.index], line.parameters[next]);
-            let (curve, _) = body.edge_curve(start.edge).ok_or(missing)?;
+            let curve = &curves[&start.fin];
             // On a full circular seam the planar and cylindrical
             // traces can have different radii. Use this face's analytic
             // circle when it has the same angular parametrization.
@@ -1224,7 +1293,18 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 if let Some(uv) = parameter_curve.as_ref() {
                     uv.uv(t)
                 } else {
-                    surface.parameters_of(curve.point(t))
+                    // Inverting each point from scratch can jump to another
+                    // return branch on a self-crossing support. The outline
+                    // already selected this boundary branch; continue near
+                    // its interpolated chart position before falling back to
+                    // an unseeded projection.
+                    let fraction = if t1 == t0 { 0.5 } else { (t - t0) / (t1 - t0) };
+                    let expected = [
+                        start.uv[0] + fraction * (end[0] - start.uv[0]),
+                        start.uv[1] + fraction * (end[1] - start.uv[1]),
+                    ];
+                    let (u, v) = outline.surface_uv(expected);
+                    surface.parameters_near(curve.point(t), (u, v))
                 }
             };
             // Tolerant vertices can join trims whose surface projections do
