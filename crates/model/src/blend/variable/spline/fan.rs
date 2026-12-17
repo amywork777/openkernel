@@ -147,7 +147,10 @@ fn insert_geometry(
                 return Err(bad());
             }
             let (c, _) = source.edge_curve(e).ok_or_else(bad)?;
-            if !matches!(c, Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_)) {
+            if !matches!(
+                c,
+                Curve::Line(_) | Curve::Circle(_) | Curve::Ellipse(_) | Curve::Intersection(_)
+            ) {
                 return Err(bad());
             }
             let span = source.edge_interval(e).ok_or_else(bad)?;
@@ -595,13 +598,33 @@ fn bridge(
 ) -> Option<(Curve, Sense)> {
     use openkernel_geom::{intersect_surfaces, SurfaceMeeting};
     use openkernel_math::Interval;
-    let window = [a.u_range().interval, a.v_range().interval].map(|w| {
+    let uv = points.map(|p| a.parameters_of(p));
+    let derivatives = uv.map(|(u, v)| a.derivs(u, v));
+    let ranges = [a.u_range().interval, a.v_range().interval];
+    let window = [0, 1].map(|i| {
+        let w = ranges[i];
         if w.low.is_finite() && w.high.is_finite() {
-            w
-        } else {
-            Interval::new(-1., 1.)
+            return w;
         }
+        // Unbounded support coordinates need a local window around the actual
+        // endpoints, not around the arbitrary origin of the support chart.
+        let values = uv.map(|(u, v)| if i == 0 { u } else { v });
+        let speed = derivatives
+            .iter()
+            .map(|d| if i == 0 { d.du.norm() } else { d.dv.norm() })
+            .fold(f64::INFINITY, f64::min);
+        let reach = (4. * points[0].distance(points[1])).max(64. * tol) / speed;
+        Interval::new(
+            values[0].min(values[1]) - reach,
+            values[0].max(values[1]) + reach,
+        )
     });
+    if window
+        .iter()
+        .any(|w| !w.low.is_finite() || !w.high.is_finite() || w.low >= w.high)
+    {
+        return None;
+    }
     let SurfaceMeeting::Curves(curves) = intersect_surfaces(a, b, window, tol * 0.01).ok()? else {
         return None;
     };
@@ -658,7 +681,7 @@ pub(super) fn overhang(
     if stops
         .iter()
         .flatten()
-        .any(|s| !matches!(s.surface, Surface::Sphere(_)))
+        .any(|s| !matches!(s.surface, Surface::Sphere(_) | Surface::Cylinder(_)))
     {
         return Err(bad());
     }
@@ -807,7 +830,39 @@ pub(super) fn overhang(
 
 #[cfg(test)]
 mod tests {
-    use super::envelope;
+    use super::{bridge, envelope};
+
+    #[test]
+    fn bridge_window_tracks_unbounded_support_chart_origins() {
+        use openkernel_geom::{Cylinder, Surface};
+        use openkernel_math::Vec3;
+        let endpoints =
+            [3.8_f64, 3.9].map(|z| Vec3::new(2. + (16. - z * z).sqrt(), (25. - z * z).sqrt(), z));
+        for shift in [0., 1000., -1000.] {
+            let a =
+                Surface::Cylinder(Cylinder::new(Vec3::X * shift, Vec3::X, 5., Vec3::Y).unwrap());
+            let b = Surface::Cylinder(
+                Cylinder::new(Vec3::X * 2. + Vec3::Y * shift, Vec3::Y, 4., Vec3::Z).unwrap(),
+            );
+            let (curve, sense) =
+                bridge(&a, &b, endpoints, 1e-7).unwrap_or_else(|| panic!("support origin {shift}"));
+            let domain = curve.range().interval;
+            let ends = if sense.is_positive() {
+                [domain.low, domain.high]
+            } else {
+                [domain.high, domain.low]
+            };
+            for (t, p) in ends.into_iter().zip(endpoints) {
+                assert!(curve.point(t).distance(p) < 1e-8);
+            }
+            for i in 0..=24 {
+                let t = domain.low + domain.length() * i as f64 / 24.;
+                let p = curve.point(t);
+                assert!(a.distance_to(p) < 1e-8);
+                assert!(b.distance_to(p) < 1e-8);
+            }
+        }
+    }
 
     #[test]
     fn consumed_middle_stop_is_removed_from_the_boundary_not_the_body() {

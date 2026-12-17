@@ -23,6 +23,7 @@ pub(super) fn round(source: &Body, chosen: &BTreeSet<EdgeId>, r: f64) -> Result<
         let sign = need(source.face_orientation(f), "support orientation")?.sign();
         match support(source, f)? {
             Surface::Sphere(s) if sign == 1. && s.radius > r + source.res_linear() => {}
+            Surface::Cylinder(c) if sign == 1. && c.radius > r + source.res_linear() => {}
             Surface::Torus(t) if sign == -1. && t.major_radius > 2. * (t.minor_radius + r) => {
                 tori += 1;
             }
