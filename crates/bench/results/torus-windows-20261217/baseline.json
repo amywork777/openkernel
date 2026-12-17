@@ -1,0 +1,44 @@
+[
+  {
+    "reverse": false,
+    "u0": 0.0,
+    "v0": 0.0,
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "reverse": false,
+    "u0": 0.3,
+    "v0": -0.4,
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "reverse": false,
+    "u0": -8.0,
+    "v0": 6.0,
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "reverse": true,
+    "u0": 0.0,
+    "v0": 0.0,
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "reverse": true,
+    "u0": 0.3,
+    "v0": -0.4,
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  },
+  {
+    "reverse": true,
+    "u0": -8.0,
+    "v0": 6.0,
+    "accepted": false,
+    "error": "not handled yet: complete doubly periodic support edit"
+  }
+]

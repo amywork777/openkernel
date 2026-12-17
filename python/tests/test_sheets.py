@@ -524,3 +524,30 @@ def test_imported_closed_analytic_offsets(tmp_path, kind, reverse, extension):
     for natural_distance in invalid:
         with pytest.raises(ValueError):
             source.offset(natural_distance * (-1 if reverse else 1))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend"])
+def test_imported_complete_torus_windows(tmp_path, reverse, extension, operation):
+    import math
+    from openkernel import Torus
+    source = Sheet.from_faces(Torus(3, 1), [0]).trim((.2, 1.4), (.3, 1.2))
+    if reverse:
+        source = source.reversed()
+    path = tmp_path / f"partial-torus.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    for u0, v0 in [(0., 0.), (.3, -.4), (-8., 6.)]:
+        restored = getattr(source, operation)((u0, u0+math.tau), (v0, v0+math.tau))
+        assert restored.is_valid and restored.counts == (1, 0, 0)
+        assert restored.area == pytest.approx(12 * math.pi**2, rel=1e-8)
+        (restored.export_step if extension == "step" else restored.export_xt)(path)
+        readback = Sheet.read(path)
+        assert readback.is_valid and readback.counts == (1, 0, 0)
+        assert readback.area == pytest.approx(restored.area, rel=1e-8)
+        change = .05 * (-1 if reverse else 1)
+        assert readback.offset(.05).area == pytest.approx(12*math.pi**2*(1+change), rel=1e-8)
+    for u, v in [((0., 7.), (0., math.tau)), ((0., math.tau), (0., 7.))]:
+        with pytest.raises(ValueError):
+            getattr(source, operation)(u, v)
