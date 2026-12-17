@@ -124,13 +124,13 @@ fn asymmetric_four_way_seams_preserve_all_contact_normals() {
     }
 }
 #[test]
-fn unresolved_stopping_face_consumption_is_transactional() {
+fn oversized_consumed_fans_are_transactional() {
     for n in [5, 6] {
         let body = network(n, 0, 1., false);
         assert!(body.vertices().all(|v| body.edges_at(v).len() == n));
         let saved = body.clone();
-        let result = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2);
-        // This records graceful rejection, not support for the higher-valence cap.
+        let result = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 8.);
+        // Unsupported large offsets still fail without changing the input.
         assert!(result.is_err());
         openkernel_topo::compare(&body, &saved).unwrap();
     }
@@ -237,6 +237,20 @@ fn consumed_five_and_six_way_stops_preserve_the_remaining_faces() {
             assert!(body.vertices().all(|v| result
                 .vertices()
                 .any(|w| body.position(v).distance(result.position(w)) < result.res_linear())));
+        }
+    }
+}
+
+#[test]
+fn complete_five_and_six_way_fans_preserve_all_contact_normals() {
+    for n in [5, 6] {
+        for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
+            let body = network(n, 0, scale, rotated);
+            let saved = body.clone();
+            let result = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2 * scale)
+                .unwrap_or_else(|e| panic!("n {n} scale {scale}: {e:?}"));
+            openkernel_topo::compare(&body, &saved).unwrap();
+            verify(&result, scale);
         }
     }
 }

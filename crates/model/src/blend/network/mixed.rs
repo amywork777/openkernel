@@ -116,8 +116,10 @@ fn ordered(
         }
     }
 
-    network_round(&out, &Radii::constant(&out, &rest, radius)).map_err(|e| match e {
-        super::Failure::Overflow => BlendError::TooLarge(first),
-        super::Failure::Unsupported(s) => BlendError::Unsupported(first, s),
-    })
+    network_round(&out, &Radii::constant(&out, &rest, radius))
+        .or_else(|original| super::split::round(&out, &rest, radius).map_err(|_| original))
+        .map_err(|e| match e {
+            super::Failure::Overflow => BlendError::TooLarge(first),
+            super::Failure::Unsupported(s) => BlendError::Unsupported(first, s),
+        })
 }

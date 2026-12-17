@@ -10,6 +10,7 @@ mod law;
 mod mixed;
 mod polyhedral;
 mod smooth;
+mod split;
 use super::{solve, BlendError};
 pub use law::{blend_setback_network, blend_variable_network};
 use law::{Law, Radii};
@@ -234,6 +235,8 @@ fn strip(
     e: Edge,
     corners: &BTreeMap<VertexId, Corner>,
     law: Law,
+    centre_guide: Option<&split::Trace>,
+    constraints: Option<&BTreeSet<FaceId>>,
 ) -> Result<Strip> {
     let curve = need(body.edge_curve(id), "curve")?.0;
     let span = need(body.edge_interval(id), "span")?;
@@ -243,11 +246,14 @@ fn strip(
     let chord = centres[1] - centres[0];
     let chord_axis = chord.normalized();
     let transverse = chord_axis.filter(|axis| {
-        e.ends.iter().any(|v| corners[v].seam.is_some())
+        (centre_guide.is_some() || e.ends.iter().any(|v| corners[v].seam.is_some()))
             && (0..=64).all(|i| {
                 curve.derivative(span.at(i as f64 / 64.)).dot(*axis) * (span.end - span.start) > 0.
             })
     });
+    if centre_guide.is_some() && transverse.is_none() {
+        return Err("nontransverse section guide".into());
+    }
     let mut ts = [0.; 2];
     for i in 0..2 {
         let centre = corners[&e.ends[i]].centre;
@@ -369,26 +375,43 @@ fn strip(
         if lean <= 1e-9 {
             return None;
         }
-        let mut c = if transverse.is_some() {
-            plane_point
+        let c = if let Some(trace) = centre_guide {
+            trace.at(body, x)?
         } else {
-            p + (na + nb) * (e.side * r / lean)
+            let mut c = if transverse.is_some() {
+                plane_point
+            } else {
+                p + (na + nb) * (e.side * r / lean)
+            };
+            for _ in 0..40 {
+                let mut ns = [along; 3];
+                let mut rhs = [(plane_point - c).dot(along) + plane_offset; 3];
+                for i in 0..2 {
+                    let (d, n) = surfaces[i].distance_and_normal(c);
+                    ns[i] = n?;
+                    rhs[i] = e.side * r * signs[i] - d;
+                }
+                let step = solve(ns, rhs)?;
+                if !step.norm().is_finite() {
+                    return None;
+                }
+                c += step;
+                if step.norm()
+                    < (body.res_linear() * 1e-6).max(32. * f64::EPSILON * c.norm().max(r))
+                {
+                    break;
+                }
+            }
+            c
         };
-        for _ in 0..40 {
-            let mut ns = [along; 3];
-            let mut rhs = [(plane_point - c).dot(along) + plane_offset; 3];
-            for i in 0..2 {
-                let (d, n) = surfaces[i].distance_and_normal(c);
-                ns[i] = n?;
-                rhs[i] = e.side * r * signs[i] - d;
-            }
-            let step = solve(ns, rhs)?;
-            if !step.norm().is_finite() {
-                return None;
-            }
-            c += step;
-            if step.norm() < (body.res_linear() * 1e-6).max(32. * f64::EPSILON * c.norm().max(r)) {
-                break;
+        if let Some(fs) = constraints {
+            for &f in fs {
+                let d = support(body, f).ok()?.signed_distance(c)
+                    * body.face_orientation(f)?.sign()
+                    + r;
+                if !d.is_finite() || d > 0.01 * body.res_linear() {
+                    return None;
+                }
             }
         }
         let contacts = surfaces.map(|s| {
@@ -635,9 +658,45 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
         }
         corners.insert(v, corner(body, v, &faces, side, radii.vertices[&v])?);
     }
+    assemble(
+        body,
+        radii,
+        edges,
+        corners,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+    )
+}
+
+fn assemble(
+    body: &Body,
+    radii: &Radii,
+    edges: BTreeMap<EdgeId, Edge>,
+    corners: BTreeMap<VertexId, Corner>,
+    centre_guides: &BTreeMap<EdgeId, split::Trace>,
+    constraints: &BTreeMap<EdgeId, BTreeSet<FaceId>>,
+) -> Result<Body> {
+    let chosen: BTreeSet<_> = edges.keys().copied().collect();
+    let mut vertices = BTreeMap::<VertexId, Vec<EdgeId>>::new();
+    for (&e, info) in &edges {
+        for v in info.ends {
+            vertices.entry(v).or_default().push(e);
+        }
+    }
     let mut strips = BTreeMap::new();
     for (&e, &info) in &edges {
-        strips.insert(e, strip(body, e, info, &corners, radii.edges[&e])?);
+        strips.insert(
+            e,
+            strip(
+                body,
+                e,
+                info,
+                &corners,
+                radii.edges[&e],
+                centre_guides.get(&e),
+                constraints.get(&e),
+            )?,
+        );
     }
 
     // Adjacent strips must agree with each other across a reused section,
@@ -751,10 +810,73 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
             continue;
         }
         let old = body.edge(e);
-        let curve = old.curve.map(|c| {
-            let c = body.curve(c);
-            out.add_curve(c.def.clone(), c.sense)
-        });
+        let curve = if let Some(c) = old.curve {
+            let held = body.curve(c);
+            let def = if let Some(openkernel_geom::Curve::Trimmed(trim)) = held.def.as_basic() {
+                let ends = need(old.ends, "bounded retained edge")?;
+                let span = need(body.edge_interval(e), "retained edge interval")?;
+                let positions = ends.map(|v| out.position(vs[&v]));
+                let moved = [0, 1].map(|i| {
+                    positions[i].distance(trim.basis().point(span.at(i as f64))) > body.res_linear()
+                });
+                if !moved.iter().any(|x| *x) {
+                    held.def.clone()
+                } else {
+                    if !is_smooth_seam(body, e)
+                        || (0..2).any(|i| {
+                            moved[i]
+                                && !corners
+                                    .get(&ends[i])
+                                    .is_some_and(|c| c.seam.is_some_and(|(edge, _)| edge == e))
+                        })
+                    {
+                        return Err("unrecognized moved trim".into());
+                    }
+                    let mut ts = [0.; 2];
+                    for i in 0..2 {
+                        ts[i] = trim.basis().parameter_of(positions[i]);
+                        if let Some(period) = trim.basis().range().period() {
+                            ts[i] += ((span.at(i as f64) - ts[i]) / period).round() * period;
+                        }
+                        if !ts[i].is_finite()
+                            || trim.basis().point(ts[i]).distance(positions[i]) > body.res_linear()
+                        {
+                            return Err("retained trim endpoint off basis".into());
+                        }
+                        let bounded =
+                            ts[i].clamp(span.start.min(span.end), span.start.max(span.end));
+                        if trim.basis().point(bounded).distance(positions[i]) > body.res_linear() {
+                            return Err("retained seam extension".into());
+                        }
+                        ts[i] = bounded;
+                    }
+                    if (ts[1] - ts[0]) * (span.end - span.start) <= 0. {
+                        return Err(Failure::Overflow);
+                    }
+                    for i in 0..=32 {
+                        let p = trim.basis().point(ts[0] + (ts[1] - ts[0]) * i as f64 / 32.);
+                        for f in body.faces_of_edge(e) {
+                            let d = support(body, f)?.signed_distance(p);
+                            if !d.is_finite() || d.abs() > body.res_linear() {
+                                return Err("retained seam leaves supports".into());
+                            }
+                        }
+                    }
+                    openkernel_geom::TrimmedCurve::new(
+                        trim.basis().clone(),
+                        ts[0].min(ts[1]),
+                        ts[0].max(ts[1]),
+                    )
+                    .map_err(|_| Failure::Overflow)?
+                    .into()
+                }
+            } else {
+                held.def.clone()
+            };
+            Some(out.add_curve(def, held.sense))
+        } else {
+            None
+        };
         let new = out.add_edge(old.ends.map(|ends| ends.map(|v| vs[&v])), curve);
         out.set_edge_tolerance(new, old.tolerance).unwrap();
         old_edges.insert(e, new);
