@@ -202,6 +202,22 @@ fn rational_guides_reject_unrelated_denominators_and_incompatible_constraints() 
         bad.guides[0].parameter = at;
         assert!(loft_sheet(&sections, &bad).is_err());
     }
+    let mut unmarked = sections.clone();
+    for curve in &mut unmarked {
+        *curve = curve.clone().with_periodic(false).unwrap();
+    }
+    assert!(loft_sheet(&unmarked, &valid).is_err());
+    let mut closed = valid.clone();
+    closed.guides[0].curve = NurbsCurve::new(
+        3,
+        KnotVector::bezier(3, 0., 1.).unwrap(),
+        vec![Vec3::X, Vec3::X + Vec3::Y, Vec3::X - Vec3::Y, Vec3::X],
+        None,
+    )
+    .unwrap();
+    assert!(loft_sheet(&sections, &closed).is_err());
+    closed.guides[0].curve = closed.guides[0].curve.clone().with_periodic(true).unwrap();
+    assert!(loft_sheet(&sections, &closed).is_err());
     let mut bad = valid;
     bad.guides[0].curve = NurbsCurve::segment(Vec3::X, Vec3::X + Vec3::Z * 3.)
         .unwrap()
