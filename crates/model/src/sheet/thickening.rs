@@ -81,8 +81,17 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
                 .iter()
                 .enumerate()
             {
-                let c: Curve = SpCurve::new((*surface).clone(), uv.clone())?.into();
-                let c = TrimmedCurve::new(c, uv.domain().low, uv.domain().high)?;
+                let analytic = if let super::Surface::Cone(cone) = surface {
+                    super::conical::circular_rim(cone, uv)?
+                } else {
+                    None
+                };
+                let c = if let Some(circle) = analytic {
+                    circle
+                } else {
+                    let c: Curve = SpCurve::new((*surface).clone(), uv.clone())?.into();
+                    TrimmedCurve::new(c, uv.domain().low, uv.domain().high)?
+                };
                 let c = body.add_curve(c, Sense::Positive);
                 let ends = Some([vertices[k][i], vertices[k][(i + 1) % wire.len()]]);
                 rims[k].push(body.add_edge(ends, Some(c)));

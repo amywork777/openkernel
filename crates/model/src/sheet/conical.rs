@@ -39,3 +39,35 @@ pub(super) fn offset(sheet: &Body, cone: &Cone, distance: f64) -> Result<Body, M
     }
     super::trimming::wire_sheet(&shifted.into(), &wires)
 }
+
+// Keep circular cone isoparameters analytic through STEP. Exchanging only a
+// pcurve makes readers reconstruct a spatial spline at their own tolerance,
+// which is too loose for thin periodic layer volume comparisons.
+pub(super) fn circular_rim(
+    cone: &Cone,
+    uv: &openkernel_geom::NurbsCurve,
+) -> Result<Option<openkernel_geom::TrimmedCurve>, ModelError> {
+    use openkernel_geom::{Circle, NurbsCurve, TrimmedCurve};
+    if uv.degree() != 1 || uv.points().len() != 2 || uv.weights().is_some() {
+        return Ok(None);
+    }
+    let points = uv.points();
+    if points[0].y != points[1].y || points[0].x == points[1].x {
+        return Ok(None);
+    }
+    let v = points[0].y;
+    let direction = if points[1].x > points[0].x { 1. } else { -1. };
+    let circle = Circle::new(
+        cone.point + cone.axis * v,
+        cone.axis * direction,
+        cone.x_axis,
+        cone.radius + v * cone.sin_half_angle / cone.cos_half_angle,
+    )?;
+    let arc = NurbsCurve::arc(&circle, points[0].x * direction, points[1].x * direction)?;
+    let domain = arc.domain();
+    Ok(Some(TrimmedCurve::new(
+        arc.into(),
+        domain.low,
+        domain.high,
+    )?))
+}

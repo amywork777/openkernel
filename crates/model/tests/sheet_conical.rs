@@ -100,3 +100,24 @@ fn surviving_band_reanchors_after_reference_circle_collapse() {
     let apex = patch(Interval::new(0.2, 1.4), Interval::new(-5.9, -5.5));
     assert!(offset_sheet(&apex, -0.1).is_err());
 }
+
+#[test]
+fn periodic_conical_layers_match_normal_coordinate_volume() {
+    let u = Interval::new(0.2, 0.2 + std::f64::consts::TAU);
+    let v = Interval::new(-1.5, -0.2);
+    let source = patch(u, v);
+    let Surface::Cone(cone) = support(&source) else {
+        unreachable!()
+    };
+    let radius_integral = cone.radius * v.length()
+        + (v.high * v.high - v.low * v.low) * cone.sin_half_angle / cone.cos_half_angle * 0.5;
+    // Normal-coordinate Jacobian is (radius(v) + t*cos(angle))/cos(angle).
+    for distance in [-0.05, 0.05] {
+        let layer = thicken_sheet(&source, distance).unwrap();
+        let expected = (u.length()
+            * (distance * radius_integral / cone.cos_half_angle
+                + distance * distance * v.length() * 0.5))
+            .abs();
+        assert!((mass_properties(&layer).unwrap().volume / expected - 1.).abs() < 1e-8);
+    }
+}
