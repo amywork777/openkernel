@@ -1,0 +1,16 @@
+ratio=10 gap=0.1 curves=1 closed=[true]
+ratio=10 gap=0.3 curves=1 closed=[true]
+ratio=10 gap=0.6 curves=1 closed=[true]
+ratio=10 gap=0.9 curves=1 closed=[true]
+ratio=100 gap=0.1 curves=1 closed=[true]
+ratio=100 gap=0.3 curves=1 closed=[true]
+ratio=100 gap=0.6 curves=1 closed=[true]
+ratio=100 gap=0.9 curves=1 closed=[true]
+ratio=1000 gap=0.1 curves=1 closed=[true]
+ratio=1000 gap=0.3 curves=1 closed=[true]
+ratio=1000 gap=0.6 curves=1 closed=[true]
+ratio=1000 gap=0.9 curves=1 closed=[true]
+ratio=10000 gap=0.1 Err(Singular)
+ratio=10000 gap=0.3 Err(Singular)
+ratio=10000 gap=0.6 Err(Singular)
+ratio=10000 gap=0.9 Err(Singular)

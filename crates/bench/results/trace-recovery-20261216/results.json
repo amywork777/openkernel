@@ -1,0 +1,88 @@
+{
+  "plan_sha256": "b3014d1197a5142a872773b6f2a39ca06ffe2f73bb6afef155a6dbc01dbe6c26",
+  "executable_sha256": "1badeb75e090d8e7d175eac64fd49518bf3ffb8b8a45d47e0d7ddf9bb3d15cc7",
+  "base_commit": "ecbe36063d72afce6c8edb585ecc7e50b55c5f81",
+  "rows": [
+    {
+      "kind": "cylinder",
+      "valence": 6,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]\nsource V 1001.1655662678612 A 509.5327541834263 faults []\nblend Census { regions: 2, shells: 2, faces: 26, loops: 26, fins: 96, edges: 48, vertices: 24, points: 24, curves: 48, surfaces: 26 } faults []\nV 1001.0220595461518 A 508.0800289377937 closed true\nSTEP faults [] V 1001.0220595461518\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.535924959
+    },
+    {
+      "kind": "cylinder",
+      "valence": 7,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 7, loops: 7, fins: 14, edges: 7, vertices: 2, points: 2, curves: 7, surfaces: 7 } valences [7, 7]\nsource V 990.602924905116 A 501.5061939051649 faults []\nblend Census { regions: 2, shells: 2, faces: 32, loops: 32, fins: 120, edges: 60, vertices: 30, points: 30, curves: 60, surfaces: 32 } faults []\nV 990.500325793398 A 500.46760557726 closed true\nSTEP faults [] V 990.500325793398\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.401000083
+    },
+    {
+      "kind": "cylinder",
+      "valence": 8,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 8, loops: 8, fins: 16, edges: 8, vertices: 2, points: 2, curves: 8, surfaces: 8 } valences [8, 8]\nsource V 977.6704820159836 A 494.2467507218286 faults []\nblend Census { regions: 2, shells: 2, faces: 38, loops: 38, fins: 144, edges: 72, vertices: 36, points: 36, curves: 72, surfaces: 38 } faults []\nV 977.5932165799605 A 493.46457343250415 closed true\nSTEP faults [] V 977.5932165799605\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.461545666
+    },
+    {
+      "kind": "cylinder",
+      "valence": 9,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 9, loops: 9, fins: 18, edges: 9, vertices: 2, points: 2, curves: 9, surfaces: 9 } valences [9, 9]\nsource V 952.8295515239283 A 484.6089726794943 faults []\nblend Census { regions: 2, shells: 2, faces: 44, loops: 44, fins: 168, edges: 84, vertices: 42, points: 42, curves: 84, surfaces: 44 } faults []\nV 952.7689715554204 A 483.99569685488257 closed true\nSTEP faults [] V 952.7689715554203\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.5413827500000001
+    },
+    {
+      "kind": "cylinder",
+      "valence": 10,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 10, loops: 10, fins: 20, edges: 10, vertices: 2, points: 2, curves: 10, surfaces: 10 } valences [10, 10]\nsource V 944.5622820677395 A 480.8056888142854 faults []\nblend Census { regions: 2, shells: 2, faces: 50, loops: 50, fins: 192, edges: 96, vertices: 48, points: 48, curves: 96, surfaces: 50 } faults []\nV 944.5135151249751 A 480.3120238949191 closed true\nSTEP faults [] V 944.5135151249751\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.6045990419999998
+    },
+    {
+      "kind": "mixed",
+      "valence": 7,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 7, loops: 7, fins: 14, edges: 7, vertices: 2, points: 2, curves: 7, surfaces: 7 } valences [7, 7]\nsource V 958.443287325531 A 483.0189888010132 faults []\nblend Census { regions: 2, shells: 2, faces: 32, loops: 32, fins: 120, edges: 60, vertices: 30, points: 30, curves: 60, surfaces: 32 } faults []\nV 958.4183853675569 A 482.76823831814727 closed true\nSTEP faults [] V 958.4183853675568\nsource XT error Unsupported(\"missing curve support\")\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.3171855840000002
+    },
+    {
+      "kind": "mixed",
+      "valence": 8,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 8, loops: 8, fins: 16, edges: 8, vertices: 2, points: 2, curves: 8, surfaces: 8 } valences [8, 8]\nsource V 955.645094195621 A 481.43552269744754 faults []\nblend Census { regions: 2, shells: 2, faces: 38, loops: 38, fins: 144, edges: 72, vertices: 36, points: 36, curves: 72, surfaces: 38 } faults []\nV 955.623686399945 A 481.2198668376633 closed true\nSTEP faults [] V 955.6236863999452\nsource XT error Unsupported(\"missing curve support\")\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.3696198749999997
+    },
+    {
+      "kind": "mixed",
+      "valence": 9,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 9, loops: 9, fins: 18, edges: 9, vertices: 2, points: 2, curves: 9, surfaces: 9 } valences [9, 9]\nsource V 933.438004538659 A 473.8514366485481 faults []\nblend Census { regions: 2, shells: 2, faces: 44, loops: 44, fins: 168, edges: 84, vertices: 42, points: 42, curves: 84, surfaces: 44 } faults []\nV 933.4218642484901 A 473.6888158850677 closed true\nSTEP faults [] V 933.4218642484901\nsource XT error Unsupported(\"missing curve support\")\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.40319616699999994
+    },
+    {
+      "kind": "mixed",
+      "valence": 10,
+      "returncode": 0,
+      "stdout": "source Census { regions: 2, shells: 2, faces: 10, loops: 10, fins: 20, edges: 10, vertices: 2, points: 2, curves: 10, surfaces: 10 } valences [10, 10]\nsource V 927.0252312947341 A 471.63111139118746 faults []\nblend Census { regions: 2, shells: 2, faces: 50, loops: 50, fins: 192, edges: 96, vertices: 48, points: 48, curves: 96, surfaces: 50 } faults []\nV 927.0115888143084 A 471.4936425231965 closed true\nSTEP faults [] V 927.0115888143084\nsource XT error Unsupported(\"missing curve support\")\n",
+      "stderr": "",
+      "status": "pass",
+      "elapsed_seconds": 0.4783369999999998
+    }
+  ]
+}

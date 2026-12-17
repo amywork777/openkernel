@@ -1681,3 +1681,24 @@ leaves 11 failures: two tolerant-edge reconstructions and nine surface-intersect
 singularities. No tolerances, selection or acceptance limits were relaxed.
 See [general-corner and import evidence](crates/bench/results/general-corners-20261216/README.md)
 for frozen plans, receipts, source pins and validation. No Onshape calls.
+
+## Periodic and thin trace recovery · 2026-12-16
+
+Geometry milestone `e3d2a3c`, published in `ecbe360`, fixes the six-cylinder
+intersection/rounding failure by unwrapping periodic window exits. Tangent
+agreement prevents premature closure of thin loops; nearest-interval projection
+keeps queries on the correct branch and canonicalizes the periodic seam.
+The expanded45 corner controls,12 seam exits and48 thin-loop scale/pose
+controls pass. Full gates:1028 release all-feature workspace tests,fmt,strict
+default/all-feature Clippy.
+
+The final frozen replay passes9/9 convex fan checks (six cylinders and all
+cylinder/alternating-support fans at valences7–10), with valid topology, closed
+meshes, XT comparisons and STEP readbacks. Local OCCT accepts9/9 exported
+solids; largest relative volume difference6.20e-11. The exploratory thin-loop
+family improves6/16 to12/16; four radius-ratio10000 inputs remain singular.
+[Source pins and receipts](crates/bench/results/trace-recovery-20261216/README.md)
+retain the initial seam-parameter regression caught and fixed during full
+validation. These are offline geometry checks, not new Parasolid parity.
+No Onshape calls. Experimental imported-Boolean and arbitrary mixed-convexity
+network work is separate from this published milestone.

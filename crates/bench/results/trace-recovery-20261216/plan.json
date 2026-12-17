@@ -1,0 +1,54 @@
+{
+  "scope": "offline native robustness verification; no parity score",
+  "cases": [
+    [
+      "cylinder",
+      6
+    ],
+    [
+      "cylinder",
+      7
+    ],
+    [
+      "cylinder",
+      8
+    ],
+    [
+      "cylinder",
+      9
+    ],
+    [
+      "cylinder",
+      10
+    ],
+    [
+      "mixed",
+      7
+    ],
+    [
+      "mixed",
+      8
+    ],
+    [
+      "mixed",
+      9
+    ],
+    [
+      "mixed",
+      10
+    ]
+  ],
+  "denominator": 9,
+  "deadline_seconds": 30,
+  "mode": 3,
+  "radius": 0.2,
+  "selection": "original six-cylinder failure plus all cylinder and alternating sphere/cylinder fans at valence 7 through 10",
+  "checks": [
+    "topology",
+    "closed mesh",
+    "XT compare",
+    "STEP readback",
+    "independent OCCT STEP validity and volume"
+  ],
+  "network": "none"
+}
