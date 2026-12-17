@@ -784,3 +784,37 @@ def test_imported_closed_constant_fields(tmp_path, kind, scale, reverse, extensi
     collapse = (-3 if kind == "sphere" else 3)*scale*(-1 if reverse else 1)
     with pytest.raises(ValueError):
         source.variable_offset([[collapse]*2]*2, u=u, v=v)
+
+@pytest.mark.parametrize("scale", [.01, 1.])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend"])
+def test_imported_polar_constant_fields(tmp_path, scale, reverse, extension, operation):
+    import math
+    from openkernel import Sphere
+    original = Sheet.from_faces(Sphere(2*scale), [0])
+    if reverse:
+        original = original.reversed()
+    path = tmp_path / f"polar-field.{extension}"
+    for u, v in [
+        ((.3, 1.4), (-math.pi/2, .4)),
+        ((-8., -5.9), (.2, math.pi/2)),
+        ((1.1822563430549629, 6.919696814669343), (-math.pi/2, math.pi/2)),
+        ((-8., -8.+math.tau), (-math.pi/2, .4)),
+        ((.3, 1.4), (-1.5, 1.5)),
+    ]:
+        source = getattr(original, operation)(u, v)
+        (source.export_step if extension == "step" else source.export_xt)(path)
+        source = Sheet.read(path)
+        factor = (u[1]-u[0])*(math.sin(v[1])-math.sin(v[0]))
+        for distance in [-.05*scale, 0., .05*scale]:
+            r = 2*scale + distance*(-1 if reverse else 1)
+            offset = source.variable_offset([[distance]*2]*2, u=u, v=v)
+            assert offset.is_valid and offset.counts == source.counts
+            assert offset.area == pytest.approx(factor*r*r, rel=1e-8, abs=0)
+            (offset.export_step if extension == "step" else offset.export_xt)(path)
+            readback = Sheet.read(path)
+            assert readback.is_valid and readback.counts == source.counts
+            assert readback.area == pytest.approx(factor*r*r, rel=1e-8, abs=0)
+        with pytest.raises(ValueError):
+            source.variable_offset([[.01]*2]*2, u=(u[0], sum(u)/2), v=v)

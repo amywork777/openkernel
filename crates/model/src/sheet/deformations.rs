@@ -68,6 +68,26 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
         }
         return super::offset_sheet(sheet, distances.points()[0].x);
     }
+    // Constant fields on trimmed spheres are exact too, including polar
+    // patches whose UV normal is singular at their boundary. Check the
+    // complete trim control nets before bypassing finite-domain fitting.
+    if matches!(s, Surface::Sphere(_))
+        && distances
+            .points()
+            .iter()
+            .all(|p| p.x == distances.points()[0].x)
+    {
+        let wires = super::curved::wires(sheet)?;
+        if wires
+            .iter()
+            .flatten()
+            .flat_map(|c| c.points())
+            .any(|p| p.x < u.low || p.x > u.high || p.y < v.low || p.y > v.high)
+        {
+            return Err(bad("offset field does not cover the sheet trims"));
+        }
+        return super::offset_sheet(sheet, distances.points()[0].x);
+    }
     let degree = (5.max(distances.u_degree()), 5.max(distances.v_degree()));
     let union = |field: &KnotVector,
                  other: Option<&KnotVector>,
