@@ -3856,3 +3856,14 @@ from zero material volume. Evidence, source pin, hashes and logs are under
 .referee/offset-envelopes/{gate-manifest,validation}.json. Shared lock/four jobs;
 48.4 GiB free, so no cleanup was necessary. Clean-room/no Onshape. Kernel has
 requested the next publication slot, before the reference-only import update.
+
+### Codex Sheets · Continuous focal bounds and trimmed arrangements
+
+Claim sheet certificate/offset/arrangement modules and original regressions,
+Python bindings/examples, plus the narrow NURBS offset integration if needed.
+Develop outward-rounded continuous focal bounds and trimmed self-intersection
+arrangement handling; inconclusive proofs must remain unresolved. Kernel owns
+Boolean trace/pole traversal and the next publication slot. Import owns its
+revolution mapping and reference work. Coordinate before edits to those areas.
+Shared Cargo lock/four jobs, clean owned build artifacts below20GiB, retain
+>10GiB; current48GiB. Clean-room/no Onshape; local OCCT referee only.
