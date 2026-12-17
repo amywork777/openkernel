@@ -92,6 +92,52 @@ struct Net {
     controls: Vec<[I; 4]>,
 }
 impl Net {
+    fn insert(&mut self, axis: usize, t: f64) -> Option<()> {
+        let p = self.degree[axis];
+        let knots = &self.knots[axis];
+        let multiplicity = knots.iter().filter(|&&k| k == t).count();
+        if multiplicity >= p {
+            return Some(());
+        }
+        let span = knots.partition_point(|&k| k <= t).checked_sub(1)?;
+        let mut counts = self.counts;
+        counts[axis] += 1;
+        let mut controls = Vec::with_capacity(counts[0] * counts[1]);
+        for i in 0..counts[0] {
+            for j in 0..counts[1] {
+                let index = if axis == 0 { i } else { j };
+                let get = |at| {
+                    self.controls[if axis == 0 {
+                        at * self.counts[1] + j
+                    } else {
+                        i * self.counts[1] + at
+                    }]
+                };
+                let value = if index <= span - p {
+                    get(index)
+                } else if index > span - multiplicity {
+                    get(index - 1)
+                } else {
+                    let alpha = I::exact(t)
+                        .sub(I::exact(knots[index]))
+                        .div_positive(I::exact(knots[index + p]).sub(I::exact(knots[index])));
+                    let left = get(index - 1);
+                    let right = get(index);
+                    std::array::from_fn(|c| {
+                        I::exact(1.)
+                            .sub(alpha)
+                            .mul(left[c])
+                            .add(alpha.mul(right[c]))
+                    })
+                };
+                controls.push(value);
+            }
+        }
+        self.knots[axis].insert(span + 1, t);
+        self.counts = counts;
+        self.controls = controls;
+        Some(())
+    }
     fn derivative(&self, axis: usize) -> Option<Self> {
         let p = self.degree[axis];
         if p == 0 {
@@ -148,6 +194,57 @@ pub(super) struct Evaluator {
     nets: [Option<Net>; 6],
 }
 impl Evaluator {
+    /// Positive rational basis functions form a convex combination. Interval
+    /// knot insertion restricts the homogeneous net without fitting or losing
+    /// rounding errors; its Euclidean control hull encloses the whole image.
+    pub fn hull(&self, domains: [Interval; 2]) -> Option<V> {
+        let mut net = self.nets[0].as_ref()?.clone();
+        for (axis, d) in domains.iter().enumerate() {
+            for t in [d.low, d.high] {
+                while net.knots[axis].iter().filter(|&&k| k == t).count() < net.degree[axis] {
+                    net.insert(axis, t)?;
+                }
+            }
+        }
+        let ranges: [_; 2] = std::array::from_fn(|axis| {
+            let k = &net.knots[axis];
+            let start = k.partition_point(|&x| x <= domains[axis].low) - net.degree[axis] - 1;
+            let end = k.partition_point(|&x| x < domains[axis].high);
+            start..end
+        });
+        let mut points = Vec::new();
+        for i in ranges[0].clone() {
+            for j in ranges[1].clone() {
+                let h = net.controls[i * net.counts[1] + j];
+                if h[3].lo <= 0. || !h[3].finite() {
+                    return None;
+                }
+                let point = std::array::from_fn::<_, 3, _>(|c| h[c].div_positive(h[3]));
+                if !point.iter().all(|x| x.finite() && x.lo <= x.hi) {
+                    return None;
+                }
+                points.push(point);
+            }
+        }
+        (!points.is_empty()).then(|| std::array::from_fn(|i| I::hull(points.iter().map(|p| p[i]))))
+    }
+    /// Project homogeneous control nets before interval evaluation, retaining
+    /// cancellation along a fixed direction without rounding it to a new spline.
+    pub fn projected(&self, axis: openkernel_math::Vec3) -> Self {
+        let vector = [I::exact(axis.x), I::exact(axis.y), I::exact(axis.z)];
+        Self {
+            nets: self.nets.clone().map(|net| {
+                net.map(|mut net| {
+                    for control in &mut net.controls {
+                        control[0] = dot([control[0], control[1], control[2]], vector);
+                        control[1] = I::exact(0.);
+                        control[2] = I::exact(0.);
+                    }
+                    net
+                })
+            }),
+        }
+    }
     pub fn new(s: &NurbsSurface) -> Self {
         let origin = s.points()[0];
         let controls = s
@@ -253,6 +350,23 @@ mod tests {
                         b.lo <= value && b.hi >= value,
                         "{b:?} does not enclose {value}"
                     );
+                }
+            }
+        }
+        for domain in [
+            [Interval::new(0.1, 0.8), Interval::new(0.2, 0.7)],
+            [Interval::new(0., 1.); 2],
+        ] {
+            let hull = eval.hull(domain).unwrap();
+            let axis = Vec3::new(0.3, -0.7, 0.2);
+            let projected = eval.projected(axis).hull(domain).unwrap()[0];
+            for i in 0..=20 {
+                for j in 0..=20 {
+                    let p = n.point(domain[0].at(i as f64 / 20.), domain[1].at(j as f64 / 20.));
+                    for c in 0..3 {
+                        assert!(hull[c].lo <= p[c] && p[c] <= hull[c].hi);
+                    }
+                    assert!(projected.lo <= p.dot(axis) && p.dot(axis) <= projected.hi);
                 }
             }
         }

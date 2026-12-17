@@ -378,3 +378,25 @@ configurations fail explicitly; these operations do not choose solid interiors,
 remove crossing regions or resolve intrinsic self-crossings in one NURBS chart.
 `python/examples/surfacing_arrangements.py` demonstrates a perforated mold surface
 partitioned by two inspection planes, with local focal proof and XT/STEP exports.
+
+Global NURBS injectivity now has an adaptive interval proof beyond a single
+fixed planar projection. It covers all parameter pairs using local strong
+monotonicity on convex chart rectangles or disjoint continuous image bounds.
+It can certify wide rational bends and nonswept curved panels. The full
+support is proved, so problematic geometry outside a trim can still leave a
+trimmed face unresolved. Closed/periodic or singular charts, actual crossings,
+and exhausted proof budgets are never reported as clearance.
+
+`sheet.arrange_self_intersections()` partitions a single translated NURBS
+chart at transverse profile crossings, retaining all regions and curved outer
+trims/holes. It preserves distinct UV branches even when their spatial curves
+coincide. The current path handles constant tensor rulings in either parameter
+direction; nonswept self-crossings, nontrivial tangencies, tolerant inputs and
+unsupported projected profiles remain unresolved. Cuts extend over whole
+rulings and can over-partition a partial contact. Numerical contact tracing is
+separate from the continuous certificate, and no interior/material removal is
+selected. Parallel translated-sheet intersections also retain a transverse
+crossing alongside a shared tangent boundary seam.
+
+`python/examples/surfacing_crossings.py` exports crossing ribbon partitions,
+a perforated ribbon, tangent-seam panels and a certified curved panel.

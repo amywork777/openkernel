@@ -529,6 +529,40 @@ impl NurbsCurve {
         Ok(curve)
     }
 
+    /// Restrict the curve to a finite subinterval by knot insertion, retaining
+    /// its parameter values and rational representation. No fitting is used.
+    pub fn restricted(&self, low: f64, high: f64) -> Result<NurbsCurve> {
+        let domain = self.domain();
+        if !(low.is_finite()
+            && high.is_finite()
+            && domain.low <= low
+            && low < high
+            && high <= domain.high)
+        {
+            return Err(GeomError::OutOfRange("restricted curve interval"));
+        }
+        let mut curve = self.clamped()?;
+        let p = curve.degree;
+        for end in [low, high] {
+            let count = curve.knots.as_slice().iter().filter(|&&t| t == end).count();
+            for _ in count..p {
+                curve = curve.insert_knot(end)?;
+            }
+        }
+        let knots = curve.knots.as_slice();
+        let start = knots.partition_point(|&t| t <= low) - 1;
+        let end = knots.partition_point(|&t| t < high);
+        let mut kept = vec![low; p + 1];
+        kept.extend_from_slice(&knots[start + 1..end]);
+        kept.extend(std::iter::repeat(high).take(p + 1));
+        NurbsCurve::new(
+            p,
+            KnotVector::new(kept)?,
+            curve.points[start - p..end].to_vec(),
+            curve.weights.as_ref().map(|w| w[start - p..end].to_vec()),
+        )
+    }
+
     /// The same curves given one degree, one parameter range and one knot
     /// vector, so that a surface can be put through them: each is clamped,
     /// raised to the highest degree among them, laid over the range of

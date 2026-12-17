@@ -560,8 +560,16 @@ fn segments_for_faces(
             }
         }
         let mut before: Option<Vec3> = None;
-        for &p in &line.points {
-            let normal = surface.normal_near(p);
+        let parameter_curve = body
+            .edge_curve(edge)
+            .and_then(|(curve, _)| crate::mass::parameter_trace(curve, surface));
+        for (&p, &t) in line.points.iter().zip(&line.parameters) {
+            let normal = if let Some(uv) = parameter_curve {
+                let (u, v) = uv.uv(t);
+                surface.normal(u, v)
+            } else {
+                surface.normal_near(p)
+            };
             if let (Some(a), Some(b)) = (before, normal) {
                 worst = worst.max(a.cross(b).norm().atan2(a.dot(b)));
             }

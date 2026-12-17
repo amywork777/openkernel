@@ -70,3 +70,20 @@ def test_perforated_mold_arrangement_study(tmp_path, monkeypatch):
             if isinstance(shape, Sheet):
                 restored = Sheet.read(path)
                 assert restored.is_valid and restored.counts == shape.counts
+
+
+def test_crossing_ribbon_and_certified_panel_study(tmp_path,monkeypatch):
+    examples=Path(__file__).resolve().parents[1]/'examples'
+    monkeypatch.syspath_prepend(str(examples))
+    shapes=runpy.run_path(str(examples/'surfacing_crossings.py'))['build']()
+    assert shapes['certified-curved-panel'].certify_injective() == 'certified'
+    assert shapes['partitioned-ribbon'].counts[0] == 3
+    assert shapes['perforated-ribbon'].counts[0] == 3
+    for shape in shapes.values():
+        assert shape.is_valid
+    for name,shape in shapes.items():
+        for ext in ['step','x_t']:
+            path=tmp_path/f'{name}.{ext}'
+            (shape.export_step if ext=='step' else shape.export_xt)(path)
+            restored=Sheet.read(path)
+            assert restored.is_valid and restored.counts == shape.counts

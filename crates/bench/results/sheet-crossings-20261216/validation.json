@@ -1,0 +1,245 @@
+{
+  "revision": "275a924429df9dae91892ffc89d940ecd82e13e1",
+  "native": [
+    {
+      "file": "crossings-certified-curved-panel.step",
+      "sha256": "f253d15b9c091a21ce58c389c076fbb772635d903701d4de10397c1194e99a25",
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "volume_mm3": 0.0,
+      "area_mm2": 1161.3082152041686
+    },
+    {
+      "file": "crossings-certified-curved-panel.x_t",
+      "sha256": "d036fa978532c6737eb57098594234ab9ee8416e6ada45219fc12a4f67f2206c",
+      "counts": [
+        1,
+        4,
+        4
+      ],
+      "volume_mm3": 0,
+      "area_mm2": 1161.3082152041686
+    },
+    {
+      "file": "crossings-partitioned-ribbon.step",
+      "sha256": "84fce4fc34addc816b493727b3e60f1ed0f61125928d013f7ccdd5e7ed45fccd",
+      "counts": [
+        3,
+        10,
+        8
+      ],
+      "volume_mm3": 0.0,
+      "area_mm2": 1054.6069788584766
+    },
+    {
+      "file": "crossings-partitioned-ribbon.x_t",
+      "sha256": "9433e061616376c94ddd052039493d1c2f4c269de48ff3baa618295dde123b66",
+      "counts": [
+        3,
+        10,
+        8
+      ],
+      "volume_mm3": 0,
+      "area_mm2": 1054.6069788584769
+    },
+    {
+      "file": "crossings-perforated-ribbon.step",
+      "sha256": "a7def9ade90ea4c8c1fd468481dfba7dc627a7e1c09c94ec07be4ebd75c04e20",
+      "counts": [
+        3,
+        14,
+        12
+      ],
+      "volume_mm3": 0.0,
+      "area_mm2": 614.3961406031699
+    },
+    {
+      "file": "crossings-perforated-ribbon.x_t",
+      "sha256": "12dc404e5ab30ea31f308447ed08c55853ebdf2bc19844e5e59e0b4e3aac855a",
+      "counts": [
+        3,
+        14,
+        12
+      ],
+      "volume_mm3": 0,
+      "area_mm2": 614.3961406031704
+    },
+    {
+      "file": "crossings-tangent-seam-first.step",
+      "sha256": "f9435ce523e9dade652b4381de003e822bb1595f1586f01fa1243bf633d8aec8",
+      "counts": [
+        2,
+        7,
+        6
+      ],
+      "volume_mm3": 0.0,
+      "area_mm2": 508.4511279878769
+    },
+    {
+      "file": "crossings-tangent-seam-first.x_t",
+      "sha256": "a1e2c11e3096244dcd554bc888178a7ec44cb7ca80693220fec4b9f918de47a6",
+      "counts": [
+        2,
+        7,
+        6
+      ],
+      "volume_mm3": 0,
+      "area_mm2": 508.45112798787704
+    },
+    {
+      "file": "crossings-tangent-seam-second.step",
+      "sha256": "6a736275c1d0472006b7fc726c09ddcb6d0a534c729806c79c6f1619b735d381",
+      "counts": [
+        2,
+        7,
+        6
+      ],
+      "volume_mm3": 0.0,
+      "area_mm2": 508.45112798787704
+    },
+    {
+      "file": "crossings-tangent-seam-second.x_t",
+      "sha256": "6131c82286743744bc29919cb72ecf17bdc03fcbaec8f834036b69d3891de424",
+      "counts": [
+        2,
+        7,
+        6
+      ],
+      "volume_mm3": 0,
+      "area_mm2": 508.45112798787704
+    }
+  ],
+  "occt": {
+    "occt_version": "7.7.2",
+    "shapes": [
+      {
+        "file": "crossings-certified-curved-panel.step",
+        "sha256": "f253d15b9c091a21ce58c389c076fbb772635d903701d4de10397c1194e99a25",
+        "valid": true,
+        "area_mm2": 1161.3082152041684,
+        "raw_occt_area_mm2": 1161.3085633352841,
+        "surface_knot_span_integrals": [
+          {
+            "u_primitive_area_mm2": 1161.3082152041684,
+            "v_primitive_area_mm2": 1161.3082152041684,
+            "max_pcurve_residual_mm": 9.272854936269104e-15
+          }
+        ],
+        "volume_mm3": 0.0,
+        "signed_shell_integral_mm3": 0.0,
+        "solids": 0,
+        "area_mm2_relative_error": 1.9579098164155993e-16,
+        "volume_mm3_relative_error": 0.0
+      },
+      {
+        "file": "crossings-partitioned-ribbon.step",
+        "sha256": "84fce4fc34addc816b493727b3e60f1ed0f61125928d013f7ccdd5e7ed45fccd",
+        "valid": true,
+        "area_mm2": 1054.6069788584766,
+        "raw_occt_area_mm2": 1054.6060127727746,
+        "surface_knot_span_integrals": [
+          {
+            "u_primitive_area_mm2": 313.7520522516326,
+            "v_primitive_area_mm2": 313.7520522516326,
+            "max_pcurve_residual_mm": 8.565282493038633e-15
+          },
+          {
+            "u_primitive_area_mm2": 427.1028743552112,
+            "v_primitive_area_mm2": 427.10287435521116,
+            "max_pcurve_residual_mm": 1.3181297901759441e-14
+          },
+          {
+            "u_primitive_area_mm2": 313.75205225163273,
+            "v_primitive_area_mm2": 313.7520522516328,
+            "max_pcurve_residual_mm": 9.589139651961702e-15
+          }
+        ],
+        "volume_mm3": 0.0,
+        "signed_shell_integral_mm3": 0.0,
+        "solids": 0,
+        "area_mm2_relative_error": 0.0,
+        "volume_mm3_relative_error": 0.0
+      },
+      {
+        "file": "crossings-perforated-ribbon.step",
+        "sha256": "a7def9ade90ea4c8c1fd468481dfba7dc627a7e1c09c94ec07be4ebd75c04e20",
+        "valid": true,
+        "area_mm2": 614.39614060317,
+        "raw_occt_area_mm2": 614.3952769141413,
+        "surface_knot_span_integrals": [
+          {
+            "u_primitive_area_mm2": 128.05260978583374,
+            "v_primitive_area_mm2": 128.0526097858336,
+            "max_pcurve_residual_mm": 3.2668654588971476e-07
+          },
+          {
+            "u_primitive_area_mm2": 358.29092103150265,
+            "v_primitive_area_mm2": 358.2909210315029,
+            "max_pcurve_residual_mm": 3.4871679123231476e-06
+          },
+          {
+            "u_primitive_area_mm2": 128.05260978583365,
+            "v_primitive_area_mm2": 128.05260978583365,
+            "max_pcurve_residual_mm": 3.266865460759738e-07
+          }
+        ],
+        "volume_mm3": 0.0,
+        "signed_shell_integral_mm3": 0.0,
+        "solids": 0,
+        "area_mm2_relative_error": 1.8503833310216834e-16,
+        "volume_mm3_relative_error": 0.0
+      },
+      {
+        "file": "crossings-tangent-seam-first.step",
+        "sha256": "f9435ce523e9dade652b4381de003e822bb1595f1586f01fa1243bf633d8aec8",
+        "valid": true,
+        "area_mm2": 508.4511279878768,
+        "raw_occt_area_mm2": 508.4511298518868,
+        "surface_knot_span_integrals": [
+          {
+            "u_primitive_area_mm2": 317.394170635032,
+            "v_primitive_area_mm2": 317.394170635032,
+            "max_pcurve_residual_mm": 3.972054645195637e-15
+          },
+          {
+            "u_primitive_area_mm2": 191.05695735284482,
+            "v_primitive_area_mm2": 191.05695735284482,
+            "max_pcurve_residual_mm": 4.440892098500626e-15
+          }
+        ],
+        "volume_mm3": 0.0,
+        "signed_shell_integral_mm3": 0.0,
+        "solids": 0,
+        "area_mm2_relative_error": 1.117972126165946e-16,
+        "volume_mm3_relative_error": 0.0
+      },
+      {
+        "file": "crossings-tangent-seam-second.step",
+        "sha256": "6a736275c1d0472006b7fc726c09ddcb6d0a534c729806c79c6f1619b735d381",
+        "valid": true,
+        "area_mm2": 508.4511279878768,
+        "raw_occt_area_mm2": 508.4511298518868,
+        "surface_knot_span_integrals": [
+          {
+            "u_primitive_area_mm2": 191.05695735284473,
+            "v_primitive_area_mm2": 191.0569573528448,
+            "max_pcurve_residual_mm": 3.580361673049448e-15
+          },
+          {
+            "u_primitive_area_mm2": 317.3941706350321,
+            "v_primitive_area_mm2": 317.3941706350321,
+            "max_pcurve_residual_mm": 3.972054645195637e-15
+          }
+        ],
+        "volume_mm3": 0.0,
+        "signed_shell_integral_mm3": 0.0,
+        "solids": 0,
+        "area_mm2_relative_error": 4.471888504663784e-16,
+        "volume_mm3_relative_error": 0.0
+      }
+    ]
+  }
+}

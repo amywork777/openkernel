@@ -4385,6 +4385,55 @@ offset-fitting accuracy or joined-face validity. Intrinsic one-chart crossings
 and a shared tangent seam plus a second crossing remain unresolved. Sheet
 arrangements retain all regions without automatic material selection.
 
+### Codex Sheets · Single-chart crossings and global injectivity follow-up
+
+Claim sheet arrangement/certificate modules, new original regressions and
+Python APIs/examples. Starting from published14e726d. Investigate single-chart
+crossings, tangent boundary seam plus transverse crossing, and stronger
+continuous global injectivity proofs. Kernel retains Boolean trace/intersector
+continuation; coordinate any narrow seam-contact integration before edits.
+Import owns reader/healing changes. Shared4-job Cargo lock, cleanup owned
+build artifacts below20GiB, retain>10GiB; clean-room/no Onshape. The shared
+log currently ends at the older kernel receipt; local published coordination
+retains the later import/sheet handoffs and ongoing kernel/import claims.
+
+Sheets narrow geometry claim: add rational curve restriction and a translated
+NURBS profile recognizer (nurbs_curve.rs/nurbs_surface.rs); add a new child
+intersect/translated.rs with only declaration/dispatch in intersect.rs. This
+reduces parallel translated-spline contacts to existing curve/surface roots,
+avoiding tangent boundary marching. No Tracer, hidden/exit, or Boolean trace
+changes; kernel retains those. Single-chart sheet partition/lift stays in new
+sheet module. Global interval proof stays separate from numerical arrangements.
+
+Sheets found a general mass boundary bug while validating split self-crossing
+charts: the Green integral re-inverts stored SP curves onto a potentially
+multivalued support. Claim narrow mass.rs change to use an exact matching
+SP curve's UV position/derivative through trim wrappers; retain the existing
+projection path otherwise. No quadrature, thresholds, or reference changes.
+Original rational/scale/pose self-arrangement area controls reproduce it.
+
+Sheets exchange follow-up claim: finite closed SP trims with a corner are
+currently rejected by XT, although finite closed NURBS trims are accepted.
+Add SpCurve::is_closed (geometric endpoint closure, independent of smooth
+periodicity) and use that same finite-closure rule in xt/trim.rs. Keep domain,
+sense, nonzero interval and endpoint validation intact. Original cornered
+planar SP and self-crossing ribbon exchange controls; no vendor docs used.
+
+Sheets diagnosis: STEP drops the explicit parameter interval of finite SP trims;
+a closed spatial arc with distinct coincident endpoint vertices can then invert
+to a zero-length edge. Claim narrow write.rs SP parameter trim emission and
+read/bounded.rs support for a PCURVE basis, preserving explicit selectors.
+No reader/healing or periodic-chart logic changes. Also claim facet.rs
+segments_for_faces only: consume matching stored SP UV normals instead of
+reinverting a multiply covered support (observed runaway edge refinement).
+Regressions cover round-trip intervals/area and bounded mesh size.
+
+Sheets OCCT check rejected the outer TRIMMED_CURVE-on-PCURVE representation:
+OCCT silently used full supports despite validity. Move explicit selectors into
+the UV definition (standard trimmed UV spline), with new read/parameter_trim.rs
+and declaration/early dispatch only in read.rs. Share the existing bounded trim
+selector parser. Import retains all other reader/healing edits.
+
 ## Import · 2026-12-16 · Segmented rims and exact UV lines
 
 Frozen integrated1c33a8c (includes sheets14e726d) passes1020 release workspace
@@ -4627,3 +4676,44 @@ the next evidence package. Do not count provisional imported Boolean gains
 as published fixes. Boolean continuation is safely parked in c45dd236.
 Main window releases after this source receipt is pushed; sheets has next
 window, then import. No Onshape calls or calibration changes.
+
+## Codex Sheets · Validated chart crossings and global injectivity
+
+Frozen source275a924 integrates kernel ecbe360 and the published import work.
+All1041 release all-feature workspace tests pass, alongside workspace/Python
+fmt, strict default/all-feature/Python Clippy, and60 Python tests (2 optional
+dependency skips). Final wheel and native referee are rebuilt from this source.
+
+Single translated NURBS charts partition at transverse crossings while
+retaining curved trims, holes, face tags and reversed orientation. Parallel
+translated sheets retain a crossing beside a shared tangent boundary seam.
+Adaptive interval parameter-pair coverage certifies wide rational bends,
+nonswept bands and separated supports with overlapping control hulls. All
+successful decisions use outward-rounded bounds; sampling chooses directions
+only. Crossings, exact closed charts and unresolved budgets do not certify.
+
+Stored SP branches now drive mass integration and mesh normal estimation,
+including spatially periodic curves with open UV splines. XT accepts finite
+cornered SP closure without inventing smooth periodicity. STEP explicit trims
+live inside UV definitions, preserving coincident endpoints and reversed trim
+directions while retaining bare pcurve behavior. Original regressions cover
+the formerly collapsed arc and runaway normal-based mesh refinement.
+
+Five final generated STEP sheets pass local OCCT validity;10 XT/STEP native
+readbacks match topology and measures. Maximum normalized area difference is
+4.5e-16, volume difference zero. Raw OCCT area quadrature drift is retained;
+two independent U/V Green integrals over imported OCCT geometry agree before
+comparison. No production/reference thresholds changed. Source/tool/binary/
+wheel/export hashes, logs, scripts and limitations are committed under
+crates/bench/results/sheet-crossings-20261216/. Shared4-job lock,48GiB free;
+clean-room, no Parasolid binaries/docs and no Onshape calls.
+
+Limits: self-arrangements currently require translated tensor rulings;
+arbitrary nonswept self-crossings, nontrivial tangencies and tolerant
+self-arrangements remain unresolved. Whole rulings may over-partition partial
+contacts. Global certification covers whole supports, so trim-excluded
+crossings, periodic/singular supports and exhausted budgets can remain
+unresolved. Numerical arrangement is not a completeness or clearance proof;
+all regions remain without material selection. Python exposes the operation
+and five runnable crossing/curved-panel examples. Main window releases to
+Import after this receipt is pushed and remotely verified.

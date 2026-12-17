@@ -178,6 +178,70 @@ impl NurbsSurface {
         }
     }
 
+    /// Recognize a tensor translation: a spline profile plus one constant
+    /// ruling vector. The boolean says the profile runs along u (otherwise v).
+    /// Equal paired weights are required. Control-net residuals must fit the
+    /// supplied model-space budget; this is geometric recognition, not an
+    /// interval injectivity certificate.
+    pub fn translation_profile(&self, tolerance: f64) -> Option<(NurbsCurve, Vec3, bool)> {
+        if !tolerance.is_finite() || tolerance < 0. {
+            return None;
+        }
+        for along_u in [true, false] {
+            let (degree, count, run_degree, knots, n) = if along_u {
+                (
+                    self.v_degree,
+                    self.n_v,
+                    self.u_degree,
+                    &self.u_knots,
+                    self.n_u,
+                )
+            } else {
+                (
+                    self.u_degree,
+                    self.n_u,
+                    self.v_degree,
+                    &self.v_knots,
+                    self.n_v,
+                )
+            };
+            if degree != 1 || count != 2 {
+                continue;
+            }
+            let at = |i, side| {
+                if along_u {
+                    i * self.n_v + side
+                } else {
+                    side * self.n_v + i
+                }
+            };
+            let ruling = self.points[at(0, 1)] - self.points[at(0, 0)];
+            if ruling.norm() <= tolerance {
+                continue;
+            }
+            if !(0..n).all(|i| {
+                (self.points[at(i, 1)] - self.points[at(i, 0)] - ruling).norm() <= tolerance
+                    && self
+                        .weights
+                        .as_ref()
+                        .map_or(true, |w| w[at(i, 0)] == w[at(i, 1)])
+            }) {
+                continue;
+            }
+            let profile = NurbsCurve::new(
+                run_degree,
+                knots.clone(),
+                (0..n).map(|i| self.points[at(i, 0)]).collect(),
+                self.weights
+                    .as_ref()
+                    .map(|w| (0..n).map(|i| w[at(i, 0)]).collect()),
+            )
+            .ok()?;
+            return Some((profile, ruling, along_u));
+        }
+        None
+    }
+
     pub fn u_degree(&self) -> usize {
         self.u_degree
     }

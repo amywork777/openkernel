@@ -1,0 +1,30 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo test -p openkernel-geom --test closed_sp --release --locked
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Finished `release` profile [optimized] target(s) in 2.04s
+     Running tests/closed_sp.rs (target/release/deps/closed_sp-796fd199a3661568)
+
+running 2 tests
+test a_cornered_sp_curve_is_closed_without_becoming_periodic ... ok
+test a_spatial_ring_wraps_uv_jets_even_when_its_uv_curve_is_open ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo test -p openkernel-step --test sheet_tolerant --release --locked
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+   Compiling openkernel-xt v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/xt)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 16.27s
+     Running tests/sheet_tolerant.rs (target/release/deps/sheet_tolerant-12f9fbfea2eb330b)
+
+running 4 tests
+test curved_tolerant_partial_sewing_and_boundary_exchange ... ok
+test tolerant_partial_sewing_retains_both_face_curves ... ok
+test tolerant_sewing_closed_solid_exchange ... ok
+test tolerant_ring_splits_away_from_its_parameter_seam ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

@@ -1,0 +1,152 @@
+[
+  {
+    "file": "crossings-certified-curved-panel.step",
+    "estimates": [
+      {
+        "requested_relative_tolerance": 1e-07,
+        "area_mm2": 1161.2460598495136,
+        "reported_relative_error": 1.9580146129640906e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-09,
+        "area_mm2": 1161.3202316327784,
+        "reported_relative_error": 0.0
+      },
+      {
+        "requested_relative_tolerance": 1e-11,
+        "area_mm2": 1161.308563335284,
+        "reported_relative_error": 1.9579092294834523e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-13,
+        "area_mm2": 1161.3086760468002,
+        "reported_relative_error": 0.0
+      },
+      {
+        "requested_relative_tolerance": 1e-14,
+        "area_mm2": 1161.3086760468004,
+        "reported_relative_error": 0.0
+      }
+    ]
+  },
+  {
+    "file": "crossings-partitioned-ribbon.step",
+    "estimates": [
+      {
+        "requested_relative_tolerance": 1e-07,
+        "area_mm2": 1054.5048598278568,
+        "reported_relative_error": 0.0
+      },
+      {
+        "requested_relative_tolerance": 1e-09,
+        "area_mm2": 1054.6344925506644,
+        "reported_relative_error": 1.8117305832064794e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-11,
+        "area_mm2": 1054.6060127727746,
+        "reported_relative_error": 1.8117305832064794e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-13,
+        "area_mm2": 1054.6087722997736,
+        "reported_relative_error": 2.6618027451711563e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-14,
+        "area_mm2": 1054.6087722997736,
+        "reported_relative_error": 1.330901372585578e-16
+      }
+    ]
+  },
+  {
+    "file": "crossings-perforated-ribbon.step",
+    "estimates": [
+      {
+        "requested_relative_tolerance": 1e-07,
+        "area_mm2": 614.3194451074456,
+        "reported_relative_error": 2.9486459419343573e-10
+      },
+      {
+        "requested_relative_tolerance": 1e-09,
+        "area_mm2": 614.4169336549928,
+        "reported_relative_error": 3.4317135876517567e-12
+      },
+      {
+        "requested_relative_tolerance": 1e-11,
+        "area_mm2": 614.3952769141414,
+        "reported_relative_error": 7.107205974783348e-14
+      },
+      {
+        "requested_relative_tolerance": 1e-13,
+        "area_mm2": 614.397454249289,
+        "reported_relative_error": 3.194120037251889e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-14,
+        "area_mm2": 614.3974542492891,
+        "reported_relative_error": 1.2776480149007555e-16
+      }
+    ]
+  },
+  {
+    "file": "crossings-tangent-seam-first.step",
+    "estimates": [
+      {
+        "requested_relative_tolerance": 1e-07,
+        "area_mm2": 508.4511607535353,
+        "reported_relative_error": 0.0
+      },
+      {
+        "requested_relative_tolerance": 1e-09,
+        "area_mm2": 508.45111913416133,
+        "reported_relative_error": 1.343205644272173e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-11,
+        "area_mm2": 508.4511298518869,
+        "reported_relative_error": 1.4876039871515279e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-13,
+        "area_mm2": 508.4511280423203,
+        "reported_relative_error": 2.975208002482278e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-14,
+        "area_mm2": 508.4511280423203,
+        "reported_relative_error": 1.4876040012411395e-16
+      }
+    ]
+  },
+  {
+    "file": "crossings-tangent-seam-second.step",
+    "estimates": [
+      {
+        "requested_relative_tolerance": 1e-07,
+        "area_mm2": 508.4511607535353,
+        "reported_relative_error": 1.7909408590295617e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-09,
+        "area_mm2": 508.45111913416133,
+        "reported_relative_error": 1.790940859029563e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-11,
+        "area_mm2": 508.4511298518868,
+        "reported_relative_error": 2.231405980727293e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-13,
+        "area_mm2": 508.45112804232036,
+        "reported_relative_error": 1.1157030009308551e-16
+      },
+      {
+        "requested_relative_tolerance": 1e-14,
+        "area_mm2": 508.45112804232036,
+        "reported_relative_error": 0.0
+      }
+    ]
+  }
+]

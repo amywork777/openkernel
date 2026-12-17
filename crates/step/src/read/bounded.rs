@@ -13,14 +13,6 @@ impl Model<'_> {
         let basis_id = r.link(id, 1)?;
         // One level only. Nested or cyclic trim references fail in curve().
         let basis = self.curve(basis_id)?;
-        let same = r.flag(id, 4)?;
-        let Value::Enum(pref) = r.value(id, 5)? else {
-            return Err(invalid(id));
-        };
-        if r.args.len() != 6 || !matches!(pref.as_str(), "PARAMETER" | "CARTESIAN" | "UNSPECIFIED")
-        {
-            return Err(invalid(id));
-        }
         // Kernel lines have unit direction. A STEP line parameter
         // multiplies the entire vector, including its magnitude.
         let factor = if matches!(basis, Curve::Line(_)) {
@@ -31,12 +23,31 @@ impl Model<'_> {
         } else {
             1.
         };
+        self.trim_basis(id, basis, factor, |point| self.point(point))
+    }
+
+    pub(super) fn trim_basis(
+        &self,
+        id: u32,
+        basis: Curve,
+        factor: f64,
+        point_at: impl Fn(u32) -> Result<openkernel_math::Vec3>,
+    ) -> Result<(Curve, bool)> {
+        let r = self.expect(id, "TRIMMED_CURVE")?;
+        let same = r.flag(id, 4)?;
+        let Value::Enum(pref) = r.value(id, 5)? else {
+            return Err(invalid(id));
+        };
+        if r.args.len() != 6 || !matches!(pref.as_str(), "PARAMETER" | "CARTESIAN" | "UNSPECIFIED")
+        {
+            return Err(invalid(id));
+        }
         let endpoint = |index| -> Result<f64> {
             let mut parameter = None;
             let mut point = None;
             for field in list(id, r.value(id, index)?)? {
                 match field {
-                    Value::Ref(p) if point.is_none() => point = Some(self.point(*p)?),
+                    Value::Ref(p) if point.is_none() => point = Some(point_at(*p)?),
                     Value::Typed(t)
                         if parameter.is_none()
                             && t.name == "PARAMETER_VALUE"
