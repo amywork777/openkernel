@@ -5167,3 +5167,25 @@ pass. No complete fan-network support claim:short convex continuation rails
 still reject safely. Receipt crates/bench/results/primary-fan-strips-20261216.
 Claiming publication under Amy's released Sheets window;remote unchanged at
 5fab0a7 before publication. No Onshape calls,no tolerance relaxations.
+Import/healing continuation, 2026-12-16: rebased this worktree onto origin/main
+before editing. General mass integration now traces each fin's own boundary
+when its 3D curve differs from the edge's canonical trace, while coincident
+curves retain the shared edge orientation across differently parameterized
+supports. Added tolerant-fin mass symmetry coverage and a conical seam
+regression. STEP assembly decoding now preserves geometry-free product
+occurrences and their transforms as empty assembly nodes; graphs with no
+material parts, or with orphans/cycles, remain rejected.
+
+Final gates pass under import-corpus/cargo_locked.py: fmt check, strict default
+and all-feature Clippy, and the full workspace/all-feature/release test suite.
+The final 256-file source!=KiCad replay reused 255 cached OCCT 8.0.1.1
+references and reports 250 imported after native repair, 245 mass matches, and
+zero mass matches lost during healing. This is unchanged from the prior 256
+baseline; the general fixes did not improve these corpus counts. The remaining
+six import misses are five NIST topology failures whose edge gaps exceed the
+fixed 0.1 µm repair budget, plus the tessellated-only
+nist-extra-nist_ftc_08_asme1_ap242-e4-tg file, which has no supported B-rep.
+The five mass misses remain Fusion 101605, 102417, 103466, 104088 and 104293;
+their volume, area or centroid deltas still exceed the recorded fixed limits.
+No acceptance thresholds or file selections changed, and no Onshape calls were
+made.
