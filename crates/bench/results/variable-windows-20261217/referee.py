@@ -10,7 +10,7 @@ from OCP.BRep import BRep_Tool
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
 from OCP.gp import gp_Pnt,gp_Vec
-from OCP.Geom import Geom_ConicalSurface
+from OCP.Geom import Geom_ConicalSurface,Geom_RectangularTrimmedSurface
 out=Path('.referee/variable-windows')
 def read(name):
     reader=STEPControl_Reader()
@@ -26,6 +26,9 @@ for row in json.loads((out/'cases.json').read_text()):
     source,offset=read(row['source']),read(row['offset'])
     assert source.Orientation()==offset.Orientation()
     a,b=BRep_Tool.Surface_s(source),BRep_Tool.Surface_s(offset)
+    basis=a
+    while isinstance(basis,Geom_RectangularTrimmedSurface):
+        basis=basis.BasisSurface()
     sign=-1 if source.Orientation()==TopAbs_REVERSED else 1
     errors=[]
     for i in range(17):
@@ -37,7 +40,7 @@ for row in json.loads((out/'cases.json').read_text()):
             distance=(1-x)*((1-y)*values[0][0]+y*values[0][1])+x*((1-y)*values[1][0]+y*values[1][1])
             # Kernel cone V is axial distance. STEP/OCCT cone V is slant
             # distance, so compare the same physical source point.
-            source_v=v/math.cos(a.SemiAngle()) if isinstance(a,Geom_ConicalSurface) else v
+            source_v=v/math.cos(basis.SemiAngle()) if isinstance(basis,Geom_ConicalSurface) else v
             p=gp_Pnt();du=gp_Vec();dv=gp_Vec();a.D1(u,source_v,p,du,dv)
             normal=du.Crossed(dv);normal.Normalize();normal.Multiply(sign*distance)
             projection=GeomAPI_ProjectPointOnSurf(p.Translated(normal),b)
