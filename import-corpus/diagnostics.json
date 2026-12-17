@@ -1,13 +1,13 @@
 {
   "provenance": {
-    "git_commit": "549001b640f2e2ab3c7677ebde4d5278f9934569",
-    "binary_sha256": "f469ce79cfb8562ba698c93e39178696abe2b237b03b653cd962bd08a482c9ea",
+    "git_commit": "1bdf4b607718238d3b6f7d466aa62ef3d6844998",
+    "binary_sha256": "5bff0af4c9a31c804ba0ed506b10e1e38192479203a0ea0448f48d7ac8b800df",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
     "native_repair_budget_m": 1e-07,
     "pipeline_version": 3,
-    "occt_probe_sha256": "6f19e6f048521606c3e794bcee5e1ba401d7faa9cbe7d0959da7f075859f8000"
+    "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
   },
   "larger_budget_note": "Explicit 10/100 micrometre repair trials, excluded from default rates. Reader floor remains 0.1 micrometre.",
   "budget_sweep": [
@@ -76,7 +76,7 @@
             }
           ]
         },
-        "seconds": 9.532681582999999
+        "seconds": 9.641379416999996
       },
       "comparison": {
         "status": "unavailable"
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "seconds": 0.7440331669999978
+        "seconds": 0.7281553750000285
       },
       "comparison": {
         "status": "unavailable"
@@ -192,7 +192,7 @@
             }
           ]
         },
-        "seconds": 0.2259161249999977
+        "seconds": 0.24048537499999156
       },
       "comparison": {
         "status": "unavailable"
@@ -237,7 +237,7 @@
             }
           ]
         },
-        "seconds": 0.25425891699998715
+        "seconds": 0.2642356250000262
       },
       "comparison": {
         "status": "match",
@@ -290,7 +290,7 @@
             }
           ]
         },
-        "seconds": 0.07053291700000841
+        "seconds": 0.06956987500001333
       },
       "comparison": {
         "status": "unavailable"
@@ -335,7 +335,7 @@
             }
           ]
         },
-        "seconds": 0.07211733300002265
+        "seconds": 0.07006599999999708
       },
       "comparison": {
         "status": "match",
@@ -440,7 +440,7 @@
             }
           ]
         },
-        "seconds": 0.6711187500000051
+        "seconds": 0.6725812919999612
       },
       "comparison": {
         "status": "unavailable"
@@ -537,7 +537,7 @@
             }
           ]
         },
-        "seconds": 0.5954871250000053
+        "seconds": 0.5983181670000022
       },
       "comparison": {
         "status": "match",
@@ -590,7 +590,7 @@
             }
           ]
         },
-        "seconds": 1.2626457920000007
+        "seconds": 1.2750357500000291
       },
       "comparison": {
         "status": "unavailable"
@@ -635,7 +635,7 @@
             }
           ]
         },
-        "seconds": 0.8105787920000012
+        "seconds": 0.814601625000023
       },
       "comparison": {
         "status": "unavailable"
@@ -1335,14 +1335,6 @@
       "healed_comparison": "mismatch"
     },
     {
-      "id": "kicad-94e00a8dff73b32c",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-bdb7c9dc80404d06",
       "source": "KiCad",
       "native": "error",
@@ -1415,28 +1407,12 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-97bc03775f2e7964",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-2e3e9739d76809fc",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-8f77f2ac6e1bba6d",
       "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
+      "native": "ok",
+      "healing": "ok",
+      "comparison": "mismatch",
+      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-62e5850faabe7670",
@@ -1445,14 +1421,6 @@
       "healing": "invalid_topology",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-64a0bff8c3a93352",
-      "source": "KiCad",
-      "native": "ok",
-      "healing": "ok",
-      "comparison": "mismatch",
-      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-0ee5791d1381a580",
@@ -1475,14 +1443,6 @@
       "source": "KiCad",
       "native": "error",
       "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-7284a27c8dcd5662",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },
@@ -1525,14 +1485,6 @@
       "healing": "ok",
       "comparison": "unavailable",
       "healed_comparison": "mismatch"
-    },
-    {
-      "id": "kicad-14249e55a57bb6e1",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
     }
   ]
 }

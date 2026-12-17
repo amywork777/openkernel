@@ -133,6 +133,7 @@ mod assembly;
 mod bounded;
 mod extrusion;
 mod periodic;
+mod revolution;
 mod traces;
 pub use assembly::{read_assembly, read_graph, read_graph_for_healing};
 impl<'a> Model<'a> {
@@ -284,9 +285,11 @@ impl<'a> Model<'a> {
                 let delta = c.centre - centre;
                 let x = delta.normalized().ok_or_else(|| invalid(i))?;
                 let y = dir.cross(x);
-                if c.normal.cross(y).norm() > tol::ANGULAR || c.radius >= delta.norm() {
-                    return Err(Error::Unsupported("expected a ring torus meridian".into()));
+                if c.normal.cross(y).norm() > tol::ANGULAR {
+                    return Err(Error::Unsupported("expected a torus meridian".into()));
                 }
+                // Torus retains the positive-radius branch for horn/apple profiles;
+                // the imported trims still have to pass the usual topology checks.
                 let torus =
                     Torus::new(centre, dir, delta.norm(), c.radius, x).map_err(|_| invalid(i))?;
                 Ok((Surface::Torus(torus), sense(c.normal.dot(y) < 0.)))
@@ -840,6 +843,7 @@ impl<'a> Model<'a> {
                         self.surfaces.insert(surface, id);
                         id
                     };
+                    let s = self.revolution_branch(surface, s, &bounds)?;
                     let def = self
                         .body
                         .surface(s)

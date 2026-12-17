@@ -385,6 +385,13 @@ impl Body {
         })
     }
 
+    /// Replaces a surface definition while retaining its identity and sense.
+    /// Face, attribute and group references keep pointing to the same entity.
+    /// As with other low-level edits, callers validate the resulting body.
+    pub fn set_surface_geometry(&mut self, surface: SurfaceId, def: impl Into<SurfaceDef>) {
+        self.surfaces.get_mut(surface).expect("unknown surface").def = def.into();
+    }
+
     // ---- Building: topology -------------------------------------------
 
     /// Adds a region after the existing ones.
@@ -862,6 +869,8 @@ impl Body {
     /// vertices onto the curve. On a periodic curve the end is moved by
     /// whole periods so that the edge runs the right way, and a closed edge
     /// (start and end at one vertex) or a ring edge covers one full period.
+    /// A closed nonperiodic spline uses its finite domain when the same
+    /// topological vertex meets both domain endpoints, including a corner.
     /// `None` for an edge with no curve, and for a ring edge on a curve
     /// that is not periodic.
     pub fn edge_interval(&self, edge: EdgeId) -> Option<EdgeInterval> {
@@ -896,6 +905,34 @@ impl Body {
         let Some([start_vertex, end_vertex]) = ends else {
             return ring_interval(range, sense);
         };
+        // A clamped spline can close at a nonsmooth seam without periodic
+        // parametrisation. Inverting its single seam vertex twice collapses
+        // the entire loop to zero. Its finite domain is the intended interval
+        // only when both domain endpoints meet that one topological vertex.
+        if start_vertex == end_vertex && !range.periodic {
+            if let Curve::Nurbs(spline) = curve {
+                let domain = spline.domain();
+                let point = self.position(start_vertex);
+                let tolerance = self.vertex_tolerance(start_vertex);
+                if spline.is_closed()
+                    && [domain.low, domain.high]
+                        .iter()
+                        .all(|&t| spline.point(t).distance(point) <= tolerance)
+                {
+                    return Some(if sense.is_positive() {
+                        EdgeInterval {
+                            start: domain.low,
+                            end: domain.high,
+                        }
+                    } else {
+                        EdgeInterval {
+                            start: domain.high,
+                            end: domain.low,
+                        }
+                    });
+                }
+            }
+        }
         let start = curve.parameter_of(self.position(start_vertex));
         let mut end = curve.parameter_of(self.position(end_vertex));
         if let Some(period) = range.period() {

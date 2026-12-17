@@ -1,0 +1,9 @@
+[package]
+name="openkernel-import-booleans"
+version="0.0.0"
+edition="2021"
+[dependencies]
+openkernel-model={path="/Users/amyzhou/Desktop/Code/openkernel/crates/model"}
+openkernel-step={path="/Users/amyzhou/Desktop/Code/openkernel/crates/step"}
+openkernel-math={path="/Users/amyzhou/Desktop/Code/openkernel/crates/math"}
+openkernel-topo={path="/Users/amyzhou/Desktop/Code/openkernel/crates/topo"}

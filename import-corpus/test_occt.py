@@ -22,6 +22,37 @@ class RefereeTests(unittest.TestCase):
         for a, b in zip(m['centre'], [.010, .006, .017]):
             self.assertAlmostEqual(a, b, places=14)
 
+    def test_extrusion_mass_is_independent_of_profile_knot_spacing(self):
+        from OCP.Geom import Geom_BSplineCurve
+        from OCP.collections import Array1_gp_Pnt, Array1_double, Array1_int
+        from OCP.gp import gp_Vec
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+        # One degree-one spline traces the exact perimeter of a 10x20 box.
+        # Uneven parameter spans change no geometry; its height is 30 mm.
+        for values in [[0., .001, .01, .9, 1.], [0., .15, .4, .65, 1.]]:
+            points, knots, mult = Array1_gp_Pnt(1, 5), Array1_double(1, 5), Array1_int(1, 5)
+            for i, ((x, y), u) in enumerate(zip([(0, 0), (10, 0), (10, 20), (0, 20), (0, 0)], values), 1):
+                points.SetValue(i, gp_Pnt(x, y, 0.))
+                knots.SetValue(i, u)
+                mult.SetValue(i, 2 if i in [1, 5] else 1)
+            curve = Geom_BSplineCurve(points, knots, mult, 1, False)
+            wire = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(curve).Edge()).Wire()
+            face = BRepBuilderAPI_MakeFace(wire, True).Face()
+            shape = BRepPrimAPI_MakePrism(face, gp_Vec(0., 0., 30.)).Shape()
+            before = occt_probe.measure(shape)
+            self.assertTrue(before['valid'])
+            prepared, details = occt_probe.prepare_measurement(shape)
+            after = occt_probe.measure(prepared)
+            self.assertTrue(details['accepted'])
+            self.assertTrue(after['valid'])
+            for key in ['solids', 'faces', 'edges', 'vertices']:
+                self.assertEqual(before[key], after[key])
+            self.assertAlmostEqual(after['volume'], 6e-6, places=15)
+            self.assertAlmostEqual(after['area'], .0022, places=15)
+            for a, b in zip(after['centre'], [.005, .010, .015]):
+                self.assertAlmostEqual(a, b, places=14)
+
     def test_compound_volume_centroid_is_weighted_per_solid(self):
         from OCP.BRep import BRep_Builder
         from OCP.TopoDS import TopoDS_Compound

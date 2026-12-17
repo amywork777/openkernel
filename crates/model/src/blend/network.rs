@@ -954,7 +954,11 @@ fn round(body: &Body, radii: &Radii) -> Result<Body> {
 
 /// Preserve ownership and the existing split policy when edges and vertices
 /// become several contacts. New strips and caps have no invented attributes.
-fn annotate(source: &Body, out: &mut Body, images: &BTreeMap<EntityRef, Vec<EntityRef>>) {
+pub(super) fn annotate(
+    source: &Body,
+    out: &mut Body,
+    images: &BTreeMap<EntityRef, Vec<EntityRef>>,
+) {
     let mut defs = BTreeMap::new();
     let mut copy = |out: &mut Body, id, owners: &[Owner]| {
         let attr = source.attribute(id);

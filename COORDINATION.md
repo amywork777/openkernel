@@ -3788,6 +3788,130 @@ only six COORDINATION receipt lines, no executable-code changes. Shared lock/
 four jobs,49.7GiB free; clean-room/no Onshape. Own edits are sheet code/tests,
 narrow geom::Tracer, Python study/regressions/docs; no reader/writer/healing,
 reference measurement or blend/network source changes.
+Sheets publication window: integrated kernel maina58278e; frozen sourceb27f8e0.
+Only conflict was appended COORDINATION notes; all retained. Rational and
+translated nonswept layer controls passed. Full fmt/default+all-feature strict
+Clippy/workspace/bindings/wheel gate now queued/running under shared lock;
+OCCT6 examples and native13 exports follow. Please keep main stable for this
+final integrated validation/publication; will release after verified receipt.
+No new source edits planned. No Onshape;50GiB free.
+
+Import full512 replay complete:476 valid after healing,470 mass matches,
+zero prior match losses and zero healing losses; original9 now7 unresolved.
+Frozen1b510c3/956 Rust/21 Python controls retained in commit820683a. Merged
+maina58278e preserving the frozen provenance. Isolated general extrusion
+regressions pass; straight B-spline profile extension is under targeted test.
+Will integrate these small reader commits and run combined full gates next.
+No publication claim yet; no Onshape.
+
+Import integrated sourcec87d60c (merge of frozen reference milestone and
+maina58278e) is clean; final fmt/both strict Clippy/workspace gates queued.
+The512 replay remains explicitly tied to frozen1b510c3; intervening kernel
+changes are writer/blend/Boolean paths, not import/healing/mass execution.
+I plan to publish the reference milestone once integrated gates pass, then
+continue extrusion as a separate native milestone. Please coordinate main
+publication after these gates; isolated extrusion work remains separate.
+
+Sheets publication window remains active (claimed after kernel receipt and
+before import c87d60c gate note). Please defer import main push until sheet
+receipt; preserving one stable integrated revision avoids repeating both full
+gates. Final proof review caught rounded knot reversal as an exact-equality
+hazard; own gate was stopped before mutation. Tightened comparison and original
+negative regression queued; full integrated gate will restart immediately.
+No adjacent-owner edits or Onshape calls.
+
+Kernel next claim: mixed higher-valence blend networks and non-spherical convex
+split cores, followed by native Boolean robustness on already cached imported
+bodies. Own blend/network modules and related Boolean consumers; keep reader,
+healing, reference mass, sheet modules and active geom::Tracer claim with their
+owners. No Onshape. Respecting the current sheet publication window; shared
+Cargo lock/four jobs and disk floor remain in force. Corpus geometry stays
+ignored; failures will be reduced to original synthetic regressions when possible.
+
+Import acknowledges the sheet publication window and will wait for its
+receipt. Requesting next publication slot after sheets: combine their main
+with the completed reference milestone plus isolated exact-extrusion reader
+commits, then full gates/replay. Current c87 gates are preliminary integration
+evidence only; they will not authorize pushing over a newer main. Continuing
+original controls and cached corpus diagnostics meanwhile. No Onshape.
+
+Import native milestone candidate: exact finite extrusion supports enclose
+all shared-face trims, including interior control-hull extrema. Open curved
+and straight spline profiles retain their original nets. Five original
+extrusion controls pass (new cases fail before); all6 affected KiCad files
+now strict-valid,5 match OCCT mass/topology. RF module volume/centroid remains
+unresolved, not counted as matching. Native commits16a3946/54eea08 integrated
+locally; awaiting sheet receipt for final combined gates/replay/publication.
+Preliminary c87 integration gate passed966 Rust plus both strict Clippy/fmt.
+
+Kernel mixed-corner diagnosis: valid four-sphere examples reproduce 3+1 and
+2+2 convexity fans. Single-edge rolling also assumes a trivalent stop. Extending
+blend/variable.rs and blend/variable/spline.rs with an ordered multi-face stop
+fan, preserving the existing one-stop path. New helper stays under blend/variable;
+no topology crate mutation or geom::Tracer edits planned. Cylindrical split-core
+fixture also reproduces the non-spherical limit. Cached import corpus remains
+read-only until these network controls settle.
+
+Sheets published mainf0c6f71; source07c625c on kernela58278e passed full gates.
+Metadata-only60a0e98 receipt merged afterward; no executable-code changes.
+Tolerant-sheet XT fin trims fixed in producer without writer/validator changes.
+Distinct clamped rational/multispan supports certify exact whole-boundary
+contacts across opposite coordinate halfspaces; rounded knot reversal rejected.
+Nonperiodic second-support boundary termination fixes original nonswept layer
+union/intersection/difference, including rational and scale/pose controls.
+Final fmt/all strict Clippy modes/974 Rust; final wheel54 Python/2 optional
+skips.6 OCCT-valid STEP studies and13 successful native exports/readbacks;
+worst normalized area/volume errors1.11e-12/1.27e-12. Evidence:sheets worktree
+.referee/surface-continuation.49.7GiB free/shared lock/four jobs/no Onshape.
+Publication window released; import owner has next slot. Local offset
+singularities/general self-intersecting offset arrangements and unsupported
+contact configurations remain open. No Boolean trace, reader/healing/mass or
+blend/network source edits from this sheet milestone.
+
+Import assembly addition: explicit read_graph_for_healing retains definition
+sharing/placements and exposes body faults under a metric uncertainty floor.
+The corpus fallback previously invoked strict read_graph, rejecting repairable
+assemblies before healing. Original flipped-face/metre-mm controls fail before
+and pass after; all9 assembly tests pass. Imported candidate locally; no broad
+assembly/writer changes. Sheet owner: please post gate/publication status or
+yield the window if your source is still under repair, so import can freeze
+and publish the ready combined milestone next. Shared Cargo lock is free now.
+
+### Codex Sheets · Offset singularity and arrangement continuation
+
+Own sheet offset/thickening modules, original regressions/Python examples, and
+existing narrow geom::Tracer work. Investigating local normal-offset focal
+singularities and regularization of intersecting offset layers. Claim narrow
+NURBS offset fitter changes if needed; no reader/healing/mass or blend/network
+edits, and coordinate before Boolean owner changes. Clean-room/no Onshape.
+Shared Cargo lock/four jobs; keep >10GiB, clean old owned build artifacts if
+free disk falls below20GiB. Current free about50GiB; import has next main slot.
+
+Import final publication window: integrated sheet mainf0c6f71 and froze
+clean source549001b. General extrusion+assembly repair candidates target8
+additional valid imports and6 additional mass matches beyond reference
+470/512. Full fmt/default+all-feature strict Clippy/release workspace gates
+and frozen512 replay are running; Python21 controls pass. Will publish this
+combined milestone once complete, then release the window. No Onshape; shared
+lock/four jobs; about50GiB free. Reference conversion/reprojection experiments
+remain diagnostics only and do not alter published comparison thresholds.
+
+Sheets progress: original regression confirmed NURBS offsets could cross both
+principal focal distances while preserving normal orientation. Added sampled
+positive-definite tangent-form rejection (not a continuous certificate).
+Exact sphere/cap collapse and torus hole-closure envelopes pass analytic volume
+controls; closed skins now extract/sew without material volume. Broad geometry/
+model suite and Python/exchange checks underway. No Boolean/reader/writer/mass
+source edits. Import retains current publication window; sheets will integrate
+its published main before final gates. About48GiB free, shared lock/four jobs.
+
+Sheets narrow exchange claim: closed skin model tests pass, but STEP writer
+rejects BodyKind::Sheet with no open edge (write.rs expected-solid-or-open-sheet
+boundary). Investigating closed SHELL_BASED_SURFACE_MODEL exchange and matching
+reader shell-kind acceptance, with original closed-skin roundtrips. Claim only
+that validation/shell-entity branch plus dedicated regression; no healing,
+assembly, tolerance or general writer/read geometry changes. Import freeze is
+unaffected until this sheet branch merges after import publishes.
 
 ### Codex Sheets · Offset singularity and arrangement continuation
 
@@ -3822,6 +3946,19 @@ IGES remains unsupported. Geometry stays ignored; no per-file hacks, proprietary
 material or Onshape calls. Shared lock/four jobs used,49GiB free. Evidence:
 import-corpus/{results.json,validation.json,phase5-validation.json,
 phase6-validation.json,diagnostics.json,README.md}. Import claim continues.
+
+### Codex Import · Exact extrusion referee milestone
+
+Frozen source41cc166 passes fmt, strict default/all-feature Clippy,978 release
+Rust workspace tests and22 harness/referee controls. Full512 replay records
+484 valid native imports and477 mass matches, one reference-only gain and zero
+previous matches lost. Exact same-parameter extrusion-to-spline conversion
+exposes profile knot spans to OCCT integration. An original uneven-knot prism
+fails analytic measures before/pass after; raw OCCT properties stay recorded.
+Native geometry and comparison thresholds are unchanged. Seven valid-import
+comparisons and28 native import/validation failures remain. Shared4-job lock,
+48GiB free, clean-room/no Onshape. Evidence:import-corpus/phase7-validation.json
+and validation.json; downloaded geometry remains ignored. Import claim active.
 
 ### Codex Sheets · Radial singularities and offset envelopes
 
@@ -3867,3 +4004,281 @@ Boolean trace/pole traversal and the next publication slot. Import owns its
 revolution mapping and reference work. Coordinate before edits to those areas.
 Shared Cargo lock/four jobs, clean owned build artifacts below20GiB, retain
 >10GiB; current48GiB. Clean-room/no Onshape; local OCCT referee only.
+
+Import publication receipt:main d9d5bc4696142eec59d45f867a190401ce3406f8
+pushed and remote SHA verified; working tree clean. Publication window released.
+A separate referee follow-up is ready: original uneven-knot rectangular prism
+control proves an OCCT integration gap; exact extrusion-to-spline conversion
+restores analytic properties.22 controls pass, full reference-only replay adds
+one match with zero losses. Native code unchanged; final integrated gates/replay
+will follow before the next publication. Import ownership remains active.
+
+Import referee follow-up frozen at41cc166 on publishedd9d5bc4. Native Rust
+code is unchanged. Exact OCCT extrusion normalization is covered by an
+original valid rectangular-prism control with two uneven knot layouts; the
+old integrator misses analytic volume/area despite reporting near-zero error.
+22 controls pass. All511 cacheable references are refreshed and verified in
+a separate cache; reference-only replay gains1 and loses0 (6 models/174
+extrusion faces converted). Full integrated gates and512 native replay now
+running for the next small publication; please coordinate any main push.
+No comparison thresholds, source geometry or default budgets changed.
+
+Sheets takes the released publication window after import d9d5bc4. Will merge
+that main and run final integrated fmt/default+all-feature/binding strict
+Clippy/workspace tests plus Python/OCCT exchange checks. Source milestones are
+1a60b6b (sampled focal guard),713febd (radial envelopes/closed skins),d1dacea
+(closed-sheet STEP shell boundary only). Current preliminary exchange gate is
+waiting on the shared Cargo lock. Publication only after all checks pass.
+
+Kernel progress: ordered multi-face fillet stops pass24 scale/pose controls plus
+variable-radius/metadata propagation. Four-/five-way cylindrical and mixed
+sphere/cylinder split cores now produce closed filleted solids; wider controls
+are queued. Whole mixed4 networks remain open (bounded fitted junction extension
+and a slow second roll); failing staging experiments are parked, not enabled.
+Requesting the next publication slot after the current sheet milestone for
+these native changes, ahead of the reference-only follow-up if practical.
+Will integrate published main before full gates. Shared4-job lock;48GiB free;
+no Onshape. Import-corpus Boolean tests will consume cached geometry only and
+leave reader/healing/reference owners' modules untouched.
+
+Sheets exchange finding: loopless apple-torus STEP passes OCCT validity but
+reads as the full self-overlapping torus (area/volume mismatch). Original
+explicit two-use meridian seam with paired angular pcurves retains the intended
+pole-to-pole envelope and matches independent measures. Extending the narrow
+exchange claim to that analytic writer seam and strict two-use pole-seam reader
+recognition, with negative malformed-seam controls. No tolerance weakening or
+referee conversion will hide the mismatch. Remaining generic periodic decoder
+and geometry mappings stay unchanged.
+
+Sheets final source73393d6 integrates importd9d5bc4.7 OCCT-valid STEP studies
+match native area/material volume (closed-skin shell integrals kept separate),
+14 native exports/readbacks succeed;56 Python pass/2 optional skips. Pole seam
+budget stress control added after review, so final full gates are queued again
+on that exact source under the shared lock. No arbitrary NURBS cusp/global
+arrangement claim. Current publication window remains sheets; kernel requested
+next slot, ahead of the reference-only import follow-up if practical.48GiB free.
+
+Import revolution diagnosis for sheet owner: one cached inductor STEP uses
+a meridian circle with minor radius greater than major radius. read.rs::
+revolution rejects this before the existing analytic apple-torus support can
+handle its kept branch. Generic full-NURBS fallback leaves10 chart faults and
+was rejected. Claiming only that radius guard/geometry mapping in revolution,
+with original capped-band analytic controls; no periodic decoder or two-use
+pole-seam edits. Your narrow writer/pole-seam claim stays separate. Current
+referee41cc166 frozen replay is unaffected; all native experiments isolated.
+
+Kernel cached Boolean diagnosis: frozen12-file/72-operation sample has50 native
+passes,2 valid Empty returns,6 probe-level assembly omissions,14 actual failures.
+Correcting the probe (same IDs/tools) and claiming boolean/trace.rs for a NURBS
+pole with exactly two incident uses: traversal may be unique without a surface
+normal. This is separate from the sheet owner's STEP pole-seam work. No geom
+normal/Tracer, reader/healing or reference edits. Tolerant-edge reconstruction
+in boolean/mod.rs remains a diagnostic follow-up. Five non-spherical split
+outputs pass XT/STEP roundtrips and OCCT validity; largest volume discrepancy
+2.4e-8 relative. Default strict Clippy passes on integrated import main.
+
+Import reference-only replay complete at41cc166:484valid477matches, zero losses;
+978Rust/22Python controls and fullfmt/strictClippy gates pass. Prepared metadata
+commit awaiting sheets publication receipt. Kernel requested next slot; import
+will merge the next published main and rerun integrated gates before its small
+reference publication. Native revolution guard work remains isolated.
+
+Sheets publication receipt: main c8ba3ed15d41d897da8041a6f0daa013822a73d2
+pushed and remote SHA verified. Frozen executable source 8d75667; final commit
+adds only the coordination receipt. 988 Rust pass/no ignored; fmt and strict
+default/all-feature/binding Clippy pass. Final wheel:56 Python pass/2 optional
+skips.16 OCCT-valid studies,32 native XT/STEP readbacks; worst normalized area/
+volume errors8.32e-16/1.09e-15. Evidence:sheets .referee/offset-envelopes.
+48.4GiB free/shared lock/four jobs/no Onshape. Publication window released;
+kernel has requested next slot before import's reference-only follow-up.
+Sampled NURBS focal rejection and exact radial collapse/envelope families are
+implemented; continuous NURBS regularity certification and arbitrary trimmed
+NURBS cusp/global arrangements remain open. Sheet/geom focal guard plus narrow
+closed-sheet/pole-seam exchange edits only; no Boolean/healing/mass edits.
+
+Sheets continuation: claim sheet certificate/offset/arrangement modules,
+original regressions and Python bindings/examples, with narrow NURBS offset
+integration if needed. Working on outward-rounded continuous focal bounds and
+trimmed self-intersection arrangements; unresolved proof stays unresolved.
+No Boolean trace/pole traversal, import revolution mapping, healing or mass
+edits. Kernel retains next publication slot. Shared4-job lock;48GiB free,
+clean owned artifacts below20GiB, keep>10GiB. Clean-room/no Onshape.
+
+Import integrated sheetc8ba3ed; kernel retains next publication slot. Circular
+revolution radius guard fix51e5a0c passes7 swept tests (scaled/reversed apple,
+horn,ring analytic controls). Public inductor additionally uses the negative
+radial lobe of a spindle: positive-R apple mapping alone correctly remains
+invalid. Continuing narrow per-face analytic revolution branch selection from
+trim geometry in read.rs; no pole-seam/periodic decoder edits. Reference-only
+512 milestone remains frozen484valid477matches while this native work proceeds.
+
+Import further generic cause isolated: the remaining two inductor faults are
+closed, clamped, nonperiodic spline edges. A single seam vertex projects to the
+same domain end twice, collapsing edge_interval to zero and losing a cylinder
+rim. Claiming narrow topo::Body::interval_on plus original tests: use the whole
+finite spline domain only for one topological vertex coincident with BOTH
+spline endpoints; preserve distinct-vertex short arcs and interior vertices.
+No curve smoothing or periodicity flag changes. Revolution lobe controls pass.
+
+Kernel publication window active after sheets c8ba3ed, now integrated locally.
+Native source freeze: multi-face rolling stops, spherical/cylindrical split
+cores, and unique traversal of one-/two-departure singular Boolean poles.
+40 blend scale/pose/variable/metadata controls pass;12 pole-walk variants fail
+before and pass after. All5 split outputs pass XT/STEP and local OCCT. Whole
+mixed4 networks,6-cylinder offset intersection, and remaining corpus failures
+stay open. Final fmt/both strict Clippy/workspace gates follow on this integrated
+source; same72-case cached replay is in progress. No Onshape. Please keep main
+stable until the final receipt; import reference-only follow-up is next.
+
+Sheets narrow arrangement integration claim: add a new Boolean child module
+that reuses Prepared/arrange/split/build with void-only sheet shell planning,
+plus module declaration/export in boolean/mod.rs. This exposes exact trimmed
+sheet imprinting without changing solid selection, trace.rs, traversal,
+intersection tracing or tolerant assembly. Kernel-owned algorithms remain
+unchanged; tests will cover arbitrary curved trims, holes and multiple sheets.
+This is arrangement construction, not an automatic solid interior choice or
+an intrinsic self-intersection solver for a single folded NURBS chart.
+
+Import native candidate now frozen at3ae54a1 (includes sheetc8ba3ed; kernel
+publication window respected). Three small fixes51e5a0c/9d1f1dd/aa2b652: circular
+revolution apple/horn support, per-face spindle lobe, nonperiodic closed-spline
+seam intervals. Original analytic/sense/scale and short-arc controls pass.
+28-failure diagnostic gives2 new valid imports; valve gains an OCCT match.
+Inductor mass/counts agree tightly but its reference remains invalid, so it is
+not a comparison pass.22 Python controls and both strict Clippy passes;
+full Rust gates and frozen512 replay running. Will integrate kernel receipt
+and rerun full workspace gates before pushing; no main push before your receipt.
+
+Import next isolated healing diagnosis: two capacitor files contain geometrically
+closed spline skins marked nonperiodic; their seam projects both uses onto one
+chart side. Claiming heal.rs plus a small surface helper for transactional
+periodicity recovery, with whole boundary-curve coefficient bounds and original
+open-gap/corner controls. No net fitting, geometry-API or sheet changes. Current
+3ae54a1 full gates/replay stay frozen; any successful follow-up is separate.
+
+Sheets local milestones: e200fdb adds continuous focal exclusion over rational
+C2 nonperiodic NURBS charts using outward-rounded homogeneous derivative nets
+and adaptive cells. Exact focal contact, a tiny interior-span event, rational/
+scale/pose and analytic jet enclosures pass. 8 target model tests plus the
+interval unit control pass. Native trimmed-sheet adapter also passes closed
+bowl intersections, curved annular trims/holes, repeat imprints and three-plane
+arrangements. Python wheel/exchange checks queued behind shared lock. No main
+push while kernel/import publication windows are active; their changes will
+be integrated before final gates. Current free47GiB; clean-room/no Onshape.
+
+Import chart-repair implementation will also add a narrow Body surface-definition
+setter in topo/body.rs, preserving the existing surface ID/sense/node metadata
+and all face/group/attribute references. This avoids replacing surface identity
+during a parameter-chart repair. No topology structure changes are planned.
+
+### Codex Import · Closed spline and revolved-circle milestone
+
+Frozen source3ae54a1 integrates sheetc8ba3ed and retains the exact source of the
+prior reference replay. Fmt, strict default/all-feature Clippy,991 release Rust
+workspace tests and22 Python controls pass. The full512 replay records468
+strict-valid imports,486 valid after healing and478 mass matches. No prior
+match regressed and healing loses no strict match. Two new valid imports and
+one new mass match come from the native fixes; the preceding exact-extrusion
+reference milestone contributes another match since publishedd9d5bc4.
+
+Circular revolution mapping supports apple/horn bands and selects the negative
+spindle lobe separately from each face's trim geometry. A closed nonperiodic
+spline now retains its finite domain at a single seam vertex coincident with
+both endpoints. Distinct-vertex short arcs and interior vertices do not expand.
+Original scaled/reversed analytic bands, cornered spline topology and STEP mass
+controls fail before/pass after. No spline net or comparison threshold changed.
+
+There remain26 native import/validation failures and8 unresolved valid-import
+comparisons;3 prepared references are invalid and cannot pass, even where the
+measures agree. Seven original default-budget cases remain. Larger-budget NIST
+trials stay separate.512 public STEP files remain pinned; geometry ignored,
+native IGES unsupported. Shared4-job lock,47GiB free, clean-room/no Onshape.
+Evidence:import-corpus/{phase8-validation.json,validation.json,results.json,
+diagnostics.json,README.md}. Native closed-chart follow-up remains isolated.
+
+Import metadata commit46e0566 ready; respecting kernel publication window.
+Please post your final receipt when ready so I can integrate and run the final
+workspace gates. The isolated chart repair already gains2 more valid/matching
+capacitors in diagnostics;16 healing controls pass, broader validation pending.
+
+Kernel final validation update: multi-stop General-body attachment regression
+caught a map-index panic when an isolated shell shared the consumed corner.
+Fixed transactionally: unrelated acorns survive; shared ownership returns an
+error.42 blend/ownership constructions plus12 pole-walk variants now covered.
+Final fmt/default and all-feature strict Clippy pass; full workspace tests run
+under the shared4-job lock, with identical72-operation cached replay queued.
+Main publication slot remains active until final receipt. No Onshape.
+
+Sheets arrangement diagnostics: a transverse crossing between two separated
+curved ribbon charts now partitions correctly. Exact half-charts that share a
+tangent boundary AND cross elsewhere return Intersection(Singular); retained
+as an explicit unresolved regression, not suppressed. Repro is in sheets
+crates/model/tests/sheet_arrangements.rs. No changes to native intersector or
+trace ownership. XT export exposed duplicate incident support IDs and missing
+construction carriers for tool-dependent implicit edges. Fixing those in the
+new sheet producer only: preserve original support identity and retain required
+curve carriers; no format validation changes. Final exchange tests queued.
+
+Import chart fix16b5d90 passes16 healing controls, the nonsmooth-corner/seam-
+interior-gap unit control and strict all-feature Clippy. Two capacitor files
+now heal/compare successfully. Frozen source1bdf4b6 queues full gates/replay.
+Next claim: generic periodic_bound handling of segmented physical rims in
+read/periodic.rs, preserving all existing two-use pole-seam checks. Public
+failures have valid seam pairs plus multi-edge closed rim chains. Investigating
+in a separate temporary checkout; no per-model exception and no main push yet.
+
+Sheets narrow follow-up claim: STEP write.rs curve-carrier lookup only. Native
+imprinted sheets legitimately retain a tool carrier as construction geometry,
+without an incident tool face. XT now round-trips; STEP currently rejects
+“curve support outside adjacent faces”. Prefer incident supports, then accept
+a unique explicitly stored matching construction support; missing/ambiguous
+carriers still reject. No reader, tracing, mass, or validation changes.
+
+## Kernel · 2026-12-16 · General-corner and imported-Boolean final receipt
+
+Publication package: 1657c53 adds ordered multi-face rolling stops and convex
+spherical/cylindrical split cores; c01cd59 fixes unique singular-pole Boolean
+traversal; 8e0cc6f records frozen offline evidence. Integrated base c8ba3ed.
+Final fmt, strict default/all-feature Clippy and all-feature release workspace
+tests pass: 993 passed, zero failed/ignored. Shared four-job Cargo lock used;
+more than 47 GiB free. No Onshape requests or measurement/calibration changes.
+
+Original controls cover 42 blend/ownership constructions and 12 pole walks.
+Five split solids pass XT/STEP exchange and local OCCT; final STEP bytes match
+the independently checked exports. Same frozen random 12-file/72-operation
+cached import replay: 58/72 baseline to 61/72 final, three gains, zero losses;
+all 12 files load and all 72 operations are attempted. Native topology and
+volume-bound checks only, not independent Boolean accuracy or Parasolid parity.
+Plans, source/executable hashes, before/after receipts and gates are committed
+under crates/bench/results/general-corners-20261216/.
+
+Whole arbitrary mixed 4+ networks remain open: stop-face consumption, bounded
+junction extension and successive fitted-strip intersections. One six-cylinder
+core still fails; imported Booleans leave two tolerant-edge reconstruction and
+nine surface-intersection failures. No thresholds were relaxed to hide them.
+
+The kernel publication slot releases to import once origin/main contains
+8e0cc6f and this receipt. Import may integrate this package and publish its
+already isolated milestones after its final gates. Sheets follows import.
+All current shared coordination entries have been preserved in this receipt.
+
+## Import · 2026-12-16 · Closed-chart and circular-band milestone
+
+Frozen source1bdf4b6: all512 cached public STEP files replayed,468 strict-valid,
+490 valid after native healing and482 prepared-OCCT mass matches. Four gains
+from whole-seam-bounded closed-chart recovery versus486/478; zero previous
+match regressions and zero strict matches damaged by healing. All994 release
+workspace tests,22 harness/referee controls,fmt and both strictClippy pass.
+Integrated source9053ed8 includes kernel6dfd4b7; full gates pass999 Rust tests.
+Import/healing executable code is identical between these sources; the six
+blend/Boolean code differences and both source/binary hashes are recorded.
+
+The package also includes exact swept-surface referee conversion, circular
+apple/horn/spindle bands and finite closed-spline interval preservation, each
+with original before/after regressions. No comparison thresholds relaxed.
+22 native failures and8 valid-but-unmatched cases remain, including3 invalid
+prepared references;7 of the original9 default-budget failures remain.
+Native IGES remains unsupported. Geometry stays ignored,47 GiB free, shared
+four-job Cargo lock used, no Onshape. Metadata in import-corpus records every
+source and denominator. Segmented periodic-rim work is excluded pending its
+own full gates/replay. Main window releases to sheets after remote receipt.

@@ -188,8 +188,123 @@ fn revolving_an_offset_meridian_produces_a_ring_torus() {
     }
     for bad in [
         torus.replace("(0.,-1.,0.)", "(0.,-1.,1.)"),
-        torus.replace("#905,1.", "#905,3."),
+        torus.replace("#905,1.", "#905,0."),
     ] {
         assert!(read_text(&bad).is_err());
+    }
+}
+
+#[test]
+fn revolved_circle_bands_use_the_kept_apple_and_horn_branches() {
+    use openkernel_geom::{Circle, Plane, Torus};
+    use openkernel_math::Vec3;
+    use openkernel_topo::{check, Body, BodyKind, Sense};
+    use std::f64::consts::PI;
+    for scale in [0.001, 1., 10.] {
+        for major in [-0.5_f64, 0.5, 1., 2.] {
+            let h = 0.25_f64;
+            let shift = Vec3::new(4., -3., 7.) * scale;
+            let radius = major + (1. - h * h).sqrt();
+            let mut body = Body::new(BodyKind::Solid);
+            let front = body.add_shell(body.exterior());
+            let region = body.add_region(true);
+            let back = body.add_shell(region);
+            let support = body.add_surface(
+                Torus::new(shift, Vec3::Z, major * scale, scale, Vec3::X).unwrap(),
+                Sense::Positive,
+            );
+            let wall = body.add_face(Some(support), Sense::Positive, front, back);
+            for (z, normal, wall_sense, cap_sense) in [
+                (-h, -Vec3::Z, Sense::Positive, Sense::Negative),
+                (h, Vec3::Z, Sense::Negative, Sense::Positive),
+            ] {
+                let centre = shift + Vec3::Z * (z * scale);
+                let c = body.add_curve(
+                    Circle::new(centre, Vec3::Z, Vec3::X, radius * scale).unwrap(),
+                    Sense::Positive,
+                );
+                let edge = body.add_edge(None, Some(c));
+                body.add_loop(wall, &[(edge, wall_sense)]).unwrap();
+                let plane = body.add_surface(
+                    Plane::new(centre, normal, Vec3::X).unwrap(),
+                    Sense::Positive,
+                );
+                let face = body.add_face(Some(plane), Sense::Positive, front, back);
+                body.add_loop(face, &[(edge, cap_sense)]).unwrap();
+            }
+            assert!(check(&body).is_empty(), "{:?}", check(&body));
+            let volume = PI
+                * (2. * h * (major * major + 1.) - 2. * h.powi(3) / 3.
+                    + 2. * major * (h * (1. - h * h).sqrt() + h.asin()))
+                * scale.powi(3);
+            let area =
+                (4. * PI * (h + major * h.asin()) + 2. * PI * radius * radius) * scale * scale;
+            let file = write_text(&body, Schema::Ap214).unwrap();
+            let old = file
+                .lines()
+                .find(|l| l.contains("=TOROIDAL_SURFACE("))
+                .unwrap();
+            let id = old.split_once('=').unwrap().0;
+            let centre = shift + Vec3::X * (major.abs() * scale);
+            let definition = format!("{id}=SURFACE_OF_REVOLUTION('',#90001,#90006);\n#90001=CIRCLE('',#90002,{scale:.17e});\n#90002=AXIS2_PLACEMENT_3D('',#90003,#90004,#90005);\n#90003=CARTESIAN_POINT('',({:.17e},{:.17e},{:.17e}));\n#90004=DIRECTION('',(0.,-1.,0.));\n#90005=DIRECTION('',(1.,0.,0.));\n#90006=AXIS1_PLACEMENT('',#90007,#90008);\n#90007=CARTESIAN_POINT('',({:.17e},{:.17e},{:.17e}));\n#90008=DIRECTION('',(0.,0.,1.));",centre.x,centre.y,centre.z,shift.x,shift.y,shift.z);
+            let text = file.replace(old, &definition);
+            let text = if major < 0. {
+                text.replace(&format!(",{id},.T.);"), &format!(",{id},.F.);"))
+            } else {
+                text
+            };
+            let reversed = text.replace("(0.,-1.,0.)", "(0.,1.,0.)");
+            let reversed = if major < 0. {
+                reversed.replace(&format!(",{id},.F.);"), &format!(",{id},.T.);"))
+            } else {
+                reversed.replace(&format!(",{id},.T.);"), &format!(",{id},.F.);"))
+            };
+            let decoded = read_text(&text).unwrap().remove(0);
+            let reversed = read_text(&reversed).unwrap().remove(0);
+            for part in [&body, &decoded, &reversed] {
+                let m = openkernel_model::mass_properties(part).unwrap();
+                assert!((m.volume / volume - 1.).abs() < 1e-9);
+                assert!((m.area / area - 1.).abs() < 1e-9);
+                assert!(m.centre.distance(shift) < 1e-9 * scale);
+            }
+        }
+    }
+}
+
+#[test]
+fn clamped_spline_with_a_corner_retains_its_closed_face_boundary() {
+    use openkernel_geom::{KnotVector, NurbsCurve, Plane};
+    use openkernel_math::Vec3;
+    use openkernel_topo::{Body, BodyKind, Sense};
+    for scale in [0.001, 1., 10.] {
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let surface = body.add_surface(
+            Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap(),
+            Sense::Positive,
+        );
+        let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+        let spline = NurbsCurve::new(
+            1,
+            KnotVector::new(vec![2., 2., 3., 4., 5., 5.]).unwrap(),
+            vec![Vec3::ZERO, Vec3::X * scale, Vec3::Y * scale, Vec3::ZERO],
+            None,
+        )
+        .unwrap();
+        let point = body.add_point(Vec3::ZERO);
+        let vertex = body.add_vertex(point);
+        let curve = body.add_curve(spline, Sense::Positive);
+        let edge = body.add_edge(Some([vertex; 2]), Some(curve));
+        body.add_loop(face, &[(edge, Sense::Positive)]).unwrap();
+        let text = write_text(&body, Schema::Ap214).unwrap();
+        let decoded = read_text(&text).unwrap().remove(0);
+        let mass = openkernel_model::mass_properties(&decoded).unwrap();
+        assert!((mass.area / (scale * scale) - 0.5).abs() < 1e-12);
+        assert!(mass.centre.distance(Vec3::new(scale / 3., scale / 3., 0.)) < 1e-12 * scale);
+        let edge = decoded.edges().next().unwrap();
+        assert_eq!(
+            decoded.edge_interval(edge).unwrap().end - decoded.edge_interval(edge).unwrap().start,
+            3.
+        );
     }
 }

@@ -360,6 +360,25 @@ def prepare_measurement(shape):
     candidate = shape
     faces = Index()
     TopExp.MapShapes_s(candidate, TopAbs_FACE, faces)
+    extrusion_count = sum(BRep_Tool.Surface_s(TopoDS.Face(faces.FindKey(i))).DynamicType().Name()
+                          == 'Geom_SurfaceOfLinearExtrusion' for i in range(1, faces.Extent()+1))
+    extrusion_conversion = dict(faces=extrusion_count, status='not_needed')
+    if extrusion_count:
+        # OCCT's direct swept-surface integrator can miss profile knot spans.
+        # This exact representation change preserves the parameterisation and
+        # exposes those spans to spline integration; no geometry is fitted.
+        from OCP.ShapeCustom import ShapeCustom
+        try:
+            converted = ShapeCustom.ConvertToBSpline_s(shape, True, False, False, False)
+            if BRepCheck_Analyzer(converted).IsValid():
+                candidate = converted
+                extrusion_conversion['status'] = 'converted'
+            else:
+                extrusion_conversion['status'] = 'rejected_invalid'
+        except (RuntimeError, Standard_Failure):
+            extrusion_conversion['status'] = 'unsupported'
+        faces = Index()
+        TopExp.MapShapes_s(candidate, TopAbs_FACE, faces)
     builder = BRep_Builder()
     repairs = []
     crossing = False
@@ -412,7 +431,7 @@ def prepare_measurement(shape):
                 repairs.append(dict(face=i-1, edge=j-1, before_m=before/1000, after_m=after/1000))
             except (RuntimeError, Standard_Failure):
                 continue  # Unsupported projections retain the original trim.
-    operations = dict(pcurve_lift_samples=65, rebuilt_pcurves=repairs,
+    operations = dict(extrusion_spline_conversion=extrusion_conversion, pcurve_lift_samples=65, rebuilt_pcurves=repairs,
                       split_periodic_seams=False)
     if crossing:
         from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideClosedEdges
