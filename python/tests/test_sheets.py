@@ -551,3 +551,38 @@ def test_imported_complete_torus_windows(tmp_path, reverse, extension, operation
     for u, v in [((0., 7.), (0., math.tau)), ((0., math.tau), (0., 7.))]:
         with pytest.raises(ValueError):
             getattr(source, operation)(u, v)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend"])
+def test_imported_spherical_polar_windows(tmp_path, reverse, extension, operation):
+    import math
+    from openkernel import Sphere
+    source = Sheet.from_faces(Sphere(2), [0]).trim((.2, 1.4), (-.3, .4))
+    if reverse:
+        source = source.reversed()
+    path = tmp_path / f"polar.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    for v, edges in [
+        ((-math.pi/2, math.pi/2), 0),
+        ((.2, math.pi/2), 1),
+        ((-math.pi/2, -.2), 1),
+    ]:
+        restored = getattr(source, operation)((-8., -8.+math.tau), v)
+        factor = 2*math.pi*(math.sin(v[1])-math.sin(v[0]))
+        assert restored.is_valid and restored.counts == (1, edges, 0)
+        assert restored.area == pytest.approx(4*factor, rel=1e-8)
+        (restored.export_step if extension == "step" else restored.export_xt)(path)
+        readback = Sheet.read(path)
+        assert readback.is_valid and readback.counts == (1, edges, 0)
+        assert readback.area == pytest.approx(4*factor, rel=1e-8)
+        r = 2 + .05*(-1 if reverse else 1)
+        assert readback.offset(.05).area == pytest.approx(factor*r*r, rel=1e-8)
+        layer = readback.thicken(.05)
+        assert layer.is_valid
+        assert layer.volume == pytest.approx(factor*abs(r**3-8)/3, rel=1e-7)
+    for v in [(-math.pi/2-.01, math.pi/2), (-math.pi/2, math.pi/2+.01)]:
+        with pytest.raises(ValueError):
+            getattr(source, operation)((0., math.tau), v)

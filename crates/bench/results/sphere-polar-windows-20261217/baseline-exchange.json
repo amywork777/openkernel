@@ -1,0 +1,32 @@
+[
+  {
+    "window": "full",
+    "counts": [
+      1,
+      2,
+      0
+    ],
+    "export_step": "ok",
+    "thicken": "ok"
+  },
+  {
+    "window": "north",
+    "counts": [
+      1,
+      2,
+      0
+    ],
+    "export_step": "ok",
+    "thicken": "ok"
+  },
+  {
+    "window": "south",
+    "counts": [
+      1,
+      2,
+      0
+    ],
+    "export_step": "ok",
+    "thicken": "ok"
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "operation": "trim",
+    "window": "full",
+    "accepted": true,
+    "area": 50.26548245743668,
+    "counts": [
+      1,
+      2,
+      0
+    ]
+  },
+  {
+    "operation": "trim",
+    "window": "north",
+    "accepted": true,
+    "area": 20.13963634776343,
+    "counts": [
+      1,
+      2,
+      0
+    ]
+  },
+  {
+    "operation": "trim",
+    "window": "south",
+    "accepted": true,
+    "area": 20.13963634776343,
+    "counts": [
+      1,
+      2,
+      0
+    ]
+  },
+  {
+    "operation": "extend",
+    "window": "full",
+    "accepted": true,
+    "area": 50.26548245743668,
+    "counts": [
+      1,
+      2,
+      0
+    ]
+  },
+  {
+    "operation": "extend",
+    "window": "north",
+    "accepted": true,
+    "area": 20.13963634776343,
+    "counts": [
+      1,
+      2,
+      0
+    ]
+  },
+  {
+    "operation": "extend",
+    "window": "south",
+    "accepted": true,
+    "area": 20.13963634776343,
+    "counts": [
+      1,
+      2,
+      0
+    ]
+  }
+]

@@ -5448,3 +5448,5 @@ Forge complete torus support windows validated on source 10149aef9ea6d99a21f205f
 
 
 Forge Dec17 noncircular high-valence milestone, source 6258f534a713c04d355fa1ce713b2a7e29a0b10a on 3623e7b75942fc87baca0b6b1d9ea5ecca2e2399. Six new mixed-five/cylinder-six fixtures pass all native/XT/STEP/OCCT controls versus zero baseline; 48 prior controls remain green. Imported Booleans72/72 exact fresh baseline. Full source gates (1127 tests). Receipt crates/bench/results/noncircular-high-valence-fans-20261217. NOT arbitrary supports, cylinder-five, mixed-six or independent reference parity.
+
+Forge surfacing resumed after verified fillet27976f9, rebased clean. Next gap reproduced: full-longitude spherical pole windows retain collapsed pole rings; native thickening reports success but all three baseline STEP layers are OCCT-invalid. Editing now omits only exact collapsed poles and reconstructs a loopless whole sphere. Full-longitude cap/zone/full sphere controls, imported orientation/metadata and strict domain rejection retained. Focused Rust/Clippy pass. No fan/import changes; full integration and independent referee pending.
