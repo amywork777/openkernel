@@ -1,8 +1,8 @@
 {
-  "source_commit": "1bdf4b607718238d3b6f7d466aa62ef3d6844998",
+  "source_commit": "1c33a8c123aa3e8bd1deb28298150adec7089757",
   "corpus_provenance": {
-    "git_commit": "1bdf4b607718238d3b6f7d466aa62ef3d6844998",
-    "binary_sha256": "5bff0af4c9a31c804ba0ed506b10e1e38192479203a0ea0448f48d7ac8b800df",
+    "git_commit": "1c33a8c123aa3e8bd1deb28298150adec7089757",
+    "binary_sha256": "ef90cc5db58a13c65c1be16d79f5be76cf6a03d64e7cde5b735770fc66223bb3",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -13,14 +13,14 @@
   "corpus_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 490,
-    "mass_match_after_native_repair": 482,
-    "native_repair_imported": 490,
-    "native_repair_mass_match": 482,
-    "native_imported": 468,
-    "native_mass_match": 461,
-    "occt_healed_imported": 228,
-    "occt_healed_mass_match": 228
+    "imported_after_native_repair": 494,
+    "mass_match_after_native_repair": 486,
+    "native_repair_imported": 494,
+    "native_repair_mass_match": 486,
+    "native_imported": 472,
+    "native_mass_match": 465,
+    "occt_healed_imported": 249,
+    "occt_healed_mass_match": 249
   },
   "source_summaries": {
     "ABC": {
@@ -44,20 +44,20 @@
       "native_repair_mass_match": 219,
       "native_imported": 223,
       "native_mass_match": 217,
-      "occt_healed_imported": 90,
-      "occt_healed_mass_match": 90
+      "occt_healed_imported": 104,
+      "occt_healed_mass_match": 104
     },
     "KiCad": {
       "total": 256,
       "mass_matches_lost_by_healing": 0,
-      "imported_after_native_repair": 240,
-      "mass_match_after_native_repair": 237,
-      "native_repair_imported": 240,
-      "native_repair_mass_match": 237,
-      "native_imported": 220,
-      "native_mass_match": 219,
-      "occt_healed_imported": 137,
-      "occt_healed_mass_match": 137
+      "imported_after_native_repair": 244,
+      "mass_match_after_native_repair": 241,
+      "native_repair_imported": 244,
+      "native_repair_mass_match": 241,
+      "native_imported": 224,
+      "native_mass_match": 223,
+      "occt_healed_imported": 144,
+      "occt_healed_mass_match": 144
     },
     "NIST MBE PMI": {
       "total": 28,
@@ -100,7 +100,7 @@
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 994
+      "tests": 1020
     },
     {
       "command": "cargo build --release -p openkernel-step --example import_corpus",
@@ -115,15 +115,15 @@
   "cargo_build_jobs": 4,
   "cargo_incremental": false,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 47.2,
+  "free_disk_gib": 48.0,
   "downloaded_public_geometry_committed": false,
-  "gate_log_sha256": "1f389b4d921e63fc03e3b1e159bbcd153cdb4a9613df6338123483c3fd449674",
-  "python_controls_log_sha256": "e48a971de82b585b195006e44f2a95c7a742084debf2fd90484ec4f0ad344a72",
-  "results_sha256": "46a7b6e8b26aa1de0d71c6fac8ac8c55e7853bb48f8971868d78371997238b85",
-  "corpus_log_sha256": "3611fb022a2e025775ae49f6d084fc7c01d866f20d90a38dea3d547861011b75",
+  "gate_log_sha256": "dbdd09e077710025491b4f3870b4ebc8bc0f4c283957b00e0d562646420393a7",
+  "python_controls_log_sha256": "31be0f4622e7732fbc994b40f0e2fbb05f294b258754b8eef989fa1df5fc64f7",
+  "results_sha256": "61108e7eacb109324df6778f83285d15c6b9817bedd7b5582fcf89d27a45f3c3",
+  "corpus_log_sha256": "367ce7fbedf71bfa90b48b566101622f144fd42fb76eaee66a07eb2e632952ab",
   "baseline_512_provenance": {
-    "git_commit": "3ae54a12b777a2a2c9636d3e9e749c6fd94f3c91",
-    "binary_sha256": "6faff3969880b41da03676600bd72954a3f41b3e5592bd638aaedc16f9e51df8",
+    "git_commit": "1bdf4b607718238d3b6f7d466aa62ef3d6844998",
+    "binary_sha256": "5bff0af4c9a31c804ba0ed506b10e1e38192479203a0ea0448f48d7ac8b800df",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -134,26 +134,26 @@
   "baseline_512_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 486,
-    "mass_match_after_native_repair": 478,
-    "native_repair_imported": 486,
-    "native_repair_mass_match": 478,
+    "imported_after_native_repair": 490,
+    "mass_match_after_native_repair": 482,
+    "native_repair_imported": 490,
+    "native_repair_mass_match": 482,
     "native_imported": 468,
     "native_mass_match": 461,
     "occt_healed_imported": 228,
     "occt_healed_mass_match": 228
   },
   "new_matches": [
-    "kicad-94e00a8dff73b32c",
-    "kicad-2e3e9739d76809fc",
-    "kicad-7284a27c8dcd5662",
-    "kicad-14249e55a57bb6e1"
+    "kicad-26bd5491421152c8",
+    "kicad-b62a8d75a1f6cb3a",
+    "kicad-256462468c52f7d4",
+    "kicad-bf9f0db3a1b5a632"
   ],
   "new_valid_imports": [
-    "kicad-94e00a8dff73b32c",
-    "kicad-2e3e9739d76809fc",
-    "kicad-7284a27c8dcd5662",
-    "kicad-14249e55a57bb6e1"
+    "kicad-26bd5491421152c8",
+    "kicad-b62a8d75a1f6cb3a",
+    "kicad-256462468c52f7d4",
+    "kicad-bf9f0db3a1b5a632"
   ],
   "previously_matching_regressions": [],
   "mass_matches_lost_by_healing": [],
@@ -203,8 +203,8 @@
     "native_repair_mass_match": 245,
     "native_imported": 248,
     "native_mass_match": 242,
-    "occt_healed_imported": 91,
-    "occt_healed_mass_match": 91
+    "occt_healed_imported": 105,
+    "occt_healed_mass_match": 105
   },
   "previous_124": {
     "total": 124,
@@ -215,8 +215,8 @@
     "native_repair_mass_match": 117,
     "native_imported": 116,
     "native_mass_match": 115,
-    "occt_healed_imported": 41,
-    "occt_healed_mass_match": 41
+    "occt_healed_imported": 42,
+    "occt_healed_mass_match": 42
   },
   "reference_rectangle_refinement": {
     "models": 99,
@@ -266,7 +266,7 @@
       "status": "converted"
     }
   },
-  "raw_occt_mass_matches": 472,
+  "raw_occt_mass_matches": 476,
   "revolution_and_closed_spline_regressions": {
     "apple-before.log": "f170ad47473bcc1f643f54878dfdd2cd12a94f79428112ff52aa1b3ac0081d7f",
     "apple-after.log": "7247aaf416416a59ff2ea53924bf1f7b7b0b24616316060ad88334a28536af3a",
@@ -287,32 +287,75 @@
     "kicad-462b44695e2cdcdc"
   ],
   "pass_rates_percent": {
-    "native_imported": 91.41,
-    "imported_after_native_repair": 95.7,
-    "mass_match_after_native_repair": 94.14
+    "native_imported": 92.19,
+    "imported_after_native_repair": 96.48,
+    "mass_match_after_native_repair": 94.92
   },
-  "integration_validation": {
-    "source_commit": "9053ed89883b144d87ffdc8751759d89f6f8c9d0",
-    "working_tree_dirty": false,
-    "kernel_main": "6dfd4b7",
-    "corpus_source": "1bdf4b607718238d3b6f7d466aa62ef3d6844998",
-    "tests": 999,
-    "gate_log_sha256": "6c8c4ce7fb7e57b78f4038b4f40a64f65da1bff61d4912c74e23331aa6c65a55",
-    "binary_sha256": "c62ee14d01d9f6ca43e5d2df73894ec4f816fc7c8b9beeba132c7d5d7e32569d",
-    "commands_passed": [
+  "build_target_note": "Fresh checkout-specific Cargo target; prior shared-target blend failures are retained in the ignored diagnostic log. No source workaround.",
+  "segmented_rim_validation": {
+    "source_commit": "7d384d8a68f3e2cff5423b96fd02f00ae469884f",
+    "provenance": {
+      "git_commit": "7d384d8a68f3e2cff5423b96fd02f00ae469884f",
+      "binary_sha256": "6385d90a01ca38fe51a6224b5b61726d98c76430569bfc9a33b9ba78fb75805f",
+      "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+      "working_tree_dirty": false,
+      "timeout_seconds": 60.0,
+      "native_repair_budget_m": 1e-07,
+      "pipeline_version": 3,
+      "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+    },
+    "corpus_summary": {
+      "total": 512,
+      "mass_matches_lost_by_healing": 0,
+      "imported_after_native_repair": 491,
+      "mass_match_after_native_repair": 483,
+      "native_repair_imported": 491,
+      "native_repair_mass_match": 483,
+      "native_imported": 469,
+      "native_mass_match": 462,
+      "occt_healed_imported": 241,
+      "occt_healed_mass_match": 241
+    },
+    "baseline_summary": {
+      "total": 512,
+      "mass_matches_lost_by_healing": 0,
+      "imported_after_native_repair": 490,
+      "mass_match_after_native_repair": 482,
+      "native_repair_imported": 490,
+      "native_repair_mass_match": 482,
+      "native_imported": 468,
+      "native_mass_match": 461,
+      "occt_healed_imported": 228,
+      "occt_healed_mass_match": 228
+    },
+    "new_matches": [
+      "kicad-b62a8d75a1f6cb3a"
+    ],
+    "previously_matching_regressions": [],
+    "rust_tests": 997,
+    "python_controls": 22,
+    "checks": [
       "fmt",
       "strict default Clippy",
       "strict all-feature Clippy",
-      "all-feature release workspace tests",
-      "corpus example build"
+      "all-feature release workspace tests"
     ],
-    "code_changes_since_corpus_source": [
-      "crates/model/src/blend/network.rs",
-      "crates/model/src/blend/network/curved.rs",
-      "crates/model/src/blend/variable.rs",
-      "crates/model/src/blend/variable/spline.rs",
-      "crates/model/src/blend/variable/spline/fan.rs",
-      "crates/model/src/boolean/trace.rs"
-    ]
+    "gate_log_sha256": "d9443d478a92a71a8457db1c052cb0b163728002caa69c2b83da4ce8418046fb",
+    "results_sha256": "c27393547c702ccac974c7b909fe59ea76d13ff8a587f957552400d3ae5f44bd",
+    "python_log_sha256": "66606674fc7733d8f6cb3d7f8e8999d7fe13aeb0fb7c79b0ccc6c4b1b1ed8b2d",
+    "segmented_rim_regression_before_sha256": "0e6c9268fa84a3caee08bcd38df91e2b5734c5b83e81f1a3defa3c54d861b185",
+    "segmented_rim_regression_after_sha256": "894f4099ad3650498e6a7c5dd840e099c5de08fc0b9982a3b91634305961f06c"
+  },
+  "uv_line_regressions": {
+    "uv-line-frozen-before.log": "14601166340d48955b40bf618d56fd23df7c270b772d65204ac45a84cc75aac2",
+    "uv-line-after.log": "91bd602bf421aeb43f5785f3c859434f784c17a2ae1d9f442fe55132c9b6c0eb",
+    "uv-line-clippy.log": "17c681e4acc37dbb414b6f863b0b703b764b64e3abe716310d1ab60f6aa3a5bc"
+  },
+  "superseded_shared_target_gate": {
+    "source": "2381f4eb84dbbb38d71b6ad0459e7781f43e5a72",
+    "status": "failed; superseded by fresh target validation",
+    "failed_test_suite": "openkernel-model general_corners (four tests)",
+    "log_sha256": "562a0bc6e8da7f7f60c4c92df56efa228d75f0fac35045bf3fa19d021c2b7938",
+    "resolution": "All four unchanged blend controls and the full integrated workspace pass in the fresh target. Old shared artifacts removed under the Cargo lock."
   }
 }
