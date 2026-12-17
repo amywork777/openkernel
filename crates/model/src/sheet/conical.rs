@@ -52,11 +52,19 @@ pub(super) fn circular_rim(
         return Ok(None);
     }
     let points = uv.points();
-    if points[0].y != points[1].y || points[0].x == points[1].x {
+    let meridian = matches!(surface, super::Surface::Sphere(_))
+        && points[0].x == points[1].x
+        && points[0].y != points[1].y;
+    if !meridian && (points[0].y != points[1].y || points[0].x == points[1].x) {
         return Ok(None);
     }
     let v = points[0].y;
-    let direction = if points[1].x > points[0].x { 1. } else { -1. };
+    let (start, end) = if meridian {
+        (points[0].y, points[1].y)
+    } else {
+        (points[0].x, points[1].x)
+    };
+    let direction = if end > start { 1. } else { -1. };
     let (centre, axis, x_axis, radius) = match surface {
         super::Surface::Cone(cone) => (
             cone.point + cone.axis * v,
@@ -64,6 +72,16 @@ pub(super) fn circular_rim(
             cone.x_axis,
             cone.radius + v * cone.sin_half_angle / cone.cos_half_angle,
         ),
+        super::Surface::Sphere(sphere) if meridian => {
+            let u = points[0].x;
+            let radial = sphere.x_axis * u.cos() + sphere.axis.cross(sphere.x_axis) * u.sin();
+            (
+                sphere.centre,
+                radial.cross(sphere.axis),
+                radial,
+                sphere.radius,
+            )
+        }
         super::Surface::Sphere(sphere) => (
             sphere.centre + sphere.axis * (sphere.radius * v.sin()),
             sphere.axis,
@@ -73,7 +91,7 @@ pub(super) fn circular_rim(
         _ => return Ok(None),
     };
     let circle = Circle::new(centre, axis * direction, x_axis, radius)?;
-    let arc = NurbsCurve::arc(&circle, points[0].x * direction, points[1].x * direction)?;
+    let arc = NurbsCurve::arc(&circle, start * direction, end * direction)?;
     let domain = arc.domain();
     Ok(Some(TrimmedCurve::new(
         arc.into(),

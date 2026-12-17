@@ -122,14 +122,30 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
                     1.,
                 ))
             };
-            let wall = NurbsSurface::approximating(
-                (5, KnotVector::bezier(5, 0., 1.)?),
-                (1, KnotVector::bezier(1, 0., 1.)?),
-                (false, false),
-                (true, false),
-                sheet.res_linear() * 0.125,
-                &mut value,
-            )?;
+            // Exact circular rims share rational weights and angular knots.
+            // Their ruled wall needs no fit, even for a very thin small part.
+            let circular = super::conical::circular_rim(source, &uv)?
+                .zip(super::conical::circular_rim(target, &target_uv)?);
+            let wall = if let Some((first, second)) = circular {
+                let (Curve::Nurbs(first), Curve::Nurbs(second)) = (first.basis(), second.basis())
+                else {
+                    return Err(bad("missing rational circular wall rims"));
+                };
+                NurbsSurface::skin(
+                    &[first.over(0., 1.)?, second.over(0., 1.)?],
+                    Some(&[0., 1.]),
+                    1,
+                )?
+            } else {
+                NurbsSurface::approximating(
+                    (5, KnotVector::bezier(5, 0., 1.)?),
+                    (1, KnotVector::bezier(1, 0., 1.)?),
+                    (false, false),
+                    (true, false),
+                    sheet.res_linear() * 0.125,
+                    &mut value,
+                )?
+            };
             let sid = body.add_surface(wall, Sense::Positive);
             let face = body.add_face(Some(sid), sign, front, back);
             let mut uses = vec![
