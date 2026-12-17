@@ -21,6 +21,7 @@ mod samples;
 mod seam;
 mod sp_curve;
 mod surface;
+mod surface_restriction;
 mod trimmed_curve;
 
 pub use curve::{Circle, CurveDerivs, Ellipse, Line};
