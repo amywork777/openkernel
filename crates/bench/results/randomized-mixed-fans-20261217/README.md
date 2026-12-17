@@ -1,0 +1,1 @@
+Fresh mixed-convexity confirmation and convex controls. Keep unopened until the candidate is frozen and prior regressions pass. Preserve every input and source-construction failure. No tuning or resampling after opening.
