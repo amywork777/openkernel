@@ -302,11 +302,13 @@ pub(super) fn roll(
         length: total,
         tolerance: trace_tolerance,
     };
+
     let cuts = if let Some(stops) = &stops {
         fan::breaks(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v)).ok_or_else(bad)?
     } else {
         [vec![0., 1.], vec![0., 1.]]
     };
+
     let mut limits = BTreeMap::new();
     let mut value = |u: f64, v: f64| -> Option<(Vec3, f64)> {
         if stops.is_none() {
@@ -367,6 +369,7 @@ pub(super) fn roll(
     } else {
         tol * 0.1
     };
+
     let patch = 'fit: loop {
         let patch = NurbsSurface::approximating(
             (6, along.clone()),
@@ -418,6 +421,20 @@ pub(super) fn roll(
         }
         break patch;
     };
+
+    let carrier = circular_carrier(curve, walls, signs, radii).filter(|carrier| {
+        (0..=32).all(|i| {
+            (0..=8).all(|j| {
+                let (u, v) = (i as f64 / 32., j as f64 / 8.);
+                let p = patch.point(u, v);
+                carrier.distance_to(p) <= 0.25 * tol
+                    && carrier
+                        .normal_near(p)
+                        .zip(patch.normal(u, v))
+                        .is_some_and(|(a, b)| a.cross(b).norm() <= 1e-5)
+            })
+        })
+    });
     if let (Some(ends), Some(stops)) = (ends, &stops) {
         // Signed distance to a bounded spline can vanish beyond
         // its edge. Verify the true projection and the branch of the cut.
@@ -504,8 +521,9 @@ pub(super) fn roll(
                 }
             }
         }
+
         if stops.iter().any(|s| s.len() > 1) {
-            return fan::insert(body, edge, ends, stops, &cuts, patch);
+            return fan::insert(body, edge, ends, stops, &cuts, patch, carrier);
         }
         arc::insert(
             body,
@@ -513,6 +531,7 @@ pub(super) fn roll(
             ends,
             [stops[0][0].neighbours, stops[1][0].neighbours],
             patch,
+            carrier,
         )
     } else {
         let (x, y) = sa.parameters_of(patch.point(0., 0.));
@@ -522,5 +541,120 @@ pub(super) fn roll(
             .dot(sa.normal(x, y).ok_or_else(bad)?)
             * wa.sign();
         crate::rolled::insert_ring(body, edge, patch, openkernel_topo::Sense::Positive, facing)
+    }
+}
+
+/// Constant balls rolling between two spherical walls have a circular centre
+/// locus: the intersection of their exact offset spheres. Preserve its torus
+/// support even when a stopping fan needs a piecewise parameterized trim fit.
+fn circular_carrier(
+    curve: &Curve,
+    walls: [&Surface; 2],
+    signs: [f64; 2],
+    radii: [f64; 2],
+) -> Option<Surface> {
+    let Curve::Circle(circle) = curve else {
+        return None;
+    };
+    let [Surface::Sphere(a), Surface::Sphere(b)] = walls else {
+        return None;
+    };
+    if radii[0] != radii[1] {
+        return None;
+    }
+    let r = radii[0];
+    let delta = b.centre - a.centre;
+    let d = delta.norm();
+    let axis = delta.normalized()?;
+    if axis.cross(circle.normal).norm() > 1e-10 {
+        return None;
+    }
+    let [ra, rb] = [a.radius - signs[0] * r, b.radius - signs[1] * r];
+    if ra <= 0. || rb <= 0. {
+        return None;
+    }
+    let x = 0.5 * (d + (ra - rb) * (ra + rb) / d);
+    let rho = ((ra - x) * (ra + x)).sqrt();
+    if !rho.is_finite() || rho <= r {
+        return None;
+    }
+    let x_axis = (circle.x_axis - axis * circle.x_axis.dot(axis)).normalized()?;
+    openkernel_geom::Torus::new(a.centre + axis * x, axis, rho, r, x_axis)
+        .ok()
+        .map(Surface::Torus)
+}
+
+#[cfg(test)]
+mod carrier_tests {
+    use super::*;
+    use openkernel_geom::{Circle, Sphere};
+    use openkernel_math::Frame;
+
+    #[test]
+    fn spherical_offsets_preserve_exact_rolling_carriers() {
+        for scale in [0.01, 1., 100.] {
+            for rotated in [false, true] {
+                let frame = if rotated {
+                    Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                let a = Sphere::new(frame.origin(), 8. * scale, frame.z(), frame.x()).unwrap();
+                let b = Sphere::new(
+                    frame.origin() + frame.z() * (6. * scale),
+                    9. * scale,
+                    frame.z(),
+                    frame.x(),
+                )
+                .unwrap();
+                let x = (36. + 64. - 81.) / 12. * scale;
+                let circle = Curve::Circle(
+                    Circle::new(
+                        frame.origin() + frame.z() * x,
+                        frame.z(),
+                        frame.x(),
+                        (64. * scale * scale - x * x).sqrt(),
+                    )
+                    .unwrap(),
+                );
+                let walls = [Surface::Sphere(a), Surface::Sphere(b)];
+                for signs in [[1., 1.], [-1., -1.], [1., -1.], [-1., 1.]] {
+                    let r = 0.2 * scale;
+                    let carrier =
+                        circular_carrier(&circle, [&walls[0], &walls[1]], signs, [r, r]).unwrap();
+                    let Surface::Torus(t) = &carrier else {
+                        panic!("analytic rolling carrier");
+                    };
+                    for i in 0..32 {
+                        let angle = std::f64::consts::TAU * i as f64 / 32.;
+                        let centre = t.centre
+                            + (t.x_axis * angle.cos() + t.axis.cross(t.x_axis) * angle.sin())
+                                * t.major_radius;
+                        for (sphere, sign) in [a, b].into_iter().zip(signs) {
+                            assert!(
+                                (centre.distance(sphere.centre) - (sphere.radius - sign * r)).abs()
+                                    < 1e-11 * scale
+                            );
+                            let contact = sphere.centre
+                                + (centre - sphere.centre).normalized().unwrap() * sphere.radius;
+                            assert!((contact.distance(centre) - r).abs() < 1e-11 * scale);
+                            assert!(carrier.distance_to(contact) < 1e-11 * scale);
+                            assert!(
+                                carrier
+                                    .normal_near(contact)
+                                    .unwrap()
+                                    .cross((contact - sphere.centre).normalized().unwrap())
+                                    .norm()
+                                    < 1e-10
+                            );
+                        }
+                    }
+                    assert!(
+                        circular_carrier(&circle, [&walls[0], &walls[1]], signs, [r, 1.1 * r])
+                            .is_none()
+                    );
+                }
+            }
+        }
     }
 }

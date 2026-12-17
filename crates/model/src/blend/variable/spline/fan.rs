@@ -63,6 +63,7 @@ pub(super) fn insert(
     stops: &[Vec<Boundary<'_>>; 2],
     cuts: &[Vec<f64>; 2],
     patch: NurbsSurface,
+    carrier: Option<openkernel_geom::Surface>,
 ) -> Result<Body, BlendError> {
     let bad = || BlendError::Unsupported(edge, "invalid multi-face rolling stop");
     let tol = source.res_linear();
@@ -296,13 +297,19 @@ pub(super) fn insert(
     let wall = super::super::surface_of(source, wall_a).ok_or_else(bad)?;
     let normal = wall.normal_near(p).ok_or_else(bad)?
         * source.face_orientation(wall_a).ok_or_else(bad)?.sign();
-    let sense = if patch.normal(0.5, 0.).ok_or_else(bad)?.dot(normal) > 0. {
+    let fitted_normal = match &carrier {
+        Some(s) => s.normal_near(p),
+        None => patch.normal(0.5, 0.),
+    }
+    .ok_or_else(bad)?;
+    let carrier = carrier.unwrap_or(openkernel_geom::Surface::Nurbs(patch));
+    let sense = if fitted_normal.dot(normal) > 0. {
         Sense::Positive
     } else {
         Sense::Negative
     };
     let support = source.face(wall_a);
-    let s = out.add_surface(patch, Sense::Positive);
+    let s = out.add_surface(carrier, Sense::Positive);
     let face = out.add_face(
         Some(s),
         sense,

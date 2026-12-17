@@ -157,7 +157,7 @@ pub(super) fn fit(
             }
         }
     }
-    insert(body, edge, ends, stops.map(|s| s.neighbours), patch)
+    insert(body, edge, ends, stops.map(|s| s.neighbours), patch, None)
 }
 
 // Keep the old edge as one rail. Split the other wall's two edges at
@@ -168,6 +168,7 @@ pub(super) fn insert(
     ends: [VertexId; 2],
     stops: [[EdgeId; 2]; 2],
     patch: NurbsSurface,
+    carrier: Option<Surface>,
 ) -> Result<Body, BlendError> {
     let bad = BlendError::TooLarge(edge);
     let mut out = body.clone();
@@ -229,7 +230,19 @@ pub(super) fn insert(
         out.set_edge_curve(e, Some(curve));
     }
     out.discard_if_unused(body.edge(edge).curve.unwrap());
-    let surface = out.add_surface(Surface::Nurbs(patch), Sense::Positive);
+    let sense = if let Some(carrier) = &carrier {
+        let p = patch.point(0.5, 0.5);
+        let normal = patch.normal(0.5, 0.5).ok_or(bad.clone())?;
+        if carrier.normal_near(p).ok_or(bad.clone())?.dot(normal) < 0. {
+            sense.flipped()
+        } else {
+            sense
+        }
+    } else {
+        sense
+    };
+    let carrier = carrier.unwrap_or(Surface::Nurbs(patch));
+    let surface = out.add_surface(carrier, Sense::Positive);
     out.set_face_surface(face, Some(surface), sense);
     if !check(&out).is_empty() {
         return Err(BlendError::Unsupported(

@@ -866,7 +866,8 @@ fn staged(
 }
 
 /// The edges of `after` that lie along `edge` of `before`: on its curve and
-/// within its extent.
+/// within its extent, or retaining resolvable overlap on an identical carrier.
+/// A staged roll can extend a neighbouring rail through its old vertex.
 fn descendants(before: &Body, edge: EdgeId, after: &Body) -> Vec<EdgeId> {
     let (Some((curve, _)), Some(span)) = (before.edge_curve(edge), before.edge_interval(edge))
     else {
@@ -899,6 +900,26 @@ fn descendants(before: &Body, edge: EdgeId, after: &Body) -> Vec<EdgeId> {
             let (Some((c, _)), Some(s)) = (after.edge_curve(e), after.edge_interval(e)) else {
                 return false;
             };
+            if c == curve {
+                let (lo, hi) = (span.start.min(span.end), span.start.max(span.end));
+                let (mut a, mut b) = (s.start.min(s.end), s.start.max(s.end));
+                if let Some(period) = curve.range().period() {
+                    let shift = ((0.5 * (lo + hi - a - b)) / period).round() * period;
+                    a += shift;
+                    b += shift;
+                }
+                let (low, high) = (lo.max(a), hi.min(b));
+                if high <= low {
+                    return false;
+                }
+                // A chord sum is a conservative lower bound on common arc
+                // length. Endpoint-only contact is not rail inheritance.
+                let points: Vec<_> = (0..=4)
+                    .map(|i| curve.point(low + (high - low) * i as f64 / 4.))
+                    .collect();
+                return points.windows(2).map(|w| w[0].distance(w[1])).sum::<f64>()
+                    > before.res_linear().max(after.res_linear());
+            }
             [0.0, 0.5, 1.0].iter().all(|&f| {
                 let p = c.point(s.start + f * (s.end - s.start));
                 on_curve(p) && near(p)
@@ -1707,4 +1728,64 @@ fn chain_tool(
     }
     let extremes = sewing.points.clone();
     Ok(sewing.solid.finish(&extremes)?)
+}
+
+#[cfg(test)]
+mod descendant_tests {
+    use super::*;
+    use openkernel_geom::{Circle, Line};
+    use openkernel_topo::BodyKind;
+
+    fn segment(curve: &Curve, a: f64, b: f64, reverse: bool) -> (Body, EdgeId) {
+        let mut body = Body::new(BodyKind::Wire);
+        let vertices = [a, b].map(|t| {
+            let p = body.add_point(curve.point(t));
+            body.add_vertex(p)
+        });
+        let c = body.add_curve(
+            curve.clone(),
+            if reverse {
+                Sense::Negative
+            } else {
+                Sense::Positive
+            },
+        );
+        let edge = body.add_edge(Some(vertices), Some(c));
+        let shell = body.add_shell(body.exterior());
+        body.add_wire_edge(shell, edge);
+        (body, edge)
+    }
+
+    #[test]
+    fn descendants_require_resolvable_overlap_and_allow_extended_rails() {
+        for scale in [0.01, 1., 100.] {
+            let curves = [
+                Curve::Line(Line::through(Vec3::ZERO, Vec3::X).unwrap()),
+                Curve::Circle(
+                    Circle::new(Vec3::new(2., 3., 4.) * scale, Vec3::Z, Vec3::X, scale).unwrap(),
+                ),
+            ];
+            for curve in curves {
+                // The circular interval crosses its principal-parameter seam.
+                for reverse in [false, true] {
+                    let (a, b) = if reverse { (4., 3.) } else { (3., 4.) };
+                    let (before, edge) = segment(&curve, a, b, reverse);
+                    for (lo, hi, expected) in [
+                        (2.9, 4.1, true),
+                        (3.2, 3.8, true),
+                        (3.9, 4.2, true),
+                        (4., 4.2, false),
+                        (4.1, 4.2, false),
+                    ] {
+                        let (a, b) = if reverse { (hi, lo) } else { (lo, hi) };
+                        let (after, candidate) = segment(&curve, a, b, reverse);
+                        assert_eq!(
+                            descendants(&before, edge, &after),
+                            if expected { vec![candidate] } else { vec![] }
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

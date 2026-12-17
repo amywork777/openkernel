@@ -33,7 +33,7 @@ fn verify(body: &Body, contacts: usize) {
         if !faces.iter().any(|&f| {
             matches!(
                 body.surface(body.face(f).surface.unwrap()).def.as_basic(),
-                Some(Surface::Nurbs(_))
+                Some(Surface::Nurbs(_) | Surface::Torus(_))
             )
         }) {
             continue;
@@ -469,7 +469,7 @@ fn higher_valence_caps_follow_split_offset_vertices() {
                 .filter(|&f| {
                     matches!(
                         out.surface(out.face(f).surface.unwrap()).def.as_basic(),
-                        Some(Surface::Nurbs(_))
+                        Some(Surface::Nurbs(_) | Surface::Torus(_))
                     )
                 })
                 .count();

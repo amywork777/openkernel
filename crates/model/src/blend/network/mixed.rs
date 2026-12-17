@@ -1,4 +1,4 @@
-//! Resolve a mixed corner by rolling its odd-convexity edge first. The
+//! Resolve mixed corners by rolling their smaller convexity group first. The
 //! remaining network crosses the new G1 support seams without merging walls.
 use super::{inspect, round as network_round, BlendError, Radii};
 use openkernel_topo::{Body, EdgeId};
@@ -7,6 +7,37 @@ pub(super) fn round(
     body: &Body,
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
+) -> Result<Body, BlendError> {
+    let first = ordered(body, chosen, radius, true);
+    if first.is_ok() {
+        return first;
+    }
+    let balanced = body.vertices().any(|v| {
+        let around = body.edges_at(v);
+        if around.len() < 4 || !around.iter().all(|e| chosen.contains(e)) {
+            return false;
+        }
+        let Ok(sides) = around
+            .iter()
+            .map(|&e| inspect(body, e).map(|e| e.side))
+            .collect::<super::Result<Vec<_>>>()
+        else {
+            return false;
+        };
+        sides.iter().filter(|&&s| s > 0.).count() * 2 == around.len()
+    });
+    if balanced {
+        ordered(body, chosen, radius, false).or(first)
+    } else {
+        first
+    }
+}
+
+fn ordered(
+    body: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    radius: f64,
+    positive_tie: bool,
 ) -> Result<Body, BlendError> {
     let first = *chosen.first().unwrap();
     let mut primary = BTreeSet::new();
@@ -27,24 +58,17 @@ pub(super) fn round(
             later.extend(around);
             continue;
         }
-        if around.len() != 3 {
-            return Err(BlendError::Unsupported(
-                first,
-                "mixed vertices above valence three",
-            ));
+        // Resolve the smaller convexity group first. A tied saddle starts
+        // with its positive group; each roll splits the stopping face fan.
+        // The opposite tied order is also tried with the same geometric guards.
+        let positive = count < around.len() - count || count * 2 == around.len() && positive_tie;
+        for (e, side) in around.into_iter().zip(sides) {
+            if (side > 0.) == positive {
+                primary.insert(e);
+            } else {
+                later.insert(e);
+            }
         }
-        let odd = sides
-            .iter()
-            .position(|&s| (s > 0.) == (count == 1))
-            .unwrap();
-        primary.insert(around[odd]);
-        later.extend(
-            around
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| *i != odd)
-                .map(|(_, e)| *e),
-        );
     }
     if primary.iter().any(|e| later.contains(e)) {
         return Err(BlendError::Unsupported(
@@ -52,12 +76,14 @@ pub(super) fn round(
             "conflicting mixed-corner precedence",
         ));
     }
+
     let mut out = body.clone();
     for &e in &primary {
         let found = super::super::descendants(body, e, &out);
         if found.len() != 1 {
             return Err(BlendError::Unsupported(e, "interrupted primary mixed rail"));
         }
+
         out = super::super::blend_edges(&out, &found, radius)?;
     }
     let mut rest = BTreeSet::new();
@@ -77,6 +103,7 @@ pub(super) fn round(
             rest.insert(e);
         }
     }
+
     network_round(&out, &Radii::constant(&out, &rest, radius)).map_err(|e| match e {
         super::Failure::Overflow => BlendError::TooLarge(first),
         super::Failure::Unsupported(s) => BlendError::Unsupported(first, s),

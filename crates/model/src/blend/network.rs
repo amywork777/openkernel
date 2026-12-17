@@ -2,8 +2,8 @@
 //!
 //! Offset supports determine common endpoint balls. Compatible higher-valence
 //! supports share one ball; convex planar or spherical supports may split a
-//! vertex in the inward parallel core. Mixed trivalent corners roll their
-//! odd-convexity rail first, then continue strips across the new smooth seams.
+//! vertex in the inward parallel core. Mixed corners roll their smaller
+//! convexity group first, then continue strips across the new smooth seams.
 
 mod curved;
 mod law;
@@ -239,10 +239,19 @@ fn strip(
     let span = need(body.edge_interval(id), "span")?;
     let surfaces = [support(body, e.faces[0])?, support(body, e.faces[1])?];
     let signs = e.faces.map(|f| body.face_orientation(f).unwrap().sign());
+    let centres = e.ends.map(|v| corners[&v].centre);
+    let chord = centres[1] - centres[0];
+    let chord_axis = chord.normalized();
+    let transverse = chord_axis.filter(|axis| {
+        e.ends.iter().any(|v| corners[v].seam.is_some())
+            && (0..=64).all(|i| {
+                curve.derivative(span.at(i as f64 / 64.)).dot(*axis) * (span.end - span.start) > 0.
+            })
+    });
     let mut ts = [0.; 2];
     for i in 0..2 {
         let centre = corners[&e.ends[i]].centre;
-        if corners[&e.ends[i]].seam.is_some() {
+        if transverse.is_some() || corners[&e.ends[i]].seam.is_some() {
             ts[i] = span.at(i as f64);
             continue;
         }
@@ -281,15 +290,6 @@ fn strip(
     if (ts[1] - ts[0]) * (span.end - span.start) <= 0. {
         return Err(Failure::Overflow);
     }
-    let centres = e.ends.map(|v| corners[&v].centre);
-    let chord = centres[1] - centres[0];
-    let chord_axis = chord.normalized();
-    let transverse = chord_axis.filter(|axis| {
-        e.ends.iter().any(|v| corners[v].seam.is_some())
-            && (0..=64).all(|i| {
-                curve.derivative(span.at(i as f64 / 64.)).dot(*axis) * (span.end - span.start) > 0.
-            })
-    });
     let shift = [0, 1].map(|i| {
         let p = curve.point(ts[i]);
         (corners[&e.ends[i]].centre - p).dot(curve.derivative(ts[i]).normalized().unwrap())
