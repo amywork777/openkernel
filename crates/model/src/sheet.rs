@@ -209,7 +209,7 @@ pub fn ruled_sheet(first: &NurbsCurve, second: &NurbsCurve) -> Result<Body, Mode
     surface_sheet(&s.into(), u, v)
 }
 
-/// Signed normal offset of a single planar, cylindrical, spherical, toroidal
+/// Signed normal offset of a single planar, cylindrical, conical, spherical, toroidal
 /// or NURBS sheet, preserving its parameter-space trims.
 /// Positive distances follow the oriented face normal, including reversed imports.
 /// NURBS offsets are fitted within a quarter of the body linear resolution.
@@ -456,6 +456,7 @@ fn copy_vertex(
     v
 }
 
+mod conical;
 mod curved;
 mod trimming;
 pub use trimming::trim_sheet_wires;

@@ -4,6 +4,9 @@ use openkernel_topo::Sense;
 
 pub(super) fn offset(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     let surface = support(sheet)?;
+    if let Surface::Cone(cone) = surface {
+        return super::conical::offset(sheet, cone, distance);
+    }
     let shifted: Surface = match surface {
         Surface::Nurbs(s) => s.offset(distance, sheet.res_linear() * 0.25)?.into(),
         Surface::Cylinder(s) => {

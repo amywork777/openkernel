@@ -7,6 +7,22 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     let shifted = super::offset_sheet(sheet, distance)?;
     let target = support(&shifted)?;
     let wires = super::curved::wires(sheet)?;
+    // Cone offsets may reanchor their V chart after the reference circle
+    // collapses. That constructor retains wire order and curve parameters.
+    // Other offsets keep source UV coordinates, regardless of rebuilt loop order.
+    let target_wires = if matches!(source, super::Surface::Cone(_)) {
+        super::curved::wires(&shifted)?
+    } else {
+        wires.clone()
+    };
+    if wires.len() != target_wires.len()
+        || wires
+            .iter()
+            .zip(&target_wires)
+            .any(|(a, b)| a.len() != b.len())
+    {
+        return Err(bad("offset changed boundary correspondence"));
+    }
     let mut body = Body::new(BodyKind::Solid);
     body.set_resolution(sheet.res_size(), sheet.res_linear())
         .map_err(|_| bad("invalid resolution"))?;
@@ -23,33 +39,37 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
         let id = body.add_surface(surface.clone(), Sense::Positive);
         caps.push(body.add_face(Some(id), sense, front, back));
     }
-    for wire in wires {
+    for (wire, target_wire) in wires.into_iter().zip(target_wires) {
         // A closed boundary is divided into four exact parameter intervals.
         // Bounded walls avoid an ambiguous periodic projection at the seam
         // when exchanged with formats that reconstruct adjacent-face UV data.
-        let wire = if wire.len() == 1
+        let split_ring = wire.len() == 1
             && SpCurve::new(source.clone(), wire[0].clone())?
                 .range()
                 .period()
-                .is_some()
-        {
-            let c = &wire[0];
-            let d = c.domain();
-            (0..4)
-                .map(|i| {
-                    portion(
-                        c,
-                        d.low + d.length() * i as f64 / 4.,
-                        d.low + d.length() * (i + 1) as f64 / 4.,
-                    )
-                })
-                .collect::<Result<Vec<_>, _>>()?
-        } else {
-            wire
+                .is_some();
+        let split = |wire: Vec<NurbsCurve>| -> Result<Vec<NurbsCurve>, ModelError> {
+            if split_ring {
+                let c = &wire[0];
+                let d = c.domain();
+                (0..4)
+                    .map(|i| {
+                        portion(
+                            c,
+                            d.low + d.length() * i as f64 / 4.,
+                            d.low + d.length() * (i + 1) as f64 / 4.,
+                        )
+                    })
+                    .collect()
+            } else {
+                Ok(wire)
+            }
         };
+        let wire = split(wire)?;
+        let target_wire = split(target_wire)?;
         let mut vertices = [Vec::new(), Vec::new()];
         for (k, surface) in [source, target].iter().enumerate() {
-            for uv in &wire {
+            for uv in if k == 0 { &wire } else { &target_wire } {
                 let p = uv.point(uv.domain().low);
                 let p = body.add_point(surface.point(p.x, p.y));
                 vertices[k].push(body.add_vertex(p));
@@ -57,7 +77,10 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
         }
         let mut rims = [Vec::new(), Vec::new()];
         for (k, surface) in [source, target].iter().enumerate() {
-            for (i, uv) in wire.iter().enumerate() {
+            for (i, uv) in (if k == 0 { &wire } else { &target_wire })
+                .iter()
+                .enumerate()
+            {
                 let c: Curve = SpCurve::new((*surface).clone(), uv.clone())?.into();
                 let c = TrimmedCurve::new(c, uv.domain().low, uv.domain().high)?;
                 let c = body.add_curve(c, Sense::Positive);
@@ -85,10 +108,12 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
         }
         for (i, uv) in wire.iter().enumerate() {
             let uv = uv.over(0., 1.)?;
+            let target_uv = target_wire[i].over(0., 1.)?;
             let mut value = |t: f64, v: f64| {
                 let q = uv.point(t);
+                let r = target_uv.point(t);
                 Some((
-                    source.point(q.x, q.y) * (1. - v) + target.point(q.x, q.y) * v,
+                    source.point(q.x, q.y) * (1. - v) + target.point(r.x, r.y) * v,
                     1.,
                 ))
             };

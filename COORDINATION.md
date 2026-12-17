@@ -5429,3 +5429,4 @@ Evidence crates/bench/results/cylindrical-mixed-fans-20261217. Scope remains
 spherical primary mixed rails plus convex cylindrical/spherical stops and
 one regular inward torus continuation; not arbitrary-support parity.
 Publishing validated milestone, then returning to general fan investigation.
+Exact cone sheet continuation claims new sheet/conical.rs, curved.rs cone dispatch, general thickening.rs paired source/target UV trims, focused cone tests and Python examples. Handles reference-circle collapse by exact support reanchoring plus translated UV wires, not geometric snapping; rejects actual apex crossing under conservative trim hull bounds. Existing solid offset/fan/import files untouched.

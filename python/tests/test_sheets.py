@@ -433,3 +433,33 @@ def test_imported_oriented_offsets_and_layers(tmp_path, reverse):
             assert restored.is_valid and restored.area == pytest.approx(offset.area, rel=1e-7)
     variable = sheet.variable_offset([[.01, .02], [.03, .04]])
     assert variable.is_valid
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("reanchor", [False, True])
+def test_imported_conical_offsets_and_layers(tmp_path, reverse, reanchor):
+    from openkernel import Cone
+    solid = Cone(2, 1, 3)
+    sheet = next(s for s in [Sheet.from_faces(solid, [i]) for i in range(3)]
+                 if s.counts[1] == 2)
+    sheet = sheet.trim((.2, 1.4), (3, 5) if reanchor else (-1.5, -.2))
+    if reverse:
+        sheet = sheet.reversed()
+    path = tmp_path / "cone-source.step"
+    sheet.export_step(path)
+    sheet = Sheet.read(path)
+    # Reverse the call sign to exercise the same geometric inward offset.
+    distances = [-2.5] if reanchor else [-.05, .05]
+    for natural_distance in distances:
+        distance = natural_distance * (-1 if reverse else 1)
+        offset, layer = sheet.offset(distance), sheet.thicken(distance)
+        assert offset.is_valid and layer.is_valid and layer.volume > 0
+        assert layer.volume == pytest.approx(sheet.reversed().thicken(-distance).volume, rel=1e-7)
+        for ext in ["step", "x_t"]:
+            path = tmp_path / f"cone-offset.{ext}"
+            (offset.export_step if ext == "step" else offset.export_xt)(path)
+            restored = Sheet.read(path)
+            assert restored.is_valid and restored.area == pytest.approx(offset.area, rel=1e-7)
+    if reanchor:
+        with pytest.raises(ValueError):
+            sheet.offset(-4 * (-1 if reverse else 1))
