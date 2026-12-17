@@ -62,6 +62,13 @@ fn step_chart_canonicalization_retains_exact_seam_proofs() {
         assert_eq!(read.curve(a).def, canonical.curve(b).def);
     }
     let tolerant = tolerant_sheet(&canonical, 1e-6).unwrap();
+    let text = openkernel_xt::write_text(&[&tolerant], &Default::default()).unwrap();
+    let imported = openkernel_xt::read_text(&text).unwrap().remove(0);
+    assert!(openkernel_topo::check(&imported).is_empty());
+    assert_tolerant_roundtrip(&tolerant, &imported);
+    for edge in imported.edges() {
+        assert_eq!(imported.edge(edge).tolerance, Some(1e-6));
+    }
     let unchanged = canonicalize_sheet_charts(&tolerant).unwrap();
     openkernel_topo::compare(&tolerant, &unchanged).unwrap();
     for (a, b) in tolerant.vertices().zip(unchanged.vertices()) {
@@ -102,4 +109,57 @@ fn partial_seams_and_shared_corners_have_exact_contact_coverage() {
         certify_sheets_injective(&[&patches[0], &patches[3]]).unwrap(),
         SheetInjectivity::Unresolved
     );
+}
+
+#[test]
+fn tolerant_exact_surface_traces_retain_intervals_and_directions() {
+    for base in [
+        skin(),
+        trim_sheet(&skin(), Interval::new(0.2, 0.8), Interval::new(0.1, 0.7)).unwrap(),
+    ] {
+        let tolerant = tolerant_sheet(&base, 1e-6).unwrap();
+        for (a, b) in base.edges().zip(tolerant.edges()) {
+            let original = base.edge_interval(a).unwrap();
+            let (ca, _) = base.edge_curve(a).unwrap();
+            for &fin in &tolerant.edge(b).fins {
+                let (cb, _) = tolerant.fin_curve(fin).unwrap();
+                assert!(matches!(cb, openkernel_geom::Curve::Trimmed(_)));
+                let span = tolerant.fin_interval(fin).unwrap();
+                let positive = tolerant.fin(fin).sense.is_positive();
+                let ends = if positive {
+                    [original.start, original.end]
+                } else {
+                    [original.end, original.start]
+                };
+                for (t, u) in [span.start, span.end].into_iter().zip(ends) {
+                    assert!(cb.point(t).distance(ca.point(u)) < base.res_linear());
+                }
+            }
+        }
+        let text = openkernel_xt::write_text(&[&tolerant], &Default::default()).unwrap();
+        let imported = openkernel_xt::read_text(&text).unwrap().remove(0);
+        assert_tolerant_roundtrip(&tolerant, &imported);
+        let twice = tolerant_sheet(&tolerant, 2e-6).unwrap();
+        assert_eq!(twice.curves().count(), tolerant.curves().count());
+        openkernel_xt::write_text(&[&twice], &Default::default()).unwrap();
+    }
+}
+
+fn assert_tolerant_roundtrip(a: &Body, b: &Body) {
+    assert!(openkernel_topo::check(b).is_empty());
+    let mut counts = a.census();
+    // Standalone SP carriers become owned trim bases on import.
+    counts.curves = b.census().curves;
+    assert_eq!(counts, b.census());
+    for (a_fin, b_fin) in a.fins().zip(b.fins()) {
+        let (ca, sa) = a.fin_curve(a_fin).unwrap();
+        let (cb, sb) = b.fin_curve(b_fin).unwrap();
+        assert_eq!(ca, cb);
+        assert_eq!(sa, sb);
+        assert_eq!(a.fin_interval(a_fin), b.fin_interval(b_fin));
+    }
+    for (va, vb) in a.vertices().zip(b.vertices()) {
+        assert_eq!(a.position(va), b.position(vb));
+        assert_eq!(a.vertex(va).tolerance, b.vertex(vb).tolerance);
+    }
 }
