@@ -247,3 +247,31 @@ fn extrusion_station_bounds_include_interior_trim_extrema() {
     let mass = openkernel_model::mass_properties(&body).unwrap();
     assert!((mass.area / expected - 1.).abs() < 1e-8);
 }
+
+#[test]
+fn straight_spline_profiles_retain_their_ruled_support() {
+    for scale in [0.001, 1., 10.] {
+        let mut text = open_profile_file(scale, Vec3::new(2., -1., 3.) * scale, false);
+        for j in 0..3 {
+            let old = format!(
+                "B_SPLINE_CURVE_WITH_KNOTS('',2,(#{},#{},#{}),.UNSPECIFIED.,.F.,.F.,(3,3)",
+                10 + 3 * j,
+                11 + 3 * j,
+                12 + 3 * j
+            );
+            let new = format!(
+                "B_SPLINE_CURVE_WITH_KNOTS('',1,(#{},#{}),.UNSPECIFIED.,.F.,.F.,(2,2)",
+                10 + 3 * j,
+                12 + 3 * j
+            );
+            assert!(text.contains(&old));
+            text = text.replace(&old, &new);
+        }
+        let body = read_text(&text).unwrap().remove(0);
+        assert!(openkernel_topo::check(&body).is_empty());
+        let m = openkernel_model::mass_properties(&body).unwrap();
+        assert!((m.area / (6. * 2f64.sqrt() * scale * scale) - 1.).abs() < 1e-10);
+        assert_eq!(body.census().faces, 2);
+        assert_eq!(body.census().edges, 7);
+    }
+}

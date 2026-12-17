@@ -43,10 +43,25 @@ impl Model<'_> {
                 e.normal,
             ),
             Curve::Nurbs(n) => {
+                let origin = n.points()[0];
+                let chord = n
+                    .points()
+                    .iter()
+                    .map(|p| *p - origin)
+                    .max_by(|a, b| a.norm().total_cmp(&b.norm()))
+                    .ok_or_else(unsupported)?;
+                let axis = chord.normalized().ok_or_else(unsupported)?;
                 let normal = n
                     .points()
-                    .windows(3)
-                    .find_map(|p| (p[1] - p[0]).cross(p[2] - p[0]).normalized())
+                    .iter()
+                    .map(|p| axis.cross(*p - origin))
+                    .max_by(|a, b| a.norm().total_cmp(&b.norm()))
+                    .filter(|v| v.norm() > 64. * f64::EPSILON * chord.norm())
+                    .and_then(Vec3::normalized)
+                    // A straight spline has no unique profile plane. Choose
+                    // the plane normal perpendicular to its line and facing
+                    // the sweep. The skin still retains the original curve.
+                    .or_else(|| (dir - axis * dir.dot(axis)).normalized())
                     .ok_or_else(unsupported)?;
                 (n, normal)
             }
