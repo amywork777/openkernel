@@ -5064,3 +5064,11 @@ Kernel final integration replay retains72/72 imported Boolean operations on
 unchanged plan adb8ac28...,same15s deadline,no exclusions. Only timing and
 last-bit volume rounding on105206 differ; all topology/acceptance fields match.
 General source cb24f0e plus complete mixed/evaluation receipts ready to push.
+
+Kernel publication remotely verified at41bd8e2d0be1f0fbe8e097a36d3601e23f801d9e;
+source cb24f0e includes15passing complete4-way networks and guarded unresolved
+cases. All1074 workspace tests,fmt,both strict Clippy,15/15 OCCT single-solid
+readbacks and unchanged72/72 imported Boolean replay pass. Main window released
+to the coordinated sessions. No uncommitted production source; no Onshape calls.
+Remaining kernel frontiers: consumed stopping-face topology,true5-/6-way mixed
+fans,asymmetric4-way seam continuation and arbitrary non-spherical networks.
