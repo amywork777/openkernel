@@ -856,3 +856,203 @@ fn short_setbacks_preserve_contacts_away_from_the_cap() {
             .is_closed());
     }
 }
+
+fn asymmetric_spherical_fan(n: usize) -> Body {
+    spherical_fan(n, 0.3, 0.4)
+}
+
+fn spherical_fan(n: usize, amplitude: f64, phase: f64) -> Body {
+    let mut body = None;
+    for i in 0..n {
+        let a = std::f64::consts::TAU * i as f64 / n as f64;
+        let d = 3. * (1. + amplitude * (i as f64 * 1.7 + phase).sin());
+        let ball = sphere(
+            &Frame::at(Vec3::new(a.cos(), a.sin(), 0.) * d),
+            (d * d + 64.).sqrt(),
+        )
+        .unwrap();
+        body = Some(match body {
+            None => ball,
+            Some(b) => intersect(&b, &ball).unwrap(),
+        });
+    }
+    body.unwrap()
+}
+
+#[test]
+fn curved_convex_corners_split_the_exact_spherical_offset_network() {
+    for n in [4, 5, 6] {
+        let body = asymmetric_spherical_fan(n);
+        assert_eq!(body.vertices().count(), 2);
+        assert!(body.vertices().all(|v| body.edges_at(v).len() == n));
+        let out = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.3).unwrap();
+        assert_eq!(out.faces().count(), 6 * n - 10);
+        verify(&out, 12 * n - 24);
+        assert!(mass_properties(&out).unwrap().volume < mass_properties(&body).unwrap().volume);
+        // The retained walls are the original exact spherical supports.
+        for f in body.faces() {
+            let Surface::Sphere(s) = body
+                .surface(body.face(f).surface.unwrap())
+                .def
+                .as_basic()
+                .unwrap()
+            else {
+                panic!("sphere")
+            };
+            assert!(out.faces().any(
+                |g| matches!(out.surface(out.face(g).surface.unwrap()).def.as_basic(),
+                Some(Surface::Sphere(t)) if s.centre == t.centre && s.radius == t.radius)
+            ));
+        }
+    }
+}
+
+#[test]
+fn curved_split_corners_follow_scale_pose_and_reflection() {
+    for scale in [1e-3, 1., 1e3] {
+        let mut body = asymmetric_spherical_fan(4);
+        let pose = Transform::scaling(Vec3::ZERO, scale)
+            .unwrap()
+            .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), 0.7).unwrap())
+            .then(&Transform::reflection(Vec3::ZERO, Vec3::new(2., -1., 1.)).unwrap())
+            .then(&Transform::translation(Vec3::new(3., -2., 1.) * scale));
+        body.transform(&pose);
+        body.set_resolution(body.res_size().max(64. * scale), body.res_linear())
+            .unwrap();
+        let out = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.3 * scale).unwrap();
+        assert_eq!(out.res_size(), body.res_size());
+        assert_eq!(out.res_linear(), body.res_linear());
+        verify(&out, 24);
+        assert!(mass_properties(&out).unwrap().volume < mass_properties(&body).unwrap().volume);
+    }
+}
+
+#[test]
+fn split_spherical_corners_keep_distinct_vertex_ownership_and_overflow_is_transactional() {
+    use openkernel_topo::{
+        AttributeDef, EntityRef, FieldKind, FieldValue, GroupKind, Owner, OwnerKind,
+    };
+    let mut body = asymmetric_spherical_fan(4);
+    let def = body
+        .add_attribute_def(AttributeDef::new(
+            "pole",
+            1,
+            &OwnerKind::ALL,
+            vec![FieldKind::Text],
+        ))
+        .unwrap();
+    let group = body.add_group(GroupKind::Mixed);
+    for v in body.vertices().collect::<Vec<_>>() {
+        let top = body.position(v).z > 0.;
+        body.add_attribute(
+            def,
+            v,
+            vec![FieldValue::Text(if top { "top" } else { "bottom" }.into())],
+        )
+        .unwrap();
+        if top {
+            body.add_to_group(group, v).unwrap();
+        }
+    }
+    let selected: Vec<_> = body.edges().collect();
+    let out = blend_edges(&body, &selected, 0.3).unwrap();
+    let def = out.find_attribute_def("pole").unwrap();
+    assert_eq!(out.attributes_with(def).len(), 12);
+    for id in out.attributes_with(def) {
+        let attribute = out.attribute(id);
+        let Owner::Entity(EntityRef::Vertex(v)) = attribute.owner else {
+            panic!("vertex owner")
+        };
+        let FieldValue::Text(tag) = &attribute.fields[0] else {
+            panic!("tag")
+        };
+        assert_eq!(out.position(v).z > 0., tag == "top");
+    }
+    assert_eq!(out.group(out.groups().next().unwrap()).members.len(), 6);
+    let before = body.clone();
+    assert!(matches!(
+        blend_edges(&body, &selected, 9.),
+        Err(BlendError::TooLarge(_))
+    ));
+    openkernel_topo::compare(&body, &before).unwrap();
+}
+
+#[test]
+fn curved_split_core_uses_temporary_bounds_without_changing_resolution() {
+    let mut body = asymmetric_spherical_fan(4);
+    // The clipped body fits this box; its untrimmed supports do not.
+    body.set_resolution(17., body.res_linear()).unwrap();
+    assert!(check(&body).is_empty());
+    let out = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.3).unwrap();
+    assert_eq!(out.res_size(), 17.);
+    assert_eq!(out.res_linear(), body.res_linear());
+    verify(&out, 24);
+}
+
+#[test]
+fn short_split_edges_and_curved_cut_witnesses_survive_oblique_reflections() {
+    // Reduced failures from two spherical fan sweeps, including a tiny side witness.
+    for (n, amplitude, phase, radius, scale, angle, reflected) in [
+        (
+            10,
+            0.024780800266741773,
+            1.982514570050367,
+            0.16685233409077754,
+            1.5409849511320692,
+            2.8762269893899917,
+            true,
+        ),
+        (
+            8,
+            0.045428081218666795,
+            5.019033273159546,
+            0.14031824812882293,
+            12.494515610266603,
+            1.4733900330590226,
+            true,
+        ),
+        (
+            10,
+            0.013560319854496426,
+            4.195418870549404,
+            0.36718774394150877,
+            0.6689104004749826,
+            3.268981551050205,
+            true,
+        ),
+        (
+            4,
+            0.1716007746902578,
+            5.353076112583999,
+            0.205596569774742,
+            0.8713517796452936,
+            0.8720635969856249,
+            false,
+        ),
+        (
+            4,
+            0.10799853995681694,
+            5.379204845664851,
+            0.086432270749651,
+            0.0014409753861146235,
+            2.9559750769234756,
+            false,
+        ),
+    ] {
+        let mut body = spherical_fan(n, amplitude, phase);
+        let mut pose = Transform::scaling(Vec3::ZERO, scale)
+            .unwrap()
+            .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), angle).unwrap());
+        if reflected {
+            pose = pose.then(&Transform::reflection(Vec3::ZERO, Vec3::new(2., -1., 1.)).unwrap());
+        }
+        let pose = pose.then(&Transform::translation(Vec3::new(3., -2., 1.) * scale));
+        body.transform(&pose);
+        body.set_resolution(body.res_size().max(64. * scale), body.res_linear())
+            .unwrap();
+        let out = blend_edges(&body, &body.edges().collect::<Vec<_>>(), radius * scale).unwrap();
+        assert_eq!(out.faces().count(), 6 * n - 10);
+        verify(&out, 12 * n - 24);
+        assert!(mass_properties(&out).unwrap().volume < mass_properties(&body).unwrap().volume);
+    }
+}

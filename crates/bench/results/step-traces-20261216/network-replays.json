@@ -1,0 +1,34 @@
+[
+  {
+    "name": "convex",
+    "source": ".referee/network-caps/production05/spheres-0.4.xt",
+    "native_roundtrip_passed": true,
+    "occt_valid": true,
+    "volume_relative_error": 5.664774382251295e-12,
+    "area_relative_error": 3.4134722549531043e-12
+  },
+  {
+    "name": "collector",
+    "source": ".referee/network-caps/production05/collector-0.4.xt",
+    "native_roundtrip_passed": true,
+    "occt_valid": true,
+    "volume_relative_error": 5.647369124520202e-12,
+    "area_relative_error": 1.6274126103837423e-12
+  },
+  {
+    "name": "union",
+    "source": ".referee/network-caps/production05/union-0.4.xt",
+    "native_roundtrip_passed": true,
+    "occt_valid": true,
+    "volume_relative_error": 2.3557731836353694e-12,
+    "area_relative_error": 3.427446058158915e-12
+  },
+  {
+    "name": "unequal",
+    "source": ".referee/network-caps/production06/unequal-0.4.xt",
+    "native_roundtrip_passed": true,
+    "occt_valid": true,
+    "volume_relative_error": 4.058605239282902e-12,
+    "area_relative_error": 3.5922892715944993e-12
+  }
+]

@@ -1,0 +1,85 @@
+{
+  "base_commit": "99955d8",
+  "integrated_base": "e5b08a3",
+  "writer_baseline_seconds": {
+    "median": 1.956537625,
+    "minimum": 1.9429455,
+    "maximum": 1.970376333,
+    "n": 5
+  },
+  "writer_candidate_seconds": {
+    "median": 1.822146958,
+    "minimum": 1.815921041,
+    "maximum": 2.087107875,
+    "n": 5
+  },
+  "candidate_transfer_seconds": {
+    "median": 2.607171042007394,
+    "minimum": 2.5812339169933693,
+    "maximum": 2.6700411250058096,
+    "n": 5
+  },
+  "candidate_export_plus_transfer_seconds": {
+    "median": 4.423192334007394,
+    "minimum": 4.3971549579933695,
+    "maximum": 4.700775375001611,
+    "n": 5
+  },
+  "baseline_transfer": {
+    "attempts": 5,
+    "completed": 0,
+    "timeout_seconds": 30
+  },
+  "candidate_transfer": {
+    "attempts": 5,
+    "completed_valid_single_solids": 5
+  },
+  "baseline_bytes": 54628588,
+  "candidate_bytes": 39271322,
+  "source_geometry_unchanged": true,
+  "native_roundtrip": {
+    "source_volume": 41719.45680384779,
+    "restored_volume": 41719.4568038478,
+    "source_area": 30770.36870427122,
+    "restored_area": 30770.36870427122,
+    "volume_area_relative_limit": 1e-12,
+    "centroid_distance_limit": 1e-09
+  },
+  "profiles": {
+    "writer": "approximate::trace and B-spline support projection; serialization of dense trace nets",
+    "occt": "Geom2dInt polygon construction, BSplCLib parameter lookup and 2D curve evaluation",
+    "native_slow_verification": "mass::panel, B-spline evaluation and nearest support; reported to mass owner"
+  },
+  "pins": {
+    "baseline-pin": "f32bf8e8d03f98a670cd5e7ada77dcc5cdf024ac78a93515762b879508ea92c4",
+    "candidate03-pin": "2af7d7ce2a2f35c9d7f23c121c4cc1dd2bd2899c871c702c4d047903bd68be7a"
+  },
+  "validation": {
+    "base": "e5b08a3",
+    "fmt": true,
+    "strict_default_clippy": true,
+    "strict_all_feature_clippy": true,
+    "workspace_all_feature_tests_passed": 942,
+    "log": ".referee/soak-fixes/validation-20.log",
+    "generation": "byte-identical source XT",
+    "network_replays": 4
+  },
+  "independent_integrated_occt": {
+    "valid": true,
+    "volume_relative_error": 7.038691197047069e-12,
+    "area_relative_error": 2.5514375471160196e-11
+  },
+  "environment": {
+    "platform": "Apple Silicon Mac",
+    "logical_cpus": 14,
+    "cadquery_ocp": "8.0.1.1.0",
+    "build": "release",
+    "cargo_jobs": 4,
+    "profiling": "macOS sample, separate from timed runs"
+  },
+  "fixture_regeneration": {
+    "driver": "crates/bench/examples/blisk_exchange.rs",
+    "xt_sha256": "f90b08660b30bff66656a061f7f0e172224eb206ef69fe19674eb1fb5bb046de",
+    "byte_identical_to_profiled_source": true
+  }
+}

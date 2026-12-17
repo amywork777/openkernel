@@ -1,4 +1,4 @@
-"""Finite open sheets with explicit support limits; lengths use model units."""
+"""Surface sheets with explicit support limits; lengths use model units."""
 from pathlib import Path
 from . import _native, Plane, Shape, _point, export_step, export_xt
 
@@ -124,7 +124,7 @@ class Sheet:
 
     @classmethod
     def from_faces(cls, shape, indices):
-        """Copy zero-based native face indices from a solid, preserving trims."""
+        """Copy native face indices, preserving trims. All faces form a closed skin."""
         return cls(_native.Sheet.from_faces(shape._solid, list(indices)))
 
     @classmethod

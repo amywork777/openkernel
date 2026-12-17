@@ -321,3 +321,40 @@ thickness stages; `certified_panels.py` verifies both XT and STEP certificates.
 
 For planar pair exclusion, hull bounds include the permitted endpoint/curve/
 surface resolution budgets; sub-resolution residuals cannot prove clearance.
+
+Tolerant conversion retains explicit intervals and directions on exact existing
+surface curves. STEP sheets converted with `with_tolerance` can round-trip XT
+without refitting those traces or weakening format validation.
+
+Different clamped NURBS supports can now certify a shared whole boundary when
+the boundary curves agree exactly and every other control lies strictly in
+opposite coordinate halfspaces. Positive rational weights and multiple knot
+spans are supported. This sufficient test currently requires a coordinate-plane
+separator and a complete, accurate shared edge; arbitrary partial seams between
+different supports, tolerant contacts and other configurations remain unresolved.
+Standalone rational isocurve extraction can round controls; exact UV traces
+retain the representation needed for these boundary proofs.
+
+Nonperiodic finite NURBS intersections now terminate on either support's boundary and reject
+seeds lying on tangent extensions outside the second support. This enables
+Boolean union, intersection and difference of overlapping nonswept thickened
+skins through the existing `Shape` operators (`+`, `&`, `-`). It does not resolve
+local offset singularities or all self-intersecting offset arrangements.
+`python/examples/nonswept_layers.py` exports those three results, the component
+layers, certified distinct-support panels, and a tolerant XT readback control.
+
+Closed face selections now form volume-free `Sheet` skins. Sewing a closed skin
+restores a solid. Accurate outward sphere and ring-torus skins support radial
+thickening through cavity collapse; circular spherical caps also fill when the
+inner radius reaches zero. Outward torus layers beyond central-hole closure
+retain the analytic positive-radius envelope and discard the overlapping lobe.
+The exact horn-torus pinch is rejected as non-manifold. These paths require
+whole closed supports or one complete circular spherical-cap rim; arbitrary
+trimmed NURBS cusp/envelope arrangements remain unsupported.
+
+NURBS offset fitting rejects sampled principal focal crossings, including the
+case where both tangent directions reverse and the normal orientation alone
+looks unchanged. This guard does not certify continuous regularity between
+samples or absence of global self-intersections.
+`python/examples/offset_envelopes.py` exports closed skins and layers on both
+sides of the sphere-collapse and torus-hole-closure events.

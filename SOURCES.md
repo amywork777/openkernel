@@ -944,3 +944,45 @@ Frozen combined source750de46: six original STEP studies are OCCT7.7.2-valid;
 12 native STEP/XT readbacks agree in counts/measurements. All measured normalized
 area/volume differences are below9e-16. Evidence, source pin and artifact hashes
 in .referee/curved-proof; no OCCT output is used for kernel construction.
+
+### Tolerant fin intervals and distinct-support contact · 2026-12-16
+
+The tolerant conversion fix derives from the native fin interval contract and
+an original failing STEP-to-tolerant-to-XT regression; no format validator was
+relaxed. Exact existing surface curves receive bounded per-fin intervals with
+original direction, without intermediate duplicate carrier allocation.
+Original continuous contact proof uses clamped positive-weight B-spline basis
+functions: all controls outside a common boundary row must lie strictly in
+opposite coordinate halfspaces. Exact row curves and shared edge ownership
+establish permitted contact; no samples or tolerance establish clearance.
+Clean-room; no vendor binaries/documents or Onshape calls.
+
+Original finite-support tracer correction rejects false normal-distance roots
+outside a NURBS domain and solves termination on the second chart's boundary.
+Endpoint acceptance checks both actual supports and forward local reach. The
+existing native Boolean engine then rebuilds the changed layer topology.
+Original tensor-spline overlap, support-residual, scale/rotation, rational,
+volume-conservation and exchange controls; no external modeling implementation.
+
+Exact reversal comparisons additionally require error-free reflected interior
+knots; an original0.1-versus0.9 rounding control rejects false exact equality.
+Frozen source07c625c:6 original STEP studies are OCCT7.7.2-valid;13 native
+readbacks pass. Normalized area/volume differences are below1.3e-12. Provenance,
+hashes and logs:.referee/surface-continuation. No OCCT output enters modeling.
+
+### Codex Sheets · radial offset singularities and envelopes
+
+Original derivation from the local first/second surface derivatives: the
+normal-map differential is regular before either focal crossing when the
+symmetric tangent form G-d II is positive definite. Implemented as a sampled
+fitter rejection guard, not a continuous proof. Original analytic radial
+sphere/cap layers and positive-radius torus envelopes use existing OpenKernel
+surfaces and native subtraction. Independent volume controls integrate the
+sphere solid angle and the torus meridian disk clipped to nonnegative radius.
+No external implementation or vendor documents consulted; OCCT is only a local
+exchange validity/measure referee. No Onshape calls.
+The new radial envelope study exposed a STEP domain mismatch despite OCCT
+validity passing: a point-only apple-torus bound measured as the full torus.
+Original paired pole-to-pole meridian traces now encode the retained domain;
+OCCT independently matches analytic area/volume. Closed sheet shell integrals
+are recorded separately from material volume, since their solid count is zero.

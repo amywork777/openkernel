@@ -1,0 +1,22 @@
+{
+  "base_commit": "99955d8",
+  "hypothesis": "Reduce full-blisk STEP export plus independent transfer time by compacting redundant parameter-curve spans, with unchanged source geometry and fitting tolerance.",
+  "input": ".referee/fillet-perf/queries11/rotor.xt",
+  "input_sha256": "f90b08660b30bff66656a061f7f0e172224eb206ef69fe19674eb1fb5bb046de",
+  "source_geometry": "Synthetic fused 32-blade blisk, 0.1 model-unit root blends; 104 faces, 104 edges, one material region",
+  "profile": "Separate writer and OCCT transfer sample runs; not timing samples",
+  "timings": "Final timed comparison: five alternating baseline/candidate release exports and five independent transfers per side; 30-second transfer timeout, report censored failures without assigning them a completed duration. Two exploratory old-format transfers already exceeded120 seconds. Native import/topology and OCCT solid validity/mass checked separately.",
+  "constraints": "4 Cargo jobs under shared lock; no Onshape calls; source body not modified; writer output interpreted in millimetres for OCCT.",
+  "load": "14 logical cores, load average 4.41/4.36/4.09 at start; concurrent OS tasks and other sessions validation; alternate comparisons",
+  "candidate01": {
+    "writer_single_seconds": 2.253694375,
+    "bytes": 46718144,
+    "pcurve_poles": 188107,
+    "occt_transfer_timeout_seconds": 120
+  },
+  "baseline_initial": {
+    "writer_single_seconds": 1.941871792,
+    "bytes": 54628588,
+    "pcurve_poles": 282996
+  }
+}

@@ -784,12 +784,13 @@ impl<'a> Model<'a> {
             return Err(invalid(i));
         }
         let mut seen = BTreeSet::new();
+        let mut closed_sheet = false;
         for &i in roots {
             let root = self.get(i)?;
             let mut shells = if sheet || general {
                 let ids = root.links(i, 1)?;
                 if !general && ids.len() != 1 {
-                    return Err(Error::Unsupported("expected a single open sheet".into()));
+                    return Err(Error::Unsupported("expected a single sheet".into()));
                 }
                 ids.into_iter().map(|id| (id, false)).collect()
             } else {
@@ -803,7 +804,10 @@ impl<'a> Model<'a> {
             }
             let region = (!sheet && !general).then(|| self.body.add_region(true));
             for (slot, (shell, reverse)) in shells.into_iter().enumerate() {
-                let kind = if sheet || general {
+                let kind = if sheet && self.get(shell)?.name == "CLOSED_SHELL" {
+                    closed_sheet = true;
+                    "CLOSED_SHELL"
+                } else if sheet || general {
                     "OPEN_SHELL"
                 } else {
                     "CLOSED_SHELL"
@@ -898,7 +902,7 @@ impl<'a> Model<'a> {
                         }
                         if periodic
                             && !general
-                            && refs.len() >= 3
+                            && refs.len() >= 2
                             && self.periodic_bound(face, surface, &refs, direction, traces)?
                         {
                             continue;
@@ -915,7 +919,7 @@ impl<'a> Model<'a> {
                 }
             }
         }
-        if sheet && !self.body.edges().any(|e| self.body.edge(e).fins.len() == 1) {
+        if closed_sheet && self.body.edges().any(|e| self.body.edge(e).fins.len() != 2) {
             return Err(invalid(i));
         }
         if traces {

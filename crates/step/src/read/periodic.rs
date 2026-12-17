@@ -114,15 +114,19 @@ impl Model<'_> {
             .def
             .as_basic()
             .ok_or_else(|| invalid(sid))?;
-        let valid = match support {
-            Surface::Torus(_) => {
-                (seams.len() == 2 && rings.is_empty()) || (seams.len() == 1 && rings.len() == 2)
-            }
-            Surface::Sphere(_) => seams.len() == 1 && (1..=2).contains(&rings.len()),
-            Surface::Cone(_) => seams.len() == 1 && (1..=2).contains(&rings.len()),
-            Surface::Cylinder(_) => seams.len() == 1 && rings.len() == 2,
-            _ => false,
-        };
+        let pole_pair = matches!(support, Surface::Torus(t) if t.major_radius > 0. && t.major_radius < t.minor_radius)
+            && seams.len() == 1
+            && rings.is_empty();
+        let valid = pole_pair
+            || match support {
+                Surface::Torus(_) => {
+                    (seams.len() == 2 && rings.is_empty()) || (seams.len() == 1 && rings.len() == 2)
+                }
+                Surface::Sphere(_) => seams.len() == 1 && (1..=2).contains(&rings.len()),
+                Surface::Cone(_) => seams.len() == 1 && (1..=2).contains(&rings.len()),
+                Surface::Cylinder(_) => seams.len() == 1 && rings.len() == 2,
+                _ => false,
+            };
         if !valid {
             return Err(Error::Unsupported("complex periodic boundary".into()));
         }
@@ -159,6 +163,9 @@ impl Model<'_> {
                 return Err(invalid(eid));
             }
             let (curve, same) = self.edge_geometry(g, eid)?;
+            if pole_pair {
+                self.check_pole_seam(eid, support, &curve, &pc)?;
+            }
             for j in [1, 2] {
                 let vertex = edge.link(eid, j)?;
                 let p = self.vertex_point(vertex)?;
@@ -232,5 +239,75 @@ impl Model<'_> {
             self.body.add_vertex_loop(face, vertex);
         }
         Ok(true)
+    }
+}
+
+impl Model<'_> {
+    // The two-use seam is sufficient only for an entire positive-radius
+    // meridian between the two distinct poles. Verify both UV rails and the
+    // exact analytic master; unrelated doubled edges are not a closed face.
+    fn check_pole_seam(
+        &self,
+        edge: u32,
+        support: &Surface,
+        master: &Curve,
+        pc: &[u32],
+    ) -> Result<()> {
+        let (Surface::Torus(t), Curve::Circle(c)) = (support, master) else {
+            return Err(invalid(edge));
+        };
+        let range = t.v_range().interval;
+        let linear = self.body.res_linear();
+        // A small angular mismatch can still exceed the linear budget on a
+        // large envelope. Bound the displacement at its largest radius.
+        let angular = openkernel_math::tol::ANGULAR.min(linear / (t.major_radius + t.minor_radius));
+        let mut us = Vec::new();
+        for &id in pc {
+            let (_, item) = self.parameter_item(id)?;
+            let fields = self
+                .spline(item, "CURVE", 5, 3)?
+                .ok_or_else(|| invalid(item))?;
+            let Curve::Sp(sp) = self.parameter_spline(item, support.clone(), fields)? else {
+                return Err(invalid(item));
+            };
+            let uv = sp.uv_curve();
+            let [a, b] = uv.points() else {
+                return Err(invalid(item));
+            };
+            if uv.degree() != 1
+                || (a.x - b.x).abs() > angular
+                || (a.y - range.low).abs() > angular
+                || (b.y - range.high).abs() > angular
+            {
+                return Err(invalid(item));
+            }
+            us.push(a.x);
+        }
+        if ((us[1] - us[0]).abs() - std::f64::consts::TAU).abs() > angular {
+            return Err(invalid(edge));
+        }
+        let radial = t.x_axis * us[0].cos() + t.axis.cross(t.x_axis) * us[0].sin();
+        if c.centre.distance(t.centre + radial * t.major_radius) > linear
+            || (c.radius - t.minor_radius).abs() > linear
+            || (c.normal - radial.cross(t.axis)).norm() > angular
+            || (c.x_axis - radial).norm() > angular
+        {
+            return Err(invalid(edge));
+        }
+        let held = self.get(edge)?;
+        let z = ((t.minor_radius - t.major_radius) * (t.minor_radius + t.major_radius)).sqrt();
+        if !held.flag(edge, 4)?
+            || self
+                .vertex_point(held.link(edge, 1)?)?
+                .distance(t.centre - t.axis * z)
+                > linear
+            || self
+                .vertex_point(held.link(edge, 2)?)?
+                .distance(t.centre + t.axis * z)
+                > linear
+        {
+            return Err(invalid(edge));
+        }
+        Ok(())
     }
 }

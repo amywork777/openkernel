@@ -1,7 +1,7 @@
 # openkernel-step
 
 `write_text(&body, schema)` with `Schema::Ap214`, `Schema::Ap203` or `Schema::Ap242` emits a Part 21 file.
-`read_text(&text)` returns independent manifold solids and open sheets in metres. Use
+`read_text(&text)` returns independent manifold solids and sheets in metres. Use
 `part21::parse` for direct access to the header and entity records.
 See [sources](../../SOURCES.md) for the public format references.
 
@@ -57,7 +57,7 @@ PMI are outside the subset. Ordinary `read_text` reads geometry only.
 
 - Each material region exports as its own solid with optional enclosed
   cavities. Material islands inside voids become separate solids on
-  import. A single open sheet per root is also supported. Planes, cones, spheres, cylinders,
+  import. A single open or closed sheet per root is also supported. Planes, cones, spheres, cylinders,
   ring tori, lines, circles, ellipses and polynomial or rational B-splines.
 - Cartesian points, axis placements, shared edge uses, face bounds,
   closed curves, vertex loops and reversed face and edge orientations.
@@ -70,7 +70,7 @@ PMI are outside the subset. Ordinary `read_text` reads geometry only.
   Export always writes radians.
   Metadata, names, IDs, analytic parameter origins on rings, periodic flags
   and unreferenced construction geometry are not preserved.
-- Mapped instances, local tolerances in the default API, closed sheets,
+- Mapped instances, local tolerances in the default API,
   complex trimming and general p-curves are outside this subset.
   The reader traverses referenced geometry, ignoring unrelated metadata.
   The writer uses a fixed header timestamp to make generated files reproducible.
@@ -151,7 +151,7 @@ The writer exports the resulting geometry and omits the sweep history.
 
 Use `read_assembly` and `write_assembly` for one parent product with
 one solid body (including disconnected material regions and enclosed
-voids) or one open sheet per child product. Each `Instance` uses a zero-based
+voids) or one sheet per child product. Each `Instance` uses a zero-based
 part index and a rigid transform. Translations are in metres. The importer
 orders instances by occurrence record number and definitions by first
 use. It maps source placement coordinates into the parent frame. The
@@ -311,3 +311,14 @@ pole or cone apex are brought onto the limit only within the body's
 linear resolution, measured along the surface. Existing UV hull checks
 then apply. The reader preserves explicit half-circle edges meeting at
 the poles of a hemisphere.
+
+Closed sheet skins use `CLOSED_SHELL` within `SHELL_BASED_SURFACE_MODEL`, retaining
+zero material volume on readback. The reader rejects a declared closed sheet
+with open edges. Sphere, torus and multi-face closed-skin round trips are covered
+alongside radial layers before/after cavity collapse and torus hole closure.
+Whole apple-torus envelopes export an explicit meridian seam with paired angular
+pcurves between their poles. A point-only bound describes the full torus in some
+readers and loses the retained envelope. Import recognizes the two-use seam only
+when both linear UV rails cover the natural pole interval one turn apart and the
+circular master and endpoints agree with that meridian. Malformed seam controls
+are rejected.

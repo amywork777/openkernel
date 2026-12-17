@@ -39,15 +39,23 @@ pub(super) fn convert_edge(body: &mut Body, edge: EdgeId) -> Result<(), ModelErr
         .edge_curve(edge)
         .map(|(c, s)| (c.clone(), s))
         .ok_or(bad("missing weld curve"))?;
-    for &fin in &fins {
-        if body.fin(fin).curve.is_none() {
-            let id = body.add_curve(reference.clone(), sense * body.fin(fin).sense);
-            body.set_fin_curve(fin, Some(id));
-        }
-    }
+    let edge_span = body.edge_interval(edge).ok_or(bad("unbounded edge"))?;
     for fin in fins {
-        let (c, _) = body.fin_curve(fin).ok_or(bad("missing fin"))?;
-        let mut basis = c;
+        let (c, direction) = body
+            .fin_curve(fin)
+            .map(|(c, s)| (c.clone(), s))
+            .unwrap_or_else(|| (reference.clone(), sense * body.fin(fin).sense));
+        let span = if body.fin(fin).curve.is_some() {
+            body.fin_interval(fin).ok_or(bad("unbounded fin"))?
+        } else if body.fin(fin).sense.is_positive() {
+            edge_span
+        } else {
+            openkernel_topo::EdgeInterval {
+                start: edge_span.end,
+                end: edge_span.start,
+            }
+        };
+        let mut basis = &c;
         while let Curve::Trimmed(t) = basis {
             basis = t.basis();
         }
@@ -56,12 +64,28 @@ pub(super) fn convert_edge(body: &mut Body, edge: EdgeId) -> Result<(), ModelErr
             .surface
             .and_then(|s| body.surface(s).def.as_basic())
             .ok_or(bad("missing fin support"))?;
-        if !matches!(basis,Curve::Sp(sp) if sp.surface()==surface) {
-            let span = body.fin_interval(fin).ok_or(bad("unbounded fin"))?;
-            let sp = SpCurve::project(surface, c, span.start, span.end, body.res_linear() * 0.125)?;
-            let id = body.add_curve(TrimmedCurve::new(sp.into(), 0., 1.)?, Sense::Positive);
-            body.set_fin_curve(fin, Some(id));
-        }
+        let (curve, direction) = if matches!(basis,Curve::Sp(sp) if sp.surface()==surface) {
+            // Preserve an exact trace, but always bind it to this fin's
+            // interval before its vertices can move within their budgets.
+            if matches!(c, Curve::Trimmed(_)) && body.fin(fin).curve.is_some() {
+                continue;
+            }
+            let curve = if matches!(c, Curve::Trimmed(_)) {
+                c
+            } else {
+                TrimmedCurve::new(c, span.start.min(span.end), span.start.max(span.end))?.into()
+            };
+            (curve, direction)
+        } else {
+            let sp =
+                SpCurve::project(surface, &c, span.start, span.end, body.res_linear() * 0.125)?;
+            (
+                TrimmedCurve::new(sp.into(), 0., 1.)?.into(),
+                Sense::Positive,
+            )
+        };
+        let id = body.add_curve(curve, direction);
+        body.set_fin_curve(fin, Some(id));
     }
     body.set_edge_curve(edge, None);
     Ok(())

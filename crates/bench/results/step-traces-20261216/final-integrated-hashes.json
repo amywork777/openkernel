@@ -1,0 +1,10 @@
+{
+  "candidate03.step": {
+    "bytes": 39271322,
+    "sha256": "22bbbe18eeee775bc3e1bcf1ccc96f6e6bb7bf3937eb53d476fe63d780bbf14b"
+  },
+  "final-integrated.step": {
+    "bytes": 39271322,
+    "sha256": "22bbbe18eeee775bc3e1bcf1ccc96f6e6bb7bf3937eb53d476fe63d780bbf14b"
+  }
+}

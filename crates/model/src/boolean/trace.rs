@@ -335,14 +335,16 @@ pub(super) fn ring_frame(
     // Noncircular cuts can pass just as close to a chart pole as circles.
     // Use samples only to rank candidate axes, then check clearance against
     // the actual space curves before changing the chart. Geometry is unchanged.
+    // Only the trimmed arcs bound the face. Unused portions of supporting
+    // circles must not veto a chart with ample boundary clearance.
     let clearance = |axis: Vec3| {
         pieces
             .iter()
             .flat_map(|&i| {
                 [-1., 1.].map(|sign| {
                     arrangement.pieces[i]
-                        .curve
-                        .distance_to(s.centre + axis * (sign * s.radius))
+                        .nearest(s.centre + axis * (sign * s.radius))
+                        .1
                 })
             })
             .fold(f64::INFINITY, f64::min)
@@ -419,6 +421,7 @@ pub(crate) fn group_loops(
     }
     let aligned = ring_frame(arrangement, surface, loops);
     let surface = aligned.as_ref().unwrap_or(surface);
+    let exact = super::spherical::Classifier::new(arrangement, surface, orientation, loops);
     let Scratch {
         body: _body,
         outline,
@@ -455,6 +458,9 @@ pub(crate) fn group_loops(
         .filter(|round: &Vec<i32>| round.iter().any(|&w| w != 0))
         .collect();
     let same_side = |s: &[i32], t: &[i32]| {
+        if exact.is_some() {
+            return s == t;
+        }
         const TURNS: std::ops::RangeInclusive<i32> = -2..=2;
         let reaches = |turns: &[i32]| {
             (0..s.len()).all(|i| {
@@ -473,9 +479,15 @@ pub(crate) fn group_loops(
     let mut groups: Vec<Group> = Vec::new();
     let mut signatures: Vec<Vec<i32>> = Vec::new();
     for (i, left) in lefts.iter().enumerate() {
-        let signature = match left {
-            Some(left) => outline.crossings_by_loop(reference, *left),
-            None => outline.crossings_by_loop(reference, reference),
+        let signature = if let Some(exact) = &exact {
+            exact
+                .left_signature(&loops[i])
+                .ok_or(BooleanError::Unclassified)?
+        } else {
+            match left {
+                Some(left) => outline.crossings_by_loop(reference, *left),
+                None => outline.crossings_by_loop(reference, reference),
+            }
         };
         match signatures.iter().position(|s| same_side(s, &signature)) {
             Some(g) => groups[g].loops.push(i),
@@ -509,12 +521,27 @@ pub(crate) fn group_loops(
         } else if outline.poles[1].is_some_and(|pole| (uv[1] - pole).abs() <= inwards) {
             uv[1] -= inwards;
         }
-        let signature = outline.crossings_by_loop(reference, uv);
+        let signature = if let Some(exact) = &exact {
+            let (u, v) = outline.surface_uv(uv);
+            exact
+                .signature(surface.point(u, v))
+                .ok_or(BooleanError::Unclassified)?
+        } else {
+            outline.crossings_by_loop(reference, uv)
+        };
         let g = (signatures.iter())
             .position(|s| same_side(s, &signature))
             .unwrap_or(0);
         groups[g].isolated.push(vertex);
     }
+    let signature_at = |uv: [f64; 2]| {
+        if let Some(exact) = &exact {
+            let (u, v) = outline.surface_uv(uv);
+            exact.signature(surface.point(u, v))
+        } else {
+            Some(outline.crossings_by_loop(reference, uv))
+        }
+    };
     let ranges = [surface.u_range(), surface.v_range()];
     // A point well inside each face: step in from the middles of the
     // longest boundary segments and keep the point with most room.
@@ -578,7 +605,7 @@ pub(crate) fn group_loops(
                 if best.is_some() && point.distance(foot) <= least {
                     break;
                 }
-                if !same_side(&outline.crossings_by_loop(reference, uv), &signatures[g]) {
+                if !signature_at(uv).is_some_and(|s| same_side(&s, &signatures[g])) {
                     continue;
                 }
                 let room = clearance(arrangement, &rings, point, least);

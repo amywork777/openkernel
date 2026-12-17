@@ -178,3 +178,116 @@ fn planar_tolerance_residuals_are_not_certified_as_clearance() {
         SheetInjectivity::Unresolved
     );
 }
+
+fn separate_support(side: f64, rational: bool, scale: f64, axis: usize) -> Body {
+    support_with_spans(side, rational, scale, axis, false)
+}
+fn support_with_spans(side: f64, rational: bool, scale: f64, axis: usize, multi: bool) -> Body {
+    let d = NurbsDirection {
+        degree: if multi { 2 } else { 3 },
+        knots: if multi {
+            KnotVector::new(vec![0., 0., 0., 0.5, 1., 1., 1.]).unwrap()
+        } else {
+            KnotVector::bezier(3, 0., 1.).unwrap()
+        },
+        count: 4,
+    };
+    let points = (0..4)
+        .flat_map(|i| {
+            (0..4).map(move |j| {
+                let x = side * if side < 0. { (3 - i) as f64 } else { i as f64 };
+                let z = 0.02 * (x * x + (j * j) as f64) + 0.003 * x * (j * j) as f64;
+                let p = Vec3::new(x, j as f64, z) * scale;
+                match axis {
+                    0 => p,
+                    1 => Vec3::new(p.z, p.x, p.y),
+                    _ => Vec3::new(p.y, p.z, p.x),
+                }
+            })
+        })
+        .collect();
+    let weights = rational.then(|| (0..16).map(|i| 1. + (i % 4) as f64 * 0.001).collect());
+    let sheet = surface_sheet(
+        &NurbsSurface::new(d.clone(), d, points, weights)
+            .unwrap()
+            .into(),
+        Interval::new(0., 1.),
+        Interval::new(0., 1.),
+    )
+    .unwrap();
+    if !rational {
+        return sheet;
+    }
+    // Preserve the exact rational boundary as a UV trace. Extracting a
+    // standalone rational isocurve can round its Euclidean controls.
+    let corners = [Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y, Vec3::Y];
+    let wire = (0..4)
+        .map(|i| openkernel_geom::NurbsCurve::segment(corners[i], corners[(i + 1) % 4]).unwrap())
+        .collect();
+    trim_sheet_wires(&sheet, &[wire]).unwrap()
+}
+#[test]
+fn distinct_rational_supports_certify_exact_owned_boundary_contact() {
+    for rational in [false, true] {
+        for scale in [0.01, 1., 100.] {
+            for axis in 0..3 {
+                let a = separate_support(-1., rational, scale, axis);
+                let b = separate_support(1., rational, scale, axis);
+                assert_eq!(
+                    certify_sheet_injective(&a).unwrap(),
+                    SheetInjectivity::Certified
+                );
+                assert_eq!(
+                    certify_sheet_injective(&b).unwrap(),
+                    SheetInjectivity::Certified
+                );
+                assert_eq!(
+                    certify_sheets_injective(&[&a, &b]).unwrap(),
+                    SheetInjectivity::Unresolved
+                );
+                for inputs in [[&a, &b], [&b, &a]] {
+                    let joined = canonicalize_sheet_charts(&sew_sheets(&inputs).unwrap()).unwrap();
+                    assert_eq!(
+                        certify_sheet_injective(&joined).unwrap(),
+                        SheetInjectivity::Certified,
+                        "{rational} {scale} {axis}"
+                    );
+                }
+            }
+        }
+    }
+}
+#[test]
+fn different_support_contact_requires_full_accurate_boundary_ownership() {
+    let a = separate_support(-1., false, 1., 0);
+    let b = separate_support(1., false, 1., 0);
+    let joined = sew_sheets(&[&a, &b]).unwrap();
+    assert_eq!(
+        certify_sheet_injective(&tolerant_sheet(&joined, 1e-6).unwrap()).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+    let partial = trim_sheet(&b, Interval::new(0., 1.), Interval::new(0.25, 0.75)).unwrap();
+    let joined = sew_sheets(&[&a, &partial]).unwrap();
+    assert_eq!(
+        certify_sheet_injective(&joined).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+    let same_side = separate_support(-0.5, false, 1., 0);
+    assert_eq!(
+        certify_sheets_injective(&[&a, &same_side]).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+}
+
+#[test]
+fn multispan_different_support_boundaries_certify() {
+    for rational in [false, true] {
+        let a = support_with_spans(-1., rational, 1., 0, true);
+        let b = support_with_spans(1., rational, 1., 0, true);
+        let joined = sew_sheets(&[&a, &b]).unwrap();
+        assert_eq!(
+            certify_sheet_injective(&joined).unwrap(),
+            SheetInjectivity::Certified
+        );
+    }
+}

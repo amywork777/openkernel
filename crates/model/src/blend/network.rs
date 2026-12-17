@@ -1,10 +1,11 @@
 //! Rolling strips, shared vertex balls and G1 seam continuations.
 //!
 //! Offset supports determine common endpoint balls. Compatible higher-valence
-//! supports share one ball; convex polyhedra may split a vertex in the inward
-//! parallel core. Mixed trivalent corners roll their odd-convexity rail first,
-//! then continue the remaining strips across the resulting smooth seams.
+//! supports share one ball; convex planar or spherical supports may split a
+//! vertex in the inward parallel core. Mixed trivalent corners roll their
+//! odd-convexity rail first, then continue strips across the new smooth seams.
 
+mod curved;
 mod law;
 mod mixed;
 mod polyhedral;
@@ -28,6 +29,9 @@ pub(super) fn try_round(
     radius: f64,
 ) -> Option<std::result::Result<Body, BlendError>> {
     if let Some(result) = polyhedral::try_round(body, chosen, radius) {
+        return Some(result);
+    }
+    if let Some(result) = curved::try_round(body, chosen, radius) {
         return Some(result);
     }
     if body.kind() != BodyKind::Solid || chosen.len() < 2 {
@@ -262,8 +266,19 @@ fn strip(
         }
         ts[i] = t;
     }
-    let fractions = ts.map(|t| (t - span.start) / (span.end - span.start));
-    if fractions[0] < -1e-9 || fractions[1] > 1. + 1e-9 || fractions[0] >= fractions[1] {
+    // A short split edge can magnify a few parameter ulps into a large
+    // fractional overrun. Judge endpoint roundoff in model space instead.
+    for (i, t) in ts.iter_mut().enumerate() {
+        let fraction = (*t - span.start) / (span.end - span.start);
+        if (i == 0 && fraction < 0.) || (i == 1 && fraction > 1.) {
+            let end = span.at(i as f64);
+            if curve.point(*t).distance(curve.point(end)) > body.res_linear() {
+                return Err(Failure::Overflow);
+            }
+            *t = end;
+        }
+    }
+    if (ts[1] - ts[0]) * (span.end - span.start) <= 0. {
         return Err(Failure::Overflow);
     }
     let centres = e.ends.map(|v| corners[&v].centre);

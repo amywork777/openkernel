@@ -1,0 +1,40 @@
+{
+  "parent_commit": "2cb43e00c55db92cf5706e59f55d29b6feb45e78",
+  "integrated_main": "0cf810532e36c62e15c469f4e1b326de6da23ffb",
+  "source_sha256": {
+    "crates/step/src/write/approximate.rs": "a98897c225b545cab6e0ddc899f86e8ee28f70dccc6949fef2a5d50882b05b7a",
+    "crates/model/src/blend/network.rs": "fbace6177524d0d8bf007f29fa9159b93df943d86f24c922170fc8449ab04574",
+    "crates/model/src/blend/network/curved.rs": "6245c346314b24c3f35e64883ee67a3373d090561238cb8e7a3f858827db8579",
+    "crates/model/src/blend/network/polyhedral.rs": "7fd767e675e3c87a156a8b8128d5d8d51f46fb421328fd14e3a042e9aa1ad657",
+    "crates/model/src/boolean/mod.rs": "71deec73b03fc8feb703ac87d7b546a7c83ff50ee5bab59ba70d8868df03a64f",
+    "crates/model/src/boolean/trace.rs": "a9d6da3ce7d0e2d850ebabd8ac52a6e94c345e6a3c74ced29a4752ba5cd2ed34",
+    "crates/model/src/boolean/spherical.rs": "ecbbffe2cfdcd3e7ed977101bf6e071b7209d606a829dbb66834d1168cc83b28",
+    "crates/model/tests/curved_network.rs": "458f24911dcc63b892850054d2d8b8daef5b6576354835bef446b99428107160",
+    "crates/step/tests/curved_network.rs": "aeedb457228893cd45159a08becf807789e83efb5db41d2639bdde5635321d90",
+    "crates/bench/examples/curved_split_fuzz.rs": "4550c6b88fe43c16db509b855f26788b7757e815fcdf75b24f0e8dd4e3849db5",
+    "crates/bench/examples/blisk_exchange.rs": "793c748dca5a8cff64f92cb0681b45fa2dadd46ca4b0b920be25b357a58f3fe4"
+  },
+  "validation": {
+    "fmt": true,
+    "strict_clippy_default": true,
+    "strict_clippy_all_features": true,
+    "workspace_all_features": {
+      "passed": 966,
+      "failed": 0,
+      "ignored": 0
+    },
+    "log": ".referee/soak-fixes/validation-22.log",
+    "log_sha256": "800b814ca5f16d7a33d43b63c9348e6eb8af44d22b69687a99ed2792d31faee9"
+  },
+  "offline_controls": {
+    "integrated_replays": 320,
+    "passed": 320,
+    "new_first_encounters": 64,
+    "new_first_encounters_passed": 64,
+    "occt_valid": 10,
+    "occt_evaluated": 10
+  },
+  "onshape_calls": 0,
+  "build_jobs": 4,
+  "build_lock": "/tmp/openkernel-cargo-amy.lock"
+}
