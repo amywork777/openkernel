@@ -40,6 +40,18 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
         caps.push(body.add_face(Some(id), sense, front, back));
     }
     for (wire, target_wire) in wires.into_iter().zip(target_wires) {
+        // An exact spherical pole is a point, not a rim. Its UV segment
+        // spans different longitudes but both endpoints share one physical
+        // vertex. Keep the matching cap boundaries and omit the zero-area
+        // wall. Near-pole latitude rims remain real geometry.
+        let (wire, target_wire): (Vec<_>, Vec<_>) = wire
+            .into_iter()
+            .zip(target_wire)
+            .filter(|(uv, _)| !collapsed_spherical_pole(source, uv))
+            .unzip();
+        if wire.is_empty() {
+            return Err(bad("sheet boundary collapses to a pole"));
+        }
         // A closed boundary is divided into four exact parameter intervals.
         // Bounded walls avoid an ambiguous periodic projection at the seam
         // when exchanged with formats that reconstruct adjacent-face UV data.
@@ -196,4 +208,11 @@ fn portion(c: &NurbsCurve, low: f64, high: f64) -> Result<NurbsCurve, ModelError
         net.points()[poles.clone()].to_vec(),
         net.weights().map(|w| w[poles].to_vec()),
     )?)
+}
+
+fn collapsed_spherical_pole(surface: &super::Surface, uv: &NurbsCurve) -> bool {
+    matches!(surface, super::Surface::Sphere(_))
+        && [-std::f64::consts::FRAC_PI_2, std::f64::consts::FRAC_PI_2]
+            .iter()
+            .any(|pole| uv.points().iter().all(|p| p.y == *pole))
 }

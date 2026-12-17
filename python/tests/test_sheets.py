@@ -649,3 +649,38 @@ def test_imported_translated_spherical_windows(tmp_path, reverse, extension, ope
                 layer = readback.thicken(distance)
                 assert layer.is_valid
                 assert layer.volume == pytest.approx(factor*abs(r**3-200**3)/3, rel=1e-7, abs=0)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("operation", ["trim", "extend"])
+@pytest.mark.parametrize("scale", [.01, 1.])
+def test_imported_sphere_exact_pole_layers(tmp_path, reverse, extension, operation, scale):
+    import math
+    from openkernel import Sphere
+    radius = 2 * scale
+    source = Sheet.from_faces(Sphere(radius), [0]).trim((.2, 1.4), (-.3, .4))
+    if reverse:
+        source = source.reversed()
+    path = tmp_path / f"meridian.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    for u0, span in [(.3, 1.1), (-8., 2.1)]:
+        for v in [(-math.pi/2, .4), (.2, math.pi/2), (-math.pi/2, math.pi/2), (-1.5, 1.5)]:
+            restored = getattr(source, operation)((u0, u0+span), v)
+            factor = span * (math.sin(v[1]) - math.sin(v[0]))
+            assert restored.is_valid and restored.counts == (1, 4, 4)
+            assert restored.area == pytest.approx(factor*radius**2, rel=1e-8, abs=0)
+            (restored.export_step if extension == "step" else restored.export_xt)(path)
+            readback = Sheet.read(path)
+            assert readback.is_valid and readback.counts == restored.counts
+            assert readback.area == pytest.approx(restored.area, rel=1e-8, abs=0)
+            for sign in [-1., 1.]:
+                distance = sign * .05 * scale
+                r = radius + distance * (-1 if reverse else 1)
+                assert readback.offset(distance).area == pytest.approx(factor*r*r, rel=1e-8, abs=0)
+                layer = readback.thicken(distance)
+                assert layer.is_valid
+                assert layer.volume == pytest.approx(factor*abs(r**3-radius**3)/3, rel=1e-7, abs=0)
+
+
