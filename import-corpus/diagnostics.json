@@ -1,13 +1,13 @@
 {
   "provenance": {
-    "git_commit": "15a4c5945455fb6db5eb8aafafd13b54d128afbb",
-    "binary_sha256": "a1b058dfea78c7ba7c5c0695f090f9359499d9ce34212369ef965172c709161b",
+    "git_commit": "1b510c38c777a10ac8a5da3e85c88289042c905b",
+    "binary_sha256": "e33bd4de197667c8590434f58c1c4054b019a3e313d2d6764502eadb5dc9c8e7",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
     "native_repair_budget_m": 1e-07,
     "pipeline_version": 3,
-    "occt_probe_sha256": "9383e37bd701f758ad1c5e119cbdedb12a3be51872da4c41a557e65836acaa23"
+    "occt_probe_sha256": "6f19e6f048521606c3e794bcee5e1ba401d7faa9cbe7d0959da7f075859f8000"
   },
   "larger_budget_note": "Explicit 10/100 micrometre repair trials, excluded from default rates. Reader floor remains 0.1 micrometre.",
   "budget_sweep": [
@@ -76,7 +76,7 @@
             }
           ]
         },
-        "seconds": 9.480727875000001
+        "seconds": 9.495543957999985
       },
       "comparison": {
         "status": "unavailable"
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "seconds": 0.7124180419999995
+        "seconds": 0.7183571669999651
       },
       "comparison": {
         "status": "unavailable"
@@ -192,7 +192,7 @@
             }
           ]
         },
-        "seconds": 0.22746029099999987
+        "seconds": 0.23211345900000424
       },
       "comparison": {
         "status": "unavailable"
@@ -237,7 +237,7 @@
             }
           ]
         },
-        "seconds": 0.25325466600000013
+        "seconds": 0.2511398750000353
       },
       "comparison": {
         "status": "match",
@@ -290,7 +290,7 @@
             }
           ]
         },
-        "seconds": 0.06954391599999887
+        "seconds": 0.06692304099999546
       },
       "comparison": {
         "status": "unavailable"
@@ -335,7 +335,7 @@
             }
           ]
         },
-        "seconds": 0.07132400000000061
+        "seconds": 0.06371883299999581
       },
       "comparison": {
         "status": "match",
@@ -440,7 +440,7 @@
             }
           ]
         },
-        "seconds": 0.6654412500000007
+        "seconds": 0.6655110830000126
       },
       "comparison": {
         "status": "unavailable"
@@ -537,7 +537,7 @@
             }
           ]
         },
-        "seconds": 0.6001514579999991
+        "seconds": 0.5966745420000166
       },
       "comparison": {
         "status": "match",
@@ -590,7 +590,7 @@
             }
           ]
         },
-        "seconds": 1.2531896669999991
+        "seconds": 1.2838975840000444
       },
       "comparison": {
         "status": "unavailable"
@@ -635,7 +635,7 @@
             }
           ]
         },
-        "seconds": 0.8040801250000005
+        "seconds": 0.859368542000027
       },
       "comparison": {
         "status": "unavailable"
@@ -1295,14 +1295,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "fusion-design-100904_5bc74d44_0",
-      "source": "Fusion 360 Gallery",
-      "native": "ok",
-      "healing": "ok",
-      "comparison": "mismatch",
-      "healed_comparison": "mismatch"
-    },
-    {
       "id": "fusion-design-101605_59c455b1_0",
       "source": "Fusion 360 Gallery",
       "native": "ok",
@@ -1336,14 +1328,6 @@
     },
     {
       "id": "fusion-design-104293_1e2a6175_0",
-      "source": "Fusion 360 Gallery",
-      "native": "ok",
-      "healing": "ok",
-      "comparison": "mismatch",
-      "healed_comparison": "mismatch"
-    },
-    {
-      "id": "fusion-design-106562_10f3d340_0",
       "source": "Fusion 360 Gallery",
       "native": "ok",
       "healing": "ok",

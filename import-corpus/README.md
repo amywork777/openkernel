@@ -44,47 +44,25 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | Source | Files | Strict valid | Valid after native healing | OCCT mass matches, strict or healed |
 | --- | ---: | ---: | ---: | ---: |
 | ABC | 1 | 0 | 1 | 1 |
-| Fusion 360 Gallery | 224 | 223 | 224 | 217 |
+| Fusion 360 Gallery | 224 | 223 | 224 | 219 |
 | KiCad | 256 | 212 | 226 | 225 |
 | NIST MBE PMI | 28 | 22 | 22 | 22 |
 | u-blox | 3 | 3 | 3 | 3 |
-| **Total** | 512 | 460 | 476 | 468 |
+| **Total** | 512 | 460 | 476 | 470 |
 
-Source `15a4c59` passes fmt, strict default/all-feature Clippy, 950 release workspace
-tests and 19 harness/referee controls. `validation.json` records the clean source,
-frozen executable, manifest and log hashes.
+Source `1b510c3` passes fmt, strict default/all-feature Clippy, 956 release workspace tests and 21 harness/referee controls. `validation.json` records the clean source, frozen executable, manifest and log hashes.
 
-Default-budget validity is 93.0% and strict-or-healed mass matching is 91.4%. Healing
-alone matches 468/512. **Strict matches lost after healing: 0**, down from three in the
-first 512-file replay. Previously matching cases lost: 0. All 20/20 pilot cases match.
+Default-budget validity is 93.0% and strict-or-healed mass matching is 91.8%. Healing alone matches 470/512. **Strict matches lost after healing: 0**, unchanged from the previous validated replay. Previously matching cases lost: 0. All 20/20 pilot cases match.
 
-The previous 256-file subset now has 243 matches versus 239. Of the nine outstanding
-original default-budget failures, 1 more resolve and 8 remain. The original 124-file
-subset has 116 matches versus its first 108. Unsupported inputs, invalid references and
-timeouts stay in the denominator.
+The previous 256-file subset now has 245 matches versus 243 in the previous validated replay. Of the nine outstanding original default-budget failures, 2 more resolve and 7 remain. The original 124-file subset has 117 matches versus its first 108. Unsupported inputs, invalid references and timeouts stay in the denominator.
 
-Native changes orient exterior and cavity shells independently, retain short periodic
-arcs between distinct vertices, and reject fitted pcurves that collapse single-vertex
-closed edges. Original scaled controls fail before the arc/hole fixes and pass
-afterwards. The hole guard preserves all three BGA strict-import matches previously
-damaged by healing.
+Native changes orient exterior and cavity shells independently, retain short periodic arcs between distinct vertices, and reject fitted pcurves that collapse single-vertex closed edges. Original scaled controls fail before the arc/hole fixes and pass afterwards. The hole guard preserves all three BGA strict-import matches previously damaged by healing.
 
-Reference changes are separate: explicit OCCT overload selection retains cavity shells;
-bounded knot-panel quadrature refines recognized rectangular spline faces of solids only
-when successive orders converge. Analytic cylinder and box controls, a valid hole
-rejection control, polynomial quadrature controls and work-limit checks pass. This
-numerical convergence estimate is not a certified global error bound. Raw OCCT
-properties and its original error estimates remain recorded alongside per-face
-refinement estimates.
+Reference changes are separate: explicit OCCT overload selection retains cavity shells; bounded knot-panel quadrature refines recognized rectangular spline faces of solids only when mixed quadrature orders converge on every adaptively subdivided knot panel. Split rectangle sides require complete, nonoverlapping coverage. Stationary-line and split-side controls fail before the new refinements and pass afterward. Analytic cylinder and box controls, a valid hole rejection control, polynomial quadrature controls and work-limit checks pass. This numerical convergence estimate is not a certified global error bound. Raw OCCT properties and its original error estimates remain recorded alongside per-face refinement estimates.
 
-Raw OCCT properties match 461/512; prepared references match 468/512. No comparison
-threshold was relaxed. The rewritten-OCCT-file diagnostic matches 227/512 and does not
-increase native counts.
+Raw OCCT properties match 461/512; prepared references match 470/512. No comparison threshold was relaxed. The rewritten-OCCT-file diagnostic matches 227/512 and does not increase native counts.
 
-`diagnostics.json` records the explicit larger-budget NIST trials and unresolved cases.
-The 10/100 µm trials do not count toward default 0.1 µm results. Tessellated-only STEP
-is not recovered as exact B-rep; native IGES import remains unsupported. Downloaded
-models stay in the ignored cache.
+`diagnostics.json` records the explicit larger-budget NIST trials and unresolved cases. The 10/100 µm trials do not count toward default 0.1 µm results. Tessellated-only STEP is not recovered as exact B-rep; native IGES import remains unsupported. Downloaded models stay in the ignored cache.
 
 ## Stages and acceptance
 
