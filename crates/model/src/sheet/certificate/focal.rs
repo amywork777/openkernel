@@ -120,6 +120,9 @@ fn cell(
             let c = g(j.dv).sub(dd.mul(dot(n, j.dvv)));
             let det = a.mul(c).sub(square(b));
             if [a, b, c, det].iter().all(|i| i.finite()) {
+                // G is positive definite because the tangent cross product excludes
+                // zero. G-t II lies in the positive-definite cone for the
+                // whole segment from t=0 to t=d when both endpoints do.
                 if a.lo > 0. && c.lo > 0. && det.lo > 0. {
                     return true;
                 }

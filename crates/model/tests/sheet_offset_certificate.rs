@@ -129,3 +129,32 @@ fn a_focal_event_inside_a_tiny_knot_span_cannot_hide_between_probes() {
         Interval::new(0., 1.)
     }
 }
+
+#[test]
+fn a_local_focal_certificate_does_not_claim_global_injectivity() {
+    let u = NurbsDirection {
+        degree: 3,
+        knots: KnotVector::bezier(3, 0., 1.).unwrap(),
+        count: 4,
+    };
+    let v = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        count: 2,
+    };
+    let points = [(-1., 0.), (2., 2.), (-2., 2.), (1., 0.)]
+        .into_iter()
+        .flat_map(|(x, y)| [Vec3::new(x, y, 0.), Vec3::new(x, y, 1.)])
+        .collect();
+    let n = NurbsSurface::new(u, v, points, None).unwrap();
+    let r = Interval::new(0., 1.);
+    let skin = surface_sheet(&n.into(), r, r).unwrap();
+    assert_eq!(
+        certify_sheet_offset(&skin, 0.01).unwrap(),
+        SheetOffsetRegularity::Certified
+    );
+    assert_eq!(
+        certify_sheet_injective(&skin).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+}
