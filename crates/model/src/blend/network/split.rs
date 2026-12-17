@@ -371,7 +371,8 @@ pub(super) fn round(
             // section guide through checked offset continuation, including
             // when one endpoint lies on a separately certified G1 seam.
             let inverse = e.ends.map(|j| curve.parameter_of(balls[j].centre));
-            let collapsed = inverse[0] == inverse[1]
+            let collapsed = !matches!(curve, Curve::Trimmed(_))
+                && inverse[0] == inverse[1]
                 && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear();
             if is_selected && (collapsed || !e.ends.iter().any(|&j| balls[j].seam.is_some())) {
                 let base = match curve {
