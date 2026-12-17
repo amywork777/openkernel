@@ -1,0 +1,10 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = ca15167cfe1e7792418a6e3941b7dc7f4ae9ce53
+git rev-parse HEAD
+ca15167cfe1e7792418a6e3941b7dc7f4ae9ce53
+cargo run -p openkernel-bench --release --locked --example compatible_ruled_sheets -- .referee/compatible-ruled-sheets-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.30s
+     Running `target/release/examples/compatible_ruled_sheets .referee/compatible-ruled-sheets-baseline --record-baseline`
+Generated 24 compatible ruled sheet cases

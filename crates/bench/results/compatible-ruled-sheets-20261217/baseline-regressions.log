@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+git rev-parse HEAD
+ca15167cfe1e7792418a6e3941b7dc7f4ae9ce53
+cargo test -p openkernel-model --release --locked --test sheet_compatible_ruled
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running tests/sheet_compatible_ruled.rs (target/release/deps/sheet_compatible_ruled-5f9fb9348307fd11)
+
+running 3 tests
+test different_rational_rail_spaces_keep_domains_boundaries_and_rulings ... FAILED
+test nearby_distinct_rail_knots_are_retained_without_snapping ... FAILED
+test compatible_rails_stay_exact_and_invalid_topology_still_rejects ... ok
+
+failures:
+
+---- different_rational_rail_spaces_keep_domains_boundaries_and_rulings stdout ----
+
+thread 'different_rational_rail_spaces_keep_domains_boundaries_and_rulings' (36879180) panicked at crates/model/tests/sheet_compatible_ruled.rs:100:50:
+called `Result::unwrap()` on an `Err` value: Geometry(CountMismatch("sections to skin, which must share a degree and knots"))
+
+---- nearby_distinct_rail_knots_are_retained_without_snapping stdout ----
+
+thread 'nearby_distinct_rail_knots_are_retained_without_snapping' (36879181) panicked at crates/model/tests/sheet_compatible_ruled.rs:155:36:
+called `Result::unwrap()` on an `Err` value: Geometry(CountMismatch("sections to skin, which must share a degree and knots"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    different_rational_rail_spaces_keep_domains_boundaries_and_rulings
+    nearby_distinct_rail_knots_are_retained_without_snapping
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_compatible_ruled`
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-model --release --locked --test sheet_compatible_ruled' returned non-zero exit status 101.
