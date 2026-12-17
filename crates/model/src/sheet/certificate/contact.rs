@@ -68,6 +68,33 @@ fn boundaries(n: &NurbsSurface) -> Option<Vec<Boundary>> {
     }
     Some(result)
 }
+// Error-free addition detects whether a reflected knot is representable
+// exactly. A rounded knot reversal cannot establish equality of curve images.
+fn exact_sum(a: f64, b: f64) -> Option<f64> {
+    let sum = a + b;
+    let bv = sum - a;
+    let av = sum - bv;
+    let error = (a - av) + (b - bv);
+    (sum.is_finite() && bv.is_finite() && av.is_finite() && error == 0.).then_some(sum)
+}
+fn same_curve(a: &NurbsCurve, b: &NurbsCurve) -> bool {
+    if a == b {
+        return true;
+    }
+    let knots = b.knots().as_slice();
+    let (low, high) = (knots[0], knots[knots.len() - 1]);
+    if knots.iter().any(|&k| {
+        k != low
+            && k != high
+            && exact_sum(low, high)
+                .and_then(|sum| exact_sum(sum, -k))
+                .is_none()
+    }) {
+        return false;
+    }
+    a == &b.reversed()
+}
+
 fn owns(body: &Body, e: EdgeId, s: &Surface, boundary: &Boundary) -> bool {
     let Some(ends) = body.edge(e).ends else {
         return false;
@@ -91,7 +118,7 @@ fn owns(body: &Body, e: EdgeId, s: &Surface, boundary: &Boundary) -> bool {
     }
     let p = match basis {
         openkernel_geom::Curve::Nurbs(c)
-            if (c == &boundary.curve || c == &boundary.curve.reversed()) && range == c.domain() =>
+            if same_curve(c, &boundary.curve) && range == c.domain() =>
         {
             [c.point(range.low), c.point(range.high)]
         }
@@ -125,7 +152,7 @@ pub(super) fn separate(body: &Body, a: FaceId, b: FaceId, sa: &Surface, sb: &Sur
         .collect();
     for a in &ba {
         for b in &bb {
-            if a.curve != b.curve && a.curve != b.curve.reversed() {
+            if !same_curve(&a.curve, &b.curve) {
                 continue;
             }
             if !shared
@@ -154,4 +181,25 @@ pub(super) fn separate(body: &Body, a: FaceId, b: FaceId, sa: &Surface, sb: &Sur
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::KnotVector;
+    #[test]
+    fn rounded_reversed_knots_do_not_prove_exact_contact() {
+        for (k, exact) in [(0.1, false), (0.5, true)] {
+            let c = NurbsCurve::new(
+                2,
+                KnotVector::new(vec![0., 0., 0., k, 1., 1., 1.]).unwrap(),
+                vec![Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y, Vec3::Y],
+                None,
+            )
+            .unwrap();
+            assert!(same_curve(&c, &c));
+            assert_eq!(same_curve(&c.reversed(), &c), exact);
+        }
+        assert!(exact_sum(f64::MAX, f64::MAX).is_none());
+    }
 }
