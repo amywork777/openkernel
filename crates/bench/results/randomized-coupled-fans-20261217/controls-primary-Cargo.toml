@@ -1,0 +1,12 @@
+[package]
+name="ok-coupled-rebased-primary"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-fan-coupled/crates/math"}
+openkernel-geom={path="/tmp/openkernel-fan-coupled/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-fan-coupled/crates/topo"}
+openkernel-model={path="/tmp/openkernel-fan-coupled/crates/model"}
+openkernel-step={path="/tmp/openkernel-fan-coupled/crates/step"}
+openkernel-xt={path="/tmp/openkernel-fan-coupled/xt"}

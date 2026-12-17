@@ -1,0 +1,211 @@
+diff --git a/crates/model/src/blend/network/split.rs b/crates/model/src/blend/network/split.rs
+index 6535438..dec2f65 100644
+--- a/crates/model/src/blend/network/split.rs
++++ b/crates/model/src/blend/network/split.rs
+@@ -365,7 +365,16 @@ pub(super) fn round(
+         let is_selected = e.old.map_or(true, |e| chosen.contains(&e));
+         let curve = if let Some(old) = e.old {
+             let (curve, sense) = need(source.edge_curve(old), "source centre guide")?;
+-            if is_selected && !e.ends.iter().any(|&j| balls[j].seam.is_some()) {
++            // A generated finite rail can clamp both displaced endpoint
++            // inverses to one boundary even though their centres differ.
++            // That is not a zero-length physical edge. Reconstruct its
++            // section guide through checked offset continuation, including
++            // when one endpoint lies on a separately certified G1 seam.
++            let inverse = e.ends.map(|j| curve.parameter_of(balls[j].centre));
++            let collapsed = !matches!(curve, Curve::Trimmed(_))
++                && inverse[0] == inverse[1]
++                && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear();
++            if is_selected && (collapsed || !e.ends.iter().any(|&j| balls[j].seam.is_some())) {
+                 let base = match curve {
+                     Curve::Trimmed(t) => t.basis(),
+                     _ => curve,
+@@ -386,7 +395,7 @@ pub(super) fn round(
+                         || t > high
+                             && base.point(t).distance(base.point(high)) > source.res_linear()
+                 });
+-                if extended {
++                if extended || collapsed {
+                     guide_indices.insert(mapped.len());
+                     body.add_curve(
+                         Line::through(balls[e.ends[0]].centre, balls[e.ends[1]].centre)
+diff --git a/crates/model/src/blend/network/split/transition.rs b/crates/model/src/blend/network/split/transition.rs
+index 0916f5e..a7a76b0 100644
+--- a/crates/model/src/blend/network/split/transition.rs
++++ b/crates/model/src/blend/network/split/transition.rs
+@@ -1,4 +1,4 @@
+-//! A single isolated four-support collision, followed by its dual edge flip.
++//! A single four-support collision between trivalent centre cells and its dual flip.
+ //! No reversed centre guide is accepted without locating the collision first.
+ use super::*;
+ 
+@@ -72,11 +72,10 @@ pub(super) fn apply(
+         || ends.iter().any(|&i| {
+             balls[i].contacts.len() != 3
+                 || balls[i].seam.is_some()
+-                || parents.iter().filter(|&&v| v == parents[i]).count() != 1
+                 || branches.iter().filter(|b| b.ends.contains(&i)).count() != 3
+         })
+     {
+-        return Err("centre collision requires two isolated trivalent cells".into());
++        return Err("centre collision requires two distinct trivalent cells".into());
+     }
+     let opposite = ends.map(|i| {
+         balls[i]
+@@ -94,7 +93,17 @@ pub(super) fn apply(
+     if c == d {
+         return Err("collision has no distinct opposite supports".into());
+     }
+-    let domain = BTreeSet::from([shared[0], shared[1], c, d]);
++    let collision = BTreeSet::from([shared[0], shared[1], c, d]);
++    // A source vertex can split into several trivalent offset cells. Sharing
++    // that parent does not couple a collision by itself. Certify every wall
++    // of both original fans, not just the four active collision supports, so
++    // no neighbouring cell can be crossed silently during continuation.
++    let mut domain = collision.clone();
++    for &i in &ends {
++        for edge in source.edges_at(parents[i]) {
++            domain.extend(source.faces_of_edge(edge));
++        }
++    }
+     let old_faces = ends.map(|i| balls[i].contacts.keys().copied().collect::<BTreeSet<_>>());
+     let other = [d, c];
+     let residual = |point: Vec3, f: FaceId, r: f64| -> Result<f64> {
+@@ -164,9 +173,12 @@ pub(super) fn apply(
+     }
+     let event = event_roots[0];
+     if event.distance(event_roots[1]) > tolerance
+-        || domain.iter().any(|&f| {
++        || collision.iter().any(|&f| {
+             residual(event, f, event_radius).map_or(true, |x| !x.is_finite() || x.abs() > tolerance)
+         })
++        || domain.iter().any(|&f| {
++            residual(event, f, event_radius).map_or(true, |x| !x.is_finite() || x > tolerance)
++        })
+     {
+         return Err("four supports did not meet at one centre collision".into());
+     }
+diff --git a/crates/model/tests/clamped_seam_guides.rs b/crates/model/tests/clamped_seam_guides.rs
+new file mode 100644
+index 0000000..c4e592d
+--- /dev/null
++++ b/crates/model/tests/clamped_seam_guides.rs
+@@ -0,0 +1,104 @@
++//! Two already opened discovery regressions, not independent holdout cases.
++use openkernel_math::{Frame, Vec3};
++use openkernel_model::{
++    blend_edges, cone, cylinder, intersect, sphere, tessellate, unite, FacetOptions,
++};
++use openkernel_topo::check;
++
++fn verify_fixture(text: &str) {
++    let values: Vec<f64> = text
++        .split_whitespace()
++        .map(|s| s.parse().unwrap())
++        .collect();
++    let mut it = values.into_iter();
++    let n = it.next().unwrap() as usize;
++    let mode = it.next().unwrap() as usize;
++    let radius = it.next().unwrap();
++    let origin = Vec3::new(it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
++    let axis = Vec3::new(it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
++    let frame = Frame::from_z(origin, axis).unwrap();
++    let mut walls = Vec::new();
++    for _ in 0..n {
++        let kind = it.next().unwrap() as usize;
++        let normal = frame.vector(it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
++        let tangent = frame.vector(it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
++        let r = it.next().unwrap();
++        let slope = it.next().unwrap();
++        let wall = match kind {
++            0 => sphere(&Frame::at(origin - normal * r), r),
++            1 => cylinder(
++                &Frame::from_z(origin - normal * r - tangent * (3. * r), tangent).unwrap(),
++                r,
++                6. * r,
++            ),
++            _ => {
++                let alpha: f64 = slope.atan();
++                let a = tangent * alpha.cos() - normal * alpha.sin();
++                let radial = normal * alpha.cos() + tangent * alpha.sin();
++                let centre = origin - radial * r;
++                let height = 6. * r;
++                cone(
++                    &Frame::from_z(centre - a * (height / 2.), a).unwrap(),
++                    r - slope * height / 2.,
++                    r + slope * height / 2.,
++                    height,
++                )
++            }
++        };
++        walls.push(wall.unwrap());
++    }
++    let initial = if mode == 0 {
++        intersect(&walls[0], &walls[1])
++    } else {
++        unite(&walls[0], &walls[1])
++    }
++    .unwrap();
++    let source = walls[2..]
++        .iter()
++        .fold(initial, |b, w| intersect(&b, w).unwrap());
++    assert!(check(&source).is_empty());
++    let saved = source.clone();
++    let result = blend_edges(&source, &source.edges().collect::<Vec<_>>(), radius).unwrap();
++    openkernel_topo::compare(&source, &saved).unwrap();
++    assert!(check(&result).is_empty());
++    assert_eq!(
++        result.regions().filter(|&r| result.region(r).solid).count(),
++        1
++    );
++    assert!(tessellate(&result, &FacetOptions::new(radius * 0.1, 0.15))
++        .unwrap()
++        .is_closed());
++    for edge in result.edges() {
++        let faces = result.faces_of_edge(edge);
++        assert_eq!(faces.len(), 2);
++        let (curve, _) = result.edge_curve(edge).unwrap();
++        let span = result.edge_interval(edge).unwrap();
++        for i in 0..=24 {
++            let point = curve.point(span.at(i as f64 / 24.));
++            let normals: Vec<_> = faces
++                .iter()
++                .map(|&f| {
++                    let surface = result
++                        .surface(result.face(f).surface.unwrap())
++                        .def
++                        .as_basic()
++                        .unwrap();
++                    let (u, v) = surface.parameters_of(point);
++                    assert!(surface.point(u, v).distance(point) <= result.res_linear());
++                    result.face_normal(f, u, v).unwrap()
++                })
++                .collect();
++            assert!(normals[0].distance(normals[1]) < 2e-5);
++        }
++    }
++}
++
++#[test]
++fn finite_generated_rail_keeps_separate_centres_at_a_g1_seam() {
++    verify_fixture(include_str!("fixtures/clamped_seam_spheres.txt"));
++}
++
++#[test]
++fn split_parent_cells_keep_the_full_fan_wall_certificate() {
++    verify_fixture(include_str!("fixtures/clamped_seam_cylinders.txt"));
++}
+diff --git a/crates/model/tests/fixtures/clamped_seam_cylinders.txt b/crates/model/tests/fixtures/clamped_seam_cylinders.txt
+new file mode 100644
+index 0000000..a1fdee7
+--- /dev/null
++++ b/crates/model/tests/fixtures/clamped_seam_cylinders.txt
+@@ -0,0 +1 @@
++6 1 0.060120801418765364 6.268031518255575 -4.647513787201351 -0.9688464008728873 0.65781933806172 -0.7101994431636434 0.25077972286867894 0 -0.5912490282979724 -0.6465155484861806 0.4821226318088754 0.17203060936760237 0.48294420353692424 0.8585862599125946 4.635415533303952 0.06101943783747475 0 0.11437658351378656 -0.8119315722264837 0.5724378736295704 0.8619919119179758 -0.2053349997944674 -0.4634732804028716 5.071679494683647 0.09446446599388778 0 0.763230025938289 -0.2152625330040854 0.6092142229059527 -0.3110529444475606 -0.9488329329755395 0.05442546326434212 4.295526369883719 0.12766466122101558 0 0.5912069902080197 0.6355194408673838 0.4965776223399342 0.3676408179803071 -0.7603707008048004 0.5354219142997296 5.908567227767912 0.0801455635933073 0 -0.17834626715382795 0.8709592363442463 0.45784562640582577 -0.9307308439511194 -0.3003002807880021 0.2087099362193471 4.758010627532754 0.10091711259074748 0 -0.8274394091370937 0.2768825311904966 0.4885489618537747 0.461858839174621 -0.15931749198896547 0.8725275637036446 7.207325124979916 0.09868647229552208
+diff --git a/crates/model/tests/fixtures/clamped_seam_spheres.txt b/crates/model/tests/fixtures/clamped_seam_spheres.txt
+new file mode 100644
+index 0000000..f76a34f
+--- /dev/null
++++ b/crates/model/tests/fixtures/clamped_seam_spheres.txt
+@@ -0,0 +1 @@
++6 1 0.006498616084338227 0.21326369553489438 0.9640347983381197 -0.5550486294402251 -0.689488034538217 0.06772703203811488 0.7211236366670659 0 0.7638025635273185 0.05763634297685777 0.6428714458718403 -0.5737867116231516 -0.3955005806749395 0.7171806608173951 0.9817452401378337 0.12467521133225906 0 0.3380290931692401 0.8141737193524113 0.47207783986016766 0.9047707954014568 -0.14304105958198987 -0.40115964784892894 0.9498688164735791 0.12255292838578027 0 -0.5477140650355893 0.5702226766122469 0.6122543605719399 0.2583683138419916 -0.5807384734923374 0.7720030050512988 0.8625495954990864 0.07304626316337025 0 -0.7839120021765466 -0.09410114512297078 0.6136993949240163 0.31121774646894446 -0.9148565501872507 0.25725669449457345 0.7830897892414492 0.05896861994437421 0 -0.33071259075837095 -0.6750900978536237 0.6594562472930793 -0.7796068053378754 -0.19835698953971764 -0.5940267113283817 0.9452482963769997 0.1030805645916979 0 0.5168294018490742 -0.6738010919422589 0.5280903879846213 0.7091281068621164 0.6825384033932353 0.17685772799503002 0.5684733652510413 0.11026846769631071
