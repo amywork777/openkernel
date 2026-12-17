@@ -1,0 +1,410 @@
+[
+  {
+    "key": "0.01-0--1-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0--1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-0--1-v",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0--1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-0--1-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0--1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-0-1-u",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-0-1-v",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-0-1-both",
+    "scale": 0.01,
+    "reverse": false,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-0-1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-1--1-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1--1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-1--1-v",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1--1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-1--1-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": -0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1--1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-1-1-u",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-1-1-v",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "0.01-1-1-both",
+    "scale": 0.01,
+    "reverse": true,
+    "distance": 0.0002,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "0.01-1-1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-0--1-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0--1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-0--1-v",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0--1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-0--1-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0--1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-0-1-u",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-0-1-v",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-0-1-both",
+    "scale": 1.0,
+    "reverse": false,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-0-1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-1--1-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1--1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-1--1-v",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1--1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-1--1-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": -0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1--1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-1-1-u",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-1-u-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-1-1-v",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-1-v-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  },
+  {
+    "key": "1.0-1-1-both",
+    "scale": 1.0,
+    "reverse": true,
+    "distance": 0.02,
+    "u": [
+      -8.0,
+      -1.7168146928204138
+    ],
+    "v": [
+      0.2,
+      6.483185307179586
+    ],
+    "source": "1.0-1-1-both-source.step",
+    "accepted": false,
+    "error": "bad profile: trim wires cannot be empty"
+  }
+]

@@ -120,3 +120,58 @@ fn smooth_nonconstant_closed_torus_fields_retain_a_loopless_periodic_face() {
         }
     }
 }
+
+#[test]
+fn closed_periodic_fits_support_normal_offsets_and_layers() {
+    let tau = std::f64::consts::TAU;
+    let u = Interval::new(-8., -8. + tau);
+    let v = Interval::new(0.2, 0.2 + tau);
+    for scale in [0.01, 1., 10.] {
+        let solid = torus(&Frame::world(), 3. * scale, scale).unwrap();
+        let source = extract_sheet(&solid, &[solid.faces().next().unwrap()]).unwrap();
+        for reverse in [false, true] {
+            for mode in 0..3 {
+                let mut source =
+                    variable_offset_sheet(&source, &field(u, v, mode, scale, false)).unwrap();
+                if reverse {
+                    source.reverse_orientation();
+                }
+                let before = source.clone();
+                for d in [-0.02 * scale, 0.02 * scale] {
+                    let offset = offset_sheet(&source, d).unwrap();
+                    assert!(openkernel_topo::check(&offset).is_empty());
+                    assert_eq!(offset.census(), source.census());
+                    assert_eq!(offset.res_linear(), source.res_linear());
+                    assert_eq!(
+                        offset.face_orientation(offset.faces().next().unwrap()),
+                        source.face_orientation(source.faces().next().unwrap())
+                    );
+                    for i in 0..=20 {
+                        for j in 0..=20 {
+                            let (a, b) = (
+                                u.low + u.length() * i as f64 / 20.,
+                                v.low + v.length() * j as f64 / 20.,
+                            );
+                            let s = support(&source);
+                            let expected = s.point(a, b)
+                                + s.normal(a, b).unwrap() * d * if reverse { -1. } else { 1. };
+                            assert!(
+                                support(&offset).point(a, b).distance(expected)
+                                    < source.res_linear()
+                            );
+                        }
+                    }
+                    let layer = thicken_sheet(&source, d).unwrap();
+                    assert!(openkernel_topo::check(&layer).is_empty());
+                    assert_eq!(layer.regions().count(), 3);
+                    assert_eq!(layer.shells().count(), 4);
+                    assert!(mass_properties(&layer).unwrap().volume > 0.);
+                    openkernel_topo::compare(&source, &before).unwrap();
+                }
+                assert!(
+                    offset_sheet(&source, -2. * scale * if reverse { -1. } else { 1. }).is_err()
+                );
+            }
+        }
+    }
+}

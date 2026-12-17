@@ -60,14 +60,31 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     let mut body = Body::new(BodyKind::Solid);
     body.set_resolution(sheet.res_size(), sheet.res_linear())
         .map_err(|_| bad("invalid resolution"))?;
-    let front = body.add_shell(body.exterior());
     let region = body.add_region(true);
-    let back = body.add_shell(region);
     let sign = if distance > 0. {
         Sense::Positive
     } else {
         Sense::Negative
     };
+    if wires.is_empty() {
+        // Each closed cap is a separate connected shell. Placing two
+        // disjoint toroidal skins in one shell violates its Euler topology.
+        let cavity = body.add_region(false);
+        for (surface, sense) in [(source, sign.flipped()), (target, sign)] {
+            let outside = if sense == Sense::Negative {
+                cavity
+            } else {
+                body.exterior()
+            };
+            let front = body.add_shell(outside);
+            let back = body.add_shell(region);
+            let id = body.add_surface(surface.clone(), Sense::Positive);
+            body.add_face(Some(id), sense, front, back);
+        }
+        return finish(body);
+    }
+    let front = body.add_shell(body.exterior());
+    let back = body.add_shell(region);
     let mut caps = Vec::new();
     for (surface, sense) in [(source, sign.flipped()), (target, sign)] {
         let id = body.add_surface(surface.clone(), Sense::Positive);

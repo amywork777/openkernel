@@ -43,11 +43,11 @@ pub(super) fn offset(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
             }
         }
     }
-    // Complete spherical and regular toroidal faces legitimately have no
-    // boundary loops. Rebuilding them through wire_sheet would reject an
-    // empty trim list, even though their shifted analytic support is closed.
+    // Complete analytic and doubly periodic fitted faces have no boundary.
+    // Rebuilding through wire_sheet would reject their empty trim lists.
     if sheet.face(sheet.faces().next().unwrap()).loops.is_empty()
-        && matches!(shifted, Surface::Sphere(_) | Surface::Torus(_))
+        && (matches!(shifted, Surface::Sphere(_) | Surface::Torus(_))
+            || matches!(&shifted, Surface::Nurbs(n) if n.is_periodic() == (true, true)))
     {
         let mut body = Body::new(super::BodyKind::Sheet);
         body.set_resolution(sheet.res_size(), sheet.res_linear())
