@@ -2,6 +2,8 @@ use super::{bad, surface_sheet, Body, ModelError, NurbsCurve, NurbsSurface};
 use openkernel_geom::{KnotVector, NurbsDirection};
 use openkernel_math::Vec3;
 
+mod coons;
+
 fn polynomial(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
     if curves.iter().any(|c| c.is_rational() || c.is_periodic()) {
         return Err(ModelError::Unsupported(
@@ -40,15 +42,21 @@ pub(super) fn sheet(s: NurbsSurface) -> Result<Body, ModelError> {
     surface_sheet(&s.into(), u, v)
 }
 
-/// Exact polynomial Coons patch. Bottom/top run in increasing u; left/right
-/// in increasing v. Adjacent endpoints must agree. This interpolates all four
-/// boundaries; it imposes no cross-boundary derivative constraints.
+/// Exact classical Coons patch. Bottom/top run in increasing normalized u;
+/// left/right in increasing normalized v. Adjacent endpoints must agree.
+/// Rational open boundaries require proportional aligned positive weights
+/// within each opposite pair. The Cartesian blending parameters remain linear.
+/// This interpolates all four boundaries; it imposes no cross-boundary
+/// derivative constraints or global regularity/intersection certificate.
 pub fn boundary_sheet(
     bottom: &NurbsCurve,
     right: &NurbsCurve,
     top: &NurbsCurve,
     left: &NurbsCurve,
 ) -> Result<Body, ModelError> {
+    if [bottom, right, top, left].iter().any(|c| c.is_rational()) {
+        return coons::boundary_sheet(bottom, right, top, left);
+    }
     let u = polynomial(&[bottom.clone(), top.clone()])?;
     let v = polynomial(&[left.clone(), right.clone()])?;
     let corners = [
