@@ -211,13 +211,21 @@ pub fn ruled_sheet(first: &NurbsCurve, second: &NurbsCurve) -> Result<Body, Mode
 
 /// Signed normal offset of a single planar, cylindrical, spherical, toroidal
 /// or NURBS sheet, preserving its parameter-space trims.
+/// Positive distances follow the oriented face normal, including reversed imports.
 /// NURBS offsets are fitted within a quarter of the body linear resolution.
 pub fn offset_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if !distance.is_finite() {
         return Err(bad("offset must be finite"));
     }
+    if let Some((canonical, sign)) = editing::canonical(sheet)? {
+        let mut result = offset_sheet(&canonical, distance * sign)?;
+        if sign < 0. {
+            result.reverse_orientation();
+        }
+        return finish(result);
+    }
     let Surface::Plane(plane) = support(sheet)? else {
-        return curved::offset(sheet, distance);
+        return editing::inherit(sheet, curved::offset(sheet, distance)?);
     };
     finish(copy_under(
         sheet,
@@ -295,6 +303,11 @@ fn polygon(sheet: &Body) -> Result<(Plane, Vec<Vec3>), ModelError> {
 pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if !distance.is_finite() || distance == 0. {
         return Err(bad("thickness must be finite and nonzero"));
+    }
+    if sheet.kind() == BodyKind::Sheet && sheet.faces().count() == 1 {
+        if let Some((canonical, sign)) = editing::canonical(sheet)? {
+            return thicken_sheet(&canonical, distance * sign);
+        }
     }
     if let Some(body) = radial::thicken(sheet, distance)? {
         return Ok(body);

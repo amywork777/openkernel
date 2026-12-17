@@ -410,3 +410,26 @@ def test_single_chart_crossing_arrangement_retains_parameter_branches(tmp_path):
         (arranged.export_step if ext=='step' else arranged.export_xt)(path)
         restored=Sheet.read(path)
         assert restored.is_valid and restored.counts == arranged.counts
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_imported_oriented_offsets_and_layers(tmp_path, reverse):
+    sheet = Sheet.bezier_surface([[(i, j, .02 * (i*i+j*j)) for j in range(3)] for i in range(3)])
+    if reverse:
+        sheet = sheet.reversed()
+    source_path = tmp_path / 'oriented-source.step'
+    sheet.export_step(source_path)
+    sheet = Sheet.read(source_path)
+    for distance in [-.03, .03]:
+        offset = sheet.offset(distance)
+        layer = sheet.thicken(distance)
+        assert offset.is_valid and layer.is_valid and layer.volume > 0
+        expected = sheet.reversed().thicken(-distance)
+        assert layer.volume == pytest.approx(expected.volume, rel=1e-7)
+        for ext in ['step', 'x_t']:
+            path = tmp_path / f'offset-{distance}.{ext}'
+            (offset.export_step if ext == 'step' else offset.export_xt)(path)
+            restored = Sheet.read(path)
+            assert restored.is_valid and restored.area == pytest.approx(offset.area, rel=1e-7)
+    variable = sheet.variable_offset([[.01, .02], [.03, .04]])
+    assert variable.is_valid

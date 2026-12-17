@@ -8,6 +8,28 @@ use openkernel_math::{Interval, Vec3};
 /// the sheet's trims are retained. Fit and sampled fold checks use the body's
 /// resolution. Distant self-intersections are not globally certified.
 pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<Body, ModelError> {
+    if let Some((canonical, sign)) = super::editing::canonical(sheet)? {
+        let (nu, nv) = distances.counts();
+        let field = NurbsSurface::new(
+            openkernel_geom::NurbsDirection {
+                degree: distances.u_degree(),
+                knots: distances.u_knots().clone(),
+                count: nu,
+            },
+            openkernel_geom::NurbsDirection {
+                degree: distances.v_degree(),
+                knots: distances.v_knots().clone(),
+                count: nv,
+            },
+            distances.points().iter().map(|p| *p * sign).collect(),
+            distances.weights().map(<[f64]>::to_vec),
+        )?;
+        let mut result = variable_offset_sheet(&canonical, &field)?;
+        if sign < 0. {
+            result.reverse_orientation();
+        }
+        return super::finish(result);
+    }
     let s = support(sheet)?;
     if distances.points().iter().any(|p| p.y != 0. || p.z != 0.) {
         return Err(bad("offset field must be scalar in x"));
@@ -77,8 +99,10 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
             }
         }
     }
-    let result = super::trimming::wire_sheet(&fit.into(), &super::curved::wires(sheet)?)?;
-    Ok(result)
+    super::editing::inherit(
+        sheet,
+        super::trimming::wire_sheet(&fit.into(), &super::curved::wires(sheet)?)?,
+    )
 }
 fn seed(k: &KnotVector, p: usize) -> Result<KnotVector, ModelError> {
     let (values, _) = k.distinct();

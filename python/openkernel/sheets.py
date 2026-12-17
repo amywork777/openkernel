@@ -16,7 +16,7 @@ class Sheet:
         return Sheet(self._solid.with_tolerance(tolerance))
 
     def variable_offset(self, values, u=(0,1), v=(0,1)):
-        """Normal displacement from scalar Bezier controls in the support UV chart."""
+        """Displace along the oriented face normal using scalar Bezier controls."""
         return Sheet(self._solid.variable_offset(values, u, v))
 
     def extend_g2(self, u, v):
@@ -224,7 +224,7 @@ class Sheet:
         return Sheet(self._solid.untrim())
 
     def offset(self, distance):
-        """Normal offset of one plane, cylinder, sphere, torus or NURBS face."""
+        """Offset one face along its oriented normal, retaining UV trims."""
         return Sheet(self._solid.offset(distance))
 
     def thicken(self, distance, *, check_chord=None):

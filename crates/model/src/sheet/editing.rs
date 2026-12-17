@@ -17,6 +17,28 @@ pub(super) fn support(sheet: &Body) -> Result<&Surface, ModelError> {
         .and_then(|s| sheet.surface(s).def.as_basic())
         .ok_or(bad("missing editable support"))
 }
+// Existing sheet builders operate in a positive support chart. Normalize a
+// private copy only, retaining the original UV map and boundary geometry.
+pub(super) fn canonical(source: &Body) -> Result<Option<(Body, f64)>, ModelError> {
+    let surface = support(source)?;
+    let face = source.faces().next().unwrap();
+    let entity = source.surface(source.face(face).surface.unwrap());
+    if source.face(face).sense == Sense::Positive && entity.sense == Sense::Positive {
+        return Ok(None);
+    }
+    let sign = source
+        .face_orientation(face)
+        .ok_or(bad("missing sheet orientation"))?
+        .sign();
+    let mut result = source.clone();
+    if sign < 0. {
+        result.reverse_orientation();
+    }
+    let sid = result.add_surface(surface.clone(), Sense::Positive);
+    result.set_face_surface(face, Some(sid), Sense::Positive);
+    Ok(Some((finish(result)?, sign)))
+}
+
 pub(super) fn inherit(source: &Body, mut result: Body) -> Result<Body, ModelError> {
     let old = source.faces().next().ok_or(bad("missing source face"))?;
     let new = result.faces().next().ok_or(bad("missing result face"))?;
