@@ -36,7 +36,9 @@ fn stop_on(
     })
 }
 
+#[derive(Clone, Copy)]
 struct Boundary<'a> {
+    face: openkernel_topo::FaceId,
     surface: &'a Surface,
     orientation: Sense,
     neighbours: [EdgeId; 2],
@@ -68,10 +70,61 @@ fn boundary(
         return None;
     }
     Some(Boundary {
+        face: cap,
         surface,
         orientation: body.face_orientation(cap)?,
         neighbours,
     })
+}
+
+// The ordered stopping faces between the two walls at a manifold end.
+// Each intermediate edge will meet the fitted strip in its own new vertex.
+fn boundary_fan<'a>(
+    body: &'a Body,
+    edge: EdgeId,
+    faces: [openkernel_topo::FaceId; 2],
+    vertex: VertexId,
+) -> Option<Vec<Boundary<'a>>> {
+    if let Some(single) = boundary(body, edge, faces, vertex) {
+        return Some(vec![single]);
+    }
+    let adjacent = body.edges_at(vertex);
+    let mut previous = *adjacent
+        .iter()
+        .find(|&&e| e != edge && body.faces_of_edge(e).contains(&faces[0]))?;
+    let mut from = faces[0];
+    let mut result = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    loop {
+        let pair = body.faces_of_edge(previous);
+        if pair.len() != 2 {
+            return None;
+        }
+        let cap = *pair.iter().find(|&&f| f != from)?;
+        if cap == faces[1] {
+            break;
+        }
+        if cap == faces[0] || !seen.insert(cap) {
+            return None;
+        }
+        let next: Vec<_> = adjacent
+            .iter()
+            .copied()
+            .filter(|&e| e != previous && body.faces_of_edge(e).contains(&cap))
+            .collect();
+        let [next] = next.as_slice() else {
+            return None;
+        };
+        result.push(Boundary {
+            face: cap,
+            surface: surface_of(body, cap)?,
+            orientation: body.face_orientation(cap)?,
+            neighbours: [previous, *next],
+        });
+        from = cap;
+        previous = *next;
+    }
+    (!result.is_empty() && result.len() + 2 == adjacent.len()).then_some(result)
 }
 
 pub(super) fn fitted_edge(
@@ -97,8 +150,8 @@ pub(super) fn fitted_edge(
     }
     let faces = [left, right].map(|h| body.fin_face(h));
     let curved = |v| {
-        boundary(body, edge, faces, v)
-            .is_some_and(|stop| !matches!(stop.surface, Surface::Plane(_)))
+        boundary_fan(body, edge, faces, v)
+            .is_some_and(|stops| stops.len() > 1 || !matches!(stops[0].surface, Surface::Plane(_)))
     };
     let free_wall = faces.iter().any(|&f| {
         matches!(

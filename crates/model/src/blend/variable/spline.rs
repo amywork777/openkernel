@@ -1,6 +1,7 @@
 //! Variable-radius sphere envelope along a free-form rail.
 use super::super::solve;
-use super::{arc, boundary, ellipse::length, surface_of, BlendError};
+mod fan;
+use super::{arc, boundary_fan, ellipse::length, surface_of, BlendError};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId};
@@ -38,7 +39,7 @@ pub(super) fn roll(
     let faces = [a, b].map(|h| body.fin_face(h));
     let ends = body.edge_ends(edge);
     let stops = if let Some(ends) = ends {
-        let [Some(start), Some(end)] = ends.map(|v| boundary(body, edge, faces, v)) else {
+        let [Some(start), Some(end)] = ends.map(|v| boundary_fan(body, edge, faces, v)) else {
             return Err(unsupported());
         };
         Some([start, end])
@@ -60,24 +61,26 @@ pub(super) fn roll(
     // whose material orientation is reversed. Orient the cut by the rail's
     // outward tangent rather than assuming it exits the material.
     let stop_signs = if let Some(stops) = &stops {
-        let mut signs = [0.; 2];
+        let mut signs = [Vec::new(), Vec::new()];
         for i in 0..2 {
             let (p, d) = curve.point_and_derivative(span.at(i as f64));
             let outward = if i == 0 { -1. } else { 1. };
-            let crossing = stops[i]
-                .surface
-                .normal_near(p)
-                .ok_or_else(bad)?
-                .dot((d * (delta * outward)).normalized().ok_or_else(bad)?);
-            signs[i] = if crossing.abs() > 1e-8 {
-                crossing.signum()
-            } else {
-                stops[i].orientation.sign()
-            };
+            for stop in &stops[i] {
+                let crossing = stop
+                    .surface
+                    .normal_near(p)
+                    .ok_or_else(bad)?
+                    .dot((d * (delta * outward)).normalized().ok_or_else(bad)?);
+                signs[i].push(if crossing.abs() > 1e-8 {
+                    crossing.signum()
+                } else {
+                    stop.orientation.sign()
+                });
+            }
         }
         signs
     } else {
-        [1.; 2]
+        [Vec::new(), Vec::new()]
     };
 
     let mid = curve.derivs(span.at(0.5));
@@ -178,7 +181,11 @@ pub(super) fn roll(
     if let (Some(stops), Some(ends)) = (&stops, ends) {
         for (i, stop) in stops.iter().enumerate() {
             let b = station(i as f64).ok_or_else(bad)?;
-            for (j, &e) in stop.neighbours.iter().enumerate() {
+            for (j, stop) in [stop.first().unwrap(), stop.last().unwrap()]
+                .into_iter()
+                .enumerate()
+            {
+                let e = stop.neighbours[j];
                 let [a, z] = body.edge_ends(e).ok_or_else(unsupported)?;
                 let p = body.position(ends[i]);
                 let d = body.position(if a == ends[i] { z } else { a }) - p;
@@ -288,64 +295,26 @@ pub(super) fn roll(
     // Stop roots must be smoother than the finest positional fit. A fixed
     // body-resolution residual can exceed that fit on a small-radius blend.
     let trace_tolerance = (tol * 1e-6).min(radii[0].min(radii[1]) * 1e-9);
+    let root = |i: usize, j: usize| fan::Root {
+        cap: stops.as_ref().unwrap()[i][j].surface,
+        sign: stop_signs[i][j],
+        end: i,
+        length: total,
+        tolerance: trace_tolerance,
+    };
+    let cuts = if let Some(stops) = &stops {
+        fan::breaks(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v)).ok_or_else(bad)?
+    } else {
+        [vec![0., 1.], vec![0., 1.]]
+    };
     let mut limits = BTreeMap::new();
     let mut value = |u: f64, v: f64| -> Option<(Vec3, f64)> {
-        let Some(stops) = &stops else {
+        if stops.is_none() {
             return Some((point(u, v)?, u));
-        };
-        let mut trim = |i: usize| -> Option<f64> {
-            let cap = stops[i].surface;
-            let outward = if i == 0 { -1. } else { 1. };
-            let mut h = |x| Some(stop_signs[i] * cap.signed_distance(point(x, v)?));
-            let origin = i as f64;
-            let mut t = origin;
-            let step = -outward * 1e-6;
-            for _ in 0..15 {
-                let d = h(t)?;
-                // A small distance residual can still put the trace
-                // far from a grazing root. Bound the correction along
-                // the rail as well. At an exact wall contact the two
-                // branches coincide and the derivative can vanish.
-                if d == 0.
-                    || (t == origin && d.abs() <= (64. * f64::EPSILON * total).min(trace_tolerance))
-                    || (t == origin && (v == 0. || v == 1.) && d.abs() <= trace_tolerance)
-                {
-                    return Some(t);
-                }
-                let slope = (h(t + step)? - d) / step;
-                if d.abs() <= trace_tolerance * (slope.abs() / total).min(1.) {
-                    return Some(t);
-                }
-                if slope * outward < total * 1e-7 {
-                    break;
-                }
-                t -= d / slope;
-                if (t - origin).abs() > 0.25 {
-                    break;
-                }
-            }
-            // Near a tangent stop there can be two roots equally
-            // close to the vertex. Search towards the outside from a
-            // point inside the end face (and vice versa), then bisect.
-            let d = h(origin)?;
-            let dir = -outward * d.signum();
-            let mut a = origin;
-            for k in 0..=18 {
-                let mut b = origin + dir * 2f64.powi(k - 20);
-                if h(b)?.signum() != d.signum() {
-                    for _ in 0..48 {
-                        let m = (a + b) * 0.5;
-                        if h(m)?.signum() == d.signum() {
-                            a = m;
-                        } else {
-                            b = m;
-                        }
-                    }
-                    return Some((a + b) * 0.5);
-                }
-                a = b;
-            }
-            None
+        }
+        let mut trim = |i: usize| {
+            let j = fan::part(&cuts[i], v);
+            root(i, j).evaluate(&mut point, v)
         };
         let (lo, hi) = *limits
             .entry(v.to_bits())
@@ -376,7 +345,18 @@ pub(super) fn roll(
     }
     along.extend([1.; 7]);
     let along = KnotVector::new(along).map_err(|_| bad())?;
-    let across = KnotVector::bezier(6, 0., 1.).map_err(|_| bad())?;
+    let mut splits: Vec<_> = cuts
+        .iter()
+        .flat_map(|c| c[1..c.len() - 1].iter().copied())
+        .collect();
+    splits.sort_by(f64::total_cmp);
+    splits.dedup_by(|a, b| (*a - *b).abs() < 1e-12);
+    let mut across = vec![0.; 7];
+    for v in splits {
+        across.extend([v; 6]);
+    }
+    across.extend([1.; 7]);
+    let across = KnotVector::new(across).map_err(|_| bad())?;
     // Analytic circular rails can become support seams of another strip;
     // their exact stations permit a radius-scaled angular fit. Spline rails
     // retain the adaptive budget used by their numerical curvature estimates.
@@ -443,85 +423,95 @@ pub(super) fn roll(
         // its edge. Verify the true projection and the branch of the cut.
         for (i, stop) in stops.iter().enumerate() {
             let outward = if i == 0 { -1. } else { 1. };
-            for j in 0..=32 {
-                let d = patch.derivs(i as f64, j as f64 / 32.);
-                let (u, v) = stop.surface.parameters_of(d.point);
-                let slope = stop
-                    .surface
-                    .normal(u, v)
-                    .ok_or_else(bad)?
-                    .dot(d.du.normalized().ok_or_else(bad)?);
-                let crossing = slope * outward * stop_signs[i];
-                if stop.surface.point(u, v).distance(d.point) > tol || crossing < -1e-6 {
-                    return Err(bad());
-                }
-                if crossing < 1e-6 {
-                    if j != 0 && j != 32 {
-                        // An isolated stationary inflection still exits
-                        // the solid. A mere touch or coincident trace
-                        // cannot terminate it. Check both sides of the
-                        // root on the original trace, not its tangent.
-                        let end = i as f64;
-                        let across = j as f64 / 32.;
-                        let normal = stop.surface.normal(u, v).ok_or_else(bad)?;
-                        if normal
-                            .cross(patch.normal(end, across).ok_or_else(bad)?)
-                            .norm()
-                            > 1e-5
-                        {
-                            return Err(bad());
-                        }
-                        for side in [-1., 1.] {
-                            let d = patch.derivs(end, across + side / 64.);
-                            let n = stop.surface.normal_near(d.point).ok_or_else(bad)?;
-                            if n.dot(d.du.normalized().ok_or_else(bad)?) * outward * stop_signs[i]
-                                <= 1e-6
+            for (part, stop) in stop.iter().enumerate() {
+                let [lo, hi] = [cuts[i][part], cuts[i][part + 1]];
+                for j in 0..=32 {
+                    let across = lo + (hi - lo) * j as f64 / 32.;
+                    let d = patch.derivs(i as f64, across);
+                    let (u, v) = stop.surface.parameters_of(d.point);
+                    let slope = stop
+                        .surface
+                        .normal(u, v)
+                        .ok_or_else(bad)?
+                        .dot(d.du.normalized().ok_or_else(bad)?);
+                    let crossing = slope * outward * stop_signs[i][part];
+                    if stop.surface.point(u, v).distance(d.point) > tol || crossing < -1e-6 {
+                        return Err(bad());
+                    }
+                    if crossing < 1e-6 {
+                        if across != 0. && across != 1. {
+                            // An isolated stationary inflection still exits
+                            // the solid. A mere touch or coincident trace
+                            // cannot terminate it. Check both sides of the
+                            // root on the original trace, not its tangent.
+                            let end = i as f64;
+                            let normal = stop.surface.normal(u, v).ok_or_else(bad)?;
+                            if normal
+                                .cross(patch.normal(end, across).ok_or_else(bad)?)
+                                .norm()
+                                > 1e-5
                             {
                                 return Err(bad());
                             }
-                        }
-                        let mut crosses = false;
-                        for k in 0..=10 {
-                            let h = outward * 2f64.powi(k - 18);
-                            let mut residual = |u| {
-                                Some(
-                                    stop_signs[i]
-                                        * stop.surface.signed_distance(value(u, across)?.0),
-                                )
-                            };
-                            let left = residual(end - h).ok_or_else(bad)?;
-                            let right = residual(end + h).ok_or_else(bad)?;
-                            if left > tol || right < -tol {
+                            for side in [-1., 1.] {
+                                let d = patch.derivs(end, across + side * (hi - lo) / 64.);
+                                let n = stop.surface.normal_near(d.point).ok_or_else(bad)?;
+                                if n.dot(d.du.normalized().ok_or_else(bad)?)
+                                    * outward
+                                    * stop_signs[i][part]
+                                    <= 1e-6
+                                {
+                                    return Err(bad());
+                                }
+                            }
+                            let mut crosses = false;
+                            for k in 0..=10 {
+                                let h = outward * 2f64.powi(k - 18);
+                                let mut residual = |u| {
+                                    Some(
+                                        stop_signs[i][part]
+                                            * stop.surface.signed_distance(value(u, across)?.0),
+                                    )
+                                };
+                                let left = residual(end - h).ok_or_else(bad)?;
+                                let right = residual(end + h).ok_or_else(bad)?;
+                                if left > tol || right < -tol {
+                                    return Err(bad());
+                                }
+                                if left < -tol && right > tol {
+                                    crosses = true;
+                                    break;
+                                }
+                            }
+                            if !crosses {
                                 return Err(bad());
                             }
-                            if left < -tol && right > tol {
-                                crosses = true;
-                                break;
-                            }
+                            continue;
                         }
-                        if !crosses {
+                        // At the section boundary the wall and stop
+                        // themselves must be tangent.
+                        let wall = walls[usize::from(across == 1.)]
+                            .normal_near(d.point)
+                            .ok_or_else(bad)?;
+                        if wall
+                            .cross(stop.surface.normal(u, v).ok_or_else(bad)?)
+                            .norm()
+                            > 1e-6
+                        {
                             return Err(bad());
                         }
-                        continue;
-                    }
-                    // At the section boundary the wall and stop
-                    // themselves must be tangent.
-                    let wall = walls[j / 32].normal_near(d.point).ok_or_else(bad)?;
-                    if wall
-                        .cross(stop.surface.normal(u, v).ok_or_else(bad)?)
-                        .norm()
-                        > 1e-6
-                    {
-                        return Err(bad());
                     }
                 }
             }
+        }
+        if stops.iter().any(|s| s.len() > 1) {
+            return fan::insert(body, edge, ends, stops, &cuts, patch);
         }
         arc::insert(
             body,
             edge,
             ends,
-            [stops[0].neighbours, stops[1].neighbours],
+            [stops[0][0].neighbours, stops[1][0].neighbours],
             patch,
         )
     } else {
