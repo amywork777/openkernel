@@ -1,0 +1,23 @@
+{
+  "source": "aabfeecb64a8abe38d636fbd1da494959dca9edc",
+  "base": "b4dd74769ee493306ab14e7e3a75bdde8d1a9ec9",
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "execution_note": "The remote runner timed out during the new independent referee. That referee was rerun from the start, followed by every prior control, on the same clean source and rebuilt wheel. The archived log contains both attempts.",
+  "rust_tests": 1142,
+  "python_passed": 251,
+  "python_skipped": 2,
+  "max_offset_error": 7.018116722393738e-12,
+  "max_relative_area_error": 9.60359037213948e-11,
+  "max_native_relative_area_error": 7.37393753726552e-11,
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "aadb9cfc196ed655ed62c956c832ec7a48b2a8424681b34fa6a36f04ddb87b1f",
+  "max_relative_volume_error": 8.508976876076298e-09,
+  "max_native_relative_volume_error": 3.880667917293238e-09,
+  "budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "relative_volume": 1e-07
+  },
+  "scope": "closed fitted torus normal offsets and regular layers; no global intersection certificate"
+}
