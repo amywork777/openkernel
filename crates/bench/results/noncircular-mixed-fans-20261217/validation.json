@@ -1,0 +1,13 @@
+{
+  "source_commit": "aa0b78e8782951baeb2a9ad0e1452284182c33be",
+  "comparison_base": "d7917c55e49c18bbca0f9f639e82a84d9867be42",
+  "workspace_tests_passed": 1122,
+  "existing_native_and_occt": 27,
+  "cylindrical_stop_native_and_occt": 9,
+  "new_noncircular_native_and_occt": 6,
+  "new_baseline_accepted": 0,
+  "primary_native_and_occt": 6,
+  "imported_booleans": 72,
+  "imported_fields_exact": true,
+  "scope": "Two noncircular four-way fixture families across three scale/poses. Not arbitrary-support or general five/six-way support; not independent reference-fillet parity."
+}

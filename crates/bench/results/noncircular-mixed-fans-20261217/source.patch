@@ -1,0 +1,988 @@
+diff --git a/crates/geom/src/intersection_curve.rs b/crates/geom/src/intersection_curve.rs
+index 480501d..2d76bc6 100644
+--- a/crates/geom/src/intersection_curve.rs
++++ b/crates/geom/src/intersection_curve.rs
+@@ -249,16 +249,51 @@ impl IntersectionCurve {
+         };
+         let point = self.point(t);
+         let d1 = velocity(point);
+-        // The second derivative by differences.
+-        let h = 1e-5 * (to.t - from.t);
+-        let domain = self.domain();
+-        let inside = |s: f64| self.closed || (domain.low..=domain.high).contains(&s);
+-        let d2 = match (inside(t - h), inside(t + h)) {
+-            (true, true) => (velocity(self.point(t + h)) - velocity(self.point(t - h))) / (2.0 * h),
+-            (false, true) => (velocity(self.point(t + h)) - d1) / h,
+-            (true, false) => (d1 - velocity(self.point(t - h))) / h,
+-            (false, false) => Vec3::ZERO,
++        // Differentiate the two support equations and the local chart plane.
++        // Finite differences near a chart join mix two parameter speeds and
++        // introduce noise into rolling-ball curvature and fitted surfaces.
++        let exact = || -> Option<Vec3> {
++            let mut normals = [Vec3::ZERO; 2];
++            let mut rhs = [0.; 2];
++            for i in 0..2 {
++                let surface = &self.surfaces[i];
++                let (u, v) = surface.parameters_of(point);
++                let jet = surface.derivs2(u, v);
++                let (du, dv) = (jet.first.du, jet.first.dv);
++                let n = du.cross(dv).normalized()?;
++                // Recover parameter rates using normalized tangent vectors,
++                // avoiding a determinant scaled by the support's chart units.
++                let (su, sv) = (du.norm(), dv.norm());
++                let (au, av) = (du / su, dv / sv);
++                let dot = au.dot(av);
++                let det = 1. - dot * dot;
++                if !det.is_finite() || det <= 64. * f64::EPSILON {
++                    return None;
++                }
++                let (x, y) = (d1.dot(au), d1.dot(av));
++                let (ut, vt) = ((x - dot * y) / (det * su), (y - dot * x) / (det * sv));
++                let bend = jet.duu * (ut * ut) + jet.duv * (2. * ut * vt) + jet.dvv * (vt * vt);
++                normals[i] = n;
++                rhs[i] = n.dot(bend);
++            }
++            let d2 = solve3([normals[0], normals[1], from.tangent], [rhs[0], rhs[1], 0.])?;
++            d2.is_finite().then_some(d2)
+         };
++        // Singular parameter charts retain the previous bounded difference
++        // estimate. Regular support charts use exact second support partials.
++        let d2 = exact().unwrap_or_else(|| {
++            let h = 1e-5 * (to.t - from.t);
++            let domain = self.domain();
++            let inside = |s: f64| self.closed || (domain.low..=domain.high).contains(&s);
++            match (inside(t - h), inside(t + h)) {
++                (true, true) => {
++                    (velocity(self.point(t + h)) - velocity(self.point(t - h))) / (2.0 * h)
++                }
++                (false, true) => (velocity(self.point(t + h)) - d1) / h,
++                (true, false) => (d1 - velocity(self.point(t - h))) / h,
++                (false, false) => Vec3::ZERO,
++            }
++        });
+         CurveDerivs { point, d1, d2 }
+     }
+ 
+@@ -465,6 +500,31 @@ mod tests {
+         assert!(d.d2.distance(numeric) < 1e-4);
+     }
+ 
++    #[test]
++    fn support_curvature_stays_exact_at_both_sides_of_chart_joins() {
++        let plane: Surface = Plane::new(Vec3::Z * 0.3, Vec3::Z, Vec3::X).unwrap().into();
++        let sphere: Surface = Sphere::new(Vec3::ZERO, 1., Vec3::Z, Vec3::X)
++            .unwrap()
++            .into();
++        let radius = (1.0_f64 - 0.09).sqrt();
++        let points = (0..=12)
++            .map(|i| {
++                let angle = i as f64 * 0.19;
++                Vec3::new(radius * angle.cos(), radius * angle.sin(), 0.3)
++            })
++            .collect();
++        let curve = IntersectionCurve::new(plane, sphere, points, false).unwrap();
++        for chart in &curve.chart()[1..curve.chart().len() - 1] {
++            for offset in [-1e-10, 0., 1e-10] {
++                let d = curve.derivs(chart.t + offset);
++                let curvature = d.d1.cross(d.d2).norm() / d.d1.norm().powi(3);
++                assert!((curvature - 1. / radius).abs() < 1e-11);
++                assert!(d.d2.z.abs() < 1e-12);
++                assert!((d.point.dot(d.d2) + d.d1.norm_squared()).abs() < 1e-11);
++            }
++        }
++    }
++
+     #[test]
+     fn a_plane_and_a_sphere_meet_in_an_exact_circle() {
+         let plane: Surface = Plane::new(Vec3::Z * 0.3, Vec3::Z, Vec3::X).unwrap().into();
+diff --git a/crates/geom/tests/intersection_curvature.rs b/crates/geom/tests/intersection_curvature.rs
+new file mode 100644
+index 0000000..b992e95
+--- /dev/null
++++ b/crates/geom/tests/intersection_curvature.rs
+@@ -0,0 +1,60 @@
++use openkernel_geom::{Cylinder, IntersectionCurve};
++use openkernel_math::{Frame, Vec3};
++use std::f64::consts::TAU;
++
++#[test]
++fn cylinder_intersection_acceleration_obeys_both_support_equations_at_chart_joins() {
++    for scale in [0.1, 1., 10.] {
++        for oblique in [false, true] {
++            let frame = if oblique {
++                Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++            } else {
++                Frame::world()
++            };
++            for closed in [false, true] {
++                let first = Cylinder::new(frame.origin(), frame.z(), scale, frame.x()).unwrap();
++                let second =
++                    Cylinder::new(frame.origin(), frame.x(), 0.5 * scale, frame.y()).unwrap();
++                let last = if closed { 24 } else { 18 };
++                let points = (0..=last)
++                    .map(|i| {
++                        let q = (i % 24) as f64 / 24.;
++                        let angle = TAU * (q + 0.04 * (TAU * q).sin());
++                        let (y, z) = (0.5 * angle.cos(), 0.5 * angle.sin());
++                        frame.origin() + frame.vector((1. - y * y).sqrt(), y, z) * scale
++                    })
++                    .collect();
++                let curve =
++                    IntersectionCurve::new(first.into(), second.into(), points, closed).unwrap();
++                for chart in &curve.chart()[1..curve.chart().len() - 1] {
++                    // Chart speeds are format-defined, but the geometric
++                    // tangent and curvature must agree from both sides.
++                    let h = 1e-10 * scale;
++                    let left = curve.derivs(chart.t - h);
++                    let right = curve.derivs(chart.t + h);
++                    let lt = left.d1.normalized().unwrap();
++                    let rt = right.d1.normalized().unwrap();
++                    assert!(lt.distance(rt) < 1e-7);
++                    let lc = (left.d2 - lt * lt.dot(left.d2)) / left.d1.norm_squared();
++                    let rc = (right.d2 - rt * rt.dot(right.d2)) / right.d1.norm_squared();
++                    assert!(lc.distance(rc) * scale < 1e-7);
++
++                    for offset in [-1e-10 * scale, 0., 1e-10 * scale] {
++                        let jet = curve.derivs(chart.t + offset);
++                        let p = jet.point - frame.origin();
++                        for axis in [frame.z(), frame.x()] {
++                            let radial = p - axis * p.dot(axis);
++                            let transverse = jet.d1 - axis * jet.d1.dot(axis);
++                            let residual = radial.dot(jet.d2) + transverse.norm_squared();
++                            assert!(
++                                residual.abs() < 1e-10 * jet.d1.norm_squared(),
++                                "scale {scale} oblique {oblique} closed {closed} t {} residual {residual}",
++                                chart.t + offset,
++                            );
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/crates/model/src/blend/variable/spline.rs b/crates/model/src/blend/variable/spline.rs
+index b268a27..b170918 100644
+--- a/crates/model/src/blend/variable/spline.rs
++++ b/crates/model/src/blend/variable/spline.rs
+@@ -1,6 +1,7 @@
+ //! Variable-radius sphere envelope along a free-form rail.
+ use super::super::solve;
+ mod fan;
++mod rail;
+ use super::{arc, boundary_fan, ellipse::length, surface_of, BlendError};
+ use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
+ use openkernel_math::Vec3;
+@@ -116,9 +117,20 @@ pub(super) fn roll(
+     }
+     let rate = (radii[1] - radii[0]) / total;
+ 
++    // Intersection charts preserve their public parameter but may change
++    // speed at a chart join. Fit the rolling strip in a local C2 parameter,
++    // keeping the original rail and its distance-based radius unchanged.
++    let parameter =
++        rail::Parameter::new(curve, span.start, span.end, &breaks, &sums, total).ok_or_else(bad)?;
++    let native_breaks = breaks;
++    let breaks = parameter.breaks().to_vec();
++
+     let station = |u: f64| -> Option<Ball> {
+-        let i = breaks.partition_point(|&x| x <= u).saturating_sub(1);
+-        let distance = sums[i] + integral(breaks[i], u);
++        let mapped = parameter.at(u)?;
++        let i = native_breaks
++            .partition_point(|&x| x <= mapped.value)
++            .saturating_sub(1);
++        let distance = sums[i] + integral(native_breaks[i], mapped.value);
+         let (r, rate) = if ring {
+             let (sin, cos) = (std::f64::consts::TAU * distance / total).sin_cos();
+             (
+@@ -131,9 +143,11 @@ pub(super) fn roll(
+         if r <= tol {
+             return None;
+         }
+-        let at = curve.derivs(span.at(u));
+-        let speed = at.d1.norm() * delta.abs();
+-        let tangent = (at.d1 * delta).normalized()?;
++        let mut at = curve.derivs(span.at(mapped.value));
++        at.d2 = at.d2 * (delta * mapped.first).powi(2) + at.d1 * (delta * mapped.second);
++        at.d1 = at.d1 * (delta * mapped.first);
++        let speed = at.d1.norm();
++        let tangent = at.d1.normalized()?;
+         let normal = |k: usize, p| Some(walls[k].normal_near(p)? * signs[k]);
+         let normals = [normal(0, at.point)?, normal(1, at.point)?];
+         let mut centre = at.point + solve([normals[0], normals[1], tangent], [-r, -r, 0.])?;
+@@ -160,7 +174,7 @@ pub(super) fn roll(
+             let station_tolerance = (tol * 1e-6).max(16. * f64::EPSILON * at.point.norm().max(r));
+             if step.norm() <= station_tolerance {
+                 let dr = rate * speed;
+-                let advance = speed - (centre - at.point).dot(at.d2) * delta.powi(2) / speed;
++                let advance = speed - (centre - at.point).dot(at.d2) / speed;
+                 if advance <= 0. {
+                     return None;
+                 }
+@@ -246,7 +260,7 @@ pub(super) fn roll(
+     // check agreement at two spacings before accepting it.
+     let mut point = |u: f64, v: f64| -> Option<Vec3> {
+         let range = curve.range();
+-        if range.periodic || range.interval.contains(span.at(u), 0.) {
++        if range.periodic || range.interval.contains(span.at(parameter.at(u)?.value), 0.) {
+             return section(u, v);
+         }
+         let (end, width) = if u < 0. {
+@@ -303,40 +317,47 @@ pub(super) fn roll(
+         tolerance: trace_tolerance,
+     };
+ 
+-    let cuts = if let Some(stops) = &stops {
++    let plan = if let Some(stops) = &stops {
+         match fan::breaks(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v)) {
+-            Some(cuts) => cuts,
++            Some(cuts) => fan::Plan::retained(stops, cuts),
+             None => {
+-                let carrier = circular_carrier(curve, walls, signs, radii).ok_or_else(bad)?;
+-                return fan::overhang(
+-                    body,
+-                    edge,
+-                    ends.ok_or_else(bad)?,
+-                    stops,
+-                    carrier,
+-                    &mut |i, j, v| {
+-                        let u = root(i, j).evaluate(&mut point, v)?;
+-                        let p = point(u, v)?;
+-                        let cap = stops[i][j].surface;
+-                        let outward = if i == 0 { -1. } else { 1. };
+-                        let sign = stop_signs[i][j];
+-                        let mut crosses = false;
+-                        for h in [1e-6, 1e-5, 1e-4] {
+-                            let left = cap.signed_distance(point(u - outward * h, v)?) * sign;
+-                            let right = cap.signed_distance(point(u + outward * h, v)?) * sign;
+-                            if left > tol || right < -tol {
+-                                return None;
++                if let Some(carrier) = circular_carrier(curve, walls, signs, radii) {
++                    return fan::overhang(
++                        body,
++                        edge,
++                        ends.ok_or_else(bad)?,
++                        stops,
++                        carrier,
++                        &mut |i, j, v| {
++                            let u = root(i, j).evaluate(&mut point, v)?;
++                            let p = point(u, v)?;
++                            let cap = stops[i][j].surface;
++                            let outward = if i == 0 { -1. } else { 1. };
++                            let sign = stop_signs[i][j];
++                            let mut crosses = false;
++                            for h in [1e-6, 1e-5, 1e-4] {
++                                let left = cap.signed_distance(point(u - outward * h, v)?) * sign;
++                                let right = cap.signed_distance(point(u + outward * h, v)?) * sign;
++                                if left > tol || right < -tol {
++                                    return None;
++                                }
++                                crosses |= left < -tol && right > tol;
+                             }
+-                            crosses |= left < -tol && right > tol;
+-                        }
+-                        crosses.then_some((u, p))
+-                    },
+-                );
++                            crosses.then_some((u, p))
++                        },
++                    );
++                }
++                fan::Plan::consumed(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v))
++                    .ok_or_else(bad)?
+             }
+         }
+     } else {
+-        [vec![0., 1.], vec![0., 1.]]
++        fan::Plan {
++            active: [vec![0], vec![0]],
++            cuts: [vec![0., 1.], vec![0., 1.]],
++        }
+     };
++    let cuts = &plan.cuts;
+ 
+     let mut limits = BTreeMap::new();
+     let mut value = |u: f64, v: f64| -> Option<(Vec3, f64)> {
+@@ -344,7 +365,7 @@ pub(super) fn roll(
+             return Some((point(u, v)?, u));
+         }
+         let mut trim = |i: usize| {
+-            let j = fan::part(&cuts[i], v);
++            let j = plan.active[i][fan::part(&cuts[i], v)];
+             root(i, j).evaluate(&mut point, v)
+         };
+         let (lo, hi) = *limits
+@@ -419,7 +440,12 @@ pub(super) fn roll(
+                     let (p, t) = value(u, v).ok_or_else(bad)?;
+                     let at = patch.derivs(u, v);
+                     if p.distance(at.point) > tol
+-                        || at.du.dot(curve.derivs(span.at(t)).d1 * delta) <= 0.
++                        || at.du.dot(
++                            curve
++                                .derivs(span.at(parameter.at(t).ok_or_else(bad)?.value))
++                                .d1
++                                * delta,
++                        ) <= 0.
+                     {
+                         return Err(bad());
+                     }
+@@ -448,6 +474,18 @@ pub(super) fn roll(
+                 }
+             }
+         }
++        // A noncircular fit across a change of stopping face can leave
++        // different one-sided normals. Refine these numerical carriers;
++        // analytic circles retain their established radius-scaled fit above.
++        if !analytic_circle && !smooth_internal_normals(&patch) {
++            let finer = fit_tolerance * 0.1;
++            let floor = (tol * 1e-5).max(64. * f64::EPSILON * mid.point.norm().max(total));
++            if finer < floor {
++                return Err(bad());
++            }
++            fit_tolerance = finer;
++            continue 'fit;
++        }
+         break patch;
+     };
+ 
+@@ -469,7 +507,8 @@ pub(super) fn roll(
+         // its edge. Verify the true projection and the branch of the cut.
+         for (i, stop) in stops.iter().enumerate() {
+             let outward = if i == 0 { -1. } else { 1. };
+-            for (part, stop) in stop.iter().enumerate() {
++            for (part, &stop_index) in plan.active[i].iter().enumerate() {
++                let stop = &stop[stop_index];
+                 let [lo, hi] = [cuts[i][part], cuts[i][part + 1]];
+                 for j in 0..=32 {
+                     let across = lo + (hi - lo) * j as f64 / 32.;
+@@ -480,7 +519,7 @@ pub(super) fn roll(
+                         .normal(u, v)
+                         .ok_or_else(bad)?
+                         .dot(d.du.normalized().ok_or_else(bad)?);
+-                    let crossing = slope * outward * stop_signs[i][part];
++                    let crossing = slope * outward * stop_signs[i][stop_index];
+                     if stop.surface.point(u, v).distance(d.point) > tol || crossing < -1e-6 {
+                         return Err(bad());
+                     }
+@@ -504,7 +543,7 @@ pub(super) fn roll(
+                                 let n = stop.surface.normal_near(d.point).ok_or_else(bad)?;
+                                 if n.dot(d.du.normalized().ok_or_else(bad)?)
+                                     * outward
+-                                    * stop_signs[i][part]
++                                    * stop_signs[i][stop_index]
+                                     <= 1e-6
+                                 {
+                                     return Err(bad());
+@@ -515,7 +554,7 @@ pub(super) fn roll(
+                                 let h = outward * 2f64.powi(k - 18);
+                                 let mut residual = |u| {
+                                     Some(
+-                                        stop_signs[i][part]
++                                        stop_signs[i][stop_index]
+                                             * stop.surface.signed_distance(value(u, across)?.0),
+                                     )
+                                 };
+@@ -552,7 +591,7 @@ pub(super) fn roll(
+         }
+ 
+         if stops.iter().any(|s| s.len() > 1) {
+-            return fan::insert(body, edge, ends, stops, &cuts, patch, carrier);
++            return fan::insert(body, edge, ends, stops, &plan, patch, carrier);
+         }
+         arc::insert(
+             body,
+@@ -613,8 +652,89 @@ fn circular_carrier(
+         .map(Surface::Torus)
+ }
+ 
++// Full-degree knots only guarantee C0. Check their geometric normals using
++// each nonempty transverse span, including both one-sided knot evaluations.
++fn smooth_internal_normals(patch: &NurbsSurface) -> bool {
++    for swap in [false, true] {
++        let (knots, degree, domain, transverse) = if swap {
++            (
++                patch.v_knots(),
++                patch.v_degree(),
++                patch.v_domain(),
++                patch.u_knots(),
++            )
++        } else {
++            (
++                patch.u_knots(),
++                patch.u_degree(),
++                patch.u_domain(),
++                patch.v_knots(),
++            )
++        };
++        let (values, multiplicities) = knots.distinct();
++        for (&t, &mult) in values.iter().zip(&multiplicities) {
++            if mult != degree || t <= domain.low || t >= domain.high {
++                continue;
++            }
++            for w in transverse.as_slice().windows(2) {
++                if w[0] == w[1] {
++                    continue;
++                }
++                for fraction in [0.25, 0.5, 0.75] {
++                    let q = w[0] + fraction * (w[1] - w[0]);
++                    let normal = |x| {
++                        if swap {
++                            patch.normal(q, x)
++                        } else {
++                            patch.normal(x, q)
++                        }
++                    };
++                    if !normal(rail::adjacent(t, false))
++                        .zip(normal(t))
++                        .is_some_and(|(a, b)| a.distance(b) <= 0.5 * openkernel_math::tol::UNIT)
++                    {
++                        return false;
++                    }
++                }
++            }
++        }
++    }
++    true
++}
++
+ #[cfg(test)]
+ mod carrier_tests {
++    #[test]
++    fn internal_normal_check_rejects_a_folded_full_multiplicity_join() {
++        use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
++        use openkernel_math::Vec3;
++        for folded in [false, true] {
++            let points = (0..3)
++                .flat_map(|i| {
++                    (0..2).map(move |j| {
++                        Vec3::new(i as f64, j as f64, if folded && i == 2 { 0.1 } else { 0. })
++                    })
++                })
++                .collect();
++            let patch = NurbsSurface::new(
++                NurbsDirection {
++                    degree: 1,
++                    knots: KnotVector::new(vec![0., 0., 0.5, 1., 1.]).unwrap(),
++                    count: 3,
++                },
++                NurbsDirection {
++                    degree: 1,
++                    knots: KnotVector::new(vec![0., 0., 1., 1.]).unwrap(),
++                    count: 2,
++                },
++                points,
++                None,
++            )
++            .unwrap();
++            assert_eq!(super::smooth_internal_normals(&patch), !folded);
++        }
++    }
++
+     use super::*;
+     use openkernel_geom::{Circle, Sphere};
+     use openkernel_math::Frame;
+diff --git a/crates/model/src/blend/variable/spline/fan.rs b/crates/model/src/blend/variable/spline/fan.rs
+index d394485..80a4e70 100644
+--- a/crates/model/src/blend/variable/spline/fan.rs
++++ b/crates/model/src/blend/variable/spline/fan.rs
+@@ -56,6 +56,34 @@ pub(super) fn breaks(
+     Some(result)
+ }
+ 
++/// The active stopping envelope, including faces that retain no patch span.
++/// Source face indices remain explicit so consumed supports are not renumbered.
++pub(super) struct Plan {
++    pub(super) active: [Vec<usize>; 2],
++    pub(super) cuts: [Vec<f64>; 2],
++}
++impl Plan {
++    pub(super) fn retained(stops: &[Vec<Boundary<'_>>; 2], cuts: [Vec<f64>; 2]) -> Self {
++        Self {
++            active: [0, 1].map(|i| (0..stops[i].len()).collect()),
++            cuts,
++        }
++    }
++    pub(super) fn consumed(
++        stops: &[Vec<Boundary<'_>>; 2],
++        root: &mut impl FnMut(usize, usize, f64) -> Option<f64>,
++    ) -> Option<Self> {
++        let mut active = [Vec::new(), Vec::new()];
++        let mut cuts = [Vec::new(), Vec::new()];
++        for i in 0..2 {
++            (active[i], cuts[i]) = envelope(stops[i].len(), i, &mut |j, v| root(i, j, v), 1e-12)?;
++        }
++        (0..2)
++            .any(|i| active[i].len() < stops[i].len())
++            .then_some(Self { active, cuts })
++    }
++}
++
+ struct Geometry {
+     active: [Vec<usize>; 2],
+     bridges: [BTreeMap<usize, (Curve, Sense)>; 2],
+@@ -71,11 +99,12 @@ pub(super) fn insert(
+     edge: EdgeId,
+     ends: [VertexId; 2],
+     stops: &[Vec<Boundary<'_>>; 2],
+-    cuts: &[Vec<f64>; 2],
++    plan: &Plan,
+     patch: NurbsSurface,
+     carrier: Option<openkernel_geom::Surface>,
+ ) -> Result<Body, BlendError> {
+     let bad = || BlendError::Unsupported(edge, "invalid multi-face rolling stop");
++    let cuts = &plan.cuts;
+     let wall_a = source.fin_face(source.edge(edge).fins[0]);
+     let p = patch.point(0.5, 0.);
+     let wall = super::super::surface_of(source, wall_a).ok_or_else(bad)?;
+@@ -105,10 +134,26 @@ pub(super) fn insert(
+             ));
+         }
+     }
+-    let contacts = [0, 1].map(|i| cuts[i].iter().map(|&v| patch.point(i as f64, v)).collect());
++    let contacts: [Vec<openkernel_math::Vec3>; 2] =
++        [0, 1].map(|i| cuts[i].iter().map(|&v| patch.point(i as f64, v)).collect());
++    let mut bridges = [BTreeMap::new(), BTreeMap::new()];
++    for i in 0..2 {
++        for (j, pair) in plan.active[i].windows(2).enumerate() {
++            if pair[1] > pair[0] + 1 {
++                let c = bridge(
++                    stops[i][pair[0]].surface,
++                    stops[i][pair[1]].surface,
++                    [source.position(ends[i]), contacts[i][j + 1]],
++                    source.res_linear(),
++                )
++                .ok_or_else(bad)?;
++                bridges[i].insert(j + 1, c);
++            }
++        }
++    }
+     let geometry = Geometry {
+-        active: [0, 1].map(|i| (0..stops[i].len()).collect()),
+-        bridges: [BTreeMap::new(), BTreeMap::new()],
++        active: plan.active.clone(),
++        bridges,
+         surface: carrier.unwrap_or(openkernel_geom::Surface::Nurbs(patch)),
+         sense: if n.dot(normal) > 0. {
+             Sense::Positive
+diff --git a/crates/model/src/blend/variable/spline/rail.rs b/crates/model/src/blend/variable/spline/rail.rs
+new file mode 100644
+index 0000000..ef6ac1d
+--- /dev/null
++++ b/crates/model/src/blend/variable/spline/rail.rs
+@@ -0,0 +1,306 @@
++//! Local monotone chart map. The stored intersection curve is never changed.
++use openkernel_geom::Curve;
++
++pub(super) fn adjacent(t: f64, increasing: bool) -> f64 {
++    if t == 0. {
++        return if increasing {
++            f64::from_bits(1)
++        } else {
++            -f64::from_bits(1)
++        };
++    }
++    f64::from_bits(if (t > 0.) == increasing {
++        t.to_bits() + 1
++    } else {
++        t.to_bits() - 1
++    })
++}
++
++pub(super) struct Jet {
++    pub value: f64,
++    pub first: f64,
++    pub second: f64,
++}
++
++struct Segment {
++    start: f64,
++    width: f64,
++    a: f64,
++    b: f64,
++    // Endpoint derivatives with respect to this segment's unit interval.
++    slopes: [f64; 2],
++    bends: [f64; 2],
++}
++
++pub(super) struct Parameter {
++    breaks: Vec<f64>,
++    segments: Vec<Segment>,
++}
++
++fn intersection(curve: &Curve) -> bool {
++    match curve {
++        Curve::Trimmed(t) => intersection(t.basis()),
++        Curve::Intersection(_) => true,
++        _ => false,
++    }
++}
++
++impl Parameter {
++    pub fn new(
++        curve: &Curve,
++        start: f64,
++        end: f64,
++        native: &[f64],
++        distances: &[f64],
++        total: f64,
++    ) -> Option<Self> {
++        if !intersection(curve) {
++            return Some(Self {
++                breaks: native.to_vec(),
++                segments: Vec::new(),
++            });
++        }
++        let delta = end - start;
++        let breaks: Vec<_> = distances.iter().map(|s| s / total).collect();
++        let mut segments = Vec::new();
++        for (i, w) in native.windows(2).enumerate() {
++            let [a, b] = [w[0], w[1]];
++            let [ta, tb] = [start + delta * a, start + delta * b];
++            // Select each chart's own endpoint jet, including reversed rails.
++            let inside = |mut t: f64, direction: f64| {
++                // Normalizing and restoring a breakpoint can round by an ulp.
++                for _ in 0..8 {
++                    t = if direction > 0. {
++                        adjacent(t, true)
++                    } else {
++                        adjacent(t, false)
++                    };
++                }
++                t
++            };
++            let jets = [inside(ta, delta), inside(tb, -delta)].map(|t| curve.derivs(t));
++            let velocities = jets.map(|j| j.d1 * delta);
++            let distance = distances[i + 1] - distances[i];
++            let slopes = velocities.map(|v| distance / v.norm());
++            // Zero the tangential acceleration at chart joins. The resulting
++            // geometric jet is C2, even when native chart speeds jump.
++            let bends = [0, 1].map(|k| {
++                let v = velocities[k];
++                let acceleration = jets[k].d2 * delta.powi(2);
++                -v.dot(acceleration) / v.norm_squared() * slopes[k].powi(2)
++            });
++            let [m, n] = slopes;
++            let [aa, bb] = bends;
++            let controls = [
++                a,
++                a + m / 5.,
++                a + 2. * m / 5. + aa / 20.,
++                b - 2. * n / 5. + bb / 20.,
++                b - n / 5.,
++                b,
++            ];
++            // Positive Bezier derivative controls certify a monotone map.
++            if controls.iter().any(|x| !x.is_finite()) || controls.windows(2).any(|w| w[1] <= w[0])
++            {
++                return None;
++            }
++            segments.push(Segment {
++                start: breaks[i],
++                width: breaks[i + 1] - breaks[i],
++                a,
++                b,
++                slopes,
++                bends,
++            });
++        }
++        Some(Self { breaks, segments })
++    }
++
++    pub fn breaks(&self) -> &[f64] {
++        &self.breaks
++    }
++
++    pub fn at(&self, u: f64) -> Option<Jet> {
++        if self.segments.is_empty() {
++            return Some(Jet {
++                value: u,
++                first: 1.,
++                second: 0.,
++            });
++        }
++        let i = self
++            .breaks
++            .partition_point(|&t| t <= u)
++            .saturating_sub(1)
++            .min(self.segments.len() - 1);
++        let s = &self.segments[i];
++        let x = (u - s.start) / s.width;
++        let h = s.b - s.a;
++        let [m, n] = s.slopes;
++        let [aa, bb] = s.bends;
++        let c = aa * 0.5;
++        let d = 10. * h - 6. * m - 4. * n - 1.5 * aa + 0.5 * bb;
++        let e = -15. * h + 8. * m + 7. * n + 1.5 * aa - bb;
++        let f = 6. * h - 3. * m - 3. * n - 0.5 * aa + 0.5 * bb;
++        let jet = Jet {
++            value: s.a + x * (m + x * (c + x * (d + x * (e + x * f)))),
++            first: (m + x * (2. * c + x * (3. * d + x * (4. * e + x * 5. * f)))) / s.width,
++            second: (2. * c + x * (6. * d + x * (12. * e + x * 20. * f))) / s.width.powi(2),
++        };
++        (jet.value.is_finite() && jet.first.is_finite() && jet.second.is_finite() && jet.first > 0.)
++            .then_some(jet)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn quintic_map_has_exact_endpoints_and_one_sided_jets() {
++        let parameter = Parameter {
++            breaks: vec![0., 0.4, 1.],
++            segments: vec![
++                Segment {
++                    start: 0.,
++                    width: 0.4,
++                    a: 0.,
++                    b: 0.3,
++                    slopes: [0.25, 0.35],
++                    bends: [0., 0.],
++                },
++                Segment {
++                    start: 0.4,
++                    width: 0.6,
++                    a: 0.3,
++                    b: 1.,
++                    slopes: [0.6, 0.8],
++                    bends: [0., 0.],
++                },
++            ],
++        };
++        assert_eq!(parameter.at(0.).unwrap().value, 0.);
++        assert_eq!(parameter.at(0.4).unwrap().value, 0.3);
++        assert!((parameter.at(1.).unwrap().value - 1.).abs() < 1e-15);
++        for (u, expected) in [(0., 0.25 / 0.4), (0.4, 0.6 / 0.6), (1., 0.8 / 0.6)] {
++            assert!((parameter.at(u).unwrap().first - expected).abs() < 1e-14);
++        }
++        for i in 1..1000 {
++            let u = i as f64 / 1000.;
++            let jet = parameter.at(u).unwrap();
++            let h = 1e-6;
++            let numerical = (parameter.at(u + h).unwrap().value
++                - parameter.at(u - h).unwrap().value)
++                / (2. * h);
++            if (u - 0.4).abs() > h {
++                assert!((numerical - jet.first).abs() < 1e-8);
++            }
++        }
++    }
++
++    #[test]
++    fn intersection_chart_map_preserves_locus_and_continuous_geometric_jets() {
++        use openkernel_geom::{Cylinder, IntersectionCurve};
++        use openkernel_math::{Frame, Vec3};
++        use std::f64::consts::TAU;
++        for scale in [0.1, 1., 10.] {
++            for rotated in [false, true] {
++                let frame = if rotated {
++                    Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++                } else {
++                    Frame::world()
++                };
++                for closed in [false, true] {
++                    let surfaces = [
++                        Cylinder::new(frame.origin(), frame.z(), scale, frame.x()).unwrap(),
++                        Cylinder::new(frame.origin(), frame.x(), 0.5 * scale, frame.y()).unwrap(),
++                    ];
++                    let points = (0..=if closed { 24 } else { 18 })
++                        .map(|i| {
++                            let q = (i % 24) as f64 / 24.;
++                            let angle = TAU * (q + 0.04 * (TAU * q).sin());
++                            let (y, z) = (0.5 * angle.cos(), 0.5 * angle.sin());
++                            frame.origin() + frame.vector((1. - y * y).sqrt(), y, z) * scale
++                        })
++                        .collect();
++                    let intersection = IntersectionCurve::new(
++                        surfaces[0].into(),
++                        surfaces[1].into(),
++                        points,
++                        closed,
++                    )
++                    .unwrap();
++                    let extent = [
++                        intersection.chart()[0].t,
++                        intersection.chart().last().unwrap().t,
++                    ];
++                    let curve = Curve::Intersection(intersection);
++                    for reverse in [false, true] {
++                        let [start, end] = if reverse {
++                            [extent[1], extent[0]]
++                        } else {
++                            extent
++                        };
++                        let delta = end - start;
++                        let mut native = vec![0., 1.];
++                        native.extend(
++                            curve
++                                .breaks_within(start.min(end), start.max(end))
++                                .into_iter()
++                                .map(|t| (t - start) / delta),
++                        );
++                        native.sort_by(f64::total_cmp);
++                        let mut sums = vec![0.];
++                        for w in native.windows(2) {
++                            let distance = super::super::length(
++                                |s| {
++                                    curve.derivative(start + delta * (w[0] + s)).norm()
++                                        * delta.abs()
++                                },
++                                w[1] - w[0],
++                            );
++                            sums.push(sums.last().unwrap() + distance);
++                        }
++                        let total = *sums.last().unwrap();
++                        let map =
++                            Parameter::new(&curve, start, end, &native, &sums, total).unwrap();
++                        let jet = |u| {
++                            let mapped = map.at(u).unwrap();
++                            let raw = curve.derivs(start + delta * mapped.value);
++                            (
++                                raw.d1 * (delta * mapped.first),
++                                raw.d2 * (delta * mapped.first).powi(2)
++                                    + raw.d1 * (delta * mapped.second),
++                            )
++                        };
++                        for &u in &map.breaks()[1..map.breaks().len() - 1] {
++                            let (lv, la) = jet(u - 1e-10);
++                            let (rv, ra) = jet(u + 1e-10);
++                            assert!(
++                                lv.distance(rv) < 1e-7 * total,
++                                "velocity jump {}",
++                                lv.distance(rv)
++                            );
++                            assert!((lv.norm() - total).abs() < 1e-7 * total);
++                            assert!(
++                                la.distance(ra) < 1e-6 * total,
++                                "acceleration jump {}",
++                                la.distance(ra)
++                            );
++                        }
++                        for i in 0..=100 {
++                            let mapped = map.at(i as f64 / 100.).unwrap();
++                            assert!((-1e-14..=1. + 1e-14).contains(&mapped.value));
++                            let p = curve.point(start + delta * mapped.value);
++                            for surface in surfaces {
++                                let d = p - surface.point;
++                                let radial = d - surface.axis * d.dot(surface.axis);
++                                assert!((radial.norm() - surface.radius).abs() < 1e-10 * scale);
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/crates/model/tests/noncircular_mixed_fans.rs b/crates/model/tests/noncircular_mixed_fans.rs
+new file mode 100644
+index 0000000..7fae4c4
+--- /dev/null
++++ b/crates/model/tests/noncircular_mixed_fans.rs
+@@ -0,0 +1,103 @@
++//! Mixed four-way networks with genuinely noncircular primary rails.
++use openkernel_math::{Frame, Vec3};
++use openkernel_model::{blend_edges, cylinder, intersect, sphere, tessellate, unite, FacetOptions};
++use openkernel_topo::{check, Body};
++
++fn network(mixed: bool, scale: f64, rotated: bool) -> Body {
++    let n = 4;
++    let frame = if rotated {
++        Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++    } else {
++        Frame::world()
++    };
++    let walls: Vec<_> = (0..n)
++        .map(|i| {
++            let a = std::f64::consts::TAU * i as f64 / n as f64;
++            let normal = frame.vector(a.cos(), a.sin(), 0.);
++            let d = 3. * (1. + 0.15 * (i as f64 * 1.7 + 0.4).sin()) * scale;
++            let radius = (64. * scale * scale + d * d).sqrt();
++            let centre = frame.origin() + normal * d;
++            if mixed && i % 2 == 0 {
++                sphere(&Frame::at(centre), radius).unwrap()
++            } else {
++                let axis = frame.z().cross(normal);
++                cylinder(
++                    &Frame::from_z(centre - axis * (30. * scale), axis).unwrap(),
++                    radius,
++                    60. * scale,
++                )
++                .unwrap()
++            }
++        })
++        .collect();
++    walls[2..]
++        .iter()
++        .fold(unite(&walls[0], &walls[1]).unwrap(), |body, wall| {
++            intersect(&body, wall).unwrap()
++        })
++}
++
++fn verify(body: &Body, scale: f64) {
++    assert_eq!(check(body), []);
++    assert_eq!(body.regions().filter(|&r| body.region(r).solid).count(), 1);
++    assert!(tessellate(body, &FacetOptions::new(0.02 * scale, 0.15))
++        .unwrap()
++        .is_closed());
++    for edge in body.edges() {
++        let faces = body.faces_of_edge(edge);
++        assert_eq!(faces.len(), 2);
++        let (curve, _) = body.edge_curve(edge).unwrap();
++        let span = body.edge_interval(edge).unwrap();
++        for i in 0..=24 {
++            let p = curve.point(span.at(i as f64 / 24.));
++            let normals: Vec<_> = faces
++                .iter()
++                .map(|&f| {
++                    let s = body
++                        .surface(body.face(f).surface.unwrap())
++                        .def
++                        .as_basic()
++                        .unwrap();
++                    let (u, v) = s.parameters_of(p);
++                    assert!(s.point(u, v).distance(p) <= body.res_linear());
++                    body.face_normal(f, u, v).unwrap()
++                })
++                .collect();
++            assert!(normals[0].distance(normals[1]) < 2e-5);
++        }
++    }
++}
++
++#[test]
++fn noncircular_four_way_fans_preserve_all_wall_contacts() {
++    for mixed in [false, true] {
++        for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
++            let body = network(mixed, scale, rotated);
++            assert_eq!(check(&body), []);
++            assert!(body.vertices().any(|v| body.edges_at(v).len() == 4));
++            let saved = body.clone();
++            let rounded = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.2 * scale)
++                .unwrap_or_else(|err| panic!("mixed {mixed} scale {scale}: {err:?}"));
++            openkernel_topo::compare(&body, &saved).unwrap();
++            verify(&rounded, scale);
++            for f in body.faces() {
++                let original = body.surface(body.face(f).surface.unwrap()).def.as_basic();
++                assert!(rounded.faces().any(|g| rounded
++                    .surface(rounded.face(g).surface.unwrap())
++                    .def
++                    .as_basic()
++                    == original));
++            }
++        }
++    }
++}
++
++#[test]
++fn oversized_noncircular_fans_leave_the_source_unchanged() {
++    for mixed in [false, true] {
++        let body = network(mixed, 1., false);
++        let saved = body.clone();
++        assert!(blend_edges(&body, &body.edges().collect::<Vec<_>>(), 100.).is_err());
++        openkernel_topo::compare(&body, &saved).unwrap();
++    }
++}

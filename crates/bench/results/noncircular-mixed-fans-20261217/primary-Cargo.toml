@@ -1,0 +1,12 @@
+[package]
+name="ok-general-primary"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-general-carriers/crates/math"}
+openkernel-geom={path="/tmp/openkernel-general-carriers/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-general-carriers/crates/topo"}
+openkernel-model={path="/tmp/openkernel-general-carriers/crates/model"}
+openkernel-step={path="/tmp/openkernel-general-carriers/crates/step"}
+openkernel-xt={path="/tmp/openkernel-general-carriers/xt"}
