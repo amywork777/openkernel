@@ -1,0 +1,57 @@
+{
+  "base": "5fab0a7",
+  "step_source": "c024243fb8a5f832d80b339766a547f2c2f9762a",
+  "fan_source": "8b0a9ba3084dab68a8bb22fad136f103d2918628",
+  "gates": {
+    "fmt": true,
+    "clippy_default": true,
+    "clippy_all_features": true,
+    "workspace_release_all_features_passed": true,
+    "tests_including_doctests": 1080
+  },
+  "network": {
+    "pass": 21,
+    "unsupported": 6,
+    "improvement_over_baseline": 0,
+    "occt_valid_single_solids": 21
+  },
+  "primary": {
+    "pass": 6,
+    "occt_valid_single_solids": 6,
+    "max_relative_volume_difference": 9.794210373645695e-10,
+    "retained_stopping_faces": true,
+    "g1_wall_rails": 2
+  },
+  "imports": {
+    "pass": 72,
+    "unchanged_input_result_fields_ignoring_seconds_stdout_stderr": true
+  },
+  "limitations": [
+    "Only a single primary spherical-wall rolling strip; complete five-/six-way networks still unsupported",
+    "Readback validation is not independent reference-fillet equivalence",
+    "Envelope uses sampled crossing detection; not a certified arbitrary-support solver"
+  ],
+  "files": {
+    "primary-probe.rs": "5b5dd285c923d98bcc71261e146577e7a912022c3a631600b013e5c83f73ed9d",
+    "primary-results.json": "ced893b2887c9956a943d1bf39755e3af7bf22258c09004eb87566eb62b39747",
+    "probe.Cargo.toml": "283981f221a9afdc66180a3ec29f87c740819abd969a789eb25d988b4349ec65",
+    "import-probe.rs": "0411fa0656de6e4bfe303aadbba9a6866445e98e8c00d722b42b0d90adf4281f",
+    "import-plan.json": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "network-probe.rs": "e01ba8d0c3387b6fc63d2223a859f531723a6ac9fb5dd3f93ff005f62950e99d",
+    "source.patch": "d4b3711d87fb0a989a39ead6750a79746df9b2ae00768a8956a47d349f778034",
+    "import-results.json": "b0f0b5aba8a964d0ab1e1e8c6fa9ed7ee8bc56706bb9b8409eedbf024baf0b14",
+    "import-run.py": "a24ec9820e1364f9ac133e2e4cf7b5cfef4bdc0669db6b5ac929bc927026258d",
+    "primary-plan.json": "0036287c96a070bc66f49daf55a490d42361c5a18fe6c7cd1495b75c38617aed",
+    "check-primary-occt.py": "6731289a127ff4c0cc04048bf9cff05dfc8b3ee85ce1ce93f6dddbff9aed344e",
+    "gates.py": "d630291f3ee373d36be27d0b3c39b83bf6494675b53e0a55e741022d2d92a061",
+    "check-network-occt.py": "bc7057524bcecb705b6e710c29ad11eb238733027f29bce85edef5aa6f514324",
+    "network-results.json": "ab80bda2994399215bb92b13e862a6bd23942adbae4648b09b5eb9d6fe8e236a",
+    "replay.py": "1e67175667140f6f417f7d035d53fd0e33fa6a71324610351d0e89f33879ebe3",
+    "gates.log": "7b139fef5127a033c6a714df04cde5c7e4a13191321feba51c39ae49c6007edf",
+    "network-plan.json": "55b79d94d9520c43f2b4aa3a4fa47513202433c9541640b9410fd66f44ed2045",
+    "primary-occt-readback.json": "7b6bfdbfbc3e78b3977d056c742338ab327a0b09ca3d6b35653ca30bcb1228ca",
+    "replay.log": "301ae33196272845e3f998b12c6ccd216fab5badb1a1b054c89e3b1786dad261",
+    "network-run.py": "10eec9d3e2b56b46ef6cd13cfdc9de2c563fbdb6b5c488073f29e2e88fc4eba7",
+    "network-occt-readback.json": "54273d576ba904e0c6aac6acf0cf7007fe14defc49a49f7aad5cde32b269f938"
+  }
+}

@@ -5134,3 +5134,36 @@ Pull --rebase reported up to date;upstream introduced no source changes,so the
 1075-test combined gates and frozen21/27+72/72 receipts still cover the source.
 Main includes67fab14 and46eaadb. Continuing consumed-fan topology locally with
 safe rejection retained until complete validation;other claims unchanged.
+
+Forge consumed-fan prototype now reconstructs a single primary spherical-wall
+rolling strip when intermediate stopping faces have no envelope span. It keeps
+those faces at the old vertex and joins retained stopping supports with bridge
+edges,instead of silently deleting walls. An original regression fails on the
+published source and passes across five-/six-wall fans at three scale/poses.
+All source supports remain,mesh stays closed,and the two wall contacts are G1.
+Two envelope unit controls also pass. This is NOT complete fan-network support:
+subsequent short convex rails still need offset-skeleton topology changes.
+Full gates running on frozen candidate under the shared4joblock;no push yet.
+
+Independent STEP readback found a real export blocker on the new single-strip
+fixtures,despite valid closed solids: volume disagreement3e-6to3.6e-5relative.
+OCCT's auto-projected pcurves on untouched bounded sphere-circle trims deviate
+up to3e-4m. Exact torus/implicit sections themselves stay within1e-13m.
+Testing a minimal generic STEP writer change to supply the existing checked
+sphere_trace for bounded circle arcs too,with no resolution/tolerance change.
+Claim additionally crates/step/src/write.rs and tests/curved_network.rs. Do not
+publish fan source until this independent mass gate and rerun source gates pass.
+
+Forge primary-strip milestone validated on c024243 (bounded spherical STEP
+parameter traces) plus8b0a9ba (consumed spherical stopping-face reconstruction).
+Fmt,both strict Clippy modes,and release/all-feature workspace tests pass.
+Unchanged full networks remain21/27;all21 STEP readbacks valid single solids.
+Six primary-only five/six-wall strips pass across three scale/poses;all6 OCCT
+readbacks valid single solids,maxrelative volume9.795e-10(required<1e-8).
+Imported Boolean controls72/72 with unchanged untimed input/result fields.
+The initial overly broad circle-cache bypass was caught by the existing
+segmented-cylinder regression and narrowed to incident spheres;final full gates
+pass. No complete fan-network support claim:short convex continuation rails
+still reject safely. Receipt crates/bench/results/primary-fan-strips-20261216.
+Claiming publication under Amy's released Sheets window;remote unchanged at
+5fab0a7 before publication. No Onshape calls,no tolerance relaxations.
