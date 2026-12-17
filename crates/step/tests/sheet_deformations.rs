@@ -70,7 +70,15 @@ fn rational_extension_retains_interior_and_boundary_two_jets() {
         }
     }
     exchange(&extended);
-    assert!(extend_sheet_g2(&sheet, Interval::new(0.1, 1.), Interval::new(0., 1.)).is_err());
+    let window = extend_sheet_g2(&sheet, Interval::new(0.1, 1.), Interval::new(0., 1.)).unwrap();
+    let expected = trim_sheet(&sheet, Interval::new(0.1, 1.), Interval::new(0., 1.)).unwrap();
+    assert!(
+        (mass_properties(&window).unwrap().area - mass_properties(&expected).unwrap().area).abs()
+            < 1e-10
+    );
+    assert_eq!(nurbs(&window).u_domain(), nurbs(&sheet).u_domain());
+    exchange(&window);
+    assert!(extend_sheet_g2(&sheet, Interval::new(1., 0.1), Interval::new(0., 1.)).is_err());
 }
 #[test]
 fn variable_offset_tracks_field_and_rejects_bad_scalar_data() {
