@@ -73,6 +73,12 @@ pub(super) fn injective_in(surface: &NurbsSurface, whole: Rect) -> bool {
     build(surface, whole).is_some_and(|mut proof| proof.pair(whole, whole, 0))
 }
 
+/// A single fixed projection suffices for an atlas chart. Avoid running the
+/// global all-pairs search repeatedly on hulls that may contain real crossings.
+pub(super) fn projected_in(surface: &NurbsSurface, whole: Rect) -> bool {
+    build(surface, whole).is_some_and(|proof| proof.monotone(whole))
+}
+
 /// Whole-support image exclusion, including shapes whose control hulls overlap.
 pub(super) fn separate(a: &NurbsSurface, b: &NurbsSurface) -> bool {
     let da = [a.u_domain(), a.v_domain()];

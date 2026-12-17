@@ -57,4 +57,23 @@ fn native_isocurves_keep_their_branch_at_regular_tangential_contacts() {
     assert!((mass_properties(&body).unwrap().area - length).abs() < 1e-8);
     let mesh = tessellate(&body, &FacetOptions::new(0.005, 0.15)).unwrap();
     assert!(!mesh.triangles.is_empty() && mesh.triangles.len() < 20000);
+    let edge=body.edges().find(|&e|matches!(body.edge_curve(e),Some((openkernel_geom::Curve::Nurbs(c),_)) if c.degree()==4)).unwrap();
+    let (openkernel_geom::Curve::Nurbs(c), sense) = body.edge_curve(edge).unwrap() else {
+        unreachable!()
+    };
+    let mut points = c.points().to_vec();
+    points[2].y += 0.03;
+    let damaged = openkernel_geom::NurbsCurve::new(
+        c.degree(),
+        c.knots().clone(),
+        points,
+        c.weights().map(<[f64]>::to_vec),
+    )
+    .unwrap();
+    let mut bad = body.clone();
+    let curve = bad.add_curve(damaged, sense);
+    bad.set_edge_curve(edge, Some(curve));
+    assert!(openkernel_topo::check(&bad)
+        .iter()
+        .any(|f| f.code == openkernel_topo::FaultCode::EdgeOffSurface));
 }

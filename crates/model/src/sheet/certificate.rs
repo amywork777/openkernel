@@ -233,11 +233,11 @@ fn monotone(s: &NurbsSurface) -> bool {
     jac.iter().flatten().all(|v| v.finite()) && jac[0][0].lo > bound && jac[1][1].lo > bound
 }
 
-pub(super) fn injective_chart(
+pub(super) fn projected_chart(
     surface: &NurbsSurface,
     domain: [openkernel_math::Interval; 2],
 ) -> bool {
-    global::injective_in(surface, domain)
+    global::projected_in(surface, domain)
 }
 
 #[cfg(test)]

@@ -506,4 +506,5 @@ mod arrangements;
 pub use arrangements::{arrange_sheets, imprint_sheet};
 
 mod crossings;
+mod self_atlas;
 pub use crossings::arrange_sheet_self_intersections;
