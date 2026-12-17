@@ -15,9 +15,14 @@ fn skin(rational: bool) -> Body {
         })
         .collect();
     surface_sheet(
-        &NurbsSurface::new(d.clone(), d, points, rational.then(||(0..9).map(|i|1.+0.001*i as f64).collect()))
-            .unwrap()
-            .into(),
+        &NurbsSurface::new(
+            d.clone(),
+            d,
+            points,
+            rational.then(|| (0..9).map(|i| 1. + 0.001 * i as f64).collect()),
+        )
+        .unwrap()
+        .into(),
         Interval::new(0., 1.),
         Interval::new(0., 1.),
     )
@@ -29,7 +34,7 @@ fn nonswept_layers_change_topology_at_both_bounded_supports() {
         let pose = Transform::scaling(Vec3::ZERO, scale)
             .unwrap()
             .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., 3.), angle).unwrap());
-        let pose = pose.then(&Transform::translation(Vec3::new(-5.,4.,3.)*scale));
+        let pose = pose.then(&Transform::translation(Vec3::new(-5., 4., 3.) * scale));
         let a = skin(rational);
         let b = copy_under(&a, &Transform::translation(Vec3::new(0.6, 0.5, 0.02)));
         let a = copy_under(&thicken_sheet(&a, 0.3).unwrap(), &pose);
