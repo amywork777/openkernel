@@ -1,7 +1,8 @@
 {
-  "source": "163eceb913ff746c67a8e9d7f87e80ddea31bd2f",
+  "source": "d0e7e1aa21d20938bd3a91c56d94e76d1e75bf57",
   "baseline": "7ad7d93a2b1ad097dc929feb372b34e443f9cbcb",
-  "rust_passed": 1135,
+  "integrated_fillet": "517b11e679cc02def92544a399a5d24e8b6dbcf1",
+  "rust_passed": 1138,
   "python_passed": 187,
   "python_skipped": 2,
   "cases": 24,
@@ -9,6 +10,6 @@
   "accepted": 24,
   "max_relative_area_error": 5.858807862604019e-16,
   "max_offset_error": 2.7035697373913694e-15,
-  "wheel_sha256": "03658652d888f3d2d1c6639ed0fd84abfef2936de86aa24d373961a2a58b30b5",
-  "publication": "held pending fillet milestone"
+  "wheel_sha256": "de7dafc9d44fb5ff631db6eae503427e89673d20d6bf9eb0b45b02886a89b1d8",
+  "publication": "validated for publication after fillet milestone"
 }
