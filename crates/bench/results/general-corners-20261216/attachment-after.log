@@ -1,0 +1,10 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 11.83s
+     Running tests/general_corners.rs (.referee/target-kernel-20261216/release/deps/general_corners-b0c2f14780431b7d)
+
+running 1 test
+test split_stops_preserve_unrelated_acorns_and_reject_consuming_shared_ones ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+

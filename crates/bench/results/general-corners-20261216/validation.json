@@ -1,0 +1,74 @@
+{
+  "utc": "2026-12-17T01:18:11.640154+00:00",
+  "integrated_base_commit": "c8ba3ed15d41d897da8041a6f0daa013822a73d2",
+  "source_commits": [
+    "1657c5339008fb38c7ab182f59d6e0a38dd4638e",
+    "c01cd59041e8b7449965fecaa4efae9cdae0a3b9"
+  ],
+  "source_sha256": {
+    "crates/model/src/blend/network.rs": "c782f40c4d522175b2f0e5a67adf4001beae810914a2e2c6e748f3ecc6fe148d",
+    "crates/model/src/blend/network/curved.rs": "8e484feef021a3cb098e64e2e826779e33557772fa0fb7a4439c3e48ef770adb",
+    "crates/model/src/blend/variable.rs": "c9bcf754f5e6189c95c4bd4396448c20d82d85eee79f97f78a783e5927ba5c99",
+    "crates/model/src/blend/variable/spline.rs": "fabbc0d5ad773ff8569f1f8a006934564eb8c541489e69da5c08e0ec5d19aa46",
+    "crates/model/src/blend/variable/spline/fan.rs": "593e495811c92f9c0617ce318cd2514f7a9f7075f415d0ebb59c9b118562aa82",
+    "crates/model/src/boolean/trace.rs": "cbd6c83cc1bf480d2e34614ee8f573553ea0dc304aed7cc6efccd326451b9eb3",
+    "crates/model/tests/general_corners.rs": "6804ec185916373308e68d5ace023f3af93058313558eb972331566c5ae1eb9b"
+  },
+  "gates": {
+    "fmt": true,
+    "strict_clippy_default": true,
+    "strict_clippy_all_features": true,
+    "workspace_all_features_release_locked": true,
+    "passed": 993,
+    "failed": 0,
+    "ignored": 0,
+    "jobs": 4,
+    "lock": "/tmp/openkernel-cargo-amy.lock",
+    "log_sha256": "199d343659aa74774a8b82be4b0304cddbe6ccd3d3423ee5bd9d21c2f434dfff"
+  },
+  "regression_controls": {
+    "blend_and_ownership_constructions": 42,
+    "pole_walk_variants": 12,
+    "new_rust_tests": 5
+  },
+  "imports": {
+    "plan_sha256": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "files": 12,
+    "operations": 72,
+    "attempted": 72,
+    "baseline_pass": 58,
+    "final_pass": 61,
+    "gains": [
+      [
+        "fusion-design-105206_3445634c_1",
+        "offset_block",
+        "union"
+      ],
+      [
+        "fusion-design-105206_3445634c_1",
+        "offset_block",
+        "intersection"
+      ],
+      [
+        "fusion-design-105206_3445634c_1",
+        "offset_block",
+        "difference"
+      ]
+    ],
+    "losses": [],
+    "changes_from_candidate": [],
+    "final_executable_sha256": "dec359faec6b2bd6a059916d68bce51dbb6b1b24120791ff6e2dfc266e116322",
+    "baseline_base_commit": "d9d5bc4696142eec59d45f867a190401ce3406f8",
+    "scope": "cached offline native topology and Boolean volume-bound checks; not independent accuracy or Parasolid parity"
+  },
+  "exchange": {
+    "attempted": 6,
+    "valid_xt_step_outputs": 5,
+    "remaining": "six-cylinder inward-core intersection singularity",
+    "final_probe_sha256": "7ee208be380ba9f130cbd7b25835248b212f97091e48b8963f4ebc5c9dce499b",
+    "occt": "5 earlier local OCP 8.0.1.1 checks; final STEP bytes identical, not repeated external measurements",
+    "occt_log_sha256": "aaf640432058f548fc7694814b13f680d771579881c515a9321434254f2999ca"
+  },
+  "onshape_calls": 0,
+  "performance_claim": null
+}

@@ -1,0 +1,157 @@
+{
+  "seed": 2026121604,
+  "selection": "Python random.Random(seed).sample(sorted(manifest.models,key=id),12); outcomes not consulted",
+  "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+  "files": [
+    {
+      "id": "fusion-design-104365_f5c881dd_0",
+      "file": "fusion-design-104365_f5c881dd_0.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/104365_f5c881dd_0.stp",
+      "bytes": 26271,
+      "sha256": "7de5fd1473830f3a6478909e3f6f31936328e213457bb57f9e9dc64026e0f5af",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "ublox-lara",
+      "file": "ublox-lara.step",
+      "source": "u-blox",
+      "url": "https://raw.githubusercontent.com/u-blox/3D-Step-Models-Library/ac8778fbdcb8faa7d722bc52877f9d17d557a330/CEL/LARA.STEP",
+      "license": "u-blox: use/copy/modify/distribute for any purpose without fee",
+      "member": null,
+      "bytes": 13196521,
+      "sha256": "5ebd58ff9be7457b4c9e731df4b75b60bb113a35f468c238ea4a15f77efdbc0d"
+    },
+    {
+      "id": "kicad-158f4c69647896f3",
+      "file": "kicad-158f4c69647896f3.step",
+      "source": "KiCad",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-packages3D/b8b3cfdfad88ba66f21002b3de51dc6f7d55ba5a/RF_Module.3dshapes/ESP-12E.step",
+      "license": "CC-BY-SA-4.0 with KiCad libraries exception; cache only",
+      "member": null,
+      "bytes": 732318,
+      "sha256": "984f7bce88206d1f9efd21f272d5cc12f0cb9556f6b2b29385b0d2f2f2011079",
+      "source_path": "RF_Module.3dshapes/ESP-12E.step"
+    },
+    {
+      "id": "kicad-dc65bfe6af6f79b0",
+      "file": "kicad-dc65bfe6af6f79b0.step",
+      "source": "KiCad",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-packages3D/b8b3cfdfad88ba66f21002b3de51dc6f7d55ba5a/Connector_Phoenix_GMSTB.3dshapes/PhoenixContact_GMSTBA_2%2C5_11-G_1x11_P7.50mm_Horizontal.step",
+      "license": "CC-BY-SA-4.0 with KiCad libraries exception; cache only",
+      "member": null,
+      "bytes": 424372,
+      "sha256": "5e159b304cb347fb0fe382ae9f1da45042df8298e8408d45a50b0d3c666216d7",
+      "source_path": "Connector_Phoenix_GMSTB.3dshapes/PhoenixContact_GMSTBA_2,5_11-G_1x11_P7.50mm_Horizontal.step"
+    },
+    {
+      "id": "kicad-b909680973ec962b",
+      "file": "kicad-b909680973ec962b.step",
+      "source": "KiCad",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-packages3D/b8b3cfdfad88ba66f21002b3de51dc6f7d55ba5a/Package_DIP.3dshapes/DIP-10_W10.16mm.step",
+      "license": "CC-BY-SA-4.0 with KiCad libraries exception; cache only",
+      "member": null,
+      "bytes": 323561,
+      "sha256": "8590d4082bb4a55ccf0b4a24e3132b8185c6133fcf3ba1d5dd691c322d2f1066",
+      "source_path": "Package_DIP.3dshapes/DIP-10_W10.16mm.step"
+    },
+    {
+      "source": "NIST MBE PMI",
+      "url": "https://raw.githubusercontent.com/usnistgov/SFA/67d4a82ead56166f0e5a8de6dadafc1c2e5b9111/Release/NIST-PMI-STEP-Files.zip",
+      "license": "NIST unrestricted use; acknowledgement requested",
+      "archive_sha256": "1fb91bb8ff0fe02032b948fda0775bc74591cd0bebc0988347d32574e5884f90",
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "file": "nist-extra-nist_ftc_07_asme1_ap242-e2.step",
+      "member": "NIST-PMI-STEP-Files/nist_ftc_07_asme1_ap242-e2.stp",
+      "sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "bytes": 1478375
+    },
+    {
+      "id": "fusion-design-102606_28922dfc_0",
+      "file": "fusion-design-102606_28922dfc_0.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/102606_28922dfc_0.stp",
+      "bytes": 27493,
+      "sha256": "3bfa400aa6b2b615cb3870602be3b60f7f782353e0bb965c0a5bba06322e4eb8",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "kicad-4914a7a7772e1a80",
+      "file": "kicad-4914a7a7772e1a80.step",
+      "source": "KiCad",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-packages3D/b8b3cfdfad88ba66f21002b3de51dc6f7d55ba5a/Connector_Pin.3dshapes/Pin_D1.0mm_L10.0mm.step",
+      "license": "CC-BY-SA-4.0 with KiCad libraries exception; cache only",
+      "member": null,
+      "bytes": 20487,
+      "sha256": "5c9835ae63a7a9d5c82548d9fd4d624032bcc0dfeaeb13ff7bfb924d6b1a4ad7",
+      "source_path": "Connector_Pin.3dshapes/Pin_D1.0mm_L10.0mm.step"
+    },
+    {
+      "id": "fusion-design-104632_8b3d147d_0",
+      "file": "fusion-design-104632_8b3d147d_0.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/104632_8b3d147d_0.stp",
+      "bytes": 38194,
+      "sha256": "f1ad0f4623f7913e692999d5015d58d5e2e769a86579b74c9c721e891c4f30df",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "file": "fusion-design-105206_3445634c_1.step",
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "member": "s2.0.1_extended_step/breps/step/105206_3445634c_1.stp",
+      "bytes": 20132,
+      "sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e"
+    },
+    {
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e",
+      "id": "fusion-design-101179_96596452_0",
+      "file": "fusion-design-101179_96596452_0.step",
+      "member": "s2.0.1_extended_step/breps/step/101179_96596452_0.stp",
+      "sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "bytes": 42297
+    },
+    {
+      "source": "Fusion 360 Gallery",
+      "url": "https://fusion-360-gallery-dataset.s3.us-west-2.amazonaws.com/segmentation/s2.0.1/s2.0.1_extended_step.zip",
+      "license": "Non-commercial research only; cache only",
+      "archive_sha256": "9bebcf0722951bef166c2160cda6e2d3225692b90a90d7dc9cf34dd80fc5a39e",
+      "id": "fusion-design-100326_0602c712_0",
+      "file": "fusion-design-100326_0602c712_0.step",
+      "member": "s2.0.1_extended_step/breps/step/100326_0602c712_0.stp",
+      "sha256": "18b8e9f8369321fb9783b0b24b1d3db10ee3bdbb2df4ecebddfc7e8957849b87",
+      "bytes": 92316
+    }
+  ],
+  "operations": [
+    "union",
+    "intersection",
+    "difference"
+  ],
+  "tools": [
+    "offset_block",
+    "offset_sphere"
+  ],
+  "denominator": 72,
+  "input": "first solid body after native 1e-7 m budget healing; invalid/unsupported inputs recorded, no replacement",
+  "deadline_seconds_per_operation": 15,
+  "checks": [
+    "native topology validation",
+    "finite nonnegative volume",
+    "Boolean volume bounds"
+  ],
+  "network": "none; cached raw corpus files only",
+  "setup_revision": "v2: placed assembly traversal; documented BooleanError::Empty is a zero-volume success for intersection/difference. Same files, seed, tools, denominator and bounds."
+}

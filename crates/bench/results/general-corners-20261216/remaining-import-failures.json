@@ -1,0 +1,189 @@
+[
+  {
+    "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+    "tool": "offset_block",
+    "operation": "union",
+    "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857331967,\"tool_volume\":0.002274875762459588}\n",
+    "stderr": "Error: Unsupported(\"a tolerant edge that cannot be followed\")\n",
+    "status": "error",
+    "seconds": 5.900726457999999,
+    "input": {
+      "phase": "input",
+      "faces": 304,
+      "input_volume": 0.0017262475857331967,
+      "tool_volume": 0.002274875762459588
+    }
+  },
+  {
+    "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+    "tool": "offset_block",
+    "operation": "difference",
+    "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857331967,\"tool_volume\":0.002274875762459588}\n",
+    "stderr": "Error: Unsupported(\"a tolerant edge that cannot be followed\")\n",
+    "status": "error",
+    "seconds": 5.974063749999999,
+    "input": {
+      "phase": "input",
+      "faces": 304,
+      "input_volume": 0.0017262475857331967,
+      "tool_volume": 0.002274875762459588
+    }
+  },
+  {
+    "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+    "tool": "offset_sphere",
+    "operation": "union",
+    "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857331967,\"tool_volume\":0.01323798252221994}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 5.941602582999998,
+    "input": {
+      "phase": "input",
+      "faces": 304,
+      "input_volume": 0.0017262475857331967,
+      "tool_volume": 0.01323798252221994
+    }
+  },
+  {
+    "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+    "tool": "offset_sphere",
+    "operation": "intersection",
+    "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857331967,\"tool_volume\":0.01323798252221994}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 5.933205875000006,
+    "input": {
+      "phase": "input",
+      "faces": 304,
+      "input_volume": 0.0017262475857331967,
+      "tool_volume": 0.01323798252221994
+    }
+  },
+  {
+    "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+    "tool": "offset_sphere",
+    "operation": "difference",
+    "input_sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":304,\"input_volume\":0.0017262475857331967,\"tool_volume\":0.01323798252221994}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 5.9487831249999985,
+    "input": {
+      "phase": "input",
+      "faces": 304,
+      "input_volume": 0.0017262475857331967,
+      "tool_volume": 0.01323798252221994
+    }
+  },
+  {
+    "id": "fusion-design-105206_3445634c_1",
+    "tool": "offset_sphere",
+    "operation": "union",
+    "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.000002139263556360833,\"tool_volume\":0.000012988252764705916}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 0.041243665999999735,
+    "input": {
+      "phase": "input",
+      "faces": 9,
+      "input_volume": 2.139263556360833e-06,
+      "tool_volume": 1.2988252764705916e-05
+    }
+  },
+  {
+    "id": "fusion-design-105206_3445634c_1",
+    "tool": "offset_sphere",
+    "operation": "intersection",
+    "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.000002139263556360833,\"tool_volume\":0.000012988252764705916}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 0.04057333299999755,
+    "input": {
+      "phase": "input",
+      "faces": 9,
+      "input_volume": 2.139263556360833e-06,
+      "tool_volume": 1.2988252764705916e-05
+    }
+  },
+  {
+    "id": "fusion-design-105206_3445634c_1",
+    "tool": "offset_sphere",
+    "operation": "difference",
+    "input_sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":9,\"input_volume\":0.000002139263556360833,\"tool_volume\":0.000012988252764705916}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 0.04074900000000525,
+    "input": {
+      "phase": "input",
+      "faces": 9,
+      "input_volume": 2.139263556360833e-06,
+      "tool_volume": 1.2988252764705916e-05
+    }
+  },
+  {
+    "id": "fusion-design-101179_96596452_0",
+    "tool": "offset_sphere",
+    "operation": "union",
+    "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.000005742016657646266}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 0.03920304199999691,
+    "input": {
+      "phase": "input",
+      "faces": 26,
+      "input_volume": 4.7574867636407314e-06,
+      "tool_volume": 5.742016657646266e-06
+    }
+  },
+  {
+    "id": "fusion-design-101179_96596452_0",
+    "tool": "offset_sphere",
+    "operation": "intersection",
+    "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.000005742016657646266}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 0.03922366600000515,
+    "input": {
+      "phase": "input",
+      "faces": 26,
+      "input_volume": 4.7574867636407314e-06,
+      "tool_volume": 5.742016657646266e-06
+    }
+  },
+  {
+    "id": "fusion-design-101179_96596452_0",
+    "tool": "offset_sphere",
+    "operation": "difference",
+    "input_sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+    "returncode": 1,
+    "stdout": "{\"phase\":\"input\",\"faces\":26,\"input_volume\":0.0000047574867636407314,\"tool_volume\":0.000005742016657646266}\n",
+    "stderr": "Error: Intersection(Singular)\n",
+    "status": "error",
+    "seconds": 0.03977754199999595,
+    "input": {
+      "phase": "input",
+      "faces": 26,
+      "input_volume": 4.7574867636407314e-06,
+      "tool_volume": 5.742016657646266e-06
+    }
+  }
+]

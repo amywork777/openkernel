@@ -1,0 +1,20 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 6.36s
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 1 test
+
+thread 'boolean::trace::pole_tests::singular_spline_seams_and_two_branch_cuts_keep_their_unique_continuation' (26028338) panicked at crates/model/src/boolean/trace.rs:716:92:
+called `Result::unwrap()` on an `Err` value: Unsupported("a cut through a pole")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test boolean::trace::pole_tests::singular_spline_seams_and_two_branch_cuts_keep_their_unique_continuation ... FAILED
+
+failures:
+
+failures:
+    boolean::trace::pole_tests::singular_spline_seams_and_two_branch_cuts_keep_their_unique_continuation
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 41 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --lib`

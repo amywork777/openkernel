@@ -1,0 +1,48 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 12.49s
+     Running tests/curved_network.rs (.referee/target-kernel-20261216/release/deps/curved_network-1829be140bfb16dd)
+
+running 30 tests
+test higher_valence_overflow_is_transactional ... ok
+test excessive_network_radius_fails_without_changing_input ... ok
+test network_contacts_preserve_attribute_split_policies_and_groups ... ok
+test network_radius_validation_is_transactional ... ok
+test curved_split_core_uses_temporary_bounds_without_changing_resolution ... ok
+test mixed_envelope_cliff_is_transactional ... ok
+test irregular_polar_vertex_caps_have_manifold_meshes ... ok
+test setback_network_joins_different_edge_radii_to_common_caps ... ok
+test long_curved_stop_edges_can_be_trimmed_at_both_ends ... ok
+test split_higher_valence_vertices_preserve_metadata ... ok
+test compatible_higher_valence_curved_supports_share_one_ball ... ok
+test split_spherical_corners_keep_distinct_vertex_ownership_and_overflow_is_transactional ... ok
+test short_setback_continuations_match_each_others_tangent_planes ... ok
+test curved_mixed_caps_cross_smooth_support_seams ... ok
+test small_mixed_caps_retain_angular_accuracy_under_pose_changes ... ok
+test short_setbacks_preserve_contacts_away_from_the_cap ... ok
+test variable_caps_cover_planar_cube_and_four_sphere_networks ... ok
+test variable_seam_tessellation_avoids_sub_resolution_endpoint_spans ... ok
+test complementary_mixed_caps_reverse_convexity ... ok
+test higher_valence_caps_follow_split_offset_vertices ... ok
+test variable_strips_cross_existing_smooth_blend_seams ... ok
+test concave_pipe_junctions_share_inward_spherical_caps ... ok
+test curved_vertex_caps_follow_scale_rotation_and_reflection ... ok
+test curved_convex_corners_split_the_exact_spherical_offset_network ... ok
+test collector_has_external_junctions_and_internal_vertex_caps ... ok
+test variable_unequal_bores_cross_chart_joins ... ok
+test short_split_edges_and_curved_cut_witnesses_survive_oblique_reflections ... ok
+test variable_network_caps_are_tangent_on_convex_and_concave_supports ... ok
+test curved_split_corners_follow_scale_pose_and_reflection ... ok
+test unequal_bores_roll_through_intersection_chart_joins ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s
+
+     Running tests/general_corners.rs (.referee/target-kernel-20261216/release/deps/general_corners-6f9e480f874ff66e)
+
+running 3 tests
+test varying_roll_radius_and_corner_metadata_survive_a_split_stop ... ok
+test single_rolls_split_mixed_four_way_stops_at_all_scales_and_poses ... ok
+test non_spherical_offset_cores_split_higher_valence_corners ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.20s
+

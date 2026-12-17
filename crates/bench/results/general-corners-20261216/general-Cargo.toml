@@ -1,0 +1,11 @@
+[package]
+name="openkernel-general-corners"
+version="0.0.0"
+edition="2021"
+[dependencies]
+openkernel-model={path="/Users/amyzhou/Desktop/Code/openkernel/crates/model"}
+openkernel-geom={path="/Users/amyzhou/Desktop/Code/openkernel/crates/geom"}
+openkernel-math={path="/Users/amyzhou/Desktop/Code/openkernel/crates/math"}
+openkernel-topo={path="/Users/amyzhou/Desktop/Code/openkernel/crates/topo"}
+openkernel-step={path="/Users/amyzhou/Desktop/Code/openkernel/crates/step"}
+openkernel-xt={path="/Users/amyzhou/Desktop/Code/openkernel/xt"}

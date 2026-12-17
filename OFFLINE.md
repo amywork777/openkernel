@@ -1649,3 +1649,35 @@ errors6.08e-9/5.57e-9. These are synthetic offline controls, not Onshape parity.
 Plans, failures, repaired results and reproduction driver:
 [split-corner evidence](crates/bench/results/curved-splits-20261216/README.md).
 No Onshape requests or measurement tuning were performed.
+
+
+## Multi-face rolling stops, non-spherical split cores and imported Booleans
+
+A single rolling strip can now stop on an ordered fan of faces at a mixed
+four-way corner. Contact vertices and trims split at stopping-face transitions;
+metadata follows the new entities. Neighbouring edges cannot reverse or run
+past their other endpoint. General-body isolated vertices are preserved when
+unrelated, and shared ownership that would consume one is rejected without a
+panic. Convex closed cylindrical/spherical networks can use a split inward
+core; artificial construction caps must disappear and every retained support
+must match an original offset wall. Exact supports and caller tolerance remain.
+
+The original regressions cover 42 blend/ownership constructions and 12 singular
+spline-pole walks. Five rounded split networks pass native XT/STEP readback and
+local OCCT validity; maximum relative volume difference is about 2.4e-8.
+
+A frozen random 12-file selection from the cached 512-file import corpus uses
+two bounds-relative tools and three Boolean operations per first placed solid:
+72 operations. Unique pole traversal improves accepted results from 58/72 to
+61/72 with no losses. Acceptance checks native topology and volume bounds;
+this is neither independent Boolean accuracy certification nor Parasolid parity.
+All 12 inputs load and all 72 operations are attempted. The initial probe's
+assembly/empty-result setup defects are preserved separately in the evidence.
+
+Whole arbitrary mixed 4+ networks remain open, including stop-face consumption
+and interactions between successive fitted strips. One six-cylinder inward
+core still encounters an intersection singularity. The imported Boolean replay
+leaves 11 failures: two tolerant-edge reconstructions and nine surface-intersection
+singularities. No tolerances, selection or acceptance limits were relaxed.
+See [general-corner and import evidence](crates/bench/results/general-corners-20261216/README.md)
+for frozen plans, receipts, source pins and validation. No Onshape calls.
