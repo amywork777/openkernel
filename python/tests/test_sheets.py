@@ -441,7 +441,7 @@ def test_imported_conical_offsets_and_layers(tmp_path, reverse, reanchor):
     from openkernel import Cone
     solid = Cone(2, 1, 3)
     sheet = next(s for s in [Sheet.from_faces(solid, [i]) for i in range(3)]
-                 if s.counts[1] == 2)
+                 if kind == "torus" or s.counts[1] == 2)
     sheet = sheet.trim((.2, 1.4), (3, 5) if reanchor else (-1.5, -.2))
     if reverse:
         sheet = sheet.reversed()
@@ -473,7 +473,7 @@ def test_imported_partial_periodic_variable_offsets(tmp_path, kind, reverse):
              "torus": Torus(3, 1)}[kind]
     sheet = next(s for s in [Sheet.from_faces(solid, [i])
                             for i in range(1 if kind == "torus" else 3)]
-                 if s.counts[1] == 2)
+                 if kind == "torus" or s.counts[1] == 2)
     sheet = sheet.trim((.2, 1.4), (.2, 1.2))
     if reverse:
         sheet = sheet.reversed()

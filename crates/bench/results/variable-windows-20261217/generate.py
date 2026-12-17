@@ -7,7 +7,7 @@ rows=[]
 partial=(.2,1.4);vertical=(.2,1.2);whole=(.2,.2+math.tau)
 for kind,solid in [('cylinder',Cylinder(2,3)),('cone',Cone(2,1,3)),('torus',Torus(3,1))]:
     skin=next(s for s in [Sheet.from_faces(solid,[i]) for i in range(1 if kind=='torus' else 3)]
-              if s.counts[1]==2)
+              if kind=='torus' or s.counts[1]==2)
     windows=[('partial',partial,vertical)]
     windows += [('whole-u',whole,vertical)]
     if kind=='torus': windows += [('whole-v',partial,whole)]
