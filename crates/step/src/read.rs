@@ -131,8 +131,8 @@ struct Model<'a> {
 }
 mod assembly;
 mod bounded;
-mod parameter_trim;
 mod extrusion;
+mod parameter_trim;
 mod periodic;
 mod revolution;
 mod traces;

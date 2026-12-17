@@ -41,13 +41,22 @@ impl File {
         self.parameter_definition(basis, uv)
     }
 
-    pub(super) fn bounded_parameter_curve(&mut self, basis: usize, c: &NurbsCurve, support: &Surface) -> usize {
+    pub(super) fn bounded_parameter_curve(
+        &mut self,
+        basis: usize,
+        c: &NurbsCurve,
+        support: &Surface,
+    ) -> usize {
         let def = self.spline_curve(c, Some(support));
         let raw = self.add(def);
         let d = c.domain();
         // Keep explicit bounds in the UV definition, where other readers can
         // attach them to the face even when spatial endpoints coincide.
-        let uv = self.add(format!("TRIMMED_CURVE('',#{raw},(PARAMETER_VALUE({})),(PARAMETER_VALUE({})),.T.,.PARAMETER.)", super::number(d.low), super::number(d.high)));
+        let uv = self.add(format!(
+            "TRIMMED_CURVE('',#{raw},(PARAMETER_VALUE({})),(PARAMETER_VALUE({})),.T.,.PARAMETER.)",
+            super::number(d.low),
+            super::number(d.high)
+        ));
         self.parameter_definition(basis, uv)
     }
 

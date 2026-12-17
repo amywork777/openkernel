@@ -113,9 +113,34 @@ fn self_crossing_parameter_branches_survive_xt_and_step() {
     let expected = mass_properties(&split).unwrap().area;
     let xt = openkernel_xt::write_text(&[&split], &Default::default()).unwrap();
     let step = openkernel_step::write_text(&split, openkernel_step::Schema::Ap242).unwrap();
+    let reversed = step
+        .lines()
+        .map(|line| {
+            if line.contains("=TRIMMED_CURVE(") {
+                let mut fields: Vec<_> = line.split(',').collect();
+                assert_eq!(fields.len(), 6);
+                fields.swap(2, 3);
+                fields[4] = ".F.";
+                fields.join(",")
+            } else if line.contains("=EDGE_CURVE(") {
+                if line.ends_with(",.T.);") {
+                    line.replace(",.T.);", ",.F.);")
+                } else {
+                    line.replace(",.F.);", ",.T.);")
+                }
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let invalid = step.replacen("PARAMETER_VALUE(0.0)", "PARAMETER_VALUE(-10.0)", 1);
+    assert_ne!(invalid, step);
+    assert!(openkernel_step::read_text(&invalid).is_err());
     for (format, restored) in [
         openkernel_xt::read_text(&xt).unwrap().remove(0),
         openkernel_step::read_text(&step).unwrap().remove(0),
+        openkernel_step::read_text(&reversed).unwrap().remove(0),
     ]
     .into_iter()
     .enumerate()
