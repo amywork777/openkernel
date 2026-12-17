@@ -1,0 +1,40 @@
+{
+  "binary_sha256": "6516d8c72e61ee56e664d7ebeb0a8053568175ddcd26212dc88636fd30908034",
+  "groups": [
+    {
+      "name": "replay",
+      "evaluated": 128,
+      "planned": 128,
+      "failures": 0
+    },
+    {
+      "name": "fresh-replay",
+      "evaluated": 128,
+      "planned": 128,
+      "failures": 0
+    },
+    {
+      "name": "new-replay",
+      "evaluated": 64,
+      "planned": 64,
+      "failures": 0
+    }
+  ],
+  "integration_controls": [
+    {
+      "group": "replay",
+      "count": 128,
+      "max_mass_relative_change": 0.0
+    },
+    {
+      "group": "fresh-replay",
+      "count": 128,
+      "max_mass_relative_change": 0.0
+    },
+    {
+      "group": "new-replay",
+      "count": 64,
+      "max_mass_relative_change": 0.0
+    }
+  ]
+}

@@ -168,8 +168,20 @@ fn build(source: &Body, planes: &[(Plane, Vec<FaceId>)], radius: f64) -> super::
         core.set_face_surface(f, Some(s), Sense::Positive);
         core.discard_if_unused(old);
     }
+    round_core(source, core, &face_images, &source_faces, radius)
+}
+
+// Both planar and curved parallel cores can split an original vertex. Carry
+// the original ownership/split policies through that intermediate skeleton.
+pub(super) fn round_core(
+    source: &Body,
+    mut core: Body,
+    face_images: &BTreeMap<FaceId, FaceId>,
+    source_faces: &BTreeMap<FaceId, Vec<FaceId>>,
+    radius: f64,
+) -> super::Result<Body> {
     let mut images = BTreeMap::<EntityRef, Vec<EntityRef>>::new();
-    for (&old, &new) in &face_images {
+    for (&old, &new) in face_images {
         images.insert(old.into(), vec![new.into()]);
         images.insert(
             source.face(old).surface.unwrap().into(),
@@ -205,7 +217,7 @@ fn build(source: &Body, planes: &[(Plane, Vec<FaceId>)], radius: f64) -> super::
             .collect();
         let old = source
             .vertices()
-            .find(|&old| {
+            .filter(|&old| {
                 let fs: BTreeSet<_> = source
                     .edges_at(old)
                     .iter()
@@ -214,6 +226,12 @@ fn build(source: &Body, planes: &[(Plane, Vec<FaceId>)], radius: f64) -> super::
                 adjacent
                     .iter()
                     .all(|f| source_faces[f].iter().any(|old| fs.contains(old)))
+            })
+            .min_by(|&a, &b| {
+                source
+                    .position(a)
+                    .distance(core.position(v))
+                    .total_cmp(&source.position(b).distance(core.position(v)))
             })
             .ok_or(Failure::Overflow)?;
         images.entry(old.into()).or_default().push(v.into());

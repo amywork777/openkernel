@@ -1596,3 +1596,56 @@ residuals are reproduced by the compiled trim query. Evidence and coefficients
 are committed under onshape-referee/measurement-model; binaries and logs are
 retained under .referee/measurement-model and .referee/soak-fixes/validation-18.log.
 Shared build lock, four jobs, >59 GiB free. No holdout evaluation recommended.
+
+### 2026-12-16 · Compact, smooth STEP parameter traces
+
+Full synthetic32-root blisk exchange now completes in 4.42 s for writing plus
+independent OCCT transfer (five alternating release runs, range4.40–4.70 s).
+All five candidate transfers contain one valid solid; all five baseline
+transfers hit30 s. Two exploratory old-format transfers exceeded120 s.
+Censored baselines are not completion times or a precise speedup ratio.
+The STEP file shrinks54.6→39.3 MB. Writer-only timing ranges overlap; this is
+an end-to-end exchange improvement.
+
+Profiles isolate dense2D trim intersections. General quintic Hermite trace
+fitting now spans redundant master knots, validates every original span at
+unchanged tolerance, stays inside non-clamped masters' valid domains and
+preserves C1 joins. Source support surfaces/master curves remain unchanged.
+Controls cover redundant knots, tiny local features, non-clamped splines and
+closed rational traces in both directions and at two scales. No model-space
+geometry simplification or per-part dispatch was introduced.
+
+Native full-blisk STEP mass roundtrip agrees within1e-12 relative. Independent
+OCCT integration agrees in volume to7.1e-12 and area to2.6e-11 relative.
+Timings, hashes, limits and reproducible synthetic fixture driver are under
+crates/bench/results/step-traces-20261216 and examples/blisk_exchange.rs.
+Raw profiles, rejected candidates and receipts remain in .referee/export-perf.
+No Onshape calls; exact modeling/default measurements and holdout untouched.
+
+Gate20 on integrated import base e5b08a3 passes fmt, both strict clippy modes
+and all942 workspace tests. Four extra curved-network exchanges pass native
+and independent OCCT checks (worst relative volume5.7e-12). The checked-in
+blisk generator reproduces the pinned input byte-for-byte.
+
+## Split convex spherical corners and short circular Boolean cuts
+
+Exact spherical-support intersections now admit higher-valence corners whose
+inward offset splits into multiple rolling-ball centres. The offset core keeps
+its real topology; exact walls are restored before strips and caps are built.
+Caller resolution, coordinate bounds and split attribute ownership are retained;
+collapse/overflow remains transactional. All original edges must be selected.
+Other support classes and arbitrary mixed-convexity4+ vertices remain open.
+
+Offline fuzzing exposed and repaired a short-edge fractional-overrun guard,
+chart selection that wrongly considered unused circle portions, and Boolean
+region grouping that merged short spherical cuts through coarse UV chords.
+Circular sphere trims now classify sides from real arcs and vertex sectors.
+Physical containment, topology and contact tolerances are unchanged.
+
+The two initial128-case seeds each passed126/128 on first encounter; repaired
+replays pass256/256. A later64-case seed passes64/64 on first evaluation. All10
+selected independent OCCT exchanges are valid; worst relative volume/area
+errors6.08e-9/5.57e-9. These are synthetic offline controls, not Onshape parity.
+Plans, failures, repaired results and reproduction driver:
+[split-corner evidence](crates/bench/results/curved-splits-20261216/README.md).
+No Onshape requests or measurement tuning were performed.

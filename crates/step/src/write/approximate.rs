@@ -1,4 +1,4 @@
-//! Export-only cubic approximations. The in-memory intersection stays exact.
+//! Export-only space and parameter fits. The in-memory intersection stays exact.
 use crate::{Error, Result};
 use openkernel_geom::{IntersectionCurve, KnotVector, NurbsCurve};
 use openkernel_math::{Interval, Vec3};
@@ -185,9 +185,13 @@ pub(super) fn trace(
         ))
     };
     let (cuts, _) = master.knots().distinct();
-    let mut pending: Vec<_> = cuts.windows(2).rev().map(|p| (p[0], p[1], 0)).collect();
+    // The master may contain thousands of fitting knots even when its UV
+    // trace is simple. Start with the whole domain, but retain every source
+    // span as a validation interval. A coarse fit may never skip a short
+    // feature merely because its knots were omitted from the output.
+    let mut pending = vec![(master.domain().low, master.domain().high, 0)];
     let mut points = Vec::new();
-    let mut knots = vec![master.domain().low; 4];
+    let mut knots = vec![master.domain().low; 6];
     while let Some((a, b, depth)) = pending.pop() {
         if points.len() + pending.len() > 262144 {
             return Err(failed());
@@ -198,41 +202,202 @@ pub(super) fn trace(
         }
         let (q, dq) = eval(b)?;
         let q = unwrap(q, p);
-        let c = [p, p + dp * ((b - a) / 3.), q - dq * ((b - a) / 3.), q];
-        let accurate = (1..16).all(|k| {
-            let t = k as f64 / 16.;
-            let u = 1. - t;
-            let uv = c[0] * u.powi(3)
-                + c[1] * (3. * u * u * t)
-                + c[2] * (3. * u * t * t)
-                + c[3] * t.powi(3);
-            surface
-                .point(uv.x, uv.y)
-                .distance(branch.point(a + (b - a) * t))
-                <= 0.25 * tolerance
+        let h = b - a;
+        let (middle, dm) = eval(a + h * 0.5)?;
+        let middle = unwrap(middle, (p + q) * 0.5);
+        // Quintic Hermite at the endpoints and midpoint. Using first jets
+        // avoids numerical second derivatives and follows high-order master
+        // parameterisations without proliferating cubic spans.
+        let c1 = dp * (h / 5.);
+        let c4 = q - p - dq * (h / 5.);
+        let sum = ((middle - p) * 32. - c1 * 5. - c4 * 5. - (q - p)) / 10.;
+        let difference = (dm * (16. * h / 5.) + c1 * 3. - c4 * 3. - (q - p)) / 2.;
+        let c = [
+            p,
+            p + c1,
+            p + (sum - difference) * 0.5,
+            p + (sum + difference) * 0.5,
+            p + c4,
+            q,
+        ];
+        let first = cuts.partition_point(|&t| t <= a);
+        let last = cuts.partition_point(|&t| t < b);
+        let mut left = a;
+        let accurate = cuts[first..last].iter().copied().chain([b]).all(|right| {
+            let valid = (0..=16).all(|k| {
+                let at = left + (right - left) * (k as f64 / 16.);
+                let t = (at - a) / (b - a);
+                let u = 1. - t;
+                let uv = c[0] * u.powi(5)
+                    + c[1] * (5. * u.powi(4) * t)
+                    + c[2] * (10. * u.powi(3) * t.powi(2))
+                    + c[3] * (10. * u.powi(2) * t.powi(3))
+                    + c[4] * (5. * u * t.powi(4))
+                    + c[5] * t.powi(5);
+                surface.point(uv.x, uv.y).distance(branch.point(at)) <= 0.25 * tolerance
+            });
+            left = right;
+            valid
         });
         if !accurate {
-            let mid = (a + b) * 0.5;
-            if depth == 20 || mid == a || mid == b {
+            // Split at a source knot first; only count bisections inside a
+            // single source span against the refinement depth limit.
+            let (mid, next_depth) = if first < last {
+                (cuts[first + (last - first) / 2], 0)
+            } else {
+                ((a + b) * 0.5, depth + 1)
+            };
+            if next_depth > 20 || mid == a || mid == b {
                 return Err(failed());
             }
-            pending.push((mid, b, depth + 1));
-            pending.push((a, mid, depth + 1));
+            pending.push((mid, b, next_depth));
+            pending.push((a, mid, next_depth));
             continue;
         }
         if points.is_empty() {
             points.push(c[0]);
         } else {
-            knots.extend([a; 3]);
+            // Both spans use the same projected first jet at this knot.
+            // Removing the shared Bezier endpoint gives multiplicity four
+            // (C1) without changing either polynomial. Keeping multiplicity
+            // five invents a corner and makes downstream trim intersection
+            // algorithms process every fitting station as a separate arc.
+            points.pop();
+            knots.extend([a; 4]);
         }
         points.extend_from_slice(&c[1..]);
     }
-    knots.extend([master.domain().high; 4]);
+    knots.extend([master.domain().high; 6]);
     NurbsCurve::new(
-        3,
+        5,
         KnotVector::new(knots).map_err(|_| failed())?,
         points,
         None,
     )
     .map_err(|_| failed())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openkernel_geom::{Circle, Curve, Cylinder, Plane, Surface};
+
+    fn check_trace(curve: &NurbsCurve, support: &Surface, uv: &NurbsCurve, tolerance: f64) {
+        let (cuts, _) = curve.knots().distinct();
+        for pair in cuts.windows(2) {
+            for i in 0..=31 {
+                let t = pair[0] + (pair[1] - pair[0]) * (i as f64 / 31.);
+                let p = uv.point(t);
+                assert!(support.point(p.x, p.y).distance(curve.point(t)) <= tolerance);
+            }
+        }
+    }
+
+    #[test]
+    fn redundant_master_knots_do_not_inflate_planar_traces() {
+        let support = Surface::Plane(Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap());
+        let mut curve = NurbsCurve::new(
+            3,
+            KnotVector::bezier(3, 0., 1.).unwrap(),
+            vec![
+                Vec3::ZERO,
+                Vec3::new(0.2, 0.7, 0.),
+                Vec3::new(0.8, -0.5, 0.),
+                Vec3::X,
+            ],
+            None,
+        )
+        .unwrap();
+        for i in 1..400 {
+            curve = curve.insert_knot(i as f64 / 400.).unwrap();
+        }
+        let uv = trace(&Curve::Nurbs(curve.clone()), &curve, &support, 1e-9).unwrap();
+        assert!(uv.points().len() <= 6);
+        check_trace(&curve, &support, &uv, 1e-12);
+    }
+
+    #[test]
+    fn short_source_spans_are_checked_when_coarsening() {
+        // A local hump lies between the ordinary whole-domain probe points.
+        // Its source knots must remain validation boundaries even when an
+        // otherwise straight trace could be represented by one segment.
+        let cuts = [0., 0.500001, 0.500002, 0.500003, 1.];
+        let heights = [0., 0., 0.01, 0., 0.];
+        let mut knots = vec![0.; 4];
+        let mut points = vec![Vec3::ZERO];
+        for i in 0..4 {
+            let (a, b) = (cuts[i], cuts[i + 1]);
+            if i > 0 {
+                knots.extend([a; 3]);
+            }
+            points.extend([
+                Vec3::new(a + (b - a) / 3., heights[i], 0.),
+                Vec3::new(b - (b - a) / 3., heights[i + 1], 0.),
+                Vec3::new(b, heights[i + 1], 0.),
+            ]);
+        }
+        knots.extend([1.; 4]);
+        let curve = NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap();
+        let support = Surface::Plane(Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap());
+        let uv = trace(&Curve::Nurbs(curve.clone()), &curve, &support, 1e-8).unwrap();
+        check_trace(&curve, &support, &uv, 3e-9);
+        assert!((uv.point(0.500002).y - 0.01).abs() < 1e-9);
+    }
+
+    #[test]
+    fn unclamped_master_uses_its_valid_domain_only() {
+        let points = (0..11)
+            .map(|i| {
+                let angle = std::f64::consts::TAU * (i % 8) as f64 / 8.;
+                Vec3::new(angle.cos(), angle.sin(), 0.)
+            })
+            .collect();
+        let curve = NurbsCurve::new(
+            3,
+            KnotVector::new((0..15).map(|i| i as f64 - 3.).collect()).unwrap(),
+            points,
+            None,
+        )
+        .unwrap();
+        let surface = Surface::Plane(Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap());
+        let uv = trace(&Curve::Nurbs(curve.clone()), &curve, &surface, 1e-8).unwrap();
+        assert_eq!(uv.domain(), curve.domain());
+        for i in 0..=1024 {
+            let t = curve.domain().at(i as f64 / 1024.);
+            let p = uv.point(t);
+            assert!(surface.point(p.x, p.y).distance(curve.point(t)) < 3e-9);
+        }
+    }
+
+    #[test]
+    fn rational_closed_traces_keep_winding_and_lift_accuracy() {
+        for radius in [0.01, 10.] {
+            let circle = Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, radius).unwrap();
+            let mut curve = NurbsCurve::circle(&circle).unwrap();
+            let domain = curve.domain();
+            for i in 1..256 {
+                let t = domain.at(i as f64 / 256.);
+                if !curve.knots().as_slice().contains(&t) {
+                    curve = curve.insert_knot(t).unwrap();
+                }
+            }
+            let support =
+                Surface::Cylinder(Cylinder::new(Vec3::ZERO, Vec3::Z, radius, Vec3::X).unwrap());
+            for curve in [curve.clone(), curve.reversed()] {
+                let tolerance = radius * 1e-7;
+                let uv = trace(&Curve::Nurbs(curve.clone()), &curve, &support, tolerance).unwrap();
+                check_trace(&curve, &support, &uv, tolerance * 0.3);
+                let (_, multiplicities) = uv.knots().distinct();
+                assert!(multiplicities[1..multiplicities.len() - 1]
+                    .iter()
+                    .all(|&m| m < uv.degree()));
+                assert!(
+                    ((uv.point(domain.high).x - uv.point(domain.low).x).abs()
+                        - std::f64::consts::TAU)
+                        .abs()
+                        < 1e-12
+                );
+            }
+        }
+    }
 }
