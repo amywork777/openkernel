@@ -385,6 +385,13 @@ impl Body {
         })
     }
 
+    /// Replaces a surface definition while retaining its identity and sense.
+    /// Face, attribute and group references keep pointing to the same entity.
+    /// As with other low-level edits, callers validate the resulting body.
+    pub fn set_surface_geometry(&mut self, surface: SurfaceId, def: impl Into<SurfaceDef>) {
+        self.surfaces.get_mut(surface).expect("unknown surface").def = def.into();
+    }
+
     // ---- Building: topology -------------------------------------------
 
     /// Adds a region after the existing ones.

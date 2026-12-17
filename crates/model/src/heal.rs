@@ -1,5 +1,6 @@
 //! Conservative, transactional native repairs of imported boundary models.
 mod curves;
+mod surfaces;
 use crate::{mass_properties, ModelError};
 use openkernel_geom::{Curve, SpCurve, Surface};
 use openkernel_topo::{check, Body, EdgeId, EntityRef, Fault, FaultCode, FinId, Sense};
@@ -171,6 +172,37 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
                     report.split_vertices += count;
                 }
             }
+        }
+    }
+    // A geometrically closed spline can arrive with a nonperiodic chart.
+    // Certify the full seam before recovering the missing parameter wrap.
+    let chart_surfaces = check(&body)
+        .into_iter()
+        .filter_map(|fault| {
+            let (FaultCode::LoopOrientation, Some(EntityRef::Face(face))) =
+                (fault.code, fault.entity)
+            else {
+                return None;
+            };
+            body.face(face).surface
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    for surface in chart_surfaces {
+        let Some(Surface::Nurbs(net)) = body.surface(surface).def.as_basic() else {
+            continue;
+        };
+        let Some(net) = surfaces::periodic_chart(net, options.tolerance.min(body.res_linear()))
+        else {
+            continue;
+        };
+        let before = check(&body);
+        let mut candidate = body.clone();
+        candidate.set_surface_geometry(surface, net);
+        if acceptable(&before, &candidate) && check(&candidate).len() < before.len() {
+            body = candidate;
+            report.reparameterized_splines += 1;
+        } else {
+            report.rejected_repairs += 1;
         }
     }
     // Fix a surface sense only when it resolves an existing orientation fault.
