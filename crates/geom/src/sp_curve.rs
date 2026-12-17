@@ -128,6 +128,13 @@ impl SpCurve {
         &self.uv
     }
 
+    /// Geometric endpoint closure, including a corner at the join. This does
+    /// not imply periodic continuation or matching endpoint tangents.
+    pub fn is_closed(&self) -> bool {
+        let d = self.uv.domain();
+        self.point(d.low).distance(self.point(d.high)) <= tol::LINEAR
+    }
+
     /// The surface parameters at `t`.
     pub fn uv(&self, t: f64) -> (f64, f64) {
         let p = self.uv.point(t);

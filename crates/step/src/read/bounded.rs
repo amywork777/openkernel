@@ -12,7 +12,11 @@ impl Model<'_> {
         }
         let basis_id = r.link(id, 1)?;
         // One level only. Nested or cyclic trim references fail in curve().
-        let basis = self.curve(basis_id)?;
+        let basis = if matches!(self.data.parts(basis_id), Some([p]) if p.name == "PCURVE") {
+            self.parameter_master(basis_id)?
+        } else {
+            self.curve(basis_id)?
+        };
         let same = r.flag(id, 4)?;
         let Value::Enum(pref) = r.value(id, 5)? else {
             return Err(invalid(id));

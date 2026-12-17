@@ -89,3 +89,44 @@ fn rational_trimmed_arrangements_retain_supports_and_measures_through_exchange()
         }
     }
 }
+
+#[test]
+fn self_crossing_parameter_branches_survive_xt_and_step() {
+    let u = NurbsDirection {
+        degree: 3,
+        knots: KnotVector::bezier(3, 0., 1.).unwrap(),
+        count: 4,
+    };
+    let v = NurbsDirection {
+        degree: 1,
+        knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        count: 2,
+    };
+    let points = [(-1., 0.), (2., 2.), (-2., 2.), (1., 0.)]
+        .into_iter()
+        .flat_map(|(x, y)| [Vec3::new(x, y, 0.), Vec3::new(x, y, 1.)])
+        .collect();
+    let s =
+        NurbsSurface::new(u, v, points, Some(vec![1., 1., 1.1, 1.1, 1.1, 1.1, 1., 1.])).unwrap();
+    let skin = surface_sheet(&s.into(), Interval::new(0., 1.), Interval::new(0., 1.)).unwrap();
+    let split = arrange_sheet_self_intersections(&skin).unwrap();
+    let expected = mass_properties(&split).unwrap().area;
+    let xt = openkernel_xt::write_text(&[&split], &Default::default()).unwrap();
+    let step = openkernel_step::write_text(&split, openkernel_step::Schema::Ap242).unwrap();
+    for (format, restored) in [
+        openkernel_xt::read_text(&xt).unwrap().remove(0),
+        openkernel_step::read_text(&step).unwrap().remove(0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert!(openkernel_topo::check(&restored).is_empty());
+        assert_eq!(restored.faces().count(), 3);
+        assert!(
+            (mass_properties(&restored).unwrap().area - expected).abs() < 1e-6,
+            "format {format} expected {expected} restored {}",
+            mass_properties(&restored).unwrap().area
+        );
+        assert_eq!(mass_properties(&restored).unwrap().volume, 0.);
+    }
+}

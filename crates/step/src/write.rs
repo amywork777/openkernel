@@ -533,7 +533,12 @@ impl File {
                 let value = if let Curve::Sp(sp) = c {
                     crate::check_uv(sp.surface(), sp.uv_curve())?;
                     let basis = adjacent(sp.surface())?;
-                    self.parameter_curve(basis, sp.uv_curve(), sp.surface())
+                    let pc = self.parameter_curve(basis, sp.uv_curve(), sp.surface());
+                    let d = sp.uv_curve().domain();
+                    // Spatial endpoint inversion cannot distinguish branches
+                    // of a closed arc on a self-crossing support. Retain the
+                    // bounded pcurve's parameter interval explicitly.
+                    self.add(format!("TRIMMED_CURVE('',#{pc},(PARAMETER_VALUE({})),(PARAMETER_VALUE({})),.T.,.PARAMETER.)", number(d.low), number(d.high)))
                 } else if matches!(c, Curve::Ellipse(_) | Curve::Circle(_)) {
                     let mut supports = Vec::new();
                     for &fin in &b.edge(e).fins {
