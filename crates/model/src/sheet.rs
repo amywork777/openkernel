@@ -511,3 +511,5 @@ pub use crossings::arrange_sheet_self_intersections;
 
 mod lofting;
 pub use lofting::{loft_sheet, SheetGuide, SheetLoftOptions};
+mod sweeping;
+pub use sweeping::{sweep_sheet, SheetSweepOptions};

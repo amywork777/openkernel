@@ -352,3 +352,50 @@ fn strays(wall: &NurbsSurface, first: &Station, station: &Station, carried: &Tra
     }
     worst
 }
+
+/// Deterministic samples of the existing rotation-minimizing transport. The
+/// supplied x direction is projected into the starting normal plane. Extra
+/// queries reflect from the preceding stored station, independent of order.
+pub(crate) fn sheet_frame(
+    path: &Curve,
+    from: f64,
+    to: f64,
+    x_axis: Vec3,
+) -> Result<impl Fn(f64) -> Option<(Point3, Vec3, Vec3)> + '_, ModelError> {
+    if !(from.is_finite() && to.is_finite() && from != to) {
+        return Err(ModelError::BadDimension("sheet sweep path interval"));
+    }
+    path.validate()?;
+    let range = path.range();
+    if !range.periodic
+        && [from, to]
+            .iter()
+            .any(|t| *t < range.interval.low || *t > range.interval.high)
+    {
+        return Err(ModelError::BadDimension("sheet sweep outside path domain"));
+    }
+    let (stations, closed) = follow(path, from, to)?;
+    if closed {
+        return Err(ModelError::Unsupported(
+            "law-driven sheet sweep needs an open path",
+        ));
+    }
+    let first = &stations[0];
+    let x = (x_axis - first.frame[0] * x_axis.dot(first.frame[0]))
+        .normalized()
+        .ok_or(ModelError::BadProfile(
+            "sweep x axis is parallel to the starting tangent",
+        ))?;
+    let (a, b) = (x.dot(first.frame[1]), x.dot(first.frame[2]));
+    Ok(move |fraction: f64| {
+        if !(0. ..=1.).contains(&fraction) {
+            return None;
+        }
+        let d = path.derivs(from + (to - from) * fraction);
+        let tangent = (d.d1 * (to - from).signum()).normalized()?;
+        let previous = &stations[((fraction * STEPS as f64).floor() as usize).min(STEPS)];
+        let side = reflected(previous, d.point, tangent)?;
+        let x = side * a + tangent.cross(side) * b;
+        Some((d.point, x, tangent.cross(x)))
+    })
+}
