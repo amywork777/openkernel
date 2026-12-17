@@ -9,6 +9,7 @@
 
 mod bspline;
 mod curve;
+mod curve_window;
 mod error;
 mod implicit;
 mod intersect;
