@@ -95,7 +95,7 @@ for row in rows:
     shape,s=read(row["key"])
     position=derivative=seam=0.
     for u in np.linspace(0,1,65):
-        for v in sorted(set(np.linspace(0,1,17).tolist())):
+        for v in sorted(set(np.linspace(0,1,20).tolist()+[.137,.413,.829])):
             target=np.array(expected(row,float(u),float(v)))
             actual=jet(s,float(u),float(v))
             position=max(position,float(np.linalg.norm(actual[0]-target[0])))

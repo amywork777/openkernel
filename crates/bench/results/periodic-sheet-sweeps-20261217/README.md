@@ -13,7 +13,7 @@ exact section geometry. The independent SciPy circle evaluator and analytic
 transport/law formulas do not use native exported control nets as references.
 OCCT reads each STEP sheet, verifies validity, one face, no solids and two
 physical boundary rims (ignoring only OCCT's paired chart seam). Native STEP
-and XT readbacks verify topology and area separately. No vendor XT reader is
+and XT readbacks verify topology area and sampled position/first derivatives separately. No vendor XT reader is
 used and XT interoperability is not claimed.
 
 Fixed budgets: absolute position <1e-6; normalized first partial derivatives

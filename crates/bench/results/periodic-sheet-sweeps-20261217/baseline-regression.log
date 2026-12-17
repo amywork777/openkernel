@@ -1,0 +1,32 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo test -p openkernel-model --release --locked --test sheet_periodic_sweeps
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.31s
+     Running tests/sheet_periodic_sweeps.rs (target/release/deps/sheet_periodic_sweeps-3c2b98bdc60e062d)
+
+running 2 tests
+test periodic_section_sweeps_retain_input_and_path_rejections ... ok
+test rational_periodic_sweeps_keep_whole_sections_and_two_rims ... FAILED
+
+failures:
+
+---- rational_periodic_sweeps_keep_whole_sections_and_two_rims stdout ----
+
+thread 'rational_periodic_sweeps_keep_whole_sections_and_two_rims' (35389697) panicked at crates/model/tests/sheet_periodic_sweeps.rs:44:90:
+called `Result::unwrap()` on an `Err` value: BadProfile("sweep needs an open XY section, positive scales and tolerance")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rational_periodic_sweeps_keep_whole_sections_and_two_rims
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_periodic_sweeps`
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-model --release --locked --test sheet_periodic_sweeps' returned non-zero exit status 101.

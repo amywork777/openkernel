@@ -42,14 +42,16 @@ fn law(values: &[f64]) -> Result<NurbsCurve, ModelError> {
     )?)
 }
 
-/// Sweep an open spline section expressed in the local XY plane. Its origin
+/// Sweep an open or periodic spline section in the local XY plane. Its origin
 /// follows the path and its X axis starts along the projected `x_axis`.
 /// Rotation-minimizing transport supplies the untwisted frame; explicit twist
 /// and uniform scale laws act in that frame. Rational section geometry is
 /// retained. Longitudinal fitting is adaptive, with additional whole-section
 /// control-net checks at quarter spans. Transport and longitudinal error checks
-/// are numerical, not continuous certificates. Closed paths/sections and
-/// singular/cornered paths are currently unsupported; no caps are produced.
+/// are numerical, not continuous certificates. Periodic sections retain their
+/// rational geometry and produce two physical rims without a seam edge. Closed
+/// paths, unmarked closed sections and singular/cornered paths are unsupported;
+/// no caps are produced and global intersections are not checked.
 pub fn sweep_sheet(
     section: &NurbsCurve,
     path: &Curve,
@@ -59,13 +61,12 @@ pub fn sweep_sheet(
 ) -> Result<Body, ModelError> {
     if !options.tolerance.is_finite()
         || options.tolerance <= 0.
-        || section.is_periodic()
-        || section.is_closed()
+        || (section.is_closed() && !section.is_periodic())
         || section.points().iter().any(|p| p.z.abs() > 1e-12)
         || options.scale.iter().any(|s| *s <= 0.)
     {
         return Err(bad(
-            "sweep needs an open XY section, positive scales and tolerance",
+            "sweep needs an open or periodic XY section, positive scales and tolerance",
         ));
     }
     let section = section.clamped()?.over(0., 1.)?;
@@ -119,7 +120,7 @@ pub fn sweep_sheet(
     let surface = NurbsSurface::approximating(
         (section.degree(), section.knots().clone()),
         (3, knots),
-        (false, false),
+        (section.is_periodic(), false),
         (false, true),
         options.tolerance * 0.1,
         &mut |u, v| {
