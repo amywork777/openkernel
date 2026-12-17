@@ -1,0 +1,386 @@
+[
+  {
+    "key": "0.01-0-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-0-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-0-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-0-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-0-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-0-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": false,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-1-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-1-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-1-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-1-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-1-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "0.01-1-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 0.01,
+    "reverse": true,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-0-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-0-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-0-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-0-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-0-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-0-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": false,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-1-ruled-0",
+    "u": [
+      0.2,
+      0.8
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-1-ruled-1",
+    "u": [
+      0.0,
+      0.6
+    ],
+    "v": [
+      0.0,
+      0.6
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-1-ruled-2",
+    "u": [
+      0.4,
+      1.0
+    ],
+    "v": [
+      0.4,
+      1.0
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "ruled",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-1-cylinder-0",
+    "u": [
+      1.2566370614359172,
+      5.026548245743669
+    ],
+    "v": [
+      0.32000000000000006,
+      0.6800000000000002
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-1-cylinder-1",
+    "u": [
+      0.0,
+      3.7699111843077517
+    ],
+    "v": [
+      0.2,
+      0.56
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  },
+  {
+    "key": "1.0-1-cylinder-2",
+    "u": [
+      2.5132741228718345,
+      6.283185307179586
+    ],
+    "v": [
+      0.44000000000000006,
+      0.8
+    ],
+    "scale": 1.0,
+    "reverse": true,
+    "kind": "cylinder",
+    "accepted": false,
+    "error": "bad profile: offset field and support domains differ"
+  }
+]

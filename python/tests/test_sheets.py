@@ -964,3 +964,45 @@ def test_g2_extension_along_open_periodic_support_direction(tmp_path, scale, rev
     with pytest.raises(ValueError):
         source.extend_g2((u[0]-.1, u[1]), v) if periodic == "u" else source.extend_g2(u, (v[0]-.1, v[1]))
     assert source.area == pytest.approx(original_area, rel=1e-7, abs=0)
+
+
+@pytest.mark.parametrize("scale", [.01, 1.])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("kind", ["ruled", "cylinder"])
+@pytest.mark.parametrize("window", [(.2, .8), (0., .6), (.4, 1.)])
+def test_imported_fitted_field_subwindows(tmp_path, scale, reverse, kind, window):
+    import math
+    from openkernel import Cylinder
+    if kind == "ruled":
+        a = [(0,0,0), (.2,0,.1), (.5,0,-.1), (.8,0,.2), (1,0,0)]
+        b = [(x,1,z) for x,_,z in a]
+        source = Sheet.ruled(
+            [tuple(x*scale for x in p) for p in a],
+            [tuple(x*scale for x in p) for p in b], degree=3)
+        u, v = (0., 1.), (0., 1.)
+    else:
+        solid = Cylinder(scale, 3*scale)
+        skin = next(s for s in [Sheet.from_faces(solid, [i]) for i in range(3)] if s.counts[1] == 2)
+        u, v = (0., math.tau), (.2, .8)
+        source = skin.trim(u, v).variable_offset([[.02*scale]*2]*2, u=u, v=v)
+    if reverse:
+        source = source.reversed()
+    uu = tuple(u[0]+(u[1]-u[0])*t for t in window)
+    vv = tuple(v[0]+(v[1]-v[0])*t for t in window)
+    source = source.trim(uu, vv)
+    path = tmp_path/"source.step"
+    source.export_step(path)
+    source = Sheet.read(path)
+    before = source.area
+    values = [[.01*scale, .02*scale], [.03*scale, .04*scale]]
+    result = source.variable_offset(values, u=uu, v=vv)
+    assert result.is_valid and result.counts == (1, 4, 4)
+    for ext in ["step", "x_t"]:
+        path = tmp_path/("result."+ext)
+        getattr(result, "export_"+("xt" if ext == "x_t" else "step"))(path)
+        restored = Sheet.read(path)
+        assert restored.is_valid and restored.counts == result.counts
+        assert restored.area == pytest.approx(result.area, rel=1e-7)
+    with pytest.raises(ValueError):
+        source.variable_offset(values, u=(uu[0]+.01, uu[1]-.01), v=vv)
+    assert source.area == before

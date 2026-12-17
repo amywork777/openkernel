@@ -121,3 +121,59 @@ fn torus_windows_keep_only_the_complete_direction_periodic() {
         assert_eq!((fit.u_range().periodic, fit.v_range().periodic), periodic);
     }
 }
+
+#[test]
+fn trimmed_spline_fields_fit_only_their_contained_window() {
+    for scale in [0.01, 1., 10.] {
+        let degree = 3;
+        let knots =
+            KnotVector::from_distinct(&[0., 0.15, 0.5, 0.85, 1.], &[4, 1, 1, 1, 4]).unwrap();
+        let a = openkernel_geom::NurbsCurve::new(
+            degree,
+            knots,
+            (0..7)
+                .map(|i| {
+                    Vec3::new(i as f64 / 6., 0., [0., 0.1, -0.1, 0.2, -0.05, 0.1, 0.][i]) * scale
+                })
+                .collect(),
+            None,
+        )
+        .unwrap();
+        let b = a.transformed(&openkernel_math::Transform::translation(Vec3::Y * scale));
+        let source = ruled_sheet(&a, &b).unwrap();
+        for reverse in [false, true] {
+            for (low, high) in [(0.2, 0.8), (0., 0.6), (0.4, 1.)] {
+                let u = Interval::new(low, high);
+                let v = Interval::new(low, high);
+                let mut trimmed = trim_sheet(&source, u, v).unwrap();
+                if reverse {
+                    trimmed.reverse_orientation();
+                }
+                let before = trimmed.clone();
+                let distances = field(
+                    u,
+                    v,
+                    [0.01 * scale, 0.02 * scale, 0.03 * scale, 0.04 * scale],
+                );
+                let shifted = variable_offset_sheet(&trimmed, &distances).unwrap();
+                check_samples(&trimmed, &shifted, &distances, reverse);
+                let Surface::Nurbs(fit) = support(&shifted) else {
+                    panic!("missing fit")
+                };
+                assert_eq!(fit.u_domain(), u);
+                assert_eq!(fit.v_domain(), v);
+                assert_eq!(fit.is_periodic(), (false, false));
+                assert!(mass_properties(&shifted).unwrap().area > 0.);
+                assert!(variable_offset_sheet(&source, &distances).is_err());
+                assert!(variable_offset_sheet(
+                    &trimmed,
+                    &field(Interval::new(-0.1, 1.1), v, [0.; 4])
+                )
+                .is_err());
+                let inner = Interval::new(low + 0.01, high - 0.01);
+                assert!(variable_offset_sheet(&trimmed, &field(inner, v, [0.; 4])).is_err());
+                openkernel_topo::compare(&trimmed, &before).unwrap();
+            }
+        }
+    }
+}

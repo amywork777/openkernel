@@ -36,8 +36,24 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
     }
     let (u, v) = (distances.u_domain(), distances.v_domain());
     if let Surface::Nurbs(n) = s {
-        if n.u_domain() != u || n.v_domain() != v {
-            return Err(bad("offset field and support domains differ"));
+        if u.low < n.u_domain().low
+            || u.high > n.u_domain().high
+            || v.low < n.v_domain().low
+            || v.high > n.v_domain().high
+        {
+            return Err(bad("offset field is outside the spline support"));
+        }
+        // A trimmed face may use only a finite subwindow of its spline
+        // support. Fit that window, but never discard trims outside it.
+        let wires = super::curved::wires(sheet)?;
+        if (wires.is_empty() && (n.u_domain() != u || n.v_domain() != v))
+            || wires
+                .iter()
+                .flatten()
+                .flat_map(|c| c.points())
+                .any(|p| p.x < u.low || p.x > u.high || p.y < v.low || p.y > v.high)
+        {
+            return Err(bad("offset field does not cover the sheet trims"));
         }
     }
     // Periodicity belongs to the finite fit window, not just its support.
@@ -91,7 +107,8 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
     let degree = (5.max(distances.u_degree()), 5.max(distances.v_degree()));
     let union = |field: &KnotVector,
                  other: Option<&KnotVector>,
-                 degree: usize|
+                 degree: usize,
+                 window: Interval|
      -> Result<KnotVector, ModelError> {
         let (mut values, _) = field.distinct();
         if let Some(k) = other {
@@ -99,6 +116,12 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
             values.sort_by(f64::total_cmp);
             values.dedup();
         }
+        // Only source spans inside the field's finite window belong in
+        // the fit. Exterior source knots would expand it past the field.
+        values.retain(|&t| t >= window.low && t <= window.high);
+        values.extend([window.low, window.high]);
+        values.sort_by(f64::total_cmp);
+        values.dedup();
         let n = values.len();
         Ok(KnotVector::from_distinct(
             &values,
@@ -119,8 +142,8 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
         ))
     };
     let fit = NurbsSurface::approximating(
-        (degree.0, union(distances.u_knots(), uk, degree.0)?),
-        (degree.1, union(distances.v_knots(), vk, degree.1)?),
+        (degree.0, union(distances.u_knots(), uk, degree.0, u)?),
+        (degree.1, union(distances.v_knots(), vk, degree.1, v)?),
         (full_period(u, s.u_range()), full_period(v, s.v_range())),
         (true, true),
         sheet.res_linear() * 0.25,
