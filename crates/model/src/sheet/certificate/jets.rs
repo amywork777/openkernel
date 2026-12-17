@@ -185,7 +185,8 @@ impl Evaluator {
     }
     pub fn evaluate(&self, spans: [usize; 2], domains: [Interval; 2]) -> Option<Jets> {
         let h: [[I; 4]; 6] = std::array::from_fn(|i| {
-            self.nets[i].as_ref()
+            self.nets[i]
+                .as_ref()
                 .map_or([I::exact(0.); 4], |n| n.value(spans, domains))
         });
         let w = h[0][3];
