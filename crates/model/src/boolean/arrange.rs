@@ -1054,8 +1054,19 @@ pub(crate) fn arrange(
                 continue;
             }
         }
-        let twin =
-            (by_ends.held(ends)).find(|&id| same_piece(&arrangement.pieces[id], &piece, merge));
+        let twin = (by_ends.held(ends)).find(|&id| {
+            let held = &arrangement.pieces[id];
+            let tolerance = held
+                .sources
+                .iter()
+                .map(|&(k, e)| bodies[k].edges[&e].tolerance)
+                .fold(merge, f64::max);
+            if tolerance > merge {
+                same_tolerant_piece(held, &piece, tolerance)
+            } else {
+                same_piece(held, &piece, merge)
+            }
+        });
         let id = match twin {
             Some(id) => {
                 arrangement.pieces[id].cut = true;
@@ -1071,7 +1082,9 @@ pub(crate) fn arrange(
             arrangement.contact_pieces.insert(id);
         }
         for k in 0..2 {
-            if !segment.on[k] {
+            // Proximity to a rim's uncertainty band does not establish
+            // coincidence. An unmatched trace still cuts the face.
+            if !segment.on[k] || twin.is_none() {
                 arrangement.interior[k][segment.faces[k]].insert(id);
             }
         }
@@ -1263,6 +1276,24 @@ fn split_edge(
     }
 }
 
+/// Tolerant carrier agreement must hold along the interior, not only at
+/// a midpoint where different curves can cross. Endpoints already share
+/// arrangement vertices and carry their own uncertainty budgets.
+fn same_tolerant_piece(a: &Piece, b: &Piece, tolerance: f64) -> bool {
+    let near = |piece: &Piece, point: Point3| {
+        let (t, distance) = piece.nearest(point);
+        distance <= tolerance && piece.interval().contains(t, 0.)
+    };
+    same_piece(a, b, tolerance)
+        && (1..8).all(|i| {
+            let at = |p: &Piece| {
+                p.curve
+                    .point(p.span.0 + (p.span.1 - p.span.0) * i as f64 / 8.)
+            };
+            near(a, at(b)) && near(b, at(a))
+        })
+}
+
 /// Whether two pieces with the same ends are the same stretch of curve.
 fn same_piece(a: &Piece, b: &Piece, tolerance: f64) -> bool {
     let near = |piece: &Piece, p: Point3| {
@@ -1342,6 +1373,61 @@ mod tests {
                 assert!(candidates[axis] < candidates[0] / 4);
             }
             assert_eq!(overlapping(bodies, tol), expected);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tolerant_match_tests {
+    use super::*;
+    use openkernel_geom::{KnotVector, Line, NurbsCurve};
+    use openkernel_math::Frame;
+
+    #[test]
+    fn crossing_carriers_do_not_match_a_tolerant_rim_only_at_their_midpoint() {
+        for scale in [0.001, 1., 100.] {
+            for tilted in [false, true] {
+                let frame = if tilted {
+                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                let a = Piece {
+                    curve: Arc::new(Line::new(frame.origin(), frame.x()).unwrap().into()),
+                    span: (0., scale),
+                    ends: Some([0, 1]),
+                    cut: false,
+                    sources: Sources::default(),
+                };
+                for (bow, expected) in [(0.001, true), (0.1, false)] {
+                    let control = vec![
+                        frame.point(0., 0., 0.),
+                        frame.point(scale / 3., bow * scale, 0.),
+                        frame.point(2. * scale / 3., -bow * scale, 0.),
+                        frame.point(scale, 0., 0.),
+                    ];
+                    let curve =
+                        NurbsCurve::new(3, KnotVector::bezier(3, 0., 1.).unwrap(), control, None)
+                            .unwrap();
+                    let b = Piece {
+                        curve: Arc::new(curve.into()),
+                        span: (0., 1.),
+                        ends: Some([0, 1]),
+                        cut: true,
+                        sources: Sources::default(),
+                    };
+                    let tolerance = 0.001 * scale;
+                    assert!(
+                        same_piece(&a, &b, tolerance),
+                        "the old midpoint-only comparison accepts both carriers"
+                    );
+                    assert_eq!(
+                        same_tolerant_piece(&a, &b, tolerance),
+                        expected,
+                        "scale={scale} tilted={tilted} bow={bow}"
+                    );
+                }
+            }
         }
     }
 }
