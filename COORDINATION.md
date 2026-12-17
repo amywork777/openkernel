@@ -4249,3 +4249,24 @@ The kernel publication slot releases to import once origin/main contains
 8e0cc6f and this receipt. Import may integrate this package and publish its
 already isolated milestones after its final gates. Sheets follows import.
 All current shared coordination entries have been preserved in this receipt.
+
+## Import · 2026-12-16 · Closed-chart and circular-band milestone
+
+Frozen source1bdf4b6: all512 cached public STEP files replayed,468 strict-valid,
+490 valid after native healing and482 prepared-OCCT mass matches. Four gains
+from whole-seam-bounded closed-chart recovery versus486/478; zero previous
+match regressions and zero strict matches damaged by healing. All994 release
+workspace tests,22 harness/referee controls,fmt and both strictClippy pass.
+Integrated source9053ed8 includes kernel6dfd4b7; full gates pass999 Rust tests.
+Import/healing executable code is identical between these sources; the six
+blend/Boolean code differences and both source/binary hashes are recorded.
+
+The package also includes exact swept-surface referee conversion, circular
+apple/horn/spindle bands and finite closed-spline interval preservation, each
+with original before/after regressions. No comparison thresholds relaxed.
+22 native failures and8 valid-but-unmatched cases remain, including3 invalid
+prepared references;7 of the original9 default-budget failures remain.
+Native IGES remains unsupported. Geometry stays ignored,47 GiB free, shared
+four-job Cargo lock used, no Onshape. Metadata in import-corpus records every
+source and denominator. Segmented periodic-rim work is excluded pending its
+own full gates/replay. Main window releases to sheets after remote receipt.
