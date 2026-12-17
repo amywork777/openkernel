@@ -53,6 +53,25 @@ fn exact_focal_contact_and_bad_inputs_are_not_certified() {
     let cube = block(&openkernel_math::Frame::world(), 1., 1., 1.).unwrap();
     assert!(certify_sheet_offset(&cube, 0.1).is_err());
 }
+
+#[test]
+fn focal_distance_follows_face_orientation() {
+    let mut skin = bowl(1., &Transform::IDENTITY, false);
+    assert_eq!(
+        certify_sheet_offset(&skin, -1.1).unwrap(),
+        SheetOffsetRegularity::Certified
+    );
+    skin.reverse_orientation();
+    assert!(openkernel_topo::check(&skin).is_empty());
+    assert_eq!(
+        certify_sheet_offset(&skin, -1.1).unwrap(),
+        SheetOffsetRegularity::Unresolved
+    );
+    assert_eq!(
+        certify_sheet_offset(&skin, 1.1).unwrap(),
+        SheetOffsetRegularity::Certified
+    );
+}
 #[test]
 fn c2_multispan_charts_are_covered_but_crease_joins_are_unresolved() {
     for multiplicity in [1, 3] {
