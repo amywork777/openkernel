@@ -118,3 +118,8 @@ fn signed_endpoint_continuation_keeps_generated_seam_rails_distinct() {
         verify_fixture(fixture);
     }
 }
+
+#[test]
+fn existing_carrier_survives_a_non_normal_section_chart() {
+    verify_fixture(include_str!("fixtures/preserved_seam_carrier.txt"));
+}

@@ -362,6 +362,7 @@ pub(super) fn round(
     let mut selected = BTreeSet::new();
     let mut guides = BTreeMap::new();
     let mut guide_indices = BTreeSet::new();
+    let mut checked_extensions = BTreeMap::<usize, Trace>::new();
     for e in &branches {
         let is_selected = e.old.map_or(true, |e| chosen.contains(&e));
         let curve = if let Some(old) = e.old {
@@ -394,7 +395,42 @@ pub(super) fn round(
                                 > 0.
                         })
                     });
-            if is_selected && certified_seam_extension {
+            // A signed endpoint certificate does not prove that a straight
+            // section chart remains a normal rolling contact along this rail.
+            // Prefer the existing carrier unless the complete replacement
+            // trace passes the same path checks used by assembly. Cache that
+            // checked trace rather than spend a second continuation budget.
+            let extension = if is_selected && certified_seam_extension {
+                let arc: f64 = (0..64)
+                    .map(|i| {
+                        curve
+                            .point(span.at(i as f64 / 64.))
+                            .distance(curve.point(span.at((i + 1) as f64 / 64.)))
+                    })
+                    .sum();
+                let extent = arc
+                    + e.ends
+                        .iter()
+                        .map(|&j| balls[j].centre.distance(source.position(parents[j])))
+                        .sum::<f64>()
+                    + source.res_linear();
+                Trace::with_extent(
+                    source,
+                    e.faces,
+                    constraints[e.ends[0]]
+                        .intersection(&constraints[e.ends[1]])
+                        .copied()
+                        .collect(),
+                    e.ends.map(|j| balls[j].centre),
+                    r,
+                    extent,
+                )
+                .ok()
+            } else {
+                None
+            };
+            if let Some(trace) = extension {
+                checked_extensions.insert(mapped.len(), trace);
                 // Each displaced end follows either a checked topology
                 // event or its original signed offset branch. Rebuild the
                 // generated section guide and let checked offset
@@ -535,6 +571,12 @@ pub(super) fn round(
             })
             .map(|f| faces[&f])
             .collect();
+        if let Some(mut trace) = checked_extensions.remove(&j) {
+            trace.fs = trace.fs.map(|f| faces[&f]);
+            trace.constraints = trace.constraints.into_iter().map(|f| faces[&f]).collect();
+            guides.insert(mapped[j], trace);
+            continue;
+        }
         guides.insert(
             mapped[j],
             Trace::with_extent(
