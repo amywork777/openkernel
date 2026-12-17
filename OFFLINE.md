@@ -1626,3 +1626,26 @@ Gate20 on integrated import base e5b08a3 passes fmt, both strict clippy modes
 and all942 workspace tests. Four extra curved-network exchanges pass native
 and independent OCCT checks (worst relative volume5.7e-12). The checked-in
 blisk generator reproduces the pinned input byte-for-byte.
+
+## Split convex spherical corners and short circular Boolean cuts
+
+Exact spherical-support intersections now admit higher-valence corners whose
+inward offset splits into multiple rolling-ball centres. The offset core keeps
+its real topology; exact walls are restored before strips and caps are built.
+Caller resolution, coordinate bounds and split attribute ownership are retained;
+collapse/overflow remains transactional. All original edges must be selected.
+Other support classes and arbitrary mixed-convexity4+ vertices remain open.
+
+Offline fuzzing exposed and repaired a short-edge fractional-overrun guard,
+chart selection that wrongly considered unused circle portions, and Boolean
+region grouping that merged short spherical cuts through coarse UV chords.
+Circular sphere trims now classify sides from real arcs and vertex sectors.
+Physical containment, topology and contact tolerances are unchanged.
+
+The two initial128-case seeds each passed126/128 on first encounter; repaired
+replays pass256/256. A later64-case seed passes64/64 on first evaluation. All10
+selected independent OCCT exchanges are valid; worst relative volume/area
+errors6.08e-9/5.57e-9. These are synthetic offline controls, not Onshape parity.
+Plans, failures, repaired results and reproduction driver:
+[split-corner evidence](crates/bench/results/curved-splits-20261216/README.md).
+No Onshape requests or measurement tuning were performed.

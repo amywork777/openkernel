@@ -195,3 +195,40 @@ fn mixed_and_higher_valence_caps_survive_step_exchange() {
         assert!((a.area - b.area).abs() < 5e-8 * a.area);
     }
 }
+
+#[test]
+fn split_curved_offset_corners_keep_caps_through_native_exchange() {
+    let n = 5;
+    let mut body = None;
+    for i in 0..n {
+        let a = std::f64::consts::TAU * i as f64 / n as f64;
+        let d = 3. * (1. + 0.3 * (i as f64 * 1.7 + 0.4).sin());
+        let ball = sphere(
+            &Frame::at(Vec3::new(a.cos(), a.sin(), 0.) * d),
+            (d * d + 64.).sqrt(),
+        )
+        .unwrap();
+        body = Some(match body {
+            None => ball,
+            Some(b) => intersect(&b, &ball).unwrap(),
+        });
+    }
+    let body = body.unwrap();
+    let out = blend_edges(&body, &body.edges().collect::<Vec<_>>(), 0.3).unwrap();
+    assert_eq!(out.faces().count(), 20);
+    let xt = openkernel_xt::write_text(&[&out], &Default::default()).unwrap();
+    compare(&out, &openkernel_xt::read_text(&xt).unwrap().remove(0)).unwrap();
+    let restored = read_text(&write_text(&out, Schema::Ap242).unwrap())
+        .unwrap()
+        .remove(0);
+    assert_eq!(check(&restored), []);
+    assert_eq!(restored.faces().count(), 20);
+    assert!(tessellate(&restored, &FacetOptions::new(0.05, 0.15))
+        .unwrap()
+        .is_closed());
+    let a = mass_properties(&out).unwrap();
+    let b = mass_properties(&restored).unwrap();
+    assert!((a.volume - b.volume).abs() < a.volume * 1e-9);
+    assert!((a.area - b.area).abs() < a.area * 1e-9);
+    assert!(a.centre.distance(b.centre) < 1e-8);
+}

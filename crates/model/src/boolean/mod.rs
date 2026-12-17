@@ -19,6 +19,7 @@ mod compat;
 mod general;
 pub use compat::{BooleanMode, MeasurementError, Measurements, MeshMeasurementModel};
 pub(crate) mod prepare;
+mod spherical;
 mod table;
 mod trace;
 

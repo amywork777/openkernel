@@ -1,0 +1,50 @@
+[
+  {
+    "id": "split-000",
+    "valid": true,
+    "native_volume": 8778449.776804462,
+    "occt_volume": 8778449.776838517,
+    "volume_relative_error": 3.879357076618854e-12,
+    "area_relative_error": 3.672966715170827e-12
+  },
+  {
+    "id": "split-001",
+    "valid": true,
+    "native_volume": 2.233422414469076,
+    "occt_volume": 2.2334224162565395,
+    "volume_relative_error": 8.003248731447482e-10,
+    "area_relative_error": 7.805004608849254e-10
+  },
+  {
+    "id": "split-002",
+    "valid": true,
+    "native_volume": 336974944.76780313,
+    "occt_volume": 336974944.7681461,
+    "volume_relative_error": 1.017776340237765e-12,
+    "area_relative_error": 9.510859573805897e-13
+  },
+  {
+    "id": "split-003",
+    "valid": true,
+    "native_volume": 0.03129476632592639,
+    "occt_volume": 0.03129476651603167,
+    "volume_relative_error": 6.0746668232412576e-09,
+    "area_relative_error": 5.56018274392681e-09
+  },
+  {
+    "id": "split-004",
+    "valid": true,
+    "native_volume": 341410360204.66815,
+    "occt_volume": 341410360204.6985,
+    "volume_relative_error": 8.88504749476997e-14,
+    "area_relative_error": 9.097508773509662e-14
+  },
+  {
+    "id": "split-005",
+    "valid": true,
+    "native_volume": 0.38646386683881684,
+    "occt_volume": 0.3864638672859049,
+    "volume_relative_error": 1.1568690559096865e-09,
+    "area_relative_error": 1.1715919888419995e-09
+  }
+]
