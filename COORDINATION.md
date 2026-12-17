@@ -3446,3 +3446,11 @@ Evidence is in import-corpus/{README.md,results.json,validation.json,
 phase4-validation.json,diagnostics.json}. Shared Cargo lock/four jobs/no
 incremental builds used; over 49 GiB free. No Onshape calls or vendor material.
 Import/healing claim continues for the remaining general failure categories.
+### Codex Sheets · Curved topology/contact/STEP proof continuation
+
+Own sheet modules, certificate extensions, Python APIs/examples and regressions.
+Diagnose STEP proof loss first; prefer representation-aware proof in sheet code
+without editing active reader/writer owners. Claim any necessary narrow shared
+adapter explicitly before changing it. Then broaden contact proofs and curved
+wall topology handling. Clean-room, no Onshape, shared Cargo lock/four jobs,
+>10 GiB free and full gates before validated small milestones to main.

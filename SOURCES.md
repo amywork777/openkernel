@@ -928,3 +928,14 @@ STEP referee; measurements and hashes are recorded after validation.
 Local OCCT 7.7.2 validated both original panel/neck STEP studies; native XT/STEP
 counts and measures agree. Source 009ec07 and artifact hashes are recorded in
 .referee/certified-panels. No OCCT modeling output enters kernel construction.
+
+### Chart retention and curved prism topology · 2026-12-16
+
+Original same-carrier endpoint canonicalization resolves redundant coordinate
+rounding after unit conversion. Exact UV interval coverage and shared vertex
+identities extend seam proofs; planar hulls include geometric resolution budgets.
+Native Boolean clipping/unions regularize exact line/circular-arc wall bands
+through radius collapse and cavity splitting. Original analytic and topology
+regressions, positive/negative contact controls, and rounded wall examples.
+No vendor implementation material or Onshape calls. Local OCCT is a read-only
+STEP validity and measurement referee, never a source of modeling results.

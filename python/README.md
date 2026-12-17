@@ -131,9 +131,11 @@ restored = Sheet.read("offset-sheet.step")
   regular intersection solver reconstructs compatible curved caps. A convex
   planar halfspace fallback allows faces to disappear and inward cavities to
   close. It requires straight-sided convex faces and a bounded convex closure;
-  a full cylindrical wall with one planar lid also closes when its radial or
-  axial cavity collapses. Nonconvex and other curved topology changes remain
-  unsupported.
+  a full cylindrical wall closes when its radial cavity collapses, and a wall
+  with one planar lid also handles axial cavity collapse. Inward prismatic
+  walls with straight or smoothly joined line/circular-arc profiles support
+  nonconvex cavity splitting and removal, as described below. General spline
+  and nonswept curved topology changes remain unsupported.
   Tolerant line/circle caps retain their original per-fin geometry and budgets;
   reconstruction uses bounded canonical supports. Rim walls retain separate
   parameter curves when cap endpoints differ within those budgets.
@@ -295,8 +297,9 @@ Inward thickening of accurate straight-sided prismatic wall sheets now clips
 wall strips and re-entrant miter wedges against the original cell and unions
 them. Nonconvex cavities may disappear or split without retaining inverted
 inner faces. This path requires two translated polygonal rims and outward
-planar walls. Curved walls, multiple profile loops, tolerant seams and outward
-topology changes retain the existing supported paths or return an error.
+planar walls. Smooth line/circular-arc profiles use the curved path described
+below. Multiple profile loops, tolerant seams and outward topology changes
+retain the existing supported paths or return an error.
 
 Certificates are recomputed from the available representation. `Sheet.read`
 canonicalizes STEP chart vertices after unit conversion: a unique UV endpoint
