@@ -175,6 +175,18 @@ class Sheet:
         """Return a copy with redundant vertices reconciled to exact UV endpoints."""
         return Sheet(self._solid.canonicalize_charts())
 
+    def certify_offset(self, distance):
+        """Continuous local focal exclusion on the full supporting charts.
+
+        Returns 'certified' or 'unresolved'. This does not certify global
+        injectivity, fitted offset accuracy, face joins or trim topology.
+        """
+        return "certified" if self._solid.certify_offset(distance) else "unresolved"
+
+    def imprint(self, tool):
+        """Split along a trimmed sheet tool, keeping all original surface regions."""
+        return Sheet(self._solid.imprint(tool._solid))
+
     def certify_injective(self):
         """Continuous support proof: 'certified' or 'unresolved', never a mesh test."""
         return "certified" if self._solid.certify_injective() else "unresolved"
@@ -228,3 +240,13 @@ def blend_sheets(first, first_edge, second, second_edge, length=1.0, continuity=
     plane/NURBS supports. Boundary residuals are sampled; sources are unchanged.
     """
     return Sheet(_native.Sheet.blend_between(first._solid, first_edge, second._solid, second_edge, length, continuity))
+
+
+def arrange_sheets(sheets):
+    """Split each sheet with the others; preserve input order and all regions.
+
+    Native curves and UV loops are used. This is not a global certificate or
+    automatic removal of intersecting regions. Single-chart self-crossings
+    remain unsupported.
+    """
+    return [Sheet(s) for s in _native.Sheet.arrange([s._solid for s in sheets])]

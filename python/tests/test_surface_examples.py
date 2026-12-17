@@ -52,3 +52,21 @@ def test_offset_envelope_study(tmp_path, monkeypatch):
             for a, b in zip(face, face[1:] + face[:1]):
                 edges[tuple(sorted((a, b)))] += 1
         assert vertices and edges and set(edges.values()) == {2}
+
+
+def test_perforated_mold_arrangement_study(tmp_path, monkeypatch):
+    examples = Path(__file__).resolve().parents[1] / 'examples'
+    monkeypatch.syspath_prepend(str(examples))
+    shapes = runpy.run_path(str(examples / 'surfacing_arrangements.py'))['build']()
+    assert shapes['perforated-dome'].certify_offset(.4) == 'certified'
+    assert shapes['partitioned-dome'].counts[0] == 3
+    assert shapes['lower-inspection-plane'].counts[0] == 2
+    assert shapes['upper-inspection-plane'].counts[0] == 2
+    assert shapes['mold-layer'].is_valid()
+    for name, shape in shapes.items():
+        for ext in ['step','x_t']:
+            path = tmp_path / f'{name}.{ext}'
+            (shape.export_step if ext == 'step' else shape.export_xt)(path)
+            if isinstance(shape, Sheet):
+                restored = Sheet.read(path)
+                assert restored.is_valid and restored.counts == shape.counts

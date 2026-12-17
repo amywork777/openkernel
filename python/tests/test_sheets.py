@@ -372,3 +372,26 @@ def test_closed_radial_skin_collapse_and_hole_closure(tmp_path):
             restored = Sheet.read(path)
             assert restored.is_valid
             assert restored.thicken(-3).volume == pytest.approx(sheet.thicken(-3).volume)
+
+
+def test_continuous_focal_certificate_and_native_arrangement(tmp_path):
+    from openkernel import arrange_sheets
+    z = [.5, -.5, .5]
+    bowl = Sheet.bezier_surface([[(i-1,j-1,z[i]+z[j]) for j in range(3)] for i in range(3)])
+    assert bowl.certify_offset(.2) == 'certified'
+    assert bowl.certify_offset(1) == 'unresolved'
+    with pytest.raises(ValueError):
+        bowl.certify_offset(float('nan'))
+    plane = Sheet.plane((-2,2),(-2,2),Plane((0,0,.2)))
+    split = arrange_sheets([bowl,plane])
+    assert len(split) == 2 and all(s.is_valid and s.counts[0] == 2 for s in split)
+    assert bowl.imprint(plane).counts == split[0].counts
+    for i,sheet in enumerate(split):
+        for ext in ['step','x_t']:
+            path = tmp_path / f'arranged-{i}.{ext}'
+            (sheet.export_step if ext == 'step' else sheet.export_xt)(path)
+            restored = Sheet.read(path)
+            assert restored.is_valid and restored.counts == sheet.counts
+            assert restored.certify_offset(.2) == 'certified'
+    with pytest.raises(ValueError):
+        arrange_sheets([])

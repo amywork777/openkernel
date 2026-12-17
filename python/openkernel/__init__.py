@@ -512,5 +512,5 @@ def export_stl(shape, path, tolerance=0.1):
 __all__ = ["Axis", "Plane", "Mode", "GeomType", "Shape", "ShapeList", "Entity", "MassProperties", "Sketch", "BuildPart", "BuildSketch", "BuildLine", "Locations", "GridLocations", "PolarLocations", "Box", "Cylinder", "Sphere", "Cone", "Torus", "Rectangle", "Circle", "Polygon", "Spline", "extrude", "revolve", "loft", "sweep", "fillet", "chamfer", "shell", "draft", "offset", "export_step", "export_xt", "export_stl"]
 
 # Sheets have separate operations and never implicitly enter a solid builder.
-from .sheets import Sheet, sew_sheets, fillet_sheets, blend_sheets
-__all__ += ["Sheet", "sew_sheets", "fillet_sheets", "blend_sheets"]
+from .sheets import Sheet, sew_sheets, fillet_sheets, blend_sheets, arrange_sheets
+__all__ += ["Sheet", "sew_sheets", "fillet_sheets", "blend_sheets", "arrange_sheets"]
