@@ -1,13 +1,13 @@
 {
   "provenance": {
-    "git_commit": "549001b640f2e2ab3c7677ebde4d5278f9934569",
+    "git_commit": "41cc166953a7b5aca1c596fce38f12b0723ebc0b",
     "binary_sha256": "f469ce79cfb8562ba698c93e39178696abe2b237b03b653cd962bd08a482c9ea",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
     "native_repair_budget_m": 1e-07,
     "pipeline_version": 3,
-    "occt_probe_sha256": "6f19e6f048521606c3e794bcee5e1ba401d7faa9cbe7d0959da7f075859f8000"
+    "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
   },
   "larger_budget_note": "Explicit 10/100 micrometre repair trials, excluded from default rates. Reader floor remains 0.1 micrometre.",
   "budget_sweep": [
@@ -76,7 +76,7 @@
             }
           ]
         },
-        "seconds": 9.532681582999999
+        "seconds": 9.496568291999992
       },
       "comparison": {
         "status": "unavailable"
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "seconds": 0.7440331669999978
+        "seconds": 0.7104977080000054
       },
       "comparison": {
         "status": "unavailable"
@@ -192,7 +192,7 @@
             }
           ]
         },
-        "seconds": 0.2259161249999977
+        "seconds": 0.2290697920000042
       },
       "comparison": {
         "status": "unavailable"
@@ -237,7 +237,7 @@
             }
           ]
         },
-        "seconds": 0.25425891699998715
+        "seconds": 0.2540052089999989
       },
       "comparison": {
         "status": "match",
@@ -290,7 +290,7 @@
             }
           ]
         },
-        "seconds": 0.07053291700000841
+        "seconds": 0.07392887500000711
       },
       "comparison": {
         "status": "unavailable"
@@ -335,7 +335,7 @@
             }
           ]
         },
-        "seconds": 0.07211733300002265
+        "seconds": 0.06308083300000078
       },
       "comparison": {
         "status": "match",
@@ -440,7 +440,7 @@
             }
           ]
         },
-        "seconds": 0.6711187500000051
+        "seconds": 0.6568610829999955
       },
       "comparison": {
         "status": "unavailable"
@@ -537,7 +537,7 @@
             }
           ]
         },
-        "seconds": 0.5954871250000053
+        "seconds": 0.5930602079999971
       },
       "comparison": {
         "status": "match",
@@ -590,7 +590,7 @@
             }
           ]
         },
-        "seconds": 1.2626457920000007
+        "seconds": 1.267206250000001
       },
       "comparison": {
         "status": "unavailable"
@@ -635,7 +635,7 @@
             }
           ]
         },
-        "seconds": 0.8105787920000012
+        "seconds": 0.8065233749999976
       },
       "comparison": {
         "status": "unavailable"
@@ -1445,14 +1445,6 @@
       "healing": "invalid_topology",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-64a0bff8c3a93352",
-      "source": "KiCad",
-      "native": "ok",
-      "healing": "ok",
-      "comparison": "mismatch",
-      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-0ee5791d1381a580",

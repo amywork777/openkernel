@@ -3812,3 +3812,16 @@ IGES remains unsupported. Geometry stays ignored; no per-file hacks, proprietary
 material or Onshape calls. Shared lock/four jobs used,49GiB free. Evidence:
 import-corpus/{results.json,validation.json,phase5-validation.json,
 phase6-validation.json,diagnostics.json,README.md}. Import claim continues.
+
+### Codex Import · Exact extrusion referee milestone
+
+Frozen source41cc166 passes fmt, strict default/all-feature Clippy,978 release
+Rust workspace tests and22 harness/referee controls. Full512 replay records
+484 valid native imports and477 mass matches, one reference-only gain and zero
+previous matches lost. Exact same-parameter extrusion-to-spline conversion
+exposes profile knot spans to OCCT integration. An original uneven-knot prism
+fails analytic measures before/pass after; raw OCCT properties stay recorded.
+Native geometry and comparison thresholds are unchanged. Seven valid-import
+comparisons and28 native import/validation failures remain. Shared4-job lock,
+48GiB free, clean-room/no Onshape. Evidence:import-corpus/phase7-validation.json
+and validation.json; downloaded geometry remains ignored. Import claim active.

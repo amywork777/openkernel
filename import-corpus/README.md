@@ -45,17 +45,17 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | --- | ---: | ---: | ---: | ---: |
 | ABC | 1 | 0 | 1 | 1 |
 | Fusion 360 Gallery | 224 | 223 | 224 | 219 |
-| KiCad | 256 | 218 | 234 | 231 |
+| KiCad | 256 | 218 | 234 | 232 |
 | NIST MBE PMI | 28 | 22 | 22 | 22 |
 | u-blox | 3 | 3 | 3 | 3 |
-| **Total** | 512 | 466 | 484 | 476 |
+| **Total** | 512 | 466 | 484 | 477 |
 
-Source `549001b` passes fmt, strict default/all-feature Clippy, 978 release workspace
-tests and 21 harness/referee controls. `validation.json` records the clean source,
+Source `41cc166` passes fmt, strict default/all-feature Clippy, 978 release workspace
+tests and 22 harness/referee controls. `validation.json` records the clean source,
 frozen executable, manifest and log hashes.
 
-Default-budget validity is 94.5% and strict-or-healed mass matching is 93.0%. Healing
-alone matches 476/512. **Strict matches lost after healing: 0**, unchanged from the
+Default-budget validity is 94.5% and strict-or-healed mass matching is 93.2%. Healing
+alone matches 477/512. **Strict matches lost after healing: 0**, unchanged from the
 previous validated replay. Previously matching cases lost: 0. All 20/20 pilot cases
 match.
 
@@ -64,26 +64,31 @@ default-budget failures, 2 have resolved and 7 remain. The original 124-file sub
 117 matches versus its first 108. Unsupported inputs, invalid references and timeouts
 stay in the denominator.
 
-New native extrusion support preserves open curved and straight spline profiles. Finite
-supports enclose the control hulls of all face trims sharing the source surface,
-including interior extrema beyond trim vertices. Original scaled and shared-support
-controls fail before and pass after. Explicit assembly repair decoding preserves shared
-definitions and placements, applies the metric uncertainty floor, and exposes faults to
-native healing instead of failing in the strict fallback. Original metre/millimetre
-orientation and malformed-assembly controls pass. Earlier shell-orientation, short-arc
-and closed-hole fixes remain covered.
+Native code is unchanged from the preceding milestone. Extrusion support preserves open
+curved and straight spline profiles. Finite supports enclose the control hulls of all
+face trims sharing the source surface, including interior extrema beyond trim vertices.
+Original scaled and shared-support controls fail before and pass after. Explicit
+assembly repair decoding preserves shared definitions and placements, applies the metric
+uncertainty floor, and exposes faults to native healing instead of failing in the strict
+fallback. Original metre/millimetre orientation and malformed-assembly controls pass.
+Earlier shell-orientation, short-arc and closed-hole fixes remain covered.
 
-Reference changes are separate: explicit OCCT overload selection retains cavity shells;
-bounded knot-panel quadrature refines recognized rectangular spline faces of solids only
-when mixed quadrature orders converge on every adaptively subdivided knot panel. Split
-rectangle sides require complete, nonoverlapping coverage. Stationary-line and split-
-side controls fail before the new refinements and pass afterward. Analytic cylinder and
-box controls, a valid hole rejection control, polynomial quadrature controls and work-
-limit checks pass. This numerical convergence estimate is not a certified global error
-bound. Raw OCCT properties and its original error estimates remain recorded alongside
-per-face refinement estimates.
+The new referee change converts valid linear-extrusion supports exactly to spline
+surfaces with the same parameterisation, exposing profile knot spans to OCCT
+integration. An original rectangular-prism control with uneven profile knots fails
+analytic volume/area checks before and passes afterward, with unchanged topology. Raw
+OCCT properties remain recorded. Earlier reference changes are separate: explicit OCCT
+overload selection retains cavity shells; bounded knot-panel quadrature refines
+recognized rectangular spline faces of solids only when mixed quadrature orders converge
+on every adaptively subdivided knot panel. Split rectangle sides require complete,
+nonoverlapping coverage. Stationary-line and split-side controls fail before the new
+refinements and pass afterward. Analytic cylinder and box controls, a valid hole
+rejection control, polynomial quadrature controls and work-limit checks pass. This
+numerical convergence estimate is not a certified global error bound. Raw OCCT
+properties and its original error estimates remain recorded alongside per-face
+refinement estimates.
 
-Raw OCCT properties match 467/512; prepared references match 476/512. No comparison
+Raw OCCT properties match 467/512; prepared references match 477/512. No comparison
 threshold was relaxed. The rewritten-OCCT-file diagnostic matches 227/512 and does not
 increase native counts.
 
