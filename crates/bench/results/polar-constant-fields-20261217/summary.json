@@ -1,0 +1,13 @@
+{
+  "source": "a6e3d2c34feb9dff2c8c00578fc459fe9c20b856",
+  "baseline": "db74df54537799562f89a3ec63a6df233e8f3bde",
+  "rust_passed": 1139,
+  "python_passed": 203,
+  "python_skipped": 2,
+  "cases": 24,
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "max_relative_area_error": 5.963539551192508e-16,
+  "max_offset_error": 1.3136335981433192e-15,
+  "wheel_sha256": "5eed80e6408f71f6381fb1e6fc49b38e623d184c845d8b7e1b9bb4804528832b"
+}
