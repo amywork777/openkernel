@@ -201,7 +201,7 @@ fn revolved_circle_bands_use_the_kept_apple_and_horn_branches() {
     use openkernel_topo::{check, Body, BodyKind, Sense};
     use std::f64::consts::PI;
     for scale in [0.001, 1., 10.] {
-        for major in [0.5_f64, 1., 2.] {
+        for major in [-0.5_f64, 0.5, 1., 2.] {
             let h = 0.25_f64;
             let shift = Vec3::new(4., -3., 7.) * scale;
             let radius = major + (1. - h * h).sqrt();
@@ -245,12 +245,20 @@ fn revolved_circle_bands_use_the_kept_apple_and_horn_branches() {
                 .find(|l| l.contains("=TOROIDAL_SURFACE("))
                 .unwrap();
             let id = old.split_once('=').unwrap().0;
-            let centre = shift + Vec3::X * (major * scale);
+            let centre = shift + Vec3::X * (major.abs() * scale);
             let definition = format!("{id}=SURFACE_OF_REVOLUTION('',#90001,#90006);\n#90001=CIRCLE('',#90002,{scale:.17e});\n#90002=AXIS2_PLACEMENT_3D('',#90003,#90004,#90005);\n#90003=CARTESIAN_POINT('',({:.17e},{:.17e},{:.17e}));\n#90004=DIRECTION('',(0.,-1.,0.));\n#90005=DIRECTION('',(1.,0.,0.));\n#90006=AXIS1_PLACEMENT('',#90007,#90008);\n#90007=CARTESIAN_POINT('',({:.17e},{:.17e},{:.17e}));\n#90008=DIRECTION('',(0.,0.,1.));",centre.x,centre.y,centre.z,shift.x,shift.y,shift.z);
             let text = file.replace(old, &definition);
-            let reversed = text
-                .replace("(0.,-1.,0.)", "(0.,1.,0.)")
-                .replace(&format!(",{id},.T.);"), &format!(",{id},.F.);"));
+            let text = if major < 0. {
+                text.replace(&format!(",{id},.T.);"), &format!(",{id},.F.);"))
+            } else {
+                text
+            };
+            let reversed = text.replace("(0.,-1.,0.)", "(0.,1.,0.)");
+            let reversed = if major < 0. {
+                reversed.replace(&format!(",{id},.F.);"), &format!(",{id},.T.);"))
+            } else {
+                reversed.replace(&format!(",{id},.T.);"), &format!(",{id},.F.);"))
+            };
             let decoded = read_text(&text).unwrap().remove(0);
             let reversed = read_text(&reversed).unwrap().remove(0);
             for part in [&body, &decoded, &reversed] {

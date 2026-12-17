@@ -133,6 +133,7 @@ mod assembly;
 mod bounded;
 mod extrusion;
 mod periodic;
+mod revolution;
 mod traces;
 pub use assembly::{read_assembly, read_graph, read_graph_for_healing};
 impl<'a> Model<'a> {
@@ -842,6 +843,7 @@ impl<'a> Model<'a> {
                         self.surfaces.insert(surface, id);
                         id
                     };
+                    let s = self.revolution_branch(surface, s, &bounds)?;
                     let def = self
                         .body
                         .surface(s)
