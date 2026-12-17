@@ -379,7 +379,10 @@ pub(super) fn round(
             let certified_seam_extension = generated_edges.contains(&old)
                 && matches!(curve, Curve::Trimmed(_))
                 && e.ends.iter().any(|&j| balls[j].seam.is_some())
-                && e.ends.iter().any(|j| certificates.contains_key(j))
+                && e.ends.iter().all(|&j| {
+                    certificates.contains_key(&j)
+                        || continued_corner(source, parents[j], &balls[j], r)
+                })
                 && inverse[0] == inverse[1]
                 && balls[e.ends[0]].centre.distance(balls[e.ends[1]].centre) > source.res_linear()
                 && !(balls[e.ends[1]].centre - balls[e.ends[0]].centre)
@@ -392,8 +395,8 @@ pub(super) fn round(
                         })
                     });
             if is_selected && certified_seam_extension {
-                // The topology certificate supplies the displaced end; a
-                // separately certified G1 seam fixes the other. Rebuild the
+                // Each displaced end follows either a checked topology
+                // event or its original signed offset branch. Rebuild the
                 // generated section guide and let checked offset
                 // continuation certify its whole path, not the old rail's
                 // now-inapplicable parameter interval.

@@ -107,3 +107,14 @@ fn split_parent_cells_keep_the_full_fan_wall_certificate() {
 fn successive_centre_collisions_preserve_the_surviving_g1_rail() {
     verify_fixture(include_str!("fixtures/successive_centre_collisions.txt"));
 }
+
+#[test]
+fn signed_endpoint_continuation_keeps_generated_seam_rails_distinct() {
+    for fixture in [
+        include_str!("fixtures/continued_seam_cylinders.txt"),
+        include_str!("fixtures/continued_seam_cones.txt"),
+        include_str!("fixtures/continued_seam_mixed.txt"),
+    ] {
+        verify_fixture(fixture);
+    }
+}
