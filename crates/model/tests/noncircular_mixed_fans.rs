@@ -107,7 +107,7 @@ fn oversized_noncircular_fans_leave_the_source_unchanged() {
 
 #[test]
 fn generated_noncircular_strips_continue_five_and_six_way_caps() {
-    for (mixed, n) in [(true, 5), (false, 6)] {
+    for (mixed, n) in [(true, 5), (false, 6), (false, 5), (true, 6)] {
         for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
             let body = network_with_valence(mixed, n, scale, rotated);
             assert_eq!(check(&body), []);
