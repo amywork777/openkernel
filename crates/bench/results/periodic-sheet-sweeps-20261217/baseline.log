@@ -1,0 +1,9 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+git rev-parse HEAD
+bd86dc913445483c88b7b845c217cfe3dbbbca34
+cargo run -p openkernel-bench --release --locked --example periodic_sheet_sweeps -- /tmp/forge-periodic-sweeps-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.35s
+     Running `target/release/examples/periodic_sheet_sweeps /tmp/forge-periodic-sweeps-baseline --record-baseline`
+Generated 24 periodic sweep cases
