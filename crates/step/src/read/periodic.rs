@@ -79,6 +79,45 @@ impl Model<'_> {
         .map_err(|_| invalid(id))
     }
 
+    // Removing an explicit seam leaves closed physical boundary chains, not
+    // necessarily one edge per rim. Require unique successors; ambiguous
+    // branches or an open chain cannot be silently turned into a band.
+    fn periodic_rims(&self, uses: &[(u32, bool)]) -> Result<Vec<Vec<(u32, bool)>>> {
+        let mut starts = BTreeMap::new();
+        let mut ends = Vec::new();
+        for (index, &(edge, forward)) in uses.iter().enumerate() {
+            let r = self.expect(edge, "EDGE_CURVE")?;
+            let (a, b) = if forward { (1, 2) } else { (2, 1) };
+            let pair = (r.link(edge, a)?, r.link(edge, b)?);
+            if starts.insert(pair.0, index).is_some() {
+                return Err(invalid(edge));
+            }
+            ends.push(pair);
+        }
+        let mut seen = vec![false; uses.len()];
+        let mut rims = Vec::new();
+        for seed in 0..uses.len() {
+            if seen[seed] {
+                continue;
+            }
+            let mut rim = Vec::new();
+            let mut at = seed;
+            loop {
+                if seen[at] {
+                    return Err(invalid(uses[at].0));
+                }
+                seen[at] = true;
+                rim.push(uses[at]);
+                if ends[at].1 == ends[seed].0 {
+                    break;
+                }
+                at = *starts.get(&ends[at].1).ok_or_else(|| invalid(uses[at].0))?;
+            }
+            rims.push(rim);
+        }
+        Ok(rims)
+    }
+
     // Recognise only explicit seam pairs on the same surface and bound.
     // Keep every physical ring. The singular end of a cone is a vertex
     // loop, while a sphere pole is just a coordinate singularity.
@@ -108,6 +147,7 @@ impl Model<'_> {
         if seams.is_empty() {
             return Ok(false);
         }
+        let rims = self.periodic_rims(&rings)?;
         let support = self
             .body
             .surface(self.surfaces[&sid])
@@ -116,15 +156,15 @@ impl Model<'_> {
             .ok_or_else(|| invalid(sid))?;
         let pole_pair = matches!(support, Surface::Torus(t) if t.major_radius > 0. && t.major_radius < t.minor_radius)
             && seams.len() == 1
-            && rings.is_empty();
+            && rims.is_empty();
         let valid = pole_pair
             || match support {
                 Surface::Torus(_) => {
-                    (seams.len() == 2 && rings.is_empty()) || (seams.len() == 1 && rings.len() == 2)
+                    (seams.len() == 2 && rims.is_empty()) || (seams.len() == 1 && rims.len() == 2)
                 }
-                Surface::Sphere(_) => seams.len() == 1 && (1..=2).contains(&rings.len()),
-                Surface::Cone(_) => seams.len() == 1 && (1..=2).contains(&rings.len()),
-                Surface::Cylinder(_) => seams.len() == 1 && rings.len() == 2,
+                Surface::Sphere(_) => seams.len() == 1 && (1..=2).contains(&rims.len()),
+                Surface::Cone(_) => seams.len() == 1 && (1..=2).contains(&rims.len()),
+                Surface::Cylinder(_) => seams.len() == 1 && rims.len() == 2,
                 _ => false,
             };
         if !valid {
@@ -174,7 +214,7 @@ impl Model<'_> {
                     return Err(invalid(eid));
                 }
                 if let Surface::Torus(t) = support {
-                    if rings.len() == 2 {
+                    if rims.len() == 2 {
                         // The meridian heads into the band at each rim.
                         // This determines each ring's orientation even
                         // when the two seam uses cancel in a reversed bound.
@@ -201,14 +241,24 @@ impl Model<'_> {
                 }
             }
         }
-        if matches!(support, Surface::Cone(_)) && (rings.len() == 1) != apex.is_some() {
+        if matches!(support, Surface::Cone(_)) && (rims.len() == 1) != apex.is_some() {
             return Err(invalid(sid));
         }
         let mut flip = None;
-        for (eid, mut forward) in rings {
-            let vertex = self.get(eid)?.link(eid, 1)?;
-            let edge = self.edge(eid, traces)?;
-            if let Some((p, direction)) = inward.remove(&vertex) {
+        for mut rim in rims {
+            let mut junction = None;
+            for (index, &(eid, forward)) in rim.iter().enumerate() {
+                let vertex = self.get(eid)?.link(eid, if forward { 1 } else { 2 })?;
+                if inward.contains_key(&vertex) {
+                    junction = Some((index, vertex));
+                    break;
+                }
+            }
+            if let Some((index, vertex)) = junction {
+                rim.rotate_left(index);
+                let (eid, forward) = rim[0];
+                let (p, direction) = inward.remove(&vertex).ok_or_else(|| invalid(eid))?;
+                let edge = self.edge(eid, traces)?;
                 let (basis, sense) = self.body.edge_curve(edge).ok_or_else(|| invalid(eid))?;
                 let t = basis
                     .tangent(basis.parameter_of(p))
@@ -222,14 +272,18 @@ impl Model<'_> {
                     return Err(invalid(eid));
                 }
                 flip = Some(reversed);
-                forward = dot > 0.;
+                if reversed {
+                    rim.reverse();
+                    for (_, forward) in &mut rim {
+                        *forward = !*forward;
+                    }
+                }
             }
-            if self.body.edge(edge).ends.is_some() {
-                return Err(Error::Unsupported("open arc on periodic band".into()));
+            let mut uses = Vec::new();
+            for (eid, forward) in rim {
+                uses.push((self.edge(eid, traces)?, super::sense(forward)));
             }
-            self.body
-                .add_loop(face, &[(edge, super::sense(forward))])
-                .map_err(|_| invalid(eid))?;
+            self.body.add_loop(face, &uses).map_err(|_| invalid(sid))?;
         }
         if !inward.is_empty() {
             return Err(invalid(sid));
