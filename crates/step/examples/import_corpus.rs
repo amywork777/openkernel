@@ -94,7 +94,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             c.faces, c.edges, c.vertices, faults
         );
         if let Some(r) = reports.get(i) {
-            print!(",\"healing\":{{\"before_faults\":{},\"after_faults\":{},\"sewn_edges\":{},\"welded_vertices\":{},\"merged_tiny_edges\":{},\"merged_sliver_faces\":{},\"repaired_orientations\":{},\"split_vertices\":{},\"split_shells\":{},\"reconstructed_splines\":{},\"reparameterized_splines\":{},\"rebuilt_pcurves\":{},\"rejected_repairs\":{}}}", r.before_faults.len(),r.after_faults.len(),r.sewn_edges,r.welded_vertices,r.merged_tiny_edges,r.merged_sliver_faces,r.repaired_orientations,r.split_vertices,r.split_shells,r.reconstructed_splines,r.reparameterized_splines,r.rebuilt_pcurves,r.rejected_repairs);
+            print!(",\"healing\":{{\"before_faults\":{},\"after_faults\":{},\"sewn_edges\":{},\"welded_vertices\":{},\"merged_tiny_edges\":{},\"merged_sliver_faces\":{},\"repaired_orientations\":{},\"split_vertices\":{},\"split_edge_fans\":{},\"split_shells\":{},\"reconstructed_splines\":{},\"reparameterized_splines\":{},\"rebuilt_pcurves\":{},\"rejected_repairs\":{}}}", r.before_faults.len(),r.after_faults.len(),r.sewn_edges,r.welded_vertices,r.merged_tiny_edges,r.merged_sliver_faces,r.repaired_orientations,r.split_vertices,r.split_edge_fans,r.split_shells,r.reconstructed_splines,r.reparameterized_splines,r.rebuilt_pcurves,r.rejected_repairs);
         }
         match mass_properties(body) {
             Ok(m) => print!(

@@ -34,6 +34,7 @@ pub struct HealReport {
     pub merged_sliver_faces: usize,
     pub repaired_orientations: usize,
     pub split_vertices: usize,
+    pub split_edge_fans: usize,
     pub split_shells: usize,
     pub reparameterized_splines: usize,
     pub reconstructed_splines: usize,
@@ -148,6 +149,34 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         ..Default::default()
     };
     vertices::stitch(&mut body, options, &mut report);
+    // An overused edge can identify otherwise independent closed face fans.
+    // Both endpoints must agree on the pairing before any topology changes.
+    for fault in check(&body) {
+        let (FaultCode::EdgeNotManifold, Some(EntityRef::Edge(edge))) = (fault.code, fault.entity)
+        else {
+            continue;
+        };
+        let before = check(&body);
+        let mut candidate = body.clone();
+        let Ok(count) = candidate.split_edge_fans(edge) else {
+            continue;
+        };
+        let split = candidate
+            .edge(edge)
+            .ends
+            .into_iter()
+            .flatten()
+            .map(|v| candidate.split_vertex_fans(v).unwrap_or(0))
+            .sum::<usize>();
+        if count > 0 && check(&candidate).len() < before.len() && acceptable(&before, &candidate) {
+            body = candidate;
+            report.split_edge_fans += count;
+            report.split_vertices += split;
+        } else if count > 0 {
+            report.rejected_repairs += 1;
+        }
+    }
+
     // Multiple pinches can be coupled by the shell's Euler characteristic.
     // Validate the complete fan split transaction, not its odd intermediate
     // vertex counts. If the batch is unsupported, retain independent repairs.
@@ -166,7 +195,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         .sum::<usize>();
     if count > 0 && acceptable(&report.before_faults, &candidate) {
         body = candidate;
-        report.split_vertices = count;
+        report.split_vertices += count;
     } else {
         for vertex in vertices {
             let before = check(&body);
