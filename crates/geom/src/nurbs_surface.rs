@@ -5,7 +5,7 @@ use crate::nurbs_curve::{check_net, join_vertices, split_vertices, NurbsCurve};
 use crate::param::ParamRange;
 use crate::samples::{Cloud, Lazy};
 use crate::surface::SurfaceDerivs;
-use openkernel_math::{tol, Interval, Point3, Transform, Vec3};
+use openkernel_math::{tol, Aabb, Interval, Point3, Transform, Vec3};
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, SQRT_2};
 
 /// Position and partial derivatives through order two.
@@ -89,6 +89,60 @@ struct Samples {
     us: Vec<f64>,
     vs: Vec<f64>,
     cloud: Cloud,
+    patches: Vec<ProjectionPatch>,
+}
+
+/// Positive rational basis functions keep each knot patch inside the box of
+/// its active control points. Unlike a sampled box, this can exclude a patch
+/// from a nearest-point search without missing an excursion between samples.
+#[derive(Clone)]
+struct ProjectionPatch {
+    bounds: Aabb,
+    u: Interval,
+    v: Interval,
+}
+
+impl ProjectionPatch {
+    fn distance_bound(&self, p: Point3) -> f64 {
+        Vec3::new(
+            (self.bounds.min.x - p.x)
+                .max(p.x - self.bounds.max.x)
+                .max(0.),
+            (self.bounds.min.y - p.y)
+                .max(p.y - self.bounds.max.y)
+                .max(0.),
+            (self.bounds.min.z - p.z)
+                .max(p.z - self.bounds.max.z)
+                .max(0.),
+        )
+        .norm()
+    }
+
+    fn transformed(&self, t: &Transform) -> Self {
+        let corners = (0..8).map(|i| {
+            t.point(Vec3::new(
+                if i & 1 == 0 {
+                    self.bounds.min.x
+                } else {
+                    self.bounds.max.x
+                },
+                if i & 2 == 0 {
+                    self.bounds.min.y
+                } else {
+                    self.bounds.max.y
+                },
+                if i & 4 == 0 {
+                    self.bounds.min.z
+                } else {
+                    self.bounds.max.z
+                },
+            ))
+        });
+        Self {
+            bounds: Aabb::from_points(corners).expect("eight box corners"),
+            ..self.clone()
+        }
+    }
 }
 
 /// One parametric direction of a surface definition: degree, knots and the
@@ -173,6 +227,7 @@ impl NurbsSurface {
                 us: held.us.clone(),
                 vs: held.vs.clone(),
                 cloud: held.cloud.transformed(t),
+                patches: held.patches.iter().map(|p| p.transformed(t)).collect(),
             }),
             ..self.clone()
         }
@@ -704,9 +759,38 @@ impl NurbsSurface {
                 let (us, vs) = self.grid();
                 let points = self.points_on_grid(&us, &vs);
                 let cloud = Cloud::grid(points, vs.len());
-                Samples { us, vs, cloud }
+                Samples {
+                    us,
+                    vs,
+                    cloud,
+                    patches: self.projection_patches(),
+                }
             })
         })
+    }
+
+    fn projection_patches(&self) -> Vec<ProjectionPatch> {
+        let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
+        let mut patches = Vec::new();
+        for i in self.u_degree..self.n_u {
+            if uk[i] == uk[i + 1] {
+                continue;
+            }
+            for j in self.v_degree..self.n_v {
+                if vk[j] == vk[j + 1] {
+                    continue;
+                }
+                let points = (i - self.u_degree..=i).flat_map(|a| {
+                    (j - self.v_degree..=j).map(move |b| self.points[a * self.n_v + b])
+                });
+                patches.push(ProjectionPatch {
+                    bounds: Aabb::from_points(points).expect("nonempty control patch"),
+                    u: Interval::new(uk[i], uk[i + 1]),
+                    v: Interval::new(vk[j], vk[j + 1]),
+                });
+            }
+        }
+        patches
     }
 
     /// The parameters `t` in `span` at which the line `p + t d` meets the
@@ -851,12 +935,14 @@ impl NurbsSurface {
 
     /// The parameters of a point on the surface nearest to `p`.
     ///
-    /// The search samples every knot span and refines the best sample by
-    /// Gauss–Newton iteration, so it finds the nearest point unless the
-    /// surface comes almost as close somewhere else.
+    /// Refines the nearest sample, then starts from other knot patches whose
+    /// control hulls could contain a closer point. This avoids capture by a
+    /// nearby return branch. The local searches are not a global certificate
+    /// for a patch containing multiple unresolved minima.
     pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
         let (ud, vd) = (self.u_domain(), self.v_domain());
-        let best = if let Some(held) = self.kept() {
+        let held = self.kept();
+        let best = if let Some(held) = held {
             let (index, distance) = held.cloud.nearest(p);
             let columns = held.vs.len();
             (distance, held.us[index / columns], held.vs[index % columns])
@@ -877,11 +963,36 @@ impl NurbsSurface {
         // endpoint: a tiny spatial error can still change the normal.
         let stop = 8. * f64::EPSILON * p.norm().max(1.);
         let (u, v, _) = self.settle_on(p, best.1, best.2, stop);
-        if self.point(u, v).distance(p) <= best.0 {
-            (u, v)
+        let distance = self.point(u, v).distance(p);
+        let mut best = if distance <= best.0 {
+            (distance, u, v)
         } else {
-            (best.1, best.2)
+            best
+        };
+        if best.0 <= stop {
+            return (best.1, best.2);
         }
+        let fresh;
+        let patches = if let Some(held) = held {
+            &held.patches
+        } else {
+            fresh = self.projection_patches();
+            &fresh
+        };
+        for patch in patches {
+            if patch.distance_bound(p) > best.0 + stop {
+                continue;
+            }
+            let (u, v, _) = self.settle_on(p, patch.u.at(0.5), patch.v.at(0.5), stop);
+            let distance = self.point(u, v).distance(p);
+            if distance < best.0 {
+                best = (distance, u, v);
+                if distance <= stop {
+                    break;
+                }
+            }
+        }
+        (best.1, best.2)
     }
 
     /// The parameters of `p`, a point of the surface, searched for from a
