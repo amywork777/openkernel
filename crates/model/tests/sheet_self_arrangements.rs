@@ -221,7 +221,8 @@ fn nonswept(rational: bool, transposed: bool, scale: f64) -> Body {
 
 #[test]
 fn nonswept_tensor_crossing_keeps_all_skin() {
-    for (rational, transposed, scale) in [(false, false, 1.), (true, true, 3.)] {
+    for (rational, transposed, scale) in [(false, false, 1.), (true, true, 3.), (true, false, 30.)]
+    {
         let mut skin = nonswept(rational, transposed, scale);
         if transposed {
             skin.reverse_orientation();
@@ -280,6 +281,12 @@ fn nonswept_tensor_crossing_keeps_all_skin() {
             "grid partition alone does not resolve a crossing"
         );
         assert!(openkernel_topo::check(&result).is_empty());
+        let mesh = tessellate(
+            &result,
+            &FacetOptions::new(0.08 * scale / 30., 8_f64.to_radians()),
+        )
+        .unwrap();
+        assert!(!mesh.triangles.is_empty());
         assert!(
             (mass_properties(&skin).unwrap().area - mass_properties(&result).unwrap().area).abs()
                 < 1e-6 * scale * scale
