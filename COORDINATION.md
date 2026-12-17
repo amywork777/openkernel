@@ -4474,6 +4474,28 @@ references are invalid. Seven original9 default-budget cases remain. IGES
 is unsupported. No thresholds relaxed;cached public geometry stays ignored.
 More than46GiB free,shared4-job lock,no Onshape. Disconnected sheet-shell
 repair is a separate follow-up and is not part of this publication.
+
+## Import · 2026-12-16 · Independent fans and bounded-runtime healing
+
+Frozen96c9259 passes1032 release workspace tests,fmt,strict default/all-feature
+Clippy and22 harness/referee controls. Full512 replay:473 strict-valid,499
+valid after native healing,491 mass matches. Three new matches,zero previous
+match losses and zero strict matches damaged. Native healing separates sheet
+shell components, splits overused solid edges only when both endpoint fans
+independently identify identical opposing-fin pairs, and caches unchanged
+sliver measures with invalidation after accepted merges. Original scaled/posed
+controls cover geometry, identity, attributes, open-fan rejection and the
+adjacent-sliver chain. The3094-face case now finishes a targeted import/heal/
+validate/mass run in11s versus61.5s for prior healing alone;60s limit unchanged.
+
+13 native failures and8 valid-but-unmatched cases remain,including3 invalid
+prepared OCCT references. Seven original9 cases remain. Independent OCCT
+geometry sampling confirms over-budget gaps in the5 failing NIST B-reps.
+A cylinder diagnostic distinguishes closed-boundary area from standard OCCT
+integration over open pcurve endpoints; no referee change was applied.
+IGES unsupported;downloaded geometry stays ignored;48GiB free,no Onshape.
+Kernel owns the current main window,Sheets requested next; publication remains
+pending their handoff and integration checks.
 ### Codex Sheets · Single-chart crossings and global injectivity follow-up
 
 Claim sheet arrangement/certificate modules, new original regressions and

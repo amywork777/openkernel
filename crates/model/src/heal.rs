@@ -34,6 +34,8 @@ pub struct HealReport {
     pub merged_sliver_faces: usize,
     pub repaired_orientations: usize,
     pub split_vertices: usize,
+    pub split_edge_fans: usize,
+    pub split_shells: usize,
     pub reparameterized_splines: usize,
     pub reconstructed_splines: usize,
     pub rebuilt_pcurves: usize,
@@ -147,6 +149,34 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         ..Default::default()
     };
     vertices::stitch(&mut body, options, &mut report);
+    // An overused edge can identify otherwise independent closed face fans.
+    // Both endpoints must agree on the pairing before any topology changes.
+    for fault in check(&body) {
+        let (FaultCode::EdgeNotManifold, Some(EntityRef::Edge(edge))) = (fault.code, fault.entity)
+        else {
+            continue;
+        };
+        let before = check(&body);
+        let mut candidate = body.clone();
+        let Ok(count) = candidate.split_edge_fans(edge) else {
+            continue;
+        };
+        let split = candidate
+            .edge(edge)
+            .ends
+            .into_iter()
+            .flatten()
+            .map(|v| candidate.split_vertex_fans(v).unwrap_or(0))
+            .sum::<usize>();
+        if count > 0 && check(&candidate).len() < before.len() && acceptable(&before, &candidate) {
+            body = candidate;
+            report.split_edge_fans += count;
+            report.split_vertices += split;
+        } else if count > 0 {
+            report.rejected_repairs += 1;
+        }
+    }
+
     // Multiple pinches can be coupled by the shell's Euler characteristic.
     // Validate the complete fan split transaction, not its odd intermediate
     // vertex counts. If the batch is unsupported, retain independent repairs.
@@ -165,7 +195,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         .sum::<usize>();
     if count > 0 && acceptable(&report.before_faults, &candidate) {
         body = candidate;
-        report.split_vertices = count;
+        report.split_vertices += count;
     } else {
         for vertex in vertices {
             let before = check(&body);
@@ -180,6 +210,63 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
     }
     // A geometrically closed spline can arrive with a nonperiodic chart.
     // Certify the full seam before recovering the missing parameter wrap.
+    let before = check(&body);
+    let chart_faces = before
+        .iter()
+        .filter_map(|fault| match (fault.code, fault.entity) {
+            (FaultCode::LoopOrientation, Some(EntityRef::Face(face))) => Some(face),
+            _ => None,
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut chart_curves = std::collections::BTreeMap::new();
+    for edge in body.edges() {
+        let e = body.edge(edge);
+        if !e
+            .fins
+            .iter()
+            .any(|&f| chart_faces.contains(&body.fin_face(f)))
+        {
+            continue;
+        }
+        let (Some(id), Some([a, b]), Some(interval)) = (e.curve, e.ends, body.edge_interval(edge))
+        else {
+            continue;
+        };
+        let c = body.curve(id);
+        if a == b || (interval.end - interval.start) * c.sense.sign() >= 0. {
+            continue;
+        }
+        let Some(Curve::Nurbs(n)) = c.def.as_basic() else {
+            continue;
+        };
+        if let Some(n) = curves::periodic_chart(n, options.tolerance.min(body.res_linear())) {
+            chart_curves.insert(id, n);
+        }
+    }
+    if !chart_curves.is_empty() {
+        // Shared carriers can couple several faulty loops. Validate their
+        // chart recovery together before trying independent changes.
+        let mut candidate = body.clone();
+        for (&id, n) in &chart_curves {
+            candidate.set_curve_geometry(id, n.clone());
+        }
+        if acceptable(&before, &candidate) && check(&candidate).len() < before.len() {
+            body = candidate;
+            report.reparameterized_splines += chart_curves.len();
+        } else {
+            for (id, n) in chart_curves {
+                let before = check(&body);
+                let mut candidate = body.clone();
+                candidate.set_curve_geometry(id, n);
+                if acceptable(&before, &candidate) && check(&candidate).len() < before.len() {
+                    body = candidate;
+                    report.reparameterized_splines += 1;
+                } else {
+                    report.rejected_repairs += 1;
+                }
+            }
+        }
+    }
     let chart_surfaces = check(&body)
         .into_iter()
         .filter_map(|fault| {
@@ -487,6 +574,7 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         }
     }
     // Remove only coplanar split faces, never an actual thin wall or bevel.
+    let mut sliver_measures = std::collections::BTreeMap::new();
     for edge in body.edges().collect::<Vec<_>>() {
         if !body.contains(edge) {
             continue;
@@ -510,23 +598,25 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         {
             continue;
         }
-        let thin = |f| {
-            let Ok(sheet) = crate::extract_sheet(&body, &[f]) else {
-                return false;
-            };
-            let Ok(m) = mass_properties(&sheet) else {
-                return false;
-            };
-            let perimeter: f64 = sheet
-                .edges()
-                .filter_map(|e| {
-                    sheet
-                        .edge(e)
-                        .ends
-                        .map(|v| sheet.position(v[0]).distance(sheet.position(v[1])))
-                })
-                .sum();
-            perimeter > 0. && 2. * m.area / perimeter <= options.sliver_width
+        let mut thin = |f| {
+            *sliver_measures.entry(f).or_insert_with(|| {
+                let Ok(sheet) = crate::extract_sheet(&body, &[f]) else {
+                    return false;
+                };
+                let Ok(m) = mass_properties(&sheet) else {
+                    return false;
+                };
+                let perimeter: f64 = sheet
+                    .edges()
+                    .filter_map(|e| {
+                        sheet
+                            .edge(e)
+                            .ends
+                            .map(|v| sheet.position(v[0]).distance(sheet.position(v[1])))
+                    })
+                    .sum();
+                perimeter > 0. && 2. * m.area / perimeter <= options.sliver_width
+            })
         };
         if !thin(f) && !thin(g) {
             continue;
@@ -539,8 +629,34 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
         if acceptable(&before, &candidate) {
             body = candidate;
             report.merged_sliver_faces += 1;
+            // A merged face has a new area and perimeter. Its old thinness
+            // must never trigger another merge. Other faces are unchanged.
+            sliver_measures.remove(&f);
+            sliver_measures.remove(&g);
         } else {
             report.rejected_repairs += 1;
+        }
+    }
+    // Sewing can leave several disjoint sheet components in one imported shell.
+    // Separate those components without moving geometry or inferring solids.
+    for fault in check(&body) {
+        let (FaultCode::ShellNotConnected, Some(EntityRef::Shell(shell))) =
+            (fault.code, fault.entity)
+        else {
+            continue;
+        };
+        let before = check(&body);
+        let mut candidate = body.clone();
+        if let Ok(count) = candidate.split_sheet_shell(shell) {
+            if count > 0
+                && check(&candidate).len() < before.len()
+                && acceptable(&before, &candidate)
+            {
+                body = candidate;
+                report.split_shells += count;
+            } else if count > 0 {
+                report.rejected_repairs += 1;
+            }
         }
     }
     // Region membership identifies outward exterior shells and inward cavity
