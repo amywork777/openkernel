@@ -1,0 +1,949 @@
+diff --git a/crates/model/src/boolean/arrange.rs b/crates/model/src/boolean/arrange.rs
+index 8f5c77a..489cc33 100644
+--- a/crates/model/src/boolean/arrange.rs
++++ b/crates/model/src/boolean/arrange.rs
+@@ -1054,8 +1054,19 @@ pub(crate) fn arrange(
+                 continue;
+             }
+         }
+-        let twin =
+-            (by_ends.held(ends)).find(|&id| same_piece(&arrangement.pieces[id], &piece, merge));
++        let twin = (by_ends.held(ends)).find(|&id| {
++            let held = &arrangement.pieces[id];
++            let tolerance = held
++                .sources
++                .iter()
++                .map(|&(k, e)| bodies[k].edges[&e].tolerance)
++                .fold(merge, f64::max);
++            if tolerance > merge {
++                same_tolerant_piece(held, &piece, tolerance)
++            } else {
++                same_piece(held, &piece, merge)
++            }
++        });
+         let id = match twin {
+             Some(id) => {
+                 arrangement.pieces[id].cut = true;
+@@ -1071,7 +1082,9 @@ pub(crate) fn arrange(
+             arrangement.contact_pieces.insert(id);
+         }
+         for k in 0..2 {
+-            if !segment.on[k] {
++            // Proximity to a rim's uncertainty band does not establish
++            // coincidence. An unmatched trace still cuts the face.
++            if !segment.on[k] || twin.is_none() {
+                 arrangement.interior[k][segment.faces[k]].insert(id);
+             }
+         }
+@@ -1263,6 +1276,24 @@ fn split_edge(
+     }
+ }
+ 
++/// Tolerant carrier agreement must hold along the interior, not only at
++/// a midpoint where different curves can cross. Endpoints already share
++/// arrangement vertices and carry their own uncertainty budgets.
++fn same_tolerant_piece(a: &Piece, b: &Piece, tolerance: f64) -> bool {
++    let near = |piece: &Piece, point: Point3| {
++        let (t, distance) = piece.nearest(point);
++        distance <= tolerance && piece.interval().contains(t, 0.)
++    };
++    same_piece(a, b, tolerance)
++        && (1..8).all(|i| {
++            let at = |p: &Piece| {
++                p.curve
++                    .point(p.span.0 + (p.span.1 - p.span.0) * i as f64 / 8.)
++            };
++            near(a, at(b)) && near(b, at(a))
++        })
++}
++
+ /// Whether two pieces with the same ends are the same stretch of curve.
+ fn same_piece(a: &Piece, b: &Piece, tolerance: f64) -> bool {
+     let near = |piece: &Piece, p: Point3| {
+@@ -1345,3 +1376,58 @@ mod tests {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tolerant_match_tests {
++    use super::*;
++    use openkernel_geom::{KnotVector, Line, NurbsCurve};
++    use openkernel_math::Frame;
++
++    #[test]
++    fn crossing_carriers_do_not_match_a_tolerant_rim_only_at_their_midpoint() {
++        for scale in [0.001, 1., 100.] {
++            for tilted in [false, true] {
++                let frame = if tilted {
++                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++                } else {
++                    Frame::world()
++                };
++                let a = Piece {
++                    curve: Arc::new(Line::new(frame.origin(), frame.x()).unwrap().into()),
++                    span: (0., scale),
++                    ends: Some([0, 1]),
++                    cut: false,
++                    sources: Sources::default(),
++                };
++                for (bow, expected) in [(0.001, true), (0.1, false)] {
++                    let control = vec![
++                        frame.point(0., 0., 0.),
++                        frame.point(scale / 3., bow * scale, 0.),
++                        frame.point(2. * scale / 3., -bow * scale, 0.),
++                        frame.point(scale, 0., 0.),
++                    ];
++                    let curve =
++                        NurbsCurve::new(3, KnotVector::bezier(3, 0., 1.).unwrap(), control, None)
++                            .unwrap();
++                    let b = Piece {
++                        curve: Arc::new(curve.into()),
++                        span: (0., 1.),
++                        ends: Some([0, 1]),
++                        cut: true,
++                        sources: Sources::default(),
++                    };
++                    let tolerance = 0.001 * scale;
++                    assert!(
++                        same_piece(&a, &b, tolerance),
++                        "the old midpoint-only comparison accepts both carriers"
++                    );
++                    assert_eq!(
++                        same_tolerant_piece(&a, &b, tolerance),
++                        expected,
++                        "scale={scale} tilted={tilted} bow={bow}"
++                    );
++                }
++            }
++        }
++    }
++}
+diff --git a/crates/model/src/boolean/mod.rs b/crates/model/src/boolean/mod.rs
+index 0f07c28..4cd3469 100644
+--- a/crates/model/src/boolean/mod.rs
++++ b/crates/model/src/boolean/mod.rs
+@@ -1322,7 +1322,8 @@ fn span_round(curve: &Curve, period: f64, piece: &arrange::Piece) -> Interval {
+ 
+ /// Preserve the distinct traces on both sides of an intact tolerant edge.
+ /// Match by support and orientation before copying anything. A merged
+-/// vertex, a different chart or an ambiguous seam needs reprojection.
++/// vertex or a different support needs reprojection. Repeated seam uses
++/// retain their distinct charts when their directions identify them uniquely.
+ fn reuse_traces(
+     out: &mut Body,
+     edge: EdgeId,
+@@ -1352,13 +1353,35 @@ fn reuse_traces(
+     };
+     let trace = |&fin| {
+         let surface = out.surface(support(out, fin)?).def.as_basic()?;
+-        let mut matches = input.edge(source).fins.iter().copied().filter(|&old| {
+-            support(input, old).is_some_and(|id| input.surface(id).def.as_basic() == Some(surface))
+-        });
+-        let old = matches.next()?;
+-        if matches.next().is_some() {
+-            return None;
+-        }
++        let same_support = |old: &openkernel_topo::FinId| {
++            support(input, *old).is_some_and(|id| input.surface(id).def.as_basic() == Some(surface))
++        };
++        let mut matches = input.edge(source).fins.iter().copied().filter(same_support);
++        let first = matches.next()?;
++        let old = if matches.next().is_none() {
++            first
++        } else {
++            // The two uses of a periodic seam share one support but keep
++            // distinct parameter traces. Their directed edge uses identify
++            // those traces without projecting either onto the other chart.
++            let direction = if turned {
++                out.fin(fin).sense.flipped()
++            } else {
++                out.fin(fin).sense
++            };
++            let mut directed = input
++                .edge(source)
++                .fins
++                .iter()
++                .copied()
++                .filter(same_support)
++                .filter(|&old| input.fin(old).sense == direction);
++            let old = directed.next()?;
++            if directed.next().is_some() {
++                return None;
++            }
++            old
++        };
+         let (curve, way) = input.fin_curve(old)?;
+         let reverse = (input.fin(old).sense != out.fin(fin).sense) != turned;
+         Some((fin, curve, if reverse { way.flipped() } else { way }))
+@@ -1716,3 +1739,124 @@ fn nest(
+     }
+     Ok(plan)
+ }
++
++#[cfg(test)]
++mod reuse_tests {
++    use super::*;
++    use openkernel_geom::{Circle, Cone, Cylinder, NurbsCurve, Plane};
++    use openkernel_math::Frame;
++    use std::sync::Arc;
++    fn seamed(conical: bool, scale: f64, frame: &Frame) -> Body {
++        let (r, h) = (2. * scale, 3. * scale);
++        let top = r + if conical { 0.2 * h } else { 0. };
++        let support: Surface = if conical {
++            Cone::new(frame.origin(), frame.z(), r, 0.2_f64.atan(), frame.x())
++                .unwrap()
++                .into()
++        } else {
++            Cylinder::new(frame.origin(), frame.z(), r, frame.x())
++                .unwrap()
++                .into()
++        };
++        let mut s = crate::primitives::Solid::new();
++        let wall = s.outward_face(support.clone());
++        let lower = s.outward_face(Plane::new(frame.origin(), -frame.z(), frame.x()).unwrap());
++        let upper =
++            s.outward_face(Plane::new(frame.point(0., 0., h), frame.z(), frame.x()).unwrap());
++        let vertices = [frame.point(r, 0., 0.), frame.point(top, 0., h)].map(|p| {
++            let p = s.body.add_point(p);
++            s.body.add_vertex(p)
++        });
++        let low = s.body.add_curve(
++            Circle::new(frame.origin(), frame.z(), frame.x(), r).unwrap(),
++            Sense::Positive,
++        );
++        let high = s.body.add_curve(
++            Circle::new(frame.point(0., 0., h), frame.z(), frame.x(), top).unwrap(),
++            Sense::Positive,
++        );
++        let line = s.body.add_curve(
++            Line::through(s.body.position(vertices[0]), s.body.position(vertices[1])).unwrap(),
++            Sense::Positive,
++        );
++        let low = s.body.add_edge(Some([vertices[0]; 2]), Some(low));
++        let high = s.body.add_edge(Some([vertices[1]; 2]), Some(high));
++        let seam = s.body.add_edge(Some(vertices), Some(line));
++        s.add_loop(
++            wall,
++            &[
++                (low, Sense::Positive),
++                (seam, Sense::Positive),
++                (high, Sense::Negative),
++                (seam, Sense::Negative),
++            ],
++        )
++        .unwrap();
++        s.add_loop(lower, &[(low, Sense::Negative)]).unwrap();
++        s.add_loop(upper, &[(high, Sense::Positive)]).unwrap();
++        let mut body = s.finish(&[]).unwrap();
++        for fin in body.edge(seam).fins.clone() {
++            let points = if body.fin(fin).sense.is_positive() {
++                [
++                    Vec3::new(std::f64::consts::TAU, 0., 0.),
++                    Vec3::new(std::f64::consts::TAU, h, 0.),
++                ]
++            } else {
++                [Vec3::new(0., h, 0.), Vec3::ZERO]
++            };
++            let sp = SpCurve::new(
++                support.clone(),
++                NurbsCurve::segment(points[0], points[1]).unwrap(),
++            )
++            .unwrap();
++            let c = body.add_curve(sp, Sense::Positive);
++            body.set_fin_curve(fin, Some(c));
++        }
++        body.set_edge_curve(seam, None);
++        body.set_edge_tolerance(seam, Some(1e-5 * scale)).unwrap();
++        assert_eq!(check(&body), []);
++        body
++    }
++    #[test]
++    fn intact_tolerant_seams_reuse_their_directed_fin_charts() {
++        for scale in [0.01, 1., 10.] {
++            for tilted in [false, true] {
++                let frame = if tilted {
++                    Frame::from_z(Vec3::new(3., -2., 1.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++                } else {
++                    Frame::world()
++                };
++                for conical in [false, true] {
++                    let input = seamed(conical, scale, &frame);
++                    let edge = input
++                        .edges()
++                        .find(|&e| input.edge(e).tolerance.is_some())
++                        .unwrap();
++                    let prepared = Prepared::new(&input, input.res_linear()).unwrap();
++                    let data = &prepared.edges[&edge];
++                    let mut sources = arrange::Sources::default();
++                    sources.push((0, edge));
++                    let piece = arrange::Piece {
++                        curve: Arc::new(data.curve.clone()),
++                        span: data.span,
++                        ends: Some([0, 1]),
++                        cut: false,
++                        sources,
++                    };
++                    let mut out = input.clone();
++                    for fin in out.edge(edge).fins.clone() {
++                        out.set_fin_curve(fin, None);
++                    }
++                    assert!(
++                        reuse_traces(&mut out, edge, &piece, [&prepared, &prepared], false)
++                            .is_some()
++                    );
++                    assert_eq!(check(&out), []);
++                    for fin in input.edge(edge).fins.clone() {
++                        assert_eq!(input.fin_curve(fin), out.fin_curve(fin));
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/crates/model/src/boolean/prepare.rs b/crates/model/src/boolean/prepare.rs
+index 94f7c42..9267928 100644
+--- a/crates/model/src/boolean/prepare.rs
++++ b/crates/model/src/boolean/prepare.rs
+@@ -441,18 +441,71 @@ impl<'a> Prepared<'a> {
+             data.surface.v_range().interval,
+         ];
+         let outline = self.outline(face);
+-        let Some(bounds) = outline.reach() else {
++        let Some(mut bounds) = outline.reach() else {
+             return natural;
+         };
++        // On a periodic support the face can occupy the complement of the
++        // coordinate bounds of its loops (for example a toroidal band across
++        // v = 0). No boundary crosses that complementary strip, so its
++        // midpoint determines whether the trace window must include it.
++        for k in 0..2 {
++            if let Some(period) = outline.periods[k] {
++                if bounds[k][1] - bounds[k][0] < period {
++                    let mut middle = bounds.map(|b| 0.5 * (b[0] + b[1]));
++                    middle[k] += 0.5 * period;
++                    if outline.contains(middle) {
++                        bounds[k][1] = bounds[k][0] + period;
++                    }
++                }
++            }
++        }
+         let (low, high) = (
+             outline.surface_uv([bounds[0][0], bounds[1][0]]),
+             outline.surface_uv([bounds[0][1], bounds[1][1]]),
+         );
+-        let widened = |a: f64, b: f64| {
+-            let margin = 0.02 * (b - a).abs() + 1e-9;
++        // A trace must stop outside the uncertainty band of a face's rims.
++        // Relative chart padding alone can end inside a tolerant narrow face's
++        // boundary band, making an exterior fragment look like a missing cut.
++        let tolerance = data
++            .fins
++            .iter()
++            .map(|(e, _)| self.edges[e].tolerance)
++            .fold(self.tolerance, f64::max);
++        let scales = match data.surface {
++            Surface::Plane(_) => [1., 1.],
++            Surface::Cylinder(c) => [c.radius, 1.],
++            Surface::Cone(c) => {
++                let slope = c.sin_half_angle / c.cos_half_angle;
++                [
++                    (c.radius + slope * low.1)
++                        .min(c.radius + slope * high.1)
++                        .max(0.),
++                    (1. + slope * slope).sqrt(),
++                ]
++            }
++            Surface::Sphere(s) => [
++                s.radius
++                    * low
++                        .1
++                        .abs()
++                        .max(high.1.abs())
++                        .min(std::f64::consts::FRAC_PI_2)
++                        .cos(),
++                s.radius,
++            ],
++            Surface::Torus(t) => [(t.major_radius - t.minor_radius).max(0.), t.minor_radius],
++            _ => [f64::INFINITY; 2],
++        };
++        let widened = |k: usize, a: f64, b: f64| {
++            let geometric = if scales[k] > 0. {
++                4. * tolerance / scales[k]
++            } else {
++                natural[k].length()
++            };
++            let margin = (0.02 * (b - a).abs() + 1e-9).max(geometric.min(natural[k].length()));
+             Interval::new(a.min(b) - margin, a.max(b) + margin)
+         };
+-        [widened(low.0, high.0), widened(low.1, high.1)]
++        [widened(0, low.0, high.0), widened(1, low.1, high.1)]
+     }
+ 
+     /// Where a point of the face's surface is relative to the face.
+@@ -770,3 +823,102 @@ fn face_bounds(
+     }
+     bounds.ok_or(BooleanError::Unbounded)
+ }
++
++#[cfg(test)]
++mod window_tests {
++    use super::*;
++    use openkernel_math::Frame;
++    #[test]
++    fn narrow_analytic_windows_clear_tolerant_rim_bands() {
++        let mut bounded = [0; 2];
++        for scale in [0.01, 1., 10.] {
++            for tilted in [false, true] {
++                for variant in 0..3 {
++                    let ring = variant > 0;
++                    let frame = if tilted {
++                        Frame::from_z(Vec3::new(2., -3., 1.) * scale, Vec3::new(1., 2., 3.))
++                            .unwrap()
++                    } else {
++                        Frame::world()
++                    };
++                    let initial = if ring {
++                        crate::cylinder(&frame, 2. * scale, 4. * scale).unwrap()
++                    } else {
++                        crate::block(&frame, 8. * scale, 6. * scale, 10. * scale).unwrap()
++                    };
++                    let edge = initial.edges().nth(usize::from(variant == 2)).unwrap();
++                    let mut body = crate::blend_edges(&initial, &[edge], 0.2 * scale).unwrap();
++                    for edge in body.edges().collect::<Vec<_>>() {
++                        let (curve, way) = body.edge_curve(edge).unwrap();
++                        let span = body.edge_interval(edge).unwrap();
++                        let curve: Curve = openkernel_geom::TrimmedCurve::new(
++                            curve.clone(),
++                            span.start.min(span.end),
++                            span.start.max(span.end),
++                        )
++                        .unwrap()
++                        .into();
++                        for fin in body.edge(edge).fins.clone() {
++                            let id = body.add_curve(curve.clone(), way * body.fin(fin).sense);
++                            body.set_fin_curve(fin, Some(id));
++                        }
++                        body.set_edge_curve(edge, None);
++                        body.set_edge_tolerance(edge, Some(0.01 * scale)).unwrap();
++                    }
++                    assert_eq!(openkernel_topo::check(&body), []);
++                    let prepared = Prepared::new(&body, body.res_linear()).unwrap();
++                    let face = prepared
++                        .faces
++                        .iter()
++                        .position(|f| {
++                            if ring {
++                                matches!(f.surface, Surface::Torus(_))
++                            } else {
++                                matches!(f.surface, Surface::Cylinder(_))
++                            }
++                        })
++                        .unwrap();
++                    let window = prepared.window(face);
++                    let surface = prepared.faces[face].surface;
++                    let k = usize::from(ring);
++                    if variant == 1 && !tilted {
++                        assert!(window[1].length() >= std::f64::consts::TAU);
++                    }
++                    let range = if ring {
++                        surface.v_range()
++                    } else {
++                        surface.u_range()
++                    };
++                    // A full periodic window wraps rather than ending at these coordinates.
++                    if range
++                        .period()
++                        .is_some_and(|p| window[k].length() >= p * (1. - 1e-9))
++                    {
++                        continue;
++                    }
++                    bounded[usize::from(ring)] += 1;
++                    for side in [0., 1.] {
++                        let uv = if ring {
++                            [window[0].at(0.371), window[1].at(side)]
++                        } else {
++                            [window[0].at(side), window[1].at(0.5)]
++                        };
++                        let point = surface.point(uv[0], uv[1]);
++                        assert_eq!(
++                            prepared.locate(face, point),
++                            Where::Outside,
++                            "scale={scale} tilted={tilted} ring={ring} side={side} window={window:?} reach={:?} surface={surface:?}", prepared.outline(face).reach()
++                        );
++                        let distance = prepared.faces[face]
++                            .fins
++                            .iter()
++                            .map(|(e, _)| prepared.edges[e].nearest(point).distance)
++                            .fold(f64::INFINITY, f64::min);
++                        assert!(distance > 0.02 * scale, "{distance}");
++                    }
++                }
++            }
++        }
++        assert!(bounded.iter().all(|n| *n > 0));
++    }
++}
+diff --git a/crates/model/src/boolean/spherical.rs b/crates/model/src/boolean/spherical.rs
+index 86a14dc..35cc3a4 100644
+--- a/crates/model/src/boolean/spherical.rs
++++ b/crates/model/src/boolean/spherical.rs
+@@ -1,4 +1,4 @@
+-//! Region signatures for circular trims on a sphere. Euclidean and spherical
++//! Region signatures for circular and intersection trims on a sphere. Euclidean and spherical
+ //! distances have the same nearest boundary point. Its directed edge or vertex
+ //! sector determines the side, without flattening small cuts into UV chords.
+ use super::arrange::{Arrangement, Use};
+@@ -23,16 +23,12 @@ impl<'a> Classifier<'a> {
+         let Surface::Sphere(sphere) = surface else {
+             return None;
+         };
+-        loops
+-            .iter()
+-            .flatten()
+-            .all(|u| matches!(arrangement.pieces[u.piece].curve.as_ref(), Curve::Circle(_)))
+-            .then_some(Self {
+-                arrangement,
+-                sphere,
+-                orientation,
+-                loops,
+-            })
++        Some(Self {
++            arrangement,
++            sphere,
++            orientation,
++            loops,
++        })
+     }
+ 
+     fn normal(&self, p: Point3) -> Vec3 {
+@@ -103,14 +99,27 @@ impl<'a> Classifier<'a> {
+         Some(angle(direction) < angle(incoming))
+     }
+ 
+-    pub fn signature(&self, point: Point3) -> Option<Vec<i32>> {
+-        self.loops
++    pub fn supports(&self, ring: &[Use]) -> bool {
++        let mut vertices = std::collections::BTreeSet::new();
++        let mut boundary = ring
+             .iter()
+-            .map(|ring| self.inside(ring, point).map(i32::from))
+-            .collect()
++            .filter(|u| !ring.contains(&u.reversed()))
++            .peekable();
++        // Paired uses are a seam, with no distinct inside/outside region.
++        boundary.peek().is_some()
++            && boundary.all(|u| {
++                let p = &self.arrangement.pieces[u.piece];
++                matches!(p.curve.as_ref(), Curve::Circle(_) | Curve::Intersection(_))
++                    && p.ends
++                        .map_or(true, |ends| vertices.insert(ends[usize::from(!u.forward)]))
++            })
+     }
+ 
+-    pub fn left_signature(&self, ring: &[Use]) -> Option<Vec<i32>> {
++    pub fn side(&self, ring: &[Use], point: Point3) -> Option<i32> {
++        self.inside(ring, point).map(i32::from)
++    }
++
++    pub fn left_point(&self, ring: &[Use]) -> Option<Point3> {
+         for &used in ring {
+             let piece = &self.arrangement.pieces[used.piece];
+             if ring.contains(&used.reversed()) {
+@@ -126,8 +135,12 @@ impl<'a> Classifier<'a> {
+                     .normalized()?;
+                 // A ball clear of every other piece bounds a path that cannot
+                 // cross another trim. Restrict the step to that ball.
+-                let Curve::Circle(circle) = piece.curve.as_ref() else {
+-                    return None;
++                let radius = match piece.curve.as_ref() {
++                    Curve::Circle(circle) => circle.radius,
++                    _ => {
++                        let d = piece.curve.derivs(t);
++                        d.d1.norm().powi(3) / d.d1.cross(d.d2).norm()
++                    }
+                 };
+                 let room = self
+                     .loops
+@@ -135,7 +148,7 @@ impl<'a> Classifier<'a> {
+                     .flatten()
+                     .filter(|u| u.piece != used.piece)
+                     .map(|u| self.arrangement.pieces[u.piece].nearest(q).1)
+-                    .fold(self.sphere.radius.min(circle.radius), f64::min);
++                    .fold(self.sphere.radius.min(radius), f64::min);
+                 let step = 0.1 * room;
+                 // This witness only identifies a topological side. A short
+                 // trim can be smaller than model resolution; resolution still
+@@ -149,12 +162,239 @@ impl<'a> Classifier<'a> {
+                 let p = self.sphere.centre
+                     + (q - self.sphere.centre + left * step).normalized()? * self.sphere.radius;
+                 if self.inside(ring, p) == Some(true) {
+-                    if let Some(signature) = self.signature(p) {
+-                        return Some(signature);
+-                    }
++                    return Some(p);
+                 }
+             }
+         }
+         None
+     }
+ }
++
++#[cfg(test)]
++mod intersection_tests {
++    use super::super::arrange::{Piece, Sources};
++    use super::*;
++    use openkernel_geom::{Circle, Cylinder, IntersectionCurve};
++    use openkernel_math::Frame;
++    use std::sync::Arc;
++
++    #[test]
++    fn thin_spherical_lenses_keep_both_sides_of_curved_trims() {
++        for scale in [0.1, 10.] {
++            for tilted in [false, true] {
++                let frame = if tilted {
++                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++                } else {
++                    Frame::world()
++                };
++                let r = scale;
++                let radius = 100. * r;
++                let centre = radius + 0.3 * r;
++                let sphere =
++                    Sphere::new(frame.point(0., 0., centre), radius, frame.z(), frame.x()).unwrap();
++                let surface: Surface = sphere.into();
++                let cylinder: Surface = Cylinder::new(frame.origin(), frame.x(), r, frame.z())
++                    .unwrap()
++                    .into();
++                let xmax = (0.7 * r * (2. * radius - 0.7 * r)).sqrt();
++                let umax = ((r * r + centre * centre - radius * radius) / (2. * centre * r)).acos();
++                let points = (0..=1024)
++                    .map(|i| {
++                        let t = std::f64::consts::TAU * (i % 1024) as f64 / 1024.;
++                        let u = umax * t.sin();
++                        let x =
++                            (4. * centre * r * ((umax + u) * 0.5).sin() * ((umax - u) * 0.5).sin())
++                                .max(0.)
++                                .sqrt()
++                                * t.cos().signum();
++                        frame.point(x, r * u.sin(), r * u.cos())
++                    })
++                    .collect();
++                let curve = Curve::Intersection(
++                    IntersectionCurve::new(cylinder.clone(), surface.clone(), points, true)
++                        .unwrap(),
++                );
++                let curve = &curve;
++                for inset in [0.01, 0.0001, 0.000001] {
++                    let x = xmax * (1. - inset);
++                    let z = (x * x + r * r + centre * centre - radius * radius) / (2. * centre);
++                    let y = ((r - z) * (r + z)).sqrt();
++                    let points = [frame.point(x, y, z), frame.point(x, -y, z)];
++                    let circle: Curve = Circle::new(
++                        frame.point(x, 0., centre),
++                        frame.x(),
++                        frame.z(),
++                        (radius * radius - x * x).sqrt(),
++                    )
++                    .unwrap()
++                    .into();
++                    let arc = |c: &Curve, keep: &dyn Fn(Point3) -> bool| {
++                        let p = c.range().period().unwrap();
++                        let a = c.parameter_of(points[0]);
++                        let b = a + (c.parameter_of(points[1]) - a).rem_euclid(p);
++                        if keep(c.point(0.5 * (a + b))) {
++                            (a, b)
++                        } else {
++                            (a, b - p)
++                        }
++                    };
++                    let span = arc(curve, &|p| (p - frame.origin()).dot(frame.x()) > x);
++                    let circular = arc(&circle, &|p| (p - frame.origin()).dot(frame.z()) < centre);
++                    let mut a = Arrangement {
++                        vertices: points.to_vec(),
++                        ..Default::default()
++                    };
++                    for (c, span) in [(curve.clone(), span), (circle, circular)] {
++                        a.pieces.push(Piece {
++                            curve: Arc::new(c),
++                            span,
++                            ends: Some([0, 1]),
++                            cut: true,
++                            sources: Sources::default(),
++                        });
++                    }
++                    let rings = vec![
++                        vec![
++                            Use {
++                                piece: 0,
++                                forward: true,
++                            },
++                            Use {
++                                piece: 1,
++                                forward: false,
++                            },
++                        ],
++                        vec![
++                            Use {
++                                piece: 1,
++                                forward: true,
++                            },
++                            Use {
++                                piece: 0,
++                                forward: false,
++                            },
++                        ],
++                    ];
++                    let groups = super::super::trace::group_loops(
++                        &a,
++                        &surface,
++                        Sense::Positive,
++                        &rings,
++                        &[],
++                        1e-9 * scale,
++                    )
++                    .unwrap();
++                    assert_eq!(
++                        groups.len(),
++                        2,
++                        "scale={scale} tilted={tilted} inset={inset}"
++                    );
++                    let lens = |p: Point3| {
++                        (p - frame.origin()).dot(frame.x()) > x && cylinder.signed_distance(p) < 0.
++                    };
++                    let locations: Vec<_> = groups
++                        .iter()
++                        .map(|g| lens(g.sample.expect("interior witness").0))
++                        .collect();
++                    assert_ne!(
++                        locations[0], locations[1],
++                        "scale={scale} tilted={tilted} inset={inset}"
++                    );
++                }
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod seam_region_tests {
++    use super::super::arrange::{Piece, Sources};
++    use super::*;
++    use openkernel_geom::Circle;
++    use openkernel_math::Frame;
++    use std::sync::Arc;
++
++    #[test]
++    fn canceling_seam_uses_remain_in_their_spherical_region() {
++        for scale in [0.01, 1., 10.] {
++            for tilted in [false, true] {
++                let frame = if tilted {
++                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
++                } else {
++                    Frame::world()
++                };
++                let sphere: Surface = Sphere::new(frame.origin(), scale, frame.z(), frame.x())
++                    .unwrap()
++                    .into();
++                for height in [-0.4, 0.4] {
++                    let equator: Curve = Circle::new(frame.origin(), frame.z(), frame.x(), scale)
++                        .unwrap()
++                        .into();
++                    let seam: Curve = Circle::new(
++                        frame.point(0., 0., height * scale),
++                        frame.z(),
++                        frame.x(),
++                        scale * (1. - height * height).sqrt(),
++                    )
++                    .unwrap()
++                    .into();
++                    let mut a = Arrangement {
++                        vertices: vec![seam.point(-0.4), seam.point(0.5)],
++                        ..Default::default()
++                    };
++                    a.pieces.push(Piece {
++                        curve: Arc::new(equator),
++                        span: (0., TAU),
++                        ends: None,
++                        cut: true,
++                        sources: Sources::default(),
++                    });
++                    a.pieces.push(Piece {
++                        curve: Arc::new(seam),
++                        span: (-0.4, 0.5),
++                        ends: Some([0, 1]),
++                        cut: true,
++                        sources: Sources::default(),
++                    });
++                    let loops = vec![
++                        vec![Use {
++                            piece: 0,
++                            forward: true,
++                        }],
++                        vec![Use {
++                            piece: 0,
++                            forward: false,
++                        }],
++                        vec![
++                            Use {
++                                piece: 1,
++                                forward: true,
++                            },
++                            Use {
++                                piece: 1,
++                                forward: false,
++                            },
++                        ],
++                    ];
++                    let groups = super::super::trace::group_loops(
++                        &a,
++                        &sphere,
++                        Sense::Positive,
++                        &loops,
++                        &[],
++                        1e-8 * scale,
++                    )
++                    .unwrap();
++                    assert_eq!(groups.len(), 2);
++                    let held = groups.iter().find(|g| g.loops.contains(&2)).unwrap();
++                    let p = held.sample.expect("region witness").0;
++                    assert!(
++                        (p - frame.origin()).dot(frame.z()) * height > 0.,
++                        "scale={scale} tilted={tilted} height={height}"
++                    );
++                    assert_eq!(held.loops.len(), 2);
++                }
++            }
++        }
++    }
++}
+diff --git a/crates/model/src/boolean/trace.rs b/crates/model/src/boolean/trace.rs
+index 395871f..5f51825 100644
+--- a/crates/model/src/boolean/trace.rs
++++ b/crates/model/src/boolean/trace.rs
+@@ -449,6 +449,25 @@ pub(crate) fn group_loops(
+             sample: None,
+         }]);
+     };
++    let exact_loops: Vec<bool> = loops
++        .iter()
++        .map(|ring| exact.as_ref().is_some_and(|e| e.supports(ring)))
++        .collect();
++    let signature_at = |uv: [f64; 2]| {
++        let mut signature = outline.crossings_by_loop(reference, uv);
++        if let Some(exact) = &exact {
++            let (u, v) = outline.surface_uv(uv);
++            let point = surface.point(u, v);
++            for (i, t) in traced.iter().enumerate() {
++                if exact_loops[i] {
++                    if let Some(t) = *t {
++                        signature[t] = exact.side(&loops[i], point)?;
++                    }
++                }
++            }
++        }
++        Some(signature)
++    };
+     // Loops bound the same face when a point just to the left of each is
+     // on the same side of every loop.
+     //
+@@ -459,13 +478,27 @@ pub(crate) fn group_loops(
+     let circuits: Vec<Vec<i32>> = [0, 1]
+         .into_iter()
+         .filter(|&axis| outline.periods[axis].is_some())
+-        .map(|axis| (outline.loops.iter().map(|l| l.winding[1 - axis])).collect())
++        .map(|axis| {
++            outline
++                .loops
++                .iter()
++                .enumerate()
++                .map(|(t, l)| {
++                    if traced
++                        .iter()
++                        .enumerate()
++                        .any(|(i, j)| *j == Some(t) && exact_loops[i])
++                    {
++                        0
++                    } else {
++                        l.winding[1 - axis]
++                    }
++                })
++                .collect()
++        })
+         .filter(|round: &Vec<i32>| round.iter().any(|&w| w != 0))
+         .collect();
+     let same_side = |s: &[i32], t: &[i32]| {
+-        if exact.is_some() {
+-            return s == t;
+-        }
+         const TURNS: std::ops::RangeInclusive<i32> = -2..=2;
+         let reaches = |turns: &[i32]| {
+             (0..s.len()).all(|i| {
+@@ -484,16 +517,30 @@ pub(crate) fn group_loops(
+     let mut groups: Vec<Group> = Vec::new();
+     let mut signatures: Vec<Vec<i32>> = Vec::new();
+     for (i, left) in lefts.iter().enumerate() {
+-        let signature = if let Some(exact) = &exact {
+-            exact
+-                .left_signature(&loops[i])
+-                .ok_or(BooleanError::Unclassified)?
++        let ring = &loops[i];
++        let point = if exact_loops[i] {
++            Some(
++                exact
++                    .as_ref()
++                    .unwrap()
++                    .left_point(ring)
++                    .ok_or(BooleanError::Unclassified)?,
++            )
++        } else if exact.is_some() && ring.iter().all(|u| ring.contains(&u.reversed())) {
++            // A canceling seam has no preferred side. Its position assigns
++            // it to a region cut out by the other loops.
++            ring.first().map(|u| arrangement.pieces[u.piece].midpoint())
+         } else {
+-            match left {
+-                Some(left) => outline.crossings_by_loop(reference, *left),
+-                None => outline.crossings_by_loop(reference, reference),
+-            }
++            None
+         };
++        let uv = point
++            .map(|p| {
++                let (u, v) = surface.parameters_of(p);
++                outline.outline_uv(u, v)
++            })
++            .unwrap_or_else(|| left.unwrap_or(reference));
++
++        let signature = signature_at(uv).ok_or(BooleanError::Unclassified)?;
+         match signatures.iter().position(|s| same_side(s, &signature)) {
+             Some(g) => groups[g].loops.push(i),
+             None => {
+@@ -526,27 +573,12 @@ pub(crate) fn group_loops(
+         } else if outline.poles[1].is_some_and(|pole| (uv[1] - pole).abs() <= inwards) {
+             uv[1] -= inwards;
+         }
+-        let signature = if let Some(exact) = &exact {
+-            let (u, v) = outline.surface_uv(uv);
+-            exact
+-                .signature(surface.point(u, v))
+-                .ok_or(BooleanError::Unclassified)?
+-        } else {
+-            outline.crossings_by_loop(reference, uv)
+-        };
++        let signature = signature_at(uv).ok_or(BooleanError::Unclassified)?;
+         let g = (signatures.iter())
+             .position(|s| same_side(s, &signature))
+             .unwrap_or(0);
+         groups[g].isolated.push(vertex);
+     }
+-    let signature_at = |uv: [f64; 2]| {
+-        if let Some(exact) = &exact {
+-            let (u, v) = outline.surface_uv(uv);
+-            exact.signature(surface.point(u, v))
+-        } else {
+-            Some(outline.crossings_by_loop(reference, uv))
+-        }
+-    };
+     let ranges = [surface.u_range(), surface.v_range()];
+     // A point well inside each face: step in from the middles of the
+     // longest boundary segments and keep the point with most room.

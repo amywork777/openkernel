@@ -1,0 +1,7 @@
+{
+  "base": "9c9ad9dfac4f77d91a890f41940bcd218d30ee2d",
+  "binary_sha256": "1e0e19583e3f3a2a0578bc3ae4c120fb96a8ae19016dc173a5091c113d16f3ce",
+  "patch_sha256": "f826a0258a37114ec3d0e5f11a540f41ab910711a30dc6f3eef6b74f7173ce73",
+  "gated_source_base": "f3c2dfdd07cc4cda0c2efe2589d5b8e8ae101c31",
+  "post_gate_merge": "import metadata only, no compiled source changes"
+}

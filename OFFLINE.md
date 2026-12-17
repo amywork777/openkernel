@@ -1702,3 +1702,29 @@ retain the initial seam-parameter regression caught and fixed during full
 validation. These are offline geometry checks, not new Parasolid parity.
 No Onshape calls. Experimental imported-Boolean and arbitrary mixed-convexity
 network work is separate from this published milestone.
+
+## Imported Boolean recovery · 2026-12-16
+
+General fixes preserve directed tolerant seam charts, widen analytic trace
+windows beyond declared rim uncertainty, retain unmatched cuts in tolerance
+bands, and classify curved spherical loops without assigning an independent
+region to a canceling seam. Exact mode and caller tolerances remain unchanged.
+Source milestones `c327f27` and `17b643f` add five tests with66 original
+scale/pose/shape controls. Combined validation with published import/sheet
+changes passes1055 release all-feature workspace tests,fmt and strict
+Clippy with both default and all features.
+
+The same frozen12-file ×2-tool ×3-operation replay now passes72/72 versus61/72:
+all eleven original failures recovered,zero losses,no exclusions or time-limit
+changes. The final combined executable retains every recorded input/result
+field from the earlier candidate. Independent OCCT references for all eleven
+recovered operations are valid; maximum relative volume difference9.473e-6.
+Comparison uses original cached imports versus native healed imports and
+identical exact tools. Final reference reuse checks all four tool STEP hashes;
+it is not a second fresh OCCT run. Native result STEP readback remains blocked
+for some tolerant-edge/vertex representations. These are offline development
+robustness results,not new Parasolid parity or holdout measurements.
+
+[Plans,source pins,all72 results,gates and independent evidence](crates/bench/results/import-boolean-recovery-20261216/README.md)
+are retained. Arbitrary mixed4+ fillet networks and overlaps below edge
+uncertainty remain separate open frontiers. No Onshape calls.
