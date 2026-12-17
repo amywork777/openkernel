@@ -1,0 +1,37 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo test --release -p openkernel-geom --test curve_windows
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Finished `release` profile [optimized] target(s) in 2.07s
+     Running tests/curve_windows.rs (target/release/deps/curve_windows-590e96d6f0aba422)
+
+running 2 tests
+test rational_seam_weights_are_normalised_without_changing_spans ... ok
+test periodic_windows_retain_native_positions_and_seam_sides ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo test --release -p openkernel-model --test sheet_native_charts --test sheet_self_arrangements -- --nocapture
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 13.10s
+     Running tests/sheet_native_charts.rs (target/release/deps/sheet_native_charts-ec4f2c5efc9f3abd)
+
+running 1 test
+test native_isocurves_keep_their_branch_at_regular_tangential_contacts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_self_arrangements.rs (target/release/deps/sheet_self_arrangements-8b5e12b5a7e6b934)
+
+running 6 tests
+test reversed_v_profile_retains_orientation_and_face_tags ... ok
+test arbitrary_outer_trim_and_hole_survive_crossing_partitions ... ok
+test regular_tangential_self_contact_is_partitioned ... ok
+test a_single_chart_transverse_crossing_is_partitioned_without_discarding_skin ... ok
+test nonswept_curved_outer_trim_and_hole_keep_all_skin ... ok
+test nonswept_tensor_crossing_keeps_all_skin ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.49s
+

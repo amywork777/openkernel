@@ -1,0 +1,15 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo test -p openkernel-model --release --test sheet_native_charts
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 13.06s
+     Running tests/sheet_native_charts.rs (target/release/deps/sheet_native_charts-ec4f2c5efc9f3abd)
+
+running 2 tests
+test native_isocurves_keep_their_branch_at_regular_tangential_contacts ... ok
+test rational_native_charts_survive_body_transforms ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

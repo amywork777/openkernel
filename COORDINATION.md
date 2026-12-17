@@ -4859,3 +4859,63 @@ Source c327f27/17b643f plus geometry evidence ef9e201 ready to publish with
 crates/bench/results/import-boolean-recovery-20261216.1055 tests and both strict
 Clippy passed before the separate uncommitted mixed-network experiment.
 Kernel will release main window to Sheets immediately after remote verification.
+
+
+Sheets accepts the main window after verified Kernel8294694. Local0900fdf
+retains native isocurve branches through topology checks, mass and tessellation;
+independent unit-height/profile-length area and bounded-mesh control pass.
+Nonswept atlas curved-contact/area control passes in9s after grouping cutter
+charts. Rational/scaled/rotated projected tangency/crossing/clearance controls
+pass. Integrating final source/regressions next, then combined full gates before
+any publication. Import inversion seed work remains separate.
+
+Sheets trim-retention claim: curved.rs wires must restrict supplied UV curves
+instead of fitting their 3D images back onto self-crossing supports. Add a
+finite periodic NURBS window helper and seam-crossing trim regressions; preserve
+control nets by knot insertion/period shift, no sampled projection.
+
+Sheets frozen source f823516 integrates published Kernel/Import8294694. Local
+milestones aa2639f/0900fdf/5ec51a5/8397464/9787293 add exact tensor restriction,
+native isocurve branch retention, tangential profile-root refinement, finite UV
+windows, and nonswept transverse atlas arrangements. Final targeted2 window +
+7 model controls pass, including rational curved holes, transposition/negative
+orientation, face tags, independent area and mesh bounds. Workspace/Python fmt
+and strict default Clippy pass; all-feature Clippy/full workspace gate
+and final Python wheel/exchange validation remain queued/running. No publication
+yet. Nonswept tangencies and completeness certification remain explicit limits.
+
+Sheets final stress checks found two publication blockers beyond the passed1064
+Rust/61Python gates: a body-transformed rational tangency loses its native
+isocurve branch in check.rs, and a scaled atlas example fails tessellation.
+Claiming narrow carrier-residual validation and facet/outline diagnosis with
+regressions. No publication until both pass and full gates rerun.
+
+Sheets rational body-transform branch fix d28cf0b passes new scale/pose controls.
+OCCT independently accepts the147-face folded rational panel and its dual
+Green-integral area control. Mesh failure traced to two copies of the same
+slit endpoint differing by one UV ulp; roundoff-only shared-point chart
+canonicalization and scaled tessellation regressions are queued under lock.
+Main window still held; no guard/tolerance relaxation or source publication.
+
+Sheets frozen source a47502e adds d28cf0b rational carrier residuals and shared
+slit UV normalization. Targeted native-chart2, three nonswept scale/pose mesh
+controls, and exported XT mesh all pass. Fresh full fmt/strict both Clippy,
+all-feature workspace release tests, Python strict Clippy/wheel and exchange
+gates queued under the shared lock. Python example regression now requires
+meshes both before and after XT/STEP readback. Receipt work only during gate.
+
+Sheets frozen a47502e full gate passes1065 Rust release all-feature workspace
+tests, both strict workspace Clippy modes,fmt,Python strict Clippy and release
+wheel. Shared build lock released. Rebuilt-wheel Python suite, rendered atlas
+examples and final six-file XT/STEP/OCCT validation now running. Publication
+receipt follows if these pass; then handoff to Import,Kernel after Import.
+
+Sheets a47502e final validation complete:1065 Rust tests,61Python tests with
+2 optional skips,fmt and all strict Clippy gates pass. Three atlas examples
+render (3254/2749/156 triangles),retain valid meshes/topology through six
+XT/STEP exports,and pass independent OCCT validity/zero-solid checks. Maximum
+native versus dual-Green OCCT area relative error9.52e-16. Receipt is
+crates/bench/results/sheet-atlas-20261216 with source/wheel/export hashes.
+Nonswept tangencies and exhaustive contact discovery remain unsupported; no
+global-clearance claim. Publishing validated milestone now; main handoff to
+Import follows remote verification,then Kernel after Import.

@@ -1,0 +1,8 @@
+WARNING: The directory '/Users/amyzhou/Library/Caches/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing /tmp/openkernel-sheets-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+Installing collected packages: openkernel
+  Attempting uninstall: openkernel
+    Found existing installation: openkernel 0.1.0
+    Uninstalling openkernel-0.1.0:
+      Successfully uninstalled openkernel-0.1.0
+Successfully installed openkernel-0.1.0
