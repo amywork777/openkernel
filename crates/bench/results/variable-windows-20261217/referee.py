@@ -1,5 +1,5 @@
 """Independent OCCT STEP validity and sampled normal displacement."""
-import json
+import json, math
 from pathlib import Path
 from OCP.STEPControl import STEPControl_Reader
 from OCP.IFSelect import IFSelect_RetDone
@@ -10,6 +10,7 @@ from OCP.BRep import BRep_Tool
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
 from OCP.gp import gp_Pnt,gp_Vec
+from OCP.Geom import Geom_ConicalSurface
 out=Path('.referee/variable-windows')
 def read(name):
     reader=STEPControl_Reader()
@@ -34,7 +35,10 @@ for row in json.loads((out/'cases.json').read_text()):
             v=row['v'][0]+(row['v'][1]-row['v'][0])*y
             values=row['values']
             distance=(1-x)*((1-y)*values[0][0]+y*values[0][1])+x*((1-y)*values[1][0]+y*values[1][1])
-            p=gp_Pnt();du=gp_Vec();dv=gp_Vec();a.D1(u,v,p,du,dv)
+            # Kernel cone V is axial distance. STEP/OCCT cone V is slant
+            # distance, so compare the same physical source point.
+            source_v=v/math.cos(a.SemiAngle()) if isinstance(a,Geom_ConicalSurface) else v
+            p=gp_Pnt();du=gp_Vec();dv=gp_Vec();a.D1(u,source_v,p,du,dv)
             normal=du.Crossed(dv);normal.Normalize();normal.Multiply(sign*distance)
             projection=GeomAPI_ProjectPointOnSurf(p.Translated(normal),b)
             assert projection.NbPoints()>0
