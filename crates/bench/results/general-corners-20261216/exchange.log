@@ -1,0 +1,36 @@
+cylinder 4
+source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]
+source V 1187.943904516145 A 598.1035697952792 faults []
+blend Census { regions: 2, shells: 2, faces: 14, loops: 14, fins: 48, edges: 24, vertices: 12, points: 12, curves: 24, surfaces: 14 } faults []
+V 1187.5755288333771 A 594.3735445677579 closed true
+STEP faults [] V 1187.5755288333771
+cylinder 5
+source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]
+source V 1057.999033944811 A 536.7853126595265 faults []
+blend Census { regions: 2, shells: 2, faces: 20, loops: 20, fins: 72, edges: 36, vertices: 18, points: 18, curves: 36, surfaces: 20 } faults []
+V 1057.7831052998442 A 534.5993603575013 closed true
+STEP faults [] V 1057.7831052998442
+cylinder 6
+source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]
+source V 1001.1655662678612 A 509.5327541834263 faults []
+blend error Boolean(Intersection(Singular))
+mixed 4
+source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]
+source V 1059.2028062654017 A 523.0082499910848 faults []
+blend Census { regions: 2, shells: 2, faces: 14, loops: 14, fins: 48, edges: 24, vertices: 12, points: 12, curves: 24, surfaces: 14 } faults []
+V 1059.132151918862 A 522.2974655490998 closed true
+STEP faults [] V 1059.132151918862
+mixed 5
+source Census { regions: 2, shells: 2, faces: 5, loops: 5, fins: 10, edges: 5, vertices: 2, points: 2, curves: 5, surfaces: 5 } valences [5, 5]
+source V 986.1217046645384 A 494.5971305667344 faults []
+blend Census { regions: 2, shells: 2, faces: 20, loops: 20, fins: 72, edges: 36, vertices: 18, points: 18, curves: 36, surfaces: 20 } faults []
+V 986.079609781819 A 494.1735379229454 closed true
+STEP faults [] V 986.0796097818193
+source XT error Unsupported("missing curve support")
+mixed 6
+source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]
+source V 959.0648394660283 A 484.5627772288156 faults []
+blend Census { regions: 2, shells: 2, faces: 26, loops: 26, fins: 96, edges: 48, vertices: 24, points: 24, curves: 48, surfaces: 26 } faults []
+V 959.0291941113542 A 484.2038291700768 closed true
+STEP faults [] V 959.0291941113543
+source XT error Unsupported("missing curve support")

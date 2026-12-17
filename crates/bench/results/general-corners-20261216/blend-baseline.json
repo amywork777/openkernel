@@ -1,0 +1,34 @@
+[
+  {
+    "kind": "sphere",
+    "mode": 0,
+    "exit": 0,
+    "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 1330.9837273933438 A 606.2946066303607 faults []\nblend error Unsupported(Edge#0, \"mixed vertices above valence three\")\nsingle Edge#0: Err(Unsupported(Edge#0, \"a rail without two regular walls and usable stops\"))\nsingle Edge#1: Err(Unsupported(Edge#1, \"a rail without two regular walls and usable stops\"))\nsingle Edge#2: Err(Unsupported(Edge#2, \"a rail without two regular walls and usable stops\"))\nsingle Edge#3: Err(Unsupported(Edge#3, \"a rail without two regular walls and usable stops\"))\n",
+    "stderr": "",
+    "seconds": 0.29162333300000004
+  },
+  {
+    "kind": "sphere",
+    "mode": 1,
+    "exit": 0,
+    "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 2304.7937738028495 A 878.5805367653884 faults []\nblend error Unsupported(Edge#0, \"mixed vertices above valence three\")\nsingle Edge#0: Err(Unsupported(Edge#0, \"a rail without two regular walls and usable stops\"))\nsingle Edge#1: Err(Unsupported(Edge#1, \"a rail without two regular walls and usable stops\"))\nsingle Edge#2: Err(Unsupported(Edge#2, \"a rail without two regular walls and usable stops\"))\nsingle Edge#3: Err(Unsupported(Edge#3, \"a rail without two regular walls and usable stops\"))\n",
+    "stderr": "",
+    "seconds": 0.008495958000000026
+  },
+  {
+    "kind": "sphere",
+    "mode": 2,
+    "exit": 0,
+    "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 2313.898149931808 A 881.0822489289146 faults []\nblend error Unsupported(Edge#0, \"mixed vertices above valence three\")\nsingle Edge#0: Err(Unsupported(Edge#0, \"a rail without two regular walls and usable stops\"))\nsingle Edge#1: Err(Unsupported(Edge#1, \"a rail without two regular walls and usable stops\"))\nsingle Edge#2: Err(Unsupported(Edge#2, \"a rail without two regular walls and usable stops\"))\nsingle Edge#3: Err(Unsupported(Edge#3, \"a rail without two regular walls and usable stops\"))\n",
+    "stderr": "",
+    "seconds": 0.0069270830000000005
+  },
+  {
+    "kind": "cylinder",
+    "mode": 3,
+    "exit": 0,
+    "stdout": "source Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 8, edges: 4, vertices: 2, points: 2, curves: 4, surfaces: 4 } valences [4, 4]\nsource V 1187.943904516145 A 598.1035697952792 faults []\nblend error TooLarge(Edge#0)\n",
+    "stderr": "",
+    "seconds": 0.02073908299999999
+  }
+]

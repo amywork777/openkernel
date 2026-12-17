@@ -1,0 +1,9 @@
+{
+  "crates/model/src/blend/network.rs": "c782f40c4d522175b2f0e5a67adf4001beae810914a2e2c6e748f3ecc6fe148d",
+  "crates/model/src/blend/network/curved.rs": "8e484feef021a3cb098e64e2e826779e33557772fa0fb7a4439c3e48ef770adb",
+  "crates/model/src/blend/variable.rs": "c9bcf754f5e6189c95c4bd4396448c20d82d85eee79f97f78a783e5927ba5c99",
+  "crates/model/src/blend/variable/spline.rs": "fabbc0d5ad773ff8569f1f8a006934564eb8c541489e69da5c08e0ec5d19aa46",
+  "crates/model/src/blend/variable/spline/fan.rs": "593e495811c92f9c0617ce318cd2514f7a9f7075f415d0ebb59c9b118562aa82",
+  "crates/model/src/boolean/trace.rs": "cbd6c83cc1bf480d2e34614ee8f573553ea0dc304aed7cc6efccd326451b9eb3",
+  "crates/model/tests/general_corners.rs": "6804ec185916373308e68d5ace023f3af93058313558eb972331566c5ae1eb9b"
+}

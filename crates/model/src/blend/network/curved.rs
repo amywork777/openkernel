@@ -1,9 +1,8 @@
-//! Reconstruct the rolling-ball centre network when spherical supports split
-//! a higher-valence convex corner. All supports remain exact spheres.
+//! Reconstruct the rolling-ball centre network when convex quadric supports
+//! split a higher-valence corner. Original supports remain exact.
 use super::{corner, inspect, polyhedral, support, BlendError, Failure};
 use crate::primitives::Solid;
-use openkernel_geom::{Sphere, Surface};
-use openkernel_math::Vec3;
+use openkernel_geom::{Circle, Plane, Surface};
 use openkernel_topo::{Body, BodyKind, EdgeId, FaceId, Sense};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,17 +20,18 @@ pub(super) fn try_round(
         return None;
     }
     let first = *chosen.first()?;
-    let mut spheres = Vec::new();
+    let mut supports = Vec::new();
     for f in body.faces() {
-        let Surface::Sphere(s) = support(body, f).ok()? else {
+        let s = support(body, f).ok()?;
+        if !matches!(s, Surface::Sphere(_) | Surface::Cylinder(_)) {
             return None;
-        };
+        }
         if !body.face_orientation(f)?.is_positive() {
             return None;
         }
-        spheres.push((f, *s));
+        supports.push((f, s.clone()));
     }
-    // Positive-curvature supports joined by convex edges form a convex closed
+    // Nonnegative-curvature supports joined by convex edges form a convex closed
     // boundary. Reentrant fans and tolerant or open boundaries keep their
     // existing dispatch; reconstructing their intersection would change them.
     for e in body.edges() {
@@ -56,46 +56,78 @@ pub(super) fn try_round(
     if !needs_split {
         return None;
     }
-    Some(build(body, &spheres, radius, first))
+    Some(build(body, &supports, radius, first))
 }
 
 fn build(
     source: &Body,
-    spheres: &[(FaceId, Sphere)],
+    supports: &[(FaceId, Surface)],
     radius: f64,
     first: EdgeId,
 ) -> std::result::Result<Body, BlendError> {
     // Full supporting balls can extend beyond the source body's size box.
     // Give only this temporary construction enough coordinate space, while
     // retaining the caller's linear resolution throughout.
-    let work_size = spheres.iter().fold(source.res_size(), |size, (_, s)| {
-        size.max(2. * (s.centre.norm() + s.radius))
+    let work_size = supports.iter().fold(source.res_size(), |size, (_, s)| {
+        let extent = match s {
+            Surface::Sphere(s) => s.centre.norm() + s.radius,
+            Surface::Cylinder(c) => c.point.norm() + c.radius + 2. * source.res_size(),
+            _ => unreachable!(),
+        };
+        size.max(2. * extent)
     });
+    let mut offsets = Vec::new();
     let mut core = None;
-    for (_, s) in spheres {
-        if s.radius <= radius {
+    for (face, s) in supports {
+        let mut offset = s.clone();
+        let r = match &mut offset {
+            Surface::Sphere(s) => &mut s.radius,
+            Surface::Cylinder(c) => &mut c.radius,
+            _ => unreachable!(),
+        };
+        if *r <= radius {
             return Err(BlendError::TooLarge(first));
         }
-        let r = s.radius - radius;
-        let mut ball = Solid::new();
-        ball.body
+        *r -= radius;
+        let mut solid = Solid::new();
+        solid
+            .body
             .set_resolution(work_size, source.res_linear())
             .map_err(|_| BlendError::TooLarge(first))?;
-        ball.outward_face(Sphere { radius: r, ..*s });
-        let diagonal = Vec3::new(r, r, r);
-        let ball = ball
-            .finish(&[s.centre - diagonal, s.centre + diagonal])
-            .map_err(|_| BlendError::TooLarge(first))?;
+        let wall = solid.outward_face(offset.clone());
+        if let Surface::Cylinder(c) = &offset {
+            // Artificial axial caps lie outside the source size box. If an
+            // intersection retains either cap, support matching below rejects
+            // that core instead of rounding a truncated replacement body.
+            let centre = c.point - c.axis * c.point.dot(c.axis);
+            for (end, sign) in [(-1., Sense::Negative), (1., Sense::Positive)] {
+                let p = centre + c.axis * (end * 2. * source.res_size());
+                let curve = solid.body.add_curve(
+                    Circle::new(p, c.axis, c.x_axis, c.radius)
+                        .map_err(|_| BlendError::TooLarge(first))?,
+                    Sense::Positive,
+                );
+                let edge = solid.body.add_edge(None, Some(curve));
+                let cap = solid.outward_face(
+                    Plane::new(p, c.axis * end, c.x_axis)
+                        .map_err(|_| BlendError::TooLarge(first))?,
+                );
+                solid.add_loop(cap, &[(edge, sign)])?;
+                solid.add_loop(wall, &[(edge, sign.flipped())])?;
+            }
+        }
+        let tool = solid.finish(&[])?;
+        offsets.push((*face, offset));
         core = Some(match core {
-            None => ball,
-            Some(previous) => crate::intersect(&previous, &ball)?,
+            None => tool,
+            Some(previous) => crate::intersect(&previous, &tool)?,
         });
     }
     let mut core = core.ok_or(BlendError::TooLarge(first))?;
     core.set_resolution(source.res_size(), source.res_linear())
         .map_err(|_| BlendError::TooLarge(first))?;
     if core.kind() != BodyKind::Solid
-        || core.faces().count() != spheres.len()
+        || core.faces().count() != supports.len()
         || core.edges().any(|e| core.edge_ends(e).is_none())
         || !openkernel_topo::check(&core).is_empty()
     {
@@ -104,25 +136,34 @@ fn build(
     let mut face_images = BTreeMap::new();
     let mut source_faces = BTreeMap::new();
     for f in core.faces().collect::<Vec<_>>() {
-        let Surface::Sphere(offset) = support(&core, f).map_err(|_| BlendError::TooLarge(first))?
-        else {
-            return Err(BlendError::TooLarge(first));
-        };
-        let &(old, original) = spheres
-            .iter()
-            .find(|(_, s)| {
-                s.centre == offset.centre
-                    && (s.radius - radius - offset.radius).abs() < source.res_linear() * 0.01
-            })
-            .ok_or(BlendError::TooLarge(first))?;
-        if face_images.insert(old, f).is_some() {
+        let offset = support(&core, f).map_err(|_| BlendError::TooLarge(first))?;
+        // Boolean reconstruction may choose another angular frame or axial
+        // origin for the same support. Match the geometry, then keep that
+        // frame when restoring the radius so the core's trims stay aligned.
+        let precision = source.res_linear() * 0.01;
+        let mut matches = offsets.iter().filter(|(_, s)| match (s, offset) {
+            (Surface::Sphere(a), Surface::Sphere(b)) => {
+                a.centre == b.centre && (a.radius - b.radius).abs() < precision
+            }
+            (Surface::Cylinder(a), Surface::Cylinder(b)) => {
+                a.axis.cross(b.axis).norm() < 1e-12
+                    && (a.point - b.point).cross(a.axis).norm() < precision
+                    && (a.radius - b.radius).abs() < precision
+            }
+            _ => false,
+        });
+        let &(old, _) = matches.next().ok_or(BlendError::TooLarge(first))?;
+        if matches.next().is_some() || face_images.insert(old, f).is_some() {
             return Err(BlendError::TooLarge(first));
         }
         source_faces.insert(f, vec![old]);
-        let restored = Sphere {
-            radius: original.radius,
-            ..*offset
-        };
+        let original = support(source, old).map_err(|_| BlendError::TooLarge(first))?;
+        let mut restored = offset.clone();
+        match (&mut restored, original) {
+            (Surface::Sphere(a), Surface::Sphere(b)) => a.radius = b.radius,
+            (Surface::Cylinder(a), Surface::Cylinder(b)) => a.radius = b.radius,
+            _ => return Err(BlendError::TooLarge(first)),
+        }
         let previous = core.face(f).surface.unwrap();
         let surface = core.add_surface(restored, Sense::Positive);
         core.set_face_surface(f, Some(surface), Sense::Positive);
