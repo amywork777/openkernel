@@ -284,9 +284,11 @@ impl<'a> Model<'a> {
                 let delta = c.centre - centre;
                 let x = delta.normalized().ok_or_else(|| invalid(i))?;
                 let y = dir.cross(x);
-                if c.normal.cross(y).norm() > tol::ANGULAR || c.radius >= delta.norm() {
-                    return Err(Error::Unsupported("expected a ring torus meridian".into()));
+                if c.normal.cross(y).norm() > tol::ANGULAR {
+                    return Err(Error::Unsupported("expected a torus meridian".into()));
                 }
+                // Torus retains the positive-radius branch for horn/apple profiles;
+                // the imported trims still have to pass the usual topology checks.
                 let torus =
                     Torus::new(centre, dir, delta.norm(), c.radius, x).map_err(|_| invalid(i))?;
                 Ok((Surface::Torus(torus), sense(c.normal.dot(y) < 0.)))
