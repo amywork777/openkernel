@@ -270,3 +270,41 @@ fn revolved_circle_bands_use_the_kept_apple_and_horn_branches() {
         }
     }
 }
+
+#[test]
+fn clamped_spline_with_a_corner_retains_its_closed_face_boundary() {
+    use openkernel_geom::{KnotVector, NurbsCurve, Plane};
+    use openkernel_math::Vec3;
+    use openkernel_topo::{Body, BodyKind, Sense};
+    for scale in [0.001, 1., 10.] {
+        let mut body = Body::new(BodyKind::Sheet);
+        let shell = body.add_shell(body.exterior());
+        let surface = body.add_surface(
+            Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap(),
+            Sense::Positive,
+        );
+        let face = body.add_face(Some(surface), Sense::Positive, shell, shell);
+        let spline = NurbsCurve::new(
+            1,
+            KnotVector::new(vec![2., 2., 3., 4., 5., 5.]).unwrap(),
+            vec![Vec3::ZERO, Vec3::X * scale, Vec3::Y * scale, Vec3::ZERO],
+            None,
+        )
+        .unwrap();
+        let point = body.add_point(Vec3::ZERO);
+        let vertex = body.add_vertex(point);
+        let curve = body.add_curve(spline, Sense::Positive);
+        let edge = body.add_edge(Some([vertex; 2]), Some(curve));
+        body.add_loop(face, &[(edge, Sense::Positive)]).unwrap();
+        let text = write_text(&body, Schema::Ap214).unwrap();
+        let decoded = read_text(&text).unwrap().remove(0);
+        let mass = openkernel_model::mass_properties(&decoded).unwrap();
+        assert!((mass.area / (scale * scale) - 0.5).abs() < 1e-12);
+        assert!(mass.centre.distance(Vec3::new(scale / 3., scale / 3., 0.)) < 1e-12 * scale);
+        let edge = decoded.edges().next().unwrap();
+        assert_eq!(
+            decoded.edge_interval(edge).unwrap().end - decoded.edge_interval(edge).unwrap().start,
+            3.
+        );
+    }
+}
