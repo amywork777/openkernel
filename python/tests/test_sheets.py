@@ -188,8 +188,9 @@ def test_g2_variable_offset_and_draft(tmp_path):
             assert Sheet.read(path).is_valid
     with pytest.raises(ValueError):
         base.variable_offset([[0,0],[0]])
+    assert base.extend_g2((.1,1),(0,1)).is_valid
     with pytest.raises(ValueError):
-        base.extend_g2((.1,1),(0,1))
+        base.extend_g2((1,.1),(0,1))
     with pytest.raises(ValueError):
         Sheet.draft([(0,0,0),(1,0,0)],2,90)
 

@@ -408,3 +408,50 @@ perforated variant and a regular tangential contact skin through XT and STEP.
 
 `python/examples/surfacing_crossings.py` exports crossing ribbon partitions,
 a perforated ribbon, tangent-seam panels and a certified curved panel.
+
+### Practical surfacing
+
+`python/examples/practical_surfacing.py --out out/practical` exports a guided
+hood, twisted blade, tangent repair patch, curvature bridge, and imported panel
+repairs as STEP, XT, and SVG. The script uses original control-point fixtures;
+`python/benchmarks/practical_surfacing.py` measures their construction and checks
+both exchange formats.
+
+- `Sheet.loft(sections, parameters=None, degree=3, guides=(),
+  guide_parameters=(), weights=None)` takes open Bezier section control points.
+  Optional guide curves cross every section at the specified normalized U
+  coordinates and section V stations. Single, interior, and boundary guides
+  are supported. Guided interpolation is polynomial; unguided sections may
+  be rational. Inconsistent section/guide constraints are rejected.
+- `Sheet.sweep(profile, path, twist=(0,), scale=(1,), x_axis=(1,0,0),
+  tolerance=1e-6, weights=None)` sweeps an open local-XY Bezier profile along
+  an open Bezier path using rotation-minimizing frames. Twist **degrees** and
+  scale are scalar Bezier control values over normalized path parameter,
+  not arc length. Every scale control must be positive. Rational profiles
+  are supported; closed paths/profiles and caps are not part of this API.
+- `sheet.edges(samples=5)` returns edge indices, boundary status, and sampled
+  points for selecting rails. `Sheet.fill_adjacent([(sheet, edge_index), ...],
+  polygon=None, degree=3)` fits a G1 patch to an ordered cycle of free edges
+  and their incident face normals. The default parameter polygon is a square
+  for four sides; other convex CCW polygons can be supplied. Degree 3–8 is
+  supported. Position and tangent constraints are checked independently;
+  incompatible constraints fail. This is a numerical boundary fit, not a
+  global regularity or G2-fill certificate.
+- `blend_sheets` also accepts analytic supports for G2 boundary curvature,
+  using exact analytic surface second derivatives. Handles and selected
+  rails still determine the bridge; it is not an automatic rolling-ball
+  fillet between arbitrary faces.
+- `Sheet.read_faces(path, indices, unit="mm")` selects faces from one STEP/XT
+  solid or sheet. `reversed()` reverses a sheet. `trim`, `trim_wires`, `extend`,
+  `extend_g2`, and `untrim` preserve imported face sense, resolution, and
+  existing body/face attributes. Extension accepts a requested window inside
+  or beyond the old support and retains unused support. Analytic supports
+  accept explicit finite windows; automatic untrim requires finite spline
+  support. Full doubly-periodic untrim remains unsupported.
+- `sheet.parameter_domain`, `sheet.surface_point(u,v)`, and `sheet.area` expose
+  native support bounds, evaluation, and sheet area. Support bounds may be
+  infinite for analytic surfaces; evaluation does not test trim containment.
+
+The local OCCT comparison and its measured limitations are recorded in
+`crates/bench/results/practical-surfacing-20261216`. Boundary fills are nonunique;
+valid topology alone does not establish equal geometry or achieved continuity.

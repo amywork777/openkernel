@@ -20,6 +20,11 @@ fn bezier(points: Vec<[f64; 3]>) -> PyResult<NurbsCurve> {
     )
     .map_err(err)
 }
+fn weighted_bezier(points: Vec<[f64; 3]>, weights: Option<Vec<f64>>) -> PyResult<NurbsCurve> {
+    let c = bezier(points)?;
+    NurbsCurve::new(c.degree(), c.knots().clone(), c.points().to_vec(), weights).map_err(err)
+}
+type SheetEdgeData = Vec<(usize, bool, Vec<[f64; 3]>)>;
 type VectorJet = (Vec<[f64; 3]>, Vec<[f64; 3]>, Option<Vec<[f64; 3]>>);
 type WeightJet = (Vec<f64>, Vec<f64>, Option<Vec<f64>>);
 pub(crate) type IntersectionData = (usize, usize, Vec<([usize; 2], [f64; 3])>);
@@ -125,6 +130,33 @@ impl Sheet {
         Ok(Self {
             body: m::blend_sheet_edges(&first.body, a, &second.body, b, length, order)
                 .map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    fn fill_adjacent(
+        sheets: Vec<PyRef<'_, Sheet>>,
+        edges: Vec<usize>,
+        polygon: Vec<[f64; 2]>,
+        degree: usize,
+    ) -> PyResult<Self> {
+        if sheets.len() != edges.len() {
+            return Err(err("fill sheet and edge counts differ"));
+        }
+        let sides = sheets
+            .iter()
+            .zip(edges)
+            .map(|(s, e)| {
+                Ok((
+                    &s.body,
+                    s.body
+                        .edges()
+                        .nth(e)
+                        .ok_or_else(|| err("fill edge index out of range"))?,
+                ))
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(Self {
+            body: m::fill_sheet_edges(&sides, &polygon, degree).map_err(err)?,
         })
     }
     fn with_tolerance(&self, tolerance: f64) -> PyResult<Self> {
@@ -248,6 +280,158 @@ impl Sheet {
         Ok(Self {
             body: m::surface_sheet(&s.into(), Interval::new(0., 1.), Interval::new(0., 1.))
                 .map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    #[pyo3(signature=(sections,weights,parameters,degree,guides,guide_parameters))]
+    fn loft(
+        sections: Vec<Vec<[f64; 3]>>,
+        weights: Option<Vec<Vec<f64>>>,
+        parameters: Option<Vec<f64>>,
+        degree: usize,
+        guides: Vec<Vec<[f64; 3]>>,
+        guide_parameters: Vec<f64>,
+    ) -> PyResult<Self> {
+        if weights.as_ref().is_some_and(|w| w.len() != sections.len())
+            || guides.len() != guide_parameters.len()
+        {
+            return Err(err(
+                "loft section weights or guide parameters differ in count",
+            ));
+        }
+        let sections = sections
+            .into_iter()
+            .enumerate()
+            .map(|(i, p)| weighted_bezier(p, weights.as_ref().map(|w| w[i].clone())))
+            .collect::<PyResult<Vec<_>>>()?;
+        let guides = guides
+            .into_iter()
+            .zip(guide_parameters)
+            .map(|(p, parameter)| {
+                Ok(m::SheetGuide {
+                    curve: bezier(p)?,
+                    parameter,
+                })
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(Self {
+            body: m::loft_sheet(
+                &sections,
+                &m::SheetLoftOptions {
+                    parameters,
+                    degree,
+                    guides,
+                },
+            )
+            .map_err(err)?,
+        })
+    }
+    #[staticmethod]
+    #[pyo3(signature=(profile,weights,path,twist,scale,x_axis,tolerance))]
+    fn sweep(
+        profile: Vec<[f64; 3]>,
+        weights: Option<Vec<f64>>,
+        path: Vec<[f64; 3]>,
+        twist: Vec<f64>,
+        scale: Vec<f64>,
+        x_axis: [f64; 3],
+        tolerance: f64,
+    ) -> PyResult<Self> {
+        let section = weighted_bezier(profile, weights)?;
+        let path = bezier(path)?;
+        Ok(Self {
+            body: m::sweep_sheet(
+                &section,
+                &path.into(),
+                0.,
+                1.,
+                &m::SheetSweepOptions {
+                    twist,
+                    scale,
+                    x_axis: v(x_axis),
+                    tolerance,
+                },
+            )
+            .map_err(err)?,
+        })
+    }
+    fn reversed(&self) -> Self {
+        let mut body = self.body.clone();
+        body.reverse_orientation();
+        Self { body }
+    }
+    fn area(&self) -> PyResult<f64> {
+        Ok(m::mass_properties(&self.body).map_err(err)?.area)
+    }
+    fn parameter_domain(&self) -> PyResult<([f64; 2], [f64; 2])> {
+        if self.body.faces().count() != 1 {
+            return Err(err("parameter domain needs one face"));
+        }
+        let f = self.body.faces().next().unwrap();
+        let s = self
+            .body
+            .face(f)
+            .surface
+            .and_then(|s| self.body.surface(s).def.as_basic())
+            .ok_or_else(|| err("missing surface"))?;
+        let u = s.u_range().interval;
+        let w = s.v_range().interval;
+        Ok(([u.low, u.high], [w.low, w.high]))
+    }
+    fn surface_point(&self, u: f64, w: f64) -> PyResult<[f64; 3]> {
+        if !u.is_finite() || !w.is_finite() || self.body.faces().count() != 1 {
+            return Err(err(
+                "surface evaluation needs one face and finite parameters",
+            ));
+        }
+        let f = self.body.faces().next().unwrap();
+        let s = self
+            .body
+            .face(f)
+            .surface
+            .and_then(|s| self.body.surface(s).def.as_basic())
+            .ok_or_else(|| err("missing surface"))?;
+        Ok(a(s.point(u, w)))
+    }
+    fn edge_samples(&self, count: usize) -> PyResult<SheetEdgeData> {
+        if !(2..=1000).contains(&count) {
+            return Err(err("edge sample count must be 2..1000"));
+        }
+        self.body
+            .edges()
+            .enumerate()
+            .map(|(index, e)| {
+                let (c, _) = self
+                    .body
+                    .edge_curve(e)
+                    .ok_or_else(|| err("missing edge curve"))?;
+                let span = self
+                    .body
+                    .edge_interval(e)
+                    .ok_or_else(|| err("unbounded edge"))?;
+                Ok((
+                    index,
+                    self.body.edge(e).fins.len() == 1,
+                    (0..count)
+                        .map(|i| a(c.point(span.at(i as f64 / (count - 1) as f64))))
+                        .collect(),
+                ))
+            })
+            .collect()
+    }
+    fn subset(&self, indices: Vec<usize>) -> PyResult<Self> {
+        let faces: Vec<_> = self.body.faces().collect();
+        let selected = indices
+            .into_iter()
+            .map(|i| {
+                faces
+                    .get(i)
+                    .copied()
+                    .ok_or_else(|| err("face index out of range"))
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(Self {
+            body: m::extract_sheet(&self.body, &selected).map_err(err)?,
         })
     }
     #[staticmethod]
@@ -381,16 +565,36 @@ impl Sheet {
     }
 
     #[staticmethod]
-    fn from_text(text: &str, format: &str, unit: &str) -> PyResult<Self> {
+    #[pyo3(signature=(text,format,unit,faces=None))]
+    fn from_text(
+        text: &str,
+        format: &str,
+        unit: &str,
+        faces: Option<Vec<usize>>,
+    ) -> PyResult<Self> {
         let mut bodies = match format {
             "xt" => xt::read_text(text).map_err(err)?,
             "step" => openkernel_step::read_text(text).map_err(err)?,
             _ => return Err(err("unknown format")),
         };
-        if bodies.len() != 1 || bodies[0].kind() != BodyKind::Sheet {
-            return Err(err("expected exactly one sheet body"));
+        if bodies.len() != 1 {
+            return Err(err("expected exactly one body"));
         }
         let mut body = bodies.remove(0);
+        if let Some(indices) = faces {
+            let all: Vec<_> = body.faces().collect();
+            let selected = indices
+                .into_iter()
+                .map(|i| {
+                    all.get(i)
+                        .copied()
+                        .ok_or_else(|| err("face index out of range"))
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            body = m::extract_sheet(&body, &selected).map_err(err)?;
+        } else if body.kind() != BodyKind::Sheet {
+            return Err(err("expected a sheet body; select solid faces explicitly"));
+        }
         if format == "step" {
             let factor = match unit {
                 "mm" => 1000.,

@@ -38,6 +38,54 @@ class Sheet:
         return cls(_native.Sheet.bezier_surface([[_point(p) for p in row] for row in points], weights))
 
     @classmethod
+    def loft(cls, sections, *, parameters=None, degree=3, guides=(), guide_parameters=(), weights=None):
+        """Loft open Bezier sections; optional longitudinal guides intersect every station.
+
+        guide_parameters locate rails across each section in [0,1]. Guide
+        parameters along the loft match section stations (normalized to [0,1]).
+        Interior and single guides are allowed. Guided curves are polynomial;
+        unguided sections may supply rational weights. Directions are preserved.
+        """
+        curves = lambda values: [[_point(p) for p in curve] for curve in values]
+        return cls(_native.Sheet.loft(curves(sections), weights, parameters, degree,
+                                      curves(guides), list(guide_parameters)))
+
+    @classmethod
+    def sweep(cls, profile, path, *, twist=(0,), scale=(1,), x_axis=(1,0,0), tolerance=1e-6, weights=None):
+        """Sweep an open local-XY Bezier profile along an open Bezier path.
+
+        twist (degrees) and scale are Bernstein control values over normalized
+        path parameter. Scale controls must be positive. x_axis fixes the
+        initial profile X direction; a rotation-minimizing frame follows the path.
+        """
+        import math
+        return cls(_native.Sheet.sweep([_point(p) for p in profile], weights,
+            [_point(p) for p in path], [math.radians(t) for t in twist], list(scale),
+            _point(x_axis), tolerance))
+
+    def reversed(self):
+        """Copy the sheet with its front and back reversed."""
+        return Sheet(self._solid.reversed())
+
+    @property
+    def area(self):
+        return self._solid.area()
+
+    @property
+    def parameter_domain(self):
+        """Native support bounds, including infinity for unbounded analytic directions."""
+        return self._solid.parameter_domain()
+
+    def surface_point(self, u, v):
+        """Evaluate the single supporting surface at native UV coordinates."""
+        return self._solid.surface_point(u, v)
+
+    def edges(self, samples=5):
+        """Edge indices, boundary status and sampled positions for selecting rails."""
+        return [{'index':i, 'boundary':b, 'points':p}
+                for i,b,p in self._solid.edge_samples(samples)]
+
+    @classmethod
     def revolve(cls, profile, origin=(0,0,0), axis=(0,0,1)):
         """Revolve an open Bezier profile into an exact rational sheet with end rings."""
         return cls(_native.Sheet.revolve([_point(p) for p in profile], _point(origin), _point(axis)))
@@ -87,6 +135,22 @@ class Sheet:
                                      None if curvatures is None else fields(curvatures), degree))
 
     @classmethod
+    def fill_adjacent(cls, boundaries, *, polygon=None, degree=3):
+        """Fill an ordered cycle of (sheet, edge index) with adjacent-face G1 tangency.
+
+        Four sides default to a unit-square UV layout; other counts need a
+        convex CCW polygon in [0,1]². Directions align automatically. Boundary
+        position and tangent-plane residuals are checked; incompatible data raises.
+        """
+        boundaries = list(boundaries)
+        if polygon is None:
+            if len(boundaries) != 4:
+                raise ValueError("supply a UV polygon for non-four-sided fills")
+            polygon = [(0,0),(1,0),(1,1),(0,1)]
+        return cls(_native.Sheet.fill_adjacent([s._solid for s,e in boundaries],
+                    [e for s,e in boundaries], polygon, degree))
+
+    @classmethod
     def boundary(cls, bottom, right, top, left):
         """Coons patch from four Bezier control polygons; opposite sides run alike."""
         return cls(_native.Sheet.boundary(*[[_point(p) for p in curve] for curve in (bottom, right, top, left)]))
@@ -125,6 +189,8 @@ class Sheet:
     @classmethod
     def from_faces(cls, shape, indices):
         """Copy native face indices, preserving trims. All faces form a closed skin."""
+        if isinstance(shape, Sheet):
+            return cls(shape._solid.subset(list(indices)))
         return cls(_native.Sheet.from_faces(shape._solid, list(indices)))
 
     @classmethod
@@ -136,12 +202,21 @@ class Sheet:
             raise ValueError("expected STEP or XT filename")
         return cls(_native.Sheet.from_text(path.read_text(), formats[path.suffix.lower()], unit))
 
+    @classmethod
+    def read_faces(cls, path, indices, unit="mm"):
+        """Extract selected faces from one imported STEP/XT solid or sheet."""
+        path = Path(path)
+        formats = {".step":"step", ".stp":"step", ".xt":"xt", ".x_t":"xt"}
+        if path.suffix.lower() not in formats:
+            raise ValueError("expected STEP or XT filename")
+        return cls(_native.Sheet.from_text(path.read_text(), formats[path.suffix.lower()], unit, list(indices)))
+
     def trim(self, u, v):
         """Replace the boundary with a UV rectangle on the existing support."""
         return Sheet(self._solid.trim(u, v))
 
     def extend(self, u, v):
-        """Bound a plane or polynomially extend a spline's entire support."""
+        """Extend to a UV window, continuing only the necessary spline support."""
         return Sheet(self._solid.extend(u, v))
 
     def untrim(self):
@@ -245,8 +320,8 @@ def fillet_sheets(first, second, radius, side=-1):
 def blend_sheets(first, first_edge, second, second_edge, length=1.0, continuity=2):
     """Fit a G1/G2 bridge from boundary-edge indices and incident support jets.
 
-    length is the transverse endpoint handle length in model units. G2 needs
-    plane/NURBS supports. Boundary residuals are sampled; sources are unchanged.
+    length is the transverse endpoint handle length in model units. G2 uses
+    analytic or NURBS support curvature. Boundary residuals are sampled; sources are unchanged.
     """
     return Sheet(_native.Sheet.blend_between(first._solid, first_edge, second._solid, second_edge, length, continuity))
 
