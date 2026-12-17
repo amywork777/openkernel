@@ -142,7 +142,22 @@ pub(super) fn apply(
             -1.,
             event_radius,
         )?;
-        if !continued_corner(source, parents[ends[i]], &ball, event_radius) {
+        let fs: [FaceId; 3] = old_faces[i]
+            .iter()
+            .copied()
+            .collect::<Vec<_>>()
+            .try_into()
+            .map_err(|_| Failure::Overflow)?;
+        let incoming = follow_corner(
+            source,
+            fs,
+            source.position(parents[ends[i]]),
+            0.,
+            event_radius,
+            &domain,
+        )
+        .ok_or("infeasible incoming centre collision")?;
+        if incoming.distance(ball.centre) > tolerance {
             return Err("disconnected incoming centre collision".into());
         }
         event_roots.push(ball.centre);
