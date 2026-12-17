@@ -19,6 +19,9 @@ pub(super) fn separate(body: &Body, a: FaceId, other: &Body, b: FaceId) -> bool 
     if std::ptr::eq(body, other) && sa == sb && shared_chart(body, a, b, sa) {
         return true;
     }
+    if std::ptr::eq(body, other) && super::contact::separate(body, a, b, sa, sb) {
+        return true;
+    }
     let (Some((pa, ea)), Some((pb, eb))) = (hull(body, a, sa), hull(other, b, sb)) else {
         return false;
     };
