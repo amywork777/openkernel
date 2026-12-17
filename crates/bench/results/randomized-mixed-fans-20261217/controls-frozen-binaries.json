@@ -1,0 +1,22 @@
+{
+  "general": {
+    "path": "/tmp/openkernel-fan-mixed/.referee/mixed-controls/general-frozen",
+    "sha256": "c86bae1d9d03d29095f31d62e6efed1598e24effa8f5d2853a26c2d6231c7c25"
+  },
+  "primary": {
+    "path": "/tmp/openkernel-fan-mixed/.referee/mixed-controls/primary-frozen",
+    "sha256": "aff862a62b27b1f4a9e8a9774e18732bd63726fa55b51ddf5a69e3663f09ce0d"
+  },
+  "import": {
+    "path": "/tmp/openkernel-fan-mixed/.referee/mixed-controls/import-frozen",
+    "sha256": "cd1ddb3ec429d3988919fc45361d9c809a29c61767442aa12dd5bca038908f3e"
+  },
+  "baseline-general": {
+    "path": "/tmp/openkernel-fan-mixed/.referee/mixed-controls/baseline-general-frozen",
+    "sha256": "64d3b2c040f65952ff1427887a7488cdfe2a0ab2238672bc8c7f17c31f17852d"
+  },
+  "baseline-import": {
+    "path": "/tmp/openkernel-fan-mixed/.referee/mixed-controls/baseline-import-frozen",
+    "sha256": "21b33d71d2d687fd972d8e4e8a8f3f675826473fb88a7e3cd9de6d37c754956c"
+  }
+}
