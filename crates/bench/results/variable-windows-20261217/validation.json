@@ -1,0 +1,13 @@
+{
+  "source": "280841af4265116fea3e69c0cee7346d95a75ca3",
+  "integrates_cylindrical_stop": "502ba73",
+  "rust_tests_including_doctests": 1115,
+  "python_passed": 75,
+  "python_skipped": 2,
+  "variable_window_occt_cases": 20,
+  "conical_occt_pairs": 12,
+  "oriented_occt_control_pairs": 12,
+  "max_variable_position_error": 1.8323810785633474e-09,
+  "max_cone_relative_volume_error": 1.979634755919316e-10,
+  "wheel_sha256": "91fef5f2675462db7a9eed4d062b35d59870cf7d023cded8324291172c282630"
+}

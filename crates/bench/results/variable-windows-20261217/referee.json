@@ -1,0 +1,122 @@
+[
+  {
+    "key": "cylinder-partial-0-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.5288120474845113e-09
+  },
+  {
+    "key": "cylinder-partial-0-1",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.532602913095275e-09
+  },
+  {
+    "key": "cylinder-partial-1-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.4836255714646057e-09
+  },
+  {
+    "key": "cylinder-partial-1-1",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.4949614522516007e-09
+  },
+  {
+    "key": "cylinder-whole-u-0-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 9.930136612989092e-16
+  },
+  {
+    "key": "cylinder-whole-u-1-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 8.005932084973442e-16
+  },
+  {
+    "key": "cone-partial-0-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.828896303668516e-09
+  },
+  {
+    "key": "cone-partial-0-1",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.8323810785633474e-09
+  },
+  {
+    "key": "cone-partial-1-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.7860286553702125e-09
+  },
+  {
+    "key": "cone-partial-1-1",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.7895233131017086e-09
+  },
+  {
+    "key": "cone-whole-u-0-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.8619006149354546e-15
+  },
+  {
+    "key": "cone-whole-u-1-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 1.4528658640935888e-15
+  },
+  {
+    "key": "torus-partial-0-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 2.5157383969956287e-10
+  },
+  {
+    "key": "torus-partial-0-1",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 2.537434590320132e-10
+  },
+  {
+    "key": "torus-partial-1-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 2.369194120204204e-10
+  },
+  {
+    "key": "torus-partial-1-1",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 2.4153800338397594e-10
+  },
+  {
+    "key": "torus-whole-u-0-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 5.906730817057668e-14
+  },
+  {
+    "key": "torus-whole-u-1-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 5.805192600642813e-14
+  },
+  {
+    "key": "torus-whole-v-0-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 5.909753581879389e-11
+  },
+  {
+    "key": "torus-whole-v-1-0",
+    "valid": true,
+    "samples": 323,
+    "max_offset_error": 5.565526972092122e-11
+  }
+]
