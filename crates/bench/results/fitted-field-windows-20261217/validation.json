@@ -1,0 +1,21 @@
+{
+  "source": "28e61c66a35f1e366d9b39c3b19b4fee30188aa9",
+  "base": "50497d4a95f7bbd7abd470bdd6d4f2829f43d5c7",
+  "rust_tests": 1149,
+  "python_passed": 315,
+  "python_skipped": 2,
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "max_position_error": 9.255447789812969e-10,
+  "max_relative_area_error": 9.106851332834522e-10,
+  "max_native_relative_area_error": 9.10685832782537e-10,
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "a5401f29cc7f8c41ebf02b54d60d35a6fdb42d54717ea30086dd4874d56326f0",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "quadrature_convergence": 1e-09
+  },
+  "scope": "Contained finite scalar-field windows on trimmed spline supports, including partial periodic supports and multispan source knots; no global intersection certificate",
+  "execution_note": "Pre-rebase core was stopped and discarded when fillet 50497d4 landed. Full core and all independent exchange gates were rerun after rebasing, in separate groups under the shared lock on the same clean source and rebuilt wheel. Fixed-order preliminary referee quadrature did not converge; the final referee uses SciPy adaptive integration confirmed at two tolerances with unchanged acceptance budgets."
+}

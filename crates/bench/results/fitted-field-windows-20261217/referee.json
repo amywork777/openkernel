@@ -1,0 +1,170 @@
+[
+  {
+    "key": "0.01-0-ruled-0",
+    "valid": true,
+    "max_position_error": 5.659105987777399e-10,
+    "relative_area_error": 8.469512099799155e-10,
+    "native_relative_area_error": 8.469503240771867e-10
+  },
+  {
+    "key": "0.01-0-ruled-1",
+    "valid": true,
+    "max_position_error": 3.27546105519186e-10,
+    "relative_area_error": 3.4639100835747654e-10,
+    "native_relative_area_error": 3.4639290083222665e-10
+  },
+  {
+    "key": "0.01-0-ruled-2",
+    "valid": true,
+    "max_position_error": 4.462972734307034e-10,
+    "relative_area_error": 1.5853121553656157e-10,
+    "native_relative_area_error": 1.5853082476496911e-10
+  },
+  {
+    "key": "0.01-0-cylinder-0",
+    "valid": true,
+    "max_position_error": 4.129707412468321e-12,
+    "relative_area_error": 5.739651096674725e-11,
+    "native_relative_area_error": 5.7399446493043505e-11
+  },
+  {
+    "key": "0.01-0-cylinder-1",
+    "valid": true,
+    "max_position_error": 3.938364700782405e-12,
+    "relative_area_error": 5.831484138881439e-11,
+    "native_relative_area_error": 5.831838848308573e-11
+  },
+  {
+    "key": "0.01-0-cylinder-2",
+    "valid": true,
+    "max_position_error": 4.2747435315396334e-12,
+    "relative_area_error": 5.849929030805382e-11,
+    "native_relative_area_error": 5.85023481479438e-11
+  },
+  {
+    "key": "0.01-1-ruled-0",
+    "valid": true,
+    "max_position_error": 5.659106073556605e-10,
+    "relative_area_error": 9.106851332834522e-10,
+    "native_relative_area_error": 9.10685832782537e-10
+  },
+  {
+    "key": "0.01-1-ruled-1",
+    "valid": true,
+    "max_position_error": 3.2847813821874604e-10,
+    "relative_area_error": 4.408857331935996e-10,
+    "native_relative_area_error": 4.408861518502023e-10
+  },
+  {
+    "key": "0.01-1-ruled-2",
+    "valid": true,
+    "max_position_error": 4.4629727409490746e-10,
+    "relative_area_error": 8.839377059899238e-11,
+    "native_relative_area_error": 8.839477698677531e-11
+  },
+  {
+    "key": "0.01-1-cylinder-0",
+    "valid": true,
+    "max_position_error": 4.129706995617875e-12,
+    "relative_area_error": 6.028376070025021e-11,
+    "native_relative_area_error": 6.02810630436762e-11
+  },
+  {
+    "key": "0.01-1-cylinder-1",
+    "valid": true,
+    "max_position_error": 3.938367010528271e-12,
+    "relative_area_error": 6.124669569947458e-11,
+    "native_relative_area_error": 6.124476880191976e-11
+  },
+  {
+    "key": "0.01-1-cylinder-2",
+    "valid": true,
+    "max_position_error": 4.274739531112498e-12,
+    "relative_area_error": 6.144169771312657e-11,
+    "native_relative_area_error": 6.143874313687677e-11
+  },
+  {
+    "key": "1.0-0-ruled-0",
+    "valid": true,
+    "max_position_error": 4.5268099635164173e-10,
+    "relative_area_error": 1.5624878572208123e-11,
+    "native_relative_area_error": 1.562415284069268e-11
+  },
+  {
+    "key": "1.0-0-ruled-1",
+    "valid": true,
+    "max_position_error": 7.987484481806917e-10,
+    "relative_area_error": 1.8784216634977926e-11,
+    "native_relative_area_error": 1.8782189299565645e-11
+  },
+  {
+    "key": "1.0-0-ruled-2",
+    "valid": true,
+    "max_position_error": 9.255447614905067e-10,
+    "relative_area_error": 5.16430531614923e-11,
+    "native_relative_area_error": 5.16430531614923e-11
+  },
+  {
+    "key": "1.0-0-cylinder-0",
+    "valid": true,
+    "max_position_error": 5.993975913936818e-12,
+    "relative_area_error": 9.976941482890376e-13,
+    "native_relative_area_error": 9.987896555891197e-13
+  },
+  {
+    "key": "1.0-0-cylinder-1",
+    "valid": true,
+    "max_position_error": 6.056641143024503e-12,
+    "relative_area_error": 9.950336305719768e-13,
+    "native_relative_area_error": 9.991026576866152e-13
+  },
+  {
+    "key": "1.0-0-cylinder-2",
+    "valid": true,
+    "max_position_error": 6.4677545769029314e-12,
+    "relative_area_error": 9.973811462202026e-13,
+    "native_relative_area_error": 9.998851629061468e-13
+  },
+  {
+    "key": "1.0-1-ruled-0",
+    "valid": true,
+    "max_position_error": 4.5268076512345177e-10,
+    "relative_area_error": 1.5100248131871304e-11,
+    "native_relative_area_error": 1.51000189200112e-11
+  },
+  {
+    "key": "1.0-1-ruled-1",
+    "valid": true,
+    "max_position_error": 7.987482853818109e-10,
+    "relative_area_error": 1.6589486921783978e-11,
+    "native_relative_area_error": 1.659040149108772e-11
+  },
+  {
+    "key": "1.0-1-ruled-2",
+    "valid": true,
+    "max_position_error": 9.255447789812969e-10,
+    "relative_area_error": 5.484245239196837e-11,
+    "native_relative_area_error": 5.484339460096468e-11
+  },
+  {
+    "key": "1.0-1-cylinder-0",
+    "valid": true,
+    "max_position_error": 5.99421457071504e-12,
+    "relative_area_error": 9.873417493393924e-13,
+    "native_relative_area_error": 9.847119061581987e-13
+  },
+  {
+    "key": "1.0-1-cylinder-1",
+    "valid": true,
+    "max_position_error": 6.056309436958594e-12,
+    "relative_area_error": 9.853693669373764e-13,
+    "native_relative_area_error": 9.829038889550477e-13
+  },
+  {
+    "key": "1.0-1-cylinder-2",
+    "valid": true,
+    "max_position_error": 6.467782279603997e-12,
+    "relative_area_error": 9.863555581249417e-13,
+    "native_relative_area_error": 9.853693669320155e-13
+  }
+]
