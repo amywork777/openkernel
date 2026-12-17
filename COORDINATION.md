@@ -5189,3 +5189,10 @@ The five mass misses remain Fusion 101605, 102417, 103466, 104088 and 104293;
 their volume, area or centroid deltas still exceed the recorded fixed limits.
 No acceptance thresholds or file selections changed, and no Onshape calls were
 made.
+
+Post-rebase validation on source HEAD 43824ef, after integrating origin/main
+c16767c: fmt, strict default/all-feature Clippy, and the full workspace
+all-feature release test suite pass. The rebuilt release importer replays the
+same 256 source!=KiCad files with 255/256 cached OCCT references: 250 imported
+after native repair, 245 mass matches, and zero matches lost to healing. The
+same six import and five mass misses remain; no thresholds were changed.
