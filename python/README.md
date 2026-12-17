@@ -387,16 +387,24 @@ support is proved, so problematic geometry outside a trim can still leave a
 trimmed face unresolved. Closed/periodic or singular charts, actual crossings,
 and exhausted proof budgets are never reported as clearance.
 
-`sheet.arrange_self_intersections()` partitions a single translated NURBS
-chart at transverse profile crossings, retaining all regions and curved outer
-trims/holes. It preserves distinct UV branches even when their spatial curves
-coincide. The current path handles constant tensor rulings in either parameter
-direction; nonswept self-crossings, nontrivial tangencies, tolerant inputs and
-unsupported projected profiles remain unresolved. Cuts extend over whole
-rulings and can over-partition a partial contact. Numerical contact tracing is
-separate from the continuous certificate, and no interior/material removal is
-selected. Parallel translated-sheet intersections also retain a transverse
-crossing alongside a shared tangent boundary seam.
+`sheet.arrange_self_intersections()` partitions a single NURBS chart while
+preserving distinct UV branches. Translated profiles support transverse and
+regular tangential contacts. Nonswept supports use exact tensor restrictions,
+continuous local projection certificates, native transverse intersections and
+UV assembly. Curved outer trims and holes remain, including finite trims across
+periodic parameter-curve seams. Rational weights, either parameter direction
+and face orientation are retained. Every surface region remains; artificial
+chart cuts and full ruling cuts can over-partition the skin.
+
+Numerical contact construction is separate from continuous certification and
+does not establish that every contact has been found. Nonswept tangencies,
+singular or unresolved charts, tolerant inputs and unsupported projected
+profiles remain limitations. No solid interior or material removal is selected.
+Parallel translated-sheet intersections also retain a transverse crossing
+alongside a shared tangent boundary seam.
+
+`python/examples/surfacing_atlas.py` exports a folded rational panel, a
+perforated variant and a regular tangential contact skin through XT and STEP.
 
 `python/examples/surfacing_crossings.py` exports crossing ribbon partitions,
 a perforated ribbon, tangent-seam panels and a certified curved panel.
