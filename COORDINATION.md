@@ -5471,3 +5471,5 @@ Forge randomized fan milestone on 7ad7d93a2b1ad097dc929feb372b34e443f9cbcb: disc
 Forge closed constant-field milestone revalidated on d0e7e1aa21d20938bd3a91c56d94e76d1e75bf57 atop fillet 517b11e: exact constant scalar fields on complete sphere/torus supports; baseline0/24 now24/24. 1138 Rust, 187 Python (2 skips), new24 independent OCCT and all prior controls pass unchanged budgets. Receipt closed-constant-fields-20261217.
 
 Forge polar constant-field milestone validated on a6e3d2c34feb9dff2c8c00578fc459fe9c20b856: exact constant sphere patch fields with conservative complete trim coverage. Baseline0/24 now24/24. 1139 Rust, 203 Python (2 skips), new24 independent OCCT and all prior controls pass unchanged budgets. Receipt polar-constant-fields-20261217.
+
+Forge complete-torus nonconstant-field milestone validated on 011814eed214213081d6fc80626eb19e5b13a675 after fillet99283cc: preserve loopless periodic fitted faces; baseline0/24 now24/24. 1141 Rust, 227 Python (2 skips), new24 independent OCCT and all prior surfacing controls pass unchanged budgets. Receipt closed-variable-fields-20261217. No sphere-pole, solid-thickening or global-intersection claim.

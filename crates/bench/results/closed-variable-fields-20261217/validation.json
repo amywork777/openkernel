@@ -1,0 +1,19 @@
+{
+  "source": "011814eed214213081d6fc80626eb19e5b13a675",
+  "base": "99283cc2f58c691a80af8c193f01727c99cc72b9",
+  "baseline_accepted": 0,
+  "accepted": 24,
+  "rust_tests": 1141,
+  "python_passed": 227,
+  "python_skipped": 2,
+  "max_offset_error": 3.001313733662492e-10,
+  "max_relative_area_error": 4.5221210089196924e-09,
+  "max_native_relative_area_error": 4.5283140288982356e-09,
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "e93211966e21221dd2f21236805f524b87ad974efe86abc09af3a8d86c0835f8",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area": 1e-07
+  },
+  "scope": "smooth nonconstant complete-torus fields; no global intersection certificate"
+}
