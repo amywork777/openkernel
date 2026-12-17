@@ -23,7 +23,7 @@ fn patch(major: f64, scale: f64) -> Body {
         Vec3::new(0.2, 0.3, 0.),
     ];
     let mut b = Body::new(BodyKind::Sheet);
-    b.set_resolution(1000. * scale, b.res_linear()).unwrap();
+    b.set_resolution(1000. * scale, 1e-7).unwrap();
     let shell = b.add_shell(b.exterior());
     let support = b.add_surface(surface.clone(), Sense::Positive);
     let face = b.add_face(Some(support), Sense::Positive, shell, shell);
@@ -98,4 +98,19 @@ fn a_torus_pcurve_crossing_the_excluded_lobe_is_not_folded() {
     let file = write_text(&patch(0.5, 1.), Schema::Ap214).unwrap();
     // A non-periodic shift enters the spindle's excluded radial branch.
     assert!(read_text(&shift_chart(&file, 2.5)).is_err());
+}
+
+#[test]
+fn an_unshifted_chart_has_no_angular_translation_error_budget() {
+    let b = patch(1., 1e8);
+    let file = write_text(&b, Schema::Ap214).unwrap();
+    // This deliberately exceeds the reader's default size box. Exercise
+    // geometry decoding independently of that existing model-size limit.
+    let copy = openkernel_step::read_for_healing(&file, 1e-7)
+        .unwrap()
+        .remove(0);
+    assert!(openkernel_topo::check(&copy)
+        .iter()
+        .all(|f| f.code == openkernel_topo::FaultCode::OutsideSizeBox));
+    assert_eq!(copy.census(), b.census());
 }

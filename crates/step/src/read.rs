@@ -577,7 +577,9 @@ impl<'a> Model<'a> {
                 // Bound floating-point phase loss in model units before
                 // translating a chart with an extreme angular origin.
                 let phase_error = 8. * f64::EPSILON * low.abs().max(high.abs()).max(shift.abs());
-                if !shift.is_finite() || phase_error * torus.minor_radius > self.body.res_linear() {
+                if !shift.is_finite()
+                    || (shift != 0. && phase_error * torus.minor_radius > self.body.res_linear())
+                {
                     return Err(invalid(i));
                 }
                 for point in &mut points {
