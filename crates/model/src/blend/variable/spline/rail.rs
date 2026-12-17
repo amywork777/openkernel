@@ -1,0 +1,306 @@
+//! Local monotone chart map. The stored intersection curve is never changed.
+use openkernel_geom::Curve;
+
+pub(super) fn adjacent(t: f64, increasing: bool) -> f64 {
+    if t == 0. {
+        return if increasing {
+            f64::from_bits(1)
+        } else {
+            -f64::from_bits(1)
+        };
+    }
+    f64::from_bits(if (t > 0.) == increasing {
+        t.to_bits() + 1
+    } else {
+        t.to_bits() - 1
+    })
+}
+
+pub(super) struct Jet {
+    pub value: f64,
+    pub first: f64,
+    pub second: f64,
+}
+
+struct Segment {
+    start: f64,
+    width: f64,
+    a: f64,
+    b: f64,
+    // Endpoint derivatives with respect to this segment's unit interval.
+    slopes: [f64; 2],
+    bends: [f64; 2],
+}
+
+pub(super) struct Parameter {
+    breaks: Vec<f64>,
+    segments: Vec<Segment>,
+}
+
+fn intersection(curve: &Curve) -> bool {
+    match curve {
+        Curve::Trimmed(t) => intersection(t.basis()),
+        Curve::Intersection(_) => true,
+        _ => false,
+    }
+}
+
+impl Parameter {
+    pub fn new(
+        curve: &Curve,
+        start: f64,
+        end: f64,
+        native: &[f64],
+        distances: &[f64],
+        total: f64,
+    ) -> Option<Self> {
+        if !intersection(curve) {
+            return Some(Self {
+                breaks: native.to_vec(),
+                segments: Vec::new(),
+            });
+        }
+        let delta = end - start;
+        let breaks: Vec<_> = distances.iter().map(|s| s / total).collect();
+        let mut segments = Vec::new();
+        for (i, w) in native.windows(2).enumerate() {
+            let [a, b] = [w[0], w[1]];
+            let [ta, tb] = [start + delta * a, start + delta * b];
+            // Select each chart's own endpoint jet, including reversed rails.
+            let inside = |mut t: f64, direction: f64| {
+                // Normalizing and restoring a breakpoint can round by an ulp.
+                for _ in 0..8 {
+                    t = if direction > 0. {
+                        adjacent(t, true)
+                    } else {
+                        adjacent(t, false)
+                    };
+                }
+                t
+            };
+            let jets = [inside(ta, delta), inside(tb, -delta)].map(|t| curve.derivs(t));
+            let velocities = jets.map(|j| j.d1 * delta);
+            let distance = distances[i + 1] - distances[i];
+            let slopes = velocities.map(|v| distance / v.norm());
+            // Zero the tangential acceleration at chart joins. The resulting
+            // geometric jet is C2, even when native chart speeds jump.
+            let bends = [0, 1].map(|k| {
+                let v = velocities[k];
+                let acceleration = jets[k].d2 * delta.powi(2);
+                -v.dot(acceleration) / v.norm_squared() * slopes[k].powi(2)
+            });
+            let [m, n] = slopes;
+            let [aa, bb] = bends;
+            let controls = [
+                a,
+                a + m / 5.,
+                a + 2. * m / 5. + aa / 20.,
+                b - 2. * n / 5. + bb / 20.,
+                b - n / 5.,
+                b,
+            ];
+            // Positive Bezier derivative controls certify a monotone map.
+            if controls.iter().any(|x| !x.is_finite()) || controls.windows(2).any(|w| w[1] <= w[0])
+            {
+                return None;
+            }
+            segments.push(Segment {
+                start: breaks[i],
+                width: breaks[i + 1] - breaks[i],
+                a,
+                b,
+                slopes,
+                bends,
+            });
+        }
+        Some(Self { breaks, segments })
+    }
+
+    pub fn breaks(&self) -> &[f64] {
+        &self.breaks
+    }
+
+    pub fn at(&self, u: f64) -> Option<Jet> {
+        if self.segments.is_empty() {
+            return Some(Jet {
+                value: u,
+                first: 1.,
+                second: 0.,
+            });
+        }
+        let i = self
+            .breaks
+            .partition_point(|&t| t <= u)
+            .saturating_sub(1)
+            .min(self.segments.len() - 1);
+        let s = &self.segments[i];
+        let x = (u - s.start) / s.width;
+        let h = s.b - s.a;
+        let [m, n] = s.slopes;
+        let [aa, bb] = s.bends;
+        let c = aa * 0.5;
+        let d = 10. * h - 6. * m - 4. * n - 1.5 * aa + 0.5 * bb;
+        let e = -15. * h + 8. * m + 7. * n + 1.5 * aa - bb;
+        let f = 6. * h - 3. * m - 3. * n - 0.5 * aa + 0.5 * bb;
+        let jet = Jet {
+            value: s.a + x * (m + x * (c + x * (d + x * (e + x * f)))),
+            first: (m + x * (2. * c + x * (3. * d + x * (4. * e + x * 5. * f)))) / s.width,
+            second: (2. * c + x * (6. * d + x * (12. * e + x * 20. * f))) / s.width.powi(2),
+        };
+        (jet.value.is_finite() && jet.first.is_finite() && jet.second.is_finite() && jet.first > 0.)
+            .then_some(jet)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quintic_map_has_exact_endpoints_and_one_sided_jets() {
+        let parameter = Parameter {
+            breaks: vec![0., 0.4, 1.],
+            segments: vec![
+                Segment {
+                    start: 0.,
+                    width: 0.4,
+                    a: 0.,
+                    b: 0.3,
+                    slopes: [0.25, 0.35],
+                    bends: [0., 0.],
+                },
+                Segment {
+                    start: 0.4,
+                    width: 0.6,
+                    a: 0.3,
+                    b: 1.,
+                    slopes: [0.6, 0.8],
+                    bends: [0., 0.],
+                },
+            ],
+        };
+        assert_eq!(parameter.at(0.).unwrap().value, 0.);
+        assert_eq!(parameter.at(0.4).unwrap().value, 0.3);
+        assert!((parameter.at(1.).unwrap().value - 1.).abs() < 1e-15);
+        for (u, expected) in [(0., 0.25 / 0.4), (0.4, 0.6 / 0.6), (1., 0.8 / 0.6)] {
+            assert!((parameter.at(u).unwrap().first - expected).abs() < 1e-14);
+        }
+        for i in 1..1000 {
+            let u = i as f64 / 1000.;
+            let jet = parameter.at(u).unwrap();
+            let h = 1e-6;
+            let numerical = (parameter.at(u + h).unwrap().value
+                - parameter.at(u - h).unwrap().value)
+                / (2. * h);
+            if (u - 0.4).abs() > h {
+                assert!((numerical - jet.first).abs() < 1e-8);
+            }
+        }
+    }
+
+    #[test]
+    fn intersection_chart_map_preserves_locus_and_continuous_geometric_jets() {
+        use openkernel_geom::{Cylinder, IntersectionCurve};
+        use openkernel_math::{Frame, Vec3};
+        use std::f64::consts::TAU;
+        for scale in [0.1, 1., 10.] {
+            for rotated in [false, true] {
+                let frame = if rotated {
+                    Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                for closed in [false, true] {
+                    let surfaces = [
+                        Cylinder::new(frame.origin(), frame.z(), scale, frame.x()).unwrap(),
+                        Cylinder::new(frame.origin(), frame.x(), 0.5 * scale, frame.y()).unwrap(),
+                    ];
+                    let points = (0..=if closed { 24 } else { 18 })
+                        .map(|i| {
+                            let q = (i % 24) as f64 / 24.;
+                            let angle = TAU * (q + 0.04 * (TAU * q).sin());
+                            let (y, z) = (0.5 * angle.cos(), 0.5 * angle.sin());
+                            frame.origin() + frame.vector((1. - y * y).sqrt(), y, z) * scale
+                        })
+                        .collect();
+                    let intersection = IntersectionCurve::new(
+                        surfaces[0].into(),
+                        surfaces[1].into(),
+                        points,
+                        closed,
+                    )
+                    .unwrap();
+                    let extent = [
+                        intersection.chart()[0].t,
+                        intersection.chart().last().unwrap().t,
+                    ];
+                    let curve = Curve::Intersection(intersection);
+                    for reverse in [false, true] {
+                        let [start, end] = if reverse {
+                            [extent[1], extent[0]]
+                        } else {
+                            extent
+                        };
+                        let delta = end - start;
+                        let mut native = vec![0., 1.];
+                        native.extend(
+                            curve
+                                .breaks_within(start.min(end), start.max(end))
+                                .into_iter()
+                                .map(|t| (t - start) / delta),
+                        );
+                        native.sort_by(f64::total_cmp);
+                        let mut sums = vec![0.];
+                        for w in native.windows(2) {
+                            let distance = super::super::length(
+                                |s| {
+                                    curve.derivative(start + delta * (w[0] + s)).norm()
+                                        * delta.abs()
+                                },
+                                w[1] - w[0],
+                            );
+                            sums.push(sums.last().unwrap() + distance);
+                        }
+                        let total = *sums.last().unwrap();
+                        let map =
+                            Parameter::new(&curve, start, end, &native, &sums, total).unwrap();
+                        let jet = |u| {
+                            let mapped = map.at(u).unwrap();
+                            let raw = curve.derivs(start + delta * mapped.value);
+                            (
+                                raw.d1 * (delta * mapped.first),
+                                raw.d2 * (delta * mapped.first).powi(2)
+                                    + raw.d1 * (delta * mapped.second),
+                            )
+                        };
+                        for &u in &map.breaks()[1..map.breaks().len() - 1] {
+                            let (lv, la) = jet(u - 1e-10);
+                            let (rv, ra) = jet(u + 1e-10);
+                            assert!(
+                                lv.distance(rv) < 1e-7 * total,
+                                "velocity jump {}",
+                                lv.distance(rv)
+                            );
+                            assert!((lv.norm() - total).abs() < 1e-7 * total);
+                            assert!(
+                                la.distance(ra) < 1e-6 * total,
+                                "acceleration jump {}",
+                                la.distance(ra)
+                            );
+                        }
+                        for i in 0..=100 {
+                            let mapped = map.at(i as f64 / 100.).unwrap();
+                            assert!((-1e-14..=1. + 1e-14).contains(&mapped.value));
+                            let p = curve.point(start + delta * mapped.value);
+                            for surface in surfaces {
+                                let d = p - surface.point;
+                                let radial = d - surface.axis * d.dot(surface.axis);
+                                assert!((radial.norm() - surface.radius).abs() < 1e-10 * scale);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

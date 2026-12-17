@@ -1,6 +1,7 @@
 //! Variable-radius sphere envelope along a free-form rail.
 use super::super::solve;
 mod fan;
+mod rail;
 use super::{arc, boundary_fan, ellipse::length, surface_of, BlendError};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;
@@ -116,9 +117,20 @@ pub(super) fn roll(
     }
     let rate = (radii[1] - radii[0]) / total;
 
+    // Intersection charts preserve their public parameter but may change
+    // speed at a chart join. Fit the rolling strip in a local C2 parameter,
+    // keeping the original rail and its distance-based radius unchanged.
+    let parameter =
+        rail::Parameter::new(curve, span.start, span.end, &breaks, &sums, total).ok_or_else(bad)?;
+    let native_breaks = breaks;
+    let breaks = parameter.breaks().to_vec();
+
     let station = |u: f64| -> Option<Ball> {
-        let i = breaks.partition_point(|&x| x <= u).saturating_sub(1);
-        let distance = sums[i] + integral(breaks[i], u);
+        let mapped = parameter.at(u)?;
+        let i = native_breaks
+            .partition_point(|&x| x <= mapped.value)
+            .saturating_sub(1);
+        let distance = sums[i] + integral(native_breaks[i], mapped.value);
         let (r, rate) = if ring {
             let (sin, cos) = (std::f64::consts::TAU * distance / total).sin_cos();
             (
@@ -131,9 +143,11 @@ pub(super) fn roll(
         if r <= tol {
             return None;
         }
-        let at = curve.derivs(span.at(u));
-        let speed = at.d1.norm() * delta.abs();
-        let tangent = (at.d1 * delta).normalized()?;
+        let mut at = curve.derivs(span.at(mapped.value));
+        at.d2 = at.d2 * (delta * mapped.first).powi(2) + at.d1 * (delta * mapped.second);
+        at.d1 = at.d1 * (delta * mapped.first);
+        let speed = at.d1.norm();
+        let tangent = at.d1.normalized()?;
         let normal = |k: usize, p| Some(walls[k].normal_near(p)? * signs[k]);
         let normals = [normal(0, at.point)?, normal(1, at.point)?];
         let mut centre = at.point + solve([normals[0], normals[1], tangent], [-r, -r, 0.])?;
@@ -160,7 +174,7 @@ pub(super) fn roll(
             let station_tolerance = (tol * 1e-6).max(16. * f64::EPSILON * at.point.norm().max(r));
             if step.norm() <= station_tolerance {
                 let dr = rate * speed;
-                let advance = speed - (centre - at.point).dot(at.d2) * delta.powi(2) / speed;
+                let advance = speed - (centre - at.point).dot(at.d2) / speed;
                 if advance <= 0. {
                     return None;
                 }
@@ -246,7 +260,7 @@ pub(super) fn roll(
     // check agreement at two spacings before accepting it.
     let mut point = |u: f64, v: f64| -> Option<Vec3> {
         let range = curve.range();
-        if range.periodic || range.interval.contains(span.at(u), 0.) {
+        if range.periodic || range.interval.contains(span.at(parameter.at(u)?.value), 0.) {
             return section(u, v);
         }
         let (end, width) = if u < 0. {
@@ -303,40 +317,47 @@ pub(super) fn roll(
         tolerance: trace_tolerance,
     };
 
-    let cuts = if let Some(stops) = &stops {
+    let plan = if let Some(stops) = &stops {
         match fan::breaks(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v)) {
-            Some(cuts) => cuts,
+            Some(cuts) => fan::Plan::retained(stops, cuts),
             None => {
-                let carrier = circular_carrier(curve, walls, signs, radii).ok_or_else(bad)?;
-                return fan::overhang(
-                    body,
-                    edge,
-                    ends.ok_or_else(bad)?,
-                    stops,
-                    carrier,
-                    &mut |i, j, v| {
-                        let u = root(i, j).evaluate(&mut point, v)?;
-                        let p = point(u, v)?;
-                        let cap = stops[i][j].surface;
-                        let outward = if i == 0 { -1. } else { 1. };
-                        let sign = stop_signs[i][j];
-                        let mut crosses = false;
-                        for h in [1e-6, 1e-5, 1e-4] {
-                            let left = cap.signed_distance(point(u - outward * h, v)?) * sign;
-                            let right = cap.signed_distance(point(u + outward * h, v)?) * sign;
-                            if left > tol || right < -tol {
-                                return None;
+                if let Some(carrier) = circular_carrier(curve, walls, signs, radii) {
+                    return fan::overhang(
+                        body,
+                        edge,
+                        ends.ok_or_else(bad)?,
+                        stops,
+                        carrier,
+                        &mut |i, j, v| {
+                            let u = root(i, j).evaluate(&mut point, v)?;
+                            let p = point(u, v)?;
+                            let cap = stops[i][j].surface;
+                            let outward = if i == 0 { -1. } else { 1. };
+                            let sign = stop_signs[i][j];
+                            let mut crosses = false;
+                            for h in [1e-6, 1e-5, 1e-4] {
+                                let left = cap.signed_distance(point(u - outward * h, v)?) * sign;
+                                let right = cap.signed_distance(point(u + outward * h, v)?) * sign;
+                                if left > tol || right < -tol {
+                                    return None;
+                                }
+                                crosses |= left < -tol && right > tol;
                             }
-                            crosses |= left < -tol && right > tol;
-                        }
-                        crosses.then_some((u, p))
-                    },
-                );
+                            crosses.then_some((u, p))
+                        },
+                    );
+                }
+                fan::Plan::consumed(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v))
+                    .ok_or_else(bad)?
             }
         }
     } else {
-        [vec![0., 1.], vec![0., 1.]]
+        fan::Plan {
+            active: [vec![0], vec![0]],
+            cuts: [vec![0., 1.], vec![0., 1.]],
+        }
     };
+    let cuts = &plan.cuts;
 
     let mut limits = BTreeMap::new();
     let mut value = |u: f64, v: f64| -> Option<(Vec3, f64)> {
@@ -344,7 +365,7 @@ pub(super) fn roll(
             return Some((point(u, v)?, u));
         }
         let mut trim = |i: usize| {
-            let j = fan::part(&cuts[i], v);
+            let j = plan.active[i][fan::part(&cuts[i], v)];
             root(i, j).evaluate(&mut point, v)
         };
         let (lo, hi) = *limits
@@ -419,7 +440,12 @@ pub(super) fn roll(
                     let (p, t) = value(u, v).ok_or_else(bad)?;
                     let at = patch.derivs(u, v);
                     if p.distance(at.point) > tol
-                        || at.du.dot(curve.derivs(span.at(t)).d1 * delta) <= 0.
+                        || at.du.dot(
+                            curve
+                                .derivs(span.at(parameter.at(t).ok_or_else(bad)?.value))
+                                .d1
+                                * delta,
+                        ) <= 0.
                     {
                         return Err(bad());
                     }
@@ -448,6 +474,17 @@ pub(super) fn roll(
                 }
             }
         }
+        // A positional fit across a change of stopping face can leave
+        // different one-sided normals. Refine rather than exporting a kink.
+        if !smooth_internal_normals(&patch) {
+            let finer = fit_tolerance * 0.1;
+            let floor = (tol * 1e-5).max(64. * f64::EPSILON * mid.point.norm().max(total));
+            if finer < floor {
+                return Err(bad());
+            }
+            fit_tolerance = finer;
+            continue 'fit;
+        }
         break patch;
     };
 
@@ -469,7 +506,8 @@ pub(super) fn roll(
         // its edge. Verify the true projection and the branch of the cut.
         for (i, stop) in stops.iter().enumerate() {
             let outward = if i == 0 { -1. } else { 1. };
-            for (part, stop) in stop.iter().enumerate() {
+            for (part, &stop_index) in plan.active[i].iter().enumerate() {
+                let stop = &stop[stop_index];
                 let [lo, hi] = [cuts[i][part], cuts[i][part + 1]];
                 for j in 0..=32 {
                     let across = lo + (hi - lo) * j as f64 / 32.;
@@ -480,7 +518,7 @@ pub(super) fn roll(
                         .normal(u, v)
                         .ok_or_else(bad)?
                         .dot(d.du.normalized().ok_or_else(bad)?);
-                    let crossing = slope * outward * stop_signs[i][part];
+                    let crossing = slope * outward * stop_signs[i][stop_index];
                     if stop.surface.point(u, v).distance(d.point) > tol || crossing < -1e-6 {
                         return Err(bad());
                     }
@@ -504,7 +542,7 @@ pub(super) fn roll(
                                 let n = stop.surface.normal_near(d.point).ok_or_else(bad)?;
                                 if n.dot(d.du.normalized().ok_or_else(bad)?)
                                     * outward
-                                    * stop_signs[i][part]
+                                    * stop_signs[i][stop_index]
                                     <= 1e-6
                                 {
                                     return Err(bad());
@@ -515,7 +553,7 @@ pub(super) fn roll(
                                 let h = outward * 2f64.powi(k - 18);
                                 let mut residual = |u| {
                                     Some(
-                                        stop_signs[i][part]
+                                        stop_signs[i][stop_index]
                                             * stop.surface.signed_distance(value(u, across)?.0),
                                     )
                                 };
@@ -552,7 +590,7 @@ pub(super) fn roll(
         }
 
         if stops.iter().any(|s| s.len() > 1) {
-            return fan::insert(body, edge, ends, stops, &cuts, patch, carrier);
+            return fan::insert(body, edge, ends, stops, &plan, patch, carrier);
         }
         arc::insert(
             body,
@@ -613,8 +651,89 @@ fn circular_carrier(
         .map(Surface::Torus)
 }
 
+// Full-degree knots only guarantee C0. Check their geometric normals using
+// each nonempty transverse span, including both one-sided knot evaluations.
+fn smooth_internal_normals(patch: &NurbsSurface) -> bool {
+    for swap in [false, true] {
+        let (knots, degree, domain, transverse) = if swap {
+            (
+                patch.v_knots(),
+                patch.v_degree(),
+                patch.v_domain(),
+                patch.u_knots(),
+            )
+        } else {
+            (
+                patch.u_knots(),
+                patch.u_degree(),
+                patch.u_domain(),
+                patch.v_knots(),
+            )
+        };
+        let (values, multiplicities) = knots.distinct();
+        for (&t, &mult) in values.iter().zip(&multiplicities) {
+            if mult != degree || t <= domain.low || t >= domain.high {
+                continue;
+            }
+            for w in transverse.as_slice().windows(2) {
+                if w[0] == w[1] {
+                    continue;
+                }
+                for fraction in [0.25, 0.5, 0.75] {
+                    let q = w[0] + fraction * (w[1] - w[0]);
+                    let normal = |x| {
+                        if swap {
+                            patch.normal(q, x)
+                        } else {
+                            patch.normal(x, q)
+                        }
+                    };
+                    if !normal(rail::adjacent(t, false))
+                        .zip(normal(t))
+                        .is_some_and(|(a, b)| a.distance(b) <= 0.5 * openkernel_math::tol::UNIT)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    true
+}
+
 #[cfg(test)]
 mod carrier_tests {
+    #[test]
+    fn internal_normal_check_rejects_a_folded_full_multiplicity_join() {
+        use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+        use openkernel_math::Vec3;
+        for folded in [false, true] {
+            let points = (0..3)
+                .flat_map(|i| {
+                    (0..2).map(move |j| {
+                        Vec3::new(i as f64, j as f64, if folded && i == 2 { 0.1 } else { 0. })
+                    })
+                })
+                .collect();
+            let patch = NurbsSurface::new(
+                NurbsDirection {
+                    degree: 1,
+                    knots: KnotVector::new(vec![0., 0., 0.5, 1., 1.]).unwrap(),
+                    count: 3,
+                },
+                NurbsDirection {
+                    degree: 1,
+                    knots: KnotVector::new(vec![0., 0., 1., 1.]).unwrap(),
+                    count: 2,
+                },
+                points,
+                None,
+            )
+            .unwrap();
+            assert_eq!(super::smooth_internal_normals(&patch), !folded);
+        }
+    }
+
     use super::*;
     use openkernel_geom::{Circle, Sphere};
     use openkernel_math::Frame;

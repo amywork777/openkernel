@@ -56,6 +56,34 @@ pub(super) fn breaks(
     Some(result)
 }
 
+/// The active stopping envelope, including faces that retain no patch span.
+/// Source face indices remain explicit so consumed supports are not renumbered.
+pub(super) struct Plan {
+    pub(super) active: [Vec<usize>; 2],
+    pub(super) cuts: [Vec<f64>; 2],
+}
+impl Plan {
+    pub(super) fn retained(stops: &[Vec<Boundary<'_>>; 2], cuts: [Vec<f64>; 2]) -> Self {
+        Self {
+            active: [0, 1].map(|i| (0..stops[i].len()).collect()),
+            cuts,
+        }
+    }
+    pub(super) fn consumed(
+        stops: &[Vec<Boundary<'_>>; 2],
+        root: &mut impl FnMut(usize, usize, f64) -> Option<f64>,
+    ) -> Option<Self> {
+        let mut active = [Vec::new(), Vec::new()];
+        let mut cuts = [Vec::new(), Vec::new()];
+        for i in 0..2 {
+            (active[i], cuts[i]) = envelope(stops[i].len(), i, &mut |j, v| root(i, j, v), 1e-12)?;
+        }
+        (0..2)
+            .any(|i| active[i].len() < stops[i].len())
+            .then_some(Self { active, cuts })
+    }
+}
+
 struct Geometry {
     active: [Vec<usize>; 2],
     bridges: [BTreeMap<usize, (Curve, Sense)>; 2],
@@ -71,11 +99,12 @@ pub(super) fn insert(
     edge: EdgeId,
     ends: [VertexId; 2],
     stops: &[Vec<Boundary<'_>>; 2],
-    cuts: &[Vec<f64>; 2],
+    plan: &Plan,
     patch: NurbsSurface,
     carrier: Option<openkernel_geom::Surface>,
 ) -> Result<Body, BlendError> {
     let bad = || BlendError::Unsupported(edge, "invalid multi-face rolling stop");
+    let cuts = &plan.cuts;
     let wall_a = source.fin_face(source.edge(edge).fins[0]);
     let p = patch.point(0.5, 0.);
     let wall = super::super::surface_of(source, wall_a).ok_or_else(bad)?;
@@ -105,10 +134,26 @@ pub(super) fn insert(
             ));
         }
     }
-    let contacts = [0, 1].map(|i| cuts[i].iter().map(|&v| patch.point(i as f64, v)).collect());
+    let contacts: [Vec<openkernel_math::Vec3>; 2] =
+        [0, 1].map(|i| cuts[i].iter().map(|&v| patch.point(i as f64, v)).collect());
+    let mut bridges = [BTreeMap::new(), BTreeMap::new()];
+    for i in 0..2 {
+        for (j, pair) in plan.active[i].windows(2).enumerate() {
+            if pair[1] > pair[0] + 1 {
+                let c = bridge(
+                    stops[i][pair[0]].surface,
+                    stops[i][pair[1]].surface,
+                    [source.position(ends[i]), contacts[i][j + 1]],
+                    source.res_linear(),
+                )
+                .ok_or_else(bad)?;
+                bridges[i].insert(j + 1, c);
+            }
+        }
+    }
     let geometry = Geometry {
-        active: [0, 1].map(|i| (0..stops[i].len()).collect()),
-        bridges: [BTreeMap::new(), BTreeMap::new()],
+        active: plan.active.clone(),
+        bridges,
         surface: carrier.unwrap_or(openkernel_geom::Surface::Nurbs(patch)),
         sense: if n.dot(normal) > 0. {
             Sense::Positive
