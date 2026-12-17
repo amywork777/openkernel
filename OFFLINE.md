@@ -1681,3 +1681,50 @@ leaves 11 failures: two tolerant-edge reconstructions and nine surface-intersect
 singularities. No tolerances, selection or acceptance limits were relaxed.
 See [general-corner and import evidence](crates/bench/results/general-corners-20261216/README.md)
 for frozen plans, receipts, source pins and validation. No Onshape calls.
+
+## Periodic and thin trace recovery · 2026-12-16
+
+Geometry milestone `e3d2a3c`, published in `ecbe360`, fixes the six-cylinder
+intersection/rounding failure by unwrapping periodic window exits. Tangent
+agreement prevents premature closure of thin loops; nearest-interval projection
+keeps queries on the correct branch and canonicalizes the periodic seam.
+The expanded45 corner controls,12 seam exits and48 thin-loop scale/pose
+controls pass. Full gates:1028 release all-feature workspace tests,fmt,strict
+default/all-feature Clippy.
+
+The final frozen replay passes9/9 convex fan checks (six cylinders and all
+cylinder/alternating-support fans at valences7–10), with valid topology, closed
+meshes, XT comparisons and STEP readbacks. Local OCCT accepts9/9 exported
+solids; largest relative volume difference6.20e-11. The exploratory thin-loop
+family improves6/16 to12/16; four radius-ratio10000 inputs remain singular.
+[Source pins and receipts](crates/bench/results/trace-recovery-20261216/README.md)
+retain the initial seam-parameter regression caught and fixed during full
+validation. These are offline geometry checks, not new Parasolid parity.
+No Onshape calls. Experimental imported-Boolean and arbitrary mixed-convexity
+network work is separate from this published milestone.
+
+## Imported Boolean recovery · 2026-12-16
+
+General fixes preserve directed tolerant seam charts, widen analytic trace
+windows beyond declared rim uncertainty, retain unmatched cuts in tolerance
+bands, and classify curved spherical loops without assigning an independent
+region to a canceling seam. Exact mode and caller tolerances remain unchanged.
+Source milestones `c327f27` and `17b643f` add five tests with66 original
+scale/pose/shape controls. Combined validation with published import/sheet
+changes passes1055 release all-feature workspace tests,fmt and strict
+Clippy with both default and all features.
+
+The same frozen12-file ×2-tool ×3-operation replay now passes72/72 versus61/72:
+all eleven original failures recovered,zero losses,no exclusions or time-limit
+changes. The final combined executable retains every recorded input/result
+field from the earlier candidate. Independent OCCT references for all eleven
+recovered operations are valid; maximum relative volume difference9.473e-6.
+Comparison uses original cached imports versus native healed imports and
+identical exact tools. Final reference reuse checks all four tool STEP hashes;
+it is not a second fresh OCCT run. Native result STEP readback remains blocked
+for some tolerant-edge/vertex representations. These are offline development
+robustness results,not new Parasolid parity or holdout measurements.
+
+[Plans,source pins,all72 results,gates and independent evidence](crates/bench/results/import-boolean-recovery-20261216/README.md)
+are retained. Arbitrary mixed4+ fillet networks and overlaps below edge
+uncertainty remain separate open frontiers. No Onshape calls.

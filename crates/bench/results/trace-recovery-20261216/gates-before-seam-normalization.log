@@ -1,0 +1,438 @@
+Waiting for shared Cargo lock
+RUN cargo fmt --all -- --check
+RUN cargo clippy --workspace --all-targets --locked -- -D warnings
+    Checking openkernel-geom v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/geom)
+    Checking openkernel-topo v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/topo)
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Checking openkernel-xt v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/xt)
+    Checking openkernel-step v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/step)
+    Checking openkernel-corpus v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/corpus)
+    Checking openkernel-bench v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/bench)
+    Checking openkernel v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/openkernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.37s
+RUN cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+    Checking openkernel-xt v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/xt)
+    Checking openkernel-step v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/step)
+    Checking openkernel-bench v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/bench)
+    Checking openkernel v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/openkernel)
+    Checking openkernel-corpus v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/corpus)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.58s
+RUN cargo test --workspace --release --locked --all-features
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/topo)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+   Compiling openkernel-xt v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/xt)
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/step)
+   Compiling openkernel-corpus v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/corpus)
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/bench)
+   Compiling openkernel v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/openkernel)
+    Finished `release` profile [optimized] target(s) in 59.66s
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel-23dd984ebc8760dc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/roundtrip.rs (.referee/target-kernel-20261216/release/deps/roundtrip-df549f563725ec77)
+
+running 6 tests
+test an_invalid_body_is_not_written ... ok
+test files_have_the_xt_header_and_schema ... ok
+test geometry_and_orientation_survive_exactly ... ok
+test damaged_text_is_refused_not_misread ... ok
+test primitives_round_trip_through_xt_text ... ok
+test a_second_trip_changes_nothing ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_bench-f9d192256d010d37)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/block_matrix.rs (.referee/target-kernel-20261216/release/deps/block_matrix-b035a2b5a9813976)
+
+running 4 tests
+test separated_and_split ... ok
+test contact_and_identity ... ok
+test tolerance_controls_small_gaps_and_overlaps ... ok
+test resolved_slivers_keep_both_planar_caps ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/boolean_exchange.rs (.referee/target-kernel-20261216/release/deps/boolean_exchange-d357955bebcbf7ef)
+
+running 5 tests
+test enclosed_void ... ok
+test through_bore ... ok
+test spherical_caps ... ok
+test rotated_common ... ok
+test cylinder_contours_match_independent_section_integrals ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/bores.rs (.referee/target-kernel-20261216/release/deps/bores-4671f390a7437674)
+
+running 2 tests
+test offset_saddles ... ok
+test narrow_offset_saddles ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/collars.rs (.referee/target-kernel-20261216/release/deps/collars-306290a467946515)
+
+running 6 tests
+test independent_cap_shifts_on_a_tilted_box ... ok
+test inward_and_outward_parallel_faces_in_a_tilted_frame ... ok
+test moving_caps_and_both_cone_tapers ... ok
+test open_top_after_rolling_the_lower_rim ... ok
+test tangent_patches_and_nested_skins_move_with_their_normals ... ok
+test top_bottom_both_and_neither_cap_open ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/corners.rs (.referee/target-kernel-20261216/release/deps/corners-8b36797a36dfb6b6)
+
+running 5 tests
+test concave_corner_adds_material ... ok
+test circular_rims_cut_and_fill ... ok
+test both_frustum_rims_in_either_taper_direction ... ok
+test acute_and_obtuse_exterior_corners ... ok
+test all_box_edges_in_either_order ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/crossed.rs (.referee/target-kernel-20261216/release/deps/crossed-b3624bfe2228770d)
+
+running 3 tests
+test crossed_mass ... ok
+test tangency_fans_remain_watertight ... ok
+test four_branches_between_two_tangencies ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/loft.rs (.referee/target-kernel-20261216/release/deps/loft-778f030edae202a6)
+
+running 2 tests
+test cubic_through_seven_uneven_stations ... ok
+test explicit_station_parameters_and_both_seam_policies ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/multiple.rs (.referee/target-kernel-20261216/release/deps/multiple-582397aef4cb38fe)
+
+running 2 tests
+test incompatible_linear_resolutions_do_not_share_a_context ... ok
+test split_block_retains_two_separate_solids_in_one_product ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/occupancy.rs (.referee/target-kernel-20261216/release/deps/occupancy-7d441c29012af04f)
+
+running 5 tests
+test rotated_cubes_clip_to_an_octagonal_prism ... ok
+test closed_void_through_bore_and_exterior ... ok
+test off_axis_crossed_cylinder_queries ... ok
+test concentric_heel_offsets_leave_one_unit_of_material ... ok
+test sphere_operations_distinguish_both_caps ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/painted.rs (.referee/target-kernel-20261216/release/deps/painted-b829aa917249d711)
+
+running 1 test
+test two_cut_walls_inherit_colour_and_both_top_halves_share_one_named_group ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/panel.rs (.referee/target-kernel-20261216/release/deps/panel-718737b0909949aa)
+
+running 2 tests
+test cropped_and_perforated_roofs_keep_their_trims ... ok
+test rational_roofs_control_gap_and_normal_turn_without_a_dense_global_grid ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/plate.rs (.referee/target-kernel-20261216/release/deps/plate-4e2b3f6b3cd07f1a)
+
+running 1 test
+test repeated_through_and_counterbores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/probe.rs (.referee/target-kernel-20261216/release/deps/probe-b0a0c2d2fe416b00)
+
+running 1 test
+test indexed_queries_match_single_queries_including_ties ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/profiles.rs (.referee/target-kernel-20261216/release/deps/profiles-fa44e5c8cf765252)
+
+running 5 tests
+test xt_keeps_a_rational_parameter_curve_attached_to_an_accurate_ring ... ok
+test step_uses_the_same_rational_surface_for_the_edge_and_face ... ok
+test rational_loft_retains_elliptical_sections_through_both_formats ... ok
+test tessellated_rational_wall_is_closed_with_positive_volume ... ok
+test twisted_rulings_survive_both_formats ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rounded_box.rs (.referee/target-kernel-20261216/release/deps/rounded_box-001e21a00bea788f)
+
+running 5 tests
+test rational_edge_trims_cross_the_periodic_seam ... ok
+test rolling_ball_corners_round_trip_and_mesh ... ok
+test thin_rounded_walls_without_a_boolean ... ok
+test hollow_parallel_boxes_preserve_the_inner_skin ... ok
+test direct_rounded_shells ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/sections.rs (.referee/target-kernel-20261216/release/deps/sections-0d1ed52ef8e5a6bb)
+
+running 7 tests
+test both_torus_circles ... ok
+test rim ... ok
+test flange ... ok
+test cup ... ok
+test rolled ... ok
+test loft ... ok
+test rotating_elliptical_sections ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/sectors.rs (.referee/target-kernel-20261216/release/deps/sectors-68b227a205868521)
+
+running 4 tests
+test collar ... ok
+test semicircle_meeting_axis ... ok
+test generators_of_a_frustum ... ok
+test circular_meridian ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/skins.rs (.referee/target-kernel-20261216/release/deps/skins-b2a986e0ee89883e)
+
+running 3 tests
+test hollow_ball ... ok
+test hollow_frustum ... ok
+test hollow_ring ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/spherical.rs (.referee/target-kernel-20261216/release/deps/spherical-62ab6a0883510fe1)
+
+running 6 tests
+test cap_integrals_obey_inclusion_exclusion ... ok
+test explicit_intersection_curve_on_two_spheres ... ok
+test spherical_caps_keep_their_side_across_both_formats ... ok
+test closed_intersection_chart_keeps_its_branch_and_parameters ... ok
+test retained_caps_have_analytic_mass_after_exchange ... ok
+test analytic_caps_survive_production_tessellation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sweeps.rs (.referee/target-kernel-20261216/release/deps/sweeps-54bdf8ada1c3fbf6)
+
+running 3 tests
+test sloping_prism_uses_perpendicular_height ... ok
+test capsule_extruded_in_both_directions ... ok
+test revolve_profiles_in_both_axis_directions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/turned.rs (.referee/target-kernel-20261216/release/deps/turned-34203e91d620c645)
+
+running 3 tests
+test concave_root_is_tangent_at_both_contact_circles ... ok
+test hollow_cup_integrals_are_independent_of_both_torus_seams ... ok
+test rounded_and_hollow_blanks_survive_reflection_and_exchange ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_corpus-701d4c09070c6025)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/boxes.rs (.referee/target-kernel-20261216/release/deps/boxes-f2f088b1d45c3da0)
+
+running 4 tests
+test through_hole_and_split ... ok
+test enclosed_subtraction_keeps_both_shell_pairs ... ok
+test tolerance_and_mesh ... ok
+test overlapping_touching_separated_and_coincident ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/branches.rs (.referee/target-kernel-20261216/release/deps/branches-d2ac03420179f30a)
+
+running 3 tests
+test clipping_a_small_crossing_respects_the_first_surface_window ... ok
+test narrow_saddles_survive_xt ... ok
+test two_saddles_survive_xt ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/checker.rs (.referee/target-kernel-20261216/release/deps/checker-ffdfb8621877a8ee)
+
+running 2 tests
+test half_span_excursion_is_not_hidden_by_matching_knots ... ok
+test interior_knot_excursion_is_not_hidden_by_long_straight_spans ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edit.rs (.referee/target-kernel-20261216/release/deps/edit-9275632bba06523a)
+
+running 3 tests
+test split_and_join ... ok
+test tiled_cube_is_watertight ... ok
+test euler_edits_match_independently_rebuilt_faces_and_survive_xt ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/intersections.rs (.referee/target-kernel-20261216/release/deps/intersections-f9abd95157089857)
+
+running 3 tests
+test changing_line_origin_preserves_contact_class ... ok
+test adjacent_short_spans_have_four_plane_hits ... ok
+test narrow_nurbs_spans_retain_all_crossings ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mesh.rs (.referee/target-kernel-20261216/release/deps/mesh-27e69f4310c6a1f2)
+
+running 2 tests
+test disjoint_closed_components_cannot_share_a_single_vertex ... ok
+test watertightness_is_more_than_an_area_test ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (.referee/target-kernel-20261216/release/deps/openkernel_geom-890e6f190301b82d)
+
+running 99 tests
+test implicit::tests::solve3_inverts_and_refuses_dependent_rows ... ok
+test implicit::tests::signed_distance_is_zero_on_the_surface_and_grows_along_the_normal ... ok
+test intersect::tests::a_line_meets_planes_spheres_and_cylinders_exactly ... ok
+test intersect::tests::axial_arc_keeps_tangent_ends_and_close_secants_distinct ... ok
+test intersect::tests::a_line_tangent_at_the_tube_crown_has_one_contact ... ok
+test intersect::tests::a_ray_from_a_surface_that_dips_through_it_crosses_twice ... ok
+test intersect::tests::a_plane_cuts_a_cylinder_in_a_circle_rulings_or_an_ellipse ... ok
+test bspline::tests::inline_basis_matches_de_boor_at_nonuniform_repeated_knots ... ok
+test intersect::tests::curved_edges_meet_surfaces_at_every_crossing_and_touch ... ok
+test intersect::tests::ellipse_plane_touches_and_short_chords_across_a_seam ... ok
+test intersect::tests::lines_meet_only_the_positive_half_of_a_cone ... ok
+test intersect::tests::curve_boxes_hold_their_curves ... ok
+test intersect::tests::long_rays_resolve_both_sides_of_a_thin_tube ... ok
+test intersect::tests::exact_sections_are_found_only_where_the_net_shows_them ... ok
+test intersect::tests::oblique_torus_secants_and_tangent_roots ... ok
+test intersect::tests::parallel_cylinders_meet_in_rulings ... ok
+test intersect::separate::tests::bezier_extraction_and_subdivision_preserve_rational_unclamped_nets ... ok
+test intersect::tests::periodic_seam_exit_keeps_the_nearby_boundary_root ... ok
+test intersect::tests::planes_cut_cones_in_generators_and_ellipses ... ok
+test intersect::tests::planes_meet_in_a_line_or_coincide ... ok
+test intersect::tests::crossing_cylinders_are_contoured ... ok
+test bspline::tests::fixed_derivatives_preserve_de_boor_at_knots_and_all_orders ... ok
+test intersect::tests::surfaces_on_one_axis_meet_in_circles ... ok
+test intersect::tests::nearly_equal_crossing_cylinders_are_followed_out_of_the_window ... ok
+test intersect::tests::tilted_cone_secants_recover_both_known_points_in_either_direction ... ok
+test intersect::tests::transverse_circles_keep_tangencies_and_nearby_secants_distinct ... ok
+test intersect::tests::planes_through_the_axis_cut_a_turned_spline_in_exact_meridians ... ok
+test intersection_curve::tests::bad_charts_are_refused ... ok
+test intersect::tests::planes_square_to_the_axis_cut_a_turned_spline_in_exact_rings ... ok
+test knots::tests::checks_counts_and_multiplicity ... ok
+test intersection_curve::tests::a_plane_and_a_sphere_meet_in_an_exact_circle ... ok
+test knots::tests::distinct_form_round_trips ... ok
+test intersection_curve::tests::the_tangent_is_the_cross_product_of_the_normals_and_is_continuous ... ok
+test knots::tests::rejects_malformed_knots ... ok
+test intersect::tests::axial_torus_sections_close_across_trim_windows ... ok
+test nurbs_curve::tests::a_conic_is_the_ellipse_on_its_half_diameters ... ok
+test intersection_curve::tests::every_point_lies_on_both_surfaces ... FAILED
+test nurbs_curve::tests::arc_ends_where_asked ... ok
+test nurbs_curve::tests::bezier_matches_bernstein_form ... ok
+test nurbs_curve::tests::a_reversed_curve_runs_back_over_the_same_points ... ok
+test nurbs_curve::tests::derivatives_match_finite_differences ... ok
+test nurbs_curve::tests::evaluation_clamps_to_the_domain ... ok
+test nurbs_curve::tests::homogeneous_form_round_trips ... ok
+test nurbs_curve::tests::curves_made_alike_keep_their_shapes ... ok
+test nurbs_curve::tests::a_smooth_conic_is_the_conic_with_weights_that_turn_no_corner ... ok
+test nurbs_curve::tests::a_clamped_curve_is_the_same_curve_over_its_range ... ok
+test intersection_curve::tests::first_order_evaluation_preserves_traced_curves_at_chart_boundaries ... ok
+test nurbs_curve::tests::inversion_crosses_the_seam_of_a_periodic_curve ... ok
+test nurbs_curve::tests::inversion_recovers_the_parameter ... ok
+test nurbs_curve::tests::rejects_inconsistent_definitions ... ok
+test nurbs_curve::tests::nurbs_circle_lies_on_the_circle ... ok
+test nurbs_curve::tests::knot_insertion_keeps_the_shape ... ok
+test nurbs_curve::tests::interpolation_passes_through_its_points_in_order ... ok
+test nurbs_surface::tests::bilinear_patch_interpolates_its_corners ... ok
+test nurbs_surface::tests::a_surface_carried_on_is_the_same_polynomial_beyond_its_edges ... ok
+test intersect::separate::tests::separation_proof_keeps_crossing_and_near_touching_patches ... ok
+test nurbs_curve::tests::a_raised_curve_is_the_same_curve ... ok
+test nurbs_surface::tests::inversion_crosses_the_seam_of_a_periodic_surface ... ok
+test nurbs_surface::tests::a_search_from_nearby_finds_what_the_whole_search_finds ... ok
+test nurbs_surface::tests::inversion_recovers_points_on_the_patch ... ok
+test nurbs_surface::tests::iso_curves_lie_on_their_surface ... ok
+test nurbs_surface::tests::cap_inversion_preserves_normals_at_slow_endpoints ... ok
+test nurbs_surface::tests::partial_derivatives_match_finite_differences ... ok
+test nurbs_surface::tests::inversion_damps_steps_near_slow_rational_endpoints ... ok
+test nurbs_surface::tests::both_ways_of_evaluating_agree ... ok
+test nurbs_curve::tests::first_derivative_preserves_rational_knots_clamping_and_wrapping ... ok
+test nurbs_surface::tests::rational_second_partials_agree_in_both_orders ... ok
+test intersect::tests::loops_far_smaller_than_the_window_are_found ... ok
+test nurbs_surface::tests::rejects_a_net_of_the_wrong_size ... ok
+test nurbs_surface::tests::revolved_half_circle_is_a_sphere ... ok
+test nurbs_surface::tests::sections_that_are_not_alike_are_not_skinned ... ok
+test nurbs_surface::tests::sections_with_different_weights_are_skinned_weights_and_all ... ok
+test nurbs_surface::tests::point_only_evaluation_preserves_full_evaluator ... ok
+test nurbs_surface::tests::skinned_surfaces_go_through_their_sections ... ok
+test seam::tests::a_short_span_and_a_degenerate_edge ... ok
+test seam::tests::reversed_transposed_sides_and_a_crease ... ok
+test seam::tests::tangent_parabolas_with_skew_parameters_and_opposite_normals ... ok
+test samples::tests::the_nearest_sample_is_the_one_a_full_search_finds ... ok
+test nurbs_surface::tests::prepared_isoparametric_partials_match_direct_rational_evaluation ... ok
+test sp_curve::tests::a_line_in_the_parameters_of_a_cylinder_is_a_helix ... ok
+test sp_curve::tests::a_parabola_on_a_bilinear_saddle_has_cubic_height ... ok
+test sp_curve::tests::images_keep_each_point_at_its_parameter ... ok
+test sp_curve::tests::once_round_a_cylinder_is_a_closed_curve ... ok
+test trimmed_curve::tests::a_trim_may_run_past_the_seam_of_a_periodic_spline ... ok
+test trimmed_curve::tests::a_trimmed_curve_is_a_part_of_its_basis ... ok
+test trimmed_curve::tests::an_arc_may_cross_the_seam_and_the_whole_circle_is_periodic ... ok
+test trimmed_curve::tests::images_cover_the_images_of_the_points ... ok
+test nurbs_surface::tests::fitting_local_curvature_changes_does_not_refine_the_whole_tensor_grid ... ok
+test nurbs_surface::tests::a_clamped_surface_is_the_same_surface_and_can_be_offset ... ok
+test nurbs_surface::tests::the_offset_of_a_wall_from_a_circle_to_an_ellipse_has_one_normal_everywhere ... ok
+test nurbs_surface::tests::rectangular_grids_match_scalar_evaluation ... ok
+test implicit::tests::distance_ranges_hold_every_point_of_their_box ... ok
+test intersect::tests::thin_closed_intersections_do_not_close_on_the_opposite_branch ... ok
+test sp_curve::tests::a_curve_in_a_surface_projects_onto_itself ... ok
+test samples::tests::a_dense_folded_grid_keeps_nearest_ties_and_transformations_exact ... ok
+test nurbs_surface::tests::offsets_of_turned_surfaces_are_exact_and_others_are_within_tolerance ... ok
+test implicit::tests::shared_projection_preserves_distance_and_normal ... ok
+test nurbs_surface::tests::a_surface_is_fitted_to_points_that_come_from_no_spline ... ok
+test intersect::tests::lines_meet_spline_surfaces_where_looking_along_them_finds ... ok
+
+failures:
+
+---- intersection_curve::tests::every_point_lies_on_both_surfaces stdout ----
+
+thread 'intersection_curve::tests::every_point_lies_on_both_surfaces' (27109956) panicked at crates/geom/src/intersection_curve.rs:388:13:
+t 0 against 3.1839333902932596
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    intersection_curve::tests::every_point_lies_on_both_surfaces
+
+test result: FAILED. 98 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+error: test failed, to rerun pass `-p openkernel-geom --lib`
+Traceback (most recent call last):
+  File "/tmp/intersection-full-gates.py", line 8, in <module>
+    for args in cmds:print('RUN cargo '+' '.join(args),flush=True);subprocess.run(['cargo',*args],env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cargo', 'test', '--workspace', '--release', '--locked', '--all-features']' returned non-zero exit status 101.

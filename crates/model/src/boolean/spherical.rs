@@ -1,4 +1,4 @@
-//! Region signatures for circular trims on a sphere. Euclidean and spherical
+//! Region signatures for circular and intersection trims on a sphere. Euclidean and spherical
 //! distances have the same nearest boundary point. Its directed edge or vertex
 //! sector determines the side, without flattening small cuts into UV chords.
 use super::arrange::{Arrangement, Use};
@@ -23,16 +23,12 @@ impl<'a> Classifier<'a> {
         let Surface::Sphere(sphere) = surface else {
             return None;
         };
-        loops
-            .iter()
-            .flatten()
-            .all(|u| matches!(arrangement.pieces[u.piece].curve.as_ref(), Curve::Circle(_)))
-            .then_some(Self {
-                arrangement,
-                sphere,
-                orientation,
-                loops,
-            })
+        Some(Self {
+            arrangement,
+            sphere,
+            orientation,
+            loops,
+        })
     }
 
     fn normal(&self, p: Point3) -> Vec3 {
@@ -103,14 +99,27 @@ impl<'a> Classifier<'a> {
         Some(angle(direction) < angle(incoming))
     }
 
-    pub fn signature(&self, point: Point3) -> Option<Vec<i32>> {
-        self.loops
+    pub fn supports(&self, ring: &[Use]) -> bool {
+        let mut vertices = std::collections::BTreeSet::new();
+        let mut boundary = ring
             .iter()
-            .map(|ring| self.inside(ring, point).map(i32::from))
-            .collect()
+            .filter(|u| !ring.contains(&u.reversed()))
+            .peekable();
+        // Paired uses are a seam, with no distinct inside/outside region.
+        boundary.peek().is_some()
+            && boundary.all(|u| {
+                let p = &self.arrangement.pieces[u.piece];
+                matches!(p.curve.as_ref(), Curve::Circle(_) | Curve::Intersection(_))
+                    && p.ends
+                        .map_or(true, |ends| vertices.insert(ends[usize::from(!u.forward)]))
+            })
     }
 
-    pub fn left_signature(&self, ring: &[Use]) -> Option<Vec<i32>> {
+    pub fn side(&self, ring: &[Use], point: Point3) -> Option<i32> {
+        self.inside(ring, point).map(i32::from)
+    }
+
+    pub fn left_point(&self, ring: &[Use]) -> Option<Point3> {
         for &used in ring {
             let piece = &self.arrangement.pieces[used.piece];
             if ring.contains(&used.reversed()) {
@@ -126,8 +135,12 @@ impl<'a> Classifier<'a> {
                     .normalized()?;
                 // A ball clear of every other piece bounds a path that cannot
                 // cross another trim. Restrict the step to that ball.
-                let Curve::Circle(circle) = piece.curve.as_ref() else {
-                    return None;
+                let radius = match piece.curve.as_ref() {
+                    Curve::Circle(circle) => circle.radius,
+                    _ => {
+                        let d = piece.curve.derivs(t);
+                        d.d1.norm().powi(3) / d.d1.cross(d.d2).norm()
+                    }
                 };
                 let room = self
                     .loops
@@ -135,7 +148,7 @@ impl<'a> Classifier<'a> {
                     .flatten()
                     .filter(|u| u.piece != used.piece)
                     .map(|u| self.arrangement.pieces[u.piece].nearest(q).1)
-                    .fold(self.sphere.radius.min(circle.radius), f64::min);
+                    .fold(self.sphere.radius.min(radius), f64::min);
                 let step = 0.1 * room;
                 // This witness only identifies a topological side. A short
                 // trim can be smaller than model resolution; resolution still
@@ -149,12 +162,239 @@ impl<'a> Classifier<'a> {
                 let p = self.sphere.centre
                     + (q - self.sphere.centre + left * step).normalized()? * self.sphere.radius;
                 if self.inside(ring, p) == Some(true) {
-                    if let Some(signature) = self.signature(p) {
-                        return Some(signature);
-                    }
+                    return Some(p);
                 }
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod intersection_tests {
+    use super::super::arrange::{Piece, Sources};
+    use super::*;
+    use openkernel_geom::{Circle, Cylinder, IntersectionCurve};
+    use openkernel_math::Frame;
+    use std::sync::Arc;
+
+    #[test]
+    fn thin_spherical_lenses_keep_both_sides_of_curved_trims() {
+        for scale in [0.1, 10.] {
+            for tilted in [false, true] {
+                let frame = if tilted {
+                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                let r = scale;
+                let radius = 100. * r;
+                let centre = radius + 0.3 * r;
+                let sphere =
+                    Sphere::new(frame.point(0., 0., centre), radius, frame.z(), frame.x()).unwrap();
+                let surface: Surface = sphere.into();
+                let cylinder: Surface = Cylinder::new(frame.origin(), frame.x(), r, frame.z())
+                    .unwrap()
+                    .into();
+                let xmax = (0.7 * r * (2. * radius - 0.7 * r)).sqrt();
+                let umax = ((r * r + centre * centre - radius * radius) / (2. * centre * r)).acos();
+                let points = (0..=1024)
+                    .map(|i| {
+                        let t = std::f64::consts::TAU * (i % 1024) as f64 / 1024.;
+                        let u = umax * t.sin();
+                        let x =
+                            (4. * centre * r * ((umax + u) * 0.5).sin() * ((umax - u) * 0.5).sin())
+                                .max(0.)
+                                .sqrt()
+                                * t.cos().signum();
+                        frame.point(x, r * u.sin(), r * u.cos())
+                    })
+                    .collect();
+                let curve = Curve::Intersection(
+                    IntersectionCurve::new(cylinder.clone(), surface.clone(), points, true)
+                        .unwrap(),
+                );
+                let curve = &curve;
+                for inset in [0.01, 0.0001, 0.000001] {
+                    let x = xmax * (1. - inset);
+                    let z = (x * x + r * r + centre * centre - radius * radius) / (2. * centre);
+                    let y = ((r - z) * (r + z)).sqrt();
+                    let points = [frame.point(x, y, z), frame.point(x, -y, z)];
+                    let circle: Curve = Circle::new(
+                        frame.point(x, 0., centre),
+                        frame.x(),
+                        frame.z(),
+                        (radius * radius - x * x).sqrt(),
+                    )
+                    .unwrap()
+                    .into();
+                    let arc = |c: &Curve, keep: &dyn Fn(Point3) -> bool| {
+                        let p = c.range().period().unwrap();
+                        let a = c.parameter_of(points[0]);
+                        let b = a + (c.parameter_of(points[1]) - a).rem_euclid(p);
+                        if keep(c.point(0.5 * (a + b))) {
+                            (a, b)
+                        } else {
+                            (a, b - p)
+                        }
+                    };
+                    let span = arc(curve, &|p| (p - frame.origin()).dot(frame.x()) > x);
+                    let circular = arc(&circle, &|p| (p - frame.origin()).dot(frame.z()) < centre);
+                    let mut a = Arrangement {
+                        vertices: points.to_vec(),
+                        ..Default::default()
+                    };
+                    for (c, span) in [(curve.clone(), span), (circle, circular)] {
+                        a.pieces.push(Piece {
+                            curve: Arc::new(c),
+                            span,
+                            ends: Some([0, 1]),
+                            cut: true,
+                            sources: Sources::default(),
+                        });
+                    }
+                    let rings = vec![
+                        vec![
+                            Use {
+                                piece: 0,
+                                forward: true,
+                            },
+                            Use {
+                                piece: 1,
+                                forward: false,
+                            },
+                        ],
+                        vec![
+                            Use {
+                                piece: 1,
+                                forward: true,
+                            },
+                            Use {
+                                piece: 0,
+                                forward: false,
+                            },
+                        ],
+                    ];
+                    let groups = super::super::trace::group_loops(
+                        &a,
+                        &surface,
+                        Sense::Positive,
+                        &rings,
+                        &[],
+                        1e-9 * scale,
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        groups.len(),
+                        2,
+                        "scale={scale} tilted={tilted} inset={inset}"
+                    );
+                    let lens = |p: Point3| {
+                        (p - frame.origin()).dot(frame.x()) > x && cylinder.signed_distance(p) < 0.
+                    };
+                    let locations: Vec<_> = groups
+                        .iter()
+                        .map(|g| lens(g.sample.expect("interior witness").0))
+                        .collect();
+                    assert_ne!(
+                        locations[0], locations[1],
+                        "scale={scale} tilted={tilted} inset={inset}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod seam_region_tests {
+    use super::super::arrange::{Piece, Sources};
+    use super::*;
+    use openkernel_geom::Circle;
+    use openkernel_math::Frame;
+    use std::sync::Arc;
+
+    #[test]
+    fn canceling_seam_uses_remain_in_their_spherical_region() {
+        for scale in [0.01, 1., 10.] {
+            for tilted in [false, true] {
+                let frame = if tilted {
+                    Frame::from_z(Vec3::new(3., -2., 4.) * scale, Vec3::new(1., 2., 3.)).unwrap()
+                } else {
+                    Frame::world()
+                };
+                let sphere: Surface = Sphere::new(frame.origin(), scale, frame.z(), frame.x())
+                    .unwrap()
+                    .into();
+                for height in [-0.4, 0.4] {
+                    let equator: Curve = Circle::new(frame.origin(), frame.z(), frame.x(), scale)
+                        .unwrap()
+                        .into();
+                    let seam: Curve = Circle::new(
+                        frame.point(0., 0., height * scale),
+                        frame.z(),
+                        frame.x(),
+                        scale * (1. - height * height).sqrt(),
+                    )
+                    .unwrap()
+                    .into();
+                    let mut a = Arrangement {
+                        vertices: vec![seam.point(-0.4), seam.point(0.5)],
+                        ..Default::default()
+                    };
+                    a.pieces.push(Piece {
+                        curve: Arc::new(equator),
+                        span: (0., TAU),
+                        ends: None,
+                        cut: true,
+                        sources: Sources::default(),
+                    });
+                    a.pieces.push(Piece {
+                        curve: Arc::new(seam),
+                        span: (-0.4, 0.5),
+                        ends: Some([0, 1]),
+                        cut: true,
+                        sources: Sources::default(),
+                    });
+                    let loops = vec![
+                        vec![Use {
+                            piece: 0,
+                            forward: true,
+                        }],
+                        vec![Use {
+                            piece: 0,
+                            forward: false,
+                        }],
+                        vec![
+                            Use {
+                                piece: 1,
+                                forward: true,
+                            },
+                            Use {
+                                piece: 1,
+                                forward: false,
+                            },
+                        ],
+                    ];
+                    let groups = super::super::trace::group_loops(
+                        &a,
+                        &sphere,
+                        Sense::Positive,
+                        &loops,
+                        &[],
+                        1e-8 * scale,
+                    )
+                    .unwrap();
+                    assert_eq!(groups.len(), 2);
+                    let held = groups.iter().find(|g| g.loops.contains(&2)).unwrap();
+                    let p = held.sample.expect("region witness").0;
+                    assert!(
+                        (p - frame.origin()).dot(frame.z()) * height > 0.,
+                        "scale={scale} tilted={tilted} height={height}"
+                    );
+                    assert_eq!(held.loops.len(), 2);
+                }
+            }
+        }
     }
 }

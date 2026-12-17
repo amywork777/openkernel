@@ -1,0 +1,161 @@
+{
+  "reference_mode": "Reuse independent OCCT26 results only after byte-identical original input and exact tool STEP checks; fresh native27 results",
+  "ocp_version": "8.0.1.1",
+  "reference_receipt_sha256": "112ca2bb77748e2aa8382e794b1f3934fc039377f47babbd7e760e216ae77b18",
+  "native_executable_sha256": "1e0e19583e3f3a2a0578bc3ae4c120fb96a8ae19016dc173a5091c113d16f3ce",
+  "denominator": 11,
+  "tools": [
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_sphere",
+      "sha256": "826ba55094d68fa37086a2e20a88259f3b03e7ef2353b3cc9cc21adbe51951fe"
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_sphere",
+      "sha256": "967c93dc5dd9dd8812cef51fe2e64d32d771433319363bd502b36a2aeaff7535"
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_block",
+      "sha256": "e23dfd97ac153592f3ab76e52e73976e723a1e8644d11d02420cf92f5609911a"
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_sphere",
+      "sha256": "13288ebba80a94d111e41d2f307e04a342e4967c1c90b12fac942625095a9095"
+    }
+  ],
+  "inputs": {
+    "fusion-design-101179_96596452_0": {
+      "sha256": "efc0707a5c097653c988e8d8a02abc182c1c861e9d18b7bffda2b973b321f802",
+      "occt_valid": true,
+      "occt_original_volume": 4.757486763640731e-06,
+      "native_healed_volume": 4.7574867636407314e-06
+    },
+    "fusion-design-105206_3445634c_1": {
+      "sha256": "63152bba80c66fd7a1f802de39d447d1327defc80125277265ee284bc587aac0",
+      "occt_valid": true,
+      "occt_original_volume": 2.139263556360834e-06,
+      "native_healed_volume": 2.1392635563608326e-06
+    },
+    "nist-extra-nist_ftc_07_asme1_ap242-e2": {
+      "sha256": "aa8115c12e12a99cc439477cbfd222916f9ec629fbb3c9002b18e0c264c9a892",
+      "occt_valid": true,
+      "occt_original_volume": 0.0017262441484541197,
+      "native_healed_volume": 0.0017262475857332115
+    }
+  },
+  "rows": [
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_block",
+      "operation": "union",
+      "valid": true,
+      "occt_volume": 0.003858615120360976,
+      "native_volume": 0.0038586275808107735,
+      "absolute_difference": 1.2460449797403045e-08,
+      "relative_difference": 3.2292543849870575e-06
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_block",
+      "operation": "difference",
+      "valid": true,
+      "occt_volume": 0.0015837393900608374,
+      "native_volume": 0.0015837518229854302,
+      "absolute_difference": 1.2432924592848185e-08,
+      "relative_difference": 7.85036014818738e-06
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "valid": true,
+      "occt_volume": 0.014129421101698713,
+      "native_volume": 0.014129429416923597,
+      "absolute_difference": 8.31522488364822e-09,
+      "relative_difference": 5.885042864670882e-07
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "valid": true,
+      "occt_volume": 0.0008348055999460167,
+      "native_volume": 0.0008348007632289306,
+      "absolute_difference": 4.836717086087808e-09,
+      "relative_difference": 5.793824438169291e-06
+    },
+    {
+      "id": "nist-extra-nist_ftc_07_asme1_ap242-e2",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "valid": true,
+      "occt_volume": 0.0008914384502620383,
+      "native_volume": 0.0008914468947036525,
+      "absolute_difference": 8.44444161417126e-09,
+      "relative_difference": 9.472826319853061e-06
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "valid": true,
+      "occt_volume": 1.2993456686960842e-05,
+      "native_volume": 1.2993456907943613e-05,
+      "absolute_difference": 2.209827711986169e-13,
+      "relative_difference": 1.7007234989314038e-08
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "valid": true,
+      "occt_volume": 2.13405962909433e-06,
+      "native_volume": 2.1340594131231383e-06,
+      "absolute_difference": 2.1597119149893663e-13,
+      "relative_difference": 1.0120204166487715e-07
+    },
+    {
+      "id": "fusion-design-105206_3445634c_1",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "valid": true,
+      "occt_volume": 5.20411605327466e-09,
+      "native_volume": 5.204143237695084e-09,
+      "absolute_difference": 2.718442042331107e-14,
+      "relative_difference": 5.2236383941141025e-06
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_sphere",
+      "operation": "union",
+      "valid": true,
+      "occt_volume": 7.4817316240895104e-06,
+      "native_volume": 7.481731643494606e-06,
+      "absolute_difference": 1.9405095375891763e-14,
+      "relative_difference": 2.593663653132341e-09
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_sphere",
+      "operation": "intersection",
+      "valid": true,
+      "occt_volume": 3.017771741875615e-06,
+      "native_volume": 3.017771777792388e-06,
+      "absolute_difference": 3.591677321429141e-14,
+      "relative_difference": 1.1901752778680439e-08
+    },
+    {
+      "id": "fusion-design-101179_96596452_0",
+      "tool": "offset_sphere",
+      "operation": "difference",
+      "valid": true,
+      "occt_volume": 1.7397149658557375e-06,
+      "native_volume": 1.739714985848343e-06,
+      "absolute_difference": 1.9992605474920344e-14,
+      "relative_difference": 1.1491885663630139e-08
+    }
+  ]
+}

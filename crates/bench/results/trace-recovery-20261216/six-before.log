@@ -1,0 +1,5 @@
+source Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 12, edges: 6, vertices: 2, points: 2, curves: 6, surfaces: 6 } valences [6, 6]
+source V 1001.1655662678612 A 509.5327541834263 faults []
+exit failed [5.712262116128784, 47.01679021101162] [-0.49376279408670065, 47.596708948221185]
+intersection pair [0, 0] Discriminant(1) Discriminant(1) windows [Interval { low: -0.5026548265743673, high: 12.566370614359172 }, Interval { low: 16.842194284722474, high: 47.31854219561355 }] [Interval { low: -6.53451272046677, high: 6.53451272046677 }, Interval { low: -2050.000000001, high: 2110.000000001 }]
+blend error Boolean(Intersection(Singular))

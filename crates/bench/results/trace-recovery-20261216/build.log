@@ -1,0 +1,8 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/topo)
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/step)
+   Compiling openkernel-xt v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/xt)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/Desktop/Code/openkernel/crates/model)
+   Compiling openkernel-general-corners v0.0.0 (/tmp/openkernel-general-corners)
+    Finished `release` profile [optimized] target(s) in 17.57s
