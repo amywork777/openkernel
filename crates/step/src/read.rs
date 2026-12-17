@@ -497,10 +497,13 @@ impl<'a> Model<'a> {
         // Match explicit supports. A converted sweep can have different parameters.
         if let Some(net) = self.spline(basis, "SURFACE", 7, 5)? {
             let surface = self.spline_surface(basis, net)?;
-            let fields = self
-                .spline(curve, "CURVE", 5, 3)?
-                .ok_or_else(|| Error::Unsupported("expected UV spline".into()))?;
-            return self.parameter_spline(curve, surface, fields);
+            if let Some(fields) = self.spline(curve, "CURVE", 5, 3)? {
+                return self.parameter_spline(curve, surface, fields);
+            }
+            let Surface::Nurbs(net) = surface else {
+                return Err(invalid(basis));
+            };
+            return self.spline_parameter_line(curve, net);
         }
         match (self.get(basis)?.name.as_str(), self.surface(basis, &[])?.0) {
             ("PLANE", Surface::Plane(plane)) => self.curve_in(curve, Some(&plane)),
@@ -563,6 +566,61 @@ impl<'a> Model<'a> {
         openkernel_geom::SpCurve::new(surface, uv)
             .map(Curve::Sp)
             .map_err(|_| invalid(i))
+    }
+    // A STEP UV LINE is unbounded. Intersect it with the finite spline
+    // rectangle and keep its affine parameter, rather than sampling a 3D fit.
+    fn spline_parameter_line(&self, id: u32, surface: NurbsSurface) -> Result<Curve> {
+        let line = self.expect(id, "LINE")?;
+        let (u, v) = self.pair(line.link(id, 1)?, "CARTESIAN_POINT")?;
+        let vector = line.link(id, 2)?;
+        let r = self.expect(vector, "VECTOR")?;
+        let (du, dv) = self.pair(r.link(vector, 1)?, "DIRECTION")?;
+        let magnitude = r.number(vector, 2)?;
+        let norm = du.hypot(dv);
+        if !(magnitude > 0. && norm > 0. && norm.is_finite()) {
+            return Err(invalid(vector));
+        }
+        let velocity = [du / norm * magnitude, dv / norm * magnitude];
+        let origin = [u, v];
+        let domains = [surface.u_domain(), surface.v_domain()];
+        let (mut low, mut high) = (f64::NEG_INFINITY, f64::INFINITY);
+        for axis in 0..2 {
+            let d = domains[axis];
+            if velocity[axis] == 0. {
+                if origin[axis] < d.low || origin[axis] > d.high {
+                    return Err(invalid(id));
+                }
+            } else {
+                let a = (d.low - origin[axis]) / velocity[axis];
+                let b = (d.high - origin[axis]) / velocity[axis];
+                low = low.max(a.min(b));
+                high = high.min(a.max(b));
+            }
+        }
+        if !(low.is_finite() && high.is_finite() && low < high) {
+            return Err(invalid(id));
+        }
+        let point = |t: f64| {
+            Vec3::new(
+                velocity[0]
+                    .mul_add(t, u)
+                    .clamp(domains[0].low, domains[0].high),
+                velocity[1]
+                    .mul_add(t, v)
+                    .clamp(domains[1].low, domains[1].high),
+                0.,
+            )
+        };
+        let uv = NurbsCurve::new(
+            1,
+            KnotVector::bezier(1, low, high).map_err(|_| invalid(id))?,
+            vec![point(low), point(high)],
+            None,
+        )
+        .map_err(|_| invalid(id))?;
+        openkernel_geom::SpCurve::new(Surface::Nurbs(surface), uv)
+            .map(Curve::Sp)
+            .map_err(|_| invalid(id))
     }
     fn cylinder_line(&self, i: u32, c: Cylinder) -> Result<Curve> {
         // The horizontal coordinate is a plane angle. Only
