@@ -1,0 +1,255 @@
+diff --git a/crates/model/src/blend/network/split.rs b/crates/model/src/blend/network/split.rs
+index 5775a5e..4425c9b 100644
+--- a/crates/model/src/blend/network/split.rs
++++ b/crates/model/src/blend/network/split.rs
+@@ -133,6 +133,7 @@ pub(super) fn round(
+             }
+             if !ball.centre.is_finite()
+                 || ball.centre.distance(source.position(v)) > 4. * r
++                    && !continued_corner(source, v, &ball, r)
+                 || ball.contacts.values().any(|p| !p.is_finite())
+             {
+                 return Err("nonlocal corner ball".into());
+@@ -461,12 +462,34 @@ pub(super) fn round(
+             .collect();
+         guides.insert(
+             mapped[j],
+-            Trace::new(
++            Trace::with_extent(
+                 &body,
+                 e.faces.map(|f| faces[&f]),
+                 constraints,
+                 e.ends.map(|i| balls[i].centre),
+                 r,
++                if let Some(old) = e.old {
++                    // An existing long edge is not a new local cap connector.
++                    // Bound its continuation by its source arc and endpoint
++                    // displacement, retaining the short bound for new links.
++                    let (curve, _) = need(source.edge_curve(old), "source guide extent")?;
++                    let span = need(source.edge_interval(old), "source extent span")?;
++                    let arc: f64 = (0..64)
++                        .map(|i| {
++                            curve
++                                .point(span.at(i as f64 / 64.))
++                                .distance(curve.point(span.at((i + 1) as f64 / 64.)))
++                        })
++                        .sum();
++                    arc + e
++                        .ends
++                        .iter()
++                        .map(|&j| balls[j].centre.distance(source.position(parents[j])))
++                        .sum::<f64>()
++                        + source.res_linear()
++                } else {
++                    4. * r
++                },
+             )?,
+         );
+     }
+@@ -562,6 +585,98 @@ fn projection(body: &Body, curve: &Curve, near: f64, c: Vec3) -> Option<f64> {
+     None
+ }
+ 
++// A large displacement at an acute corner is not itself evidence of a
++// remote root. Certify it by following the same signed offset branch from
++// radius zero, in small trust regions. Never accept a distant Newton root
++// merely by increasing the old radius-multiple cutoff.
++fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> bool {
++    let fs: Vec<_> = ball.contacts.keys().copied().collect();
++    let [a, b, c] = fs.as_slice() else {
++        return false;
++    };
++    let fs = [*a, *b, *c];
++    let start = body.position(v);
++    let mut point = start;
++    let mut orientation = None::<f64>;
++    let mut reached = 0.;
++    let mut increment = radius / 64.;
++    let mut attempts = 0;
++    while reached < radius {
++        attempts += 1;
++        if attempts > 4096 || increment < radius / 1048576. {
++            return false;
++        }
++        let r = (reached + increment).min(radius);
++        let anchor = point;
++        let mut trial = point;
++        let mut trial_orientation = orientation;
++        let mut converged = false;
++        for _ in 0..32 {
++            let mut rows = [Vec3::ZERO; 3];
++            let mut rhs = [0.; 3];
++            for i in 0..3 {
++                let Ok(s) = support(body, fs[i]) else {
++                    return false;
++                };
++                let (d, n) = s.distance_and_normal(trial);
++                let Some(n) = n else {
++                    return false;
++                };
++                let Some(sense) = body.face_orientation(fs[i]) else {
++                    return false;
++                };
++                rows[i] = n * sense.sign();
++                rhs[i] = -r - d * sense.sign();
++            }
++            let det = rows[0].cross(rows[1]).dot(rows[2]);
++            if !det.is_finite()
++                || det.abs() < 1e-9
++                || trial_orientation.is_some_and(|old| old * det <= 0.)
++            {
++                break;
++            }
++            trial_orientation = Some(det);
++            // Conditioned corners amplify coordinate-level distance noise.
++            // Check the offset equations, rather than Newton step jitter.
++            let station_tolerance =
++                (body.res_linear() * 1e-6).max(32. * f64::EPSILON * trial.norm().max(radius));
++            if rhs.iter().all(|d| d.abs() <= station_tolerance) {
++                converged = true;
++                break;
++            }
++            let Some(step) = super::solve(rows, rhs) else {
++                break;
++            };
++            if !step.is_finite() || step.norm() > radius / 8. {
++                break;
++            }
++            trial += step;
++            if trial.distance(anchor) > radius / 4. {
++                break;
++            }
++        }
++        if !converged
++            || !trial.is_finite()
++            || fs.iter().any(|&f| {
++                support(body, f).map_or(true, |s| {
++                    (s.signed_distance(trial) * body.face_orientation(f).unwrap().sign() + r).abs()
++                        > 0.01 * body.res_linear()
++                })
++            })
++        {
++            // Retry from the last accepted root with a smaller radius step.
++            // A rejected trial must not change the branch orientation.
++            increment *= 0.5;
++            continue;
++        }
++        point = trial;
++        orientation = trial_orientation;
++        reached = r;
++        increment = (increment * 1.5).min(radius / 64.);
++    }
++    point.distance(ball.centre) <= 0.01 * body.res_linear()
++}
++
+ /// A bounded local continuation, not a general certified offset solver.
+ /// Both directions must find the same root. Every station used by fitting
+ /// corrects inside one stored bracket, preserving the accepted Jacobian sign.
+@@ -574,12 +689,23 @@ pub(super) struct Trace {
+     determinant_sign: f64,
+ }
+ impl Trace {
++    #[cfg(test)]
+     fn new(
+         body: &Body,
+         fs: [FaceId; 2],
+         constraints: BTreeSet<FaceId>,
+         ends: [Vec3; 2],
+         radius: f64,
++    ) -> Result<Self> {
++        Self::with_extent(body, fs, constraints, ends, radius, 4. * radius)
++    }
++    fn with_extent(
++        body: &Body,
++        fs: [FaceId; 2],
++        constraints: BTreeSet<FaceId>,
++        ends: [Vec3; 2],
++        radius: f64,
++        extent: f64,
+     ) -> Result<Self> {
+         let mut trace = Self {
+             fs,
+@@ -601,10 +727,17 @@ impl Trace {
+             },
+         };
+         let length = ends[0].distance(ends[1]);
+-        if !length.is_finite() || length <= body.res_linear() || length > 4. * radius {
++        if !length.is_finite()
++            || length <= body.res_linear()
++            || !extent.is_finite()
++            || length > extent
++        {
+             return Err("nonlocal centre guide".into());
+         }
+-        let count = 128;
++        let count = (128. * (length / (4. * radius)).max(1.)).ceil() as usize;
++        if count > 4096 {
++            return Err("centre continuation work limit".into());
++        }
+         let mut forward = vec![ends[0]];
+         let mut reverse = vec![ends[1]];
+         for i in 1..=count {
+@@ -782,6 +915,50 @@ mod tests {
+         let ends = [-0.02_f64, 0.02].map(|a| Vec3::new(0., rho * a.cos(), rho * a.sin()));
+         (body, fs, ends)
+     }
++    #[test]
++    fn acute_corner_continuation_requires_the_same_signed_root() {
++        use openkernel_geom::Plane;
++        for scale in [0.1, 1., 10.] {
++            let (mut body, fs, _) = supports();
++            let template = body.face(fs[0]).clone();
++            let normals = [
++                Vec3::X,
++                Vec3::Y,
++                (-Vec3::X + Vec3::Z * 0.1).normalized().unwrap(),
++            ];
++            let contacts = normals
++                .map(|n| {
++                    let tangent = n.cross(Vec3::Y).normalized().unwrap_or(Vec3::X);
++                    let surface = body
++                        .add_surface(Plane::new(Vec3::ZERO, n, tangent).unwrap(), Sense::Positive);
++                    let f = body.add_face(
++                        Some(surface),
++                        Sense::Positive,
++                        template.front_shell,
++                        template.back_shell,
++                    );
++                    (f, Vec3::ZERO)
++                })
++                .into_iter()
++                .collect();
++            let p = body.add_point(Vec3::ZERO);
++            let vertex = body.add_vertex(p);
++            let radius = 0.2 * scale;
++            let centre = super::super::solve(normals, [-radius; 3]).unwrap();
++            assert!(centre.norm() > 4. * radius);
++            let mut ball = Corner {
++                centre,
++                contacts,
++                side: -1.,
++                radius,
++                seam: None,
++            };
++            assert!(continued_corner(&body, vertex, &ball, radius));
++            ball.centre += Vec3::Z * radius;
++            assert!(!continued_corner(&body, vertex, &ball, radius));
++        }
++    }
++
+     #[test]
+     fn arbitrary_nurbs_support_is_not_a_generated_rolling_carrier() {
+         use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+diff --git a/crates/model/tests/noncircular_mixed_fans.rs b/crates/model/tests/noncircular_mixed_fans.rs
+index 5626228..2bc90fb 100644
+--- a/crates/model/tests/noncircular_mixed_fans.rs
++++ b/crates/model/tests/noncircular_mixed_fans.rs
+@@ -107,7 +107,7 @@ fn oversized_noncircular_fans_leave_the_source_unchanged() {
+ 
+ #[test]
+ fn generated_noncircular_strips_continue_five_and_six_way_caps() {
+-    for (mixed, n) in [(true, 5), (false, 6)] {
++    for (mixed, n) in [(true, 5), (false, 6), (false, 5), (true, 6)] {
+         for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
+             let body = network_with_valence(mixed, n, scale, rotated);
+             assert_eq!(check(&body), []);

@@ -1,0 +1,15 @@
+{
+  "source_commit": "e9eefe150b287b33209bb497b68c593966e5e586",
+  "comparison_base": "bf8e73ce283b5638b733fbfa6179675f3ef97a71",
+  "workspace_tests_passed": 1129,
+  "existing_native_and_occt": 27,
+  "cylindrical_stop_native_and_occt": 9,
+  "prior_noncircular_four_way_native_and_occt": 6,
+  "prior_high_valence_native_and_occt": 6,
+  "new_high_valence_native_and_occt": 6,
+  "new_baseline_accepted": 0,
+  "primary_native_and_occt": 6,
+  "imported_booleans": 72,
+  "imported_fields_exact": true,
+  "scope": "Cylinder five-way and mixed six-way fixture families across three scale/poses, retaining prior mixed-five/cylinder-six controls. Not arbitrary-support or independent reference-fillet parity."
+}

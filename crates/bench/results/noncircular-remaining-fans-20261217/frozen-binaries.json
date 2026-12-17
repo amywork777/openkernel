@@ -1,0 +1,22 @@
+{
+  "general": {
+    "path": "/tmp/openkernel-general-remaining/.referee/remaining-fans-20261217/general-frozen",
+    "sha256": "02804cd38f415c69191672e202e74cce2f9df379c987d4a101a35d9529abcc9c"
+  },
+  "primary": {
+    "path": "/tmp/openkernel-general-remaining/.referee/remaining-fans-20261217/primary-frozen",
+    "sha256": "5310a6e99d4463d7d892204b7ff5626dad7625e7afb433ecc0276ca0e7b29a00"
+  },
+  "import": {
+    "path": "/tmp/openkernel-general-remaining/.referee/remaining-fans-20261217/import-frozen",
+    "sha256": "6c8e6e634e87312c48fc35cd38ee2aa00573277223121ec57073bbb2a1e15b7d"
+  },
+  "baseline-general": {
+    "path": "/tmp/openkernel-general-remaining/.referee/remaining-fans-20261217/baseline-general-frozen",
+    "sha256": "f3f0f29f52d30f22411c2fc5500620da0292d4613947b6fc8266bf592a153cc3"
+  },
+  "baseline-import": {
+    "path": "/tmp/openkernel-general-remaining/.referee/remaining-fans-20261217/baseline-import-frozen",
+    "sha256": "400107f3434c47772d274b0e29d09bb4a6932fa1351a0d339db01b4521806ffa"
+  }
+}

@@ -1,0 +1,12 @@
+[package]
+name="ok-next-baseline-import"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-general-baseline-bf8e73ce/crates/math"}
+openkernel-geom={path="/tmp/openkernel-general-baseline-bf8e73ce/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-general-baseline-bf8e73ce/crates/topo"}
+openkernel-model={path="/tmp/openkernel-general-baseline-bf8e73ce/crates/model"}
+openkernel-step={path="/tmp/openkernel-general-baseline-bf8e73ce/crates/step"}
+openkernel-xt={path="/tmp/openkernel-general-baseline-bf8e73ce/xt"}
