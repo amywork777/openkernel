@@ -1,0 +1,41 @@
+{
+  "revision": "7919e9d43c4323f9a8e19661b91031c3084cd566",
+  "rust_passed": 1014,
+  "rust_ignored": 0,
+  "python_summary": "58 passed, 2 skipped in 3.51s",
+  "scope": "continuous sufficient local NURBS focal certification; native trimmed sheet partitions with retained curve carriers and XT/STEP exchange",
+  "limits": "not global injectivity, fitted offset accuracy or face-join certification; intrinsic one-chart crossings and shared tangent seam plus second crossing unresolved; arrangement retains all regions without material selection",
+  "cargo_build_jobs": 4,
+  "build_lock": "/tmp/openkernel-cargo-amy.lock",
+  "free_gib": 47.15967559814453,
+  "sha256": {
+    "target/release/examples/referee": "da6016a3093fae9d49cf66b048048942e22f38abd685a569d3d95edc3ad0ba10",
+    "/tmp/openkernel-sheets-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl": "d172dc7e1969a9c53d9a88dfbc52f24f57cf0c7eacbe2097780c019254430c10",
+    "/tmp/continuous-final-gates.log": "b9faa85abeb738235155ae15c3fef86e6b9b8ca5e15da7ccf71fd0072112fd8a",
+    "/tmp/continuous-python.log": "18d5e039a854b38cc1b87a9e6d495530cb33c6743432a85bc16d9cbec082d5e9",
+    "/tmp/continuous-examples.log": "ac24f032e203cb0285dd051bbc3a5b4b92fa88fdd4ee603fb68e2b6afac6d942",
+    "/tmp/continuous-occt.log": "4dc6595ca8db9eea8f8d7aae1a30a8eb160a2477005c598d2f0b875ba274b747",
+    "/tmp/continuous-compare.log": "5bfb357468606dbca528f2d04851e59cd6ddab74cc650e8bab2767901101e916"
+  },
+  "source_sha256": {
+    "crates/model/src/boolean/mod.rs": "d7c66bd144e16826950af55b263bb9c436e249be65278d525eff7f7e2f0d063f",
+    "crates/model/src/boolean/sheets.rs": "714f21bd813122d45e13a75cfeaea041f74804b8379d7ed4605ec3b081c88b87",
+    "crates/model/src/lib.rs": "7cf55ccfbd5ae3184a0731b84c81de2bc964f0b66e4820bedd359430f90a3ab6",
+    "crates/model/src/sheet.rs": "156b9e98f397e0e2220340b62c1242befdef257464dd222ed44812d366f60dc6",
+    "crates/model/src/sheet/arrangements.rs": "3a632c6dc77342d72f4d6ae3484448f327125008076d7f6209cfc7fe3f815b22",
+    "crates/model/src/sheet/certificate.rs": "fbbb15c92d19f5b96f4dac0b6b203767233b72bf9f3ab22bf691bdd3d03aae51",
+    "crates/model/src/sheet/certificate/focal.rs": "225c4339da9497cdbb1c2ec2c713fb8c5e084f3ed4d2fb890a1f4c926fee8687",
+    "crates/model/src/sheet/certificate/jets.rs": "4986af70e5b842f4562db7744e7a0721e21a6b54b3e0e16183484728d4e904c7",
+    "crates/model/tests/sheet_arrangements.rs": "75ca340adf708aa0c0005a50fb1a1139f44788b41b4c4212ed6f4f8669dc589e",
+    "crates/model/tests/sheet_offset_certificate.rs": "8366029eae106b7e627222d6e5960af060f79de635280df95eb4d1150c696c76",
+    "crates/step/src/write.rs": "0ed73030a73e695c6329eac6166a275d2f09dcce179e05122a9b7d2b8e2e5868",
+    "crates/step/tests/sheet_arrangement.rs": "29cf4ec33516c4e9648850baade27bdaff91174e355fbd8913e383c5c0795653",
+    "python/examples/surfacing_arrangements.py": "f7ad86aee430d8d1ec814db5368618e4fc0af54f96bc9734041246079b5420f2",
+    "python/openkernel/__init__.py": "29a9a9c7de2554bff7d94cc6e63af6a96403822794ddf3bd3eb85eb4e3680ab2",
+    "python/openkernel/sheets.py": "9a41e15c8492d7a35d54704436373719efcf1c67b5e1b929e8190f218f689bf5",
+    "python/src/sheets.rs": "3ea5c2c34457b0f6b1a94e09fca488ff58f2d4e5e28a05d8084ad971bcb78269",
+    "python/tests/test_sheets.py": "97fbf9e8a7c0d1857860d07850298203c3a3eca34a049c20a59a6ebf581eb1f0",
+    "python/tests/test_surface_examples.py": "fd0b639c364ae0534ba77d0aad2e08994a32b1a85789e41d23821b56eb432418"
+  },
+  "integrated_main": "7a1b2ecfd4057bea69186da3c2c842ca588b455b"
+}

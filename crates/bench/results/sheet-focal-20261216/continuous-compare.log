@@ -1,0 +1,6 @@
+{
+  "native_exports": 10,
+  "occt_shapes": 5,
+  "max_normalized_area_error": 5.76276289477621e-10,
+  "max_normalized_volume_error": 1.7530181208690297e-08
+}

@@ -1,0 +1,59 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo test -p openkernel-model --test sheet_arrangements --test sheet_offset_certificate --release --locked
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 12.01s
+     Running tests/sheet_arrangements.rs (target/release/deps/sheet_arrangements-3c36dd15a1d8ddec)
+
+running 7 tests
+test three_sheet_arrangement_preserves_all_input_areas ... ok
+test native_arrangement_splits_curved_annular_trim_without_chords ... ok
+test a_shared_tangent_seam_with_a_second_crossing_is_unresolved ... ok
+test imprinted_face_tags_follow_all_resulting_regions ... ok
+test nonadjacent_curved_ribbon_charts_split_at_their_transverse_crossing ... ok
+test closed_nonswept_intersection_preserves_both_sides_and_supports ... ok
+test curved_support_with_nonpolygonal_outer_trim_and_hole_is_partitioned ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/sheet_offset_certificate.rs (target/release/deps/sheet_offset_certificate-8c05441ea58123d5)
+
+running 5 tests
+test a_local_focal_certificate_does_not_claim_global_injectivity ... ok
+test c2_multispan_charts_are_covered_but_crease_joins_are_unresolved ... ok
+test a_focal_event_inside_a_tiny_knot_span_cannot_hide_between_probes ... ok
+test exact_focal_contact_and_bad_inputs_are_not_certified ... ok
+test continuous_focal_bounds_cover_rational_scale_and_pose_controls ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+cargo test -p openkernel-step --test sheet_arrangement --release --locked
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running tests/sheet_arrangement.rs (target/release/deps/sheet_arrangement-9f7cf3f4e5d10f61)
+
+running 1 test
+test rational_trimmed_arrangements_retain_supports_and_measures_through_exchange ... FAILED
+
+failures:
+
+---- rational_trimmed_arrangements_retain_supports_and_measures_through_exchange stdout ----
+
+thread 'rational_trimmed_arrangements_retain_supports_and_measures_through_exchange' (26283719) panicked at crates/step/tests/sheet_arrangement.rs:47:87:
+called `Result::unwrap()` on an `Err` value: Unsupported("curve support outside adjacent faces")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rational_trimmed_arrangements_retain_supports_and_measures_through_exchange
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p openkernel-step --test sheet_arrangement`
+Traceback (most recent call last):
+  File "/tmp/openkernel-sheets-build.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-step --test sheet_arrangement --release --locked' returned non-zero exit status 101.

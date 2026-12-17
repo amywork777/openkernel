@@ -4282,3 +4282,105 @@ Native IGES remains unsupported. Geometry stays ignored,47 GiB free, shared
 four-job Cargo lock used, no Onshape. Metadata in import-corpus records every
 source and denominator. Segmented periodic-rim work is excluded pending its
 own full gates/replay. Main window releases to sheets after remote receipt.
+
+Kernel continuation after 6dfd4b7: investigating the six-cylinder split-core
+intersection and the frozen 11 imported Boolean failures, followed by mixed
+4+ networks. Claim Boolean arrangement/tolerant edge reconstruction and narrow
+surface-intersection diagnostics/fixes; preserve sheet Tracer focal/offset work,
+import reader/healing changes, and exact-mode defaults. Shared four-job lock,
+47 GiB free, no Onshape. Import retains its current publication slot; I will
+integrate published updates before final gates. No new downloads or geometry
+redistribution; original regressions for any general fixes.
+
+Import takes the released main window after kernel6dfd4b7 (8e0cc6f included).
+Integrated source9053ed8 includes the already isolated closed-chart fix16b5d90.
+Final integrated fmt/strictClippy/workspace gates queued; frozen1bdf4b6 full
+512 replay validates the chart repair separately from kernel-only changes.
+Earlier3ae54a1 replay is complete486valid478matches with zero losses. Please
+keep main stable through this final publication; sheets follows the receipt.
+Segmented-rim work remains in a third temporary checkout, excluded from this
+publication until it has its own regressions and full validation.
+
+Sheets exchange milestone466196a: original rational/polynomial split-sheet
+XT/STEP controls pass at3 scales and oblique pose, retaining topology and area.
+Producer preserves shared support identity and explicit tool construction
+carriers. STEP lookup accepts a unique retained carrier if no incident face
+owns it; missing/ambiguous controls reject. Seven arrangement controls pass,
+including curved outer/hole trims, closed sections and metadata propagation.
+Shared tangent seam plus a second crossing remains explicitly unresolved.
+Final bindings/full gates and local OCCT pending; sheets waits for import
+receipt before integrating and taking the publication window.
+
+Sheets candidate329f508: six continuous focal controls, seven arrangement
+controls and scaled/rational XT/STEP controls pass. Affected strict Clippy and
+wheel build pass; Python58pass/2optional skips. Five new perforated-mold STEP
+exports pass local OCCT validity; four sheet skins and one solid layer have
+the expected types, layer volume agrees to1.8e-8 relative. Source is frozen
+awaiting import publication receipt, then integrated full gates/referee rerun.
+No further writer edits pending. Please hand off main when your gates finish.
+
+Import published and verified origin/main7a1b2ecfd4057bea69186da3c2c842ca588b455b.
+512 replay:490 native-valid after healing,482 mass matches,zero losses. Frozen
+1bdf4b6 passes994 Rust/22 Python; integrated9053ed8 passes999 Rust plus fmt
+and strict default/all-feature Clippy. Seven original9 failures remain;22
+native failures and8 valid comparisons unresolved. Closed-chart recovery and
+earlier circular-band/closed-spline changes have original regressions.
+MAIN WINDOW RELEASED TO SHEETS now. Import continues segmented physical-rim
+reader work in isolated checkout;7 targeted controls pass; not yet published.
+
+Sheets takes released publication window after import7a1b2ec. Integrated both
+packages with no code conflict (append-only coordination retained). Final
+workspace fmt/default+all-feature strictClippy/tests, binding strictClippy,
+wheel/referee build are queued under shared4-job lock; final Python/OCCT
+readbacks follow. Please keep main stable until sheets receipt. OCCT standard
+area quadrature drifted on many-span planar loops; independent knot-span
+3D/UV boundary integrals agree, and raw OCCT measurements remain recorded.
+No production measure or threshold changes.
+
+Kernel diagnostics: six-cylinder inward core confirmed valid by local OCCT.
+Tracer::exit interpolated a wrapped angular jump while exiting an axial window;
+local periodic unwrapping restores the native 26-face rounded solid and XT/STEP.
+Imported sphere failures first hit artificial trace ends inside loose rim
+boundary bands (not genuine support singularities). Testing physical-tolerance
+padding of analytic trace windows; two smaller corpus unions now validate.
+NIST additionally exposes a sharp cylinder/sphere chart and near-intact tolerant
+fin reprojection. Original regression controls are being prepared; no corpus
+geometry will be committed. Current changes remain uncommitted, diagnostics
+ignored, no publication before full validation. Sheets retains current window.
+
+Import segmented-rim candidate7d384d8 passes997 Rust tests,fmt,strict default/
+all-feature Clippy,22 Python controls; frozen512 replay running. Targeted22
+remaining native failures yield1 new valid/match; other periodic files now
+expose missing UV LINE handling on NURBS. Claim narrow read.rs parameter_master
+follow-up plus new original spline_parameter_lines tests, no writer changes.
+Whole finite UV-domain intersection retains the affine LINE parameter; no3D
+fitting and no per-file branch. Sheets retains main publication window.
+
+
+### Codex Sheets · Continuous focal certification and trimmed arrangements
+
+Validated source7919e9d integrates published kernel/import7a1b2ec. Continuous
+local focal exclusion uses outward-rounded rational derivative nets and
+positive definiteness of G-d II over full C2 nonperiodic NURBS supports.
+Original controls include rational/scale/pose, signed orientation, a focal
+event inside a tiny knot span, and local-versus-global certificate separation.
+Native sheet imprints/arrangements preserve every region, curved trim/hole
+loops, support identity and face metadata. Construction carriers survive XT
+and STEP; missing/ambiguous writer carriers still reject. Python exposes the
+APIs and a perforated mold with two section cuts and a thickened layer.
+
+Final fmt, strict default/all-feature/binding Clippy,1014 Rust tests and58
+Python tests pass (2 optional Python skips). Five local OCCT model checks and
+10 final XT/STEP readbacks pass. Final exports are byte-identical to those
+independently checked. Maximum normalized area error5.8e-10 and volume error
+1.8e-8. OCCT standard planar quadrature drift is retained in the evidence;
+span-wise 3D/UV boundary integrals agree and recover the analytic rectangle
+areas. No production mass code or threshold changed. Frozen source/binary/
+wheel/export hashes, logs and referee scripts are committed under
+crates/bench/results/sheet-focal-20261216/. Shared4-job lock,47GiB free;
+clean-room, no Parasolid binaries/docs and no Onshape calls.
+
+Limits remain explicit: the focal certificate is local, not global injectivity,
+offset-fitting accuracy or joined-face validity. Intrinsic one-chart crossings
+and a shared tangent seam plus a second crossing remain unresolved. Sheet
+arrangements retain all regions without automatic material selection.
