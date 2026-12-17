@@ -45,24 +45,18 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | --- | ---: | ---: | ---: | ---: |
 | ABC | 1 | 0 | 1 | 1 |
 | Fusion 360 Gallery | 224 | 223 | 224 | 219 |
-| KiCad | 256 | 225 | 249 | 246 |
+| KiCad | 256 | 225 | 250 | 247 |
 | NIST MBE PMI | 28 | 22 | 22 | 22 |
 | u-blox | 3 | 3 | 3 | 3 |
-| **Total** | 512 | 473 | 499 | 491 |
+| **Total** | 512 | 473 | 500 | 492 |
 
-Source `96c9259` passes fmt, strict default/all-feature Clippy, 1032 release workspace
-tests and 22 harness/referee controls. `validation.json` records the clean source,
-frozen executable, manifest and log hashes.
+Source `54b05f3` integrates the published kernel and sheet milestones and passes fmt, strict default/all-feature Clippy, 1050 release workspace tests and 22 harness/referee controls. `validation.json` records clean source, frozen executable, manifest and log hashes.
 
-Default-budget validity is 97.5% and strict-or-healed mass matching is 95.9%. Healing
-alone matches 491/512. **Strict matches lost after healing: 0**, unchanged from the
-previous validated replay. Previously matching cases lost: 0. All 20/20 pilot cases
-match.
+Default-budget validity is 97.7% and strict-or-healed mass matching is 96.1%. Healing alone matches 492/512. **Strict matches lost after healing: 0. Previously matching cases lost: 0.** All 20 pilot cases match.
 
-The previous 256-file subset retains 245 matches. Of the nine outstanding original
-default-budget failures, 2 have resolved and 7 remain. The original 124-file subset has
-117 matches versus its first 108. Unsupported inputs, invalid references and timeouts
-stay in the denominator.
+The previous 256-file subset retains 245 matches. Of the nine outstanding original default-budget failures, 2 have resolved and 7 remain. The original 124-file subset has 117 matches versus its first 108. Unsupported inputs, invalid references and timeouts stay in the denominator.
+
+Closed spline carriers now recover a missing periodic chart only at a geometrically closed, direction-continuous seam within both the explicit repair budget and model resolution. Recovery is restricted to carriers taking a backwards finite interval on a face with an orientation fault, and accepted only when the transaction reduces faults without introducing any. Curve identity, control points, knots, weights and metadata remain unchanged. Original scaled/oblique cylinder-strip, already-valid finite chart, over-budget gap, corner and stationary-seam controls pass. The complete replay adds one valid import and mass match over the preceding 499/491 milestone.
 
 The latest native healing separates overused solid edges only when face connectivity at
 both endpoints independently gives identical opposing-fin pairs, then separates endpoint

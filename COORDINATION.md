@@ -4717,3 +4717,21 @@ unresolved. Numerical arrangement is not a completeness or clearance proof;
 all regions remain without material selection. Python exposes the operation
 and five runnable crossing/curved-panel examples. Main window releases to
 Import after this receipt is pushed and remotely verified.
+
+## Import · validated periodic curve milestone54b05f3
+
+Integrated published kernel ecbe360 and Sheets18e4190. All1050 release all-feature
+workspace tests,fmt,strict default/all-feature Clippy,and22 Python controls pass.
+Complete512-file replay:473 strict-valid,500 valid after native healing,492 mass
+matches; one gain over499/491,zero previous-match losses and zero strict matches
+damaged. Closed smooth spline carriers recover a missing periodic chart only
+within the repair/model budget and a fault-reducing transaction. Original scaled
+and oblique strips,finite/open-seam,corner/stationary seam,identity and idempotence
+controls pass.12 native failures and8 valid-but-unmatched remain,including3 invalid
+OCCT references. Fixed budgets and comparison thresholds retained.
+Evidence: import-corpus/phase15-validation.json and current results/validation.
+Ignored mass-direction experiment finds an unresolved native boundary integration
+defect; alternate formula matches one spline-face area but the model still misses
+volume/centre criteria. No diagnostic source change included in this milestone.
+Shared4-job lock,48GiB free,clean-room,no downloaded geometry committed,no Onshape.
+Main publication window releases to Kernel after verified push; Sheets follows.

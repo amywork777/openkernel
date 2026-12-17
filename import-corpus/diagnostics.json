@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
-    "binary_sha256": "2fdce628a5ed3dd38d400f94a013b9455617b8c079aa654ef449ad0acee19204",
+    "git_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
+    "binary_sha256": "bf7f0912486eb919508d584f036ca01be54ea770d43f559e96ac45d6495c081b",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -1399,14 +1399,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-ef13b639f5dbd8dd",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-8f77f2ac6e1bba6d",
       "source": "KiCad",
       "native": "ok",
@@ -1462,5 +1454,15 @@
       "comparison": "unavailable",
       "healed_comparison": "mismatch"
     }
-  ]
+  ],
+  "budget_sweep_provenance": {
+    "git_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
+    "binary_sha256": "2fdce628a5ed3dd38d400f94a013b9455617b8c079aa654ef449ad0acee19204",
+    "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+    "working_tree_dirty": false,
+    "timeout_seconds": 60.0,
+    "native_repair_budget_m": 1e-07,
+    "pipeline_version": 3,
+    "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+  }
 }

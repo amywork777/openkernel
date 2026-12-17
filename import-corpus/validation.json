@@ -1,8 +1,8 @@
 {
-  "source_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
+  "source_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
   "corpus_provenance": {
-    "git_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
-    "binary_sha256": "2fdce628a5ed3dd38d400f94a013b9455617b8c079aa654ef449ad0acee19204",
+    "git_commit": "54b05f375ef01f169352e04329e0ea1825782c4f",
+    "binary_sha256": "bf7f0912486eb919508d584f036ca01be54ea770d43f559e96ac45d6495c081b",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -13,10 +13,10 @@
   "corpus_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 499,
-    "mass_match_after_native_repair": 491,
-    "native_repair_imported": 499,
-    "native_repair_mass_match": 491,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
     "native_imported": 473,
     "native_mass_match": 466,
     "occt_healed_imported": 250,
@@ -50,10 +50,10 @@
     "KiCad": {
       "total": 256,
       "mass_matches_lost_by_healing": 0,
-      "imported_after_native_repair": 249,
-      "mass_match_after_native_repair": 246,
-      "native_repair_imported": 249,
-      "native_repair_mass_match": 246,
+      "imported_after_native_repair": 250,
+      "mass_match_after_native_repair": 247,
+      "native_repair_imported": 250,
+      "native_repair_mass_match": 247,
       "native_imported": 225,
       "native_mass_match": 224,
       "occt_healed_imported": 145,
@@ -100,7 +100,7 @@
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 1032
+      "tests": 1050
     },
     {
       "command": "cargo build --release -p openkernel-step --example import_corpus",
@@ -115,15 +115,15 @@
   "cargo_build_jobs": 4,
   "cargo_incremental": false,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 48.3,
+  "free_disk_gib": 48.0,
   "downloaded_public_geometry_committed": false,
-  "gate_log_sha256": "5636665a6d50984243a0c63739046702ca11c352993f355a190bf782e6aa1b65",
-  "python_controls_log_sha256": "6ec170437b786ddf07beb1e5185f54cc68cf94d89ef615ba36698c9db8a5bced",
-  "results_sha256": "79b1bbe029ff53d2c77aef929ef82f377bf3727b7125208baacc788d096a6efa",
-  "corpus_log_sha256": "14f77ab9d7e2cbd7b1b47b88e8552f9d35af5f6823803b2367ea0da67a7c693c",
+  "gate_log_sha256": "51a09326d33305a94fe01eb7eca941b4d84e0f799d1dced327c6818f4d2e559c",
+  "python_controls_log_sha256": "c2c3bb0034ebab103d86baf1f8c87a13d46ac48828dc1be464987285dd073cd4",
+  "results_sha256": "423c8d62b403b6ba61504b9d91ae9b12e98e113f9ff192a0c6e618bfed9b9979",
+  "corpus_log_sha256": "7d4b3199ff4aad389becbf81170bfd48e1ce86e46e231fc30205e27e28589732",
   "baseline_512_provenance": {
-    "git_commit": "450e9a090c209fb6fb86e2d89c8aefacc82f3383",
-    "binary_sha256": "0a6748e239946ffac08917f5f65d26a57d956b87c7d39863c7cf4ddf81049515",
+    "git_commit": "96c9259a250e9c0f8333886f1a22a36a232ef9bd",
+    "binary_sha256": "2fdce628a5ed3dd38d400f94a013b9455617b8c079aa654ef449ad0acee19204",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -134,24 +134,20 @@
   "baseline_512_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 496,
-    "mass_match_after_native_repair": 488,
-    "native_repair_imported": 496,
-    "native_repair_mass_match": 488,
+    "imported_after_native_repair": 499,
+    "mass_match_after_native_repair": 491,
+    "native_repair_imported": 499,
+    "native_repair_mass_match": 491,
     "native_imported": 473,
     "native_mass_match": 466,
     "occt_healed_imported": 250,
     "occt_healed_mass_match": 250
   },
   "new_matches": [
-    "kicad-bdb7c9dc80404d06",
-    "kicad-2c8192863e8ef809",
-    "kicad-b71a70a0f28156d8"
+    "kicad-ef13b639f5dbd8dd"
   ],
   "new_valid_imports": [
-    "kicad-bdb7c9dc80404d06",
-    "kicad-2c8192863e8ef809",
-    "kicad-b71a70a0f28156d8"
+    "kicad-ef13b639f5dbd8dd"
   ],
   "previously_matching_regressions": [],
   "mass_matches_lost_by_healing": [],
@@ -264,7 +260,7 @@
       "status": "converted"
     }
   },
-  "raw_occt_mass_matches": 481,
+  "raw_occt_mass_matches": 482,
   "revolution_and_closed_spline_regressions": {
     "apple-before.log": "f170ad47473bcc1f643f54878dfdd2cd12a94f79428112ff52aa1b3ac0081d7f",
     "apple-after.log": "7247aaf416416a59ff2ea53924bf1f7b7b0b24616316060ad88334a28536af3a",
@@ -286,8 +282,8 @@
   ],
   "pass_rates_percent": {
     "native_imported": 92.38,
-    "imported_after_native_repair": 97.46,
-    "mass_match_after_native_repair": 95.9
+    "imported_after_native_repair": 97.66,
+    "mass_match_after_native_repair": 96.09
   },
   "build_target_note": "Checkout-specific target-main; never shared with a different source checkout.",
   "segmented_rim_validation": {
@@ -418,6 +414,20 @@
       "script_sha256": "e3f1a9e25009042a50f7278d32cdc6bf5c35100f958c76dc26ef6be079a9ec31",
       "result_sha256": "e2b36df045128619df94fcf238d4968bcdc335d7bba78ae80d3f0c87e50c82ad",
       "note": "Independent closed-boundary source projection agrees with native area; unclosed u dv integral agrees with standard OCCT. Endpoint gaps make closure convention material. No production reference change or altered pass rate."
+    },
+    "spline_surface_integration": {
+      "results_sha256": "6b0acee4a4b3e0e2af07d09b14f2a66c447ee05f0da544485e6861a96cdef325",
+      "note": "Independent stored-pcurve integration confirms OCCT area on the unresolved spline face. No production reference or comparison change."
     }
+  },
+  "periodic_curve_regressions": {
+    "curve-chart-before-fixed.log": "209ce8bafcf6f0d3f5715dd41740d4408a1e8dc2c1c31d3371a657fb19b30553",
+    "curve-chart-after.log": "68528f416f3432cb6176c063db29a79b0d386ade731a4457ef6ac8a2867fd6fb",
+    "curve-controls.log": "21f5479e4500777980c0eddcb2231951b6d6774aa116e6f79502f8b5f898646c",
+    "targeted-results.json": "820b70ab3343dcb46b8c7014c4430296c0cf18302e06a13a05976b8c7cb0de88"
+  },
+  "integrated_published_milestones": {
+    "kernel": "ecbe36063d72afce6c8edb585ecc7e50b55c5f81",
+    "sheets": "18e4190b6af2c933375cc530c931e9a4901ff34b"
   }
 }
