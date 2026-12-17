@@ -56,6 +56,16 @@ pub(super) fn breaks(
     Some(result)
 }
 
+struct Geometry {
+    active: [Vec<usize>; 2],
+    bridges: [BTreeMap<usize, (Curve, Sense)>; 2],
+    surface: openkernel_geom::Surface,
+    sense: Sense,
+    contacts: [Vec<openkernel_math::Vec3>; 2],
+    rails: [(Curve, Sense); 2],
+    sections: [Vec<(Curve, Sense)>; 2],
+}
+
 pub(super) fn insert(
     source: &Body,
     edge: EdgeId,
@@ -66,13 +76,73 @@ pub(super) fn insert(
     carrier: Option<openkernel_geom::Surface>,
 ) -> Result<Body, BlendError> {
     let bad = || BlendError::Unsupported(edge, "invalid multi-face rolling stop");
+    let wall_a = source.fin_face(source.edge(edge).fins[0]);
+    let p = patch.point(0.5, 0.);
+    let wall = super::super::surface_of(source, wall_a).ok_or_else(bad)?;
+    let normal = wall.normal_near(p).ok_or_else(bad)?
+        * source.face_orientation(wall_a).ok_or_else(bad)?.sign();
+    let n = match &carrier {
+        Some(s) => s.normal_near(p),
+        None => patch.normal(0.5, 0.),
+    }
+    .ok_or_else(bad)?;
+    let rails: [Result<(Curve, Sense), BlendError>; 2] = [0., 1.].map(|v| {
+        Ok((
+            Curve::Nurbs(patch.iso_curve(true, v).map_err(|_| bad())?),
+            Sense::Positive,
+        ))
+    });
+    let rails = [rails[0].clone()?, rails[1].clone()?];
+    let mut sections = [Vec::new(), Vec::new()];
+    for i in 0..2 {
+        let c = Curve::Nurbs(patch.iso_curve(false, i as f64).map_err(|_| bad())?);
+        for w in cuts[i].windows(2) {
+            sections[i].push((
+                TrimmedCurve::new(c.clone(), w[0], w[1])
+                    .map_err(|_| bad())?
+                    .into(),
+                Sense::Positive,
+            ));
+        }
+    }
+    let contacts = [0, 1].map(|i| cuts[i].iter().map(|&v| patch.point(i as f64, v)).collect());
+    let geometry = Geometry {
+        active: [0, 1].map(|i| (0..stops[i].len()).collect()),
+        bridges: [BTreeMap::new(), BTreeMap::new()],
+        surface: carrier.unwrap_or(openkernel_geom::Surface::Nurbs(patch)),
+        sense: if n.dot(normal) > 0. {
+            Sense::Positive
+        } else {
+            Sense::Negative
+        },
+        contacts,
+        rails,
+        sections,
+    };
+    insert_geometry(source, edge, ends, stops, geometry)
+}
+
+fn insert_geometry(
+    source: &Body,
+    edge: EdgeId,
+    ends: [VertexId; 2],
+    stops: &[Vec<Boundary<'_>>; 2],
+    geometry: Geometry,
+) -> Result<Body, BlendError> {
+    let bad = || BlendError::Unsupported(edge, "invalid multi-face rolling stop");
     let tol = source.res_linear();
     // Keep the outer contacts on their old trims. Intermediate stopping edges
     // may extend through the old vertex, but cannot pass their other endpoint.
     for i in 0..2 {
-        let mut affected = vec![stops[i][0].neighbours[0]];
-        affected.extend(stops[i].iter().map(|s| s.neighbours[1]));
-        for (j, &e) in affected.iter().enumerate() {
+        for j in 0..geometry.contacts[i].len() {
+            if geometry.bridges[i].contains_key(&j) {
+                continue;
+            }
+            let e = if j == 0 {
+                stops[i][0].neighbours[0]
+            } else {
+                stops[i][geometry.active[i][j - 1]].neighbours[1]
+            };
             if source.edge(e).tolerance.is_some() {
                 return Err(bad());
             }
@@ -82,14 +152,14 @@ pub(super) fn insert(
             }
             let span = source.edge_interval(e).ok_or_else(bad)?;
             let [a, b] = source.edge_ends(e).ok_or_else(bad)?;
-            let p = patch.point(i as f64, cuts[i][j]);
+            let p = geometry.contacts[i][j];
             let mut t = c.parameter_of(p);
             if let Some(period) = c.range().period() {
                 let near = if ends[i] == a { span.start } else { span.end };
                 t += ((near - t) / period).round() * period;
             }
             let fraction = (t - span.start) / (span.end - span.start);
-            let outer = j == 0 || j + 1 == affected.len();
+            let outer = j == 0 || j + 1 == geometry.contacts[i].len();
             if c.point(t).distance(p) > tol
                 || (ends[i] == a && fraction >= 1.)
                 || (ends[i] == b && fraction <= 0.)
@@ -138,7 +208,13 @@ pub(super) fn insert(
         );
     }
     let mut vertices = BTreeMap::new();
-    for v in source.vertices().filter(|v| !ends.contains(v)) {
+    for v in source.vertices().filter(|v| {
+        !ends.contains(v)
+            || ends
+                .iter()
+                .enumerate()
+                .any(|(i, old)| old == v && !geometry.bridges[i].is_empty())
+    }) {
         let p = out.add_point(source.position(v));
         let new = out.add_vertex(p);
         out.set_vertex_tolerance(new, source.vertex(v).tolerance)
@@ -153,8 +229,8 @@ pub(super) fn insert(
     let mut contacts = [Vec::new(), Vec::new()];
     let mut at = BTreeMap::new();
     for i in 0..2 {
-        for (j, &v) in cuts[i].iter().enumerate() {
-            let p = out.add_point(patch.point(i as f64, v));
+        for (j, &position) in geometry.contacts[i].iter().enumerate() {
+            let p = out.add_point(position);
             let new = out.add_vertex(p);
             contacts[i].push(new);
             images.entry(ends[i].into()).or_default().push(new.into());
@@ -162,14 +238,24 @@ pub(super) fn insert(
                 .entry(source.vertex(ends[i]).point.into())
                 .or_default()
                 .push(p.into());
-            let old = if j == 0 {
-                stops[i][0].neighbours[0]
-            } else {
-                stops[i][j - 1].neighbours[1]
-            };
-            at.insert((ends[i], old), new);
+            if !geometry.bridges[i].contains_key(&j) {
+                let old = if j == 0 {
+                    stops[i][0].neighbours[0]
+                } else {
+                    stops[i][geometry.active[i][j - 1]].neighbours[1]
+                };
+                at.insert((ends[i], old), new);
+            }
         }
         at.insert((ends[i], edge), contacts[i][0]);
+    }
+    let mut bridge_edges = [BTreeMap::new(), BTreeMap::new()];
+    for i in 0..2 {
+        for (&j, (curve, sense)) in &geometry.bridges[i] {
+            let c = out.add_curve(curve.clone(), *sense);
+            let e = out.add_edge(Some([vertices[&ends[i]], contacts[i][j]]), Some(c));
+            bridge_edges[i].insert(j, e);
+        }
     }
     let mut edges = BTreeMap::new();
     for e in source.edges() {
@@ -212,15 +298,9 @@ pub(super) fn insert(
         images.insert(e.into(), vec![new.into()]);
     }
     let rail_a = edges[&edge];
-    let curve_a = out.add_curve(
-        patch.iso_curve(true, 0.).map_err(|_| bad())?,
-        Sense::Positive,
-    );
+    let curve_a = out.add_curve(geometry.rails[0].0.clone(), geometry.rails[0].1);
     out.set_edge_curve(rail_a, Some(curve_a));
-    let curve_b = out.add_curve(
-        patch.iso_curve(true, 1.).map_err(|_| bad())?,
-        Sense::Positive,
-    );
+    let curve_b = out.add_curve(geometry.rails[1].0.clone(), geometry.rails[1].1);
     let rail_b = out.add_edge(
         Some([*contacts[0].last().unwrap(), *contacts[1].last().unwrap()]),
         Some(curve_b),
@@ -231,11 +311,8 @@ pub(super) fn insert(
     }
     let mut cross = [Vec::new(), Vec::new()];
     for i in 0..2 {
-        let curve = Curve::Nurbs(patch.iso_curve(false, i as f64).map_err(|_| bad())?);
-        for j in 0..stops[i].len() {
-            let c =
-                TrimmedCurve::new(curve.clone(), cuts[i][j], cuts[i][j + 1]).map_err(|_| bad())?;
-            let id = out.add_curve(c, Sense::Positive);
+        for (j, (c, sense)) in geometry.sections[i].iter().enumerate() {
+            let id = out.add_curve(c.clone(), *sense);
             cross[i].push(out.add_edge(Some([contacts[i][j], contacts[i][j + 1]]), Some(id)));
         }
     }
@@ -263,14 +340,26 @@ pub(super) fn insert(
                         owners.push(Some(h));
                         for i in 0..2 {
                             if source.fin_vertex(h) == Some(ends[i]) {
-                                if let Some(j) = stops[i].iter().position(|s| s.face == f) {
-                                    let sense = if fin.edge == stops[i][j].neighbours[0] {
-                                        Sense::Positive
-                                    } else {
-                                        Sense::Negative
-                                    };
-                                    ring.push((cross[i][j], sense));
-                                    owners.push(None);
+                                if let Some(j) = geometry.active[i]
+                                    .iter()
+                                    .position(|&j| stops[i][j].face == f)
+                                {
+                                    let mut chain = Vec::new();
+                                    if let Some(&b) = bridge_edges[i].get(&j) {
+                                        chain.push((b, Sense::Positive));
+                                    }
+                                    chain.push((cross[i][j], Sense::Positive));
+                                    if let Some(&b) = bridge_edges[i].get(&(j + 1)) {
+                                        chain.push((b, Sense::Negative));
+                                    }
+                                    if fin.edge != stops[i][geometry.active[i][j]].neighbours[0] {
+                                        chain.reverse();
+                                        for (_, s) in &mut chain {
+                                            *s = s.flipped();
+                                        }
+                                    }
+                                    owners.extend(std::iter::repeat(None).take(chain.len()));
+                                    ring.extend(chain);
                                 }
                             }
                         }
@@ -293,23 +382,9 @@ pub(super) fn insert(
             images.insert(l.into(), vec![new.into()]);
         }
     }
-    let p = patch.point(0.5, 0.);
-    let wall = super::super::surface_of(source, wall_a).ok_or_else(bad)?;
-    let normal = wall.normal_near(p).ok_or_else(bad)?
-        * source.face_orientation(wall_a).ok_or_else(bad)?.sign();
-    let fitted_normal = match &carrier {
-        Some(s) => s.normal_near(p),
-        None => patch.normal(0.5, 0.),
-    }
-    .ok_or_else(bad)?;
-    let carrier = carrier.unwrap_or(openkernel_geom::Surface::Nurbs(patch));
-    let sense = if fitted_normal.dot(normal) > 0. {
-        Sense::Positive
-    } else {
-        Sense::Negative
-    };
+    let sense = geometry.sense;
     let support = source.face(wall_a);
-    let s = out.add_surface(carrier, Sense::Positive);
+    let s = out.add_surface(geometry.surface, Sense::Positive);
     let face = out.add_face(
         Some(s),
         sense,
@@ -431,4 +506,355 @@ pub(super) fn part(cuts: &[f64], v: f64) -> usize {
     cuts.partition_point(|&c| c <= v)
         .saturating_sub(1)
         .min(cuts.len() - 2)
+}
+
+fn crossing(a: usize, b: usize, root: &mut impl FnMut(usize, f64) -> Option<f64>) -> Option<f64> {
+    let mut result = Vec::new();
+    let mut lo = 0.;
+    let mut da = root(a, lo)? - root(b, lo)?;
+    for k in 1..=64 {
+        let hi = k as f64 / 64.;
+        let db = root(a, hi)? - root(b, hi)?;
+        if da.signum() != db.signum() || db == 0. {
+            let (mut l, mut h) = (lo, hi);
+            for _ in 0..48 {
+                let m = (l + h) * 0.5;
+                let d = root(a, m)? - root(b, m)?;
+                if d.signum() == da.signum() {
+                    l = m;
+                } else {
+                    h = m;
+                }
+            }
+            let v = (l + h) * 0.5;
+            if result
+                .last()
+                .map_or(true, |last: &f64| (v - *last).abs() > 1e-9)
+            {
+                result.push(v);
+            }
+        }
+        lo = hi;
+        da = db;
+    }
+    let [v] = result.as_slice() else {
+        return None;
+    };
+    Some(*v)
+}
+fn envelope(
+    n: usize,
+    end: usize,
+    root: &mut impl FnMut(usize, f64) -> Option<f64>,
+    tol: f64,
+) -> Option<(Vec<usize>, Vec<f64>)> {
+    let mut active = vec![0];
+    let mut cuts = vec![0.];
+    for j in 1..n {
+        loop {
+            let a = *active.last()?;
+            let v = crossing(a, j, root)?;
+            if v <= *cuts.last()? + 1e-9 {
+                active.pop();
+                cuts.pop();
+                continue;
+            }
+            if v >= 1. - 1e-9 {
+                return None;
+            }
+            active.push(j);
+            cuts.push(v);
+            break;
+        }
+    }
+    cuts.push(1.);
+    if active.first() != Some(&0) || active.last() != Some(&(n - 1)) {
+        return None;
+    }
+    // Retain only an actual boundary envelope, not an arbitrary reordering.
+    for (k, &j) in active.iter().enumerate() {
+        for h in 0..=32 {
+            let v = cuts[k] + (cuts[k + 1] - cuts[k]) * h as f64 / 32.;
+            let here = root(j, v)?;
+            for other in 0..n {
+                let delta = (root(other, v)? - here) * if end == 0 { 1. } else { -1. };
+                if delta > tol {
+                    return None;
+                }
+            }
+        }
+    }
+    Some((active, cuts))
+}
+
+fn bridge(
+    a: &openkernel_geom::Surface,
+    b: &openkernel_geom::Surface,
+    points: [openkernel_math::Vec3; 2],
+    tol: f64,
+) -> Option<(Curve, Sense)> {
+    use openkernel_geom::{intersect_surfaces, SurfaceMeeting};
+    use openkernel_math::Interval;
+    let window = [a.u_range().interval, a.v_range().interval].map(|w| {
+        if w.low.is_finite() && w.high.is_finite() {
+            w
+        } else {
+            Interval::new(-1., 1.)
+        }
+    });
+    let SurfaceMeeting::Curves(curves) = intersect_surfaces(a, b, window, tol * 0.01).ok()? else {
+        return None;
+    };
+    let mut choices = Vec::new();
+    for c in curves {
+        let ts = points.map(|p| c.parameter_of(p));
+        if (0..2).any(|i| c.point(ts[i]).distance(points[i]) > tol * 0.1) {
+            continue;
+        }
+        let mut delta = ts[1] - ts[0];
+        if let Some(period) = c.range().period() {
+            delta -= (delta / period).round() * period;
+        }
+        if delta.abs() == 0. {
+            continue;
+        }
+        let score = c
+            .point(ts[0] + 0.5 * delta)
+            .distance((points[0] + points[1]) * 0.5);
+        let curve =
+            TrimmedCurve::new(c, ts[0].min(ts[0] + delta), ts[0].max(ts[0] + delta)).ok()?;
+        choices.push((
+            score,
+            (
+                Curve::Trimmed(curve),
+                if delta > 0. {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                },
+            ),
+        ));
+    }
+    choices
+        .into_iter()
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|x| x.1)
+}
+
+/// Spherical walls admit an exact torus, even when an intermediate stopping
+/// face has no active span. Keep each retained trim on its own carrier and
+/// preserve the skipped faces at the original vertex via support intersections.
+/// This is a single-strip construction, not a complete higher-valence fillet.
+pub(super) fn overhang(
+    body: &Body,
+    edge: EdgeId,
+    ends: [VertexId; 2],
+    stops: &[Vec<Boundary<'_>>; 2],
+    carrier: openkernel_geom::Surface,
+    sample: &mut impl FnMut(usize, usize, f64) -> Option<(f64, openkernel_math::Vec3)>,
+) -> Result<Body, BlendError> {
+    use openkernel_geom::{Circle, IntersectionCurve, Surface};
+    let bad = || BlendError::TooLarge(edge);
+    if stops
+        .iter()
+        .flatten()
+        .any(|s| !matches!(s.surface, Surface::Sphere(_)))
+    {
+        return Err(bad());
+    }
+    let mut active = [Vec::new(), Vec::new()];
+    let mut cuts = [Vec::new(), Vec::new()];
+    for i in 0..2 {
+        (active[i], cuts[i]) = envelope(
+            stops[i].len(),
+            i,
+            &mut |j, v| sample(i, j, v).map(|p| p.0),
+            1e-12,
+        )
+        .ok_or_else(bad)?;
+    }
+    if (0..2).all(|i| active[i].len() == stops[i].len()) {
+        return Err(bad());
+    }
+    let Surface::Torus(torus) = &carrier else {
+        return Err(bad());
+    };
+    let (Curve::Circle(rail), _) = body.edge_curve(edge).ok_or_else(bad)? else {
+        return Err(bad());
+    };
+    let span = body.edge_interval(edge).ok_or_else(bad)?;
+    let faces = body
+        .edge(edge)
+        .fins
+        .iter()
+        .map(|&h| body.fin_face(h))
+        .collect::<Vec<_>>();
+    let mut rails = Vec::new();
+    for (j, &f) in faces.iter().enumerate() {
+        let Surface::Sphere(s) = super::super::surface_of(body, f).ok_or_else(bad)? else {
+            return Err(bad());
+        };
+        let ratio = s.radius / (torus.centre + torus.x_axis * torus.major_radius - s.centre).norm();
+        let circle = Circle::new(
+            s.centre + (torus.centre - s.centre) * ratio,
+            rail.normal,
+            rail.x_axis,
+            torus.major_radius * ratio,
+        )
+        .map_err(|_| bad())?;
+        let roots =
+            [0, 1].map(|i| sample(i, if j == 0 { 0 } else { stops[i].len() - 1 }, j as f64));
+        let [Some(a), Some(b)] = roots else {
+            return Err(bad());
+        };
+        let [t0, t1] = [span.at(a.0), span.at(b.0)];
+        if a.0 >= b.0
+            || circle.point(t0).distance(a.1) > body.res_linear() * 0.1
+            || circle.point(t1).distance(b.1) > body.res_linear() * 0.1
+        {
+            return Err(bad());
+        }
+        let c = TrimmedCurve::new(circle.into(), t0.min(t1), t0.max(t1)).map_err(|_| bad())?;
+        rails.push((
+            Curve::Trimmed(c),
+            if t1 > t0 {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            },
+        ));
+    }
+    let mut sections = [Vec::new(), Vec::new()];
+    let mut contacts = [Vec::new(), Vec::new()];
+    for i in 0..2 {
+        for (part, &j) in active[i].iter().enumerate() {
+            let mut points = Vec::new();
+            for k in 0..=64 {
+                let v = cuts[i][part] + (cuts[i][part + 1] - cuts[i][part]) * k as f64 / 64.;
+                let (_, p) = sample(i, j, v).ok_or_else(bad)?;
+                if carrier.distance_to(p) > 0.1 * body.res_linear()
+                    || stops[i][j].surface.distance_to(p) > 0.1 * body.res_linear()
+                {
+                    return Err(bad());
+                }
+                points.push(p);
+            }
+            let start = points[0];
+            let last = *points.last().unwrap();
+            if part == 0 {
+                contacts[i].push(start);
+            } else if contacts[i].last().unwrap().distance(start) > 0.1 * body.res_linear() {
+                return Err(bad());
+            }
+            contacts[i].push(last);
+            let c =
+                IntersectionCurve::new(carrier.clone(), stops[i][j].surface.clone(), points, false)
+                    .map_err(|_| bad())?;
+            let sense = if c.point(c.domain().low).distance(start) <= 0.1 * body.res_linear() {
+                Sense::Positive
+            } else {
+                Sense::Negative
+            };
+            sections[i].push((Curve::Intersection(c), sense));
+        }
+    }
+    let mut bridges = [BTreeMap::new(), BTreeMap::new()];
+    for i in 0..2 {
+        for (j, pair) in active[i].windows(2).enumerate() {
+            if pair[1] > pair[0] + 1 {
+                let c = bridge(
+                    stops[i][pair[0]].surface,
+                    stops[i][pair[1]].surface,
+                    [body.position(ends[i]), contacts[i][j + 1]],
+                    body.res_linear(),
+                )
+                .ok_or_else(bad)?;
+                bridges[i].insert(j + 1, c);
+            }
+        }
+    }
+    let (c, s) = &rails[0];
+    let p = c.point((c.range().interval.low + c.range().interval.high) * 0.5);
+    let f = faces[0];
+    let n = carrier.normal_near(p).ok_or_else(bad)?;
+    let wall = super::super::surface_of(body, f).ok_or_else(bad)?;
+    let sense = if n.dot(wall.normal_near(p).ok_or_else(bad)?)
+        * body.face_orientation(f).ok_or_else(bad)?.sign()
+        > 0.
+    {
+        Sense::Positive
+    } else {
+        Sense::Negative
+    };
+    let _ = s;
+    let rails: [(Curve, Sense); 2] = rails.try_into().map_err(|_| bad())?;
+    insert_geometry(
+        body,
+        edge,
+        ends,
+        stops,
+        Geometry {
+            active,
+            bridges,
+            surface: carrier,
+            sense,
+            contacts,
+            rails,
+            sections,
+        },
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::envelope;
+
+    #[test]
+    fn consumed_middle_stop_is_removed_from_the_boundary_not_the_body() {
+        for end in 0..2 {
+            let sign = if end == 0 { 1. } else { -1. };
+            let roots = &mut |j, v: f64| {
+                Some(
+                    sign * match j {
+                        0 => 0.6 - v,
+                        1 => -0.1,
+                        2 => v - 0.4,
+                        _ => unreachable!(),
+                    },
+                )
+            };
+            let (active, cuts) = envelope(3, end, roots, 1e-12).unwrap();
+            assert_eq!(active, [0, 2]);
+            assert_eq!(cuts.len(), 3);
+            assert!((cuts[1] - 0.5).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn nonempty_middle_span_is_retained_and_multiple_crossings_reject() {
+        let (active, cuts) = envelope(
+            3,
+            0,
+            &mut |j, v: f64| {
+                Some(match j {
+                    0 => 0.6 - v,
+                    1 => 0.2,
+                    2 => v - 0.4,
+                    _ => unreachable!(),
+                })
+            },
+            1e-12,
+        )
+        .unwrap();
+        assert_eq!(active, [0, 1, 2]);
+        assert!((cuts[1] - 0.4).abs() < 1e-12);
+        assert!((cuts[2] - 0.6).abs() < 1e-12);
+        assert!(envelope(
+            2,
+            0,
+            &mut |j, v: f64| { Some(if j == 0 { 0. } else { (v - 0.25) * (v - 0.75) }) },
+            1e-12
+        )
+        .is_none());
+    }
 }

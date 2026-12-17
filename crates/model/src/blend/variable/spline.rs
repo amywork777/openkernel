@@ -304,7 +304,36 @@ pub(super) fn roll(
     };
 
     let cuts = if let Some(stops) = &stops {
-        fan::breaks(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v)).ok_or_else(bad)?
+        match fan::breaks(stops, &mut |i, j, v| root(i, j).evaluate(&mut point, v)) {
+            Some(cuts) => cuts,
+            None => {
+                let carrier = circular_carrier(curve, walls, signs, radii).ok_or_else(bad)?;
+                return fan::overhang(
+                    body,
+                    edge,
+                    ends.ok_or_else(bad)?,
+                    stops,
+                    carrier,
+                    &mut |i, j, v| {
+                        let u = root(i, j).evaluate(&mut point, v)?;
+                        let p = point(u, v)?;
+                        let cap = stops[i][j].surface;
+                        let outward = if i == 0 { -1. } else { 1. };
+                        let sign = stop_signs[i][j];
+                        let mut crosses = false;
+                        for h in [1e-6, 1e-5, 1e-4] {
+                            let left = cap.signed_distance(point(u - outward * h, v)?) * sign;
+                            let right = cap.signed_distance(point(u + outward * h, v)?) * sign;
+                            if left > tol || right < -tol {
+                                return None;
+                            }
+                            crosses |= left < -tol && right > tol;
+                        }
+                        crosses.then_some((u, p))
+                    },
+                );
+            }
+        }
     } else {
         [vec![0., 1.], vec![0., 1.]]
     };

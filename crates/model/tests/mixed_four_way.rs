@@ -135,3 +135,108 @@ fn unresolved_stopping_face_consumption_is_transactional() {
         openkernel_topo::compare(&body, &saved).unwrap();
     }
 }
+
+#[test]
+fn consumed_five_and_six_way_stops_preserve_the_remaining_faces() {
+    for n in [5, 6] {
+        for (scale, rotated) in [(0.1, false), (1., true), (10., true)] {
+            let body = network(n, 0, scale, rotated);
+            let selected: Vec<_> = body
+                .edges()
+                .filter(|&e| {
+                    let fins = &body.edge(e).fins;
+                    let (curve, _) = body.edge_curve(e).unwrap();
+                    let span = body.edge_interval(e).unwrap();
+                    let (p, d) = curve.point_and_derivative(span.at(0.5));
+                    let ns: Vec<_> = fins
+                        .iter()
+                        .map(|&h| {
+                            let f = body.fin_face(h);
+                            let s = body
+                                .surface(body.face(f).surface.unwrap())
+                                .def
+                                .as_basic()
+                                .unwrap();
+                            s.normal_near(p).unwrap() * body.face_orientation(f).unwrap().sign()
+                        })
+                        .collect();
+                    ns[1].dot(ns[0].cross(
+                        d.normalized().unwrap()
+                            * (span.end - span.start).signum()
+                            * body.fin(fins[0]).sense.sign(),
+                    )) > 1e-6
+                })
+                .collect();
+            assert_eq!(selected.len(), 1);
+            let original = body.clone();
+            let result = blend_edges(&body, &selected, 0.2 * scale)
+                .unwrap_or_else(|e| panic!("n {n} scale {scale}: {e:?}"));
+            openkernel_topo::compare(&body, &original).unwrap();
+            assert!(check(&result).is_empty());
+            assert_eq!(result.faces().count(), body.faces().count() + 1);
+            assert_eq!(
+                result.regions().filter(|&r| result.region(r).solid).count(),
+                1
+            );
+            assert!(tessellate(&result, &FacetOptions::new(0.02 * scale, 0.15))
+                .unwrap()
+                .is_closed());
+            for f in body.faces() {
+                let old = body
+                    .surface(body.face(f).surface.unwrap())
+                    .def
+                    .as_basic()
+                    .unwrap();
+                assert!(result.faces().any(|g| result
+                    .surface(result.face(g).surface.unwrap())
+                    .def
+                    .as_basic()
+                    == Some(old)));
+            }
+            let torus = result
+                .faces()
+                .find(|&f| {
+                    matches!(
+                        result
+                            .surface(result.face(f).surface.unwrap())
+                            .def
+                            .as_basic(),
+                        Some(Surface::Torus(_))
+                    )
+                })
+                .unwrap();
+            let mut tangent_rails = 0;
+            for e in result.edges() {
+                let fs = result.faces_of_edge(e);
+                let (curve, _) = result.edge_curve(e).unwrap();
+                let span = result.edge_interval(e).unwrap();
+                let tangent = (0..=32).all(|i| {
+                    let p = curve.point(span.at(i as f64 / 32.));
+                    let ns: Vec<_> = fs
+                        .iter()
+                        .map(|&f| {
+                            let s = result
+                                .surface(result.face(f).surface.unwrap())
+                                .def
+                                .as_basic()
+                                .unwrap();
+                            let (u, v) = s.parameters_of(p);
+                            assert!(s.point(u, v).distance(p) <= result.res_linear());
+                            result.face_normal(f, u, v).unwrap()
+                        })
+                        .collect();
+                    ns[0].distance(ns[1]) < 2e-5
+                });
+                if tangent && fs.contains(&torus) {
+                    tangent_rails += 1;
+                }
+            }
+            assert_eq!(tangent_rails, 2);
+            // These tiny bridge edges preserve the skipped stopping faces;
+            // they are not a claim that every sharp edge is now rounded.
+            assert!(body.vertices().all(|v| result
+                .vertices()
+                .any(|w| body.position(v).distance(result.position(w)) < result.res_linear())));
+        }
+    }
+}
