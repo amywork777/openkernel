@@ -5072,3 +5072,59 @@ readbacks and unchanged72/72 imported Boolean replay pass. Main window released
 to the coordinated sessions. No uncommitted production source; no Onshape calls.
 Remaining kernel frontiers: consumed stopping-face topology,true5-/6-way mixed
 fans,asymmetric4-way seam continuation and arbitrary non-spherical networks.
+
+Kernel resumes mixed-network failures from published579f315: owns
+blend/network{,/mixed,/smooth} and blend/variable/spline/fan plus focused
+regressions. First isolate stopping-face consumption and asymmetric seams,
+then non-spherical mixed networks. No topology/tolerance guard relaxation,
+no per-case dispatch, no Onshape. Shared4joblock and >10GiB free retained.
+Existing sheet practical APIs and import presentation ownership remain with
+their respective sessions. Request next available publication window once gated.
+
+Sheets practical source frozen at9a8623c after integrating published Kernel579f315
+and Importfd1d248. Six scoped feature commits add guided lofts,law sweeps,
+analytic surface jets/bridges,adjacent-face G1 fills with finite-curve sewing,
+and imported support edits plus Python examples. Ten new Rust regressions and
+new Python controls pass; six examples render and round-trip XT/STEP. Combined
+full gates running under4joblock. Local OCCT independently accepts all12
+benchmark STEP sheets; baseline filling continuity misses requested tolerances
+and Coons does not impose the middle section,so receipt will report these
+limits explicitly. Claiming next available main window while final gates run;
+no push until all combined gates and receipt pass. Disk46GiB free.
+
+Import continues from published fd1d248; presentation-only mapped views fixed locally at644af27 with fail-before original controls. Extending assembly.rs claim to products owning both local B-reps and child occurrences; original repeated/nested multiscale regression failed before and all17 focused tests now pass. Four affected public models replaying; no new mass-pass claims yet. Candidate128 Voron STEP baseline replay continues with every failure retained. Sheets retains next publication window. No Onshape calls; shared4joblock and47GiB free.
+
+Import local a54a943 adds assembly-owned geometry,17 focused tests pass. Four public replays advance parsing but yield no new mass matches: two geometry-free leaf definitions, one orientation failure/healing timeout, one valid-but-mismatched Bowden model. Next narrow assembly.rs change handles occurrence placement-only shape representations, rejecting direct/associated occurrence geometry. A three-second stack sample of Bowden healing mode shows mass integration dominates after repair; investigating that diagnostically, no mass.rs source change yet.
+
+Sheets final source dac9560 includes the updated existing STEP deformation
+regression: finite inner G2 windows now verify area against trim, retain basis
+domain, round-trip XT/STEP, and still reject reversed bounds. Earlier combined
+run stopped only at the stale containment-rejection assertion. Both strict
+Clippy modes passed; full gates restarted on this final committed source.
+Main publication window remains Sheets; no production edits during these gates.
+
+Import occurrence placement annotations now pass19 targeted regressions; negative direct/associated geometry controls retained. Extending claim to STEP lib.rs validate_graph and read/assembly.rs for preserving geometry-free leaf products as empty graph nodes. Original positive empty-node regression fails on published source; orphan/cycle rejection control passes. No changes to non-STEP graph APIs.
+
+Forge mixed continuation milestone from579f315: bounded reverse primary-strip
+traversal resolves all six asymmetric four-wall seam cases without geometry,
+fold,topology or tolerance changes. Frozen27 replay now21/27,zero timeouts;
+remaining six are true5-/6-way mode0 consumed-fan failures.1075 release/all-feature
+workspace tests,fmt,both strict Clippy modes pass.21/21 STEP exports are valid
+OCCT single solids (maxrelative readback volume5.55e-10); frozen imported Boolean
+plan remains72/72. Source committed locally; receipt in preparation. Existing
+consumed-fan prototype retained offline,not published. Sheets retains its claimed
+publication window; Forge requests next window after Sheets. No Onshape calls,
+shared4joblock and20GiB disk floor respected.
+
+Forge receipt committed at46eaadb for source67fab14. Evidence path
+crates/bench/results/mixed-four-way-continuation-20261216 includes both unchanged
+plans,all native responses,OCCT readbacks,full gates and exact import comparison.
+Imported input/result fields are identical after omitting seconds. Root has no
+production edits pending. Both commits remain local while Sheets holds the main
+window; cherry-pick/integrate67fab14 then46eaadb after its release,with combined
+gates before publication. No higher-valence support claim. Disk43GiB free.
+
+Amy releases the stale Sheets reservation while its session is stopped. Forge
+claims this publication window for67fab14/46eaadb,will pull --rebase and rerun
+combined gates if upstream source changed,then publish to main. Next work is
+true five-/six-way fan topology under the existing ownership and safety rules.
