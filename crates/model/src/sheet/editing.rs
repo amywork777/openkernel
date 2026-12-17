@@ -89,10 +89,12 @@ fn rectangle(
     };
     let u_whole = whole(surface.u_range(), u);
     let v_whole = whole(surface.v_range(), v);
-    if u_whole && v_whole {
-        // A complete ring-torus chart covers a closed face, not an empty or
-        // self-intersecting trim wire. Chart origins do not change that region.
-        if matches!(surface, Surface::Torus(t) if t.minor_radius < t.major_radius) {
+    let full_sphere =
+        matches!(surface, Surface::Sphere(_)) && u_whole && v == surface.v_range().interval;
+    if (u_whole && v_whole) || full_sphere {
+        // Complete sphere and ring-torus charts cover a closed face. Their
+        // seams and collapsed pole circles are not physical boundaries.
+        if full_sphere || matches!(surface, Surface::Torus(t) if t.minor_radius < t.major_radius) {
             let mut body = Body::new(BodyKind::Sheet);
             body.set_resolution(source.res_size(), source.res_linear())
                 .map_err(|_| bad("invalid resolution"))?;
@@ -114,10 +116,17 @@ fn rectangle(
         }
     }
     let wires = if u_whole {
-        vec![
-            vec![NurbsCurve::segment(a, b)?],
-            vec![NurbsCurve::segment(c, d)?],
-        ]
+        let mut wires = Vec::new();
+        // A latitude exactly at a spherical pole is a point, not a rim.
+        // Retaining it manufactures collapsed walls during thickening.
+        let poles = matches!(surface, Surface::Sphere(_));
+        if !poles || v.low != surface.v_range().interval.low {
+            wires.push(vec![NurbsCurve::segment(a, b)?]);
+        }
+        if !poles || v.high != surface.v_range().interval.high {
+            wires.push(vec![NurbsCurve::segment(c, d)?]);
+        }
+        wires
     } else if v_whole {
         vec![
             vec![NurbsCurve::segment(b, c)?],
