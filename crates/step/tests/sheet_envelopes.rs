@@ -101,3 +101,16 @@ fn apple_torus_requires_an_explicit_valid_pole_to_pole_seam() {
         .unwrap();
     assert!(read_text(&step.replace(down, &down.replace(".F.", ".T."))).is_err());
 }
+
+#[test]
+fn pole_seam_angular_error_must_fit_the_linear_budget() {
+    let source = torus(&Frame::world(), 300., 100.).unwrap();
+    let skin = extract_sheet(&source, &source.faces().collect::<Vec<_>>()).unwrap();
+    let layer = thicken_sheet(&skin, 2500.).unwrap();
+    let step = write_text(&layer, Schema::Ap242).unwrap();
+    assert!(read_text(&step).is_ok());
+    // Below the angular tolerance, but over the linear budget at the equator.
+    let shifted = step.replace("6.283185307179586", "6.283185307188586");
+    assert_ne!(shifted, step);
+    assert!(read_text(&shifted).is_err());
+}

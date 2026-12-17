@@ -257,8 +257,10 @@ impl Model<'_> {
             return Err(invalid(edge));
         };
         let range = t.v_range().interval;
-        let angular = openkernel_math::tol::ANGULAR;
         let linear = self.body.res_linear();
+        // A small angular mismatch can still exceed the linear budget on a
+        // large envelope. Bound the displacement at its largest radius.
+        let angular = openkernel_math::tol::ANGULAR.min(linear / (t.major_radius + t.minor_radius));
         let mut us = Vec::new();
         for &id in pc {
             let (_, item) = self.parameter_item(id)?;
