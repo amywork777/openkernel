@@ -33,3 +33,11 @@ Existing open polynomial multiple-guide behavior is retained. No rational
 rails, multiple rails for rational/periodic sections, automatic seam alignment,
 closed longitudinal paths, caps, solids, fairness optimization, global
 regularity/intersection certificate or Python API extension is claimed.
+
+All 24 frozen baseline constructors rejected these periodic sections. The
+focused baseline compiled and produced two expected failing success tests
+(open and periodic rational sections), with its rejection control passing.
+Final validation is rebuilt on the source and base pins in validation.json;
+pre-rebase success runs are excluded. Internal construction tolerances are
+1e-9 at guide/section stations, 1e-8 on complete aligned Cartesian controls,
+and 64 machine epsilons relative on normalized positive weights.
