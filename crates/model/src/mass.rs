@@ -1441,6 +1441,29 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         return Ok(total);
     }
 
+    // With only v periodic, the u-based Green primitive is itself periodic
+    // around v. Paired v-winding rims therefore already bound the band;
+    // unlike u-winders they need no extra whole-turn seam contribution.
+    if outline.periods[0].is_none()
+        && outline.periods[1].is_some()
+        && outline.loops.iter().any(|traced| traced.winding[1] != 0)
+        && outline
+            .loops
+            .iter()
+            .all(|traced| traced.winding[0] == 0 && traced.winding[1].abs() <= 1)
+    {
+        if outline
+            .loops
+            .iter()
+            .map(|traced| traced.winding[1])
+            .sum::<i32>()
+            != 0
+        {
+            return Err(unsupported("loops round the surface that do not pair up"));
+        }
+        return Ok(total);
+    }
+
     // Loops that wind round the surface, and faces with no outer loop, are
     // closed off by seams and poles, whose share is an integral over whole
     // turns of `u`.

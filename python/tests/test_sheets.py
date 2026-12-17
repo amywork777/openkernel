@@ -926,3 +926,41 @@ def test_closed_fitted_support_windows(tmp_path, scale, reverse, extension, oper
         fitted.trim((u[0], u[1]+.1), v)
     with pytest.raises(ValueError):
         fitted.trim(u, (v[0], v[1]+.1))
+
+
+@pytest.mark.parametrize("scale", [.01, 1.])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+@pytest.mark.parametrize("periodic", ["u", "v"])
+def test_g2_extension_along_open_periodic_support_direction(tmp_path, scale, reverse, extension, periodic):
+    import math
+    from openkernel import Cylinder, Torus
+    if periodic == "u":
+        solid = Cylinder(scale, 3*scale)
+        skin = next(s for s in [Sheet.from_faces(solid, [i]) for i in range(3)]
+                    if s.counts[1] == 2)
+        u, v = (-.3, -.3+math.tau), (.2, .8)
+    else:
+        skin = Sheet.from_faces(Torus(3*scale, scale), [0])
+        u, v = (.2, 1.2), (-.3, -.3+math.tau)
+    source = skin.trim(u, v).variable_offset([[.02*scale]*2]*2, u=u, v=v)
+    if reverse:
+        source = source.reversed()
+    original_area = source.area
+    path = tmp_path / f"periodic-g2.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    for side in ["low", "high", "both"]:
+        grow = lambda w: (w[0]-(.05 if side != "high" else 0),
+                          w[1]+(.05 if side != "low" else 0))
+        to_u, to_v = (u, grow(v)) if periodic == "u" else (grow(u), v)
+        result = source.extend_g2(to_u, to_v)
+        assert result.is_valid and result.counts == (1, 2, 0)
+        assert result.area > original_area
+        (result.export_step if extension == "step" else result.export_xt)(path)
+        readback = Sheet.read(path)
+        assert readback.is_valid and readback.counts == result.counts
+        assert readback.area == pytest.approx(result.area, rel=1e-7, abs=0)
+    with pytest.raises(ValueError):
+        source.extend_g2((u[0]-.1, u[1]), v) if periodic == "u" else source.extend_g2(u, (v[0]-.1, v[1]))
+    assert source.area == pytest.approx(original_area, rel=1e-7, abs=0)

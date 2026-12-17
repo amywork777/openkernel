@@ -1,0 +1,602 @@
+[
+  {
+    "key": "0.01-0-low-u",
+    "scale": 0.01,
+    "reverse": false,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8
+    ],
+    "source": "0.01-0-low-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-0-low-v",
+    "scale": 0.01,
+    "reverse": false,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.2
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "0.01-0-low-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-0-high-u",
+    "scale": 0.01,
+    "reverse": false,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.2,
+      0.8500000000000001
+    ],
+    "source": "0.01-0-high-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-0-high-v",
+    "scale": 0.01,
+    "reverse": false,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.2,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "0.01-0-high-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-0-both-u",
+    "scale": 0.01,
+    "reverse": false,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8500000000000001
+    ],
+    "source": "0.01-0-both-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-0-both-v",
+    "scale": 0.01,
+    "reverse": false,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "0.01-0-both-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-1-low-u",
+    "scale": 0.01,
+    "reverse": true,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8
+    ],
+    "source": "0.01-1-low-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-1-low-v",
+    "scale": 0.01,
+    "reverse": true,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.2
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "0.01-1-low-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-1-high-u",
+    "scale": 0.01,
+    "reverse": true,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.2,
+      0.8500000000000001
+    ],
+    "source": "0.01-1-high-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-1-high-v",
+    "scale": 0.01,
+    "reverse": true,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.2,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "0.01-1-high-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-1-both-u",
+    "scale": 0.01,
+    "reverse": true,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8500000000000001
+    ],
+    "source": "0.01-1-both-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "0.01-1-both-v",
+    "scale": 0.01,
+    "reverse": true,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "0.01-1-both-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-0-low-u",
+    "scale": 1.0,
+    "reverse": false,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8
+    ],
+    "source": "1.0-0-low-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-0-low-v",
+    "scale": 1.0,
+    "reverse": false,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.2
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "1.0-0-low-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-0-high-u",
+    "scale": 1.0,
+    "reverse": false,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.2,
+      0.8500000000000001
+    ],
+    "source": "1.0-0-high-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-0-high-v",
+    "scale": 1.0,
+    "reverse": false,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.2,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "1.0-0-high-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-0-both-u",
+    "scale": 1.0,
+    "reverse": false,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8500000000000001
+    ],
+    "source": "1.0-0-both-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-0-both-v",
+    "scale": 1.0,
+    "reverse": false,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "1.0-0-both-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-1-low-u",
+    "scale": 1.0,
+    "reverse": true,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8
+    ],
+    "source": "1.0-1-low-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-1-low-v",
+    "scale": 1.0,
+    "reverse": true,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.2
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "1.0-1-low-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-1-high-u",
+    "scale": 1.0,
+    "reverse": true,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.2,
+      0.8500000000000001
+    ],
+    "source": "1.0-1-high-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-1-high-v",
+    "scale": 1.0,
+    "reverse": true,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.2,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "1.0-1-high-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-1-both-u",
+    "scale": 1.0,
+    "reverse": true,
+    "periodic": "u",
+    "u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "v": [
+      0.2,
+      0.8
+    ],
+    "target_u": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_v": [
+      0.15000000000000002,
+      0.8500000000000001
+    ],
+    "source": "1.0-1-both-u-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  },
+  {
+    "key": "1.0-1-both-v",
+    "scale": 1.0,
+    "reverse": true,
+    "periodic": "v",
+    "u": [
+      0.2,
+      1.2
+    ],
+    "v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "target_u": [
+      0.15000000000000002,
+      1.25
+    ],
+    "target_v": [
+      -0.3,
+      5.983185307179586
+    ],
+    "source": "1.0-1-both-v-source.step",
+    "accepted": false,
+    "error": "bad profile: G2 extension requires finite bounds and a nonperiodic support"
+  }
+]

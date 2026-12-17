@@ -264,3 +264,95 @@ fn periodic_fitted_support_windows_restore_complete_faces() {
         }
     }
 }
+
+#[test]
+fn g2_extension_preserves_periodic_directions_and_open_boundary_jets() {
+    let tau = std::f64::consts::TAU;
+    let full = Interval::new(-0.3, -0.3 + tau);
+    let partial = Interval::new(0.2, 1.2);
+    for scale in [0.01, 1., 10.] {
+        let solid = torus(&Frame::world(), 3. * scale, scale).unwrap();
+        let base = extract_sheet(&solid, &[solid.faces().next().unwrap()]).unwrap();
+        for along_u in [false, true] {
+            let (u, v) = if along_u {
+                (partial, full)
+            } else {
+                (full, partial)
+            };
+            let source = trim_sheet(&base, u, v).unwrap();
+            for reverse in [false, true] {
+                let mut source =
+                    variable_offset_sheet(&source, &field(u, v, 2, scale, false)).unwrap();
+                if reverse {
+                    source.reverse_orientation();
+                }
+                let before = source.clone();
+                let to = Interval::new(partial.low - 0.05, partial.high + 0.05);
+                let (to_u, to_v) = if along_u { (to, full) } else { (full, to) };
+                let result = extend_sheet_g2(&source, to_u, to_v).unwrap();
+                assert!(openkernel_topo::check(&result).is_empty());
+                assert_eq!(
+                    result.face_orientation(result.faces().next().unwrap()),
+                    source.face_orientation(source.faces().next().unwrap())
+                );
+                assert_eq!(result.res_linear(), source.res_linear());
+                let Surface::Nurbs(n) = support(&result) else {
+                    panic!("expected spline")
+                };
+                assert_eq!(n.is_periodic(), (!along_u, along_u));
+                for at in [partial.low, partial.high] {
+                    for i in 0..=16 {
+                        let t = full.low + full.length() * i as f64 / 16.;
+                        let (a, b) = if along_u { (at, t) } else { (t, at) };
+                        let Surface::Nurbs(original) = support(&source) else {
+                            panic!("expected spline")
+                        };
+                        let expected = original.derivs2(a, b);
+                        let actual = n.derivs2(a, b);
+                        for (x, y) in [
+                            (actual.first.point, expected.first.point),
+                            (actual.first.du, expected.first.du),
+                            (actual.first.dv, expected.first.dv),
+                            (actual.duu, expected.duu),
+                            (actual.duv, expected.duv),
+                            (actual.dvv, expected.dvv),
+                        ] {
+                            assert!(
+                                x.distance(y) < 1e-8 * scale,
+                                "jet mismatch {}",
+                                x.distance(y)
+                            );
+                        }
+                    }
+                }
+                let bad = Interval::new(full.low - 0.1, full.high);
+                let (a, b) = if along_u { (to, bad) } else { (bad, to) };
+                assert!(extend_sheet_g2(&source, a, b).is_err());
+                openkernel_topo::compare(&source, &before).unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn singly_v_periodic_fitted_bands_have_integrable_area() {
+    let tau = std::f64::consts::TAU;
+    let u = Interval::new(0.2, 1.2);
+    let v = Interval::new(-0.3, -0.3 + tau);
+    for scale in [0.01, 1., 10.] {
+        let solid = torus(&Frame::world(), 3. * scale, scale).unwrap();
+        let base = extract_sheet(&solid, &[solid.faces().next().unwrap()]).unwrap();
+        let patch = trim_sheet(&base, u, v).unwrap();
+        let mut fitted = variable_offset_sheet(&patch, &field(u, v, 0, 0., false)).unwrap();
+        let Surface::Nurbs(n) = support(&fitted) else {
+            panic!("expected spline")
+        };
+        assert_eq!(n.is_periodic(), (false, true));
+        let expected = tau * 3. * scale * scale * u.length();
+        for _ in 0..2 {
+            let area = mass_properties(&fitted).unwrap().area;
+            assert!((area / expected - 1.).abs() < 1e-7);
+            fitted.reverse_orientation();
+        }
+    }
+}

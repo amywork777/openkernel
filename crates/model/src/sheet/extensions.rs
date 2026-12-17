@@ -3,7 +3,8 @@ use super::{bad, Body, ModelError, NurbsCurve, NurbsSurface, Surface};
 use openkernel_geom::{KnotVector, NurbsDirection};
 use openkernel_math::{Interval, Vec3};
 
-/// Extend a finite nonperiodic support with quadratic homogeneous end jets.
+/// Continue the nonperiodic directions with quadratic homogeneous end jets.
+/// Periodic directions keep their support unchanged and cannot be extended.
 /// The original surface is retained exactly. New spans match position, first
 /// and second derivatives, hence G2 at regular boundaries. Positive weights
 /// are required throughout the extended control net; folds are not certified.
@@ -12,10 +13,16 @@ pub fn extend_sheet_g2(sheet: &Body, u: Interval, v: Interval) -> Result<Body, M
     let Surface::Nurbs(n) = source else {
         return super::extend_sheet(sheet, u, v);
     };
-    if n.is_periodic().0 || n.is_periodic().1 || !super::interval(u) || !super::interval(v) {
-        return Err(bad(
-            "G2 extension requires finite bounds and a nonperiodic support",
-        ));
+    if !super::interval(u) || !super::interval(v) {
+        return Err(bad("G2 extension requires finite bounds"));
+    }
+    let periodic = n.is_periodic();
+    for (closed, requested, domain) in
+        [(periodic.0, u, n.u_domain()), (periodic.1, v, n.v_domain())]
+    {
+        if closed && (requested.low < domain.low || requested.high > domain.high) {
+            return Err(bad("G2 extension cannot grow a periodic direction"));
+        }
     }
     let requested = (u, v);
     let hull = |a: Interval, b: Interval| Interval::new(a.low.min(b.low), a.high.max(b.high));
@@ -32,7 +39,14 @@ pub fn extend_sheet_g2(sheet: &Body, u: Interval, v: Interval) -> Result<Body, M
         )
     };
     let columns = (0..nv)
-        .map(|j| extend(&column(j)?, u))
+        .map(|j| {
+            let c = column(j)?;
+            if periodic.0 {
+                Ok(c)
+            } else {
+                extend(&c, u)
+            }
+        })
         .collect::<Result<Vec<_>, ModelError>>()?;
     let nu = columns[0].points().len();
     let rows = (0..nu)
@@ -44,7 +58,11 @@ pub fn extend_sheet_g2(sheet: &Body, u: Interval, v: Interval) -> Result<Body, M
                 n.weights()
                     .map(|_| columns.iter().map(|c| c.weights().unwrap()[i]).collect()),
             )?;
-            extend(&c, v)
+            if periodic.1 {
+                Ok(c)
+            } else {
+                extend(&c, v)
+            }
         })
         .collect::<Result<Vec<_>, ModelError>>()?;
     let udir = NurbsDirection {
@@ -68,7 +86,8 @@ pub fn extend_sheet_g2(sheet: &Body, u: Interval, v: Interval) -> Result<Body, M
                 .flat_map(|c| c.weights().unwrap().iter().copied())
                 .collect()
         }),
-    )?;
+    )?
+    .with_periodic(periodic.0, periodic.1)?;
     super::editing::rebound(sheet, &s.into(), requested.0, requested.1)
 }
 fn extend(c: &NurbsCurve, to: Interval) -> Result<NurbsCurve, ModelError> {
