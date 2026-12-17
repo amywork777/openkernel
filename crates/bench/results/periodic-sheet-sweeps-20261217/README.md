@@ -37,3 +37,10 @@ rerun by temporarily restoring sweeping.rs from published main, with an exact
 production-source and manifest diff check against that revision. All 24 cases
 still reject and the positive regression fails at the old guard. The committed
 feature was then restored before the complete source-guarded validation rerun.
+
+Final acceptance is recorded in validation.json and full-gates.log, including
+the exact source, wheel hash, installed native-module hash, interpreter/referee
+versions, complete integration-test coverage and strict disk-floor minimum.
+The original practical OCCT Coons/filling reference constructions retain their
+previously reported constraint misses; native controls and all twelve STEP
+topology checks pass. Those historical limits are not relabeled as parity.
