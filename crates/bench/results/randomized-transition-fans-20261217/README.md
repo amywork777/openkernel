@@ -1,0 +1,1 @@
+Independent mixed-convexity confirmation and convex controls, frozen before transition investigation. Keep unopened until candidate is frozen and all prior replays pass. Preserve every input and source failure. No resampling or post-opening tuning.
