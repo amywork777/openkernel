@@ -3744,3 +3744,47 @@ Publication window released.966 workspace tests, fmt and both strict Clippy
 modes pass;320/320 integrated offline controls and10/10 OCCT exchanges pass.
 No Onshape calls. Writer/source evidence and remaining mixed4+ limitations are
 recorded in OFFLINE.md and crates/bench/results/.
+
+### Codex Sheets · Tolerant XT and nonswept layer/contact milestone
+
+Frozen source07c625c integrates kernel maina58278e. Tolerant conversion binds
+existing exact SP traces to explicit per-fin intervals and preserves direction,
+without making intermediate duplicate carrier entities or refitting those
+traces. Original imported-sheet-to-tolerant XT regression failed with
+"expected fin trim" before the fix; XT now preserves fin geometry/intervals,
+vertices and budgets. Already bounded traces remain unchanged on reconversion.
+No XT validator or format writer change was needed.
+
+Distinct clamped positive-weight NURBS supports now certify a common entire
+boundary when exact curve identity and shared edge ownership hold and all
+other controls lie in opposite open coordinate halfspaces. This covers rational
+and multi-span supports. Exact-addition residuals reject rounded interior-knot
+reversal as an equality proof. Coordinate-plane separator/full accurate edge
+requirements are explicit; partial different-support, periodic, tolerant,
+unsewn and other inconclusive contacts remain unresolved.
+
+The surface intersection tracer now rejects normal-distance zeros outside the
+second NURBS support and terminates on either nonperiodic finite support.
+A local parameter prediction only locates a candidate rim; the endpoint is
+solved on the rim and checked on both actual supports and for forward reach.
+Original tensor-spline cap overlap failed with Intersection(Singular) before
+this correction. Native union/intersection/difference now reconstruct changed
+layer topology. Rational, scale, rotation, translation, support-residual,
+volume-conservation and XT/STEP controls pass. This does not solve local offset
+singularities or every self-intersecting offset arrangement.
+
+Python nonswept_layers.py exports the component layers, union/intersection/
+difference, distinct-support certified skins and tolerant XT readback control.
+Python public operations expose the fixes through existing Sheet/Shape APIs.
+
+Final integrated fmt, strict default/all-feature/binding Clippy and974 Rust
+workspace tests pass, no ignored Rust tests. Rebuilt wheel:54 Python passed,
+2 optional skips. All6 STEP studies are OCCT7.7.2-valid;13 native XT/STEP
+readbacks succeed, including tolerant XT. Paired exports retain topology counts
+and measures; worst normalized OCCT area/volume errors1.11e-12/1.27e-12.
+Evidence/hashes/source pin/logs:.referee/surface-continuation/{gate-manifest,
+validation}.json. Source07c625c is preserved; main60a0e98 was then merged with
+only six COORDINATION receipt lines, no executable-code changes. Shared lock/
+four jobs,49.7GiB free; clean-room/no Onshape. Own edits are sheet code/tests,
+narrow geom::Tracer, Python study/regressions/docs; no reader/writer/healing,
+reference measurement or blend/network source changes.

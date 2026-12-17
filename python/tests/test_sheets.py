@@ -323,3 +323,29 @@ def test_step_retains_seam_certificates_in_each_unit(tmp_path):
         restored=Sheet.read(path,unit=unit)
         assert restored.certify_injective()=='certified'
         assert restored.canonicalize_charts().counts==restored.counts
+
+
+def test_tolerant_step_sheet_xt_preserves_fin_traces(tmp_path):
+    base = Sheet.bezier_surface([[(i, j, .02*(i*i+j*j)) for j in range(4)] for i in range(4)])
+    joined = sew_sheets([base.trim((0,.5),(0,1)), base.trim((.5,1),(0,1))])
+    step = tmp_path/'panels.step'
+    joined.export_step(step)
+    tolerant = Sheet.read(step).with_tolerance(1e-5)
+    xt = tmp_path/'tolerant.x_t'
+    tolerant.export_xt(xt)
+    restored = Sheet.read(xt)
+    assert restored.is_valid
+    assert restored.counts == tolerant.counts
+    assert restored.certify_injective() == 'unresolved'
+
+
+def test_different_support_contact_certificate():
+    def panel(left):
+        points=[]
+        for i in range(4):
+            x=i-3 if left else i
+            points.append([(x,j,.02*(x*x+j*j)+.003*x*j*j) for j in range(4)])
+        return Sheet.bezier_surface(points)
+    a,b=panel(True),panel(False)
+    assert Sheet.certify_together([a,b]) == 'unresolved'
+    assert sew_sheets([a,b]).certify_injective() == 'certified'

@@ -321,3 +321,24 @@ thickness stages; `certified_panels.py` verifies both XT and STEP certificates.
 
 For planar pair exclusion, hull bounds include the permitted endpoint/curve/
 surface resolution budgets; sub-resolution residuals cannot prove clearance.
+
+Tolerant conversion retains explicit intervals and directions on exact existing
+surface curves. STEP sheets converted with `with_tolerance` can round-trip XT
+without refitting those traces or weakening format validation.
+
+Different clamped NURBS supports can now certify a shared whole boundary when
+the boundary curves agree exactly and every other control lies strictly in
+opposite coordinate halfspaces. Positive rational weights and multiple knot
+spans are supported. This sufficient test currently requires a coordinate-plane
+separator and a complete, accurate shared edge; arbitrary partial seams between
+different supports, tolerant contacts and other configurations remain unresolved.
+Standalone rational isocurve extraction can round controls; exact UV traces
+retain the representation needed for these boundary proofs.
+
+Nonperiodic finite NURBS intersections now terminate on either support's boundary and reject
+seeds lying on tangent extensions outside the second support. This enables
+Boolean union, intersection and difference of overlapping nonswept thickened
+skins through the existing `Shape` operators (`+`, `&`, `-`). It does not resolve
+local offset singularities or all self-intersecting offset arrangements.
+`python/examples/nonswept_layers.py` exports those three results, the component
+layers, certified distinct-support panels, and a tolerant XT readback control.

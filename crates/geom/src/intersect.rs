@@ -1473,6 +1473,11 @@ fn contour(a: &Surface, b: &Surface, window: [Interval; 2]) -> Result<Vec<Curve>
     let seeds = tracer.seeds()?;
     let mut branches: Vec<(Vec<Point3>, bool)> = Vec::new();
     for seed in seeds {
+        // A finite spline's normal-distance field also vanishes on tangent
+        // extensions beyond its rim. Those points are not intersection seeds.
+        if !tracer.on_second_support(seed, 1e-9 * tracer.size) {
+            continue;
+        }
         if branches
             .iter()
             .any(|(points, _)| tracer.on_branch(points, seed))
@@ -1800,6 +1805,61 @@ impl Tracer<'_> {
         (best.0 <= 1e-11 * self.size).then_some(best.1)
     }
 
+    fn on_second_support(&self, p: Point3, tolerance: f64) -> bool {
+        let Surface::Nurbs(n) = self.b else {
+            return true;
+        };
+        let (u, v) = n.parameters_of(p);
+        n.point(u, v).distance(p) <= tolerance
+    }
+
+    // Linearize only to detect a possible crossing of the second chart's
+    // rim. The endpoint itself is solved on that rim and checked on both
+    // supports; no extrapolated tangent-plane point becomes an endpoint.
+    fn second_exit(&self, from: Point3, predicted: Point3, step: f64) -> Option<Point3> {
+        let Surface::Nurbs(n) = self.b else {
+            return None;
+        };
+        if n.is_periodic() != (false, false) {
+            return None;
+        }
+        let (u, v) = n.parameters_of(predicted);
+        let d = n.derivs(u, v);
+        let r = predicted - d.point;
+        let (aa, ab, bb) = (d.du.dot(d.du), d.du.dot(d.dv), d.dv.dot(d.dv));
+        let det = aa * bb - ab * ab;
+        if det <= 0. || !det.is_finite() {
+            return None;
+        }
+        let to = [
+            u + (r.dot(d.du) * bb - r.dot(d.dv) * ab) / det,
+            v + (r.dot(d.dv) * aa - r.dot(d.du) * ab) / det,
+        ];
+        let reverse = Tracer {
+            a: self.b,
+            b: self.a,
+            spans: [n.u_domain(), n.v_domain()],
+            wraps: [false; 2],
+            periods: [None; 2],
+            size: self.size,
+        };
+        if reverse.inside(to) {
+            return None;
+        }
+        let from_uv = reverse.parameters(from);
+        let p = reverse.exit(from_uv, to)?;
+        let tolerance = 1e-10 * self.size;
+        let (u, v) = self.a.parameters_of(p);
+        if self.a.point(u, v).distance(p) > tolerance
+            || !self.on_second_support(p, tolerance)
+            || p.distance(from) > 1.5 * step
+            || (p - from).dot(predicted - from) < -tolerance * step
+        {
+            return None;
+        }
+        Some(p)
+    }
+
     /// Follows the curve from `seed` one way until it comes back to the
     /// seed or leaves the window. Returns the points after the seed and
     /// whether the curve closed.
@@ -1815,10 +1875,19 @@ impl Tracer<'_> {
                     return Err(IntersectError::Singular);
                 }
                 let predicted = p + t * h;
+                if h <= 1e-4 * self.size {
+                    if let Some(last) = self.second_exit(p, predicted, h) {
+                        if last.distance(p) > 1e-9 * h {
+                            points.push(last);
+                        }
+                        return Ok((points, false));
+                    }
+                }
                 let ahead = self.parameters(predicted);
                 let leaving = !self.inside(ahead) && h <= 0.05 * self.size;
                 let found = (self.pull(predicted, predicted, t))
-                    .filter(|q| q.distance(predicted) <= 0.25 * h);
+                    .filter(|q| q.distance(predicted) <= 0.25 * h)
+                    .filter(|q| self.on_second_support(*q, 1e-10 * self.size));
                 if let Some(q) = found {
                     // Past the window's edge the surfaces may come to an
                     // end, which is no fault of the curve.

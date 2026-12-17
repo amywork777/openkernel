@@ -1,6 +1,7 @@
 //! Sufficient continuous injectivity proof, independent of tessellation.
 use super::{bad, Body, BodyKind, ModelError, NurbsSurface, Surface};
 use openkernel_math::Vec3;
+mod contact;
 mod pairs;
 
 /// `Unresolved` is neither a collision nor a clearance claim.
