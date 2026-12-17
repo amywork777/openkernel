@@ -13,7 +13,9 @@ pub fn extend_sheet_g2(sheet: &Body, u: Interval, v: Interval) -> Result<Body, M
         return super::extend_sheet(sheet, u, v);
     };
     if n.is_periodic().0 || n.is_periodic().1 || !super::interval(u) || !super::interval(v) {
-        return Err(bad("G2 extension requires finite bounds and a nonperiodic support"));
+        return Err(bad(
+            "G2 extension requires finite bounds and a nonperiodic support",
+        ));
     }
     let requested = (u, v);
     let hull = |a: Interval, b: Interval| Interval::new(a.low.min(b.low), a.high.max(b.high));
