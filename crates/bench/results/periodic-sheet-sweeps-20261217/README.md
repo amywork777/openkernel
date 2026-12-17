@@ -1,8 +1,9 @@
 # Periodic rational section sweeps
 
 Frozen fixture: `crates/bench/examples/periodic_sheet_sweeps.rs`.
-Published baseline: `bd86dc913445483c88b7b845c217cfe3dbbbca34`.
-The fixture adds no production code. Run it on that revision with
+Published baseline: `b28d8a78699806506fd5d61b1e77c80bfc24b3dc`.
+The fixture adds no production code. Copy only the frozen fixture into that
+published revision to reproduce the baseline, then run
 `cargo run -p openkernel-bench --release --locked --example periodic_sheet_sweeps -- OUTPUT --record-baseline`.
 The same fixture without `--record-baseline` must accept all cases after the fix.
 
@@ -29,3 +30,10 @@ sections, closed paths and singular/cornered paths remain unsupported. No caps,
 automatic seam alignment, global injectivity or continuous transport/error
 certificate is claimed. Whole-section control-net and weight residual checks
 remain active. This change does not extend Python API coverage.
+
+After Amy published fillet b28d8a7, the sweep commits were rebased and all
+pre-rebase validation was discarded as final evidence. The baseline was
+rerun by temporarily restoring sweeping.rs from published main, with an exact
+production-source and manifest diff check against that revision. All 24 cases
+still reject and the positive regression fails at the old guard. The committed
+feature was then restored before the complete source-guarded validation rerun.

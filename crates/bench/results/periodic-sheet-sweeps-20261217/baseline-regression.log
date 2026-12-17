@@ -2,7 +2,7 @@ Waiting for shared Cargo lock
 Acquired shared Cargo lock
 cargo test -p openkernel-model --release --locked --test sheet_periodic_sweeps
    Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
-    Finished `release` profile [optimized] target(s) in 0.31s
+    Finished `release` profile [optimized] target(s) in 0.28s
      Running tests/sheet_periodic_sweeps.rs (target/release/deps/sheet_periodic_sweeps-3c2b98bdc60e062d)
 
 running 2 tests
@@ -13,7 +13,7 @@ failures:
 
 ---- rational_periodic_sweeps_keep_whole_sections_and_two_rims stdout ----
 
-thread 'rational_periodic_sweeps_keep_whole_sections_and_two_rims' (35389697) panicked at crates/model/tests/sheet_periodic_sweeps.rs:44:90:
+thread 'rational_periodic_sweeps_keep_whole_sections_and_two_rims' (35563336) panicked at crates/model/tests/sheet_periodic_sweeps.rs:44:90:
 called `Result::unwrap()` on an `Err` value: BadProfile("sweep needs an open XY section, positive scales and tolerance")
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
