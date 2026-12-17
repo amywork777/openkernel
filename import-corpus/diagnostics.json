@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_commit": "41cc166953a7b5aca1c596fce38f12b0723ebc0b",
-    "binary_sha256": "f469ce79cfb8562ba698c93e39178696abe2b237b03b653cd962bd08a482c9ea",
+    "git_commit": "3ae54a12b777a2a2c9636d3e9e749c6fd94f3c91",
+    "binary_sha256": "6faff3969880b41da03676600bd72954a3f41b3e5592bd638aaedc16f9e51df8",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -76,7 +76,7 @@
             }
           ]
         },
-        "seconds": 9.496568291999992
+        "seconds": 9.465375375000008
       },
       "comparison": {
         "status": "unavailable"
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "seconds": 0.7104977080000054
+        "seconds": 0.7277319169999998
       },
       "comparison": {
         "status": "unavailable"
@@ -192,7 +192,7 @@
             }
           ]
         },
-        "seconds": 0.2290697920000042
+        "seconds": 0.2286196670000038
       },
       "comparison": {
         "status": "unavailable"
@@ -237,7 +237,7 @@
             }
           ]
         },
-        "seconds": 0.2540052089999989
+        "seconds": 0.25446700000000533
       },
       "comparison": {
         "status": "match",
@@ -290,7 +290,7 @@
             }
           ]
         },
-        "seconds": 0.07392887500000711
+        "seconds": 0.06703416700000275
       },
       "comparison": {
         "status": "unavailable"
@@ -335,7 +335,7 @@
             }
           ]
         },
-        "seconds": 0.06308083300000078
+        "seconds": 0.06414454200000819
       },
       "comparison": {
         "status": "match",
@@ -440,7 +440,7 @@
             }
           ]
         },
-        "seconds": 0.6568610829999955
+        "seconds": 0.6804568339999832
       },
       "comparison": {
         "status": "unavailable"
@@ -537,7 +537,7 @@
             }
           ]
         },
-        "seconds": 0.5930602079999971
+        "seconds": 0.5953826669999955
       },
       "comparison": {
         "status": "match",
@@ -590,7 +590,7 @@
             }
           ]
         },
-        "seconds": 1.267206250000001
+        "seconds": 1.285013541000012
       },
       "comparison": {
         "status": "unavailable"
@@ -635,7 +635,7 @@
             }
           ]
         },
-        "seconds": 0.8065233749999976
+        "seconds": 0.8132173749999936
       },
       "comparison": {
         "status": "unavailable"
@@ -1415,14 +1415,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-97bc03775f2e7964",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-2e3e9739d76809fc",
       "source": "KiCad",
       "native": "error",
@@ -1433,10 +1425,10 @@
     {
       "id": "kicad-8f77f2ac6e1bba6d",
       "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
+      "native": "ok",
+      "healing": "ok",
+      "comparison": "mismatch",
+      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-62e5850faabe7670",

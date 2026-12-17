@@ -3869,3 +3869,28 @@ from zero material volume. Evidence, source pin, hashes and logs are under
 .referee/offset-envelopes/{gate-manifest,validation}.json. Shared lock/four jobs;
 48.4 GiB free, so no cleanup was necessary. Clean-room/no Onshape. Kernel has
 requested the next publication slot, before the reference-only import update.
+
+### Codex Import · Closed spline and revolved-circle milestone
+
+Frozen source3ae54a1 integrates sheetc8ba3ed and retains the exact source of the
+prior reference replay. Fmt, strict default/all-feature Clippy,991 release Rust
+workspace tests and22 Python controls pass. The full512 replay records468
+strict-valid imports,486 valid after healing and478 mass matches. No prior
+match regressed and healing loses no strict match. Two new valid imports and
+one new mass match come from the native fixes; the preceding exact-extrusion
+reference milestone contributes another match since publishedd9d5bc4.
+
+Circular revolution mapping supports apple/horn bands and selects the negative
+spindle lobe separately from each face's trim geometry. A closed nonperiodic
+spline now retains its finite domain at a single seam vertex coincident with
+both endpoints. Distinct-vertex short arcs and interior vertices do not expand.
+Original scaled/reversed analytic bands, cornered spline topology and STEP mass
+controls fail before/pass after. No spline net or comparison threshold changed.
+
+There remain26 native import/validation failures and8 unresolved valid-import
+comparisons;3 prepared references are invalid and cannot pass, even where the
+measures agree. Seven original default-budget cases remain. Larger-budget NIST
+trials stay separate.512 public STEP files remain pinned; geometry ignored,
+native IGES unsupported. Shared4-job lock,47GiB free, clean-room/no Onshape.
+Evidence:import-corpus/{phase8-validation.json,validation.json,results.json,
+diagnostics.json,README.md}. Native closed-chart follow-up remains isolated.

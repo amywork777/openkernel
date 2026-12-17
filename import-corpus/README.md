@@ -45,17 +45,17 @@ Larger-budget diagnostics are separate from default-budget pass rates.
 | --- | ---: | ---: | ---: | ---: |
 | ABC | 1 | 0 | 1 | 1 |
 | Fusion 360 Gallery | 224 | 223 | 224 | 219 |
-| KiCad | 256 | 218 | 234 | 232 |
+| KiCad | 256 | 220 | 236 | 233 |
 | NIST MBE PMI | 28 | 22 | 22 | 22 |
 | u-blox | 3 | 3 | 3 | 3 |
-| **Total** | 512 | 466 | 484 | 477 |
+| **Total** | 512 | 468 | 486 | 478 |
 
-Source `41cc166` passes fmt, strict default/all-feature Clippy, 978 release workspace
+Source `3ae54a1` passes fmt, strict default/all-feature Clippy, 991 release workspace
 tests and 22 harness/referee controls. `validation.json` records the clean source,
 frozen executable, manifest and log hashes.
 
-Default-budget validity is 94.5% and strict-or-healed mass matching is 93.2%. Healing
-alone matches 477/512. **Strict matches lost after healing: 0**, unchanged from the
+Default-budget validity is 94.9% and strict-or-healed mass matching is 93.4%. Healing
+alone matches 478/512. **Strict matches lost after healing: 0**, unchanged from the
 previous validated replay. Previously matching cases lost: 0. All 20/20 pilot cases
 match.
 
@@ -64,16 +64,22 @@ default-budget failures, 2 have resolved and 7 remain. The original 124-file sub
 117 matches versus its first 108. Unsupported inputs, invalid references and timeouts
 stay in the denominator.
 
-Native code is unchanged from the preceding milestone. Extrusion support preserves open
-curved and straight spline profiles. Finite supports enclose the control hulls of all
-face trims sharing the source surface, including interior extrema beyond trim vertices.
-Original scaled and shared-support controls fail before and pass after. Explicit
-assembly repair decoding preserves shared definitions and placements, applies the metric
-uncertainty floor, and exposes faults to native healing instead of failing in the strict
-fallback. Original metre/millimetre orientation and malformed-assembly controls pass.
-Earlier shell-orientation, short-arc and closed-hole fixes remain covered.
+New native changes read circular revolution bands on apple and horn tori, select the
+negative-radial spindle lobe separately for each face from trim vertices, and preserve
+the full finite domain of a closed nonperiodic spline at its single seam vertex. Scaled
+and reversed-profile analytic band controls and a cornered closed-spline STEP face cover
+these changes. Distinct vertices and interior vertices do not expand to the full spline
+domain. The full model still passes normal edge/face validation. Extrusion support
+preserves open curved and straight spline profiles. Finite supports enclose the control
+hulls of all face trims sharing the source surface, including interior extrema beyond
+trim vertices. Original scaled and shared-support controls fail before and pass after.
+Explicit assembly repair decoding preserves shared definitions and placements, applies
+the metric uncertainty floor, and exposes faults to native healing instead of failing in
+the strict fallback. Original metre/millimetre orientation and malformed-assembly
+controls pass. Earlier shell-orientation, short-arc and closed-hole fixes remain
+covered.
 
-The new referee change converts valid linear-extrusion supports exactly to spline
+The preceding referee change converts valid linear-extrusion supports exactly to spline
 surfaces with the same parameterisation, exposing profile knot spans to OCCT
 integration. An original rectangular-prism control with uneven profile knots fails
 analytic volume/area checks before and passes afterward, with unchanged topology. Raw
@@ -88,9 +94,10 @@ numerical convergence estimate is not a certified global error bound. Raw OCCT
 properties and its original error estimates remain recorded alongside per-face
 refinement estimates.
 
-Raw OCCT properties match 467/512; prepared references match 477/512. No comparison
-threshold was relaxed. The rewritten-OCCT-file diagnostic matches 227/512 and does not
-increase native counts.
+There are 3 invalid prepared OCCT references; these cannot pass comparisons even when
+numerical measures agree. Raw OCCT properties match 468/512; prepared references match
+478/512. No comparison threshold was relaxed. The rewritten-OCCT-file diagnostic matches
+228/512 and does not increase native counts.
 
 `diagnostics.json` records the explicit larger-budget NIST trials and unresolved cases.
 The 10/100 µm trials do not count toward default 0.1 µm results. Tessellated-only STEP
