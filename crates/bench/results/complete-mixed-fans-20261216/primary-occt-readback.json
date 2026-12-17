@@ -1,0 +1,71 @@
+{
+  "scope": "Readback only, not an independently constructed reference fillet",
+  "rows": [
+    {
+      "n": 5,
+      "scale": 0.1,
+      "pose": 0,
+      "sha256": "775e8e90295138fc64d044c33d60b9d37c902142a2e481489d1c4b2e89542b50",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1.1126540036427,
+      "occt_readback_volume": 1.1126540044114577,
+      "relative_difference": 6.909225344345202e-10
+    },
+    {
+      "n": 5,
+      "scale": 1.0,
+      "pose": 1,
+      "sha256": "0565f7a0c2e3316f34ee4029fb1c10c696d35bde98cbf356931a0f728b2369f8",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1112.654003590086,
+      "occt_readback_volume": 1112.6540036283038,
+      "relative_difference": 3.434839288753425e-11
+    },
+    {
+      "n": 5,
+      "scale": 10.0,
+      "pose": 1,
+      "sha256": "040dd52cb4d38a30ca4a4d41c9961cd382dcedf1421ba56ff678c258882eaa1d",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1112654.003590086,
+      "occt_readback_volume": 1112654.0036426925,
+      "relative_difference": 4.728015533071956e-11
+    },
+    {
+      "n": 6,
+      "scale": 0.1,
+      "pose": 0,
+      "sha256": "599f90b1a75949bee076f68270f87b978c8f862f64e86f8899ea306e32d02bfb",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1.028556576595057,
+      "occt_readback_volume": 1.028556577602447,
+      "relative_difference": 9.794210373645695e-10
+    },
+    {
+      "n": 6,
+      "scale": 1.0,
+      "pose": 1,
+      "sha256": "c328ff3ef5914b85044cdfb309facb6d672a25462798c0b17cbd3ae87285de78",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1028.5565765654844,
+      "occt_readback_volume": 1028.5565765491979,
+      "relative_difference": 1.5834373499128917e-11
+    },
+    {
+      "n": 6,
+      "scale": 10.0,
+      "pose": 1,
+      "sha256": "2338ee60b917841040f7c9f2efef88f6bee36cfc2644ceb6436b7cd4ddbc4c78",
+      "valid": true,
+      "solids": 1,
+      "native_volume": 1028556.5765654839,
+      "occt_readback_volume": 1028556.5765925089,
+      "relative_difference": 2.6274686945380257e-11
+    }
+  ]
+}

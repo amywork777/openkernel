@@ -5196,3 +5196,28 @@ all-feature release test suite pass. The rebuilt release importer replays the
 same 256 source!=KiCad files with 255/256 cached OCCT references: 250 imported
 after native repair, 245 mass matches, and zero matches lost to healing. The
 same six import and five mass misses remain; no thresholds were changed.
+
+Amy requests completion of the remaining mixed five-/six-way fan networks.
+Forge source bed7b0a is rebased onto import continuation 0038f7f. The local
+centre graph now completes all six previously rejected mode-0 cases across
+three scale/poses, with strict original topology/contact/G1/export checks.
+Scope is positive spheres plus one regular inward-oriented ring torus; tagged
+short section guides use bidirectional checked continuation and do not stand
+for physical source intersection curves. Ambiguous/singular/nonlocal branches
+reject. Retained smooth seams may shorten but do not extend their source trim.
+A full pre-rebase gate caught a projection stopping criterion below coordinate
+roundoff at scale10. It now uses the same floating point resolution floor as
+the existing corner/station solvers; acceptance tolerances are unchanged.
+Final post-rebase validation of bed7b0a passes fmt, strict default/all-feature
+Clippy, and all 1,093 workspace/all-feature/release tests including doctests.
+The unchanged frozen plan passes27/27 complete networks, with27/27 independent
+OCCT-valid single-solid STEP readbacks (max relative volume error1.193e-9).
+All6 primary-only controls pass native and OCCT checks. Imported Booleans pass
+72/72 and all untimed input/result fields exactly match a freshly rebuilt
+0038f7f baseline. Initial comparison to the older pre-import-fix receipt failed
+because upstream mass integration changed volumes; no tolerances or comparison
+fields were relaxed. Final full replay passes. Evidence and limits are in
+crates/bench/results/complete-mixed-fans-20261216. No arbitrary-support solver
+or independently constructed reference-fillet parity is claimed.
+Claiming publication now; remote still0038f7f at final fetch. No external CAD
+or Onshape calls. Source scope is unchanged by this receipt/coordination edit.

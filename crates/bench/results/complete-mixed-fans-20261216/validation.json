@@ -1,0 +1,125 @@
+{
+  "source_commit": "bed7b0a0c73186318994cc40ef7faf8662860f27",
+  "gated_base": "bed7b0a0c73186318994cc40ef7faf8662860f27",
+  "scope": "Original offline development controls, not holdout or independent reference-fillet parity",
+  "native_attempted": 27,
+  "native_accepted": 27,
+  "timeouts": 0,
+  "exclusions": 0,
+  "occt_valid_single_solids": 27,
+  "occt_max_relative_volume_difference": 1.1920892417860834e-09,
+  "max_sampled_edge_support_gap": 6.689728712617245e-10,
+  "max_sampled_normal_vector_difference": 5.887454637167848e-07,
+  "workspace_tests_passed": 1093,
+  "build_jobs": 4,
+  "shared_lock": "/tmp/openkernel-cargo-amy.lock",
+  "onshape_calls": 0,
+  "native_status_changes": [
+    {
+      "case": {
+        "n": 5,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 5,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 5,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 6,
+        "mode": 0,
+        "scale": 0.1,
+        "pose": 0
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 6,
+        "mode": 0,
+        "scale": 1.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 6,
+        "mode": 0,
+        "scale": 10.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    }
+  ],
+  "import_attempted": 72,
+  "import_accepted": 72,
+  "import_untimed_input_result_fields_unchanged": true,
+  "import_comparison_base": "0038f7fcdf4e49162db8e0c1bc03b8dd9016ea31",
+  "primary_attempted": 6,
+  "primary_accepted": 6,
+  "primary_valid_single_solids": 6,
+  "primary_max_relative_volume_difference": 9.794210373645695e-10,
+  "limitations": [
+    "Only complete constant-radius convex continuation over one inward-oriented regular ring torus and positive sphere supports",
+    "Short local tagged-guide branch continuation uses finite sampled checks, not a certified arbitrary-support solver",
+    "Readback agreement is not independently constructed reference-fillet equivalence"
+  ],
+  "source_hashes": {
+    "crates/model/src/blend/network.rs": "ee71a7cf169d8f18475ce550408022ea23a0f6ec11c4e5aa7528e376c8b45a97",
+    "crates/model/src/blend/network/mixed.rs": "ac3a8b2a99826a339953dccc99ab39128b8638c4898b3651a377420f52515250",
+    "crates/model/src/blend/network/split.rs": "dad2bac602f0ec9d38099fdafafabc2d92eb6d0e3e3d3ef897cb2236db3bb1ac",
+    "crates/model/tests/mixed_four_way.rs": "cfb9a92975f9e2cd09e658fcb876efbd4bcf30bed71b1e996c952327cf05034b"
+  },
+  "evidence_sha256": {
+    "primary-probe.rs": "5b5dd285c923d98bcc71261e146577e7a912022c3a631600b013e5c83f73ed9d",
+    "primary-results.json": "cefbb66441e08345e961023753e440586a28e42363d56e27f7f5b62486bd15df",
+    "probe.Cargo.toml": "283981f221a9afdc66180a3ec29f87c740819abd969a789eb25d988b4349ec65",
+    "import-probe.rs": "0411fa0656de6e4bfe303aadbba9a6866445e98e8c00d722b42b0d90adf4281f",
+    "import-plan.json": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "network-probe.rs": "e01ba8d0c3387b6fc63d2223a859f531723a6ac9fb5dd3f93ff005f62950e99d",
+    "source.patch": "0bfb5acfa3be4c410549eb2c7b88c8d46e0dc2960e161a40f100ed76a84486f0",
+    "import-results.json": "972690a486dea95ae5114fb12cbfa5a72be865aa25ba4c5557f218059d370298",
+    "import-run.py": "a24ec9820e1364f9ac133e2e4cf7b5cfef4bdc0669db6b5ac929bc927026258d",
+    "primary-plan.json": "0036287c96a070bc66f49daf55a490d42361c5a18fe6c7cd1495b75c38617aed",
+    "check-primary-occt.py": "6731289a127ff4c0cc04048bf9cff05dfc8b3ee85ce1ce93f6dddbff9aed344e",
+    "gates.py": "216fbbdffffaeaf56aa641d9eb5160e9f0a39e53c2bb8471d82bee111323cedd",
+    "baseline-0038.log": "0b0177843a65a02f07f2ddb4cd8a5d6aa8b08ffac2ace381f701940bfa3f4beb",
+    "check-network-occt.py": "8b6b7b5039876216dba614db8592e60a737cd389a81130e58d55761c6e1ccb5a",
+    "network-results.json": "b0371f4568c091f8634b1b6e1cd09cbc0bee4c2f4f3463fbe96ea35644e5e557",
+    "import-baseline0038-plan.json": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "replay.py": "55b55c11736ed9e850083f9a7341edf668fd322dddd22a12e402a6a491fe8be5",
+    "gates.log": "4f11e8f29ba99ca64376134ebbaa90bc1d8c5d20daebaf38a644f26e96b7caa3",
+    "network-plan.json": "55b79d94d9520c43f2b4aa3a4fa47513202433c9541640b9410fd66f44ed2045",
+    "import-baseline0038-results.json": "d52939bd6070e2bda95b74e2b8d9a4d288d7df7ea78b3e5ac9ce9265cdef6761",
+    "primary-occt-readback.json": "7b6bfdbfbc3e78b3977d056c742338ab327a0b09ca3d6b35653ca30bcb1228ca",
+    "replay.log": "74dbe10df118af5fe0393749b13d34b34acf96775052c54c0a381cafe37d7b09",
+    "network-run.py": "34e25a9c7d2a841b4c3e99f87a1e1f415a158b4227532ccaef52b2f5a1368f8e",
+    "baseline-0038.py": "92e3798c5617d888d6748e2e44a942773e59caff80bbe4a075dc8ea4607ac773",
+    "network-occt-readback.json": "645c90ab64ff15884acc1cdd26157c7f095c07c0d7fdd1e9574f6ce3cab57c84"
+  }
+}

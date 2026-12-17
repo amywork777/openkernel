@@ -1,0 +1,137 @@
+1 {'n': 4, 'mode': 0, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+2 {'n': 4, 'mode': 0, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+3 {'n': 4, 'mode': 0, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+4 {'n': 4, 'mode': 1, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+5 {'n': 4, 'mode': 1, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+6 {'n': 4, 'mode': 1, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+7 {'n': 4, 'mode': 2, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+8 {'n': 4, 'mode': 2, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+9 {'n': 4, 'mode': 2, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+10 {'n': 5, 'mode': 0, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+11 {'n': 5, 'mode': 0, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+12 {'n': 5, 'mode': 0, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+13 {'n': 5, 'mode': 1, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+14 {'n': 5, 'mode': 1, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+15 {'n': 5, 'mode': 1, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+16 {'n': 5, 'mode': 2, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+17 {'n': 5, 'mode': 2, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+18 {'n': 5, 'mode': 2, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+19 {'n': 6, 'mode': 0, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+20 {'n': 6, 'mode': 0, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+21 {'n': 6, 'mode': 0, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+22 {'n': 6, 'mode': 1, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+23 {'n': 6, 'mode': 1, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+24 {'n': 6, 'mode': 1, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+25 {'n': 6, 'mode': 2, 'scale': 0.1, 'pose': 0, 'radius': 0.2} pass
+26 {'n': 6, 'mode': 2, 'scale': 1.0, 'pose': 1, 'radius': 0.2} pass
+27 {'n': 6, 'mode': 2, 'scale': 10.0, 'pose': 1, 'radius': 0.2} pass
+{'n': 4, 'mode': 0, 'scale': 0.1, 'pose': 0, 'sha256': '457e5a1caa44cc5cd909b48cb356643133f43739240d2bcd78d06a1a7c0bab9a', 'valid': True, 'solids': 1, 'native_volume': 1.3309517860247913, 'occt_readback_volume': 1.3309517867632665, 'relative_difference': 5.548475073852893e-10}
+{'n': 4, 'mode': 0, 'scale': 1.0, 'pose': 1, 'sha256': 'a659a1607719375f3cccf878f872c68dd3d1f69377f05495908cc469851070c7', 'valid': True, 'solids': 1, 'native_volume': 1330.951786024852, 'occt_readback_volume': 1330.951786063511, 'relative_difference': 2.9046117372157185e-11}
+{'n': 4, 'mode': 0, 'scale': 10.0, 'pose': 1, 'sha256': '0cdbbc27fd0da8f0f1be44a33ee7e0dcee2633e3a83271782790981ecf184721', 'valid': True, 'solids': 1, 'native_volume': 1330951.7860192065, 'occt_readback_volume': 1330951.7860220526, 'relative_difference': 2.138410886045297e-12}
+{'n': 4, 'mode': 1, 'scale': 0.1, 'pose': 0, 'sha256': 'a699722f6a639389936dcc89f57e7fc41628e8bd4f9594aa75a43114241c7a27', 'valid': True, 'solids': 1, 'native_volume': 2.3047890608674524, 'occt_readback_volume': 2.304789061323888, 'relative_difference': 1.9803798352397834e-10}
+{'n': 4, 'mode': 1, 'scale': 1.0, 'pose': 1, 'sha256': '752da5f74d5f4eec60b00724be5feb9f009d87e563fbf948487e4ee5d84c8c75', 'valid': True, 'solids': 1, 'native_volume': 2304.78906091859, 'occt_readback_volume': 2304.7890610182894, 'relative_difference': 4.325743541839071e-11}
+{'n': 4, 'mode': 1, 'scale': 10.0, 'pose': 1, 'sha256': '694b5b310479ba8edd17d18ed280dc4d3b25831048ddf65bc930aa2c2d5ae65a', 'valid': True, 'solids': 1, 'native_volume': 2304789.0609184243, 'occt_readback_volume': 2304789.0609230334, 'relative_difference': 1.9997992440728345e-12}
+{'n': 4, 'mode': 2, 'scale': 0.1, 'pose': 0, 'sha256': '50c17e623f618755d793db83a158e72983ebd37ef6ec0ac480561219c008de2a', 'valid': True, 'solids': 1, 'native_volume': 2.313893161624517, 'occt_readback_volume': 2.3138931615834264, 'relative_difference': 1.775824704895105e-11}
+{'n': 4, 'mode': 2, 'scale': 1.0, 'pose': 1, 'sha256': '7f2517fac401b032ab815de0b053fad9976afe090a4fb84b7014e65b7761be3c', 'valid': True, 'solids': 1, 'native_volume': 2313.893161624318, 'occt_readback_volume': 2313.8931616116597, 'relative_difference': 5.470584151944875e-12}
+{'n': 4, 'mode': 2, 'scale': 10.0, 'pose': 1, 'sha256': '8ad622d99fbb49aa41b04431f238fdd7fe697089cd72e3bd5614ab2bbbc9a40f', 'valid': True, 'solids': 1, 'native_volume': 2313893.16162336, 'occt_readback_volume': 2313893.1616231087, 'relative_difference': 1.0867273360614637e-13}
+{'n': 5, 'mode': 0, 'scale': 0.1, 'pose': 0, 'sha256': '6d6a82c50f65fdf9f39bf75406c723805b348f8410e48429b5736af0eae19834', 'valid': True, 'solids': 1, 'native_volume': 1.1126174859701705, 'occt_readback_volume': 1.11261748689115, 'relative_difference': 8.277593391141053e-10}
+{'n': 5, 'mode': 0, 'scale': 1.0, 'pose': 1, 'sha256': '66d3a5fc712d91d767486860f5be0b39fb0b75bcee591fc96ceb84fac74aa2d4', 'valid': True, 'solids': 1, 'native_volume': 1112.6174859707592, 'occt_readback_volume': 1112.6174859937023, 'relative_difference': 2.062087016417995e-11}
+{'n': 5, 'mode': 0, 'scale': 10.0, 'pose': 1, 'sha256': '92b46262b03885955e5840242940a53cbda69798ec055e69fc70f4be0bd902b6', 'valid': True, 'solids': 1, 'native_volume': 1112617.4859745617, 'occt_readback_volume': 1112617.4859777584, 'relative_difference': 2.8731929685317916e-12}
+{'n': 5, 'mode': 1, 'scale': 0.1, 'pose': 0, 'sha256': '466d8887ca09dd1e28c6c6932a9a904c6cd78ab18141db08315805316312b5ef', 'valid': True, 'solids': 1, 'native_volume': 2.6103851330661927, 'occt_readback_volume': 2.610385132881266, 'relative_difference': 7.08427037240003e-11}
+{'n': 5, 'mode': 1, 'scale': 1.0, 'pose': 1, 'sha256': '32bc097535a943590a05fcca0855b0ededdb5673546c73d142e554be576a927b', 'valid': True, 'solids': 1, 'native_volume': 2610.385133122638, 'occt_readback_volume': 2610.3851331406363, 'relative_difference': 6.8949386710630574e-12}
+{'n': 5, 'mode': 1, 'scale': 10.0, 'pose': 1, 'sha256': '7e3497538d4beb31729e62d2e7fa439a1ebef6040738359842ea76fd8012cd2b', 'valid': True, 'solids': 1, 'native_volume': 2610385.133122474, 'occt_readback_volume': 2610385.1331231487, 'relative_difference': 2.584841588113874e-13}
+{'n': 5, 'mode': 2, 'scale': 0.1, 'pose': 0, 'sha256': '4ca4137faec37c71e879f8b1ec6051f38d739226f8e4929628e1ee600a037208', 'valid': True, 'solids': 1, 'native_volume': 2.14917241143296, 'occt_readback_volume': 2.149172411272902, 'relative_difference': 7.447412966232031e-11}
+{'n': 5, 'mode': 2, 'scale': 1.0, 'pose': 1, 'sha256': '2ccd073c84b43ca713d14d064c6808314d565ebdf87cb840fcf29c7399e51a12', 'valid': True, 'solids': 1, 'native_volume': 2149.172411433774, 'occt_readback_volume': 2149.17241144501, 'relative_difference': 5.22801125025003e-12}
+{'n': 5, 'mode': 2, 'scale': 10.0, 'pose': 1, 'sha256': '53cda6caf20c5e9809b89747a3ee0e698cfc25ab24160bf7b03ab991bdfd2cd9', 'valid': True, 'solids': 1, 'native_volume': 2149172.4114330867, 'occt_readback_volume': 2149172.4114347366, 'relative_difference': 7.67661976374987e-13}
+{'n': 6, 'mode': 0, 'scale': 0.1, 'pose': 0, 'sha256': '257803d6f271c9cd7b9f09a3464ec52600d2a964c027bd3d3b0ef508a2d7cf1c', 'valid': True, 'solids': 1, 'native_volume': 1.0285297267797615, 'occt_readback_volume': 1.0285297280058607, 'relative_difference': 1.1920892417860834e-09}
+{'n': 6, 'mode': 0, 'scale': 1.0, 'pose': 1, 'sha256': '7448c25e3a08b34b8628d661692410e8ddb649ec9f94271dd3249165692b99d9', 'valid': True, 'solids': 1, 'native_volume': 1028.5297267805295, 'occt_readback_volume': 1028.529726769417, 'relative_difference': 1.0804192966518199e-11}
+{'n': 6, 'mode': 0, 'scale': 10.0, 'pose': 1, 'sha256': '3f845b82f8b772a714bf36f7c553f61fde82a5e76b5b740acf38eb5b44650679', 'valid': True, 'solids': 1, 'native_volume': 1028529.7267845249, 'occt_readback_volume': 1028529.7267841543, 'relative_difference': 3.602715213040829e-13}
+{'n': 6, 'mode': 1, 'scale': 0.1, 'pose': 0, 'sha256': 'fffd5d53c8195f4ed566e3b89c9b967f4ad7d516d9204b34634e2daf5bfcd49f', 'valid': True, 'solids': 1, 'native_volume': 2.813356687755968, 'occt_readback_volume': 2.8133566871668596, 'relative_difference': 2.093969528454401e-10}
+{'n': 6, 'mode': 1, 'scale': 1.0, 'pose': 1, 'sha256': '5deb781105caec8561cea3409452f3c813c3f6475a14b0438cedcfff4f2b60e8', 'valid': True, 'solids': 1, 'native_volume': 2813.3566877555936, 'occt_readback_volume': 2813.356687687463, 'relative_difference': 2.4216873442916847e-11}
+{'n': 6, 'mode': 1, 'scale': 10.0, 'pose': 1, 'sha256': '31a6ba6d94568db45c7e8940fb8f2fe3b1fcca301a13f6c9c00133741a5ae6e0', 'valid': True, 'solids': 1, 'native_volume': 2813356.6877544136, 'occt_readback_volume': 2813356.6877555093, 'relative_difference': 3.894639502357895e-13}
+{'n': 6, 'mode': 2, 'scale': 0.1, 'pose': 0, 'sha256': 'f0a897c4039c3aaf93c1deea5df2e5021c96d017a7286c205acec8b4dab148da', 'valid': True, 'solids': 1, 'native_volume': 1.8786618356896703, 'occt_readback_volume': 1.8786618357612126, 'relative_difference': 3.808153562206768e-11}
+{'n': 6, 'mode': 2, 'scale': 1.0, 'pose': 1, 'sha256': '5a43ceb369d933e3cadaada80ad9c129d3f6ba346dbdddf445cb9baf5a505369', 'valid': True, 'solids': 1, 'native_volume': 1878.661835689669, 'occt_readback_volume': 1878.6618357428401, 'relative_difference': 2.8302649055094535e-11}
+{'n': 6, 'mode': 2, 'scale': 10.0, 'pose': 1, 'sha256': '836293d60f941b7d2f5c8ff4c958b3e701d286fa907c00e67c0c2b65644d65c8', 'valid': True, 'solids': 1, 'native_volume': 1878661.8357320135, 'occt_readback_volume': 1878661.835736328, 'relative_difference': 2.296626553798436e-12}
+    Finished `release` profile [optimized] target(s) in 0.00s
+   Compiling openkernel-mixed-carriers v0.0.0 (/tmp/openkernel-mixed-carriers)
+    Finished `release` profile [optimized] target(s) in 0.50s
+1 fusion-design-104365_f5c881dd_0 offset_block union pass
+2 fusion-design-104365_f5c881dd_0 offset_block intersection pass
+3 fusion-design-104365_f5c881dd_0 offset_block difference pass
+4 fusion-design-104365_f5c881dd_0 offset_sphere union pass
+5 fusion-design-104365_f5c881dd_0 offset_sphere intersection pass
+6 fusion-design-104365_f5c881dd_0 offset_sphere difference pass
+7 ublox-lara offset_block union pass
+8 ublox-lara offset_block intersection pass
+9 ublox-lara offset_block difference pass
+10 ublox-lara offset_sphere union pass
+11 ublox-lara offset_sphere intersection pass
+12 ublox-lara offset_sphere difference pass
+13 kicad-158f4c69647896f3 offset_block union pass
+14 kicad-158f4c69647896f3 offset_block intersection pass
+15 kicad-158f4c69647896f3 offset_block difference pass
+16 kicad-158f4c69647896f3 offset_sphere union pass
+17 kicad-158f4c69647896f3 offset_sphere intersection pass
+18 kicad-158f4c69647896f3 offset_sphere difference pass
+19 kicad-dc65bfe6af6f79b0 offset_block union pass
+20 kicad-dc65bfe6af6f79b0 offset_block intersection pass
+21 kicad-dc65bfe6af6f79b0 offset_block difference pass
+22 kicad-dc65bfe6af6f79b0 offset_sphere union pass
+23 kicad-dc65bfe6af6f79b0 offset_sphere intersection pass
+24 kicad-dc65bfe6af6f79b0 offset_sphere difference pass
+25 kicad-b909680973ec962b offset_block union pass
+26 kicad-b909680973ec962b offset_block intersection pass
+27 kicad-b909680973ec962b offset_block difference pass
+28 kicad-b909680973ec962b offset_sphere union pass
+29 kicad-b909680973ec962b offset_sphere intersection pass
+30 kicad-b909680973ec962b offset_sphere difference pass
+31 nist-extra-nist_ftc_07_asme1_ap242-e2 offset_block union pass
+32 nist-extra-nist_ftc_07_asme1_ap242-e2 offset_block intersection pass
+33 nist-extra-nist_ftc_07_asme1_ap242-e2 offset_block difference pass
+34 nist-extra-nist_ftc_07_asme1_ap242-e2 offset_sphere union pass
+35 nist-extra-nist_ftc_07_asme1_ap242-e2 offset_sphere intersection pass
+36 nist-extra-nist_ftc_07_asme1_ap242-e2 offset_sphere difference pass
+37 fusion-design-102606_28922dfc_0 offset_block union pass
+38 fusion-design-102606_28922dfc_0 offset_block intersection pass
+39 fusion-design-102606_28922dfc_0 offset_block difference pass
+40 fusion-design-102606_28922dfc_0 offset_sphere union pass
+41 fusion-design-102606_28922dfc_0 offset_sphere intersection pass
+42 fusion-design-102606_28922dfc_0 offset_sphere difference pass
+43 kicad-4914a7a7772e1a80 offset_block union pass
+44 kicad-4914a7a7772e1a80 offset_block intersection pass
+45 kicad-4914a7a7772e1a80 offset_block difference pass
+46 kicad-4914a7a7772e1a80 offset_sphere union pass
+47 kicad-4914a7a7772e1a80 offset_sphere intersection pass
+48 kicad-4914a7a7772e1a80 offset_sphere difference pass
+49 fusion-design-104632_8b3d147d_0 offset_block union pass
+50 fusion-design-104632_8b3d147d_0 offset_block intersection pass
+51 fusion-design-104632_8b3d147d_0 offset_block difference pass
+52 fusion-design-104632_8b3d147d_0 offset_sphere union pass
+53 fusion-design-104632_8b3d147d_0 offset_sphere intersection pass
+54 fusion-design-104632_8b3d147d_0 offset_sphere difference pass
+55 fusion-design-105206_3445634c_1 offset_block union pass
+56 fusion-design-105206_3445634c_1 offset_block intersection pass
+57 fusion-design-105206_3445634c_1 offset_block difference pass
+58 fusion-design-105206_3445634c_1 offset_sphere union pass
+59 fusion-design-105206_3445634c_1 offset_sphere intersection pass
+60 fusion-design-105206_3445634c_1 offset_sphere difference pass
+61 fusion-design-101179_96596452_0 offset_block union pass
+62 fusion-design-101179_96596452_0 offset_block intersection pass
+63 fusion-design-101179_96596452_0 offset_block difference pass
+64 fusion-design-101179_96596452_0 offset_sphere union pass
+65 fusion-design-101179_96596452_0 offset_sphere intersection pass
+66 fusion-design-101179_96596452_0 offset_sphere difference pass
+67 fusion-design-100326_0602c712_0 offset_block union pass
+68 fusion-design-100326_0602c712_0 offset_block intersection pass
+69 fusion-design-100326_0602c712_0 offset_block difference pass
+70 fusion-design-100326_0602c712_0 offset_sphere union pass
+71 fusion-design-100326_0602c712_0 offset_sphere intersection pass
+72 fusion-design-100326_0602c712_0 offset_sphere difference pass
+{'n': 5, 'scale': 0.1, 'pose': 0, 'sha256': '775e8e90295138fc64d044c33d60b9d37c902142a2e481489d1c4b2e89542b50', 'valid': True, 'solids': 1, 'native_volume': 1.1126540036427, 'occt_readback_volume': 1.1126540044114577, 'relative_difference': 6.909225344345202e-10}
+{'n': 5, 'scale': 1.0, 'pose': 1, 'sha256': '0565f7a0c2e3316f34ee4029fb1c10c696d35bde98cbf356931a0f728b2369f8', 'valid': True, 'solids': 1, 'native_volume': 1112.654003590086, 'occt_readback_volume': 1112.6540036283038, 'relative_difference': 3.434839288753425e-11}
+{'n': 5, 'scale': 10.0, 'pose': 1, 'sha256': '040dd52cb4d38a30ca4a4d41c9961cd382dcedf1421ba56ff678c258882eaa1d', 'valid': True, 'solids': 1, 'native_volume': 1112654.003590086, 'occt_readback_volume': 1112654.0036426925, 'relative_difference': 4.728015533071956e-11}
+{'n': 6, 'scale': 0.1, 'pose': 0, 'sha256': '599f90b1a75949bee076f68270f87b978c8f862f64e86f8899ea306e32d02bfb', 'valid': True, 'solids': 1, 'native_volume': 1.028556576595057, 'occt_readback_volume': 1.028556577602447, 'relative_difference': 9.794210373645695e-10}
+{'n': 6, 'scale': 1.0, 'pose': 1, 'sha256': 'c328ff3ef5914b85044cdfb309facb6d672a25462798c0b17cbd3ae87285de78', 'valid': True, 'solids': 1, 'native_volume': 1028.5565765654844, 'occt_readback_volume': 1028.5565765491979, 'relative_difference': 1.5834373499128917e-11}
+{'n': 6, 'scale': 10.0, 'pose': 1, 'sha256': '2338ee60b917841040f7c9f2efef88f6bee36cfc2644ceb6436b7cd4ddbc4c78', 'valid': True, 'solids': 1, 'native_volume': 1028556.5765654839, 'occt_readback_volume': 1028556.5765925089, 'relative_difference': 2.6274686945380257e-11}
+PRIMARY OCCT6/6 AND MASS GATE PASSED
+FROZEN FULL REPLAY 27/27; OCCT27/27; IMPORT72/72 UNCHANGED; PRIMARY6/6
