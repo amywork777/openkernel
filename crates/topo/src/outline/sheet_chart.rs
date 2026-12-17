@@ -22,6 +22,5 @@ pub(super) fn uv(
     if sp.surface() != surface || sp.point(t).distance(point) > body.res_linear() {
         return None;
     }
-    let uv = sp.uv_curve().point(t);
-    Some((uv.x, uv.y))
+    Some(sp.uv(t))
 }

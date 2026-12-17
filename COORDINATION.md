@@ -4474,3 +4474,10 @@ references are invalid. Seven original9 default-budget cases remain. IGES
 is unsupported. No thresholds relaxed;cached public geometry stays ignored.
 More than46GiB free,shared4-job lock,no Onshape. Disconnected sheet-shell
 repair is a separate follow-up and is not part of this publication.
+
+Sheets full gate caught a periodic SP branch issue in tolerant-ring exchange:
+raw UV spline evaluation clamps beyond its domain, while the spatial SP curve
+wraps. Claim SpCurve::uv/uv_derivs period-aware evaluation and matching uses in
+mass.rs, facet normal sampling and topo/outline/sheet_chart.rs only. Original
+ring seam regression plus the existing tolerant-sheet exchange test; no
+healing, Boolean or tolerance-budget changes.

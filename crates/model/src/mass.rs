@@ -24,10 +24,10 @@ use std::fmt;
 pub(crate) fn parameter_trace<'a>(
     curve: &'a Curve,
     surface: &Surface,
-) -> Option<&'a openkernel_geom::NurbsCurve> {
+) -> Option<&'a openkernel_geom::SpCurve> {
     match curve {
         Curve::Trimmed(t) => parameter_trace(t.basis(), surface),
-        Curve::Sp(c) if c.surface() == surface => Some(c.uv_curve()),
+        Curve::Sp(c) if c.surface() == surface => Some(c),
         _ => None,
     }
 }
@@ -1200,8 +1200,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             let parameter_curve = parameter_trace(curve, surface);
             let parameters = |t| {
                 if let Some(uv) = parameter_curve {
-                    let p = uv.point(t);
-                    (p.x, p.y)
+                    uv.uv(t)
                 } else {
                     surface.parameters_of(curve.point(t))
                 }
@@ -1241,7 +1240,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                     }
                 }
                 let (u_rate, v_rate) = if let Some(uv) = parameter_curve {
-                    let d = uv.derivative(t0 + s * (t1 - t0));
+                    let d = uv.uv_derivs(t0 + s * (t1 - t0)).d1;
                     (d.x, d.y)
                 } else {
                     projection_velocity(surface, point, velocity, su, sv)

@@ -137,8 +137,14 @@ impl SpCurve {
 
     /// The surface parameters at `t`.
     pub fn uv(&self, t: f64) -> (f64, f64) {
-        let p = self.uv.point(t);
+        let p = self.uv.point(self.wrapped(t));
         (p.x, p.y)
+    }
+
+    /// Parameter-space jets at the same wrapped parameter as the spatial
+    /// curve. UV values can jump by a surface period across a spatial seam.
+    pub fn uv_derivs(&self, t: f64) -> CurveDerivs {
+        self.uv.derivs(self.wrapped(t))
     }
 
     pub fn point(&self, t: f64) -> Point3 {

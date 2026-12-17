@@ -565,8 +565,8 @@ fn segments_for_faces(
             .and_then(|(curve, _)| crate::mass::parameter_trace(curve, surface));
         for (&p, &t) in line.points.iter().zip(&line.parameters) {
             let normal = if let Some(uv) = parameter_curve {
-                let p = uv.point(t);
-                surface.normal(p.x, p.y)
+                let (u, v) = uv.uv(t);
+                surface.normal(u, v)
             } else {
                 surface.normal_near(p)
             };
