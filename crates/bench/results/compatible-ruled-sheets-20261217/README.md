@@ -36,3 +36,8 @@ The complete boundary control points and normalized weights are regression
 checked, alongside independent interior geometry/first-jet checks. No automatic
 rail reversal/seam alignment, caps, solids, global regularity/intersection
 certificate or Python API extension is claimed.
+
+All 24 frozen baseline constructors reject the incompatible spline spaces.
+The focused baseline compiled with two failing success regressions and its
+compatible-input/rejection control passing. Final validation is rebuilt on
+the source/base pins in validation.json; earlier success runs are excluded.
