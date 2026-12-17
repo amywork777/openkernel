@@ -26,7 +26,7 @@ python3 crates/bench/results/practical-surfacing-20261216/check-constraints.py
 The source fixtures live in `python/examples/practical_surface_data.py`.
 Raw timings, areas, export hashes, independent sampled constraints, gate logs,
 source revision, and wheel hash accompany this receipt. The frozen production
-source is `5cbb0308d156be08d3b7306435d143bdc81b2d2c`. Generated geometry is
+source is `0f0bf96624abe3c305e2f6b226ed0d328c6ff4b8`. Generated geometry is
 reproducible in `.referee/practical-surfacing` and is not checked into Git.
 
 ## What the comparison means
