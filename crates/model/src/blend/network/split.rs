@@ -495,6 +495,19 @@ pub(super) fn round(
                         .map(|&j| balls[j].centre.distance(source.position(parents[j])))
                         .sum::<f64>()
                         + source.res_linear()
+                } else if e
+                    .ends
+                    .iter()
+                    .all(|&j| continued_corner(source, parents[j], &balls[j], r))
+                {
+                    // A new connector can span an acute fan. Bound it by
+                    // its two independently followed radius-zero branches,
+                    // not an increased multiple of the blend radius.
+                    e.ends
+                        .iter()
+                        .map(|&j| balls[j].centre.distance(source.position(parents[j])))
+                        .sum::<f64>()
+                        + source.res_linear()
                 } else {
                     4. * r
                 },
@@ -598,6 +611,9 @@ fn projection(body: &Body, curve: &Curve, near: f64, c: Vec3) -> Option<f64> {
 // radius zero, in small trust regions. Never accept a distant Newton root
 // merely by increasing the old radius-multiple cutoff.
 fn continued_corner(body: &Body, v: VertexId, ball: &Corner, radius: f64) -> bool {
+    if ball.seam.is_some() {
+        return super::smooth::continued_corner(body, v, ball, radius);
+    }
     let fs: Vec<_> = ball.contacts.keys().copied().collect();
     let [a, b, c] = fs.as_slice() else {
         return false;
