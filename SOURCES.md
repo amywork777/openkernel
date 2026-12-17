@@ -1019,3 +1019,10 @@ mesh normal estimation; explicit STEP parameter trims survive coincident ends;
 geometric closure of an SP curve is distinguished from smooth periodicity.
 All new shapes and regressions are original. No Parasolid binaries/docs,
 external implementation, or Onshape calls; local OCCT is an exchange referee.
+
+Periodic SP parameter evaluation follows the same curve-domain wrapping as
+the spatial curve; parameter jets are reused for mass, chart outlines and
+normal sampling. STEP trim selectors are parsed through the existing bounded
+curve validation and emitted inside UV definitions. Final exchange evidence
+includes independently integrated imported OCCT surface Jacobians in both UV
+directions, preserving raw OCCT quadrature estimates without calibration.

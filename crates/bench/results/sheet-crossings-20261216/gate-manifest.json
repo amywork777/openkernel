@@ -1,0 +1,59 @@
+{
+  "source_revision": "275a924429df9dae91892ffc89d940ecd82e13e1",
+  "source_tree": "95de57add68dbd39d45ac8cd618239f2b4e16810",
+  "integrated_main": "ecbe36063d72afce6c8edb585ecc7e50b55c5f81",
+  "recorded_utc": "2026-12-17T02:36:27.666785+00:00",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "python": "Python 3.12.14",
+  "maturin": "maturin 1.16.0",
+  "occt_package": "7.7.2",
+  "build_jobs": 4,
+  "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "cargo_wrapper_sha256": "3c139c9275fdbedb28acdc7b1297216a12c86ba298a2fb8e1289bf0b78cd75ce",
+  "disk_free_gib": 48.25019836425781,
+  "rust_tests_passed": 1041,
+  "python_tests_passed": 60,
+  "python_tests_skipped": 2,
+  "gates": [
+    "workspace fmt",
+    "Python fmt",
+    "strict workspace Clippy",
+    "strict all-feature workspace Clippy",
+    "all-feature release workspace tests",
+    "strict Python Clippy",
+    "release Python wheel",
+    "release native referee CLI"
+  ],
+  "wheel": {
+    "file": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+    "sha256": "fbc543910a6ff5a5b355e9ad3a5e25cf1f509fe3b2d31710127f29078e80d8db"
+  },
+  "native_referee": {
+    "file": "target/release/examples/referee",
+    "sha256": "f4af4846879eae2f58c28df1f4bebb330828a7f822f86cacd5772335f8b97f86"
+  },
+  "native_exports": 10,
+  "occt_sheets": 5,
+  "maximum_normalized_area_error": 4.471888504663784e-16,
+  "maximum_normalized_volume_error": 0.0,
+  "evidence_sha256": {
+    "README.md": "cd45cf91f580776a00f8655ff7f4daed958f04f6ccac60109505a7ca56e4f1d3",
+    "crossings-compare.py": "bd92cc6bb505c01d166b78bdb8a003c05371ef4ae8593129f14fb5af4947c430",
+    "crossings-example.log": "09da703988799a8f9944f9779fb8cd17416c20e98e5f2581207d05e71fe2dfb5",
+    "crossings-final-gates.log": "dd6f6270fdfa0bb0a242a60d9d30605999a89f651a2db93d991e0c15e391e236",
+    "crossings-native-final.log": "8118a145c26870d9832fbca037e0d79a87391b8cfd401b66a9f5a66afd777181",
+    "crossings-occt-final.log": "b9c848e2b147c1e985612d583371f1dae255ea104870904ff4a5f5dadb5e6bea",
+    "crossings-occt.py": "84b036df7d3bd951566bc027d148803dd11f5a5e1fd5374f69e9df2e7e67c2f5",
+    "crossings-periodic-sp.log": "39742a6adb0bea21cee252071bc2acd5d7e972386c9c2aa286f5752876ee73a0",
+    "crossings-python-final.log": "46caf1e54975b62ef9fd806b096f980028285a3c07c5c3b516605588523d1924",
+    "crossings-quadrature.py": "1f31550071b4d707886828b2769b1a4f56e395cd00d971a089aa68103f4f6286",
+    "crossings-surface-integral.py": "120e8f30b583b76354941a0dabe53054aa7fb815536e8a537cd70685d483bde7",
+    "crossings.json": "09da703988799a8f9944f9779fb8cd17416c20e98e5f2581207d05e71fe2dfb5",
+    "final-export-hashes.json": "8214ec4757c148241c17a74dc121ceff79657afd4940280f4d3a8b787a464375",
+    "occt-validation.json": "556851215603ba0cfc3c4a05fd4c12a2a54a17c92de1d612a4a91b07da38f7af",
+    "proofs.json": "469c73762b6839b89c8f8cd54517a306586ff579dc78819c9b317565ef4ce1d2",
+    "quadrature.json": "4de4c9e123f5645be14363e3782c41116b29b52a89aeb762d944cec3593b9195",
+    "validation.json": "c7b206f7954077f56627a51380787b354c34bc1cd0fc7a26e314d6fb1c8df070"
+  },
+  "clean_room": "Original implementation and fixtures; local OCCT referee; no Parasolid binaries/docs and no Onshape calls."
+}

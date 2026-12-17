@@ -1,0 +1,27 @@
+{
+  "partitioned-ribbon": {
+    "valid": true,
+    "vertices": 116,
+    "triangles": 114
+  },
+  "perforated-ribbon": {
+    "valid": true,
+    "vertices": 672,
+    "triangles": 672
+  },
+  "tangent-seam-first": {
+    "valid": true,
+    "vertices": 58,
+    "triangles": 56
+  },
+  "tangent-seam-second": {
+    "valid": true,
+    "vertices": 58,
+    "triangles": 56
+  },
+  "certified-curved-panel": {
+    "valid": true,
+    "vertices": 534,
+    "triangles": 982
+  }
+}

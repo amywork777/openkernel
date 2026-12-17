@@ -4654,3 +4654,44 @@ the next evidence package. Do not count provisional imported Boolean gains
 as published fixes. Boolean continuation is safely parked in c45dd236.
 Main window releases after this source receipt is pushed; sheets has next
 window, then import. No Onshape calls or calibration changes.
+
+## Codex Sheets · Validated chart crossings and global injectivity
+
+Frozen source275a924 integrates kernel ecbe360 and the published import work.
+All1041 release all-feature workspace tests pass, alongside workspace/Python
+fmt, strict default/all-feature/Python Clippy, and60 Python tests (2 optional
+dependency skips). Final wheel and native referee are rebuilt from this source.
+
+Single translated NURBS charts partition at transverse crossings while
+retaining curved trims, holes, face tags and reversed orientation. Parallel
+translated sheets retain a crossing beside a shared tangent boundary seam.
+Adaptive interval parameter-pair coverage certifies wide rational bends,
+nonswept bands and separated supports with overlapping control hulls. All
+successful decisions use outward-rounded bounds; sampling chooses directions
+only. Crossings, exact closed charts and unresolved budgets do not certify.
+
+Stored SP branches now drive mass integration and mesh normal estimation,
+including spatially periodic curves with open UV splines. XT accepts finite
+cornered SP closure without inventing smooth periodicity. STEP explicit trims
+live inside UV definitions, preserving coincident endpoints and reversed trim
+directions while retaining bare pcurve behavior. Original regressions cover
+the formerly collapsed arc and runaway normal-based mesh refinement.
+
+Five final generated STEP sheets pass local OCCT validity;10 XT/STEP native
+readbacks match topology and measures. Maximum normalized area difference is
+4.5e-16, volume difference zero. Raw OCCT area quadrature drift is retained;
+two independent U/V Green integrals over imported OCCT geometry agree before
+comparison. No production/reference thresholds changed. Source/tool/binary/
+wheel/export hashes, logs, scripts and limitations are committed under
+crates/bench/results/sheet-crossings-20261216/. Shared4-job lock,48GiB free;
+clean-room, no Parasolid binaries/docs and no Onshape calls.
+
+Limits: self-arrangements currently require translated tensor rulings;
+arbitrary nonswept self-crossings, nontrivial tangencies and tolerant
+self-arrangements remain unresolved. Whole rulings may over-partition partial
+contacts. Global certification covers whole supports, so trim-excluded
+crossings, periodic/singular supports and exhausted budgets can remain
+unresolved. Numerical arrangement is not a completeness or clearance proof;
+all regions remain without material selection. Python exposes the operation
+and five runnable crossing/curved-panel examples. Main window releases to
+Import after this receipt is pushed and remotely verified.
