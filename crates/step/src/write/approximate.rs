@@ -149,11 +149,24 @@ pub(super) fn trace(
     surface: &openkernel_geom::Surface,
     tolerance: f64,
 ) -> Result<NurbsCurve> {
+    let (cuts, _) = master.knots().distinct();
+    trace_interval(branch, master.domain(), &cuts, surface, tolerance)
+}
+
+/// Project a bounded analytic arc without extending it through unused poles.
+/// Keep the space curve's parameter and check every supplied source span.
+pub(super) fn trace_interval(
+    branch: &openkernel_geom::Curve,
+    domain: Interval,
+    cuts: &[f64],
+    surface: &openkernel_geom::Surface,
+    tolerance: f64,
+) -> Result<NurbsCurve> {
     // A space spline need not lie on every adjacent analytic support (for
     // example, a tolerant edge). Do not refine an impossible projection.
     if !(0..=16).all(|i| {
         surface
-            .signed_distance(branch.point(master.domain().at(i as f64 / 16.)))
+            .signed_distance(branch.point(domain.at(i as f64 / 16.)))
             .abs()
             <= tolerance
     }) {
@@ -184,14 +197,13 @@ pub(super) fn trace(
             Vec3::new((vv * cu - uv * cv) / det, (uu * cv - uv * cu) / det, 0.),
         ))
     };
-    let (cuts, _) = master.knots().distinct();
     // The master may contain thousands of fitting knots even when its UV
     // trace is simple. Start with the whole domain, but retain every source
     // span as a validation interval. A coarse fit may never skip a short
     // feature merely because its knots were omitted from the output.
-    let mut pending = vec![(master.domain().low, master.domain().high, 0)];
+    let mut pending = vec![(domain.low, domain.high, 0)];
     let mut points = Vec::new();
-    let mut knots = vec![master.domain().low; 6];
+    let mut knots = vec![domain.low; 6];
     while let Some((a, b, depth)) = pending.pop() {
         if points.len() + pending.len() > 262144 {
             return Err(failed());
@@ -267,7 +279,7 @@ pub(super) fn trace(
         }
         points.extend_from_slice(&c[1..]);
     }
-    knots.extend([master.domain().high; 6]);
+    knots.extend([domain.high; 6]);
     NurbsCurve::new(
         5,
         KnotVector::new(knots).map_err(|_| failed())?,
@@ -290,6 +302,22 @@ mod tests {
                 let p = uv.point(t);
                 assert!(support.point(p.x, p.y).distance(curve.point(t)) <= tolerance);
             }
+        }
+    }
+
+    #[test]
+    fn bounded_circle_trace_does_not_extend_through_unused_sphere_poles() {
+        use openkernel_geom::Sphere;
+        let support = Surface::Sphere(Sphere::new(Vec3::ZERO, 1., Vec3::Z, Vec3::X).unwrap());
+        let rim = Curve::Circle(Circle::new(Vec3::ZERO, Vec3::X, Vec3::Y, 1.).unwrap());
+        // The complete circle passes through both chart poles. This arc does not.
+        let domain = Interval::new(-0.3, 0.3);
+        let uv = trace_interval(&rim, domain, &[domain.low, domain.high], &support, 1e-10).unwrap();
+        assert_eq!(uv.domain(), domain);
+        for i in 0..=128 {
+            let t = domain.at(i as f64 / 128.);
+            let p = uv.point(t);
+            assert!(support.point(p.x, p.y).distance(rim.point(t)) < 1e-12);
         }
     }
 

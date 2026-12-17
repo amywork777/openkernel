@@ -488,7 +488,19 @@ impl File {
             } else {
                 c
             };
-            let cached = if exact_arc { None } else { curves.get(&id) };
+            // A bounded pcurve must not be reused for another arc of the same circle.
+            let bounded_circle = matches!(c, Curve::Circle(_))
+                && b.edge_ends(e).is_some()
+                && b.edge(e).fins.iter().any(|&fin| {
+                    b.face(b.fin_face(fin)).surface.is_some_and(|sid| {
+                        matches!(b.surface(sid).def.as_basic(), Some(Surface::Sphere(_)))
+                    })
+                });
+            let cached = if exact_arc || bounded_circle {
+                None
+            } else {
+                curves.get(&id)
+            };
             let g = if let Some(&value) = cached {
                 value
             } else {
@@ -553,6 +565,24 @@ impl File {
                             continue;
                         }
                         let uv = match (c, surface) {
+                            (Curve::Circle(_), Surface::Sphere(_)) if bounded_circle => {
+                                b.edge_interval(e).and_then(|span| {
+                                    let domain = openkernel_math::Interval::new(
+                                        span.start.min(span.end),
+                                        span.start.max(span.end),
+                                    );
+                                    let cuts: Vec<_> =
+                                        (0..=8).map(|i| domain.at(i as f64 / 8.)).collect();
+                                    approximate::trace_interval(
+                                        c,
+                                        domain,
+                                        &cuts,
+                                        surface,
+                                        b.res_linear(),
+                                    )
+                                    .ok()
+                                })
+                            }
                             (Curve::Circle(rim), Surface::Sphere(s))
                                 if b.edge_ends(e).is_none()
                                     && b.ring_sphere(b.fin_face(fin)).is_none() =>
@@ -656,7 +686,7 @@ impl File {
                 } else {
                     self.curve(c)?
                 };
-                if !exact_arc {
+                if !exact_arc && !bounded_circle {
                     curves.insert(id, value);
                 }
                 value

@@ -232,3 +232,66 @@ fn split_curved_offset_corners_keep_caps_through_native_exchange() {
     assert!((a.area - b.area).abs() < a.area * 1e-9);
     assert!(a.centre.distance(b.centre) < 1e-8);
 }
+
+#[test]
+fn bounded_spherical_circle_arcs_keep_parameter_traces() {
+    use openkernel_geom::Curve;
+    use openkernel_step::part21::{parse, Value};
+    for scale in [0.1, 1., 10.] {
+        let body = [Vec3::Y, Vec3::Z].into_iter().fold(
+            sphere(&Frame::at(Vec3::X * (3. * scale)), 8. * scale).unwrap(),
+            |b, axis| {
+                intersect(
+                    &b,
+                    &sphere(&Frame::at(axis * (3. * scale)), 8. * scale).unwrap(),
+                )
+                .unwrap()
+            },
+        );
+        assert!(body.edges().all(|e| body.edge_ends(e).is_some()
+            && matches!(body.edge_curve(e).unwrap().0, Curve::Circle(_))));
+        for schema in [Schema::Ap203, Schema::Ap214, Schema::Ap242] {
+            let text = write_text(&body, schema).unwrap();
+            let document = parse(&text).unwrap();
+            let mut traced = 0;
+            for edge in document
+                .data
+                .values()
+                .flatten()
+                .filter(|r| r.name == "EDGE_CURVE")
+            {
+                let Value::Ref(curve) = &edge.args[3] else {
+                    panic!("edge geometry")
+                };
+                let curve = &document.data[curve][0];
+                assert_eq!(curve.name, "SURFACE_CURVE");
+                let Value::Ref(master) = &curve.args[1] else {
+                    panic!("space curve")
+                };
+                assert_eq!(document.data[master][0].name, "CIRCLE");
+                let Value::List(traces) = &curve.args[2] else {
+                    panic!("associated geometry")
+                };
+                assert!(!traces.is_empty());
+                for trace in traces {
+                    let Value::Ref(id) = trace else {
+                        panic!("trace reference")
+                    };
+                    let pc = &document.data[id][0];
+                    assert_eq!(pc.name, "PCURVE");
+                    let Value::Ref(support) = &pc.args[1] else {
+                        panic!("trace support")
+                    };
+                    assert_eq!(document.data[support][0].name, "SPHERICAL_SURFACE");
+                }
+                traced += 1;
+            }
+            assert_eq!(traced, body.edges().count());
+            let restored = read_text(&text).unwrap().remove(0);
+            assert!(check(&restored).is_empty());
+            let before = mass_properties(&body).unwrap();
+            let after = mass_properties(&restored).unwrap();
+            assert!((before.volume - after.volume).abs() < 1e-10 * before.volume);
+        }
+    }
+}
