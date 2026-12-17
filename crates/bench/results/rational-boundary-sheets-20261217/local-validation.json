@@ -1,0 +1,28 @@
+{
+  "status": "local_candidate_only",
+  "source": "7a7adc42ab1c46a2b5c9bf721130c8f1cd64af79",
+  "baseline_source": "a6e75a434d2f8937ae5e04b4ef6c06e8db27890b",
+  "coordination_release": "a6e75a434d2f8937ae5e04b4ef6c06e8db27890b",
+  "publication_hold": true,
+  "full_validation": "pending after required fillet rebase; no final evidence claimed",
+  "wheel_sha256": null,
+  "focused_new_tests": 4,
+  "prior_focused_controls": 9,
+  "new_native_step_xt_cases": 24,
+  "new_independent_occt_scipy_cases": 24,
+  "minimum_free_bytes": 25299574784,
+  "limits": {
+    "position": 1e-06,
+    "relative_area": 1e-07,
+    "normalized_first_derivatives": 1e-07,
+    "quadrature_relative_convergence": 1e-09,
+    "volume": "inapplicable to these sheets; prior solid controls retain 1e-7"
+  },
+  "maxima": {
+    "max_position_error": 6.2685830808342686e-15,
+    "normalized_derivative_error": 1.558096659912481e-13,
+    "relative_area_error": 2.8023595910341384e-15,
+    "native_relative_area_error": 1.2639878260820725e-15,
+    "quadrature_relative_delta": 4.875381614887989e-15
+  }
+}

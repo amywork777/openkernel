@@ -1,0 +1,67 @@
+{
+  "source": "ce71e239f4384bf4a39dfea09b0dfbd46ca0da2c",
+  "patch_sha256": "27c65af72bb1c9ef8d68704ef71faa48289d65f72709e2f82e46a8df6d964257",
+  "helper_sha256": "3afed65d412ba042d0bf84c9821fcab6d0e043f9896a18b3812f2b6a50f65fe4",
+  "status": "pass",
+  "steps": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "status": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "openkernel-model",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "status": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--test",
+        "sheet_rational_boundaries",
+        "--test",
+        "sheet_compatible_ruled",
+        "--test",
+        "sheet_periodic_blends",
+        "--test",
+        "sheet_practical_contacts"
+      ],
+      "status": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--example",
+        "rational_boundary_sheets",
+        "--",
+        ".referee/rational-boundary-sheets"
+      ],
+      "status": "pass"
+    }
+  ],
+  "minimum_free_bytes": 25299574784
+}

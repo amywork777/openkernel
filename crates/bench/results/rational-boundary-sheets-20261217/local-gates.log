@@ -1,0 +1,56 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+RUN ['cargo', 'fmt', '--all', '--check']
+PASS ['cargo', 'fmt', '--all', '--check']
+RUN ['cargo', 'clippy', '-p', 'openkernel-model', '--locked', '--all-targets', '--all-features', '--', '-D', 'warnings']
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.06s
+PASS ['cargo', 'clippy', '-p', 'openkernel-model', '--locked', '--all-targets', '--all-features', '--', '-D', 'warnings']
+RUN ['cargo', 'test', '-p', 'openkernel-model', '--release', '--locked', '--test', 'sheet_rational_boundaries', '--test', 'sheet_compatible_ruled', '--test', 'sheet_periodic_blends', '--test', 'sheet_practical_contacts']
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 14.89s
+     Running tests/sheet_compatible_ruled.rs (target/release/deps/sheet_compatible_ruled-5f9fb9348307fd11)
+
+running 3 tests
+test compatible_rails_stay_exact_and_invalid_topology_still_rejects ... ok
+test nearby_distinct_rail_knots_are_retained_without_snapping ... ok
+test different_rational_rail_spaces_keep_domains_boundaries_and_rulings ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/sheet_periodic_blends.rs (target/release/deps/sheet_periodic_blends-11770be258d97e18)
+
+running 3 tests
+test blends_reject_unrelated_denominators_and_mixed_periodicity ... ok
+test common_weight_blends_include_open_arcs_and_polynomial_rings ... ok
+test periodic_rational_blends_preserve_boundary_jets_and_physical_rims ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_practical_contacts.rs (target/release/deps/sheet_practical_contacts-8dc36c1772036990)
+
+running 3 tests
+test g2_face_bridges_use_analytic_sphere_curvature ... ok
+test adjacent_face_fill_accepts_a_five_sided_hole ... ok
+test fills_take_tangent_planes_from_neighbor_faces_and_sew_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_rational_boundaries.rs (target/release/deps/sheet_rational_boundaries-57092d1e333d3b70)
+
+running 4 tests
+test incompatible_denominators_corners_and_closed_boundaries_still_reject ... ok
+test polynomial_rectangle_keeps_its_existing_surface ... ok
+test nonconic_denominators_and_real_internal_spans_use_exact_products ... ok
+test rational_coons_preserves_whole_boundaries_and_classical_cartesian_blends ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PASS ['cargo', 'test', '-p', 'openkernel-model', '--release', '--locked', '--test', 'sheet_rational_boundaries', '--test', 'sheet_compatible_ruled', '--test', 'sheet_periodic_blends', '--test', 'sheet_practical_contacts']
+RUN ['cargo', 'run', '-p', 'openkernel-bench', '--release', '--locked', '--example', 'rational_boundary_sheets', '--', '.referee/rational-boundary-sheets']
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.54s
+     Running `target/release/examples/rational_boundary_sheets .referee/rational-boundary-sheets`
+Generated 24 rational boundary patches
+PASS ['cargo', 'run', '-p', 'openkernel-bench', '--release', '--locked', '--example', 'rational_boundary_sheets', '--', '.referee/rational-boundary-sheets']
+LOCAL_GATES_PASS
