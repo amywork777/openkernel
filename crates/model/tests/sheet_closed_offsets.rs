@@ -126,3 +126,61 @@ fn complete_analytic_offsets_still_reject_singular_and_self_intersecting_support
         }
     }
 }
+
+#[test]
+fn complete_torus_windows_restore_a_closed_face_from_arbitrary_chart_origins() {
+    use openkernel_math::Interval;
+    for scale in [0.01, 1., 100.] {
+        let mut solid = copy_under(
+            &torus(&Frame::world(), 3., 1.).unwrap(),
+            &Transform::scaling(Vec3::ZERO, scale).unwrap(),
+        );
+        solid.set_resolution(1000. * scale, 1e-7 * scale).unwrap();
+        let base = extract_sheet(&solid, &[solid.faces().next().unwrap()]).unwrap();
+        for reverse in [false, true] {
+            let mut source =
+                trim_sheet(&base, Interval::new(0.2, 1.4), Interval::new(0.3, 1.2)).unwrap();
+            if reverse {
+                source.reverse_orientation();
+            }
+            let before = source.clone();
+            for (u0, v0) in [(0., 0.), (0.3, -0.4), (-8., 6.)] {
+                let u = Interval::new(u0, u0 + std::f64::consts::TAU);
+                let v = Interval::new(v0, v0 + std::f64::consts::TAU);
+                for restored in [
+                    trim_sheet(&source, u, v).unwrap(),
+                    extend_sheet(&source, u, v).unwrap(),
+                ] {
+                    let face = restored.faces().next().unwrap();
+                    assert!(openkernel_topo::check(&restored).is_empty());
+                    assert_eq!(restored.census(), base.census());
+                    assert_eq!(
+                        restored.face_orientation(face),
+                        source.face_orientation(source.faces().next().unwrap())
+                    );
+                    assert_eq!(restored.res_linear(), source.res_linear());
+                    let expected = 4. * std::f64::consts::PI.powi(2) * 3. * scale.powi(2);
+                    assert!(
+                        (mass_properties(&restored).unwrap().area - expected).abs()
+                            < expected * 1e-8
+                    );
+                    assert!(offset_sheet(&restored, 0.1 * scale).is_ok());
+                }
+            }
+            for (u, v) in [
+                (
+                    Interval::new(0., 7.),
+                    Interval::new(0., std::f64::consts::TAU),
+                ),
+                (
+                    Interval::new(0., std::f64::consts::TAU),
+                    Interval::new(0., 7.),
+                ),
+            ] {
+                assert!(trim_sheet(&source, u, v).is_err());
+                assert!(extend_sheet(&source, u, v).is_err());
+            }
+            openkernel_topo::compare(&source, &before).unwrap();
+        }
+    }
+}

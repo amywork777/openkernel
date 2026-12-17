@@ -64,7 +64,12 @@ pub(super) fn inherit(source: &Body, mut result: Body) -> Result<Body, ModelErro
     }
     finish(result)
 }
-pub(super) fn rectangle(surface: &Surface, u: Interval, v: Interval) -> Result<Body, ModelError> {
+fn rectangle(
+    source: &Body,
+    surface: &Surface,
+    u: Interval,
+    v: Interval,
+) -> Result<Body, ModelError> {
     if !super::interval(u) || !super::interval(v) {
         return Err(bad("invalid parameter rectangle"));
     }
@@ -85,6 +90,17 @@ pub(super) fn rectangle(surface: &Surface, u: Interval, v: Interval) -> Result<B
     let u_whole = whole(surface.u_range(), u);
     let v_whole = whole(surface.v_range(), v);
     if u_whole && v_whole {
+        // A complete ring-torus chart covers a closed face, not an empty or
+        // self-intersecting trim wire. Chart origins do not change that region.
+        if matches!(surface, Surface::Torus(t) if t.minor_radius < t.major_radius) {
+            let mut body = Body::new(BodyKind::Sheet);
+            body.set_resolution(source.res_size(), source.res_linear())
+                .map_err(|_| bad("invalid resolution"))?;
+            let shell = body.add_shell(body.exterior());
+            let sid = body.add_surface(surface.clone(), Sense::Positive);
+            body.add_face(Some(sid), Sense::Positive, shell, shell);
+            return finish(body);
+        }
         return Err(ModelError::Unsupported(
             "complete doubly periodic support edit",
         ));
@@ -123,5 +139,5 @@ pub(super) fn rebound(
     u: Interval,
     v: Interval,
 ) -> Result<Body, ModelError> {
-    inherit(source, rectangle(surface, u, v)?)
+    inherit(source, rectangle(source, surface, u, v)?)
 }
