@@ -19,7 +19,7 @@ pub(super) fn separate(body: &Body, a: FaceId, other: &Body, b: FaceId) -> bool 
     if std::ptr::eq(body, other) && sa == sb && shared_chart(body, a, b, sa) {
         return true;
     }
-    let (Some(pa), Some(pb)) = (hull(body, a, sa), hull(other, b, sb)) else {
+    let (Some((pa, ea)), Some((pb, eb))) = (hull(body, a, sa), hull(other, b, sb)) else {
         return false;
     };
     // Candidate directions are only a search heuristic. Every successful
@@ -40,14 +40,29 @@ pub(super) fn separate(body: &Body, a: FaceId, other: &Body, b: FaceId) -> bool 
         let Some(axis) = axis.normalized() else {
             return false;
         };
-        let a = I::hull(pa.iter().map(|&p| project(p, pa[0], axis)));
-        let b = I::hull(pb.iter().map(|&p| project(p, pa[0], axis)));
+        let margin = |e: f64| {
+            I::exact(e)
+                .mul(
+                    I::exact(axis.x.abs())
+                        .add(I::exact(axis.y.abs()))
+                        .add(I::exact(axis.z.abs())),
+                )
+                .hi
+        };
+        let a = I::hull(pa.iter().map(|&p| project(p, pa[0], axis))).add(I {
+            lo: -margin(ea),
+            hi: margin(ea),
+        });
+        let b = I::hull(pb.iter().map(|&p| project(p, pa[0], axis))).add(I {
+            lo: -margin(eb),
+            hi: margin(eb),
+        });
         a.finite() && b.finite() && (a.hi < b.lo || b.hi < a.lo)
     })
 }
-fn hull(body: &Body, f: FaceId, s: &Surface) -> Option<Vec<Vec3>> {
+fn hull(body: &Body, f: FaceId, s: &Surface) -> Option<(Vec<Vec3>, f64)> {
     match s {
-        Surface::Nurbs(n) => Some(n.points().to_vec()),
+        Surface::Nurbs(n) => Some((n.points().to_vec(), 0.)),
         Surface::Plane(_) => {
             let mut points = Vec::new();
             for &lp in &body.face(f).loops {
@@ -64,11 +79,17 @@ fn hull(body: &Body, f: FaceId, s: &Surface) -> Option<Vec<Vec3>> {
                         return None;
                     }
                     for v in body.edge(e).ends? {
+                        if body.vertex(v).tolerance.is_some() {
+                            return None;
+                        }
                         points.push(body.position(v));
                     }
                 }
             }
-            (!points.is_empty()).then_some(points)
+            // Accurate endpoint-to-line and line-to-plane discrepancies can
+            // each consume one linear resolution. Enclose both budgets.
+            (!points.is_empty())
+                .then_some((points, I::exact(body.res_linear()).mul(I::exact(2.)).hi))
         }
         _ => None,
     }
@@ -77,34 +98,31 @@ fn hull(body: &Body, f: FaceId, s: &Surface) -> Option<Vec<Vec3>> {
 // the entire trace to the actual topological edge, rather than its untrimmed
 // carrier. No inversion or tolerance establishes ownership.
 fn uv_edge(body: &Body, e: EdgeId, s: &Surface) -> Option<[Vec3; 2]> {
-    if body.edge(e).tolerance.is_some() {
-        return None;
+    use super::super::chart_vertices::{linear_trace, on_trace};
+    let trace = linear_trace(body, e, s)?;
+    let ends = body.edge(e).ends?;
+    let mut result = Vec::new();
+    for v in ends {
+        let mut candidates = Vec::new();
+        for incident in body.edges_at(v) {
+            let Some(p) = linear_trace(body, incident, s) else {
+                continue;
+            };
+            for uv in p {
+                if on_trace(uv, trace)
+                    && s.point(uv.x, uv.y) == body.position(v)
+                    && !candidates.contains(&uv)
+                {
+                    candidates.push(uv);
+                }
+            }
+        }
+        let [uv] = candidates.as_slice() else {
+            return None;
+        };
+        result.push(*uv);
     }
-    let (c, _) = body.edge_curve(e)?;
-    let Curve::Sp(sp) = c else {
-        return None;
-    };
-    let uv = sp.uv_curve();
-    if sp.surface() != s || uv.degree() != 1 || uv.points().len() != 2 || uv.is_periodic() {
-        return None;
-    }
-    let p = [uv.points()[0], uv.points()[1]];
-    // Nonperiodic evaluation clamps outside its natural domain. Such a chart
-    // cannot use UV separation as an injectivity argument.
-    if p.iter().any(|p| {
-        p.x < s.u_range().interval.low
-            || p.x > s.u_range().interval.high
-            || p.y < s.v_range().interval.low
-            || p.y > s.v_range().interval.high
-    }) {
-        return None;
-    }
-    if p.iter().any(|q| q.z != 0.) {
-        return None;
-    }
-    let ends = body.edge(e).ends?.map(|v| body.position(v));
-    let q = p.map(|p| s.point(p.x, p.y));
-    ((q == ends || q == [ends[1], ends[0]]) && (p[0].x == p[1].x || p[0].y == p[1].y)).then_some(p)
+    (result[0] != result[1]).then_some([result[0], result[1]])
 }
 type Chart = ([f64; 4], Vec<(EdgeId, [Vec3; 2])>);
 fn chart(body: &Body, f: FaceId, s: &Surface) -> Option<Chart> {
@@ -112,7 +130,7 @@ fn chart(body: &Body, f: FaceId, s: &Surface) -> Option<Chart> {
         return None;
     }
     let fins = body.loop_(body.face(f).loops[0]).fins();
-    if fins.len() != 4 {
+    if fins.len() < 4 {
         return None;
     }
     let mut sides = Vec::new();
@@ -137,21 +155,46 @@ fn chart(body: &Body, f: FaceId, s: &Surface) -> Option<Chart> {
     if box_[0] >= box_[1] || box_[2] >= box_[3] {
         return None;
     }
-    // Require each of the four complete rectangle sides exactly once.
-    let corners = [
-        Vec3::new(box_[0], box_[2], 0.),
-        Vec3::new(box_[1], box_[2], 0.),
-        Vec3::new(box_[1], box_[3], 0.),
-        Vec3::new(box_[0], box_[3], 0.),
-    ];
-    for i in 0..4 {
-        let pair = [corners[i], corners[(i + 1) % 4]];
-        if sides
-            .iter()
-            .filter(|(_, p)| *p == pair || *p == [pair[1], pair[0]])
-            .count()
-            != 1
-        {
+    // Every rectangle side must be covered exactly once. Collinear edge
+    // splits are allowed, but gaps, overlaps and interior segments are not.
+    let mut spans: [Vec<[f64; 2]>; 4] = std::array::from_fn(|_| Vec::new());
+    for (_, p) in &sides {
+        let (side, values) = if p[0].x == p[1].x {
+            let side = if p[0].x == box_[0] {
+                0
+            } else if p[0].x == box_[1] {
+                1
+            } else {
+                return None;
+            };
+            (side, [p[0].y, p[1].y])
+        } else {
+            let side = if p[0].y == box_[2] {
+                2
+            } else if p[0].y == box_[3] {
+                3
+            } else {
+                return None;
+            };
+            (side, [p[0].x, p[1].x])
+        };
+        spans[side].push([values[0].min(values[1]), values[0].max(values[1])]);
+    }
+    for (i, spans) in spans.iter_mut().enumerate() {
+        let [low, high] = if i < 2 {
+            [box_[2], box_[3]]
+        } else {
+            [box_[0], box_[1]]
+        };
+        spans.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        let mut at = low;
+        for &[a, b] in spans.iter() {
+            if a != at || b <= a {
+                return None;
+            }
+            at = b;
+        }
+        if at != high {
             return None;
         }
     }
@@ -173,19 +216,48 @@ fn shared_chart(body: &Body, a: FaceId, b: FaceId, s: &Surface) -> bool {
     if hit[0] < hit[1] && hit[2] < hit[3] {
         return false;
     }
-    // Any permitted geometric contact must be contained in the same edge
-    // entity on both faces. Mere coincident boundaries remain unresolved.
-    ea.iter().any(|(e, p)| {
-        eb.iter().any(|(f, _)| e == f)
-            && [Vec3::new(hit[0], hit[2], 0.), Vec3::new(hit[1], hit[3], 0.)]
+    if hit[0] == hit[1] && hit[2] == hit[3] {
+        let point = Vec3::new(hit[0], hit[2], 0.);
+        let vertices = |edges: &[(EdgeId, [Vec3; 2])]| {
+            edges
                 .iter()
-                .all(|q| {
-                    q.x >= p[0].x.min(p[1].x)
-                        && q.x <= p[0].x.max(p[1].x)
-                        && q.y >= p[0].y.min(p[1].y)
-                        && q.y <= p[0].y.max(p[1].y)
-                })
-    })
+                .filter(|(_, p)| p.contains(&point))
+                .flat_map(|(e, _)| body.edge(*e).ends.unwrap())
+                .filter(|&v| body.position(v) == s.point(point.x, point.y))
+                .collect::<std::collections::BTreeSet<_>>()
+        };
+        return !vertices(&ea).is_disjoint(&vertices(&eb));
+    }
+    // Cover the whole contact interval with genuinely shared edge entities.
+    let axis = if hit[0] == hit[1] { 1 } else { 0 };
+    let (low, high) = if axis == 1 {
+        (hit[2], hit[3])
+    } else {
+        (hit[0], hit[1])
+    };
+    let mut spans = Vec::new();
+    for (e, p) in &ea {
+        if !eb.iter().any(|(f, _)| e == f) {
+            continue;
+        }
+        let fixed = if axis == 1 { hit[0] } else { hit[2] };
+        if p[0][1 - axis] != fixed || p[1][1 - axis] != fixed {
+            continue;
+        }
+        spans.push([
+            p[0][axis].min(p[1][axis]).max(low),
+            p[0][axis].max(p[1][axis]).min(high),
+        ]);
+    }
+    spans.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    let mut at = low;
+    for [a, b] in spans {
+        if a > at {
+            return false;
+        }
+        at = at.max(b);
+    }
+    at == high
 }
 
 #[cfg(test)]

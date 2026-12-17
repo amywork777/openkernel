@@ -322,7 +322,7 @@ pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     }
     if !matches!(support(sheet)?, Surface::Plane(_)) {
         return curved::thicken(sheet, distance).or_else(|original| {
-            polyhedral::cylindrical_closure(sheet,distance).map_err(|_|original)
+            polyhedral::cylindrical_closure(sheet, distance).map_err(|_| original)
         });
     }
     let Ok((plane, points)) = polygon(sheet) else {
@@ -479,9 +479,9 @@ pub use deformations::{draft_sheet, variable_offset_sheet};
 mod tolerance;
 pub use tolerance::tolerant_sheet;
 
+mod arc_prismatic;
 mod polyhedral;
 mod prismatic;
-mod arc_prismatic;
 
 mod interference;
 pub use interference::{
@@ -493,3 +493,6 @@ pub use bridges::{blend_sheet_edges, fillet_sheet_edge, fillet_sheets};
 
 mod certificate;
 pub use certificate::{certify_sheet_injective, certify_sheets_injective, SheetInjectivity};
+
+mod chart_vertices;
+pub use chart_vertices::canonicalize_sheet_charts;

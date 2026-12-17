@@ -160,3 +160,21 @@ fn coincident_crossing_and_tolerant_contacts_are_not_certified() {
         SheetInjectivity::Unresolved
     );
 }
+
+#[test]
+fn planar_tolerance_residuals_are_not_certified_as_clearance() {
+    use openkernel_geom::Plane;
+    use openkernel_topo::Sense;
+    let support: openkernel_geom::Surface =
+        Plane::new(Vec3::ZERO, Vec3::Z, Vec3::X).unwrap().into();
+    let a = surface_sheet(&support, Interval::new(0., 1.), Interval::new(0., 1.)).unwrap();
+    let mut b = copy_under(&a, &Transform::translation(Vec3::Z * 1e-9));
+    let f = b.faces().next().unwrap();
+    let s = b.add_surface(support, Sense::Positive);
+    b.set_face_surface(f, Some(s), Sense::Positive);
+    assert!(openkernel_topo::check(&b).is_empty());
+    assert_eq!(
+        certify_sheets_injective(&[&a, &b]).unwrap(),
+        SheetInjectivity::Unresolved
+    );
+}
