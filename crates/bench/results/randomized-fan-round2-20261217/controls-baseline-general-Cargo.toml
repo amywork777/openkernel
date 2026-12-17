@@ -1,0 +1,12 @@
+[package]
+name="ok-fan2-baseline-general"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-general-baseline-af137a5f/crates/math"}
+openkernel-geom={path="/tmp/openkernel-general-baseline-af137a5f/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-general-baseline-af137a5f/crates/topo"}
+openkernel-model={path="/tmp/openkernel-general-baseline-af137a5f/crates/model"}
+openkernel-step={path="/tmp/openkernel-general-baseline-af137a5f/crates/step"}
+openkernel-xt={path="/tmp/openkernel-general-baseline-af137a5f/xt"}

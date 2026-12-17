@@ -1,0 +1,199 @@
+{
+  "discovery": {
+    "baseline": {
+      "passed": 13,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 13,
+        "blend_reject": 10,
+        "blend_timeout": 1
+      }
+    },
+    "candidate": {
+      "passed": 15,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 15,
+        "blend_reject": 8,
+        "blend_timeout": 1
+      }
+    },
+    "gains": [
+      "discovery-03",
+      "discovery-08"
+    ],
+    "regressions": []
+  },
+  "confirmation": {
+    "baseline": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 10,
+        "source_primitive": 1,
+        "blend_reject": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [
+      "confirmation-08"
+    ],
+    "regressions": []
+  },
+  "prior-scoped": {
+    "baseline": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 10,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [
+      "scoped-confirmation-07"
+    ],
+    "regressions": []
+  },
+  "prior-earlier": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 11,
+        "blend_reject": 1
+      }
+    },
+    "candidate": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "gains": [
+      "scoped-confirmation-10"
+    ],
+    "regressions": []
+  },
+  "fresh": {
+    "baseline": {
+      "passed": 12,
+      "total": 24,
+      "source_valid": 21,
+      "statuses": {
+        "pass": 12,
+        "mesh_invalid": 1,
+        "blend_reject": 8,
+        "source_primitive": 2,
+        "source_boolean": 1
+      }
+    },
+    "candidate": {
+      "passed": 13,
+      "total": 24,
+      "source_valid": 21,
+      "statuses": {
+        "pass": 13,
+        "mesh_invalid": 1,
+        "blend_reject": 7,
+        "source_primitive": 2,
+        "source_boolean": 1
+      }
+    },
+    "gains": [
+      "round2-confirmation-10"
+    ],
+    "regressions": [],
+    "populations": {
+      "0": {
+        "baseline": {
+          "passed": 10,
+          "total": 12,
+          "source_valid": 12,
+          "statuses": {
+            "pass": 10,
+            "blend_reject": 2
+          }
+        },
+        "candidate": {
+          "passed": 11,
+          "total": 12,
+          "source_valid": 12,
+          "statuses": {
+            "pass": 11,
+            "blend_reject": 1
+          }
+        }
+      },
+      "1": {
+        "baseline": {
+          "passed": 2,
+          "total": 12,
+          "source_valid": 9,
+          "statuses": {
+            "mesh_invalid": 1,
+            "blend_reject": 6,
+            "source_primitive": 2,
+            "pass": 2,
+            "source_boolean": 1
+          }
+        },
+        "candidate": {
+          "passed": 2,
+          "total": 12,
+          "source_valid": 9,
+          "statuses": {
+            "mesh_invalid": 1,
+            "blend_reject": 6,
+            "source_primitive": 2,
+            "pass": 2,
+            "source_boolean": 1
+          }
+        }
+      }
+    }
+  },
+  "metadata": {
+    "validation": {
+      "candidate": "3b7d2df50cd8d990203b80fb4200983d4bba4a38",
+      "base": "af137a5f7e5a7484e24e85608ce0e7c45a9b1b09"
+    },
+    "binaries": {
+      "candidate": {
+        "path": "/tmp/openkernel-fan-round2/.referee/fan2-binaries/candidate-frozen",
+        "sha256": "33ac2c90268f9a60d2b6ea83628018f5393c6a90db5c5307bbe8de231c838dbe",
+        "commit": "3b7d2df50cd8d990203b80fb4200983d4bba4a38"
+      },
+      "baseline": {
+        "path": "/tmp/openkernel-fan-round2/.referee/fan2-binaries/baseline-frozen",
+        "sha256": "e527a5b9e8a5b25fcfd981565ae8af3780d1dac48539f04f544dc826f7009419",
+        "commit": "517b11e679cc02def92544a399a5d24e8b6dbcf1"
+      }
+    },
+    "fresh_plan_sha256": "95b4ebf69280eeea59e7cb9833a32179715e64f8a04713799d7b66d90343e513"
+  }
+}

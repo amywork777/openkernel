@@ -1,0 +1,136 @@
+diff --git a/crates/model/src/blend/network/split.rs b/crates/model/src/blend/network/split.rs
+index 9f1baa6..6c78edb 100644
+--- a/crates/model/src/blend/network/split.rs
++++ b/crates/model/src/blend/network/split.rs
+@@ -742,20 +742,36 @@ impl Trace {
+         {
+             return Err("nonlocal centre guide".into());
+         }
+-        let count = (128. * (length / (4. * radius)).max(1.)).ceil() as usize;
+-        if count > 4096 {
+-            return Err("centre continuation work limit".into());
++        // Predict in the section plane before correcting. The axial travel
++        // is not a Newton correction and must not spend the radius-sized
++        // correction trust region on a long, nearly straight centre rail.
++        // Refine failed traces instead of preallocating by length / radius.
++        // The total work remains bounded, including rejected attempts.
++        let mut remaining = 4096;
++        let mut count = 128;
++        while count <= remaining {
++            remaining -= count;
++            if let Ok(points) = trace.continue_points(body, count) {
++                trace.points = points;
++                return Ok(trace);
++            }
++            count *= 2;
+         }
++        Err("centre continuation work limit".into())
++    }
++    fn continue_points(&self, body: &Body, count: usize) -> Result<Vec<Vec3>> {
++        let ends = self.ends;
++        let length = ends[0].distance(ends[1]);
+         let mut forward = vec![ends[0]];
+         let mut reverse = vec![ends[1]];
+         for i in 1..=count {
+             let u = i as f64 / count as f64;
+-            let p = trace.correct(body, u, *forward.last().unwrap())?;
++            let p = self.correct(body, u, *forward.last().unwrap())?;
+             if p.distance(*forward.last().unwrap()) > 4. * length / count as f64 {
+                 return Err("discontinuous centre continuation".into());
+             }
+             forward.push(p);
+-            let p = trace.correct(body, 1. - u, *reverse.last().unwrap())?;
++            let p = self.correct(body, 1. - u, *reverse.last().unwrap())?;
+             if p.distance(*reverse.last().unwrap()) > 4. * length / count as f64 {
+                 return Err("discontinuous reverse continuation".into());
+             }
+@@ -772,8 +788,7 @@ impl Trace {
+         {
+             return Err("centre endpoint mismatch".into());
+         }
+-        trace.points = forward;
+-        Ok(trace)
++        Ok(forward)
+     }
+     pub(super) fn at(&self, body: &Body, u: f64) -> Option<Vec3> {
+         if !u.is_finite() || !(0. ..=1.).contains(&u) {
+@@ -792,7 +807,7 @@ impl Trace {
+     fn correct(&self, body: &Body, u: f64, seed: Vec3) -> Result<Vec3> {
+         let axis = need((self.ends[1] - self.ends[0]).normalized(), "centre section")?;
+         let plane = self.ends[0].lerp(self.ends[1], u);
+-        let mut c = seed;
++        let mut c = seed + axis * (plane - seed).dot(axis);
+         let tolerance = 0.01 * body.res_linear();
+         let mut converged = false;
+         let mut determinant = None::<f64>;
+@@ -1017,6 +1032,70 @@ mod tests {
+         assert!(trace.at(&body, 0.).unwrap().distance(ends[0]) < 0.01 * body.res_linear());
+         assert!(trace.at(&body, 1.).unwrap().distance(ends[1]) < 0.01 * body.res_linear());
+     }
++    #[test]
++    fn long_straight_offset_rails_do_not_spend_newton_budget_on_axial_travel() {
++        use openkernel_geom::Cylinder;
++        for scale in [0.1, 1., 10.] {
++            for tilted in [false, true] {
++                let mut body = Body::new(BodyKind::Solid);
++                body.set_resolution(1000. * scale, 1e-8 * scale).unwrap();
++                let void = body.add_shell(body.exterior());
++                let region = body.add_region(true);
++                let solid = body.add_shell(region);
++                let axis = if tilted {
++                    Vec3::new(0.2, 0.3, 0.9).normalized().unwrap()
++                } else {
++                    Vec3::Z
++                };
++                let x = axis.cross(Vec3::Y).normalized().unwrap();
++                let y = axis.cross(x);
++                let shift = Vec3::new(7., -3., 2.) * scale;
++                let fs = [-1., 1.].map(|side| {
++                    let surface = body.add_surface(
++                        Cylinder::new(shift + x * (side * scale), axis, 3. * scale, x).unwrap(),
++                        Sense::Positive,
++                    );
++                    body.add_face(Some(surface), Sense::Positive, void, solid)
++                });
++                let radius = 0.001 * scale;
++                let rho = ((3. * scale - radius).powi(2) - scale * scale).sqrt();
++                let ends = [-20., 20.].map(|z| shift + y * rho + axis * (z * scale));
++                assert!(ends[0].distance(ends[1]) > 128. * radius);
++                let trace = Trace::with_extent(
++                    &body,
++                    fs,
++                    fs.into_iter().collect(),
++                    ends,
++                    radius,
++                    41. * scale,
++                )
++                .unwrap();
++                assert_eq!(trace.points.len(), 129);
++                for u in [0., 1., 0.5, 0.17, 0.91, 0.001] {
++                    let point = trace.at(&body, u).unwrap();
++                    assert!(point.distance(ends[0].lerp(ends[1], u)) < 0.01 * body.res_linear());
++                    for f in fs {
++                        assert!(
++                            (support(&body, f).unwrap().signed_distance(point) + radius).abs()
++                                < 0.01 * body.res_linear()
++                        );
++                    }
++                }
++                let mut wrong = ends;
++                wrong[1] += y * radius;
++                assert!(Trace::with_extent(
++                    &body,
++                    fs,
++                    fs.into_iter().collect(),
++                    wrong,
++                    radius,
++                    41. * scale,
++                )
++                .is_err());
++            }
++        }
++    }
++
+     #[test]
+     fn trace_rejects_nonlocal_and_infeasible_sections() {
+         let (mut body, fs, mut ends) = supports();

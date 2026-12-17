@@ -1,0 +1,12 @@
+[package]
+name="ok-fan2-import"
+version="0.0.0"
+edition="2021"
+
+[dependencies]
+openkernel-math={path="/tmp/openkernel-fan-round2/crates/math"}
+openkernel-geom={path="/tmp/openkernel-fan-round2/crates/geom"}
+openkernel-topo={path="/tmp/openkernel-fan-round2/crates/topo"}
+openkernel-model={path="/tmp/openkernel-fan-round2/crates/model"}
+openkernel-step={path="/tmp/openkernel-fan-round2/crates/step"}
+openkernel-xt={path="/tmp/openkernel-fan-round2/xt"}
