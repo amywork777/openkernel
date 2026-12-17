@@ -1,8 +1,8 @@
 {
-  "source_commit": "1b510c38c777a10ac8a5da3e85c88289042c905b",
+  "source_commit": "549001b640f2e2ab3c7677ebde4d5278f9934569",
   "corpus_provenance": {
-    "git_commit": "1b510c38c777a10ac8a5da3e85c88289042c905b",
-    "binary_sha256": "e33bd4de197667c8590434f58c1c4054b019a3e313d2d6764502eadb5dc9c8e7",
+    "git_commit": "549001b640f2e2ab3c7677ebde4d5278f9934569",
+    "binary_sha256": "f469ce79cfb8562ba698c93e39178696abe2b237b03b653cd962bd08a482c9ea",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -13,12 +13,12 @@
   "corpus_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
-    "imported_after_native_repair": 476,
-    "mass_match_after_native_repair": 470,
-    "native_repair_imported": 476,
-    "native_repair_mass_match": 470,
-    "native_imported": 460,
-    "native_mass_match": 454,
+    "imported_after_native_repair": 484,
+    "mass_match_after_native_repair": 476,
+    "native_repair_imported": 484,
+    "native_repair_mass_match": 476,
+    "native_imported": 466,
+    "native_mass_match": 459,
     "occt_healed_imported": 227,
     "occt_healed_mass_match": 227
   },
@@ -50,12 +50,12 @@
     "KiCad": {
       "total": 256,
       "mass_matches_lost_by_healing": 0,
-      "imported_after_native_repair": 226,
-      "mass_match_after_native_repair": 225,
-      "native_repair_imported": 226,
-      "native_repair_mass_match": 225,
-      "native_imported": 212,
-      "native_mass_match": 212,
+      "imported_after_native_repair": 234,
+      "mass_match_after_native_repair": 231,
+      "native_repair_imported": 234,
+      "native_repair_mass_match": 231,
+      "native_imported": 218,
+      "native_mass_match": 217,
       "occt_healed_imported": 136,
       "occt_healed_mass_match": 136
     },
@@ -100,7 +100,7 @@
     {
       "command": "cargo test --workspace --locked --release --all-features",
       "status": "passed",
-      "tests": 956
+      "tests": 978
     },
     {
       "command": "cargo build --release -p openkernel-step --example import_corpus",
@@ -115,37 +115,51 @@
   "cargo_build_jobs": 4,
   "cargo_incremental": false,
   "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "free_disk_gib": 49.8,
+  "free_disk_gib": 48.8,
   "downloaded_public_geometry_committed": false,
-  "gate_log_sha256": "cfe05c8e932bfcf0901172e701aaa9f014a734f26759fa6cfbc1952fae3e75c8",
-  "python_controls_log_sha256": "43132a60828840884c514e22001e1fdcc9e26dbca6475db2c879be768e5e712c",
-  "results_sha256": "31f92fc13f6548bd78ca0fa8291492afdd7bb64bab84524d0e8536e6ed74aacb",
-  "corpus_log_sha256": "24daa5c934c810874afd68938fef6db53bcc5432378f1a7048001e9c0f32346d",
+  "gate_log_sha256": "509470d1b084c538541c8caf53dd6588f96d840c718abb21578c737925cebacb",
+  "python_controls_log_sha256": "ada4a6199c767ea2c013c0556b996d7a5265a3abc90ed001ac58157bf3137f40",
+  "results_sha256": "57ad5828d51858df7128579f7204dade60bb72d414b083c8967a6635fda51e01",
+  "corpus_log_sha256": "9246db81b2a39899fd7e0d39c411eb7d0bf2d46d72a917a89ac716d6e27670d6",
   "baseline_512_provenance": {
-    "git_commit": "15a4c5945455fb6db5eb8aafafd13b54d128afbb",
-    "binary_sha256": "a1b058dfea78c7ba7c5c0695f090f9359499d9ce34212369ef965172c709161b",
+    "git_commit": "1b510c38c777a10ac8a5da3e85c88289042c905b",
+    "binary_sha256": "e33bd4de197667c8590434f58c1c4054b019a3e313d2d6764502eadb5dc9c8e7",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
     "native_repair_budget_m": 1e-07,
     "pipeline_version": 3,
-    "occt_probe_sha256": "9383e37bd701f758ad1c5e119cbdedb12a3be51872da4c41a557e65836acaa23"
+    "occt_probe_sha256": "6f19e6f048521606c3e794bcee5e1ba401d7faa9cbe7d0959da7f075859f8000"
   },
   "baseline_512_summary": {
     "total": 512,
     "mass_matches_lost_by_healing": 0,
     "imported_after_native_repair": 476,
-    "mass_match_after_native_repair": 468,
+    "mass_match_after_native_repair": 470,
     "native_repair_imported": 476,
-    "native_repair_mass_match": 468,
+    "native_repair_mass_match": 470,
     "native_imported": 460,
-    "native_mass_match": 452,
+    "native_mass_match": 454,
     "occt_healed_imported": 227,
     "occt_healed_mass_match": 227
   },
   "new_matches": [
-    "fusion-design-100904_5bc74d44_0",
-    "fusion-design-106562_10f3d340_0"
+    "kicad-d2ef570a85e87c12",
+    "kicad-419d69eb8b519812",
+    "kicad-39e6c14aa96b675a",
+    "kicad-5ce328a181ea6864",
+    "kicad-3f19d3b10308809a",
+    "kicad-ccb959f9214465b5"
+  ],
+  "new_valid_imports": [
+    "kicad-d2ef570a85e87c12",
+    "kicad-419d69eb8b519812",
+    "kicad-39e6c14aa96b675a",
+    "kicad-64a0bff8c3a93352",
+    "kicad-5ce328a181ea6864",
+    "kicad-3f19d3b10308809a",
+    "kicad-462b44695e2cdcdc",
+    "kicad-ccb959f9214465b5"
   ],
   "previously_matching_regressions": [],
   "mass_matches_lost_by_healing": [],
@@ -221,14 +235,17 @@
     "short_arc_before_sha256": "732960b0ad204df79e243f2e343f1aaae8f5e03c32c312573d7f1cc1bc1f04c3",
     "hole_before_sha256": "e158c7c2c005f45f496da79b276a227ae4e9eb3d73f0736c9f28f8a77a9f6472"
   },
-  "adaptive_regressions": {
-    "stationary_line_before_sha256": "3bad90549fab5433ebb0ec7178cece0fc2173092ec127f867b979eab5a922481",
-    "split_side_before_sha256": "ca1d60b5cedd83d3cc96cfdcfc431b5abd7fc594cda37d4623b0fd232fa72c12"
+  "extrusion_regressions": {
+    "open_profile_before_sha256": "40d5adcdc505f827db0445a215cf5b5ad80fdf00ba3a97284728778923a676dd",
+    "straight_profile_before_sha256": "f25739fe949b1b1de9f92613584a4b9983ffac64a352e29dfca64849758753a5",
+    "after_sha256": "cff695874d44d502ed781ca7c8d388c50af6876c873f7966ff4a2419e896e1b7",
+    "assembly_before_sha256": "a160d722e5c40974dece4448a1c909cede1888528d1926f97a207e51041cbf26",
+    "assembly_after_sha256": "1c8b9f471988ea116e03197369d19719e254638953f16b2c1731dff42e221083"
   },
-  "raw_occt_mass_matches": 461,
+  "raw_occt_mass_matches": 467,
   "pass_rates_percent": {
-    "native_imported": 89.84,
-    "imported_after_native_repair": 92.97,
-    "mass_match_after_native_repair": 91.8
+    "native_imported": 91.02,
+    "imported_after_native_repair": 94.53,
+    "mass_match_after_native_repair": 92.97
   }
 }

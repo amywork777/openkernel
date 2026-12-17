@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_commit": "1b510c38c777a10ac8a5da3e85c88289042c905b",
-    "binary_sha256": "e33bd4de197667c8590434f58c1c4054b019a3e313d2d6764502eadb5dc9c8e7",
+    "git_commit": "549001b640f2e2ab3c7677ebde4d5278f9934569",
+    "binary_sha256": "f469ce79cfb8562ba698c93e39178696abe2b237b03b653cd962bd08a482c9ea",
     "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
     "working_tree_dirty": false,
     "timeout_seconds": 60.0,
@@ -76,7 +76,7 @@
             }
           ]
         },
-        "seconds": 9.495543957999985
+        "seconds": 9.532681582999999
       },
       "comparison": {
         "status": "unavailable"
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "seconds": 0.7183571669999651
+        "seconds": 0.7440331669999978
       },
       "comparison": {
         "status": "unavailable"
@@ -192,7 +192,7 @@
             }
           ]
         },
-        "seconds": 0.23211345900000424
+        "seconds": 0.2259161249999977
       },
       "comparison": {
         "status": "unavailable"
@@ -237,7 +237,7 @@
             }
           ]
         },
-        "seconds": 0.2511398750000353
+        "seconds": 0.25425891699998715
       },
       "comparison": {
         "status": "match",
@@ -290,7 +290,7 @@
             }
           ]
         },
-        "seconds": 0.06692304099999546
+        "seconds": 0.07053291700000841
       },
       "comparison": {
         "status": "unavailable"
@@ -335,7 +335,7 @@
             }
           ]
         },
-        "seconds": 0.06371883299999581
+        "seconds": 0.07211733300002265
       },
       "comparison": {
         "status": "match",
@@ -440,7 +440,7 @@
             }
           ]
         },
-        "seconds": 0.6655110830000126
+        "seconds": 0.6711187500000051
       },
       "comparison": {
         "status": "unavailable"
@@ -537,7 +537,7 @@
             }
           ]
         },
-        "seconds": 0.5966745420000166
+        "seconds": 0.5954871250000053
       },
       "comparison": {
         "status": "match",
@@ -590,7 +590,7 @@
             }
           ]
         },
-        "seconds": 1.2838975840000444
+        "seconds": 1.2626457920000007
       },
       "comparison": {
         "status": "unavailable"
@@ -635,7 +635,7 @@
             }
           ]
         },
-        "seconds": 0.859368542000027
+        "seconds": 0.8105787920000012
       },
       "comparison": {
         "status": "unavailable"
@@ -1351,14 +1351,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-d2ef570a85e87c12",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-2c8192863e8ef809",
       "source": "KiCad",
       "native": "error",
@@ -1423,14 +1415,6 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-419d69eb8b519812",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-97bc03775f2e7964",
       "source": "KiCad",
       "native": "error",
@@ -1443,14 +1427,6 @@
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-39e6c14aa96b675a",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },
@@ -1473,10 +1449,10 @@
     {
       "id": "kicad-64a0bff8c3a93352",
       "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
+      "native": "ok",
+      "healing": "ok",
+      "comparison": "mismatch",
+      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-0ee5791d1381a580",
@@ -1503,26 +1479,10 @@
       "healed_comparison": "unavailable"
     },
     {
-      "id": "kicad-5ce328a181ea6864",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
       "id": "kicad-7284a27c8dcd5662",
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-3f19d3b10308809a",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     },
@@ -1562,23 +1522,15 @@
       "id": "kicad-462b44695e2cdcdc",
       "source": "KiCad",
       "native": "error",
-      "healing": "error",
+      "healing": "ok",
       "comparison": "unavailable",
-      "healed_comparison": "unavailable"
+      "healed_comparison": "mismatch"
     },
     {
       "id": "kicad-14249e55a57bb6e1",
       "source": "KiCad",
       "native": "error",
       "healing": "invalid_topology",
-      "comparison": "unavailable",
-      "healed_comparison": "unavailable"
-    },
-    {
-      "id": "kicad-ccb959f9214465b5",
-      "source": "KiCad",
-      "native": "error",
-      "healing": "error",
       "comparison": "unavailable",
       "healed_comparison": "unavailable"
     }
