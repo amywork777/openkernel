@@ -1,0 +1,11 @@
+{
+  "source_revision": "5cbb0308d156be08d3b7306435d143bdc81b2d2c",
+  "rust_tests_including_doctests": 1103,
+  "python_passed": 63,
+  "python_skipped": 2,
+  "wheel_sha256": "ea30dc9f45216bf174cdfce6c5c7f0782ffc7c0f55288c2f4c8c0d63f745cbd3",
+  "rust_gate": "pass",
+  "python_gate": "pass after selecting Python3.12 explicitly; initial3.9 selection failed before wheel build",
+  "occt_readbacks": 12,
+  "native_constraint_cases_passed": 6
+}

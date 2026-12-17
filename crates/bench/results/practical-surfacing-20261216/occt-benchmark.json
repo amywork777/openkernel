@@ -1,0 +1,92 @@
+{
+  "occt": "7.7.2",
+  "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "repeats": 5,
+  "cases": {
+    "guided-hood": {
+      "milliseconds": [
+        0.07462500000010586,
+        0.0460840000000573,
+        0.08124999999981064,
+        0.0502919999998408,
+        0.037915999999915684
+      ],
+      "median_ms": 0.0502919999998408,
+      "valid": true,
+      "area_mm2": 4990.299600098855,
+      "step": "occt-guided-hood.step",
+      "sha256": "55610463c48d6308abd82a84d7c238cc0041aa293b508a5775f8840e24c91742"
+    },
+    "twist-scale-sweep": {
+      "milliseconds": [
+        0.8079579999999975,
+        0.9427499999998812,
+        0.7187079999999568,
+        0.587499999999963,
+        0.5607080000000764
+      ],
+      "median_ms": 0.7187079999999568,
+      "valid": true,
+      "area_mm2": 2032.7384371095188,
+      "step": "occt-twist-scale-sweep.step",
+      "sha256": "207d13e17a8d73e501089da9a8844dd5ce3fe8b8341ebceed526de231b77dd60"
+    },
+    "adjacent-g1-fill": {
+      "milliseconds": [
+        63.863582999999835,
+        62.18341699999996,
+        61.65883299999986,
+        64.63737499999999,
+        63.83075000000016
+      ],
+      "median_ms": 63.83075000000016,
+      "valid": true,
+      "area_mm2": 426.7747839955736,
+      "step": "occt-adjacent-g1-fill.step",
+      "sha256": "f88c71f926d8f0811c3669ea2727f16b91ded4bd2660248ae392f56da4537d7a"
+    },
+    "g2-face-bridge": {
+      "milliseconds": [
+        389.58000000000004,
+        419.959666,
+        382.111375,
+        400.39783400000005,
+        465.80258299999986
+      ],
+      "median_ms": 400.39783400000005,
+      "valid": true,
+      "area_mm2": 464.66273959177676,
+      "step": "occt-g2-face-bridge.step",
+      "sha256": "02db1efe520abea70343afccc77abea0be36d4a31ff5a7d968a92a51d2570eb3"
+    },
+    "imported-untrim": {
+      "milliseconds": [
+        0.03825000000023948,
+        0.009458000000073241,
+        0.006500000000020378,
+        0.005999999999950489,
+        0.0052500000000677005
+      ],
+      "median_ms": 0.006500000000020378,
+      "valid": true,
+      "area_mm2": 1727.291476733056,
+      "step": "occt-imported-untrim.step",
+      "sha256": "0c264ddc888722ffab3cfd9d5d6f65053e70ad92e4dfd016369f70d3cb6d3b75"
+    },
+    "imported-window": {
+      "milliseconds": [
+        0.22062500000030738,
+        0.05125000000028024,
+        0.015125000000004718,
+        0.013624999999795051,
+        0.012667000000021744
+      ],
+      "median_ms": 0.015125000000004718,
+      "valid": true,
+      "area_mm2": 1099.1307207837833,
+      "step": "occt-imported-window.step",
+      "sha256": "0f378e7f69b2a8c155bd5979f8119b3a31f0d9ea9a68ecc814ae83541d2f4c51"
+    }
+  }
+}

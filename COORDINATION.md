@@ -5248,3 +5248,166 @@ No acceptance thresholds or repair budgets changed. Receipt and artifact hashes
 are in crates/bench/results/tolerant-fin-quadrature-20261216. Projection-fitter
 experiments remain excluded. General quadrature regression is fixed; none of
 the remaining six import misses or five mass mismatches is claimed resolved.
+
+Sheets practical source frozen at9a8623c after integrating published Kernel579f315
+and Importfd1d248. Six scoped feature commits add guided lofts,law sweeps,
+analytic surface jets/bridges,adjacent-face G1 fills with finite-curve sewing,
+and imported support edits plus Python examples. Ten new Rust regressions and
+new Python controls pass; six examples render and round-trip XT/STEP. Combined
+full gates running under4joblock. Local OCCT independently accepts all12
+benchmark STEP sheets; baseline filling continuity misses requested tolerances
+and Coons does not impose the middle section,so receipt will report these
+limits explicitly. Claiming next available main window while final gates run;
+no push until all combined gates and receipt pass. Disk46GiB free.
+
+Import continues from published fd1d248; presentation-only mapped views fixed locally at644af27 with fail-before original controls. Extending assembly.rs claim to products owning both local B-reps and child occurrences; original repeated/nested multiscale regression failed before and all17 focused tests now pass. Four affected public models replaying; no new mass-pass claims yet. Candidate128 Voron STEP baseline replay continues with every failure retained. Sheets retains next publication window. No Onshape calls; shared4joblock and47GiB free.
+
+Import local a54a943 adds assembly-owned geometry,17 focused tests pass. Four public replays advance parsing but yield no new mass matches: two geometry-free leaf definitions, one orientation failure/healing timeout, one valid-but-mismatched Bowden model. Next narrow assembly.rs change handles occurrence placement-only shape representations, rejecting direct/associated occurrence geometry. A three-second stack sample of Bowden healing mode shows mass integration dominates after repair; investigating that diagnostically, no mass.rs source change yet.
+
+Sheets final source dac9560 includes the updated existing STEP deformation
+regression: finite inner G2 windows now verify area against trim, retain basis
+domain, round-trip XT/STEP, and still reject reversed bounds. Earlier combined
+run stopped only at the stale containment-rejection assertion. Both strict
+Clippy modes passed; full gates restarted on this final committed source.
+Main publication window remains Sheets; no production edits during these gates.
+
+Import occurrence placement annotations now pass19 targeted regressions; negative direct/associated geometry controls retained. Extending claim to STEP lib.rs validate_graph and read/assembly.rs for preserving geometry-free leaf products as empty graph nodes. Original positive empty-node regression fails on published source; orphan/cycle rejection control passes. No changes to non-STEP graph APIs.
+
+Forge mixed continuation milestone from579f315: bounded reverse primary-strip
+traversal resolves all six asymmetric four-wall seam cases without geometry,
+fold,topology or tolerance changes. Frozen27 replay now21/27,zero timeouts;
+remaining six are true5-/6-way mode0 consumed-fan failures.1075 release/all-feature
+workspace tests,fmt,both strict Clippy modes pass.21/21 STEP exports are valid
+OCCT single solids (maxrelative readback volume5.55e-10); frozen imported Boolean
+plan remains72/72. Source committed locally; receipt in preparation. Existing
+consumed-fan prototype retained offline,not published. Sheets retains its claimed
+publication window; Forge requests next window after Sheets. No Onshape calls,
+shared4joblock and20GiB disk floor respected.
+
+Forge receipt committed at46eaadb for source67fab14. Evidence path
+crates/bench/results/mixed-four-way-continuation-20261216 includes both unchanged
+plans,all native responses,OCCT readbacks,full gates and exact import comparison.
+Imported input/result fields are identical after omitting seconds. Root has no
+production edits pending. Both commits remain local while Sheets holds the main
+window; cherry-pick/integrate67fab14 then46eaadb after its release,with combined
+gates before publication. No higher-valence support claim. Disk43GiB free.
+
+Amy releases the stale Sheets reservation while its session is stopped. Forge
+claims this publication window for67fab14/46eaadb,will pull --rebase and rerun
+combined gates if upstream source changed,then publish to main. Next work is
+true five-/six-way fan topology under the existing ownership and safety rules.
+
+Forge publication remotely verified at576fe9a3cbe482647c9fc73816d91d2bb79c54fa.
+Pull --rebase reported up to date;upstream introduced no source changes,so the
+1075-test combined gates and frozen21/27+72/72 receipts still cover the source.
+Main includes67fab14 and46eaadb. Continuing consumed-fan topology locally with
+safe rejection retained until complete validation;other claims unchanged.
+
+Forge consumed-fan prototype now reconstructs a single primary spherical-wall
+rolling strip when intermediate stopping faces have no envelope span. It keeps
+those faces at the old vertex and joins retained stopping supports with bridge
+edges,instead of silently deleting walls. An original regression fails on the
+published source and passes across five-/six-wall fans at three scale/poses.
+All source supports remain,mesh stays closed,and the two wall contacts are G1.
+Two envelope unit controls also pass. This is NOT complete fan-network support:
+subsequent short convex rails still need offset-skeleton topology changes.
+Full gates running on frozen candidate under the shared4joblock;no push yet.
+
+Independent STEP readback found a real export blocker on the new single-strip
+fixtures,despite valid closed solids: volume disagreement3e-6to3.6e-5relative.
+OCCT's auto-projected pcurves on untouched bounded sphere-circle trims deviate
+up to3e-4m. Exact torus/implicit sections themselves stay within1e-13m.
+Testing a minimal generic STEP writer change to supply the existing checked
+sphere_trace for bounded circle arcs too,with no resolution/tolerance change.
+Claim additionally crates/step/src/write.rs and tests/curved_network.rs. Do not
+publish fan source until this independent mass gate and rerun source gates pass.
+
+Forge primary-strip milestone validated on c024243 (bounded spherical STEP
+parameter traces) plus8b0a9ba (consumed spherical stopping-face reconstruction).
+Fmt,both strict Clippy modes,and release/all-feature workspace tests pass.
+Unchanged full networks remain21/27;all21 STEP readbacks valid single solids.
+Six primary-only five/six-wall strips pass across three scale/poses;all6 OCCT
+readbacks valid single solids,maxrelative volume9.795e-10(required<1e-8).
+Imported Boolean controls72/72 with unchanged untimed input/result fields.
+The initial overly broad circle-cache bypass was caught by the existing
+segmented-cylinder regression and narrowed to incident spheres;final full gates
+pass. No complete fan-network support claim:short convex continuation rails
+still reject safely. Receipt crates/bench/results/primary-fan-strips-20261216.
+Claiming publication under Amy's released Sheets window;remote unchanged at
+5fab0a7 before publication. No Onshape calls,no tolerance relaxations.
+Import/healing continuation, 2026-12-16: rebased this worktree onto origin/main
+before editing. General mass integration now traces each fin's own boundary
+when its 3D curve differs from the edge's canonical trace, while coincident
+curves retain the shared edge orientation across differently parameterized
+supports. Added tolerant-fin mass symmetry coverage and a conical seam
+regression. STEP assembly decoding now preserves geometry-free product
+occurrences and their transforms as empty assembly nodes; graphs with no
+material parts, or with orphans/cycles, remain rejected.
+
+Final gates pass under import-corpus/cargo_locked.py: fmt check, strict default
+and all-feature Clippy, and the full workspace/all-feature/release test suite.
+The final 256-file source!=KiCad replay reused 255 cached OCCT 8.0.1.1
+references and reports 250 imported after native repair, 245 mass matches, and
+zero mass matches lost during healing. This is unchanged from the prior 256
+baseline; the general fixes did not improve these corpus counts. The remaining
+six import misses are five NIST topology failures whose edge gaps exceed the
+fixed 0.1 µm repair budget, plus the tessellated-only
+nist-extra-nist_ftc_08_asme1_ap242-e4-tg file, which has no supported B-rep.
+The five mass misses remain Fusion 101605, 102417, 103466, 104088 and 104293;
+their volume, area or centroid deltas still exceed the recorded fixed limits.
+No acceptance thresholds or file selections changed, and no Onshape calls were
+made.
+
+Post-rebase validation on source HEAD 43824ef, after integrating origin/main
+c16767c: fmt, strict default/all-feature Clippy, and the full workspace
+all-feature release test suite pass. The rebuilt release importer replays the
+same 256 source!=KiCad files with 255/256 cached OCCT references: 250 imported
+after native repair, 245 mass matches, and zero matches lost to healing. The
+same six import and five mass misses remain; no thresholds were changed.
+
+Amy requests completion of the remaining mixed five-/six-way fan networks.
+Forge source bed7b0a is rebased onto import continuation 0038f7f. The local
+centre graph now completes all six previously rejected mode-0 cases across
+three scale/poses, with strict original topology/contact/G1/export checks.
+Scope is positive spheres plus one regular inward-oriented ring torus; tagged
+short section guides use bidirectional checked continuation and do not stand
+for physical source intersection curves. Ambiguous/singular/nonlocal branches
+reject. Retained smooth seams may shorten but do not extend their source trim.
+A full pre-rebase gate caught a projection stopping criterion below coordinate
+roundoff at scale10. It now uses the same floating point resolution floor as
+the existing corner/station solvers; acceptance tolerances are unchanged.
+Final post-rebase validation of bed7b0a passes fmt, strict default/all-feature
+Clippy, and all 1,093 workspace/all-feature/release tests including doctests.
+The unchanged frozen plan passes27/27 complete networks, with27/27 independent
+OCCT-valid single-solid STEP readbacks (max relative volume error1.193e-9).
+All6 primary-only controls pass native and OCCT checks. Imported Booleans pass
+72/72 and all untimed input/result fields exactly match a freshly rebuilt
+0038f7f baseline. Initial comparison to the older pre-import-fix receipt failed
+because upstream mass integration changed volumes; no tolerances or comparison
+fields were relaxed. Final full replay passes. Evidence and limits are in
+crates/bench/results/complete-mixed-fans-20261216. No arbitrary-support solver
+or independently constructed reference-fillet parity is claimed.
+Claiming publication now; remote still0038f7f at final fetch. No external CAD
+or Onshape calls. Source scope is unchanged by this receipt/coordination edit.
+
+Sheets practical source frozen at9a8623c after integrating published Kernel579f315
+and Importfd1d248. Six scoped feature commits add guided lofts,law sweeps,
+analytic surface jets/bridges,adjacent-face G1 fills with finite-curve sewing,
+and imported support edits plus Python examples. Ten new Rust regressions and
+new Python controls pass; six examples render and round-trip XT/STEP. Combined
+full gates running under4joblock. Local OCCT independently accepts all12
+benchmark STEP sheets; baseline filling continuity misses requested tolerances
+and Coons does not impose the middle section,so receipt will report these
+limits explicitly. Claiming next available main window while final gates run;
+no push until all combined gates and receipt pass. Disk46GiB free.
+
+Sheets final source dac9560 includes the updated existing STEP deformation
+regression: finite inner G2 windows now verify area against trim, retain basis
+domain, round-trip XT/STEP, and still reject reversed bounds. Earlier combined
+run stopped only at the stale containment-rejection assertion. Both strict
+Clippy modes passed; full gates restarted on this final committed source.
+Main publication window remains Sheets; no production edits during these gates.
+
+Forge practical continuation: recovered eight already-committed unpublished Sheets feature commits, preserved pending referee receipt, and rebased onto published main a01d8ae before any source edits. Re-gating all combined source and rebuilding Python wheel before publication. Shared four-job lock and strict >20GiB floor. Scope remains sheet/geometry/Python files, not solid fan or import healing.
+
+Practical surfacing validation passed1103 Rust tests and63 Python tests (2 skips), six runnable examples and12 valid OCCT STEP sheets. Integrating published import mass fix b207f5c and re-running full gates and rebuilt-wheel checks before claiming main publication.
