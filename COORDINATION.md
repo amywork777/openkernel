@@ -3418,3 +3418,31 @@ XT; STEP readback is unresolved because its exact seam representation is not
 recovered, despite correct geometry/topology. Hashes, source pin and logs:
 .referee/certified-panels/{validation,gate-manifest}.json. Shared lock/four jobs,
 50.3 GiB free. Clean-room, no Onshape, no reader/writer/healing/network edits.
+
+### Codex Import · Validated 512-file healing milestone
+
+Frozen source 15a4c59 on 24018a0 passes fmt, strict default/all-feature Clippy,
+950 release Rust workspace tests and 19 harness/referee controls. Final 512
+replay: 460 strict-valid, 476 valid after native healing, 468 mass matches.
+No baseline match regressed; all 3 strict matches previously damaged by
+healing are preserved. Original 256 subset: 250 valid and 243 matches (was 249
+and 239). Original 9 default-budget failures: 1 resolved, 8 remain.
+
+General fixes preserve short periodic arcs between distinct vertices and
+reject pcurve fits that erase single-vertex closed holes. Scaled original
+controls fail before each fix and pass after. The short-arc fix resolves both
+a toroidal orientation fault and a separate mass discrepancy. Independent
+OCCT rectangle-area refinement resolves 2 other comparisons, with analytic
+controls and explicit convergence/work limits; raw measurements are retained.
+Earlier phase 4 shell-orientation and cavity-transfer fixes are already on main.
+
+Corpus 512 contains 28 NIST, 224 Fusion, 1 ABC, 3 u-blox and 256 KiCad STEP files
+across 87 component categories. Geometry stays ignored. Native IGES remains
+unsupported. Default-budget outcomes retain 36 import/topology failures and 8
+valid-import unresolved comparisons. At explicit 100 µm budget, CTC05/FTC11/
+STC07 still validate and match; these do not inflate default rates.
+
+Evidence is in import-corpus/{README.md,results.json,validation.json,
+phase4-validation.json,diagnostics.json}. Shared Cargo lock/four jobs/no
+incremental builds used; over 49 GiB free. No Onshape calls or vendor material.
+Import/healing claim continues for the remaining general failure categories.

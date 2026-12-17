@@ -39,61 +39,52 @@ permits up to 100 µm of repair. The reader's 0.1 µm minimum uncertainty remain
 fixed, so increasing the repair budget alone does not hide input faults.
 Larger-budget diagnostics are separate from default-budget pass rates.
 
-## Current 512-file milestone
+## Recorded 512-file replay
 
-Source `2ced011` adds independent exterior/cavity-shell orientation repair and
-fixes OCCT overload selection that discarded cavity shells during independent
-STEP transfer. Original box-with-cavity controls verify topology, volume, area
-and centroid; native controls cover all four shell-orientation combinations.
-All 938 release workspace tests, both strict Clippy configurations, fmt and 15
-harness/referee controls pass. The 512-file replay is running; the historical
-256-file results below are not pass rates for the enlarged corpus. Reference
-changes are distinct from native repair gains. IGES import remains unsupported.
-
-## Recorded 256-file replay
-
-| Source | Files | Strict valid | Valid after native healing | OCCT mass matches after native healing |
+| Source | Files | Strict valid | Valid after native healing | OCCT mass matches, strict or healed |
 | --- | ---: | ---: | ---: | ---: |
 | ABC | 1 | 0 | 1 | 1 |
-| Fusion 360 Gallery | 224 | 222 | 223 | 213 |
+| Fusion 360 Gallery | 224 | 223 | 224 | 217 |
+| KiCad | 256 | 212 | 226 | 225 |
 | NIST MBE PMI | 28 | 22 | 22 | 22 |
 | u-blox | 3 | 3 | 3 | 3 |
-| **Total** | 256 | 247 | 249 | 239 |
+| **Total** | 512 | 460 | 476 | 468 |
 
-Source `b8695da` passes fmt, strict default/all-feature Clippy, all 918 release
-workspace tests and 14 harness/referee controls. The frozen binary and manifest hashes
-are recorded in `validation.json`.
+Source `15a4c59` passes fmt, strict default/all-feature Clippy, 950 release workspace
+tests and 19 harness/referee controls. `validation.json` records the clean source,
+frozen executable, manifest and log hashes.
 
-The original 124-file subset now has 115 mass matches, up from 108. **7 of the original
-16 unresolved comparisons are resolved**; 9 remain. All 20/20 pilot files match.
-Previously matching cases that regressed: 0.
+Default-budget validity is 93.0% and strict-or-healed mass matching is 91.4%. Healing
+alone matches 468/512. **Strict matches lost after healing: 0**, down from three in the
+first 512-file replay. Previously matching cases lost: 0. All 20/20 pilot cases match.
 
-The default-budget validity rate is 97.3% (249/256), and the mass-match rate is 93.4%
-(239/256). Results include seven import/topology failures and ten valid-import
-unresolved comparisons. Unsupported inputs, invalid references and timeouts remain in
-the denominator. `results.json` retains every error, measurement and topology delta.
+The previous 256-file subset now has 243 matches versus 239. Of the nine outstanding
+original default-budget failures, 1 more resolve and 8 remain. The original 124-file
+subset has 116 matches versus its first 108. Unsupported inputs, invalid references and
+timeouts stay in the denominator.
 
-Raw OCCT transfer measurements yield 235 mass matches; prepared references yield 239.
-Reference preparation is recorded separately and is not native healing. Importing OCCT's
-rewritten output matches 91/256; this diagnostic does not increase native counts.
+Native changes orient exterior and cavity shells independently, retain short periodic
+arcs between distinct vertices, and reject fitted pcurves that collapse single-vertex
+closed edges. Original scaled controls fail before the arc/hole fixes and pass
+afterwards. The hole guard preserves all three BGA strict-import matches previously
+damaged by healing.
 
-Successful native-healing runs rebuild 95,508 pcurves and split 2 disconnected vertex
-fans. Curved sewing and spline reconstruction have original synthetic regression
-coverage. The default 0.1 µm budget does not permit repairing the 5–50 µm NIST trim
-deviations.
+Reference changes are separate: explicit OCCT overload selection retains cavity shells;
+bounded knot-panel quadrature refines recognized rectangular spline faces of solids only
+when successive orders converge. Analytic cylinder and box controls, a valid hole
+rejection control, polynomial quadrature controls and work-limit checks pass. This
+numerical convergence estimate is not a certified global error bound. Raw OCCT
+properties and its original error estimates remain recorded alongside per-face
+refinement estimates.
 
-`diagnostics.json` records explicit 10/100 µm budget trials separately. At 100 µm, FTC11
-reconstructs three faulty spline trims; CTC05 and STC07 also become valid through pcurve
-repair. All three match the unchanged mass thresholds. CTC04 and STC10 remain invalid
-even at 100 µm. These larger-budget outcomes do not count toward the headline rates.
-Tessellated-only input is not claimed as recovered exact B-rep.
+Raw OCCT properties match 461/512; prepared references match 468/512. No comparison
+threshold was relaxed. The rewritten-OCCT-file diagnostic matches 227/512 and does not
+increase native counts.
 
-The remaining failures comprise five NIST edge/support problems, one tessellated-only
-file, one newly found toroidal loop-orientation failure, one unsupported mass boundary
-and nine mass mismatches. The comparisons include area integration uncertainty.
-Tightening OCCT's requested integration precision changes two spline-model areas
-materially; those cases remain unresolved. No per-file repair branches or relaxed
-comparison thresholds are used.
+`diagnostics.json` records the explicit larger-budget NIST trials and unresolved cases.
+The 10/100 µm trials do not count toward default 0.1 µm results. Tessellated-only STEP
+is not recovered as exact B-rep; native IGES import remains unsupported. Downloaded
+models stay in the ignored cache.
 
 ## Stages and acceptance
 
@@ -146,9 +137,9 @@ performed an operation.
 | Sew gaps | Complete line/circle/compatible NURBS boundary edges within one shell; whole-span control-hull bounds, preserved per-fin traces and tracked original vertex positions |
 | Tiny edges | Exact removal of redundant degree-two collinear corners |
 | Sliver faces | Merge coplanar partitions selected by area/perimeter width; retain thin walls and noncoplanar bevels |
-| Orientation | Resolve erroneous face senses and reverse inward closed bodies; separate disconnected vertex fans in a transaction |
+| Orientation | Resolve erroneous face senses, orient exterior/cavity shells independently, and separate disconnected vertex fans in a transaction |
 | Splines | Exact parameter normalization; reconstruct faulty trims from analytic support intersections when the old spline fits an explicit repair tube |
-| Pcurves | Project missing fin curves onto their support, accept paired tolerant-edge representations only after validation, retain usable closed-edge intervals |
+| Pcurves | Project missing fin curves onto their support, accept paired tolerant-edge representations only after validation, retain usable ring and single-vertex closed-edge intervals |
 
 Partial/ring gap sewing, arbitrary feature collapse, noncoplanar sliver
 removal, arbitrary singular spline reconstruction and inter-body shell

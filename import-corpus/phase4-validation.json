@@ -1,17 +1,21 @@
 {
-  "source_commit": "2ced011",
-  "rust_tests": 938,
-  "python_controls": 15,
-  "fmt": "passed",
-  "strict_clippy_default": "passed",
-  "strict_clippy_all_features": "passed",
-  "release_workspace_tests": "passed",
-  "cargo_build_jobs": 4,
-  "cargo_incremental": false,
-  "cargo_lock": "/tmp/openkernel-cargo-amy.lock",
-  "gate_log_sha256": "fd8446c2b1d4dbdea30a5d5dfa02b18d19913798f6efe1361d0e35ab53df50ca",
-  "python_log_sha256": "838dd1848d816b5ecac74da5dca7164fb0a0fa7add315e9f5ac64619c59fd70e",
-  "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+  "source_commit": "15a4c5945455fb6db5eb8aafafd13b54d128afbb",
+  "replay_status": "completed",
   "manifest_files": 512,
-  "replay_status": "in progress; prior 256-file results retained"
+  "rust_tests": 950,
+  "python_controls": 19,
+  "corpus_summary": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 476,
+    "mass_match_after_native_repair": 468,
+    "native_repair_imported": 476,
+    "native_repair_mass_match": 468,
+    "native_imported": 460,
+    "native_mass_match": 452,
+    "occt_healed_imported": 227,
+    "occt_healed_mass_match": 227
+  },
+  "results_sha256": "a5eac2706f7cf515ad37dd8a2dfa486420c7cf0bf3403a4d9e9625d21d2635d4",
+  "details": "validation.json"
 }
