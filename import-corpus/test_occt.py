@@ -133,8 +133,55 @@ class RefereeTests(unittest.TestCase):
         for key in raw.keys()-{'area'}:
             self.assertEqual(raw[key], refined[key])
 
+    def test_rectangular_spline_face_accepts_subdivided_sides_and_reversal(self):
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_NurbsConvert
+        from OCP.TopoDS import TopoDS
+        polygon = BRepBuilderAPI_MakePolygon()
+        for x, y in [(0., 0.), (4., 0.), (10., 0.), (10., 20.), (0., 20.)]:
+            polygon.Add(gp_Pnt(x, y, 0.))
+        polygon.Close()
+        face = BRepBuilderAPI_MakeFace(polygon.Wire(), True).Face()
+        face = TopoDS.Face(BRepBuilderAPI_NurbsConvert(face, True).Shape())
+        self.assertTrue(occt_probe.measure(face)['valid'])
+        for candidate in [face, TopoDS.Face(face.Reversed())]:
+            rectangle = occt_probe.rectangular_spline_face(candidate)
+            self.assertIsNotNone(rectangle)
+            area, diagnostics = occt_probe.spline_rectangle_area(*rectangle)
+            self.assertEqual(diagnostics['status'], 'converged')
+            self.assertAlmostEqual(area, .0002, places=14)
+        # A backtracking side covers the same interval more than once.
+        overlap = BRepBuilderAPI_MakePolygon()
+        for x, y in [(0., 0.), (10., 0.), (4., 0.), (10., 0.), (10., 20.), (0., 20.)]:
+            overlap.Add(gp_Pnt(x, y, 0.))
+        overlap.Close()
+        malformed = BRepBuilderAPI_MakeFace(overlap.Wire(), True).Face()
+        malformed = TopoDS.Face(BRepBuilderAPI_NurbsConvert(malformed, True).Shape())
+        self.assertIsNone(occt_probe.rectangular_spline_face(malformed))
+
+    def test_spline_area_resolves_an_interior_stationary_line(self):
+        from OCP.Geom import Geom_BSplineSurface
+        from OCP.collections import Array2_gp_Pnt as TColgp_Array2OfPnt
+        from OCP.collections import Array1_double as TColStd_Array1OfReal, Array1_int as TColStd_Array1OfInteger
+        knots = TColStd_Array1OfReal(1, 2)
+        knots.SetValue(1, 0.)
+        knots.SetValue(2, 1.)
+        um, vm = TColStd_Array1OfInteger(1, 2), TColStd_Array1OfInteger(1, 2)
+        for i in [1, 2]:
+            um.SetValue(i, 3)
+            vm.SetValue(i, 2)
+        # x=(u-c)^2, y=v: area is integral |2(u-c)|, not a CAD solid.
+        for c in [.5, .37]:
+            poles = TColgp_Array2OfPnt(1, 3, 1, 2)
+            for i, x in enumerate([c*c, c*c-c, (1-c)**2], 1):
+                for j in [1, 2]:
+                    poles.SetValue(i, j, gp_Pnt(x, j-1., 0.))
+            surface = Geom_BSplineSurface(poles, knots, knots, um, vm, 2, 1, False, False)
+            area, diagnostics = occt_probe.spline_rectangle_area(surface, (0., 1., 0., 1.))
+            self.assertEqual(diagnostics['status'], 'converged')
+            self.assertAlmostEqual(area, (c*c+(1-c)**2)/1e6, places=14)
+
     def test_gauss_rule_integrates_polynomials_and_has_unit_symmetry(self):
-        for order in [24, 48, 96]:
+        for order in [12, 24, 48, 96]:
             rule = occt_probe.gauss_rule(order)
             self.assertAlmostEqual(sum(w for _, w in rule), 2., places=13)
             self.assertAlmostEqual(sum(w*x**10 for x, w in rule), 2/11, places=13)
