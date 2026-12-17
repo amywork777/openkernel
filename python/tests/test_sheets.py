@@ -751,3 +751,36 @@ def test_imported_cylinder_rim_layers(tmp_path, reverse, extension, operation, s
             layer = sheet.thicken(distance)
             assert layer.is_valid
             assert layer.volume == pytest.approx(volume, rel=1e-7, abs=0)
+
+@pytest.mark.parametrize("kind", ["sphere", "torus"])
+@pytest.mark.parametrize("scale", [.01, 1.])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("extension", ["step", "x_t"])
+def test_imported_closed_constant_fields(tmp_path, kind, scale, reverse, extension):
+    import math
+    from openkernel import Sphere, Torus
+    radius = (2 if kind == "sphere" else 1)*scale
+    solid = Sphere(radius) if kind == "sphere" else Torus(3*scale, radius)
+    source = Sheet.from_faces(solid, [0])
+    if reverse:
+        source = source.reversed()
+    path = tmp_path / f"closed-field.{extension}"
+    (source.export_step if extension == "step" else source.export_xt)(path)
+    source = Sheet.read(path)
+    u = (-8., -8.+math.tau)
+    v = (-math.pi/2, math.pi/2) if kind == "sphere" else (.3, .3+math.tau)
+    for distance in [-.05*scale, 0., .05*scale]:
+        r = radius + distance*(-1 if reverse else 1)
+        area = 4*math.pi*r*r if kind == "sphere" else 4*math.pi**2*3*scale*r
+        offset = source.variable_offset([[distance]*2]*2, u=u, v=v)
+        assert offset.is_valid and offset.counts == (1, 0, 0)
+        assert offset.area == pytest.approx(area, rel=1e-8, abs=0)
+        (offset.export_step if extension == "step" else offset.export_xt)(path)
+        readback = Sheet.read(path)
+        assert readback.is_valid and readback.counts == (1, 0, 0)
+        assert readback.area == pytest.approx(area, rel=1e-8, abs=0)
+    with pytest.raises(ValueError):
+        source.variable_offset([[.01]*2]*2, u=(.2, 1.2), v=v)
+    collapse = (-3 if kind == "sphere" else 3)*scale*(-1 if reverse else 1)
+    with pytest.raises(ValueError):
+        source.variable_offset([[collapse]*2]*2, u=u, v=v)

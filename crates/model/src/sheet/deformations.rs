@@ -40,6 +40,34 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
             return Err(bad("offset field and support domains differ"));
         }
     }
+    // Periodicity belongs to the finite fit window, not just its support.
+    // A partial cylinder/torus patch must not close its unrelated endpoints.
+    let full_period = |window: Interval, range: openkernel_geom::ParamRange| {
+        range.period().is_some_and(|period| {
+            (window.length() - period).abs() <= 64. * f64::EPSILON * period.abs().max(1.)
+        })
+    };
+    // A constant field on a complete analytic support is an exact normal
+    // offset. Fitting invents singular polar derivatives and cannot rebuild
+    // the legitimately empty boundary of a closed face.
+    if sheet.face(sheet.faces().next().unwrap()).loops.is_empty()
+        && matches!(s, Surface::Sphere(_) | Surface::Torus(_))
+        && distances
+            .points()
+            .iter()
+            .all(|p| p.x == distances.points()[0].x)
+    {
+        let covers_support = full_period(u, s.u_range())
+            && if matches!(s, Surface::Sphere(_)) {
+                v == s.v_range().interval
+            } else {
+                full_period(v, s.v_range())
+            };
+        if !covers_support {
+            return Err(bad("offset field does not cover the closed support"));
+        }
+        return super::offset_sheet(sheet, distances.points()[0].x);
+    }
     let degree = (5.max(distances.u_degree()), 5.max(distances.v_degree()));
     let union = |field: &KnotVector,
                  other: Option<&KnotVector>,
@@ -69,13 +97,6 @@ pub fn variable_offset_sheet(sheet: &Body, distances: &NurbsSurface) -> Result<B
             s.point(u, v) + s.normal(u, v)? * distances.point(u, v).x,
             1.,
         ))
-    };
-    // Periodicity belongs to the finite fit window, not just its support.
-    // A partial cylinder/torus patch must not close its unrelated endpoints.
-    let full_period = |window: Interval, range: openkernel_geom::ParamRange| {
-        range.period().is_some_and(|period| {
-            (window.length() - period).abs() <= 64. * f64::EPSILON * period.abs().max(1.)
-        })
     };
     let fit = NurbsSurface::approximating(
         (degree.0, union(distances.u_knots(), uk, degree.0)?),
