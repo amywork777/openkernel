@@ -342,3 +342,19 @@ skins through the existing `Shape` operators (`+`, `&`, `-`). It does not resolv
 local offset singularities or all self-intersecting offset arrangements.
 `python/examples/nonswept_layers.py` exports those three results, the component
 layers, certified distinct-support panels, and a tolerant XT readback control.
+
+Closed face selections now form volume-free `Sheet` skins. Sewing a closed skin
+restores a solid. Accurate outward sphere and ring-torus skins support radial
+thickening through cavity collapse; circular spherical caps also fill when the
+inner radius reaches zero. Outward torus layers beyond central-hole closure
+retain the analytic positive-radius envelope and discard the overlapping lobe.
+The exact horn-torus pinch is rejected as non-manifold. These paths require
+whole closed supports or one complete circular spherical-cap rim; arbitrary
+trimmed NURBS cusp/envelope arrangements remain unsupported.
+
+NURBS offset fitting rejects sampled principal focal crossings, including the
+case where both tangent directions reverse and the normal orientation alone
+looks unchanged. This guard does not certify continuous regularity between
+samples or absence of global self-intersections.
+`python/examples/offset_envelopes.py` exports closed skins and layers on both
+sides of the sphere-collapse and torus-hole-closure events.

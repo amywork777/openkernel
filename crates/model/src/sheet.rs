@@ -1,4 +1,4 @@
-//! Open sheets. Rectangular trims retain their supporting surface, so a
+//! Surface sheets. Rectangular trims retain their supporting surface, so a
 //! spline sheet can be untrimmed without reconstructing lost geometry.
 use crate::{copy_under, extrude, ModelError, Profile};
 use openkernel_geom::{Curve, Line, NurbsCurve, NurbsSurface, Plane, Surface};
@@ -285,10 +285,16 @@ fn polygon(sheet: &Body) -> Result<(Plane, Vec<Vec3>), ModelError> {
 /// Thicken a regular trimmed sheet, retaining holes and periodic boundaries.
 /// Same-support partitions are coalesced; regular different-support junctions
 /// use miter joins. Global intersections between distant walls are not certified.
-/// The returned solid has a cap at the original sheet and one at `distance`.
+/// Regular layers have a cap at the original sheet and one at `distance`.
+/// Accurate outward spherical caps and closed sphere/ring-torus skins instead
+/// regularize radial collapse: vanished inner cavities are removed, and torus
+/// hole closure keeps only the outer envelope. A horn pinch is rejected.
 pub fn thicken_sheet(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     if !distance.is_finite() || distance == 0. {
         return Err(bad("thickness must be finite and nonzero"));
+    }
+    if let Some(body) = radial::thicken(sheet, distance)? {
+        return Ok(body);
     }
     if sheet.kind() == BodyKind::Sheet && sheet.faces().count() > 1 {
         if !check(sheet).is_empty() {
@@ -339,8 +345,8 @@ mod sewing;
 
 /// Copy selected faces into a sheet, preserving shared edges, support geometry,
 /// trims and geometric tolerances. Node identities and attributes are not
-/// copied. The input is unchanged; duplicate or absent face IDs and selections
-/// without an open boundary are rejected.
+/// copied. Closed skins are allowed and carry no material volume until sewn
+/// or thickened. The input is unchanged; duplicate or absent face IDs are rejected.
 pub fn extract_sheet(source: &Body, faces: &[openkernel_topo::FaceId]) -> Result<Body, ModelError> {
     use std::collections::HashMap;
     if faces.is_empty() || faces.iter().any(|&f| !source.contains(f)) {
@@ -419,11 +425,6 @@ pub fn extract_sheet(source: &Body, faces: &[openkernel_topo::FaceId]) -> Result
             }
         }
     }
-    if !body.edges().any(|e| body.edge(e).fins.len() == 1) {
-        return Err(ModelError::Unsupported(
-            "face selection has no open boundary",
-        ));
-    }
     finish(body)
 }
 
@@ -496,3 +497,5 @@ pub use certificate::{certify_sheet_injective, certify_sheets_injective, SheetIn
 
 mod chart_vertices;
 pub use chart_vertices::canonicalize_sheet_charts;
+
+mod radial;

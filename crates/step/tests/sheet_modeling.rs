@@ -156,7 +156,12 @@ fn reject_disconnected_nonmanifold_and_nonfinite_sheets() {
 fn extract_trimmed_analytic_faces_without_mutation() {
     let solid = cylinder(&Frame::world(), 2., 3.).unwrap();
     let original = solid.clone();
-    assert!(extract_sheet(&solid, &solid.faces().collect::<Vec<_>>()).is_err());
+    let closed = extract_sheet(&solid, &solid.faces().collect::<Vec<_>>()).unwrap();
+    assert_eq!(closed.kind(), BodyKind::Sheet);
+    assert_eq!(mass_properties(&closed).unwrap().volume, 0.);
+    exchange(&closed);
+    let restored = sew_sheets(&[&closed]).unwrap();
+    assert!((mass_properties(&restored).unwrap().volume - std::f64::consts::PI * 12.).abs() < 1e-8);
     for face in solid.faces() {
         let sheet = extract_sheet(&solid, &[face]).unwrap();
         assert_eq!(sheet.kind(), BodyKind::Sheet);

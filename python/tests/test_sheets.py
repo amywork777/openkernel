@@ -349,3 +349,26 @@ def test_different_support_contact_certificate():
     a,b=panel(True),panel(False)
     assert Sheet.certify_together([a,b]) == 'unresolved'
     assert sew_sheets([a,b]).certify_injective() == 'certified'
+
+
+def test_closed_radial_skin_collapse_and_hole_closure(tmp_path):
+    import math
+    from openkernel import Sphere, Torus
+    ball = Sphere(2)
+    skin = Sheet.from_faces(ball, [0])
+    assert skin.thicken(-3).volume == pytest.approx(ball.volume)
+    assert sew_sheets([skin]).volume == pytest.approx(ball.volume)
+    torus = Sheet.from_faces(Torus(3, 1), [0])
+    with pytest.raises(ValueError, match='horn pinch'):
+        torus.thicken(2)
+    r, R = 3.5, 3
+    q = math.sqrt(r*r-R*R)
+    envelope = math.pi**2*R*r*r + 4*math.pi*q**3/3 + 2*math.pi*R*R*q + 2*math.pi*R*r*r*math.asin(R/r)
+    assert torus.thicken(2.5).volume == pytest.approx(envelope-2*math.pi**2*R)
+    for i, sheet in enumerate([skin, torus]):
+        for ext in ['step', 'x_t']:
+            path = tmp_path / f'closed-{i}.{ext}'
+            (sheet.export_step if ext == 'step' else sheet.export_xt)(path)
+            restored = Sheet.read(path)
+            assert restored.is_valid
+            assert restored.thicken(-3).volume == pytest.approx(sheet.thicken(-3).volume)
