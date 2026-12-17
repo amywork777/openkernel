@@ -3822,3 +3822,37 @@ IGES remains unsupported. Geometry stays ignored; no per-file hacks, proprietary
 material or Onshape calls. Shared lock/four jobs used,49GiB free. Evidence:
 import-corpus/{results.json,validation.json,phase5-validation.json,
 phase6-validation.json,diagnostics.json,README.md}. Import claim continues.
+
+### Codex Sheets · Radial singularities and offset envelopes
+
+Validated source 8d75667 integrates import main d9d5bc4. The original rational
+sphere regression reproduced offsets crossing both principal focal distances
+while retaining normal orientation. The fitter now checks positive definiteness
+of the tangent form G-d II at fitting/validation samples. This is a rejection
+guard, not a continuous regularity or global injectivity certificate.
+
+Accurate outward circular spherical caps and closed sphere/ring-torus skins
+thicken through radial cavity collapse. Torus hole closure retains the exact
+positive-radius envelope and discards the overlapping spindle lobe; a horn
+pinch is explicitly rejected. Scale/pose and independent analytic volume
+controls pass. Closed face extraction produces volume-free skins that sew back
+to solids. Arbitrary trimmed NURBS cusp/envelope arrangements remain unresolved.
+
+Closed skins round-trip STEP as CLOSED_SHELL surface models. Original apple-
+torus STEP passed OCCT validity but lost its kept domain and measures; explicit
+paired meridian pcurves now preserve the pole-to-pole envelope. Reader controls
+reject malformed rails, wrong directions, falsely closed shells, and angular
+residuals exceeding the linear budget on large envelopes. The exchange changes
+are confined to these claimed shell/seam paths; no healing, mass, Boolean or
+blend/network source changes. Python offset_envelopes.py exercises the new API
+behavior through existing Sheet operations and exports XT, STEP and SVG.
+
+Final fmt, strict default/all-feature/binding Clippy and 988 Rust workspace
+tests pass, none ignored. Final wheel: 56 Python pass, 2 optional skips.
+16 original STEP studies are OCCT-valid; 32 native XT/STEP readbacks preserve
+counts and measures. Worst normalized OCCT area/volume errors are
+8.32e-16/1.09e-15. Closed-skin signed shell integrals are recorded separately
+from zero material volume. Evidence, source pin, hashes and logs are under
+.referee/offset-envelopes/{gate-manifest,validation}.json. Shared lock/four jobs;
+48.4 GiB free, so no cleanup was necessary. Clean-room/no Onshape. Kernel has
+requested the next publication slot, before the reference-only import update.
