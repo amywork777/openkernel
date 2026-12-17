@@ -1,0 +1,514 @@
+[
+  {
+    "index": 0,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 130.79484994460017,
+    "relative_volume_error": 2.8031688694738096e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 1,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 3.7507968898836666,
+    "relative_volume_error": 4.580842960447255e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 2,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 4.983502320867858e-07,
+    "relative_volume_error": 2.3819667339237973e-09,
+    "budget_pass": true
+  },
+  {
+    "index": 3,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 8.886226583497979e-09,
+    "relative_volume_error": 9.956520818338505e-10,
+    "budget_pass": true
+  },
+  {
+    "index": 4,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 3.027653679991078e-07,
+    "relative_volume_error": 4.961981532992974e-10,
+    "budget_pass": true
+  },
+  {
+    "index": 5,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.0014937788690085397,
+    "relative_volume_error": 1.8696909256568248e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 6,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 2.3044295853979095,
+    "relative_volume_error": 4.60232700395533e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 7,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.0001059125487895916,
+    "relative_volume_error": 3.79329830019919e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 8,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 9.631258018006544e-08,
+    "relative_volume_error": 2.4517763244536413e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 9,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 1.7461210004239793,
+    "relative_volume_error": 3.179112513839378e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 10,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 4.015070482095761e-06,
+    "relative_volume_error": 5.5995384160958754e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 11,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.001600024943998055,
+    "relative_volume_error": 2.6833585433451226e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 12,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.00022103568624310066,
+    "relative_volume_error": 0.9048800875119787,
+    "budget_pass": false
+  },
+  {
+    "index": 13,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.0011368462329339544,
+    "relative_volume_error": 1.7586096942098678e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 14,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 657.6511871733601,
+    "relative_volume_error": 1.8430320571623022e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 15,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 3.424332939290626e-07,
+    "relative_volume_error": 1.501132731629875e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 16,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 935.3134349359661,
+    "relative_volume_error": 1.2958387334986765e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 17,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 9.484680266992226e-07,
+    "relative_volume_error": 2.7014876551623978e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 18,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 515.7447450376784,
+    "relative_volume_error": 1.232128789000361e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 19,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 3.0382935662815746e-08,
+    "relative_volume_error": 2.684199285445342e-10,
+    "budget_pass": true
+  },
+  {
+    "index": 20,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 4.1393758643301304e-09,
+    "relative_volume_error": 2.0517424137711974e-09,
+    "budget_pass": true
+  },
+  {
+    "index": 21,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.025989847638888845,
+    "relative_volume_error": 7.235287694203344e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 22,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.11365436195955554,
+    "relative_volume_error": 1.855998934328985e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 23,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.14356879900842096,
+    "relative_volume_error": 7.781176485840985e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 24,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 2.8841677577692343e-07,
+    "relative_volume_error": 4.1269676241419587e-10,
+    "budget_pass": true
+  },
+  {
+    "index": 25,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.8404936667869177,
+    "relative_volume_error": 2.9324374615336936e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 26,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 2515.3947954444816,
+    "relative_volume_error": 2.7298637219180724e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 27,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 1.0902384389856518e-05,
+    "relative_volume_error": 7.240936281561668e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 28,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 9.363497067749856e-05,
+    "relative_volume_error": 0.9701964849145078,
+    "budget_pass": false
+  },
+  {
+    "index": 29,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 750.7317446586449,
+    "relative_volume_error": 1.9286875028743687e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 30,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 5.6364574647320306e-05,
+    "relative_volume_error": 6.316477472268537e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 31,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 2233.3088743716144,
+    "relative_volume_error": 2.463807406521098e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 32,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 4.819082069972142e-07,
+    "relative_volume_error": 1.05275315173505e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 33,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.9661207016564334,
+    "relative_volume_error": 4.345531940889357e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 34,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 6.448359005563e-07,
+    "relative_volume_error": 6.180316594297469e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 35,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 1.0987044488391172e-06,
+    "relative_volume_error": 1.549814618795806e-10,
+    "budget_pass": true
+  },
+  {
+    "index": 36,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 6.616605983404193e-07,
+    "relative_volume_error": 1.1989039893361068e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 37,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.0017563848398037749,
+    "relative_volume_error": 1.1407554707525423e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 38,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 2.0811822228646078e-06,
+    "relative_volume_error": 3.052470386597348e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 39,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.25560692576785565,
+    "relative_volume_error": 1.3451750952876107e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 40,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.16635054548465722,
+    "relative_volume_error": 9.420029608240043e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 41,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 195.75596761679378,
+    "relative_volume_error": 0.9568286761397363,
+    "budget_pass": false
+  },
+  {
+    "index": 42,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.4498748163690292,
+    "relative_volume_error": 1.4777478599762162e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 43,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 1.621057366043039e-07,
+    "relative_volume_error": 1.2402922568711227e-09,
+    "budget_pass": true
+  },
+  {
+    "index": 44,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.0013540304704938416,
+    "relative_volume_error": 1.8435826492329895e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 45,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 3.805834099268712,
+    "relative_volume_error": 2.5117921806011673e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 46,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 91.39810210472888,
+    "relative_volume_error": 1.3606320782285443e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 47,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 2.218080165791658,
+    "relative_volume_error": 1.3854762237871383e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 48,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 274.2943128874114,
+    "relative_volume_error": 1.8319585901727846e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 49,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.18800361999916926,
+    "relative_volume_error": 2.8006017620594374e-11,
+    "budget_pass": true
+  },
+  {
+    "index": 50,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 5.4179231644312065,
+    "relative_volume_error": 1.1144190705336543e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 51,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 728.4276683071333,
+    "relative_volume_error": 1.2797867377604531e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 52,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.22012128694325925,
+    "relative_volume_error": 1.0362193308132395e-10,
+    "budget_pass": true
+  },
+  {
+    "index": 53,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 4.1900959386505444e-08,
+    "relative_volume_error": 3.458680790157726e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 54,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 244.87953894331076,
+    "relative_volume_error": 2.913207488798267e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 55,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 5.624354033690918e-08,
+    "relative_volume_error": 2.3649052264805065e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 56,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.25194381582070646,
+    "relative_volume_error": 4.536404630462929e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 57,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 8.52846753837255e-07,
+    "relative_volume_error": 2.9919639631886675e-14,
+    "budget_pass": true
+  },
+  {
+    "index": 58,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 2.4040607379261327e-05,
+    "relative_volume_error": 2.3579617630964735e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 59,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.18218137203567691,
+    "relative_volume_error": 5.784780267873141e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 60,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 1.2093898535861343,
+    "relative_volume_error": 1.1126191458079772e-13,
+    "budget_pass": true
+  },
+  {
+    "index": 61,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 0.00014902460603811692,
+    "relative_volume_error": 1.963064080281142e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 62,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 3834.3822538753593,
+    "relative_volume_error": 3.0256541074001877e-12,
+    "budget_pass": true
+  },
+  {
+    "index": 63,
+    "valid": true,
+    "solid_count": 1,
+    "volume": 420.9462823558897,
+    "relative_volume_error": 0.9027915666728291,
+    "budget_pass": false
+  }
+]

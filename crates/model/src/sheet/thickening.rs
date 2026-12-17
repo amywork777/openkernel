@@ -6,7 +6,41 @@ pub(super) fn thicken(sheet: &Body, distance: f64) -> Result<Body, ModelError> {
     let source = support(sheet)?;
     let shifted = super::offset_sheet(sheet, distance)?;
     let target = support(&shifted)?;
-    let wires = super::curved::wires(sheet)?;
+    let mut wires = super::curved::wires(sheet)?;
+    let mut source_chart = source.clone();
+    let mut target_chart = target.clone();
+    // Keep a wide polar lune away from the support seam. Independent
+    // exchange readers otherwise select its narrow periodic complement.
+    if wires.len() == 1
+        && wires[0]
+            .iter()
+            .filter(|uv| collapsed_spherical_pole(source, uv))
+            .count()
+            == 2
+    {
+        let (low, high) = wires[0]
+            .iter()
+            .flat_map(|uv| uv.points())
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), p| {
+                (low.min(p.x), high.max(p.x))
+            });
+        let span = high - low;
+        if span > std::f64::consts::PI && span < std::f64::consts::TAU {
+            let angle = low - (std::f64::consts::TAU - span) * 0.5;
+            for chart in [&mut source_chart, &mut target_chart] {
+                if let super::Surface::Sphere(sphere) = chart {
+                    sphere.x_axis = sphere.x_axis * angle.cos()
+                        + sphere.axis.cross(sphere.x_axis) * angle.sin();
+                }
+            }
+            let shift = openkernel_math::Transform::translation(openkernel_math::Vec3::X * -angle);
+            for uv in wires.iter_mut().flatten() {
+                *uv = uv.transformed(&shift);
+            }
+        }
+    }
+    let source = &source_chart;
+    let target = &target_chart;
     // Cone offsets may reanchor their V chart after the reference circle
     // collapses. That constructor retains wire order and curve parameters.
     // Other offsets keep source UV coordinates, regardless of rebuilt loop order.

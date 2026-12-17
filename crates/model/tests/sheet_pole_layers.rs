@@ -34,7 +34,11 @@ fn exact_pole_wedges_thicken_without_degenerate_walls() {
                 .add_attribute(def, face, vec![FieldValue::Ints(vec![41])])
                 .unwrap();
             let before = source.clone();
-            for (u0, span) in [(0.3, 1.1), (-8., 2.1)] {
+            for (u0, span) in [
+                (0.3, 1.1),
+                (-8., 2.1),
+                (1.1822563430549629, 5.73744047161438),
+            ] {
                 let u = Interval::new(u0, u0 + span);
                 for (v0, v1) in [
                     (-std::f64::consts::FRAC_PI_2, 0.4),

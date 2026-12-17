@@ -665,7 +665,7 @@ def test_imported_sphere_exact_pole_layers(tmp_path, reverse, extension, operati
     path = tmp_path / f"meridian.{extension}"
     (source.export_step if extension == "step" else source.export_xt)(path)
     source = Sheet.read(path)
-    for u0, span in [(.3, 1.1), (-8., 2.1)]:
+    for u0, span in [(.3, 1.1), (-8., 2.1), (1.1822563430549629, 5.73744047161438)]:
         for v in [(-math.pi/2, .4), (.2, math.pi/2), (-math.pi/2, math.pi/2), (-1.5, 1.5)]:
             restored = getattr(source, operation)((u0, u0+span), v)
             factor = span * (math.sin(v[1]) - math.sin(v[0]))
