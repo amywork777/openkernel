@@ -1,8 +1,96 @@
 //! Structural repair operations. Geometric acceptance belongs to the caller.
-use crate::{Body, EdgeId, EulerError, LoopBoundary, VertexId};
+use crate::{
+    Body, BodyKind, EdgeId, EntityRef, EulerError, FaceId, LoopBoundary, ShellId, VertexId,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Body {
+    /// Split a sheet shell into components joined by shared edges or vertices.
+    /// Both sides of every face must belong to this void shell. Geometry,
+    /// face identities and region membership stay fixed; split notes propagate.
+    /// Solid shells, wireframe and malformed face uses are rejected unchanged.
+    pub fn split_sheet_shell(&mut self, shell: ShellId) -> Result<usize, EulerError> {
+        if self.kind() != BodyKind::Sheet || !self.contains(shell) {
+            return Err(EulerError::NotMergeable);
+        }
+        let held = self.shell(shell).clone();
+        if self.region(held.region).solid || !held.wire_edges.is_empty() || held.vertex.is_some() {
+            return Err(EulerError::NotMergeable);
+        }
+        let faces = held.faces.iter().map(|u| u.face).collect::<BTreeSet<_>>();
+        let uses = held.faces.iter().copied().collect::<BTreeSet<_>>();
+        if uses.len() != held.faces.len()
+            || uses.len() != 2 * faces.len()
+            || faces.iter().any(|&f| {
+                !self.contains(f)
+                    || self.face(f).front_shell != shell
+                    || self.face(f).back_shell != shell
+            })
+        {
+            return Err(EulerError::NotMergeable);
+        }
+        let mut graph = faces
+            .iter()
+            .map(|&f| (f, BTreeSet::new()))
+            .collect::<BTreeMap<_, _>>();
+        let mut owners = BTreeMap::<EntityRef, FaceId>::new();
+        for &face in &faces {
+            let mut members = BTreeSet::new();
+            for &lp in &self.face(face).loops {
+                if let Some(v) = self.loop_(lp).isolated_vertex() {
+                    members.insert(v.into());
+                }
+                for &fin in self.loop_(lp).fins() {
+                    let edge = self.fin(fin).edge;
+                    members.insert(edge.into());
+                    for &v in self.edge(edge).ends.iter().flatten() {
+                        members.insert(v.into());
+                    }
+                }
+            }
+            for member in members {
+                if let Some(&other) = owners.get(&member) {
+                    graph.get_mut(&face).expect("shell face").insert(other);
+                    graph.get_mut(&other).expect("shell face").insert(face);
+                } else {
+                    owners.insert(member, face);
+                }
+            }
+        }
+        let mut remaining = faces;
+        let mut groups = Vec::new();
+        while let Some(&seed) = remaining.first() {
+            let mut pending = vec![seed];
+            let mut group = BTreeSet::new();
+            while let Some(face) = pending.pop() {
+                if remaining.remove(&face) {
+                    group.insert(face);
+                    pending.extend(&graph[&face]);
+                }
+            }
+            groups.push(group);
+        }
+        for group in groups.iter().skip(1) {
+            let new = self.add_shell(held.region);
+            self.split_notes(shell.into(), new.into());
+            self.shell_mut(new).faces = held
+                .faces
+                .iter()
+                .filter(|u| group.contains(&u.face))
+                .copied()
+                .collect();
+            self.shell_mut(shell)
+                .faces
+                .retain(|u| !group.contains(&u.face));
+            for &face in group {
+                let face = self.face_mut(face);
+                face.front_shell = new;
+                face.back_shell = new;
+            }
+        }
+        Ok(groups.len().saturating_sub(1))
+    }
+
     /// Separate disconnected face fans at a shared vertex without moving geometry.
     /// Edge ends, rather than edges, distinguish the two ends of a closed edge.
     /// Isolated vertex loops and wire vertices are outside this operation's scope.

@@ -34,6 +34,7 @@ pub struct HealReport {
     pub merged_sliver_faces: usize,
     pub repaired_orientations: usize,
     pub split_vertices: usize,
+    pub split_shells: usize,
     pub reparameterized_splines: usize,
     pub reconstructed_splines: usize,
     pub rebuilt_pcurves: usize,
@@ -541,6 +542,28 @@ pub fn heal_body(input: &Body, options: &HealOptions) -> Result<HealedBody, Mode
             report.merged_sliver_faces += 1;
         } else {
             report.rejected_repairs += 1;
+        }
+    }
+    // Sewing can leave several disjoint sheet components in one imported shell.
+    // Separate those components without moving geometry or inferring solids.
+    for fault in check(&body) {
+        let (FaultCode::ShellNotConnected, Some(EntityRef::Shell(shell))) =
+            (fault.code, fault.entity)
+        else {
+            continue;
+        };
+        let before = check(&body);
+        let mut candidate = body.clone();
+        if let Ok(count) = candidate.split_sheet_shell(shell) {
+            if count > 0
+                && check(&candidate).len() < before.len()
+                && acceptable(&before, &candidate)
+            {
+                body = candidate;
+                report.split_shells += count;
+            } else if count > 0 {
+                report.rejected_repairs += 1;
+            }
         }
     }
     // Region membership identifies outward exterior shells and inward cavity
