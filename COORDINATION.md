@@ -5221,3 +5221,21 @@ crates/bench/results/complete-mixed-fans-20261216. No arbitrary-support solver
 or independently constructed reference-fillet parity is claimed.
 Claiming publication now; remote still0038f7f at final fetch. No external CAD
 or Onshape calls. Source scope is unchanged by this receipt/coordination edit.
+
+
+Forge follow-up claims import/healing tolerant-topology investigation and the
+remaining four Fusion mass cases, at0038f7f. Existing fixed repair budget and
+comparison thresholds remain unchanged. Investigating explicit local edge/vertex
+uncertainty and per-fin support traces separately from geometric movement;
+new tolerant representations must not be presented as accurate fixed-budget
+repairs. All fillet/network areas remain owned by the other agent. Shared Cargo
+lock and four jobs retained; only fully gated, regression-free wins publish.
+
+Follow-up: reproduced a representation-dependent mass bug on a strictly valid
+block with an analytic canonical fin and a separated rational fin trace. Exact
+knot insertion changed the measured area before the fix; selecting adaptive
+boundary quadrature from the actual chosen fin curve makes both unposed and
+rotated/scaled regression cases pass. This does not establish an improvement in
+the frozen import corpus. Full gates and replay remain required before push.
+The separate projection-fitter experiment was withheld after review identified
+unbounded correspondence risks; it is not part of this source change.

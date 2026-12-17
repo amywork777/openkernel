@@ -1189,11 +1189,14 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
         };
         matches!(c, Curve::Nurbs(_) | Curve::Sp(_) | Curve::Intersection(_))
     };
+    // Use the trace selected above: a tolerant fin can be rational even
+    // when the edge's canonical curve is an analytic line.
     let needs_boundary = matches!(surface, Surface::Nurbs(_))
-        || outline.loops.iter().flat_map(|l| &l.points).any(|p| {
-            body.edge_curve(p.edge)
-                .is_some_and(|(c, _)| complex_curve(c))
-        });
+        || outline
+            .loops
+            .iter()
+            .flat_map(|l| &l.points)
+            .any(|p| curves.get(&p.fin).is_some_and(complex_curve));
     let boundary_scales = if needs_boundary {
         let points: Vec<_> = match surface {
             Surface::Nurbs(net) => net.points().to_vec(),
