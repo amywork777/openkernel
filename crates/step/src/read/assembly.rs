@@ -59,10 +59,24 @@ pub fn read_assembly(text: &str) -> Result<Assembly> {
     })
 }
 
+/// Decode assembly definitions for explicit repair, preserving local placements.
+/// Returned bodies may be invalid and must be checked after healing.
+pub fn read_graph_for_healing(text: &str, tolerance: f64) -> Result<AssemblyGraph> {
+    if !tolerance.is_finite() || tolerance <= 0. {
+        return Err(Error::Invalid(0, "invalid import tolerance"));
+    }
+    read_graph_with_budget(text, Some(tolerance))
+}
+
 /// Preserve definition sharing and local placements in a nested product graph.
 pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
+    read_graph_with_budget(text, None)
+}
+
+fn read_graph_with_budget(text: &str, tolerance: Option<f64>) -> Result<AssemblyGraph> {
     let d = part21::parse(text)?;
     let (scale, radians, linear) = units(&d)?;
+    let linear = tolerance.map_or(linear, |budget| linear.max(budget));
     let lookup = Lookup::new(&d);
     let model = Model::new(&lookup, scale, radians, false);
     let mut reprs = BTreeMap::new();
@@ -232,10 +246,11 @@ pub fn read_graph(text: &str) -> Result<AssemblyGraph> {
                     }
                 }
                 let index = result.parts.len();
-                result.parts.push(
-                    Model::new(&lookup, scale, radians, sheet)
-                        .load_roots(&roots, linear, false, None)?,
-                );
+                let mut part = Model::new(&lookup, scale, radians, sheet);
+                part.for_healing = tolerance.is_some();
+                result
+                    .parts
+                    .push(part.load_roots(&roots, linear, false, None)?);
                 indices.insert(child, Component::Body(index));
                 Component::Body(index)
             };
