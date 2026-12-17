@@ -231,7 +231,15 @@ impl Cone {
 
     pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
         let d = p - self.point;
-        (angle_about(self.axis, self.x_axis, d), d.dot(self.axis))
+        let along = d.dot(self.axis);
+        let radial = (d - self.axis * along).norm();
+        // Off-surface inversion must find the normal foot, not preserve the
+        // target's axial coordinate. A cone's normal has an axial component.
+        let distance = (radial - self.radius) * self.cos_half_angle - along * self.sin_half_angle;
+        (
+            angle_about(self.axis, self.x_axis, d),
+            along + distance * self.sin_half_angle,
+        )
     }
 }
 

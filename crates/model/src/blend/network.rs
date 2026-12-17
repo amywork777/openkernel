@@ -33,7 +33,9 @@ pub(super) fn try_round(
         return Some(result);
     }
     if let Some(result) = curved::try_round(body, chosen, radius) {
-        return Some(result);
+        return Some(result.or_else(|original| {
+            split::round(body, chosen, radius, &BTreeSet::new()).map_err(|_| original)
+        }));
     }
     if body.kind() != BodyKind::Solid || chosen.len() < 2 {
         return None;
@@ -87,10 +89,14 @@ pub(super) fn try_round(
         return Some(mixed::round(body, chosen, radius));
     }
     Some(
-        round(body, &Radii::constant(body, chosen, radius)).map_err(|e| match e {
-            Failure::Unsupported(why) => BlendError::Unsupported(edge, why),
-            Failure::Overflow => BlendError::TooLarge(edge),
-        }),
+        round(body, &Radii::constant(body, chosen, radius))
+            .or_else(|original| {
+                split::round(body, chosen, radius, &BTreeSet::new()).map_err(|_| original)
+            })
+            .map_err(|e| match e {
+                Failure::Unsupported(why) => BlendError::Unsupported(edge, why),
+                Failure::Overflow => BlendError::TooLarge(edge),
+            }),
     )
 }
 
@@ -1176,6 +1182,53 @@ fn normal_curvature(s: &Surface, p: Vec3, t: Vec3) -> Option<f64> {
 mod tests {
     use super::*;
     use openkernel_geom::{Cone, Cylinder, NurbsDirection, Plane, Torus};
+    #[test]
+    fn conical_corner_uses_normal_contacts_not_axial_projection() {
+        for scale in [0.1, 1., 10.] {
+            let cone = Cone::new(Vec3::ZERO, Vec3::Z, 3. * scale, 0.3, Vec3::X).unwrap();
+            let foot = cone.derivs(0.7, 2. * scale).point;
+            let r = 0.1 * scale;
+            let centre = foot - cone.normal(0.7, 2. * scale).unwrap() * r;
+            let vertex = Vec3::new(
+                centre.x + r,
+                centre.y + r,
+                ((centre.x + r).hypot(centre.y + r) - cone.radius) * cone.cos_half_angle
+                    / cone.sin_half_angle,
+            );
+            let surfaces: [Surface; 3] = [
+                cone.into(),
+                Plane::new(centre + Vec3::X * r, Vec3::X, Vec3::Y)
+                    .unwrap()
+                    .into(),
+                Plane::new(centre + Vec3::Y * r, Vec3::Y, Vec3::Z)
+                    .unwrap()
+                    .into(),
+            ];
+            let mut body = Body::new(BodyKind::Solid);
+            let void = body.add_shell(body.exterior());
+            let region = body.add_region(true);
+            let solid = body.add_shell(region);
+            let faces = surfaces
+                .into_iter()
+                .map(|s| {
+                    let s = body.add_surface(s, Sense::Positive);
+                    body.add_face(Some(s), Sense::Positive, void, solid)
+                })
+                .collect();
+            let p = body.add_point(vertex);
+            let v = body.add_vertex(p);
+            let ball = corner(&body, v, &faces, -1., r).unwrap();
+            assert!(ball.centre.distance(centre) < 0.01 * body.res_linear());
+            for (f, p) in ball.contacts {
+                let s = support(&body, f).unwrap();
+                assert!(s.distance_to(p) < 0.01 * body.res_linear());
+                assert!((p.distance(ball.centre) - r).abs() < 0.01 * body.res_linear());
+                let n = s.normal_near(p).unwrap();
+                assert!((p - ball.centre - n * r).norm() < 0.01 * body.res_linear());
+            }
+        }
+    }
+
     #[test]
     fn support_curvature_matches_normal_variation() {
         let dir = || NurbsDirection {

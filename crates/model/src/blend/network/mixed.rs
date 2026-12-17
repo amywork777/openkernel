@@ -124,7 +124,9 @@ fn ordered(
             .is_some_and(|sense| sense.sign() == 1.)
             && matches!(
                 super::support(body, f),
-                Ok(super::Surface::Sphere(_) | super::Surface::Cylinder(_))
+                Ok(super::Surface::Sphere(_)
+                    | super::Surface::Cylinder(_)
+                    | super::Surface::Cone(_))
             )
     }) {
         out.faces()

@@ -27,8 +27,16 @@ pub(super) fn round(
     for f in source.faces() {
         let sign = need(source.face_orientation(f), "support orientation")?.sign();
         match support(source, f)? {
+            Surface::Plane(_) if sign == 1. => {}
             Surface::Sphere(s) if sign == 1. && s.radius > r + source.res_linear() => {}
             Surface::Cylinder(c) if sign == 1. && c.radius > r + source.res_linear() => {}
+            Surface::Cone(c)
+                if sign == 1.
+                    && source.vertices().all(|v| {
+                        let d = source.position(v) - c.point;
+                        let radial = (d - c.axis * d.dot(c.axis)).norm();
+                        radial > r / c.cos_half_angle + source.res_linear()
+                    }) => {}
             Surface::Torus(t) if sign == -1. && t.major_radius > 2. * (t.minor_radius + r) => {
                 carriers += 1;
             }
@@ -40,8 +48,8 @@ pub(super) fn round(
             _ => return Err("unsupported local offset configuration".into()),
         }
     }
-    if carriers != 1 {
-        return Err("single regular rolling continuation required".into());
+    if carriers > 1 {
+        return Err("at most one regular rolling continuation required".into());
     }
     let edges: BTreeMap<_, _> = chosen
         .iter()
