@@ -963,3 +963,9 @@ Endpoint acceptance checks both actual supports and forward local reach. The
 existing native Boolean engine then rebuilds the changed layer topology.
 Original tensor-spline overlap, support-residual, scale/rotation, rational,
 volume-conservation and exchange controls; no external modeling implementation.
+
+Exact reversal comparisons additionally require error-free reflected interior
+knots; an original0.1-versus0.9 rounding control rejects false exact equality.
+Frozen source07c625c:6 original STEP studies are OCCT7.7.2-valid;13 native
+readbacks pass. Normalized area/volume differences are below1.3e-12. Provenance,
+hashes and logs:.referee/surface-continuation. No OCCT output enters modeling.

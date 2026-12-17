@@ -335,7 +335,7 @@ different supports, tolerant contacts and other configurations remain unresolved
 Standalone rational isocurve extraction can round controls; exact UV traces
 retain the representation needed for these boundary proofs.
 
-Finite NURBS intersections now terminate on either support's boundary and reject
+Nonperiodic finite NURBS intersections now terminate on either support's boundary and reject
 seeds lying on tangent extensions outside the second support. This enables
 Boolean union, intersection and difference of overlapping nonswept thickened
 skins through the existing `Shape` operators (`+`, `&`, `-`). It does not resolve
