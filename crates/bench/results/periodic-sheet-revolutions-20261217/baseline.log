@@ -1,0 +1,9 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+git rev-parse HEAD
+5522dc2991b3a100311be92a1f9ecb18b55e414a
+cargo run -p openkernel-bench --release --locked --example periodic_sheet_revolutions -- /tmp/forge-periodic-revolutions-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.34s
+     Running `target/release/examples/periodic_sheet_revolutions /tmp/forge-periodic-revolutions-baseline --record-baseline`
+Generated 24 periodic revolution cases
