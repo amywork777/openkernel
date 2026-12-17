@@ -1,0 +1,116 @@
+{
+  "source_commit": "67fab1490432039626cb85af3a48f5c4ade4713c",
+  "gated_base": "579f3156b55eb570bc8c869865a2df3eaccffb7c",
+  "executable_sha256": "a680846dfc9a93bd76270574cb569123bb24d6b1345acae9eeb23cae586e00e8",
+  "scope": "Offline original development controls; not parity or a holdout",
+  "native_attempted": 27,
+  "native_accepted": 21,
+  "native_failures": 6,
+  "timeouts": 0,
+  "exclusions": 0,
+  "accepted_active_valences": [
+    4
+  ],
+  "occt_valid_single_solids": 21,
+  "occt_max_relative_volume_difference": 5.548475073852893e-10,
+  "max_sampled_edge_support_gap": 6.689728712617245e-10,
+  "max_sampled_normal_vector_difference": 5.887454637167848e-07,
+  "workspace_tests_passed": 1075,
+  "build_jobs": 4,
+  "shared_lock": "/tmp/openkernel-cargo-amy.lock",
+  "onshape_calls": 0,
+  "source_hashes": {
+    "crates/model/src/blend/network/mixed.rs": "bb622ec4fd5082efdd5d5721d152e5999934f1c7e4cea60e6601cc593c3442ab",
+    "crates/model/tests/mixed_four_way.rs": "0b4154c962c766f2d0993d7e47475eb6430cf6eb9960037b26073fcebe643341"
+  },
+  "native_status_changes": [
+    {
+      "case": {
+        "n": 5,
+        "mode": 1,
+        "scale": 0.1,
+        "pose": 0
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 5,
+        "mode": 1,
+        "scale": 1.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 5,
+        "mode": 1,
+        "scale": 10.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 5,
+        "mode": 2,
+        "scale": 0.1,
+        "pose": 0
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 5,
+        "mode": 2,
+        "scale": 1.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    },
+    {
+      "case": {
+        "n": 5,
+        "mode": 2,
+        "scale": 10.0,
+        "pose": 1
+      },
+      "before": "error",
+      "after": "pass"
+    }
+  ],
+  "integration_import": {
+    "attempted": 72,
+    "accepted": 72,
+    "plan_sha256": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "executable_sha256": "fb387f60700eaa535de4ed43d75bb1884c46968efd7d7fdfa8b92a4080fc91bc",
+    "untimed_input_result_field_deltas": []
+  },
+  "remaining": [
+    "Consumed stopping-face topology in true five-/six-way fans",
+    "Arbitrary non-spherical mixed networks"
+  ],
+  "evidence_sha256": {
+    "README.md": "a6b1d1663718facd6d0df734bee7c9c27b07e3190184eb67a180b780375f3bb9",
+    "check_occt.py": "bc7057524bcecb705b6e710c29ad11eb238733027f29bce85edef5aa6f514324",
+    "gates.log": "0919ddcb777e6e9f801102bfe0110e8ab5875a449a3f5b76b9505e4220c0de32",
+    "gates.py": "0f36f037b5d8f1a5177478180bedf10ddecb6e82f2dff4176221002ad4f61628",
+    "integration-import-build.log": "69b600164d66d699be2e41e5592703b62e026a05ab330485d5b2ce1e1d557b97",
+    "integration-import-plan.json": "adb8ac28f2ac822a5e0e149abc9b03c0fa6fc31a26d6ecd8be1eb5391cbe04c2",
+    "integration-import-results.json": "c6d360cac85eefdcbc224e9e73e036cad0f91989a087b6ae5e8e9931d4bb7799",
+    "occt-readback.json": "54273d576ba904e0c6aac6acf0cf7007fe14defc49a49f7aad5cde32b269f938",
+    "occt-readback.log": "cfcebd706559ecaca898dd883f214116c3b589fa54b2da91b98cc086e394ab25",
+    "plan.json": "55b79d94d9520c43f2b4aa3a4fa47513202433c9541640b9410fd66f44ed2045",
+    "probe.Cargo.toml": "283981f221a9afdc66180a3ec29f87c740819abd969a789eb25d988b4349ec65",
+    "probe.rs": "e01ba8d0c3387b6fc63d2223a859f531723a6ac9fb5dd3f93ff005f62950e99d",
+    "results.json": "ccd035b952c8559035e1eb70edb79a1e9f7c80f3d8ac03dc6b89ad2d48278370",
+    "run.py": "92b968cd0ca7da50f6c8e7433557ea64d11494bddf90e45ff0001db2a4e76bc0",
+    "source.patch": "c8fad44b385081e5cc443c84339c5323871d6ccfdfe122d6b90571c334fbbbaa"
+  }
+}
