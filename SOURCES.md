@@ -1000,3 +1000,29 @@ intersection algorithm is copied or changed. Original analytic, rational,
 small-span, scale/pose, trim/hole and exchange regressions. No external vendor
 documents, binaries or source consulted; no Onshape calls. OCCT is only the
 independent local exchange validity/measure referee.
+
+### Codex Sheets · Adaptive global proof and chart crossings
+
+Original parameter-pair coverage proof: a fixed linear projection with positive
+symmetric Jacobian separates all distinct parameters in a convex rectangle;
+disjoint interval image bounds separate distant rectangles. Rational derivative
+nets and outward-rounded operations are shared with the focal certificate.
+Interval knot insertion bounds restricted rational control hulls; projection
+of homogeneous nets retains cancellation before interval evaluation. Continuity at knot joins and finite
+subdivision budgets are explicit. Samples only choose candidate projections.
+
+Translated spline arrangements use native projected curve/surface roots and
+knot insertion, followed by an ordinary UV arrangement and exact SP lifting.
+This numerical construction does not claim interval completeness or clearance.
+Stored SP parameters preserve branch identity through Green integration and
+mesh normal estimation; explicit STEP parameter trims survive coincident ends;
+geometric closure of an SP curve is distinguished from smooth periodicity.
+All new shapes and regressions are original. No Parasolid binaries/docs,
+external implementation, or Onshape calls; local OCCT is an exchange referee.
+
+Periodic SP parameter evaluation follows the same curve-domain wrapping as
+the spatial curve; parameter jets are reused for mass, chart outlines and
+normal sampling. STEP trim selectors are parsed through the existing bounded
+curve validation and emitted inside UV definitions. Final exchange evidence
+includes independently integrated imported OCCT surface Jacobians in both UV
+directions, preserving raw OCCT quadrature estimates without calibration.

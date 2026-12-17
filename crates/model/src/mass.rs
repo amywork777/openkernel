@@ -19,6 +19,19 @@ use std::collections::BTreeMap;
 use std::f64::consts::{FRAC_PI_4, PI};
 use std::fmt;
 
+// A stored parameter curve identifies the branch even when the supporting
+// surface crosses itself. Re-inverting its 3D point can select another branch.
+pub(crate) fn parameter_trace<'a>(
+    curve: &'a Curve,
+    surface: &Surface,
+) -> Option<&'a openkernel_geom::SpCurve> {
+    match curve {
+        Curve::Trimmed(t) => parameter_trace(t.basis(), surface),
+        Curve::Sp(c) if c.surface() == surface => Some(c),
+        _ => None,
+    }
+}
+
 // Differentiate the actual parameter projection. A trim can lie off its
 // support within tolerance, so resolving velocity in the tangent metric alone
 // gives the wrong angular speed. Cone v is the axial projection by definition.
@@ -1184,13 +1197,21 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 }
                 _ => curve,
             };
+            let parameter_curve = parameter_trace(curve, surface);
+            let parameters = |t| {
+                if let Some(uv) = parameter_curve {
+                    uv.uv(t)
+                } else {
+                    surface.parameters_of(curve.point(t))
+                }
+            };
             // Tolerant vertices can join trims whose surface projections do
             // not meet. Close that chart gap as well: an open Green integral
             // otherwise depends on the arbitrary primitive's origin. Use the
             // same integration direction and periodic branch as the boundary.
             let following = &traced.points[(i + 1) % n];
             if start.fin != following.fin {
-                let (su, sv) = surface.parameters_of(curve.point(t1));
+                let (su, sv) = parameters(t1);
                 let mut a = outline.outline_uv(su, sv);
                 for axis in 0..2 {
                     if let Some(period) = outline.periods[axis] {
@@ -1210,7 +1231,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
             }
             let boundary = |s: f64| -> Terms {
                 let (point, velocity) = curve.point_and_derivative(t0 + s * (t1 - t0));
-                let (su, sv) = surface.parameters_of(point);
+                let (su, sv) = parameters(t0 + s * (t1 - t0));
                 let mut uv = outline.outline_uv(su, sv);
                 for axis in 0..2 {
                     if let Some(period) = outline.periods[axis] {
@@ -1218,7 +1239,12 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                         uv[axis] += period * ((expected - uv[axis]) / period).round();
                     }
                 }
-                let (u_rate, v_rate) = projection_velocity(surface, point, velocity, su, sv);
+                let (u_rate, v_rate) = if let Some(uv) = parameter_curve {
+                    let d = uv.uv_derivs(t0 + s * (t1 - t0)).d1;
+                    (d.x, d.y)
+                } else {
+                    projection_velocity(surface, point, velocity, su, sv)
+                };
                 if across {
                     return along_v(uv).map(|v| v * (-(t1 - t0) * u_rate * side));
                 }
@@ -1242,7 +1268,7 @@ fn face_terms(body: &Body, face: FaceId, origin: Point3, radial: bool) -> Result
                 cuts.dedup();
                 if let Surface::Nurbs(_) = surface {
                     let uv_at = |t: f64| {
-                        let (u, v) = surface.parameters_of(curve.point(t0 + t * (t1 - t0)));
+                        let (u, v) = parameters(t0 + t * (t1 - t0));
                         let mut uv = outline.outline_uv(u, v);
                         for axis in 0..2 {
                             if let Some(period) = outline.periods[axis] {

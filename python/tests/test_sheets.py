@@ -395,3 +395,17 @@ def test_continuous_focal_certificate_and_native_arrangement(tmp_path):
             assert restored.certify_offset(.2) == 'certified'
     with pytest.raises(ValueError):
         arrange_sheets([])
+
+
+def test_single_chart_crossing_arrangement_retains_parameter_branches(tmp_path):
+    rail=[(-1,0),(2,2),(-2,2),(1,0)]
+    sheet=Sheet.bezier_surface([[(x,y,0),(x,y,1)] for x,y in rail],
+                              [[1,1],[1.1,1.1],[1.1,1.1],[1,1]])
+    assert sheet.certify_injective() == 'unresolved'
+    arranged=sheet.arrange_self_intersections()
+    assert arranged.is_valid and arranged.counts[0] == 3
+    for ext in ['step','x_t']:
+        path=tmp_path/f'crossing.{ext}'
+        (arranged.export_step if ext=='step' else arranged.export_xt)(path)
+        restored=Sheet.read(path)
+        assert restored.is_valid and restored.counts == arranged.counts

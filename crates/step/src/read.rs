@@ -132,6 +132,7 @@ struct Model<'a> {
 mod assembly;
 mod bounded;
 mod extrusion;
+mod parameter_trim;
 mod periodic;
 mod revolution;
 mod traces;
@@ -494,6 +495,9 @@ impl<'a> Model<'a> {
     }
     fn parameter_master(&self, id: u32) -> Result<Curve> {
         let (basis, curve) = self.parameter_item(id)?;
+        if let Some(trimmed) = self.trimmed_parameter(basis, curve)? {
+            return Ok(trimmed);
+        }
         // Match explicit supports. A converted sweep can have different parameters.
         if let Some(net) = self.spline(basis, "SURFACE", 7, 5)? {
             let surface = self.spline_surface(basis, net)?;

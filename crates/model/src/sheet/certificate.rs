@@ -3,6 +3,7 @@ use super::{bad, Body, BodyKind, ModelError, NurbsSurface, Surface};
 use openkernel_math::Vec3;
 mod contact;
 mod focal;
+mod global;
 mod jets;
 pub use focal::{certify_sheet_offset, SheetOffsetRegularity};
 mod pairs;
@@ -37,7 +38,7 @@ pub fn certify_sheets_injective(sheets: &[&Body]) -> Result<SheetInjectivity, Mo
                 .and_then(|id| sheet.surface(id).def.as_basic());
             if !match s {
                 Some(Surface::Plane(_)) => true,
-                Some(Surface::Nurbs(n)) => monotone(n),
+                Some(Surface::Nurbs(n)) => monotone(n) || global::injective(n),
                 _ => false,
             } {
                 return Ok(SheetInjectivity::Unresolved);
@@ -230,6 +231,13 @@ fn monotone(s: &NurbsSurface) -> bool {
     let off = jac[0][1].add(jac[1][0]).mul(I::exact(0.5));
     let bound = off.lo.abs().max(off.hi.abs());
     jac.iter().flatten().all(|v| v.finite()) && jac[0][0].lo > bound && jac[1][1].lo > bound
+}
+
+pub(super) fn injective_chart(
+    surface: &NurbsSurface,
+    domain: [openkernel_math::Interval; 2],
+) -> bool {
+    global::injective_in(surface, domain)
 }
 
 #[cfg(test)]

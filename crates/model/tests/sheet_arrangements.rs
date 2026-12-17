@@ -117,7 +117,7 @@ fn curved_support_with_nonpolygonal_outer_trim_and_hole_is_partitioned() {
 }
 
 #[test]
-fn a_shared_tangent_seam_with_a_second_crossing_is_unresolved() {
+fn a_shared_tangent_seam_preserves_a_second_transverse_crossing() {
     // Exact de Casteljau halves of one regular but self-crossing cubic rail.
     let make = |xy: [(f64, f64); 4]| {
         let u = NurbsDirection {
@@ -144,7 +144,11 @@ fn a_shared_tangent_seam_with_a_second_crossing_is_unresolved() {
     let a = make([(-1., 0.), (0.5, 1.), (0.25, 1.5), (0., 1.5)]);
     let b = make([(0., 1.5), (-0.25, 1.5), (-0.5, 1.), (1., 0.)]);
     let before = [a.clone(), b.clone()];
-    assert!(arrange_sheets(&[&a, &b]).is_err());
+    let split = arrange_sheets(&[&a, &b]).unwrap();
+    for (result, original) in split.iter().zip([&a, &b]) {
+        assert_eq!(result.faces().count(), 2);
+        assert!((area(result) - area(original)).abs() < 1e-6);
+    }
     openkernel_topo::compare(&a, &before[0]).unwrap();
     openkernel_topo::compare(&b, &before[1]).unwrap();
 }

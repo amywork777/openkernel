@@ -435,6 +435,8 @@ impl File {
             // STEP's two vertices and same_sense delimit a unique arc
             // on these analytic bases (one full turn for a ring). This
             // inference is ambiguous on self-intersecting splines.
+            let explicit_sp_trim =
+                matches!(c, Curve::Trimmed(t) if matches!(t.basis(), Curve::Sp(_)));
             let clipped;
             let c = match c {
                 Curve::Trimmed(t) if matches!(t.basis(), Curve::Intersection(_)) => {
@@ -533,7 +535,11 @@ impl File {
                 let value = if let Curve::Sp(sp) = c {
                     crate::check_uv(sp.surface(), sp.uv_curve())?;
                     let basis = adjacent(sp.surface())?;
-                    self.parameter_curve(basis, sp.uv_curve(), sp.surface())
+                    if explicit_sp_trim {
+                        self.bounded_parameter_curve(basis, sp.uv_curve(), sp.surface())
+                    } else {
+                        self.parameter_curve(basis, sp.uv_curve(), sp.surface())
+                    }
                 } else if matches!(c, Curve::Ellipse(_) | Curve::Circle(_)) {
                     let mut supports = Vec::new();
                     for &fin in &b.edge(e).fins {

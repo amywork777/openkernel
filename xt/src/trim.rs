@@ -87,7 +87,11 @@ impl Part {
         let p = Vec3::from(start);
         let q = Vec3::from(end);
         let span = (t1 - t0).abs();
-        let closed = matches!(&curve,Curve::Nurbs(n) if n.is_closed());
+        let closed = match &curve {
+            Curve::Nurbs(n) => n.is_closed(),
+            Curve::Sp(c) => c.is_closed(),
+            _ => false,
+        };
         let valid = if let Some(period) = range.period() {
             // Subtracting two shifted parameters can round a full turn one
             // ulp above its period. This is arithmetic slack, independent

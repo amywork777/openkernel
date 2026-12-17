@@ -26,7 +26,8 @@ mod trimmed_curve;
 pub use curve::{Circle, CurveDerivs, Ellipse, Line};
 pub use error::GeomError;
 pub use intersect::{
-    intersect_curve_surface, intersect_surfaces, CurveMeeting, IntersectError, SurfaceMeeting,
+    intersect_curve_surface, intersect_surfaces, projected_spline_contacts, CurveMeeting,
+    IntersectError, SurfaceMeeting,
 };
 pub use intersection_curve::{ChartPoint, IntersectionCurve};
 pub use knots::KnotVector;

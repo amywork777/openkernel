@@ -39,7 +39,7 @@ pub(super) fn separate(body: &Body, a: FaceId, other: &Body, b: FaceId) -> bool 
             _ => (),
         }
     }
-    axes.into_iter().any(|axis| {
+    let separated = axes.into_iter().any(|axis| {
         let Some(axis) = axis.normalized() else {
             return false;
         };
@@ -61,7 +61,12 @@ pub(super) fn separate(body: &Body, a: FaceId, other: &Body, b: FaceId) -> bool 
             hi: margin(eb),
         });
         a.finite() && b.finite() && (a.hi < b.lo || b.hi < a.lo)
-    })
+    });
+    separated
+        || match (sa, sb) {
+            (Surface::Nurbs(a), Surface::Nurbs(b)) => super::global::separate(a, b),
+            _ => false,
+        }
 }
 fn hull(body: &Body, f: FaceId, s: &Surface) -> Option<(Vec<Vec3>, f64)> {
     match s {

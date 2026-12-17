@@ -75,6 +75,11 @@ impl Sheet {
             body: m::imprint_sheet(&self.body, &tool.body).map_err(err)?,
         })
     }
+    fn arrange_self_intersections(&self) -> PyResult<Self> {
+        Ok(Self {
+            body: m::arrange_sheet_self_intersections(&self.body).map_err(err)?,
+        })
+    }
     #[staticmethod]
     fn arrange(sheets: Vec<PyRef<'_, Sheet>>) -> PyResult<Vec<Self>> {
         let bodies: Vec<_> = sheets.iter().map(|s| &s.body).collect();

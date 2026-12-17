@@ -113,9 +113,11 @@ fn multi_face_certificates_cover_exact_seams_and_separated_supports() {
         SheetInjectivity::Certified
     );
     let near = copy_under(&base, &Transform::translation(Vec3::Z * 0.01));
+    // These graph supports are separated even though their whole control
+    // hulls overlap. Adaptive continuous image bounds now establish that gap.
     assert_eq!(
         certify_sheets_injective(&[&base, &near]).unwrap(),
-        SheetInjectivity::Unresolved
+        SheetInjectivity::Certified
     );
 }
 

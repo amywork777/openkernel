@@ -1,0 +1,5 @@
+........................s..s..................................           [100%]
+=========================== short test summary info ============================
+SKIPPED [1] python/tests/test_api.py:146: could not import 'OCP': No module named 'OCP'
+SKIPPED [1] python/tests/test_api.py:178: could not import 'trimesh': No module named 'trimesh'
+60 passed, 2 skipped in 3.70s
