@@ -504,3 +504,6 @@ mod radial;
 
 mod arrangements;
 pub use arrangements::{arrange_sheets, imprint_sheet};
+
+mod crossings;
+pub use crossings::arrange_sheet_self_intersections;
