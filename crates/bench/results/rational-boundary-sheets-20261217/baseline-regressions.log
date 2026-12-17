@@ -1,0 +1,36 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = a6e75a434d2f8937ae5e04b4ef6c06e8db27890b
+cargo test -p openkernel-model --release --locked --test sheet_rational_boundaries -- --nocapture
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.42s
+     Running tests/sheet_rational_boundaries.rs (target/release/deps/sheet_rational_boundaries-57092d1e333d3b70)
+
+running 4 tests
+
+thread 'rational_coons_preserves_whole_boundaries_and_classical_cartesian_blends' (37318843) panicked at crates/model/tests/sheet_rational_boundaries.rs:129:55:
+called `Result::unwrap()` on an `Err` value: Unsupported("patch constraints require nonperiodic polynomial splines")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'nonconic_denominators_and_real_internal_spans_use_exact_products' (37318841) panicked at crates/model/tests/sheet_rational_boundaries.rs:185:79:
+called `Result::unwrap()` on an `Err` value: Unsupported("patch constraints require nonperiodic polynomial splines")
+test incompatible_denominators_corners_and_closed_boundaries_still_reject ... ok
+test rational_coons_preserves_whole_boundaries_and_classical_cartesian_blends ... FAILED
+test nonconic_denominators_and_real_internal_spans_use_exact_products ... FAILED
+test polynomial_rectangle_keeps_its_existing_surface ... ok
+
+failures:
+
+failures:
+    nonconic_denominators_and_real_internal_spans_use_exact_products
+    rational_coons_preserves_whole_boundaries_and_classical_cartesian_blends
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_rational_boundaries`
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-model --release --locked --test sheet_rational_boundaries -- --nocapture' returned non-zero exit status 101.

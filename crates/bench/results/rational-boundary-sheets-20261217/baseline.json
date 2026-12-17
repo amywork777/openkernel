@@ -1,0 +1,15 @@
+{
+  "source": "a6e75a434d2f8937ae5e04b4ef6c06e8db27890b",
+  "published_code_source": "c6960de1a8ede34152b1987ae2d0b613e96c11a7",
+  "cases": 24,
+  "accepted": 0,
+  "focused_passed": 2,
+  "focused_failed": 2,
+  "production_diff_empty": true,
+  "sha256": {
+    "crates/bench/examples/rational_boundary_sheets.rs": "cf14d78fd73e463700aa74ef7116ae38f2e3375143139990f7469b716e26b2a1",
+    "crates/model/tests/sheet_rational_boundaries.rs": "36aa9d28af5a6610b1a24a3d2c5221546a2f911b2c1989834279cd85502201bf",
+    "crates/bench/results/rational-boundary-sheets-20261217/referee.py": "714a001a834142f84959aca12fe1fc1e47fa4ba941f262e7e132eed6a07af03c"
+  },
+  "publication_hold": true
+}

@@ -1,0 +1,25 @@
+PASS 0.01-false-0-false {'key': '0.01-false-0-false', 'reference_area': np.float64(0.0004712388980384691), 'quadrature_relative_delta': np.float64(4.601496934987725e-16)}
+PASS 0.01-false-0-true {'key': '0.01-false-0-true', 'reference_area': np.float64(0.00047123889803846923), 'quadrature_relative_delta': np.float64(6.902245402481587e-16)}
+PASS 0.01-false-1-false {'key': '0.01-false-1-false', 'reference_area': np.float64(0.0005704910820778206), 'quadrature_relative_delta': np.float64(1.9004717278606095e-16)}
+PASS 0.01-false-1-true {'key': '0.01-false-1-true', 'reference_area': np.float64(0.0005704910820778206), 'quadrature_relative_delta': np.float64(3.800943455721219e-16)}
+PASS 0.01-false-2-false {'key': '0.01-false-2-false', 'reference_area': np.float64(0.0004918756976617579), 'quadrature_relative_delta': np.float64(4.628861667781024e-15)}
+PASS 0.01-false-2-true {'key': '0.01-false-2-true', 'reference_area': np.float64(0.0004918756976617579), 'quadrature_relative_delta': np.float64(4.628861667781024e-15)}
+PASS 0.01-true-0-false {'key': '0.01-true-0-false', 'reference_area': np.float64(0.0004712388980384691), 'quadrature_relative_delta': np.float64(3.451122701240794e-16)}
+PASS 0.01-true-0-true {'key': '0.01-true-0-true', 'reference_area': np.float64(0.0004712388980384692), 'quadrature_relative_delta': np.float64(4.601496934987725e-16)}
+PASS 0.01-true-1-false {'key': '0.01-true-1-false', 'reference_area': np.float64(0.0005704910820778206), 'quadrature_relative_delta': np.float64(3.800943455721219e-16)}
+PASS 0.01-true-1-true {'key': '0.01-true-1-true', 'reference_area': np.float64(0.0005704910820778206), 'quadrature_relative_delta': np.float64(5.701415183581828e-16)}
+PASS 0.01-true-2-false {'key': '0.01-true-2-false', 'reference_area': np.float64(0.000491875697661758), 'quadrature_relative_delta': np.float64(4.628861667781022e-15)}
+PASS 0.01-true-2-true {'key': '0.01-true-2-true', 'reference_area': np.float64(0.0004918756976617579), 'quadrature_relative_delta': np.float64(4.408439683600975e-15)}
+PASS 1-false-0-false {'key': '1-false-0-false', 'reference_area': np.float64(4.712388980384685), 'quadrature_relative_delta': np.float64(5.654319433712924e-16)}
+PASS 1-false-0-true {'key': '1-false-0-true', 'reference_area': np.float64(4.712388980384685), 'quadrature_relative_delta': np.float64(5.654319433712924e-16)}
+PASS 1-false-1-false {'key': '1-false-1-false', 'reference_area': np.float64(5.70491082077821), 'quadrature_relative_delta': np.float64(9.341198636780461e-16)}
+PASS 1-false-1-true {'key': '1-false-1-true', 'reference_area': np.float64(5.70491082077821), 'quadrature_relative_delta': np.float64(7.784332197317051e-16)}
+PASS 1-false-2-false {'key': '1-false-2-false', 'reference_area': np.float64(4.918756976617579), 'quadrature_relative_delta': np.float64(4.694811925447694e-15)}
+PASS 1-false-2-true {'key': '1-false-2-true', 'reference_area': np.float64(4.91875697661758), 'quadrature_relative_delta': np.float64(4.875381614887989e-15)}
+PASS 1-true-0-false {'key': '1-true-0-false', 'reference_area': np.float64(4.712388980384685), 'quadrature_relative_delta': np.float64(5.654319433712924e-16)}
+PASS 1-true-0-true {'key': '1-true-0-true', 'reference_area': np.float64(4.712388980384685), 'quadrature_relative_delta': np.float64(5.654319433712924e-16)}
+PASS 1-true-1-false {'key': '1-true-1-false', 'reference_area': np.float64(5.70491082077821), 'quadrature_relative_delta': np.float64(9.341198636780461e-16)}
+PASS 1-true-1-true {'key': '1-true-1-true', 'reference_area': np.float64(5.704910820778211), 'quadrature_relative_delta': np.float64(9.34119863678046e-16)}
+PASS 1-true-2-false {'key': '1-true-2-false', 'reference_area': np.float64(4.918756976617575), 'quadrature_relative_delta': np.float64(3.972533167686513e-15)}
+PASS 1-true-2-true {'key': '1-true-2-true', 'reference_area': np.float64(4.918756976617575), 'quadrature_relative_delta': np.float64(3.7919634782462174e-15)}
+Passed 24 independent rational boundary sheet cases

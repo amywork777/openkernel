@@ -1,0 +1,10 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = a6e75a434d2f8937ae5e04b4ef6c06e8db27890b
+git rev-parse HEAD
+a6e75a434d2f8937ae5e04b4ef6c06e8db27890b
+cargo run -p openkernel-bench --release --locked --example rational_boundary_sheets -- .referee/rational-boundary-sheets-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.36s
+     Running `target/release/examples/rational_boundary_sheets .referee/rational-boundary-sheets-baseline --record-baseline`
+Generated 24 rational boundary patches
