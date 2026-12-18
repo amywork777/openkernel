@@ -91,11 +91,13 @@ impl NurbsCurve {
     }
 
     /// The same curve run the other way over the same range: its point at
-    /// `t` is this curve's point at `low + high − t`.
+    /// `t` is this curve's point at `low + high − t`, using the active domain
+    /// endpoints even when the stored knots extend beyond them.
     pub fn reversed(&self) -> NurbsCurve {
         let knots = self.knots.as_slice();
-        let (low, high) = (knots[0], knots[knots.len() - 1]);
-        // The ends change places exactly, so the range stays what it was.
+        let domain = self.domain();
+        let (low, high) = (domain.low, domain.high);
+        // The active ends change places exactly; external knots follow the same map.
         let turned = |k: f64| match k {
             k if k == low => high,
             k if k == high => low,
