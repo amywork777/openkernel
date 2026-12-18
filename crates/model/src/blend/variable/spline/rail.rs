@@ -35,6 +35,7 @@ struct Segment {
 pub(super) struct Parameter {
     breaks: Vec<f64>,
     segments: Vec<Segment>,
+    lengths: Vec<(f64, f64)>,
 }
 
 fn intersection(curve: &Curve) -> bool {
@@ -58,6 +59,11 @@ impl Parameter {
             return Some(Self {
                 breaks: native.to_vec(),
                 segments: Vec::new(),
+                lengths: native
+                    .iter()
+                    .copied()
+                    .zip(distances.iter().copied())
+                    .collect(),
             });
         }
         let delta = end - start;
@@ -156,7 +162,23 @@ impl Parameter {
                 bends,
             });
         }
-        Some(Self { breaks, segments })
+        Some(Self {
+            breaks,
+            segments,
+            lengths: extended,
+        })
+    }
+
+    // Radius is a function of physical distance, not the local fit
+    // parameter. Sum complete native charts before the remaining smooth
+    // span, including charts outside the original trimmed edge.
+    pub fn distance(&self, native: f64, integral: impl Fn(f64, f64) -> f64) -> f64 {
+        let i = self
+            .lengths
+            .partition_point(|&(at, _)| at <= native)
+            .saturating_sub(1);
+        let (at, distance) = self.lengths[i];
+        distance + integral(at, native)
     }
 
     pub fn breaks(&self) -> &[f64] {
@@ -203,6 +225,7 @@ mod tests {
     fn quintic_map_has_exact_endpoints_and_one_sided_jets() {
         let parameter = Parameter {
             breaks: vec![0., 0.4, 1.],
+            lengths: vec![(0., 0.), (0.3, 0.4), (1., 1.)],
             segments: vec![
                 Segment {
                     start: 0.,
@@ -437,6 +460,93 @@ mod tests {
                             la.distance(ra)
                         );
                         assert!((lv.norm() - total).abs() < 1e-6 * total);
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn extended_rail_distance_preserves_the_analytic_radius_law() {
+        use openkernel_geom::{Cylinder, IntersectionCurve, Plane};
+        use openkernel_math::{Frame, Vec3};
+        use std::f64::consts::TAU;
+        for radius in [0.1, 1., 10.] {
+            let frame =
+                Frame::from_z(Vec3::new(12., -4., 8.) * radius, Vec3::new(1., 2., 3.)).unwrap();
+            for closed in [false, true] {
+                let points = (0..=if closed { 24 } else { 18 })
+                    .map(|i| {
+                        let q = (i % 24) as f64 / 24.;
+                        let angle = TAU * (q + 0.04 * (TAU * q).sin());
+                        frame.origin() + frame.vector(angle.cos(), angle.sin(), 0.) * radius
+                    })
+                    .collect();
+                let held = IntersectionCurve::new(
+                    Plane::new(frame.origin(), frame.z(), frame.x())
+                        .unwrap()
+                        .into(),
+                    Cylinder::new(frame.origin(), frame.z(), radius, frame.x())
+                        .unwrap()
+                        .into(),
+                    points,
+                    closed,
+                )
+                .unwrap();
+                let chart: Vec<_> = held.chart().iter().map(|p| p.t).collect();
+                let curve = Curve::Intersection(held);
+                // Include both periodic-seam sides, and both rail directions.
+                let starts: &[usize] = if closed { &[0, 4, 20] } else { &[4] };
+                for &k in starts {
+                    let extent = [
+                        chart[k] + 0.02 * (chart[k + 1] - chart[k]),
+                        chart[k + 4] - 0.02 * (chart[k + 4] - chart[k + 3]),
+                    ];
+                    for reverse in [false, true] {
+                        let [start, end] = if reverse {
+                            [extent[1], extent[0]]
+                        } else {
+                            extent
+                        };
+                        let delta = end - start;
+                        let integral = |a, b| {
+                            super::super::length(
+                                |x| curve.derivative(start + delta * (a + x)).norm() * delta.abs(),
+                                b - a,
+                            )
+                        };
+                        let mut native = vec![0., 1.];
+                        native.extend(
+                            curve
+                                .breaks_within(start.min(end), start.max(end))
+                                .into_iter()
+                                .map(|t| (t - start) / delta),
+                        );
+                        native.sort_by(f64::total_cmp);
+                        let mut sums = vec![0.];
+                        for w in native.windows(2) {
+                            sums.push(sums.last().unwrap() + integral(w[0], w[1]));
+                        }
+                        let total = *sums.last().unwrap();
+                        let map =
+                            Parameter::new(&curve, start, end, &native, &sums, total).unwrap();
+                        let from = curve.point(start) - frame.origin();
+                        for u in [-0.24, -0.1, -0.02, 0., 0.4, 1., 1.02, 1.1, 1.24] {
+                            let mapped = map.at(u).unwrap();
+                            let to = curve.point(start + delta * mapped.value) - frame.origin();
+                            let angle = from.cross(to).dot(frame.z()).atan2(from.dot(to));
+                            let exact = radius * angle * delta.signum();
+                            let measured = map.distance(mapped.value, integral);
+                            assert!(
+                                (measured - exact).abs() < 2e-11 * radius,
+                                "distance error {} at {u}",
+                                measured - exact
+                            );
+                            // A linearly varying ball must use that same signed
+                            // arc length when a stop lies outside the edge.
+                            let ball = 0.02 * radius + 0.01 * radius * measured / total;
+                            let expected = 0.02 * radius + 0.01 * radius * exact / total;
+                            assert!((ball - expected).abs() < 2e-12 * radius);
+                        }
                     }
                 }
             }

@@ -124,7 +124,6 @@ pub(super) fn roll(
     // keeping the original rail and its distance-based radius unchanged.
     let parameter =
         rail::Parameter::new(curve, span.start, span.end, &breaks, &sums, total).ok_or_else(bad)?;
-    let native_breaks = breaks;
     let breaks = parameter.breaks().to_vec();
 
     let station = |u: f64| -> Option<Ball> {
@@ -135,10 +134,7 @@ pub(super) fn roll(
         let (r, rate) = if radii[0] == radii[1] {
             (radii[0], 0.)
         } else {
-            let i = native_breaks
-                .partition_point(|&x| x <= mapped.value)
-                .saturating_sub(1);
-            let distance = sums[i] + integral(native_breaks[i], mapped.value);
+            let distance = parameter.distance(mapped.value, integral);
             if ring {
                 let (sin, cos) = (std::f64::consts::TAU * distance / total).sin_cos();
                 (
