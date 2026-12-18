@@ -1,0 +1,15 @@
+{
+  "head": "214faf47483071dfd8db4b05a618fccbe443b465",
+  "tracked_diff_sha256": "912bd6ce872753d1dda58a9168d2d63204fffc9975c5265551799c93a10cdceb",
+  "untracked_sha256": {},
+  "commands": [
+    "cargo fmt --all -- --check",
+    "cargo test -p openkernel-geom --release --all-features --locked --test curve_reparameterization",
+    "cargo test -p openkernel-model --release --all-features --locked --test sheet_unclamped_parameters",
+    "cargo run -p openkernel-bench --release --locked --example unclamped_guide_lofts -- .referee/unclamped-guide-lofts",
+    "/usr/bin/python3 crates/bench/results/unclamped-guide-lofts-20261218/referee.py"
+  ],
+  "exit_code": 1,
+  "minimum_free_bytes": 22571507712,
+  "disk_terminated": false
+}

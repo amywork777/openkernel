@@ -1,0 +1,61 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+cargo fmt --all -- --check
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo test -p openkernel-geom --release --all-features --locked --test curve_reparameterization
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Finished `release` profile [optimized] target(s) in 2.25s
+     Running tests/curve_reparameterization.rs (target/release/deps/curve_reparameterization-c28aca1674b3ab95)
+
+running 1 test
+test unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo test -p openkernel-model --release --all-features --locked --test sheet_unclamped_parameters
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 15.54s
+     Running tests/sheet_unclamped_parameters.rs (target/release/deps/sheet_unclamped_parameters-d77207c8dcd053ae)
+
+running 1 test
+test unclamped_sections_follow_normalized_interior_guides ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo run -p openkernel-bench --release --locked --example unclamped_guide_lofts -- .referee/unclamped-guide-lofts
+   Compiling openkernel-corpus v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/corpus)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+   Compiling openkernel-xt v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/xt)
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 16.62s
+     Running `target/release/examples/unclamped_guide_lofts .referee/unclamped-guide-lofts`
+Completed 24 unclamped guide-loft cases
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 crates/bench/results/unclamped-guide-lofts-20261218/referee.py
+PASS 0.01-0-false-false {'key': '0.01-0-false-false', 'analytic_area': np.float64(0.0003377805019050886), 'quadrature_relative_delta': np.float64(2.532518926540727e-13), 'valid': True, 'max_position_error': 4.982613841084488e-18, 'normalized_jet_error': 1.7690777709386486e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.1666451299751088e-08), 'native_relative_area_error': np.float64(4.440892098500626e-16)}
+PASS 0.01-0-false-true {'key': '0.01-0-false-true', 'analytic_area': np.float64(0.00033778050190508816), 'quadrature_relative_delta': np.float64(2.521284685421728e-13), 'valid': True, 'max_position_error': 4.982613841084488e-18, 'normalized_jet_error': 2.434800425099963e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.1666450189528064e-08), 'native_relative_area_error': np.float64(8.881784197001252e-16)}
+PASS 0.01-0-true-false {'key': '0.01-0-true-false', 'analytic_area': np.float64(0.00033778050190508865), 'quadrature_relative_delta': np.float64(2.5341238181291553e-13), 'valid': True, 'max_position_error': 4.982613841084488e-18, 'normalized_jet_error': 1.7690777709386486e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.1666451521795693e-08), 'native_relative_area_error': np.float64(6.661338147750939e-16)}
+PASS 0.01-0-true-true {'key': '0.01-0-true-true', 'analytic_area': np.float64(0.0003377805019050882), 'quadrature_relative_delta': np.float64(2.522889577010157e-13), 'valid': True, 'max_position_error': 4.982613841084488e-18, 'normalized_jet_error': 2.434800425099963e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.1666450300550366e-08), 'native_relative_area_error': np.float64(6.661338147750939e-16)}
+PASS 0.01-1-false-false {'key': '0.01-1-false-false', 'analytic_area': np.float64(0.00031928084252199414), 'quadrature_relative_delta': np.float64(1.0951336693572169e-13), 'valid': True, 'max_position_error': 1.431731970839052e-17, 'normalized_jet_error': 9.946442864118316e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.305124897044152e-10), 'native_relative_area_error': np.float64(3.3306690738754696e-16)}
+PASS 0.01-1-false-true {'key': '0.01-1-false-true', 'analytic_area': np.float64(0.0003192808425219942), 'quadrature_relative_delta': np.float64(1.0917379060413804e-13), 'valid': True, 'max_position_error': 1.3884562417838567e-17, 'normalized_jet_error': 9.273352752632295e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.3051226765981028e-10), 'native_relative_area_error': np.float64(5.551115123125783e-16)}
+PASS 0.01-1-true-false {'key': '0.01-1-true-false', 'analytic_area': np.float64(0.00031928084252199425), 'quadrature_relative_delta': np.float64(1.0951336693572166e-13), 'valid': True, 'max_position_error': 1.5516690744849494e-17, 'normalized_jet_error': 8.840782991057977e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.3051226765981028e-10), 'native_relative_area_error': np.float64(6.661338147750939e-16)}
+PASS 0.01-1-true-true {'key': '0.01-1-true-true', 'analytic_area': np.float64(0.0003192808425219942), 'quadrature_relative_delta': np.float64(1.0917379060413804e-13), 'valid': True, 'max_position_error': 1.1709383462843448e-17, 'normalized_jet_error': 9.229440371954551e-15, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.3051226765981028e-10), 'native_relative_area_error': np.float64(5.551115123125783e-16)}
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/unclamped-guide-lofts-20261218/referee.py", line 57, in <module>
+    props=GProp_GProps();BRepGProp.SurfaceProperties_s(shape,props,1e-10,False);relative=abs(props.Mass()/area-1.);native=abs(row['native_area']/area-1.);assert max(relative,native)<1e-7,(row['key'],'area',relative,native)
+AssertionError: ('0.01-2-false-false', 'area', np.float64(1.4795730485239744e-07), np.float64(6.661338147750939e-16))
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '/usr/bin/python3 crates/bench/results/unclamped-guide-lofts-20261218/referee.py' returned non-zero exit status 1.

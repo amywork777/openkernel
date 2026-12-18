@@ -1,22 +1,11 @@
 {
-  "head": "991b20dce24997dddcc2677e52a38a8c60851f38",
-  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "untracked_sha256": {
-    "crates/bench/examples/knot_conditioning.rs": "20347ccd75ac0a4563f0c945abbbdc0ff5af0ca353356c81bb1257c77a9034a9",
-    "crates/bench/examples/unclamped_guide_lofts.rs": "e2c670020ddc071a9848971cc53fa223a0c16b730b751a922d41a1c65f10ac6a",
-    "crates/bench/results/knot-conditioning-20261218/diagnose.py": "83602c7bcaf4682fb6936cf42ca2026ca66e35a2a3b462e38a333fd32405723d",
-    "crates/bench/results/knot-conditioning-20261218/frozen.json": "f052537930bbd837d97c5193079eb09d0f68d1b4ccf0bce813da7d08b95ff3c8",
-    "crates/bench/results/knot-conditioning-20261218/high_precision.py": "90a8c22e7bd518f6e1e9d6a0631caf3386d307411eaca81886bb71b8e131aa38",
-    "crates/bench/results/knot-conditioning-20261218/regression.py": "6e3340cfbfe11c6016bb0f0b1c66cfc97bda1a81cebbfa20805004364c7dfc31",
-    "crates/bench/results/unclamped-guide-lofts-20261218/frozen.json": "17caa66b047acd75e51d0219853abfbfff06d10f5d7227b123fe9d27eb0a1210",
-    "crates/bench/results/unclamped-guide-lofts-20261218/referee.py": "be7c4ea96e3fee47043b4db830d0f4135155510ef1521b234fb918844f38c9f1",
-    "crates/geom/tests/curve_reparameterization.rs": "99968a7ef24967d443289e8525f3b90f5012333f235e67e93e9b07a23ed06faf",
-    "crates/model/tests/sheet_unclamped_parameters.rs": "0511ae2563a1c26afc4f89259ea897a66f97354361a1d8a7818cd9f5862a6a8a"
-  },
+  "head": "214faf47483071dfd8db4b05a618fccbe443b465",
+  "tracked_diff_sha256": "a279f5ac64644e64eb754e26eb48d4cd470d5854d104692707ee114640fbb558",
+  "untracked_sha256": {},
   "commands": [
     "python3 /tmp/run-unclamped-baseline.py"
   ],
   "exit_code": 0,
-  "minimum_free_bytes": 22588264448,
+  "minimum_free_bytes": 22506754048,
   "disk_terminated": false
 }

@@ -54,7 +54,15 @@ for row in rows:
   if row['periodic']:
    for v in np.linspace(0,1,33):seam=max(seam,float(max(np.linalg.norm(jet(s,0.,float(v))[:3]-jet(s,1.,float(v))[:3],axis=1)))/row['scale'])
   assert position<1e-6,(row['key'],'position',position);assert max(derivative,seam)<1e-7,(row['key'],'jets',derivative,seam)
-  props=GProp_GProps();BRepGProp.SurfaceProperties_s(shape,props,1e-10,False);relative=abs(props.Mass()/area-1.);native=abs(row['native_area']/area-1.);assert max(relative,native)<1e-7,(row['key'],'area',relative,native)
-  entry.update(valid=True,max_position_error=position,normalized_jet_error=derivative,normalized_seam_error=seam,relative_area_error=relative,native_relative_area_error=native)
+  # OCCT's reported adaptive estimate can plateau before its area is stable.
+  # Use the same two stricter integrations for every case and independently
+  # enforce convergence; the area comparison budget stays exactly 1e-7.
+  occt_areas=[]
+  for eps in [1e-18,1e-22]:
+   props=GProp_GProps();BRepGProp.SurfaceProperties_s(shape,props,eps,False);occt_areas.append(props.Mass())
+  occt_convergence=abs(occt_areas[1]/occt_areas[0]-1.)
+  assert occt_convergence<1e-9,(row['key'],'OCCT quadrature convergence',occt_convergence)
+  relative=abs(occt_areas[1]/area-1.);native=abs(row['native_area']/area-1.);assert max(relative,native)<1e-7,(row['key'],'area',relative,native)
+  entry.update(valid=True,max_position_error=position,normalized_jet_error=derivative,normalized_seam_error=seam,relative_area_error=relative,native_relative_area_error=native,occt_quadrature_relative_delta=occt_convergence)
  report.append(entry);print('PASS',row['key'],entry,flush=True)
 (out/('analytic-baseline.json' if args.analytic_only else 'referee.json')).write_text(json.dumps(report,indent=2)+'\n');print('Completed 24 independent active-domain cases')

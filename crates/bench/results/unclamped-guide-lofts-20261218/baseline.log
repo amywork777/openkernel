@@ -2,7 +2,8 @@ Waiting for shared Cargo lock
 Acquired shared Cargo lock
 python3 /tmp/sheets-command-source-guard.py
 python3 /tmp/run-unclamped-baseline.py
-    Finished `release` profile [optimized] target(s) in 0.00s
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Finished `release` profile [optimized] target(s) in 2.58s
      Running tests/curve_reparameterization.rs (target/release/deps/curve_reparameterization-c28aca1674b3ab95)
 
 running 1 test
@@ -12,7 +13,7 @@ failures:
 
 ---- unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions stdout ----
 
-thread 'unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions' (42381746) panicked at crates/geom/tests/curve_reparameterization.rs:30:17:
+thread 'unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions' (42401871) panicked at crates/geom/tests/curve_reparameterization.rs:30:17:
 assertion `left == right` failed
   left: Interval { low: 0.40000000000000036, high: 2.5999999999999996 }
  right: Interval { low: -4.0, high: 7.0 }
@@ -26,8 +27,9 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p openkernel-geom --test curve_reparameterization`
 
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
    Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
-    Finished `release` profile [optimized] target(s) in 0.27s
+    Finished `release` profile [optimized] target(s) in 18.60s
      Running tests/sheet_unclamped_parameters.rs (target/release/deps/sheet_unclamped_parameters-d77207c8dcd053ae)
 
 running 1 test
@@ -37,7 +39,7 @@ failures:
 
 ---- unclamped_sections_follow_normalized_interior_guides stdout ----
 
-thread 'unclamped_sections_follow_normalized_interior_guides' (42381828) panicked at crates/model/tests/sheet_unclamped_parameters.rs:57:14:
+thread 'unclamped_sections_follow_normalized_interior_guides' (42404619) panicked at crates/model/tests/sheet_unclamped_parameters.rs:57:14:
 called `Result::unwrap()` on an `Err` value: BadProfile("guide does not intersect its prescribed section station")
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -49,8 +51,12 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p openkernel-model --test sheet_unclamped_parameters`
 
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+   Compiling openkernel-xt v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/xt)
+   Compiling openkernel-corpus v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/corpus)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
    Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
-    Finished `release` profile [optimized] target(s) in 0.42s
+    Finished `release` profile [optimized] target(s) in 20.12s
      Running `target/release/examples/unclamped_guide_lofts .referee/unclamped-guide-lofts --record-baseline`
 Completed 24 unclamped guide-loft cases
 PASS 0.01-0-false-false {'key': '0.01-0-false-false', 'analytic_area': np.float64(0.0003377805019050886), 'quadrature_relative_delta': np.float64(2.532518926540727e-13)}
