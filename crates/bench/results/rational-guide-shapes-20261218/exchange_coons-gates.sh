@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd /Users/amyzhou/.codex/worktrees/62b9/openkernel
+export CARGO_INCREMENTAL=0
+export PYO3_PYTHON=/tmp/openkernel-sheets-venv/bin/python
+python3 crates/bench/results/practical-surfacing-20261216/gates.py 'test "$(git rev-parse HEAD)" = 62402c52eca96cb361d854d01c7c97b54af0fbd5 && test -z "$(git status --porcelain)"' 'git rev-parse HEAD' 'test "$(git rev-parse HEAD)" = 62402c52eca96cb361d854d01c7c97b54af0fbd5 && test -z "$(git status --porcelain)"' 'cargo run -p openkernel-bench --release --locked --example rational_boundary_sheets -- .referee/rational-boundary-sheets' 'test "$(git rev-parse HEAD)" = 62402c52eca96cb361d854d01c7c97b54af0fbd5 && test -z "$(git status --porcelain)"' 'test "$(git rev-parse HEAD)" = 62402c52eca96cb361d854d01c7c97b54af0fbd5 && test -z "$(git status --porcelain)"' '/usr/bin/python3 crates/bench/results/rational-boundary-sheets-20261217/referee.py' 'test "$(git rev-parse HEAD)" = 62402c52eca96cb361d854d01c7c97b54af0fbd5 && test -z "$(git status --porcelain)"'
+test "$(git rev-parse HEAD)" = 62402c52eca96cb361d854d01c7c97b54af0fbd5 && test -z "$(git status --porcelain)"
+echo GUIDE_SHAPE_EXCHANGE_COONS_PASS
