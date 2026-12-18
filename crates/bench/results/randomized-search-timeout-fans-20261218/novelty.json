@@ -1,0 +1,10 @@
+{
+  "seed": 6803251608119249504,
+  "plan_sha256": "012b4b1dd4a88b1537208fac2b1e43983d40a5de648ac05e2d1b3bd3639ce377",
+  "prior_distinct_inputs": 480,
+  "parked_mass_unopened_inputs": 36,
+  "distinct_fresh_inputs": 36,
+  "overlap_prior": 0,
+  "overlap_mass": 0,
+  "method": "One seed drawn once before edits; all numeric probe fields normalized as f64. No evaluation, filtering or outcome selection."
+}

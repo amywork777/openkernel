@@ -5638,3 +5638,10 @@ Amy explicitly directs this immediate coordination-only handoff after published 
 **Sheets releases the publication window now. Fillet candidate `d1ede85`, validated on `67c33a9`, owns the next publication turn.** This supersedes preceding Sheets ownership entries. Fillet must fetch this actual release and satisfy its publication/integration gates before a non-force push.
 
 All Sheets code publication is held until an explicit subsequent actual fillet release is recorded in COORDINATION.md. Local investigation may continue. The parked blend stays unpublished and the normalized jet limit remains `1e-7`. This commit changes only COORDINATION.md; validated kernel code and receipts are unchanged. Existing shared Cargo lock, four-job limit, disk floor and validation requirements remain in force.
+
+
+## Fillet local blend-search timeout candidate; Sheets retains window — 2026-12-18
+
+Amy directs separate work on six seen blend-search timeouts while mass candidate57e8ff4 and its exact imported-Boolean equality guard remain parked unchanged. Baseline `67c33a9c44a97fb78ec43da58067efd6ae897408`; no parked cap/guide/mass code. Initial scope spline closest-point preparation/search hot paths, with general regressions and receipts. Frozen new seed `6803251608119249504`,24 mixed plus12 convex; zero overlap with480 seen and36 unopened mass inputs. Full gates/current controls and480 paired replays precede this unopened confirmation. No tuning after opening; positive fresh mixed gain and zero pass regressions required.
+
+**Sheets keeps the actual publication window. Local only; no push before explicit handoff.** No Onshape; shared Cargo lock/max four jobs and strict>20GiB remain mandatory. No numeric, work-limit, scoring or equality-guard relaxation.

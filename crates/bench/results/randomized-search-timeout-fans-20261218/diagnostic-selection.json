@@ -1,0 +1,36 @@
+{
+  "base": "67c33a9c44a97fb78ec43da58067efd6ae897408",
+  "selected": [
+    {
+      "id": "next-class-confirmation-05",
+      "phase": "projection-fresh-mixed",
+      "input_sha256": "c33e37c7891ea5456c805bd4dc6581c3c6ba9b6fa89f79b0c587d565e43f92c3"
+    },
+    {
+      "id": "projection-confirmation-16",
+      "phase": "projection-previous-projection-mixed",
+      "input_sha256": "861ea590db5f8c708247aa4a5764fe6409434e885022705f7713c28711c85366"
+    },
+    {
+      "id": "remaining-confirmation-21",
+      "phase": "projection-previous-remaining-mixed",
+      "input_sha256": "8db59b4c1cf4bd7e54cedfea84410cdbf9c8d54b4392a0358bfb45a72df2ba9e"
+    },
+    {
+      "id": "remaining-confirmation-22",
+      "phase": "projection-previous-remaining-mixed",
+      "input_sha256": "3b8e0a9b8efd09f7344d59c899354a1b9fbce3b91bf6af934a8050dd712aebce"
+    },
+    {
+      "id": "second-confirmation-04",
+      "phase": "projection-previous-second-mixed",
+      "input_sha256": "76dc808f4e69d951210c6d747c934591dcbe46c4fdc5f03dce842fb008485ddc"
+    },
+    {
+      "id": "second-confirmation-15",
+      "phase": "projection-previous-second-mixed",
+      "input_sha256": "0b8daf9dcc668a6291366a0c9c25b36ee653cf77f4d9519e0b0eccf01b121dca"
+    }
+  ],
+  "scope": "Six previously seen blend-search timeouts. Baseline profiles retained by the parked mass candidate; no fresh scores."
+}
