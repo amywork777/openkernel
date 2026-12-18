@@ -1,0 +1,24 @@
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Finished `release` profile [optimized] target(s) in 0.22s
+     Running tests/curve_reversal.rs (target/release/deps/curve_reversal-b7a02f047b0536fc)
+
+running 1 test
+test unclamped_reversal_preserves_active_domain_and_normalized_jets ... FAILED
+
+failures:
+
+---- unclamped_reversal_preserves_active_domain_and_normalized_jets stdout ----
+
+thread 'unclamped_reversal_preserves_active_domain_and_normalized_jets' (42913552) panicked at crates/geom/tests/curve_reversal.rs:44:17:
+assertion `left == right` failed
+  left: Interval { low: 3.0, high: 8.0 }
+ right: Interval { low: -2.0, high: 3.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unclamped_reversal_preserves_active_domain_and_normalized_jets
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-geom --test curve_reversal`

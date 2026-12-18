@@ -1,0 +1,20 @@
+{
+  "source": "0578db5d0cce40cd14555e5c98e1e8bf4a963b27",
+  "cases": 24,
+  "sha256": {
+    "crates/bench/examples/reversed_unclamped_rails.rs": "09685c399516786ffae68470adad53aabfbc8f9688782fb9ef15f90720c90386",
+    "crates/geom/tests/curve_reversal.rs": "2034403393ea93f8f33c8925aa9ef8a5bd8327722750370bdd38395499cdf33d",
+    "crates/model/tests/sheet_reversed_unclamped.rs": "b8c875ea4180123f0a1d4a89ed7725e2a7c728d6a5f1e3904d2c303372e13ced",
+    "crates/bench/results/reversed-unclamped-rails-20261218/referee.py": "47af2b980868411acebb0cbd43c4a456ca44b7828e3e7aa5c286213b0312ed51"
+  },
+  "production_sha256": "3c0b001b28cc7533f104b56134abdf4d72a5d4c43075baa4eaabc7c0ca18bfb2",
+  "hypothesis": "NurbsCurve::reversed reflects about outer stored knots rather than the active parameter domain; original-domain trims of asymmetric unclamped rails fail.",
+  "scope": "Active-domain reversal only; polynomial/rational open/periodic rails, full or partial trims and ruled sheets. No knot merging or near-coincident curvature fix.",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  },
+  "reference_protocol": "Original-curve SciPy homogeneous quotient D2 with reversal chain rule. Gauss 12/20, split at original mirrored knots; uniform OCCT area 1e-18/1e-22 with independent convergence 1e-9. Native STEP and XT; independent OCCT STEP only."
+}

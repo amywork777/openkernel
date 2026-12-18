@@ -1,0 +1,14 @@
+[
+  {
+    "package": "openkernel-geom",
+    "target": "curve_reversal",
+    "exit_code": 101,
+    "compiled_regression_failures": 1
+  },
+  {
+    "package": "openkernel-model",
+    "target": "sheet_reversed_unclamped",
+    "exit_code": 101,
+    "compiled_regression_failures": 1
+  }
+]

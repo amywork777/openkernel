@@ -1,0 +1,42 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 /tmp/reversal-expected-failures.py
+[{'package': 'openkernel-geom', 'target': 'curve_reversal', 'exit_code': 101, 'compiled_regression_failures': 1}, {'package': 'openkernel-model', 'target': 'sheet_reversed_unclamped', 'exit_code': 101, 'compiled_regression_failures': 1}]
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo run -p openkernel-bench --release --locked --example reversed_unclamped_rails -- .referee/reversed-unclamped-rails-baseline --record-baseline
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 14.96s
+     Running `target/release/examples/reversed_unclamped_rails .referee/reversed-unclamped-rails-baseline --record-baseline`
+Completed 24 reversed unclamped rail cases
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 crates/bench/results/reversed-unclamped-rails-20261218/referee.py --output .referee/reversed-unclamped-rails-baseline --analytic-only
+PASS 0.01-0-false-false {'key': '0.01-0-false-false', 'analytic_area': np.float64(0.0006616976170029194), 'quadrature_relative_delta': np.float64(4.3945000735786143e-13)}
+PASS 0.01-0-false-true {'key': '0.01-0-false-true', 'analytic_area': np.float64(0.0004993212129020395), 'quadrature_relative_delta': np.float64(2.822757751547148e-15)}
+PASS 0.01-0-true-false {'key': '0.01-0-true-false', 'analytic_area': np.float64(0.0006616976170029194), 'quadrature_relative_delta': np.float64(4.3961385896388597e-13)}
+PASS 0.01-0-true-true {'key': '0.01-0-true-true', 'analytic_area': np.float64(0.0004993212129020396), 'quadrature_relative_delta': np.float64(2.3884873282322017e-15)}
+PASS 0.01-1-false-false {'key': '0.01-1-false-false', 'analytic_area': np.float64(0.0005454535094851652), 'quadrature_relative_delta': np.float64(1.1646655575334585e-10)}
+PASS 0.01-1-false-true {'key': '0.01-1-false-true', 'analytic_area': np.float64(0.00034428727250049914), 'quadrature_relative_delta': np.float64(9.195432409291526e-14)}
+PASS 0.01-1-true-false {'key': '0.01-1-true-false', 'analytic_area': np.float64(0.0005454535094851652), 'quadrature_relative_delta': np.float64(1.1646655575334585e-10)}
+PASS 0.01-1-true-true {'key': '0.01-1-true-true', 'analytic_area': np.float64(0.0003442872725004993), 'quadrature_relative_delta': np.float64(9.148195598969819e-14)}
+PASS 0.01-2-false-false {'key': '0.01-2-false-false', 'analytic_area': np.float64(0.0015874735035878013), 'quadrature_relative_delta': np.float64(1.61026003919765e-11)}
+PASS 0.01-2-false-true {'key': '0.01-2-false-true', 'analytic_area': np.float64(0.0011199791930571778), 'quadrature_relative_delta': np.float64(1.2026155193134729e-11)}
+PASS 0.01-2-true-false {'key': '0.01-2-true-false', 'analytic_area': np.float64(0.0015874735035878015), 'quadrature_relative_delta': np.float64(1.6102873581335573e-11)}
+PASS 0.01-2-true-true {'key': '0.01-2-true-true', 'analytic_area': np.float64(0.0011199791930571782), 'quadrature_relative_delta': np.float64(1.2025961582007088e-11)}
+PASS 1-0-false-false {'key': '1-0-false-false', 'analytic_area': np.float64(6.616976170029195), 'quadrature_relative_delta': np.float64(4.414733780703374e-13)}
+PASS 1-0-false-true {'key': '1-0-false-true', 'analytic_area': np.float64(4.99321212902038), 'quadrature_relative_delta': np.float64(1.0672629923388142e-15)}
+PASS 1-0-true-false {'key': '1-0-true-false', 'analytic_area': np.float64(6.616976170029195), 'quadrature_relative_delta': np.float64(4.416076053059927e-13)}
+PASS 1-0-true-true {'key': '1-0-true-true', 'analytic_area': np.float64(4.99321212902038), 'quadrature_relative_delta': np.float64(1.2451401577286166e-15)}
+PASS 1-1-false-false {'key': '1-1-false-false', 'analytic_area': np.float64(5.454535094851646), 'quadrature_relative_delta': np.float64(1.1646827122464954e-10)}
+PASS 1-1-false-true {'key': '1-1-false-true', 'analytic_area': np.float64(3.442872725004992), 'quadrature_relative_delta': np.float64(9.158146820344261e-14)}
+PASS 1-1-true-false {'key': '1-1-true-false', 'analytic_area': np.float64(5.454535094851647), 'quadrature_relative_delta': np.float64(1.1646778272559088e-10)}
+PASS 1-1-true-true {'key': '1-1-true-true', 'analytic_area': np.float64(3.442872725004993), 'quadrature_relative_delta': np.float64(9.248438408713849e-14)}
+PASS 1-2-false-false {'key': '1-2-false-false', 'analytic_area': np.float64(15.874735035878018), 'quadrature_relative_delta': np.float64(1.6103852691998494e-11)}
+PASS 1-2-false-true {'key': '1-2-false-true', 'analytic_area': np.float64(11.199791930571768), 'quadrature_relative_delta': np.float64(1.2025683401538915e-11)}
+PASS 1-2-true-false {'key': '1-2-true-false', 'analytic_area': np.float64(15.874735035878018), 'quadrature_relative_delta': np.float64(1.610396459035997e-11)}
+PASS 1-2-true-true {'key': '1-2-true-true', 'analytic_area': np.float64(11.199791930571772), 'quadrature_relative_delta': np.float64(1.2025524795303152e-11)}
+Completed 24 independent reversed unclamped rail cases
+python3 /tmp/sheets-command-source-guard.py

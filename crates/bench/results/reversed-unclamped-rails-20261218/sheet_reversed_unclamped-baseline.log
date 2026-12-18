@@ -1,0 +1,22 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 14.92s
+     Running tests/sheet_reversed_unclamped.rs (target/release/deps/sheet_reversed_unclamped-59e182284a34c44c)
+
+running 1 test
+test reversed_unclamped_rails_keep_original_trim_parameters ... FAILED
+
+failures:
+
+---- reversed_unclamped_rails_keep_original_trim_parameters stdout ----
+
+thread 'reversed_unclamped_rails_keep_original_trim_parameters' (42915604) panicked at crates/model/tests/sheet_reversed_unclamped.rs:20:53:
+called `Result::unwrap()` on an `Err` value: OutOfRange("restricted curve interval")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    reversed_unclamped_rails_keep_original_trim_parameters
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_reversed_unclamped`

@@ -1,0 +1,19 @@
+{
+  "head": "0578db5d0cce40cd14555e5c98e1e8bf4a963b27",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": {
+    "crates/bench/examples/reversed_unclamped_rails.rs": "09685c399516786ffae68470adad53aabfbc8f9688782fb9ef15f90720c90386",
+    "crates/bench/results/reversed-unclamped-rails-20261218/frozen.json": "bc4b0bd19b4fcc54697c358c70b3bd1ea5c194d0e0c7df7ef9dba4ebe135be29",
+    "crates/bench/results/reversed-unclamped-rails-20261218/referee.py": "47af2b980868411acebb0cbd43c4a456ca44b7828e3e7aa5c286213b0312ed51",
+    "crates/geom/tests/curve_reversal.rs": "2034403393ea93f8f33c8925aa9ef8a5bd8327722750370bdd38395499cdf33d",
+    "crates/model/tests/sheet_reversed_unclamped.rs": "b8c875ea4180123f0a1d4a89ed7725e2a7c728d6a5f1e3904d2c303372e13ced"
+  },
+  "commands": [
+    "/usr/bin/python3 /tmp/reversal-expected-failures.py",
+    "cargo run -p openkernel-bench --release --locked --example reversed_unclamped_rails -- .referee/reversed-unclamped-rails-baseline --record-baseline",
+    "/usr/bin/python3 crates/bench/results/reversed-unclamped-rails-20261218/referee.py --output .referee/reversed-unclamped-rails-baseline --analytic-only"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 24511934464,
+  "disk_terminated": false
+}
