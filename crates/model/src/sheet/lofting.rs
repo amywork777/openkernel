@@ -34,6 +34,9 @@ impl Default for SheetLoftOptions {
 /// Open polynomial sections support multiple open polynomial guides. Rational
 /// or periodic sections support one open polynomial guide when their aligned
 /// weights are proportional: its correction translates the whole section.
+/// One open rational guide is also supported when all section shapes are
+/// translations with proportional aligned weights. Its exact tensor sum keeps
+/// section orientation fixed and retains the guide's degree and knots in V.
 /// Guides may include boundary or interior rails, including a single rail.
 /// An additive interpolated correction retains all sections and guides, checked
 /// by complete compatible control nets. No automatic rail matching, fairness
@@ -77,6 +80,9 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
         || parameters.windows(2).any(|p| p[0] >= p[1])
     {
         return Err(bad("loft stations must increase from zero to one"));
+    }
+    if options.guides.len() == 1 && options.guides[0].curve.is_rational() {
+        return rational_translation(&sections, &parameters, &options.guides[0]);
     }
     if !options.guides.is_empty() && sections.iter().any(|c| c.is_rational() || c.is_periodic()) {
         return guided_translation(&sections, &parameters, options);
@@ -203,6 +209,72 @@ fn same_weights(a: &NurbsCurve, b: &NurbsCurve) -> bool {
         .iter()
         .zip(normalized_weights(b))
         .all(|(a, b)| (a - b).abs() <= 64. * f64::EPSILON * a.max(b))
+}
+
+// For translated sections the complete surface is P(u)+G(v)-P(at).
+// Positive tensor-product weights represent that Cartesian sum exactly;
+// no fitting or rational control-point subtraction is needed.
+fn rational_translation(
+    sections: &[NurbsCurve],
+    parameters: &[f64],
+    guide: &SheetGuide,
+) -> Result<Body, ModelError> {
+    if guide.curve.is_periodic() || guide.curve.is_closed() {
+        return Err(bad("rational translation guide must be open"));
+    }
+    if !guide.parameter.is_finite() || !(0. ..=1.).contains(&guide.parameter) {
+        return Err(bad("guide section parameter must be in [0,1]"));
+    }
+    if sections.iter().any(|c| c.is_closed() && !c.is_periodic()) {
+        return Err(bad("closed guided sections must be marked periodic"));
+    }
+    let section = &sections[0];
+    let curve = guide.curve.over(0., 1.)?.clamped()?;
+    let anchor = section.point(guide.parameter);
+    for (supplied, &v) in sections.iter().zip(parameters) {
+        let target = curve.point(v);
+        if supplied.point(guide.parameter).distance(target) > 1e-9 {
+            return Err(bad(
+                "guide does not intersect its prescribed section station",
+            ));
+        }
+        // Matching crossings alone does not establish the section shape.
+        // Check every aligned control and normalized weight of its translate.
+        agree(
+            supplied,
+            &section.transformed(&openkernel_math::Transform::translation(target - anchor)),
+        )?;
+    }
+    let wu = normalized_weights(section);
+    let wv = normalized_weights(&curve);
+    let surface = NurbsSurface::new(
+        openkernel_geom::NurbsDirection {
+            degree: section.degree(),
+            knots: section.knots().clone(),
+            count: section.points().len(),
+        },
+        openkernel_geom::NurbsDirection {
+            degree: curve.degree(),
+            knots: curve.knots().clone(),
+            count: curve.points().len(),
+        },
+        section
+            .points()
+            .iter()
+            .flat_map(|p| curve.points().iter().map(move |g| *p + (*g - anchor)))
+            .collect(),
+        Some(
+            wu.iter()
+                .flat_map(|u| wv.iter().map(move |v| u * v))
+                .collect(),
+        ),
+    )?
+    .with_periodic(section.is_periodic(), false)?;
+    for (section, &v) in sections.iter().zip(parameters) {
+        agree(section, &surface.iso_curve(true, v)?)?;
+    }
+    agree(&curve, &surface.iso_curve(false, guide.parameter)?)?;
+    patches::sheet(surface)
 }
 
 fn guided_translation(

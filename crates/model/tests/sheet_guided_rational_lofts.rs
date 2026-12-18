@@ -193,7 +193,9 @@ fn rational_guides_reject_unrelated_denominators_and_incompatible_constraints() 
         Some(vec![1.; guide.points().len()]),
     )
     .unwrap();
-    assert!(loft_sheet(&sections, &bad).is_err());
+    // Constant rational weights describe the same guide. These sections are
+    // translations, so the rational-guide tensor construction now retains it.
+    assert!(loft_sheet(&sections, &bad).is_ok());
     let mut bad = valid.clone();
     bad.guides[0].curve = guide.transformed(&Transform::translation(Vec3::X * 1e-4));
     assert!(loft_sheet(&sections, &bad).is_err());
