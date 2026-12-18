@@ -1,0 +1,14 @@
+[
+  {
+    "path": "prior-plans/randomized-next-mixed-fans-20261217",
+    "source_commit": "d15d12a19245ab21b78ecfc54735f1abf0deeed6",
+    "plan_sha256": "7cf712c9f32109dd998ac9f847e3d0482a76e7d3606202aa73bcaa48ef31e2fe",
+    "reason": "Immutable prior development plan from unpublished registration; include as data without unpublished production patches."
+  },
+  {
+    "path": "prior-plans/randomized-projection-fans-20261217",
+    "source_commit": "d15d12a19245ab21b78ecfc54735f1abf0deeed6",
+    "plan_sha256": "a0cfd179634156d14419039604a6ff9c34821cb7dbdff86d5586224d583e644b",
+    "reason": "Immutable prior development plan from unpublished registration; include as data without unpublished production patches."
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "reason": "Published main advanced to 991b20d; old-base final validation excluded. Same fresh holdout remains unopened.",
+  "source": "02c774fe2c03901a41f1de72e841e637e94f2699",
+  "new_base": "991b20dce24997dddcc2677e52a38a8c60851f38",
+  "stopped": [
+    {
+      "pid": 114,
+      "ppid": 1,
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -B -u /tmp/forge-timeout-class-surfacing.py"
+    },
+    {
+      "pid": 3142,
+      "ppid": 114,
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python crates/bench/results/closed-fitted-windows-20261217/referee.py"
+    },
+    {
+      "pid": 29965,
+      "ppid": 90978,
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -B -u /tmp/forge-timeout-class-reconciled.py"
+    }
+  ],
+  "free_bytes": 22771757056
+}
