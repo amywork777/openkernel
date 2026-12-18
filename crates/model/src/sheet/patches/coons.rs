@@ -38,7 +38,7 @@ fn parameter_product(weight: &NurbsCurve) -> Result<NurbsCurve, ModelError> {
 
 // Polynomial vector numerator and scalar denominator (stored in x).
 // Normalization removes arbitrary global homogeneous boundary scaling.
-fn homogeneous(curve: &NurbsCurve) -> Result<[NurbsCurve; 2], ModelError> {
+pub(in crate::sheet) fn homogeneous(curve: &NurbsCurve) -> Result<[NurbsCurve; 2], ModelError> {
     let mut weights = curve
         .weights()
         .map_or_else(|| vec![1.; curve.points().len()], <[f64]>::to_vec);
@@ -63,7 +63,10 @@ fn homogeneous(curve: &NurbsCurve) -> Result<[NurbsCurve; 2], ModelError> {
 // Exact Bernstein multiplication on every common span. The second operand
 // is scalar, stored in x. Full internal multiplicity preserves the function
 // without fitting, knot removal or a claim of promoted continuity.
-fn product(vector: &NurbsCurve, scalar: &NurbsCurve) -> Result<NurbsCurve, ModelError> {
+pub(in crate::sheet) fn product(
+    vector: &NurbsCurve,
+    scalar: &NurbsCurve,
+) -> Result<NurbsCurve, ModelError> {
     let pair = compatible_curves(&[vector.clone(), scalar.clone()])?;
     let p = pair[0].degree();
     let degree = 2 * p;

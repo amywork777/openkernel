@@ -202,7 +202,7 @@ fn polynomial_sections_and_constant_weight_guides_are_supported() {
     }
 }
 #[test]
-fn nontranslated_sections_and_invalid_rational_guides_are_rejected() {
+fn changing_shapes_keep_whole_sections_and_invalid_rational_guides_are_rejected() {
     let c = NurbsCurve::new(
         2,
         KnotVector::bezier(2, 0., 1.).unwrap(),
@@ -228,9 +228,14 @@ fn nontranslated_sections_and_invalid_rational_guides_are_rejected() {
         s.weights().map(<[f64]>::to_vec),
     )
     .unwrap();
-    // All prescribed guide crossings still match: the whole section shape does not.
+    // Matching crossings must not discard the changed interior section shape.
     assert_eq!(changed[1].point(0.), sections[1].point(0.));
-    assert!(loft_sheet(&changed, &valid).is_err());
+    let body = loft_sheet(&changed, &valid).unwrap();
+    whole_boundary(
+        &changed[1],
+        &support(&body).iso_curve(true, 0.37).unwrap(),
+        1.,
+    );
     let mut changed = sections.clone();
     let mut weights = s.weights().unwrap().to_vec();
     weights[1] *= 0.9;

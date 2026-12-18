@@ -3,6 +3,7 @@ use openkernel_geom::{KnotVector, NurbsDirection};
 use openkernel_math::Vec3;
 
 mod coons;
+pub(super) use coons::{homogeneous, product};
 
 fn polynomial(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
     if curves.iter().any(|c| c.is_rational() || c.is_periodic()) {

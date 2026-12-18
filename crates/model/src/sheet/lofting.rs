@@ -34,9 +34,11 @@ impl Default for SheetLoftOptions {
 /// Open polynomial sections support multiple open polynomial guides. Rational
 /// or periodic sections support one open polynomial guide when their aligned
 /// weights are proportional: its correction translates the whole section.
-/// One open rational guide is also supported when all section shapes are
-/// translations with proportional aligned weights. Its exact tensor sum keeps
-/// section orientation fixed and retains the guide's degree and knots in V.
+/// One open rational guide also supports changing section shapes with
+/// proportional aligned weights. Exact polynomial products represent its
+/// additive correction to the section interpolant; V degree and multiplicity
+/// may increase. Translated sections retain the smaller exact tensor sum and
+/// the guide's degree and knots in V.
 /// Guides may include boundary or interior rails, including a single rail.
 /// An additive interpolated correction retains all sections and guides, checked
 /// by complete compatible control nets. No automatic rail matching, fairness
@@ -82,7 +84,7 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
         return Err(bad("loft stations must increase from zero to one"));
     }
     if options.guides.len() == 1 && options.guides[0].curve.is_rational() {
-        return rational_translation(&sections, &parameters, &options.guides[0]);
+        return rational_guided(&sections, &parameters, options);
     }
     if !options.guides.is_empty() && sections.iter().any(|c| c.is_rational() || c.is_periodic()) {
         return guided_translation(&sections, &parameters, options);
@@ -214,11 +216,12 @@ fn same_weights(a: &NurbsCurve, b: &NurbsCurve) -> bool {
 // For translated sections the complete surface is P(u)+G(v)-P(at).
 // Positive tensor-product weights represent that Cartesian sum exactly;
 // no fitting or rational control-point subtraction is needed.
-fn rational_translation(
+fn rational_guided(
     sections: &[NurbsCurve],
     parameters: &[f64],
-    guide: &SheetGuide,
+    options: &SheetLoftOptions,
 ) -> Result<Body, ModelError> {
+    let guide = &options.guides[0];
     if guide.curve.is_periodic() || guide.curve.is_closed() {
         return Err(bad("rational translation guide must be open"));
     }
@@ -231,6 +234,7 @@ fn rational_translation(
     let section = &sections[0];
     let curve = guide.curve.over(0., 1.)?.clamped()?;
     let anchor = section.point(guide.parameter);
+    let mut translated = true;
     for (supplied, &v) in sections.iter().zip(parameters) {
         let target = curve.point(v);
         if supplied.point(guide.parameter).distance(target) > 1e-9 {
@@ -238,12 +242,21 @@ fn rational_translation(
                 "guide does not intersect its prescribed section station",
             ));
         }
-        // Matching crossings alone does not establish the section shape.
-        // Check every aligned control and normalized weight of its translate.
-        agree(
-            supplied,
-            &section.transformed(&openkernel_math::Transform::translation(target - anchor)),
-        )?;
+        if !same_weights(section, supplied) {
+            return Err(ModelError::Unsupported(
+                "guided rational sections require proportional aligned weights",
+            ));
+        }
+        // Keep the smaller tensor sum only when the entire section translates.
+        // Otherwise retain the changing section interpolant in the correction.
+        translated &= supplied
+            .points()
+            .iter()
+            .zip(section.points())
+            .all(|(a, b)| a.distance(*b + (target - anchor)) <= 1e-8);
+    }
+    if !translated {
+        return guided_translation(sections, parameters, options);
     }
     let wu = normalized_weights(section);
     let wv = normalized_weights(&curve);
@@ -288,9 +301,9 @@ fn guided_translation(
         ));
     }
     let guide = &options.guides[0];
-    if guide.curve.is_rational() || guide.curve.is_periodic() || guide.curve.is_closed() {
+    if guide.curve.is_periodic() || guide.curve.is_closed() {
         return Err(ModelError::Unsupported(
-            "rational section lofts require an open polynomial guide",
+            "guided section lofts require an open guide",
         ));
     }
     if !guide.parameter.is_finite() || !(0. ..=1.).contains(&guide.parameter) {
@@ -331,8 +344,8 @@ fn guided_translation(
         }
     }
     // The denominator depends only on U, so every longitudinal control row
-    // and the held-U rail are polynomial in V. Align them with the guide in
-    // V only, then add the same guide-minus-rail translation to every row.
+    // and the held-U rail are polynomial in V. Add the same guide-minus-rail
+    // correction to every row. A rational guide needs denominator products.
     let (_, nv) = base.counts();
     let mut rows = base
         .points()
@@ -346,19 +359,29 @@ fn guided_translation(
         rail.points().to_vec(),
         None,
     )?);
-    rows.push(guide_curve.clone());
-    let rows = compatible_curves(&rows)?;
     let nu = base.counts().0;
-    let points = rows[..nu]
-        .iter()
-        .flat_map(|row| {
-            row.points()
-                .iter()
-                .zip(rows[nu].points())
-                .zip(rows[nu + 1].points())
-                .map(|((point, held), target)| *point + (*target - *held))
-        })
-        .collect();
+    let rows = if guide_curve.is_rational() {
+        rational_rows(&rows, &guide_curve)?
+    } else {
+        rows.push(guide_curve.clone());
+        let rows = compatible_curves(&rows)?;
+        rows[..nu]
+            .iter()
+            .map(|row| {
+                NurbsCurve::new(
+                    row.degree(),
+                    row.knots().clone(),
+                    row.points()
+                        .iter()
+                        .zip(rows[nu].points())
+                        .zip(rows[nu + 1].points())
+                        .map(|((point, held), target)| *point + (*target - *held))
+                        .collect(),
+                    None,
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    };
     let v = &rows[0];
     let surface = NurbsSurface::new(
         openkernel_geom::NurbsDirection {
@@ -371,11 +394,15 @@ fn guided_translation(
             knots: v.knots().clone(),
             count: v.points().len(),
         },
-        points,
+        rows.iter()
+            .flat_map(|row| row.points().iter().copied())
+            .collect(),
         Some(
             weights
                 .iter()
-                .flat_map(|w| std::iter::repeat(*w).take(v.points().len()))
+                .flat_map(|w| {
+                    (0..v.points().len()).map(move |j| *w * v.weights().map_or(1., |wv| wv[j]))
+                })
                 .collect(),
         ),
     )?
@@ -385,4 +412,46 @@ fn guided_translation(
     }
     agree(&guide_curve, &surface.iso_curve(false, guide.parameter)?)?;
     patches::sheet(surface)
+}
+
+// Each row Q and the final held-U rail A are polynomial in V. The corrected
+// row Q + G - A has numerator (Q-A)*Wg + Ng and positive denominator Wg.
+// Reuse the exact span-wise Bernstein product used by rational Coons patches.
+fn rational_rows(rows: &[NurbsCurve], guide: &NurbsCurve) -> Result<Vec<NurbsCurve>, ModelError> {
+    let [numerator, denominator] = patches::homogeneous(&guide.clamped()?)?;
+    let rail = &rows[rows.len() - 1];
+    let mut fields = vec![numerator, denominator.clone()];
+    for row in &rows[..rows.len() - 1] {
+        let delta = NurbsCurve::new(
+            row.degree(),
+            row.knots().clone(),
+            row.points()
+                .iter()
+                .zip(rail.points())
+                .map(|(p, a)| *p - *a)
+                .collect(),
+            None,
+        )?;
+        fields.push(patches::product(&delta, &denominator)?);
+    }
+    let fields = compatible_curves(&fields)?;
+    let numerator = &fields[0];
+    let weights: Vec<_> = fields[1].points().iter().map(|p| p.x).collect();
+    fields[2..]
+        .iter()
+        .map(|field| {
+            Ok(NurbsCurve::new(
+                field.degree(),
+                field.knots().clone(),
+                field
+                    .points()
+                    .iter()
+                    .zip(numerator.points())
+                    .zip(&weights)
+                    .map(|((p, n), w)| (*p + *n) / *w)
+                    .collect(),
+                Some(weights.clone()),
+            )?)
+        })
+        .collect()
 }
