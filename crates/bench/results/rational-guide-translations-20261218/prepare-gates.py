@@ -2,11 +2,13 @@ from pathlib import Path
 import subprocess,re,json,shlex
 r=Path('/Users/amyzhou/.codex/worktrees/62b9/openkernel');old=r/'crates/bench/results/rational-boundary-sheets-20261217'
 source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=r,text=True).strip()
-base='6b5a29067594ab6d607cc81871072e393416197a'
+base='aa80f67e3adee870023659b77a6988e6656474b1'
 assert not subprocess.check_output(['git','status','--porcelain'],cwd=r,text=True).strip()
 coord=(r/'COORDINATION.md').read_text()
-assert 'Sheets local continuation; fillet publication turn' in coord
-assert json.loads((r/'.referee/SHEETS_PUBLICATION_HOLD.json').read_text())['active']
+assert '**Amy explicitly releases the publication window to Sheets for milestone `f012e3c`.**' in coord
+assert '**Amy explicitly releases the publication window to Sheets for milestone `f012e3c`.**' in subprocess.check_output(['git','show',base+':COORDINATION.md'],cwd=r,text=True)
+assert subprocess.check_output(['git','rev-parse','origin/main'],cwd=r,text=True).strip()==base
+assert not json.loads((r/'.referee/SHEETS_PUBLICATION_HOLD.json').read_text())['active']
 parts=['core0','core1','core2','core3','core4','exchange_new','exchange_coons','exchange_ruled','exchange_guided','exchange_revolutions','exchange0','exchange1a','exchange1b','exchange1c','exchange2','controls1','controls2','controls0']
 guard='test "$(git rev-parse HEAD)" = '+source+' && test -z "$(git status --porcelain)"'
 for part in parts:

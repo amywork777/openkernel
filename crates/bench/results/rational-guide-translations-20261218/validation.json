@@ -1,6 +1,6 @@
 {
-  "source": "32356262002eb809eff3d862304c79f604ac5a39",
-  "base": "6b5a29067594ab6d607cc81871072e393416197a",
+  "source": "8fc2214a5070d601a992007e61361833ad241e20",
+  "base": "aa80f67e3adee870023659b77a6988e6656474b1",
   "baseline_source": "6b5a29067594ab6d607cc81871072e393416197a",
   "rust_tests": 1178,
   "python_passed": 315,
@@ -9,7 +9,7 @@
   "baseline_native_success": 0,
   "accepted": 24,
   "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
-  "wheel_sha256": "cf9da5b98607b5339be4eb05050a50c7e6861f7e8f6c4909fe989f867708ff12",
+  "wheel_sha256": "28061272f0b707f08db50ac8e7843e774d1f02e2e6901226ce207a1d7b9412c1",
   "budgets": {
     "position": 1e-06,
     "relative_area": 1e-07,
@@ -166,7 +166,7 @@
     "quadrature_relative_delta": 8.034724254543995e-15
   },
   "disk": {
-    "minimum_free_bytes": 22963978240,
+    "minimum_free_bytes": 23102349312,
     "strict_floor_bytes": 21474836480
   },
   "referee_versions": {
@@ -177,12 +177,12 @@
   },
   "installed_native_sha256": "5638570c99eec9c4e77b3835300e581b2697f8f5ea1ecd662ff4e0e87fd5f20e",
   "prior_practical_note": "All six native constraints and all twelve native/OCCT STEP topology controls pass. Original OCCT Coons/filling constraint misses remain explicitly recorded and are not relabeled as parity.",
-  "full_gates_sha256": "f3eed2a9f32821b5a69a68aabd9c06592df7c9b5150696ad37828bc99ad457da",
+  "full_gates_sha256": "f6fdb4105ca94459c686cbd8ca1f491d9d53cfdebab4e14e6e0e5dc751f11d06",
   "referee_sha256": "bd8830114f2cd0ef177238d70140b16210e4eb6088965721a68a370d756dd9f3",
   "fixture_sha256": "d7264d745405959db2f60c995ca5fa4a68540379cd99f213d0a1152cd335cbbc",
   "runner_sha256": "b85b2e5cb39671948e7d9b18eb57c929fc65f6f218eb2075aecd6077bb072994",
-  "preliminary_validation_excluded": "Only complete source-guarded batches on the reported source count; all earlier focused/preflight runs are excluded.",
-  "source_tree": "4acfce5130e807c0d930fc99a05c693c9330722a",
+  "preliminary_validation_excluded": "Only complete post-rebase source-guarded batches on the reported source count. All 18 earlier local batches on 32356262002eb809eff3d862304c79f604ac5a39, preserved in historical receipt e90671de74365c5fcde0f29f53bd3fa7de017009 (rebased from original local milestone f012e3cc43a02c6eee9c49cf6dbb4cae4895446a), and every earlier focused/preflight run are excluded.",
+  "source_tree": "c9f3bf12e4d665159b6b0abfbadb3651560c2029",
   "prior_batch_template_sha256": {
     "core0": "c12c663354a4af6eed865243e6606e87dbce050749db798685fe667476a9cf90",
     "core1": "5bd2815af16d74100073bfcc59df21e989d568e366ef90662ef82205f4ac1d19",
@@ -203,11 +203,14 @@
     "controls0": "7a6686e88a3c9b2118db56dbb5919ee4b53e10325d2b1281d05b84514368dbe4"
   },
   "all_prior_commands_preserved": true,
-  "status": "fully_validated_local_candidate_held",
-  "publication_hold": true,
-  "publication_authorized": false,
-  "fetched_origin_main_at_receipt": "6b5a29067594ab6d607cc81871072e393416197a",
-  "before_eventual_publication": "Require a subsequent actual explicit fillet release in COORDINATION.md, fetch current main, rebase and rerun ALL full gates if main moved; no push while held.",
+  "status": "fully_validated_post_rebase_candidate",
+  "publication_hold": false,
+  "publication_authorized": true,
+  "coordination_release": "aa80f67e3adee870023659b77a6988e6656474b1",
+  "original_local_milestone": "f012e3cc43a02c6eee9c49cf6dbb4cae4895446a",
+  "post_rebase_validation": true,
+  "fetched_origin_main_at_receipt": "aa80f67e3adee870023659b77a6988e6656474b1",
+  "before_publication": "Acquire shared publication lock; fetch origin/main and require exact validated base, verified actual release, clean source and unchanged production files. Non-force push only; any main movement requires rebase and ALL full gates again.",
   "baseline_regressions": {
     "passed": 1,
     "failed": 2,
@@ -273,10 +276,13 @@
     "0.01-false-2-false.x_t": "5b686c371d218cda1c1a1987bc000502ef6a0e27f915a7e42190fa284d3ca190",
     "1-true-2-false.x_t": "9ae64044ffa8d4b2994d70aebe442573a4c67042b8ddcfd0e5bcbfe8fbc70c68"
   },
+  "historical_local_receipt_commit": "e90671de74365c5fcde0f29f53bd3fa7de017009",
   "publication_release_check": {
-    "fetched_main": "6b5a29067594ab6d607cc81871072e393416197a",
-    "coordination_changes_since_baseline": false,
-    "new_fillet_release": false,
-    "no_push_performed": true
-  }
+    "fetched_main": "aa80f67e3adee870023659b77a6988e6656474b1",
+    "release_commit": "aa80f67e3adee870023659b77a6988e6656474b1",
+    "actual_published_record_verified": true,
+    "record_sha256": "f5fa2f04b1e7850b4b7ae85ac61941a0e96486e2f5a8f6c5c14f51d681e54ae6",
+    "supersedes_old_coons_release": true
+  },
+  "rebase_preserves_original_local_code_tests_fixtures": true
 }
