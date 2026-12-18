@@ -506,13 +506,15 @@ impl NurbsCurve {
 
     /// The same curve over another parameter range: its point at the
     /// fraction `s` of the way along `[low, high]` is this curve's point
-    /// at the fraction `s` of the way along its own range.
+    /// at the fraction `s` of the way along its active range. Knots outside
+    /// that range are transformed by the same affine map, without clamping.
     pub fn over(&self, low: f64, high: f64) -> Result<NurbsCurve> {
         if !(high > low && low.is_finite() && high.is_finite()) {
             return Err(GeomError::OutOfRange("parameter range of a curve"));
         }
         let old = self.knots.as_slice();
-        let (from, to) = (old[0], old[old.len() - 1]);
+        let domain = self.domain();
+        let (from, to) = (domain.low, domain.high);
         let moved = |k: f64| match k {
             k if k == from => low,
             k if k == to => high,
