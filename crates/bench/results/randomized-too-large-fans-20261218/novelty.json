@@ -1,0 +1,22 @@
+{
+  "seed": 2440234406728083712,
+  "plan_sha256": "6b01e365891d03092d7ba2cf3bb51eddf1cdc494b22f4aab5c3ec68ab4eba2a5",
+  "distinct_fresh_inputs": 36,
+  "prior_distinct_inputs": 408,
+  "overlap": 0,
+  "prior_plan_paths": [
+    "crates/bench/results/randomized-fan-round2-20261217/plan.json",
+    "crates/bench/results/randomized-seam-regression-fans-20261217/plan.json",
+    "crates/bench/results/randomized-timeout-class-fans-20261218/plan.json",
+    "crates/bench/results/randomized-timeout-class-fans-20261218/prior-plans/randomized-next-mixed-fans-20261217/plan.json",
+    "crates/bench/results/randomized-timeout-class-fans-20261218/prior-plans/randomized-projection-fans-20261217/plan.json",
+    "crates/bench/results/randomized-remaining-fans-20261217/plan.json",
+    "crates/bench/results/randomized-second-fans-20261217/plan.json",
+    "crates/bench/results/randomized-coupled-fans-20261217/plan.json",
+    "crates/bench/results/randomized-fan-holdout-20261217/previous-rebase-confirmation-plan.json",
+    "crates/bench/results/randomized-fan-holdout-20261217/plan.json",
+    "crates/bench/results/randomized-fan-holdout-20261217/scoped-confirmation-plan.json",
+    "crates/bench/results/randomized-mixed-fans-20261217/plan.json",
+    "crates/bench/results/randomized-transition-fans-20261217/plan.json"
+  ]
+}
