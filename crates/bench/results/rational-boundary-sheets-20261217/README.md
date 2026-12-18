@@ -1,19 +1,41 @@
-# Rational boundary sheets — unpublished local candidate
+# Rational boundary sheets
 
-Published main `a6e75a434d2f8937ae5e04b4ef6c06e8db27890b` contains exactly the validated code from `c6960de1a8ede34152b1987ae2d0b613e96c11a7`, plus the Sheets publication-window release. Before any production edits, all 24 frozen rational boundary fixtures reject at the polynomial-only Coons guard. The focused test target compiles: its two rational success regressions fail at that guard, while the polynomial rectangle and invalid-input controls pass. `baseline.json` pins the fixture, regression and independent referee hashes; the complete baseline logs are retained here.
+`boundary_sheet` now constructs classical Cartesian Coons patches from four open rational boundaries whose opposite pairs have proportional aligned positive weights. Bottom/top run in increasing normalized U, left/right in increasing normalized V. Exact polynomial denominator products preserve ordinary linear parameter blending; every complete boundary is checked through aligned controls and relative weights. The polynomial path remains unchanged.
 
-Local implementation `7a7adc42ab1c46a2b5c9bf721130c8f1cd64af79` constructs classical Cartesian Coons interpolation of four open boundaries when each opposite pair has proportional aligned positive weights. It preserves ordinary linear normalized-parameter blending by forming exact polynomial products with the rational denominators. It does not substitute homogeneous blending or a rational Greville approximation. The whole-boundary residual check aligns every control and relative weight and bounds position error by `1e-8`; existing corner tolerance remains `1e-9`. Products retain full internal knot multiplicity, so no minimal knot representation or declared continuity promotion is claimed. No periodic/closed boundaries, derivative boundary conditions, caps, solids, global regularity/intersection certificate, Python API extension, or external XT interoperability claim.
+## Frozen source and baseline
 
-The frozen cases combine quarter-cylinder, quarter-cone and bowed rational-side patches; scales 0.01/1, U reversal, rigid poses, differing degrees/knots/domains and global homogeneous weight factors. The independent SciPy oracle uses the original quadratic boundaries and the classical Coons formula, never native output control nets. The executable also checks native STEP/XT topology, area and position/first-derivative readbacks. The referee checks OCCT STEP validity, one face/four boundary edges/no solid, position and first derivatives, area, and independent quadrature convergence. Budgets remain position `1e-6`, relative area `1e-7`, scale-normalized first derivatives `1e-7`, and relative quadrature convergence `1e-9`; volume is inapplicable to these sheets. Previous solid/control budgets remain unchanged.
+- Fully validated source: `25feb7e04057268b51676b0dc3f60e09555d3194` (tree `79e789a06dd6272b07168156a5f0d49960d521b3`).
+- Rebased main and verified publication release: `d54f5324ae600d0b59b81383dfdf7c8eb8d59eb5`. The actual COORDINATION.md release explicitly superseded the fillet-first hold; no unpublished fillet code was integrated.
+- Frozen published-main baseline, recorded before production edits: `a6e75a434d2f8937ae5e04b4ef6c06e8db27890b`. Its code is identical to the rebased main except for coordination. All 24 constructors rejected the polynomial-only guard. The regression target compiled with two expected success-test failures and two passing existing/rejection controls.
+- `baseline.json` pins the unchanged fixture, regression and independent referee hashes. Earlier `local-*` records describe the pre-rebase candidate only and are excluded from final evidence.
 
-Local checks passed workspace fmt, strict model/all-target/all-feature Clippy, four new regressions and nine focused prior controls, 24 native STEP/XT cases, and all 24 independent SciPy/OCCT cases. `local-gates.json` records the baseline-commit-plus-patch/helper hashes used before the compile-checked implementation commit; those hashes were verified against the committed source. `local-referee.json` pins the clean implementation commit and all 49 exchange/case artifacts. Both complete logs and source/disk-guarded runners are retained. Minimum free space during these local checks was 25,299,574,784 bytes, strictly above 20 GiB. The shared Cargo lock and four-job ceiling were retained.
+## Complete validation
 
-This is local evidence, not a completed milestone receipt. **No surfacing milestone push is permitted until fillet publishes first and Amy/coordination explicitly releases the hold.** The coordination-only release is `a6e75a4`, and fillet `a42d283` has the next publication turn. After rebasing onto fillet's publication, discard these preliminary runs as final evidence and rerun all split, clean-source-guarded standing gates: workspace fmt; strict workspace default/all-feature and Python default/all-feature Clippy; all workspace tests and doctests; rebuilt wheel, installed native hash and full pytest; the new independent referee and every previous surfacing referee/control. No wheel was built for this preliminary local check, and no complete workspace/prior-referee pass is claimed. Fetch, rebase and fully revalidate again if main moves before any later authorized non-force publication.
+All 17 source-guarded split batches passed on the source above, using the shared `/tmp/openkernel-cargo-amy.lock`, at most four Cargo jobs and `CARGO_INCREMENTAL=0`. Minimum observed free disk was 22,484,279,296 bytes, strictly above 20 GiB. The outer runner samples disk during each batch and stops its own process group before the floor.
 
-Baseline commands were run with `CARGO_INCREMENTAL=0` through `../practical-surfacing-20261216/gates.py`, which holds `/tmp/openkernel-cargo-amy.lock`, caps Cargo jobs at four, and checks the disk floor. The source guard was `test "$(git rev-parse HEAD)" = a6e75a434d2f8937ae5e04b4ef6c06e8db27890b` before each invocation:
+Workspace fmt; strict workspace default/all-feature all-target Clippy; strict Python default/all-feature Clippy; all workspace tests and doctests; rebuilt Python wheel and full pytest; the new referee and all required prior surfacing referee/control gates passed. Known comparator constraint misses remain explicit below. Counts: **1175 Rust tests, 0 ignored; 315 Python tests, 2 skipped**. `batch-manifest.json` verifies exact once-only coverage of every model integration target. Every previous template command is retained, with only the new regression target and new exchange batch added.
 
-```sh
-cargo run -p openkernel-bench --release --locked --example rational_boundary_sheets -- .referee/rational-boundary-sheets-baseline --record-baseline
-cargo test -p openkernel-model --release --locked --test sheet_rational_boundaries -- --nocapture
-/usr/bin/python3 crates/bench/results/rational-boundary-sheets-20261217/referee.py --output .referee/rational-boundary-sheets-baseline --analytic-only
-```
+Wheel: `openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl`.
+
+- Wheel SHA-256: `2fb05be9c4457f5ec70bc40f3a9d4655f0dffbb9d16d5ba65faa07dbbbf9cdee`.
+- Installed native extension SHA-256: `ca65e71813f7a9dfcb7306c32d983d60bff2587f36c79263299a97a22947665c` (verified against the wheel contents).
+
+All 24 new cases pass native STEP/XT topology, area, position and first-derivative round trips, and independent SciPy/OCCT STEP checks. Cases cover quarter-cylinder, quarter-cone and bowed rational-side patches; scales 0.01/1; reversed U; rigid poses; different degrees, knots and domains; and global homogeneous weight scaling. SciPy evaluates the original quadratic boundaries and the classical Coons formula without using native output control nets. OCCT verifies valid one-face, four-edge sheets with no solid. Analytic cylinder/cone areas and independent Gauss-order convergence also pass.
+
+| Quantity | Unchanged limit | Maximum observed |
+| --- | ---: | ---: |
+| Position | 1e-6 | 6.2685830808342686e-15 |
+| Scale-normalized first derivatives | 1e-7 | 1.5580966599124810e-13 |
+| OCCT relative area | 1e-7 | 2.8023595910341384e-15 |
+| Native relative area | 1e-7 | 1.2639878260820725e-15 |
+| Relative quadrature convergence | 1e-9 | 4.8753816148879893e-15 |
+
+Volume is inapplicable to these sheets; all prior solid controls retain the 1e-7 relative volume budget. The original practical OCCT Coons/filling constructions' known constraint misses remain recorded in `prior-practical-constraints.json`; all six native constraints and twelve native/OCCT topology controls pass, without relabeling those comparator misses as parity.
+
+## Scope and limits
+
+Rust API only. Opposite boundaries require proportional aligned positive weights (64 machine epsilons relative). Existing corner tolerance is 1e-9; the whole-boundary rational residual bound is 1e-8. Parameters are normalized independently; supplied directions must agree with the stated boundary convention. Products retain full internal knot multiplicity, so no minimal knot representation or declared continuity promotion is claimed. No periodic/closed boundaries, cross-boundary derivative conditions, caps, solids, global regularity/intersection certificate, Python API extension, or external XT interoperability claim. No Parasolid or Onshape was used.
+
+## Reproduction
+
+`*-gates.sh` and `run-batches.py` retain all exact commands, source guards and resource limits. Run them from the pinned validation source; the receipt commit only adds documentation/evidence and the coordination milestone record. `full-gates.log`, `cases.json`, `referee.json`, artifact hashes and `validation.json` provide the complete final evidence. Incomplete or earlier-source logs do not count. Any later main movement requires a new rebase and complete revalidation before another authorized non-force publication.
