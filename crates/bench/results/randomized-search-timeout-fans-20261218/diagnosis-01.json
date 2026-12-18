@@ -1,0 +1,74 @@
+{
+  "source": "67c33a9c44a97fb78ec43da58067efd6ae897408",
+  "diagnostic_only": true,
+  "native_deadline_seconds": 90,
+  "rows": [
+    {
+      "id": "next-class-confirmation-05",
+      "phase": "projection-fresh-mixed",
+      "status": "blend_timeout",
+      "seconds": 90.08107279200001,
+      "input_sha256": "c33e37c7891ea5456c805bd4dc6581c3c6ba9b6fa89f79b0c587d565e43f92c3",
+      "cache_observations": [
+        "DIAGNOSTIC SEARCH CACHE degrees/counts/samples (6, 6, 366, 102, 4708704) retained false"
+      ],
+      "profile_sha256": "4820cb7cfcdb3385a615c9756685d6b85efe1fff9a844db0d3f8f935ed87d983"
+    },
+    {
+      "id": "projection-confirmation-16",
+      "phase": "projection-previous-projection-mixed",
+      "status": "blend_timeout",
+      "seconds": 90.07201537499999,
+      "input_sha256": "861ea590db5f8c708247aa4a5764fe6409434e885022705f7713c28711c85366",
+      "cache_observations": [
+        "DIAGNOSTIC SEARCH CACHE degrees/counts/samples (6, 6, 460, 123, 8122240) retained false"
+      ],
+      "profile_sha256": "ca9af06b0fdc69c65343dfe9c744cce92e58749340f7fd4a97ead578d47c5e13"
+    },
+    {
+      "id": "remaining-confirmation-21",
+      "phase": "projection-previous-remaining-mixed",
+      "status": "blend_timeout",
+      "seconds": 90.056721417,
+      "input_sha256": "8db59b4c1cf4bd7e54cedfea84410cdbf9c8d54b4392a0358bfb45a72df2ba9e",
+      "cache_observations": [
+        "DIAGNOSTIC SEARCH CACHE degrees/counts/samples (6, 6, 417, 81, 4760840) retained false"
+      ],
+      "profile_sha256": "b5789d2201cd10da07d9e631066d9525d466b7c882f08e24e8d023b15a8c618d"
+    },
+    {
+      "id": "remaining-confirmation-22",
+      "phase": "projection-previous-remaining-mixed",
+      "status": "blend_timeout",
+      "seconds": 90.05214833299999,
+      "input_sha256": "3b8e0a9b8efd09f7344d59c899354a1b9fbce3b91bf6af934a8050dd712aebce",
+      "cache_observations": [
+        "DIAGNOSTIC SEARCH CACHE degrees/counts/samples (6, 6, 422, 88, 5191648) retained false"
+      ],
+      "profile_sha256": "a2201d2a1aa8fc5de453f8a673cf7b77feb76924e6b794665d4f1821ec8998ec"
+    },
+    {
+      "id": "second-confirmation-04",
+      "phase": "projection-previous-second-mixed",
+      "status": "blend_timeout",
+      "seconds": 90.058874,
+      "input_sha256": "76dc808f4e69d951210c6d747c934591dcbe46c4fdc5f03dce842fb008485ddc",
+      "cache_observations": [
+        "DIAGNOSTIC SEARCH CACHE degrees/counts/samples (6, 6, 782, 111, 12465600) retained false"
+      ],
+      "profile_sha256": "ab49221b801567ddfce7096671b470611a8994fcfb76e6229e9c4415c06af5e5"
+    },
+    {
+      "id": "second-confirmation-15",
+      "phase": "projection-previous-second-mixed",
+      "status": "blend_timeout",
+      "seconds": 90.07869587500001,
+      "input_sha256": "0b8daf9dcc668a6291366a0c9c25b36ee653cf77f4d9519e0b0eccf01b121dca",
+      "cache_observations": [
+        "DIAGNOSTIC SEARCH CACHE degrees/counts/samples (6, 6, 453, 89, 5243784) retained false"
+      ],
+      "profile_sha256": "baa63cb33f030c2ae6edf2a41c265f14f50ba7e8da808b0f6d52619bce1ba7dd"
+    }
+  ],
+  "conclusion": "All six query surfaces exceed the 4194304-sample cache budget (4.7\u201312.5 million samples). The existing fallback repeatedly evaluates the full seed grid and reconstructs restricted projection hulls. Test a bounded hull cache and conservative patch culling for the identical original sample grid; do not raise cache/work/numerical limits."
+}
