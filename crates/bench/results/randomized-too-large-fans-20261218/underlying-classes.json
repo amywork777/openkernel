@@ -1,0 +1,82 @@
+{
+  "scope": "All54 historical TooLarge rejects; diagnostic terminal failures, original native90-second budget. Repeated bounded attempts within each operation remain one case.",
+  "selected": "DIAGNOSTIC SPLINE BAD variable/spline.rs:439",
+  "classes": {
+    "DIAGNOSTIC SPLINE BAD variable/spline.rs:439": [
+      "remaining-confirmation-11",
+      "projection-confirmation-23",
+      "timeout-class-confirmation-04",
+      "seam-regression-confirmation-15",
+      "next-mixed-confirmation-05",
+      "transition-confirmation-06",
+      "mixed-confirmation-20",
+      "transition-confirmation-17",
+      "next-mixed-confirmation-22",
+      "transition-confirmation-19",
+      "discovery-17",
+      "discovery-21",
+      "coupled-confirmation-08",
+      "coupled-confirmation-18"
+    ],
+    "DIAGNOSTIC FALLBACK Overflow; original Overflow": [
+      "seam-regression-confirmation-02",
+      "next-mixed-confirmation-13",
+      "timeout-class-confirmation-14",
+      "transition-confirmation-14",
+      "next-mixed-confirmation-21",
+      "mixed-confirmation-23",
+      "seam-regression-confirmation-17",
+      "coupled-confirmation-14",
+      "projection-convex-03"
+    ],
+    "DIAGNOSTIC SPLINE BAD variable/spline.rs:491": [
+      "seam-regression-confirmation-23",
+      "timeout-class-confirmation-18",
+      "timeout-class-confirmation-03",
+      "second-confirmation-06",
+      "next-mixed-confirmation-17",
+      "coupled-confirmation-03"
+    ],
+    "DIAGNOSTIC FALLBACK Unsupported(\"unsupported local offset configuration\"); original Overflow": [
+      "seam-regression-confirmation-04",
+      "coupled-confirmation-10",
+      "mixed-confirmation-03",
+      "projection-confirmation-10",
+      "round2-confirmation-21",
+      "remaining-confirmation-09"
+    ],
+    "DIAGNOSTIC FAN OVERFLOW variable/spline/fan.rs:216": [
+      "discovery-19",
+      "projection-confirmation-05",
+      "seam-regression-confirmation-09",
+      "timeout-class-confirmation-01",
+      "coupled-confirmation-15"
+    ],
+    "DIAGNOSTIC FALLBACK Unsupported(\"centre continuation work limit\"); original Overflow": [
+      "coupled-convex-10",
+      "mixed-confirmation-16",
+      "projection-convex-11",
+      "coupled-confirmation-04",
+      "seam-regression-confirmation-11"
+    ],
+    "DIAGNOSTIC FALLBACK Unsupported(\"at most one regular rolling continuation required\"); original Overflow": [
+      "remaining-confirmation-10",
+      "projection-confirmation-04",
+      "timeout-class-confirmation-10",
+      "seam-regression-confirmation-16"
+    ],
+    "DIAGNOSTIC SPLINE NONE variable/spline.rs:358": [
+      "remaining-confirmation-03",
+      "transition-confirmation-03"
+    ],
+    "DIAGNOSTIC FALLBACK Unsupported(\"nonlocal corner ball\"); original Overflow": [
+      "next-mixed-confirmation-04"
+    ],
+    "DIAGNOSTIC FALLBACK Unsupported(\"unresolved convex centre fan\"); original Overflow": [
+      "mixed-confirmation-22"
+    ],
+    "DIAGNOSTIC ASSEMBLED FAULTS [Fault { code: LoopOrientation, entity: Some(Face(Face#8)), detail: \"its loops do not keep the face on their left\" }]": [
+      "projection-confirmation-17"
+    ]
+  }
+}
