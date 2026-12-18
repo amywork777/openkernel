@@ -1,3 +1,5 @@
+> Historical local receipt, preserved pending post-rebase replacement: the new actual release is `aa80f67e3adee870023659b77a6988e6656474b1`. The evidence below predates rebase and is excluded from final publication evidence.
+
 # Rational-guide translated-section lofts — local, held
 
 `loft_sheet` now accepts one open rational guide when the section shapes are translations with proportional aligned positive weights. The exact tensor sum S(u,v)=P(u)+G(v)-P(guide_parameter) retains fixed section orientation and the guide's degree/knots in V. Complete compatible section controls/normalized weights and the entire guide are checked. Existing polynomial-guide behavior is retained; equivalent constant rational guide weights are now accepted for translated sections.
