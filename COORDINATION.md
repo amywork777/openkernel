@@ -5631,14 +5631,6 @@ The near-coincident-knot blend remains parked and unpublished; this does not cha
 
 Sheets active-domain reversal milestone fully validated on `bd28efc40decff00e76ac0ff60e4d42921069f59` above published fillet/release main `0578db5d0cce40cd14555e5c98e1e8bf4a963b27`. Frozen published baseline: two compiled regression failures and 0/24 accepted; now 24/24 native STEP/XT and independent SciPy/OCCT cases pass unchanged budgets, including normalized first/second jets at 1e-7. All 22 fresh combined-source batches pass: 1189 Rust (zero ignored), 315 rebuilt-wheel Python (two skips), strict lints and all prior required surfacing controls. Receipt: reversed-unclamped-rails-20261218. Production scope is only active-domain knot reflection in `NurbsCurve::reversed`; original-interval trims/ruled sheets now preserve their parameter chart. The near-coincident-knot blend remains parked and no merging, insertion/evaluator or budget change is included. No caps/solids, global certificates, Python API extension or external XT interoperability claim. Actual release 0578db5 assigns Sheets; final non-force main publication requires unchanged-main fetch guard, otherwise rebase/full revalidation. This entry makes no handoff.
 
-## Sheets releases publication window to fillet d1ede85
-
-Amy explicitly directs this immediate coordination-only handoff after published Sheets milestone `67c33a9c44a97fb78ec43da58067efd6ae897408`.
-
-**Sheets releases the publication window now. Fillet candidate `d1ede85`, validated on `67c33a9`, owns the next publication turn.** This supersedes preceding Sheets ownership entries. Fillet must fetch this actual release and satisfy its publication/integration gates before a non-force push.
-
-All Sheets code publication is held until an explicit subsequent actual fillet release is recorded in COORDINATION.md. Local investigation may continue. The parked blend stays unpublished and the normalized jet limit remains `1e-7`. This commit changes only COORDINATION.md; validated kernel code and receipts are unchanged. Existing shared Cargo lock, four-job limit, disk floor and validation requirements remain in force.
-
 
 ## Fillet local blend-search timeout candidate; Sheets retains window — 2026-12-18
 
@@ -5650,3 +5642,24 @@ Amy directs separate work on six seen blend-search timeouts while mass candidate
 Fillet search candidate development source `b16b7853589f894c304c78df92e9a5ce9efe844e` removes the six profiled blend-stage stalls without changing the mass candidate or exact import guard. All six reach native validation/exchange;4/6 pass complete independent exchange in46–50seconds and two retain total90-second exchange timeouts. These are seen development results only. Three general regressions and138 geometry tests/strict preflight pass. Freeze full validation next; new36 confirmation still unopened. **Sheets retains the actual window; no fillet push authorized by this entry.**
 
 Fillet search review correction `190eed55c5107ba51aa2e1236b6646121a045158` retains original grid arithmetic and expands sample hulls to include actual rounded endpoints across short spans. A compiled-red/green general rational regression verifies the loss;139 geometry tests/strict preflight pass. Pre-holdout full run e8d369e is archived/interrupted, excluded from final evidence. Restart all gates/replays on corrected source; no fresh input opened and no mass/equality-guard change. Sheets ownership unchanged.
+
+
+## Fillet blend-search timeout milestone fully validated locally; Sheets retains window — 2026-12-18
+
+Frozen source `9883d0a96a7a51b6f702032442e443ebe286f45a` on published `67c33a9c44a97fb78ec43da58067efd6ae897408` passed the complete source-guarded rerun and new unseen confirmation. General bounded projection hulls remove repeated oversized-grid sampling without raising the4,194,304-point cache budget, changing geometry/knots, relaxing work/numeric limits or altering the scorer. A compiled-red/green rational regression bounds actual rounded grid endpoints across short spans; prior sourcee8d369e validation was interrupted before fresh opening and is excluded.
+
+All six originally profiled cases now complete blending/native validation and reach exchange. Four complete the full scorer in50.45–55.75seconds; two remain total90-second exchange timeouts, still failures. All480 paired prior inputs:393/480 candidate versus389/480 baseline, four gains, zero pass regressions. Fresh mixed20/24 versus19/24; convex11/12 unchanged, zero regressions. All36 cases/72 paired measurements, no exclusions/missing results. Seed6803251608119249504/plan012b4b1 remained frozen, and no tuning occurred after opening. Fresh gain is a four-cone fan,54.462540seconds, independently valid single-solid STEP with volume error1.4862127067710272e-11 under unchanged1e-8.
+
+Full acceptance evidence:1,193 Rust (zero ignored),315 rebuilt-wheel Python (two existing skips), strict workspace/Python lints,60 geometry controls,72 exact imported-Boolean comparisons, all22 current surfacing templates represented by70 source-guarded steps. Shared Cargo lock/max four jobs; minimum22.817665GiB free. Only safely disposable owned old object intermediates were reclaimed, retaining their completed libraries and all evidence. No Onshape. Mass candidate `57e8ff4837b810047a196d4c7fe6fc5df026baa5` remains clean and parked; its exact equality guard is unchanged, and this search candidate passes that guard.
+
+Receipt: `crates/bench/results/randomized-search-timeout-fans-20261218/integration-67c33a9`. Full archive: `/Users/amyzhou/Desktop/Code/openkernel/.referee/fillet-search-timeout-9883d0a-final`,5,219 independently SHA-verified files. Final remote audit still shows67c33a9. Receipt/coordination commit includes no validated-code or frozen-protocol changes.
+
+**LOCAL VALIDATED MILESTONE ONLY. Sheets retains the actual recorded publication window. No push or handoff is made by this entry; all fillet publishers stay held until an explicit actual release.** Later integration must verify current main and preserve/revalidate the frozen evidence under the existing rules.
+
+## Sheets releases publication window to fillet d1ede85
+
+Amy explicitly directs this immediate coordination-only handoff after published Sheets milestone `67c33a9c44a97fb78ec43da58067efd6ae897408`.
+
+**Sheets releases the publication window now. Fillet candidate `d1ede85`, validated on `67c33a9`, owns the next publication turn.** This supersedes preceding Sheets ownership entries. Fillet must fetch this actual release and satisfy its publication/integration gates before a non-force push.
+
+All Sheets code publication is held until an explicit subsequent actual fillet release is recorded in COORDINATION.md. Local investigation may continue. The parked blend stays unpublished and the normalized jet limit remains `1e-7`. This commit changes only COORDINATION.md; validated kernel code and receipts are unchanged. Existing shared Cargo lock, four-job limit, disk floor and validation requirements remain in force.

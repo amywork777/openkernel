@@ -1,0 +1,16 @@
+ COORDINATION.md                                    |   12 +
+ .../README.md                                      |   15 +
+ .../REGISTRATION.md                                |    9 +
+ .../development.json                               |  349 ++
+ .../diagnosis-01.json                              |   74 +
+ .../diagnostic-selection.json                      |   36 +
+ .../generate.py                                    |   27 +
+ .../novelty.json                                   |   10 +
+ .../plan.json                                      | 3430 ++++++++++++++++++++
+ .../plan.sha256                                    |    1 +
+ .../REGISTRATION.md                                |    9 +
+ .../generate.py                                    |   27 +
+ .../randomized-next-class-fans-20261218/plan.json  | 3430 ++++++++++++++++++++
+ .../plan.sha256                                    |    1 +
+ crates/geom/src/nurbs_surface.rs                   |  389 ++-
+ 15 files changed, 7810 insertions(+), 9 deletions(-)
