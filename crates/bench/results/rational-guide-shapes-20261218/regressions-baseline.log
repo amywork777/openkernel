@@ -1,0 +1,31 @@
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 16.29s
+     Running tests/sheet_rational_guide_shapes.rs (target/release/deps/sheet_rational_guide_shapes-b6313898a02f597a)
+
+running 2 tests
+test rational_guide_retains_changing_polynomial_sections ... FAILED
+test rational_guide_retains_changing_rational_open_and_periodic_sections ... FAILED
+
+failures:
+
+---- rational_guide_retains_changing_polynomial_sections stdout ----
+
+thread 'rational_guide_retains_changing_polynomial_sections' (43882910) panicked at crates/model/tests/sheet_rational_guide_shapes.rs:51:6:
+called `Result::unwrap()` on an `Err` value: BadProfile("guided loft exceeds its complete-curve interpolation tolerance")
+
+---- rational_guide_retains_changing_rational_open_and_periodic_sections stdout ----
+
+thread 'rational_guide_retains_changing_rational_open_and_periodic_sections' (43882911) panicked at crates/model/tests/sheet_rational_guide_shapes.rs:51:6:
+called `Result::unwrap()` on an `Err` value: BadProfile("guided loft exceeds its complete-curve interpolation tolerance")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rational_guide_retains_changing_polynomial_sections
+    rational_guide_retains_changing_rational_open_and_periodic_sections
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_rational_guide_shapes`

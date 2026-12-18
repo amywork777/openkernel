@@ -1,0 +1,23 @@
+{
+  "source": "a8e804650cb44e20fe9f5cac2db2b00c8813c76c",
+  "cases": 24,
+  "sha256": {
+    "crates/bench/examples/rational_guide_shapes.rs": "40b715817d2adc05f65ba312922eeba2aeee6520fccc6eb4b1e734b40ba8346c",
+    "crates/model/tests/sheet_rational_guide_shapes.rs": "5c582c5a4ba60b6972e163b5b1cf4c2ad949045f82fc1e99755be3ad3e89948c",
+    "crates/bench/results/rational-guide-shapes-20261218/referee.py": "b849a96b59366016dd9c1d3830edb75709817e7820294137046a1525cfbbac58"
+  },
+  "production_sha256": {
+    "crates/model/src/sheet/lofting.rs": "d629bd6dd4eb8e41a76c4b74276b01db263ef204228b8c5868167adb0d9573ea",
+    "crates/model/src/sheet/patches/coons.rs": "c236e88e7754783d533ef446d38e1aa8e4774ec5572f7e1ff1ab772e8d567d76",
+    "crates/model/src/sheet/patches.rs": "42a9e78a1b174073b75ef90b9d40997bbd6f5183004dcdd731aa2de42db1e93f"
+  },
+  "hypothesis": "One rational guide is routed only to a translation-only constructor. Common aligned section denominators permit exact polynomial-row times rational-guide denominator products for shape-changing sections.",
+  "scope": "One open rational guide, open or periodic changing sections with proportional aligned weights; exact additive guide correction of the section interpolant. No multiple rational guides, varying section denominators, periodic guide, caps/solids or global certificate. Parked blend unchanged.",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  },
+  "reference_protocol": "Analytic quadratic section deformation + independent SciPy homogeneous quotient D2. Gauss 12/20 split at U knots; uniform OCCT area 1e-18/1e-22 checked for 1e-9 convergence. Native STEP+XT readback, independent OCCT STEP only."
+}

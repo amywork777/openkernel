@@ -1,0 +1,18 @@
+{
+  "head": "a8e804650cb44e20fe9f5cac2db2b00c8813c76c",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": {
+    "crates/bench/examples/rational_guide_shapes.rs": "40b715817d2adc05f65ba312922eeba2aeee6520fccc6eb4b1e734b40ba8346c",
+    "crates/bench/results/rational-guide-shapes-20261218/frozen.json": "de59d4a08d3a61f6e4667a046516f6e6b7d6624ff4b125f89c8c140055660a4f",
+    "crates/bench/results/rational-guide-shapes-20261218/referee.py": "b849a96b59366016dd9c1d3830edb75709817e7820294137046a1525cfbbac58",
+    "crates/model/tests/sheet_rational_guide_shapes.rs": "5c582c5a4ba60b6972e163b5b1cf4c2ad949045f82fc1e99755be3ad3e89948c"
+  },
+  "commands": [
+    "/usr/bin/python3 /tmp/guide-shape-expected-failures.py",
+    "cargo run -p openkernel-bench --release --locked --example rational_guide_shapes -- .referee/rational-guide-shapes-baseline --record-baseline",
+    "/usr/bin/python3 crates/bench/results/rational-guide-shapes-20261218/referee.py --output .referee/rational-guide-shapes-baseline --analytic-only"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 26939351040,
+  "disk_terminated": false
+}
