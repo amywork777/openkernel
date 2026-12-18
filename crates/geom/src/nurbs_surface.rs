@@ -893,12 +893,36 @@ impl NurbsSurface {
 
     fn projection_patches(&self, controls: &[Point3]) -> Vec<ProjectionPatch> {
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
+        // The unchanged grid arithmetic can round its high sample just past
+        // the nominal knot. Bound the active controls at that actual parameter
+        // as well; a following very short span can move it a finite distance.
+        let sample_end = |knots: &[f64], degree, count, span: usize, domain: Interval, periodic| {
+            let steps = (2 * degree + 1) as f64;
+            let end = knots[span] + (knots[span + 1] - knots[span]) * steps / steps;
+            if end <= knots[span + 1] {
+                return span;
+            }
+            span.max(bspline::find_span(
+                knots,
+                degree,
+                count,
+                bspline::settle(end, domain.low, domain.high, periodic),
+            ))
+        };
         let mut patches = Vec::new();
         let mut u_index = 0;
         for i in self.u_degree..self.n_u {
             if uk[i] == uk[i + 1] {
                 continue;
             }
+            let sample_i = sample_end(
+                uk,
+                self.u_degree,
+                self.n_u,
+                i,
+                self.u_domain(),
+                self.u_periodic,
+            );
             let mut v_index = 0;
             for j in self.v_degree..self.n_v {
                 if vk[j] == vk[j + 1] {
@@ -910,8 +934,19 @@ impl NurbsSurface {
                     .flat_map(|a| (j - self.v_degree..=j).map(move |b| a * self.n_v + b))
                     .collect();
                 let points: Vec<_> = indices.iter().map(|&k| controls[k]).collect();
+                let sample_j = sample_end(
+                    vk,
+                    self.v_degree,
+                    self.n_v,
+                    j,
+                    self.v_domain(),
+                    self.v_periodic,
+                );
                 let sample_bounds =
-                    Aabb::from_points(points.iter().copied()).expect("active control net");
+                    Aabb::from_points((i - self.u_degree..=sample_i).flat_map(|a| {
+                        (j - self.v_degree..=sample_j).map(move |b| controls[a * self.n_v + b])
+                    }))
+                    .expect("sample-active control net");
                 // Clamp only the active local tensor net. This is exact knot
                 // insertion, so its positive-weight control hull encloses the
                 // same knot patch much more tightly than the original net.
