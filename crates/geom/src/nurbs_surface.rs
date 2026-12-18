@@ -81,6 +81,7 @@ pub struct NurbsSurface {
     u_periodic: bool,
     v_periodic: bool,
     samples: Lazy<Samples>,
+    sparse_projection: Lazy<Vec<ProjectionPatch>>,
 }
 
 /// Points of a surface over a grid of parameters, `v` varying fastest.
@@ -98,6 +99,7 @@ struct Samples {
 #[derive(Clone)]
 struct ProjectionPatch {
     bounds: Aabb,
+    sample_bounds: Aabb,
     // First sample of this knot patch in each retained grid direction.
     u_index: usize,
     v_index: usize,
@@ -112,8 +114,31 @@ impl ProjectionPatch {
         Self {
             bounds: Aabb::from_points(controls.iter().copied()).expect("nonempty control patch"),
             controls,
+            sample_bounds: Aabb::from_points(
+                [self.sample_bounds.min.x, self.sample_bounds.max.x]
+                    .into_iter()
+                    .flat_map(|x| {
+                        [self.sample_bounds.min.y, self.sample_bounds.max.y]
+                            .into_iter()
+                            .flat_map(move |y| {
+                                [self.sample_bounds.min.z, self.sample_bounds.max.z]
+                                    .into_iter()
+                                    .map(move |z| t.point(Vec3::new(x, y, z)))
+                            })
+                    }),
+            )
+            .expect("box corners"),
             ..self.clone()
         }
+    }
+
+    fn sample_parameters(&self, u_degree: usize, v_degree: usize) -> (Vec<f64>, Vec<f64>) {
+        let samples = |range: Interval, degree| {
+            (0..2 * degree + 2)
+                .map(|i| range.low + range.length() * i as f64 / (2 * degree + 1) as f64)
+                .collect()
+        };
+        (samples(self.u, u_degree), samples(self.v, v_degree))
     }
 
     fn directional_bound(&self, p: Point3, axis: Vec3) -> f64 {
@@ -138,16 +163,14 @@ impl ProjectionPatch {
     }
 
     fn distance_bound(&self, p: Point3) -> f64 {
+        Self::box_distance(&self.bounds, p)
+    }
+
+    fn box_distance(bounds: &Aabb, p: Point3) -> f64 {
         Vec3::new(
-            (self.bounds.min.x - p.x)
-                .max(p.x - self.bounds.max.x)
-                .max(0.),
-            (self.bounds.min.y - p.y)
-                .max(p.y - self.bounds.max.y)
-                .max(0.),
-            (self.bounds.min.z - p.z)
-                .max(p.z - self.bounds.max.z)
-                .max(0.),
+            (bounds.min.x - p.x).max(p.x - bounds.max.x).max(0.),
+            (bounds.min.y - p.y).max(p.y - bounds.max.y).max(0.),
+            (bounds.min.z - p.z).max(p.z - bounds.max.z).max(0.),
         )
         .norm()
     }
@@ -191,6 +214,7 @@ impl NurbsSurface {
             u_periodic: false,
             v_periodic: false,
             samples: Lazy::default(),
+            sparse_projection: Lazy::default(),
         })
     }
 
@@ -241,6 +265,9 @@ impl NurbsSurface {
         NurbsSurface {
             points,
             samples,
+            sparse_projection: self
+                .sparse_projection
+                .map(|patches| patches.iter().map(|patch| patch.transformed(t)).collect()),
             ..self.clone()
         }
     }
@@ -793,6 +820,77 @@ impl NurbsSurface {
         })
     }
 
+    /// When the full sample grid is too large, retain only the control hulls.
+    /// Their control count obeys the same point budget as the grid cache.
+    fn kept_sparse_projection(&self) -> Option<&[ProjectionPatch]> {
+        let count = |knots: &KnotVector, degree, n| {
+            bspline::spans(knots.as_slice(), degree, n)
+                .count()
+                .saturating_mul(degree + 1)
+        };
+        let controls = count(&self.u_knots, self.u_degree, self.n_u).saturating_mul(count(
+            &self.v_knots,
+            self.v_degree,
+            self.n_v,
+        ));
+        (controls <= Cloud::MOST).then(|| {
+            self.sparse_projection
+                .get_or_init(|| self.projection_patches(&self.points))
+                .as_slice()
+        })
+    }
+
+    /// Find exactly the original grid seed, evaluating only knot patches whose
+    /// positive control hull can beat it. Keep row-major ties even though the
+    /// patches are visited in a different order from the full grid.
+    fn sparse_projection_seed(&self, p: Point3, patches: &[ProjectionPatch]) -> (f64, f64, f64) {
+        let (ud, vd) = (self.u_domain(), self.v_domain());
+        let mut best = (f64::INFINITY, ud.low, vd.low);
+        let mut first = (usize::MAX, usize::MAX);
+        // Establish a useful upper bound before traversing the grid order.
+        // Every remaining hull is still checked, and ties use original indices.
+        let nearest = patches.iter().min_by(|a, b| {
+            ProjectionPatch::box_distance(&a.sample_bounds, p)
+                .total_cmp(&ProjectionPatch::box_distance(&b.sample_bounds, p))
+        });
+        for patch in nearest.into_iter().chain(patches) {
+            // A periodic high endpoint wraps to the opposite side. Even a
+            // tolerance-closed seam need not have bit-identical endpoints.
+            let wraps = (self.u_periodic && patch.u.high == ud.high)
+                || (self.v_periodic && patch.v.high == vd.high);
+            let size = patch
+                .sample_bounds
+                .min
+                .norm()
+                .max(patch.sample_bounds.max.norm())
+                .max(p.norm())
+                .max(1.);
+            if !wraps
+                && ProjectionPatch::box_distance(&patch.sample_bounds, p)
+                    > best.0 + 64. * f64::EPSILON * size
+            {
+                continue;
+            }
+            let (us, vs) = patch.sample_parameters(self.u_degree, self.v_degree);
+            let points = (self.u_degree < Row::INLINE && self.v_degree < Row::INLINE)
+                .then(|| self.points_on_grid(&us, &vs));
+            for (i, &u) in us.iter().enumerate() {
+                for (j, &v) in vs.iter().enumerate() {
+                    let point = points
+                        .as_ref()
+                        .map_or_else(|| self.point(u, v), |points| points[i * vs.len() + j]);
+                    let distance = point.distance(p);
+                    let index = (patch.u_index + i, patch.v_index + j);
+                    if distance < best.0 || (distance == best.0 && index < first) {
+                        best = (distance, u, v);
+                        first = index;
+                    }
+                }
+            }
+        }
+        best
+    }
+
     fn projection_patches(&self, controls: &[Point3]) -> Vec<ProjectionPatch> {
         let (uk, vk) = (self.u_knots.as_slice(), self.v_knots.as_slice());
         let mut patches = Vec::new();
@@ -812,6 +910,8 @@ impl NurbsSurface {
                     .flat_map(|a| (j - self.v_degree..=j).map(move |b| a * self.n_v + b))
                     .collect();
                 let points: Vec<_> = indices.iter().map(|&k| controls[k]).collect();
+                let sample_bounds =
+                    Aabb::from_points(points.iter().copied()).expect("active control net");
                 // Clamp only the active local tensor net. This is exact knot
                 // insertion, so its positive-weight control hull encloses the
                 // same knot patch much more tightly than the original net.
@@ -840,6 +940,7 @@ impl NurbsSurface {
                 .and_then(|net| net.restricted(u, v));
                 let points = local.map_or(points, |net| net.points().to_vec());
                 patches.push(ProjectionPatch {
+                    sample_bounds,
                     bounds: Aabb::from_points(points.iter().copied())
                         .expect("nonempty control patch"),
                     u_index,
@@ -1004,10 +1105,17 @@ impl NurbsSurface {
     pub fn parameters_of(&self, p: Point3) -> (f64, f64) {
         let (ud, vd) = (self.u_domain(), self.v_domain());
         let held = self.kept();
+        let sparse = if held.is_none() {
+            self.kept_sparse_projection()
+        } else {
+            None
+        };
         let best = if let Some(held) = held {
             let (index, distance) = held.cloud.nearest(p);
             let columns = held.vs.len();
             (distance, held.us[index / columns], held.vs[index % columns])
+        } else if let Some(patches) = sparse {
+            self.sparse_projection_seed(p, patches)
         } else {
             let (us, vs) = self.grid();
             let mut best = (f64::INFINITY, ud.low, vd.low);
@@ -1039,6 +1147,9 @@ impl NurbsSurface {
         let patches = if let Some(held) = held {
             held.patches
                 .get_or_init(|| self.projection_patches(&self.points))
+                .as_slice()
+        } else if let Some(patches) = sparse {
+            patches
         } else {
             fresh = self.projection_patches(&self.points);
             &fresh
@@ -1060,6 +1171,12 @@ impl NurbsSurface {
             // Keep the already evaluated grid values and avoid repeating the
             // global seed. A patch centre can need many needless local steps.
             let mut seed = (f64::INFINITY, patch.u.low, patch.v.low);
+            let sparse_points =
+                (sparse.is_some() && self.u_degree < Row::INLINE && self.v_degree < Row::INLINE)
+                    .then(|| {
+                        let (us, vs) = patch.sample_parameters(self.u_degree, self.v_degree);
+                        self.points_on_grid(&us, &vs)
+                    });
             for i in 0..2 * self.u_degree + 2 {
                 let u = held.map_or_else(
                     || patch.u.low + patch.u.length() * i as f64 / (2 * self.u_degree + 1) as f64,
@@ -1075,6 +1192,8 @@ impl NurbsSurface {
                     );
                     let point = if let Some(held) = held {
                         held.cloud.points()[(patch.u_index + i) * held.vs.len() + patch.v_index + j]
+                    } else if let Some(points) = &sparse_points {
+                        points[i * (2 * self.v_degree + 2) + j]
                     } else {
                         self.point(u, v)
                     };
@@ -3082,6 +3201,174 @@ mod tests {
 #[cfg(test)]
 mod projection_bounds_tests {
     use super::*;
+
+    #[test]
+    fn sparse_projection_seed_matches_exhaustive_folded_rational_grid() {
+        let u = NurbsDirection {
+            degree: 3,
+            count: 7,
+            knots: KnotVector::new(vec![-2., -2., -2., -2., -0.8, 0.1, 0.7, 3., 3., 3., 3.])
+                .unwrap(),
+        };
+        let v = NurbsDirection {
+            degree: 2,
+            count: 5,
+            knots: KnotVector::new(vec![1., 1., 1., 1.3, 2.9, 4., 4., 4.]).unwrap(),
+        };
+        for rational in [false, true] {
+            let points = (0..7)
+                .flat_map(|i| {
+                    (0..5).map(move |j| {
+                        Vec3::new(
+                            (i as f64).sin(),
+                            j as f64,
+                            (i as f64).cos() + 0.2 * (j as f64).sin(),
+                        )
+                    })
+                })
+                .collect();
+            let original = NurbsSurface::new(
+                u.clone(),
+                v.clone(),
+                points,
+                rational.then(|| (0..35).map(|i| 0.01 + ((i * 7) % 13) as f64).collect()),
+            )
+            .unwrap();
+            for scale in [1e-4, 1., 1e4] {
+                let pose = Transform::scaling(Vec3::ZERO, scale)
+                    .unwrap()
+                    .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., -3.), 0.63).unwrap())
+                    .then(&Transform::translation(Vec3::new(-5., 4., 3.) * scale));
+                // Warm before transformation so this also exercises cached hull movement.
+                original.kept_sparse_projection().unwrap();
+                let net = original.transformed(&pose);
+                let patches = net.kept_sparse_projection().unwrap();
+                for patch in patches {
+                    let (a, b) = patch.sample_parameters(net.u_degree, net.v_degree);
+                    let points = net.points_on_grid(&a, &b);
+                    for (i, &u) in a.iter().enumerate() {
+                        for (j, &v) in b.iter().enumerate() {
+                            assert_eq!(points[i * b.len() + j], net.point(u, v));
+                        }
+                    }
+                }
+                let (us, vs) = net.grid();
+                for k in 0..64 {
+                    let p = pose.point(Vec3::new(
+                        2. * (k as f64).sin(),
+                        (k as f64 / 9.).cos() * 5.,
+                        (k as f64 / 3.).sin() * 3.,
+                    ));
+                    let mut full = (f64::INFINITY, net.u_domain().low, net.v_domain().low);
+                    for &a in &us {
+                        for &b in &vs {
+                            let distance = net.point(a, b).distance(p);
+                            if distance < full.0 {
+                                full = (distance, a, b);
+                            }
+                        }
+                    }
+                    assert_eq!(net.sparse_projection_seed(p, patches), full);
+                }
+            }
+        }
+        // Equal-distance duplicate points must retain the original row-major seed.
+        let point = Vec3::new(1., 2., 3.);
+        let net = NurbsSurface::new(u, v, vec![point; 35], None).unwrap();
+        let patches = net.kept_sparse_projection().unwrap();
+        let (us, vs) = net.grid();
+        let mut expected = (f64::INFINITY, 0., 0.);
+        for a in us {
+            for &b in &vs {
+                let d = net.point(a, b).distance(Vec3::ZERO);
+                if d < expected.0 {
+                    expected = (d, a, b);
+                }
+            }
+        }
+        assert_eq!(net.sparse_projection_seed(Vec3::ZERO, patches), expected);
+    }
+
+    #[test]
+    fn sparse_projection_preserves_periodic_seam_seeds_and_grid_arithmetic() {
+        let ring = NurbsCurve::conic(Vec3::ZERO, Vec3::X, Vec3::Y).unwrap();
+        let above = NurbsCurve::conic(Vec3::Z, Vec3::X, Vec3::Y).unwrap();
+        let net = NurbsSurface::skin(&[ring, above], None, 1)
+            .unwrap()
+            .with_periodic(true, false)
+            .unwrap();
+        let patches = net.kept_sparse_projection().unwrap();
+        let (us, vs) = net.grid();
+        for patch in patches {
+            let (a, b) = patch.sample_parameters(net.u_degree, net.v_degree);
+            let batch = net.points_on_grid(&a, &b);
+            let direct: Vec<_> = a
+                .iter()
+                .flat_map(|&u| {
+                    let net = &net;
+                    b.iter().map(move |&v| net.point(u, v))
+                })
+                .collect();
+            assert_eq!(batch, direct);
+        }
+        for k in 0..64 {
+            let p = Vec3::new(
+                2. * (k as f64 / 10.).cos(),
+                2. * (k as f64 / 10.).sin(),
+                (k as f64 / 7.).cos(),
+            );
+            let mut full = (f64::INFINITY, 0., 0.);
+            for &u in &us {
+                for &v in &vs {
+                    let d = net.point(u, v).distance(p);
+                    if d < full.0 {
+                        full = (d, u, v);
+                    }
+                }
+            }
+            assert_eq!(net.sparse_projection_seed(p, patches), full);
+        }
+    }
+
+    #[test]
+    fn dense_surface_keeps_projection_hulls_within_existing_point_budget() {
+        let direction = |spans: usize| {
+            let degree = 6;
+            let mut knots = vec![0.; degree + 1];
+            knots.extend((1..spans).map(|i| i as f64 / spans as f64));
+            knots.extend(std::iter::repeat(1.).take(degree + 1));
+            NurbsDirection {
+                degree,
+                count: spans + degree,
+                knots: KnotVector::new(knots).unwrap(),
+            }
+        };
+        let (u, v) = (direction(180), direction(120));
+        let greville = |d: &NurbsDirection, i| {
+            d.knots.as_slice()[i + 1..=i + d.degree].iter().sum::<f64>() / d.degree as f64
+        };
+        let mut points = Vec::new();
+        for i in 0..u.count {
+            for j in 0..v.count {
+                points.push(Vec3::new(greville(&u, i), greville(&v, j), 0.));
+            }
+        }
+        let net = NurbsSurface::new(u, v, points, None).unwrap();
+        assert!(net.kept().is_none()); //4,233,600 grid points exceed the unchanged limit.
+        let patches = net
+            .kept_sparse_projection()
+            .expect("smaller hull cache fits");
+        assert_eq!(patches.len(), 21_600);
+        assert!(patches.iter().map(|p| p.controls.len()).sum::<usize>() <= Cloud::MOST);
+        assert!(std::ptr::eq(
+            patches,
+            net.clone().kept_sparse_projection().unwrap()
+        ));
+        for (u, v, h) in [(0.123, 0.789, 0.2), (0.6, 0.25, -0.1), (0., 1., 0.3)] {
+            let (a, b) = net.parameters_of(Vec3::new(u, v, h));
+            assert!((a - u).abs() < 2e-10 && (b - v).abs() < 2e-10, "{a} {b}");
+        }
+    }
 
     #[test]
     fn repeated_knot_strip_retains_bounded_projection_cache() {
