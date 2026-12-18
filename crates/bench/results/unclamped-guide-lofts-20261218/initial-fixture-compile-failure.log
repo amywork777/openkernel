@@ -1,0 +1,67 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/run-unclamped-baseline.py
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running tests/curve_reparameterization.rs (target/release/deps/curve_reparameterization-c28aca1674b3ab95)
+
+running 1 test
+test unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions ... FAILED
+
+failures:
+
+---- unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions stdout ----
+
+thread 'unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions' (42358248) panicked at crates/geom/tests/curve_reparameterization.rs:30:17:
+assertion `left == right` failed
+  left: Interval { low: 0.40000000000000036, high: 2.5999999999999996 }
+ right: Interval { low: -4.0, high: 7.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-geom --test curve_reparameterization`
+
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+error[E0609]: no field `duu` on type `SurfaceDerivs`
+  --> crates/model/tests/sheet_unclamped_parameters.rs:79:31
+   |
+79 |                     assert!(b.duu.distance(a.d2 * (l * l)) < 1e-8);
+   |                               ^^^ unknown field
+   |
+help: a field with a similar name exists
+   |
+79 -                     assert!(b.duu.distance(a.d2 * (l * l)) < 1e-8);
+79 +                     assert!(b.du.distance(a.d2 * (l * l)) < 1e-8);
+   |
+
+error[E0609]: no field `duv` on type `SurfaceDerivs`
+  --> crates/model/tests/sheet_unclamped_parameters.rs:80:31
+   |
+80 |                     assert!(b.duv.norm() < 1e-9);
+   |                               ^^^ unknown field
+   |
+help: a field with a similar name exists
+   |
+80 -                     assert!(b.duv.norm() < 1e-9);
+80 +                     assert!(b.du.norm() < 1e-9);
+   |
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `openkernel-model` (test "sheet_unclamped_parameters") due to 2 previous errors
+
+Traceback (most recent call last):
+  File "/tmp/run-unclamped-baseline.py", line 6, in <module>
+    assert p.returncode==101 and 'test result: FAILED. 0 passed; 1 failed;' in p.stdout,(package,p.returncode)
+AssertionError: ('openkernel-model', 101)
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'python3 /tmp/run-unclamped-baseline.py' returned non-zero exit status 1.

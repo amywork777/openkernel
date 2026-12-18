@@ -1,0 +1,10 @@
+{
+  "published_main": "991b20dce24997dddcc2677e52a38a8c60851f38",
+  "source_sha256": "20347ccd75ac0a4563f0c945abbbdc0ff5af0ca353356c81bb1257c77a9034a9",
+  "production_unchanged": true,
+  "limits": {
+    "position": 1e-06,
+    "normalized_jets": 1e-07
+  },
+  "purpose": "Dense one-sided and ULP-neighborhood D2 observations, rational/polynomial redundant knots, original curve versus insertion, affine round trips and union. No production edits."
+}

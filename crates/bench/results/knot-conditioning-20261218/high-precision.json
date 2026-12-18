@@ -1,0 +1,208 @@
+{
+  "precision_decimal_digits": 80,
+  "input_values": "exact stored f64 values converted to Decimal",
+  "cases": [
+    {
+      "key": "polynomial",
+      "stages": [
+        {
+          "stage": "inserted",
+          "max_stored_d2_error": 5.843279076974509e-16,
+          "max_native_evaluation_d2_error": 6.711381866796249e-16,
+          "worst_u": 0.18999999999999645,
+          "stored_d2": [
+            -1.9999999999999993,
+            -2.0,
+            0.0
+          ],
+          "reference_d2": [
+            -2.0,
+            -2.0,
+            0.0
+          ]
+        },
+        {
+          "stage": "reparam_a",
+          "max_stored_d2_error": 2.028955013239427e-15,
+          "max_native_evaluation_d2_error": 5.699795341484723e-16,
+          "worst_u": 0.18999999999999645,
+          "stored_d2": [
+            -1.9999999999999991,
+            -1.9999999999999982,
+            0.0
+          ],
+          "reference_d2": [
+            -2.0,
+            -2.0,
+            0.0
+          ]
+        },
+        {
+          "stage": "reparam_b",
+          "max_stored_d2_error": 5.68064948397166e-15,
+          "max_native_evaluation_d2_error": 7.33623707291552e-16,
+          "worst_u": 0.18999999999999645,
+          "stored_d2": [
+            -1.9999999999999984,
+            -1.9999999999999944,
+            0.0
+          ],
+          "reference_d2": [
+            -2.0,
+            -2.0,
+            0.0
+          ]
+        },
+        {
+          "stage": "union_a",
+          "max_stored_d2_error": 5.583229562245605,
+          "max_native_evaluation_d2_error": 0.5081558080353888,
+          "worst_u": 0.19000000000000003,
+          "stored_d2": [
+            -0.9941520467836262,
+            -7.491877842755034,
+            0.0
+          ],
+          "reference_d2": [
+            -2.0,
+            -2.0,
+            0.0
+          ]
+        },
+        {
+          "stage": "union_b",
+          "max_stored_d2_error": 6.6685475752781675,
+          "max_native_evaluation_d2_error": 2.977782326239077,
+          "worst_u": 0.19000000000000003,
+          "stored_d2": [
+            3.9441195581546458,
+            -5.022742040285898,
+            0.0
+          ],
+          "reference_d2": [
+            -2.0,
+            -2.0,
+            0.0
+          ]
+        },
+        {
+          "stage": "ruled_iso",
+          "max_stored_d2_error": 5.583229562245605,
+          "max_native_evaluation_d2_error": 0.5081558080353888,
+          "worst_u": 0.19000000000000003,
+          "stored_d2": [
+            -0.9941520467836262,
+            -7.491877842755034,
+            0.0
+          ],
+          "reference_d2": [
+            -2.0,
+            -2.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "key": "rational",
+      "stages": [
+        {
+          "stage": "inserted",
+          "max_stored_d2_error": 2.6544187866960246e-15,
+          "max_native_evaluation_d2_error": 1.2302324397566747e-15,
+          "worst_u": 0.18999999999999997,
+          "stored_d2": [
+            -2.493156613292731,
+            -0.07795693710922375,
+            0.0
+          ],
+          "reference_d2": [
+            -2.4931566132927303,
+            -0.07795693710922118,
+            0.0
+          ]
+        },
+        {
+          "stage": "reparam_a",
+          "max_stored_d2_error": 9.69666952910642e-16,
+          "max_native_evaluation_d2_error": 9.436011428513565e-16,
+          "worst_u": 0.19,
+          "stored_d2": [
+            -2.4931566132927307,
+            -0.07795693710922223,
+            0.0
+          ],
+          "reference_d2": [
+            -2.4931566132927307,
+            -0.07795693710922134,
+            0.0
+          ]
+        },
+        {
+          "stage": "reparam_b",
+          "max_stored_d2_error": 2.4545477718582956e-15,
+          "max_native_evaluation_d2_error": 1.1326202277036401e-15,
+          "worst_u": 0.18999999999999645,
+          "stored_d2": [
+            -2.4931566132927254,
+            -0.07795693710919809,
+            0.0
+          ],
+          "reference_d2": [
+            -2.493156613292726,
+            -0.07795693710920053,
+            0.0
+          ]
+        },
+        {
+          "stage": "union_a",
+          "max_stored_d2_error": 12.168451429239058,
+          "max_native_evaluation_d2_error": 6.895793866101458,
+          "worst_u": 0.19000000000000006,
+          "stored_d2": [
+            7.454425715027847,
+            -7.086295970506093,
+            0.0
+          ],
+          "reference_d2": [
+            -2.4931566132927307,
+            -0.07795693710922166,
+            0.0
+          ]
+        },
+        {
+          "stage": "union_b",
+          "max_stored_d2_error": 11.105942794578457,
+          "max_native_evaluation_d2_error": 6.489377026182931,
+          "worst_u": 0.19000000000000003,
+          "stored_d2": [
+            7.454425715027846,
+            -5.016334320190967,
+            0.0
+          ],
+          "reference_d2": [
+            -2.4931566132927307,
+            -0.0779569371092215,
+            0.0
+          ]
+        },
+        {
+          "stage": "ruled_iso",
+          "max_stored_d2_error": 12.168451429239058,
+          "max_native_evaluation_d2_error": 6.895793866101458,
+          "worst_u": 0.19000000000000006,
+          "stored_d2": [
+            7.454425715027847,
+            -7.086295970506093,
+            0.0
+          ],
+          "reference_d2": [
+            -2.4931566132927307,
+            -0.07795693710922166,
+            0.0
+          ]
+        }
+      ]
+    }
+  ]
+}

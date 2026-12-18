@@ -1,0 +1,14 @@
+{
+  "head": "991b20dce24997dddcc2677e52a38a8c60851f38",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": {
+    "crates/bench/examples/knot_conditioning.rs": "20347ccd75ac0a4563f0c945abbbdc0ff5af0ca353356c81bb1257c77a9034a9",
+    "crates/bench/results/knot-conditioning-20261218/frozen.json": "f052537930bbd837d97c5193079eb09d0f68d1b4ccf0bce813da7d08b95ff3c8"
+  },
+  "commands": [
+    "cargo run -p openkernel-bench --release --locked --example knot_conditioning -- .referee/knot-conditioning"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 22341128192,
+  "disk_terminated": false
+}

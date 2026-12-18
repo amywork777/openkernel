@@ -1,0 +1,82 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/run-unclamped-baseline.py
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/curve_reparameterization.rs (target/release/deps/curve_reparameterization-c28aca1674b3ab95)
+
+running 1 test
+test unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions ... FAILED
+
+failures:
+
+---- unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions stdout ----
+
+thread 'unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions' (42381746) panicked at crates/geom/tests/curve_reparameterization.rs:30:17:
+assertion `left == right` failed
+  left: Interval { low: 0.40000000000000036, high: 2.5999999999999996 }
+ right: Interval { low: -4.0, high: 7.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unclamped_active_domain_maps_with_chain_rule_and_preserves_extensions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-geom --test curve_reparameterization`
+
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running tests/sheet_unclamped_parameters.rs (target/release/deps/sheet_unclamped_parameters-d77207c8dcd053ae)
+
+running 1 test
+test unclamped_sections_follow_normalized_interior_guides ... FAILED
+
+failures:
+
+---- unclamped_sections_follow_normalized_interior_guides stdout ----
+
+thread 'unclamped_sections_follow_normalized_interior_guides' (42381828) panicked at crates/model/tests/sheet_unclamped_parameters.rs:57:14:
+called `Result::unwrap()` on an `Err` value: BadProfile("guide does not intersect its prescribed section station")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unclamped_sections_follow_normalized_interior_guides
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_unclamped_parameters`
+
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.42s
+     Running `target/release/examples/unclamped_guide_lofts .referee/unclamped-guide-lofts --record-baseline`
+Completed 24 unclamped guide-loft cases
+PASS 0.01-0-false-false {'key': '0.01-0-false-false', 'analytic_area': np.float64(0.0003377805019050886), 'quadrature_relative_delta': np.float64(2.532518926540727e-13)}
+PASS 0.01-0-false-true {'key': '0.01-0-false-true', 'analytic_area': np.float64(0.00033778050190508816), 'quadrature_relative_delta': np.float64(2.521284685421728e-13)}
+PASS 0.01-0-true-false {'key': '0.01-0-true-false', 'analytic_area': np.float64(0.00033778050190508865), 'quadrature_relative_delta': np.float64(2.5341238181291553e-13)}
+PASS 0.01-0-true-true {'key': '0.01-0-true-true', 'analytic_area': np.float64(0.0003377805019050882), 'quadrature_relative_delta': np.float64(2.522889577010157e-13)}
+PASS 0.01-1-false-false {'key': '0.01-1-false-false', 'analytic_area': np.float64(0.00031928084252199414), 'quadrature_relative_delta': np.float64(1.0951336693572169e-13)}
+PASS 0.01-1-false-true {'key': '0.01-1-false-true', 'analytic_area': np.float64(0.0003192808425219942), 'quadrature_relative_delta': np.float64(1.0917379060413804e-13)}
+PASS 0.01-1-true-false {'key': '0.01-1-true-false', 'analytic_area': np.float64(0.00031928084252199425), 'quadrature_relative_delta': np.float64(1.0951336693572166e-13)}
+PASS 0.01-1-true-true {'key': '0.01-1-true-true', 'analytic_area': np.float64(0.0003192808425219942), 'quadrature_relative_delta': np.float64(1.0917379060413804e-13)}
+PASS 0.01-2-false-false {'key': '0.01-2-false-false', 'analytic_area': np.float64(0.0013755013654630284), 'quadrature_relative_delta': np.float64(1.6735240998902494e-11)}
+PASS 0.01-2-false-true {'key': '0.01-2-false-true', 'analytic_area': np.float64(0.0013755013654630315), 'quadrature_relative_delta': np.float64(1.6734137486336353e-11)}
+PASS 0.01-2-true-false {'key': '0.01-2-true-false', 'analytic_area': np.float64(0.0013755013654630282), 'quadrature_relative_delta': np.float64(1.6735556288207098e-11)}
+PASS 0.01-2-true-true {'key': '0.01-2-true-true', 'analytic_area': np.float64(0.0013755013654630306), 'quadrature_relative_delta': np.float64(1.6734925709597867e-11)}
+PASS 1-0-false-false {'key': '1-0-false-false', 'analytic_area': np.float64(3.377805019050888), 'quadrature_relative_delta': np.float64(2.5334792936672416e-13)}
+PASS 1-0-false-true {'key': '1-0-false-true', 'analytic_area': np.float64(3.3778050190508866), 'quadrature_relative_delta': np.float64(2.538738202424206e-13)}
+PASS 1-0-true-false {'key': '1-0-true-false', 'analytic_area': np.float64(3.377805019050888), 'quadrature_relative_delta': np.float64(2.5334792936672416e-13)}
+PASS 1-0-true-true {'key': '1-0-true-true', 'analytic_area': np.float64(3.3778050190508875), 'quadrature_relative_delta': np.float64(2.542682383991928e-13)}
+PASS 1-1-false-false {'key': '1-1-false-false', 'analytic_area': np.float64(3.19280842521994), 'quadrature_relative_delta': np.float64(1.0974237721374174e-13)}
+PASS 1-1-false-true {'key': '1-1-false-true', 'analytic_area': np.float64(3.1928084252199436), 'quadrature_relative_delta': np.float64(1.0890783442124169e-13)}
+PASS 1-1-true-false {'key': '1-1-true-false', 'analytic_area': np.float64(3.19280842521994), 'quadrature_relative_delta': np.float64(1.0974237721374174e-13)}
+PASS 1-1-true-true {'key': '1-1-true-true', 'analytic_area': np.float64(3.1928084252199445), 'quadrature_relative_delta': np.float64(1.0862965349040834e-13)}
+PASS 1-2-false-false {'key': '1-2-false-false', 'analytic_area': np.float64(13.755013654630313), 'quadrature_relative_delta': np.float64(1.6734930754226733e-11)}
+PASS 1-2-false-true {'key': '1-2-false-true', 'analytic_area': np.float64(13.755013654630318), 'quadrature_relative_delta': np.float64(1.6734801611727563e-11)}
+PASS 1-2-true-false {'key': '1-2-true-false', 'analytic_area': np.float64(13.755013654630318), 'quadrature_relative_delta': np.float64(1.6734285041730905e-11)}
+PASS 1-2-true-true {'key': '1-2-true-true', 'analytic_area': np.float64(13.75501365463032), 'quadrature_relative_delta': np.float64(1.6734672469228396e-11)}
+Completed 24 independent active-domain cases
+FROZEN_UNCLAMPED_BASELINE_COMPLETE: 2 compiled expected failures; 0/24 constructors accepted; 24 independent analytic references
+python3 /tmp/sheets-command-source-guard.py

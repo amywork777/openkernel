@@ -1,0 +1,18 @@
+polynomial base D2 0.0 limit 1e-07
+polynomial inserted D2 9.42055475210265e-16 limit 1e-07
+polynomial reparam_a D2 2.1868857395626282e-15 limit 1e-07
+polynomial reparam_b D2 6.408593517931132e-15 limit 1e-07
+polynomial union_a D2 6.082762530298219 limit 1e-07
+polynomial union_b D2 8.48528137423857 limit 1e-07
+polynomial ruled_iso D2 6.082762530298219 limit 1e-07
+rational base D2 0.0 limit 1e-07
+rational inserted D2 3.331131634682349e-15 limit 1e-07
+rational reparam_a D2 1.9389211565826713e-15 limit 1e-07
+rational reparam_b D2 3.885780586188048e-15 limit 1e-07
+rational union_a D2 5.806042395045295 limit 1e-07
+rational union_b D2 5.806042395045295 limit 1e-07
+rational ruled_iso D2 5.806042395045295 limit 1e-07
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/knot-conditioning-20261218/regression.py", line 12, in <module>
+    assert not failures,failures
+AssertionError: [('polynomial', 'union_a', 6.082762530298219), ('polynomial', 'union_b', 8.48528137423857), ('polynomial', 'ruled_iso', 6.082762530298219), ('rational', 'union_a', 5.806042395045295), ('rational', 'union_b', 5.806042395045295), ('rational', 'ruled_iso', 5.806042395045295)]
