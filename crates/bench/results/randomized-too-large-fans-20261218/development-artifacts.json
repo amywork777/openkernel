@@ -1,0 +1,90 @@
+{
+  "artifacts": [
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-coupled-confirmation-08.step",
+      "sha256": "e07b7cb249183b0759fed6f5bb7345e73d3842437e26260fa89e565eb67d19fe",
+      "bytes": 1356370
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-coupled-confirmation-08.xt",
+      "sha256": "64f9b7acde1f1c45c0f4c2d9f26ecd6bb8f16e2c528b62aa917b418bf8a71d3e",
+      "bytes": 827324
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-coupled-confirmation-18.step",
+      "sha256": "e37dfd57fa8354b95cbafaf0de7c4fd65749b2e670be41bc7b19387edc6d7059",
+      "bytes": 1692685
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-coupled-confirmation-18.xt",
+      "sha256": "82342fc6926a2aa569b03ceab9314b74ec410932d804e2a233913b9c65d24f48",
+      "bytes": 1102355
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-discovery-17.step",
+      "sha256": "36fc01bdcd086c9aceb50832782460365bfa9c7b35a355d00a9cc70d95670623",
+      "bytes": 1250293
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-discovery-17.xt",
+      "sha256": "e1fbab74909f4ae2f0413ff65f13dcd18c63ce8861da1eb622f2c0bd0cde87de",
+      "bytes": 739362
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-frozen",
+      "sha256": "702600a314f6328ea513ac80ecf15b7ef77fbd6b7ed06d87cbc378316711043e",
+      "bytes": 4701424
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-mixed-confirmation-20.step",
+      "sha256": "b1bcdaa8498d7937ac06769e5046b4fa9d726073739da3f6531906e3e45b9c6b",
+      "bytes": 846461
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-mixed-confirmation-20.xt",
+      "sha256": "e6973f10d22223385afed17a052987ff1c5361e395707ccb720ae9b0a4bc7b0f",
+      "bytes": 494276
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-next-mixed-confirmation-05.step",
+      "sha256": "ed90f8d9fa10a4afa7d19e39ef51fae4b0d016394b6fe96966c8f14e0ba8fa51",
+      "bytes": 768263
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-next-mixed-confirmation-05.xt",
+      "sha256": "254075307a6932f6a02f3bb714af16357dc2830f6e6144157b34901351a8f0bc",
+      "bytes": 457072
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-remaining-confirmation-11.step",
+      "sha256": "e6745906d1af8535a1289e9357af3df9d37e5adb7fb84ecd6f4b7433ab6f46c7",
+      "bytes": 2567423
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-remaining-confirmation-11.xt",
+      "sha256": "6c8f5c3571e9a2184ae4147e574ec09d08ab23328114ae71296e3ae915de7d50",
+      "bytes": 1686933
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-timeout-class-confirmation-04.step",
+      "sha256": "286de13b8ab9b848bbdc58a312f772ae30655850d1b65593e70b940e93eb3434",
+      "bytes": 2422472
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-timeout-class-confirmation-04.xt",
+      "sha256": "b4502ab00751d0489f6c076a40245fa96e3c88fa1cd7c7bc874ce57e35d8948c",
+      "bytes": 1514937
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-transition-confirmation-06.step",
+      "sha256": "4d57103cb05b8e3711390063faeaafae90e3ed050ac01abfe8baa02fc5b3b194",
+      "bytes": 3434101
+    },
+    {
+      "path": "/tmp/openkernel-fillet-too-large-class/.referee/too-large-development-01/candidate-transition-confirmation-06.xt",
+      "sha256": "2332b800532c4d37b3222e3e2cc84fc19304e8e22a9865da6efd8a374cf42dc7",
+      "bytes": 2380098
+    }
+  ],
+  "scope": "Local immutable development artifacts; full frozen-source validation remains outstanding."
+}

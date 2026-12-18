@@ -1,0 +1,197 @@
+{
+  "reference": "Exact circular arc length, independent analytic parameterization; same eight-point/eight-panel quadrature and unchanged precision, splitting only at native joins.",
+  "rows": [
+    {
+      "radius": 0.1,
+      "side": 0,
+      "fraction": 0.02,
+      "old_distance_error": 6.268193267493401e-07,
+      "split_distance_error": 3.903127820947816e-18,
+      "radius_error": 3.023099595347778e-08
+    },
+    {
+      "radius": 0.1,
+      "side": 0,
+      "fraction": 0.08,
+      "old_distance_error": 2.48680582734008e-06,
+      "split_distance_error": 8.673617379884035e-18,
+      "radius_error": 1.1993666068542624e-07
+    },
+    {
+      "radius": 0.1,
+      "side": 0,
+      "fraction": 0.16,
+      "old_distance_error": 3.832937075277237e-06,
+      "split_distance_error": 3.469446951953614e-18,
+      "radius_error": 1.8485949661692226e-07
+    },
+    {
+      "radius": 0.1,
+      "side": 0,
+      "fraction": 0.24,
+      "old_distance_error": 3.1408275609420833e-06,
+      "split_distance_error": 0.0,
+      "radius_error": 1.5147960701502343e-07
+    },
+    {
+      "radius": 0.1,
+      "side": 1,
+      "fraction": 0.02,
+      "old_distance_error": 9.569738500248004e-08,
+      "split_distance_error": 4.336808689942018e-18,
+      "radius_error": 4.615408516153296e-09
+    },
+    {
+      "radius": 0.1,
+      "side": 1,
+      "fraction": 0.08,
+      "old_distance_error": 1.2163563499183877e-06,
+      "split_distance_error": 5.204170427930421e-18,
+      "radius_error": 5.866389615499917e-08
+    },
+    {
+      "radius": 0.1,
+      "side": 1,
+      "fraction": 0.16,
+      "old_distance_error": 3.6589333100786603e-06,
+      "split_distance_error": 1.3877787807814457e-17,
+      "radius_error": 1.7646743386913203e-07
+    },
+    {
+      "radius": 0.1,
+      "side": 1,
+      "fraction": 0.24,
+      "old_distance_error": 4.138003988761463e-06,
+      "split_distance_error": 3.469446951953614e-17,
+      "radius_error": 1.99572630423611e-07
+    },
+    {
+      "radius": 1.0,
+      "side": 0,
+      "fraction": 0.02,
+      "old_distance_error": 6.268193267461308e-06,
+      "split_distance_error": 0.0,
+      "radius_error": 3.0230995953323013e-07
+    },
+    {
+      "radius": 1.0,
+      "side": 0,
+      "fraction": 0.08,
+      "old_distance_error": 2.4868058273508353e-05,
+      "split_distance_error": 0.0,
+      "radius_error": 1.1993666068594501e-06
+    },
+    {
+      "radius": 1.0,
+      "side": 0,
+      "fraction": 0.16,
+      "old_distance_error": 3.832937075293197e-05,
+      "split_distance_error": 1.6653345369377348e-16,
+      "radius_error": 1.8485949661769203e-06
+    },
+    {
+      "radius": 1.0,
+      "side": 0,
+      "fraction": 0.24,
+      "old_distance_error": 3.14082756093792e-05,
+      "split_distance_error": 1.1102230246251565e-16,
+      "radius_error": 1.514796070148227e-06
+    },
+    {
+      "radius": 1.0,
+      "side": 1,
+      "fraction": 0.02,
+      "old_distance_error": 9.569738502919478e-07,
+      "split_distance_error": 3.2959746043559335e-16,
+      "radius_error": 4.6154085174417274e-08
+    },
+    {
+      "radius": 1.0,
+      "side": 1,
+      "fraction": 0.08,
+      "old_distance_error": 1.2163563499492658e-05,
+      "split_distance_error": 3.885780586188048e-16,
+      "radius_error": 5.866389615648842e-07
+    },
+    {
+      "radius": 1.0,
+      "side": 1,
+      "fraction": 0.16,
+      "old_distance_error": 3.65893331006617e-05,
+      "split_distance_error": 8.326672684688674e-17,
+      "radius_error": 1.764674338685297e-06
+    },
+    {
+      "radius": 1.0,
+      "side": 1,
+      "fraction": 0.24,
+      "old_distance_error": 4.138003988804484e-05,
+      "split_distance_error": 1.1102230246251565e-16,
+      "radius_error": 1.9957263042568593e-06
+    },
+    {
+      "radius": 10.0,
+      "side": 0,
+      "fraction": 0.02,
+      "old_distance_error": 6.268193267336408e-05,
+      "split_distance_error": 1.27675647831893e-15,
+      "radius_error": 3.0230995952720626e-06
+    },
+    {
+      "radius": 10.0,
+      "side": 0,
+      "fraction": 0.08,
+      "old_distance_error": 0.0002486805827349725,
+      "split_distance_error": 2.220446049250313e-16,
+      "radius_error": 1.1993666068589145e-05
+    },
+    {
+      "radius": 10.0,
+      "side": 0,
+      "fraction": 0.16,
+      "old_distance_error": 0.00038329370752765435,
+      "split_distance_error": 4.440892098500626e-16,
+      "radius_error": 1.8485949661688883e-05
+    },
+    {
+      "radius": 10.0,
+      "side": 0,
+      "fraction": 0.24,
+      "old_distance_error": 0.0003140827560934589,
+      "split_distance_error": 8.881784197001252e-16,
+      "radius_error": 1.5147960701466205e-05
+    },
+    {
+      "radius": 10.0,
+      "side": 1,
+      "fraction": 0.02,
+      "old_distance_error": 9.56973849933207e-06,
+      "split_distance_error": 4.440892098500626e-16,
+      "radius_error": 4.6154085157115496e-07
+    },
+    {
+      "radius": 10.0,
+      "side": 1,
+      "fraction": 0.08,
+      "old_distance_error": 0.00012163563499034691,
+      "split_distance_error": 9.992007221626409e-16,
+      "radius_error": 5.866389615427967e-06
+    },
+    {
+      "radius": 10.0,
+      "side": 1,
+      "fraction": 0.16,
+      "old_distance_error": 0.00036589333100822685,
+      "split_distance_error": 1.1102230246251565e-15,
+      "radius_error": 1.764674338693061e-05
+    },
+    {
+      "radius": 10.0,
+      "side": 1,
+      "fraction": 0.24,
+      "old_distance_error": 0.00041380039887917164,
+      "split_distance_error": 4.440892098500626e-16,
+      "radius_error": 1.9957263042507015e-05
+    }
+  ]
+}
