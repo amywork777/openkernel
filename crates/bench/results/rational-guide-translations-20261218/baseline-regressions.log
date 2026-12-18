@@ -1,0 +1,36 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 6b5a29067594ab6d607cc81871072e393416197a
+git diff --exit-code HEAD -- crates/model/src crates/geom/src
+cargo test -p openkernel-model --release --locked --test sheet_rational_guide_translations -- --nocapture
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.46s
+     Running tests/sheet_rational_guide_translations.rs (target/release/deps/sheet_rational_guide_translations-3d371b33e97509fc)
+
+running 3 tests
+
+thread 'rational_guide_translates_whole_open_and_periodic_sections_exactly' (41166244) panicked at crates/model/tests/sheet_rational_guide_translations.rs:140:79:
+called `Result::unwrap()` on an `Err` value: Unsupported("rational section lofts require an open polynomial guide")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'polynomial_sections_and_constant_weight_guides_are_supported' (41166243) panicked at crates/model/tests/sheet_rational_guide_translations.rs:191:68:
+called `Result::unwrap()` on an `Err` value: Unsupported("guided lofts require polynomial sections and guides")
+test nontranslated_sections_and_invalid_rational_guides_are_rejected ... ok
+test polynomial_sections_and_constant_weight_guides_are_supported ... FAILED
+test rational_guide_translates_whole_open_and_periodic_sections_exactly ... FAILED
+
+failures:
+
+failures:
+    polynomial_sections_and_constant_weight_guides_are_supported
+    rational_guide_translates_whole_open_and_periodic_sections_exactly
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_rational_guide_translations`
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-model --release --locked --test sheet_rational_guide_translations -- --nocapture' returned non-zero exit status 101.

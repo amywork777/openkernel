@@ -1,0 +1,194 @@
+[
+  {
+    "scale": 0.01,
+    "reverse": false,
+    "mode": 0,
+    "periodic": false,
+    "reference_area": 0.00047123889803846923,
+    "quadrature_relative_delta": 1.4954865038710103e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": false,
+    "mode": 0,
+    "periodic": true,
+    "reference_area": 0.0018849555921538782,
+    "quadrature_relative_delta": 3.336085277866098e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": false,
+    "mode": 1,
+    "periodic": false,
+    "reference_area": 0.0004979744837731173,
+    "quadrature_relative_delta": 1.7417794811823798e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": false,
+    "mode": 1,
+    "periodic": true,
+    "reference_area": 0.001991897935092462,
+    "quadrature_relative_delta": 4.3544487029559643e-16
+  },
+  {
+    "scale": 0.01,
+    "reverse": false,
+    "mode": 2,
+    "periodic": false,
+    "reference_area": 0.0004295572142490561,
+    "quadrature_relative_delta": 7.193398432349754e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": false,
+    "mode": 2,
+    "periodic": true,
+    "reference_area": 0.0017272263948530592,
+    "quadrature_relative_delta": 8.034724254543995e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": true,
+    "mode": 0,
+    "periodic": false,
+    "reference_area": 0.0004712388980384691,
+    "quadrature_relative_delta": 1.3804490804963175e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": true,
+    "mode": 0,
+    "periodic": true,
+    "reference_area": 0.0018849555921538785,
+    "quadrature_relative_delta": 3.4511227012407905e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": true,
+    "mode": 1,
+    "periodic": false,
+    "reference_area": 0.0004979744837731171,
+    "quadrature_relative_delta": 2.177224351477975e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": true,
+    "mode": 1,
+    "periodic": true,
+    "reference_area": 0.001991897935092462,
+    "quadrature_relative_delta": 4.3544487029559643e-16
+  },
+  {
+    "scale": 0.01,
+    "reverse": true,
+    "mode": 2,
+    "periodic": false,
+    "reference_area": 0.0004295572142490564,
+    "quadrature_relative_delta": 7.57199834984184e-15
+  },
+  {
+    "scale": 0.01,
+    "reverse": true,
+    "mode": 2,
+    "periodic": true,
+    "reference_area": 0.0017272263948530603,
+    "quadrature_relative_delta": 7.40701142215774e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": false,
+    "mode": 0,
+    "periodic": false,
+    "reference_area": 4.712388980384689,
+    "quadrature_relative_delta": 3.7695462891419464e-16
+  },
+  {
+    "scale": 1.0,
+    "reverse": false,
+    "mode": 0,
+    "periodic": true,
+    "reference_area": 18.849555921538787,
+    "quadrature_relative_delta": 1.88477314457097e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": false,
+    "mode": 1,
+    "periodic": false,
+    "reference_area": 4.97974483773117,
+    "quadrature_relative_delta": 2.497015064223061e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": false,
+    "mode": 1,
+    "periodic": true,
+    "reference_area": 19.91897935092469,
+    "quadrature_relative_delta": 1.070149313238454e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": false,
+    "mode": 2,
+    "periodic": false,
+    "reference_area": 4.2955721424905615,
+    "quadrature_relative_delta": 7.030045187949165e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": false,
+    "mode": 2,
+    "periodic": true,
+    "reference_area": 17.272263948530565,
+    "quadrature_relative_delta": 5.964979286573471e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": true,
+    "mode": 0,
+    "periodic": false,
+    "reference_area": 4.712388980384689,
+    "quadrature_relative_delta": 3.7695462891419464e-16
+  },
+  {
+    "scale": 1.0,
+    "reverse": true,
+    "mode": 0,
+    "periodic": true,
+    "reference_area": 18.849555921538787,
+    "quadrature_relative_delta": 1.88477314457097e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": true,
+    "mode": 1,
+    "periodic": false,
+    "reference_area": 4.979744837731175,
+    "quadrature_relative_delta": 2.8537315019692095e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": true,
+    "mode": 1,
+    "periodic": true,
+    "reference_area": 19.91897935092469,
+    "quadrature_relative_delta": 1.070149313238454e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": true,
+    "mode": 2,
+    "periodic": false,
+    "reference_area": 4.295572142490559,
+    "quadrature_relative_delta": 7.03004518794917e-15
+  },
+  {
+    "scale": 1.0,
+    "reverse": true,
+    "mode": 2,
+    "periodic": true,
+    "reference_area": 17.272263948530572,
+    "quadrature_relative_delta": 5.3479124638244885e-15
+  }
+]

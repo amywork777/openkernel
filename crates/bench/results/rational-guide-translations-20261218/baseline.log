@@ -1,0 +1,11 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 6b5a29067594ab6d607cc81871072e393416197a
+git diff --exit-code HEAD -- crates/model/src crates/geom/src
+git rev-parse HEAD
+6b5a29067594ab6d607cc81871072e393416197a
+cargo run -p openkernel-bench --release --locked --example rational_guide_translations -- .referee/rational-guide-translations-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.39s
+     Running `target/release/examples/rational_guide_translations .referee/rational-guide-translations-baseline --record-baseline`
+Generated 24 rational-guide translation cases

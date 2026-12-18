@@ -1,0 +1,14 @@
+{
+  "source": "6b5a29067594ab6d607cc81871072e393416197a",
+  "cases": 24,
+  "accepted": 0,
+  "focused_passed": 1,
+  "focused_failed": 2,
+  "production_diff_empty": true,
+  "sha256": {
+    "crates/bench/examples/rational_guide_translations.rs": "d7264d745405959db2f60c995ca5fa4a68540379cd99f213d0a1152cd335cbbc",
+    "crates/model/tests/sheet_rational_guide_translations.rs": "d98775948bca2118892512f53002ae96b40566b488531cef6dfb05a5c25eaaee",
+    "crates/bench/results/rational-guide-translations-20261218/referee.py": "bd8830114f2cd0ef177238d70140b16210e4eb6088965721a68a370d756dd9f3"
+  },
+  "publication_hold": true
+}
