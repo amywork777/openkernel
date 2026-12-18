@@ -2,6 +2,8 @@
 use super::super::solve;
 mod fan;
 mod rail;
+// Existing stopping-root search bound, shared with the local chart extension.
+const MAX_STOP_EXTENSION: f64 = 0.25;
 use super::{arc, boundary_fan, ellipse::length, surface_of, BlendError};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;

@@ -521,7 +521,7 @@ impl Root<'_> {
                 break;
             }
             t -= d / slope;
-            if (t - origin).abs() > 0.25 {
+            if (t - origin).abs() > super::MAX_STOP_EXTENSION {
                 break;
             }
         }
