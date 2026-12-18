@@ -1,0 +1,36 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.39s
+     Running tests/sheet_unpaired_rational_coons.rs (target/release/deps/sheet_unpaired_rational_coons-786bf265918fcd02)
+
+running 3 tests
+test unrelated_nonconic_denominators_and_real_internal_spans ... FAILED
+test unrelated_rational_parameterizations_keep_rectangle_area ... FAILED
+test unrelated_weights_preserve_boundaries_and_classical_cartesian_blends ... FAILED
+
+failures:
+
+---- unrelated_nonconic_denominators_and_real_internal_spans stdout ----
+
+thread 'unrelated_nonconic_denominators_and_real_internal_spans' (41871806) panicked at crates/model/tests/sheet_unpaired_rational_coons.rs:180:79:
+called `Result::unwrap()` on an `Err` value: Unsupported("blend fields require proportional aligned rational weights")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- unrelated_rational_parameterizations_keep_rectangle_area stdout ----
+
+thread 'unrelated_rational_parameterizations_keep_rectangle_area' (41871807) panicked at crates/model/tests/sheet_unpaired_rational_coons.rs:209:47:
+called `Result::unwrap()` on an `Err` value: Unsupported("blend fields require proportional aligned rational weights")
+
+---- unrelated_weights_preserve_boundaries_and_classical_cartesian_blends stdout ----
+
+thread 'unrelated_weights_preserve_boundaries_and_classical_cartesian_blends' (41871808) panicked at crates/model/tests/sheet_unpaired_rational_coons.rs:110:55:
+called `Result::unwrap()` on an `Err` value: Unsupported("blend fields require proportional aligned rational weights")
+
+
+failures:
+    unrelated_nonconic_denominators_and_real_internal_spans
+    unrelated_rational_parameterizations_keep_rectangle_area
+    unrelated_weights_preserve_boundaries_and_classical_cartesian_blends
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_unpaired_rational_coons`

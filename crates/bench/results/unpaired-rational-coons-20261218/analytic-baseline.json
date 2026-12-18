@@ -1,0 +1,122 @@
+[
+  {
+    "key": "0.01-false-0-false",
+    "reference_area": 0.00019999999999999993,
+    "quadrature_relative_delta": 5.421010862427524e-16
+  },
+  {
+    "key": "0.01-false-0-true",
+    "reference_area": 0.0002,
+    "quadrature_relative_delta": 2.710505431213761e-16
+  },
+  {
+    "key": "0.01-false-1-false",
+    "reference_area": 0.0005788320995260922,
+    "quadrature_relative_delta": 1.3636064451430234e-13
+  },
+  {
+    "key": "0.01-false-1-true",
+    "reference_area": 0.0005788320995260921,
+    "quadrature_relative_delta": 1.365479530919319e-13
+  },
+  {
+    "key": "0.01-false-2-false",
+    "reference_area": 0.00048529077363666253,
+    "quadrature_relative_delta": 7.674232985265952e-14
+  },
+  {
+    "key": "0.01-false-2-true",
+    "reference_area": 0.00048529077363666253,
+    "quadrature_relative_delta": 7.663062340454793e-14
+  },
+  {
+    "key": "0.01-true-0-false",
+    "reference_area": 0.00019999999999999998,
+    "quadrature_relative_delta": 2.710505431213761e-16
+  },
+  {
+    "key": "0.01-true-0-true",
+    "reference_area": 0.00019999999999999998,
+    "quadrature_relative_delta": 2.710505431213761e-16
+  },
+  {
+    "key": "0.01-true-1-false",
+    "reference_area": 0.0005788320995260921,
+    "quadrature_relative_delta": 1.365479530919319e-13
+  },
+  {
+    "key": "0.01-true-1-true",
+    "reference_area": 0.0005788320995260921,
+    "quadrature_relative_delta": 1.365479530919319e-13
+  },
+  {
+    "key": "0.01-true-2-false",
+    "reference_area": 0.00048529077363666285,
+    "quadrature_relative_delta": 7.71891556451058e-14
+  },
+  {
+    "key": "0.01-true-2-true",
+    "reference_area": 0.0004852907736366629,
+    "quadrature_relative_delta": 7.741256854132897e-14
+  },
+  {
+    "key": "1-false-0-false",
+    "reference_area": 1.9999999999999991,
+    "quadrature_relative_delta": 3.330669073875471e-16
+  },
+  {
+    "key": "1-false-0-true",
+    "reference_area": 1.9999999999999996,
+    "quadrature_relative_delta": 4.440892098500627e-16
+  },
+  {
+    "key": "1-false-1-false",
+    "reference_area": 5.788320995260925,
+    "quadrature_relative_delta": 1.3518344756561615e-13
+  },
+  {
+    "key": "1-false-1-true",
+    "reference_area": 5.788320995260925,
+    "quadrature_relative_delta": 1.3549033393920439e-13
+  },
+  {
+    "key": "1-false-2-false",
+    "reference_area": 4.852907736366626,
+    "quadrature_relative_delta": 7.650229503695732e-14
+  },
+  {
+    "key": "1-false-2-true",
+    "reference_area": 4.852907736366626,
+    "quadrature_relative_delta": 7.650229503695732e-14
+  },
+  {
+    "key": "1-true-0-false",
+    "reference_area": 1.9999999999999991,
+    "quadrature_relative_delta": 3.330669073875471e-16
+  },
+  {
+    "key": "1-true-0-true",
+    "reference_area": 1.9999999999999998,
+    "quadrature_relative_delta": 3.33066907387547e-16
+  },
+  {
+    "key": "1-true-1-false",
+    "reference_area": 5.788320995260925,
+    "quadrature_relative_delta": 1.3518344756561615e-13
+  },
+  {
+    "key": "1-true-1-true",
+    "reference_area": 5.788320995260926,
+    "quadrature_relative_delta": 1.3503000437882202e-13
+  },
+  {
+    "key": "1-true-2-false",
+    "reference_area": 4.85290773636663,
+    "quadrature_relative_delta": 7.76004141044734e-14
+  },
+  {
+    "key": "1-true-2-true",
+    "reference_area": 4.85290773636663,
+    "quadrature_relative_delta": 7.76004141044734e-14
+  }
+]

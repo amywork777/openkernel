@@ -1,0 +1,14 @@
+{
+  "source": "5c55fdc830df29ab41c9dd2f8952be964c9e0f5c",
+  "cases": 24,
+  "accepted": 0,
+  "focused_passed": 0,
+  "focused_failed": 3,
+  "production_diff_empty": true,
+  "sha256": {
+    "crates/bench/examples/unpaired_rational_coons.rs": "9f30366280d140eec053e4b9ad90c2a4316949926ead1ba6479e960951d5e70c",
+    "crates/model/tests/sheet_unpaired_rational_coons.rs": "d5aa3821a7341fcf69836c2e64fe75cc55b3240f671292f2e294e8cdb9efd371",
+    "crates/bench/results/unpaired-rational-coons-20261218/referee.py": "c6148dd2dfffd318413a48d13b8a0bbd5c065a2974ef7d1c12db2c097a5b2fdd"
+  },
+  "minimum_free_bytes": 22558355456
+}
