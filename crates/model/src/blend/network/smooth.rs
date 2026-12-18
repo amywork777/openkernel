@@ -48,17 +48,28 @@ pub(super) fn smooth_corner(
     let curve = need(body.edge_curve(seam), "seam curve")?.0;
     let span = need(body.edge_interval(seam), "seam span")?;
     let ends = need(body.edge_ends(seam), "seam ends")?;
+    // Generated spline seams retain their support parameters. Re-inverting
+    // every bisection station discards that branch information and repeatedly
+    // scans the full control grid of a tightly fitted rolling strip.
+    let traces = walls.map(|s| crate::mass::parameter_trace(curve, s, body.res_linear()));
     let start = if ends[0] == v { 0. } else { 1. };
     let direction = if start == 0. { 1. } else { -1. };
     let ball = |x: f64| -> Option<(Vec3, Vec3, f64)> {
-        let q = curve.point(span.at(x));
-        let na = walls[0].normal_near(q)? * signs[0];
-        let nb = walls[1].normal_near(q)? * signs[1];
-        if na.distance(nb) > 2e-5
-            || walls
-                .iter()
-                .any(|s| s.distance_to(q).abs() > body.res_linear())
-        {
+        let t = span.at(x);
+        let q = curve.point(t);
+        let normals = [0, 1].map(|i| {
+            let (normal, gap) = if let Some(trace) = &traces[i] {
+                let (u, v) = trace.uv(t);
+                (walls[i].normal(u, v)?, walls[i].point(u, v).distance(q))
+            } else {
+                (walls[i].normal_near(q)?, walls[i].distance_to(q).abs())
+            };
+            (gap <= body.res_linear()).then_some(normal * signs[i])
+        });
+        let [Some(na), Some(nb)] = normals else {
+            return None;
+        };
+        if na.distance(nb) > 2e-5 {
             return None;
         }
         let c = q + na * (side * r);
@@ -114,13 +125,25 @@ pub(super) fn is_smooth_seam(body: &Body, edge: EdgeId) -> bool {
     let Some(span) = body.edge_interval(edge) else {
         return false;
     };
+    let [Ok(a), Ok(b)] = fs.map(|f| support(body, f)) else {
+        return false;
+    };
+    let surfaces = [a, b];
+    let traces = surfaces.map(|s| crate::mass::parameter_trace(curve, s, body.res_linear()));
     (0..=32).all(|i| {
-        let p = curve.point(span.at(i as f64 / 32.));
-        let normals = fs.map(|f| {
-            support(body, f)
-                .ok()
-                .and_then(|s| s.normal_near(p))
-                .map(|n| n * body.face_orientation(f).unwrap().sign())
+        let t = span.at(i as f64 / 32.);
+        let p = curve.point(t);
+        let normals = [0, 1].map(|k| {
+            let normal = if let Some(trace) = &traces[k] {
+                let (u, v) = trace.uv(t);
+                if surfaces[k].point(u, v).distance(p) > body.res_linear() {
+                    return None;
+                }
+                surfaces[k].normal(u, v)
+            } else {
+                surfaces[k].normal_near(p)
+            }?;
+            Some(normal * body.face_orientation(fs[k]).unwrap().sign())
         });
         matches!(normals,[Some(a),Some(b)] if a.distance(b)<2e-5)
     })

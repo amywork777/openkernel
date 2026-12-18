@@ -764,8 +764,20 @@ impl NurbsSurface {
     /// which are kept: only the first search evaluates them. `None` for
     /// a surface with too many to keep.
     fn kept(&self) -> Option<&Samples> {
-        let spans = |n: usize, degree: usize| (n - degree) * (2 * degree + 2);
-        let many = spans(self.n_u, self.u_degree).saturating_mul(spans(self.n_v, self.v_degree));
+        // Repeated knots do not create grid spans. In particular, fitted
+        // piecewise strips often repeat each join by the degree; counting
+        // control vertices would reject a small cache and repeat both the
+        // sampling and the restricted projection hulls at every query.
+        let samples = |knots: &KnotVector, degree, n| {
+            bspline::spans(knots.as_slice(), degree, n)
+                .count()
+                .saturating_mul(2 * degree + 2)
+        };
+        let many = samples(&self.u_knots, self.u_degree, self.n_u).saturating_mul(samples(
+            &self.v_knots,
+            self.v_degree,
+            self.n_v,
+        ));
         (many <= Cloud::MOST).then(|| {
             self.samples.get_or_init(|| {
                 let (us, vs) = self.grid();
@@ -3070,6 +3082,59 @@ mod tests {
 #[cfg(test)]
 mod projection_bounds_tests {
     use super::*;
+
+    #[test]
+    fn repeated_knot_strip_retains_bounded_projection_cache() {
+        // A high-degree piecewise fit has many control vertices but only
+        // 50 x 13 nonempty knot spans. The old vertex-based estimate rejected
+        // this 127,400-point cache and repeated its construction per query.
+        let direction = |spans: usize| {
+            let degree = 6;
+            let mut knots = vec![0.; degree + 1];
+            for i in 1..spans {
+                knots.extend(std::iter::repeat(i as f64 / spans as f64).take(degree));
+            }
+            knots.extend(std::iter::repeat(1.).take(degree + 1));
+            NurbsDirection {
+                degree,
+                count: spans * degree + 1,
+                knots: KnotVector::new(knots).unwrap(),
+            }
+        };
+        let (u, v) = (direction(50), direction(13));
+        let greville = |d: &NurbsDirection, i| {
+            d.knots.as_slice()[i + 1..=i + d.degree].iter().sum::<f64>() / d.degree as f64
+        };
+        let mut points = Vec::new();
+        for i in 0..u.count {
+            for j in 0..v.count {
+                points.push(Vec3::new(greville(&u, i), greville(&v, j), 0.));
+            }
+        }
+        let surface = NurbsSurface::new(u, v, points, None).unwrap();
+        let samples = surface
+            .kept()
+            .expect("actual span grid fits the cache budget");
+        assert_eq!(samples.cloud.points().len(), 127_400);
+        assert!(std::ptr::eq(samples, surface.kept().unwrap()));
+        let clone = surface.clone();
+        assert!(std::ptr::eq(samples, clone.kept().unwrap()));
+        for scale in [1e-4, 1., 1e4] {
+            let pose = Transform::scaling(Vec3::ZERO, scale)
+                .unwrap()
+                .then(&Transform::rotation(Vec3::ZERO, Vec3::new(1., 2., -3.), 0.63).unwrap())
+                .then(&Transform::translation(Vec3::new(-5., 4., 3.) * scale));
+            let moved = surface.transformed(&pose);
+            for (a, b, h) in [(0.123, 0.789, 0.2), (0.6, 0.25, -0.1), (0., 1., 0.3)] {
+                let p = pose.point(Vec3::new(a, b, h));
+                let (s, t) = moved.parameters_of(p);
+                assert!((s - a).abs() < 2e-10 && (t - b).abs() < 2e-10);
+                assert!(
+                    moved.point(s, t).distance(pose.point(Vec3::new(a, b, 0.))) < 2e-10 * scale
+                );
+            }
+        }
+    }
 
     #[test]
     fn restricted_control_hulls_enclose_nonuniform_rational_tensor_patches() {

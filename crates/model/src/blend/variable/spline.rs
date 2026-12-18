@@ -127,18 +127,25 @@ pub(super) fn roll(
 
     let station = |u: f64| -> Option<Ball> {
         let mapped = parameter.at(u)?;
-        let i = native_breaks
-            .partition_point(|&x| x <= mapped.value)
-            .saturating_sub(1);
-        let distance = sums[i] + integral(native_breaks[i], mapped.value);
-        let (r, rate) = if ring {
-            let (sin, cos) = (std::f64::consts::TAU * distance / total).sin_cos();
-            (
-                radii[0] + (radii[1] - radii[0]) * 0.5 * (1. - cos),
-                rate * std::f64::consts::PI * sin,
-            )
+        // A constant ball has no distance-dependent radius or derivative.
+        // Reintegrating the rail at every trial fitting station can dominate
+        // intersection-curve blends without contributing to their geometry.
+        let (r, rate) = if radii[0] == radii[1] {
+            (radii[0], 0.)
         } else {
-            (radii[0] + rate * distance, rate)
+            let i = native_breaks
+                .partition_point(|&x| x <= mapped.value)
+                .saturating_sub(1);
+            let distance = sums[i] + integral(native_breaks[i], mapped.value);
+            if ring {
+                let (sin, cos) = (std::f64::consts::TAU * distance / total).sin_cos();
+                (
+                    radii[0] + (radii[1] - radii[0]) * 0.5 * (1. - cos),
+                    rate * std::f64::consts::PI * sin,
+                )
+            } else {
+                (radii[0] + rate * distance, rate)
+            }
         };
         if r <= tol {
             return None;
