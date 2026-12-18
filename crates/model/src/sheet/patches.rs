@@ -44,8 +44,9 @@ pub(super) fn sheet(s: NurbsSurface) -> Result<Body, ModelError> {
 
 /// Exact classical Coons patch. Bottom/top run in increasing normalized u;
 /// left/right in increasing normalized v. Adjacent endpoints must agree.
-/// Rational open boundaries require proportional aligned positive weights
-/// within each opposite pair. The Cartesian blending parameters remain linear.
+/// Rational open boundaries retain positive denominator products, including
+/// unrelated weights in opposite pairs. Cartesian blending remains linear
+/// in the normalized parameters; product spaces may increase spline degree.
 /// This interpolates all four boundaries; it imposes no cross-boundary
 /// derivative constraints or global regularity/intersection certificate.
 pub fn boundary_sheet(

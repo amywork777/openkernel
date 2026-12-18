@@ -1,4 +1,4 @@
-//! Exact rational classical Coons patches with paired shared denominators.
+//! Exact rational classical Coons patches with positive denominator products.
 use super::{bad, direction, Body, KnotVector, ModelError, NurbsCurve, NurbsSurface, Vec3};
 use crate::sheet::compatible_curves;
 
@@ -36,57 +36,118 @@ fn parameter_product(weight: &NurbsCurve) -> Result<NurbsCurve, ModelError> {
     )?)
 }
 
-// Polynomial numerators N0,N1, shared denominator W, and t*W, all in one
-// exact spline space. Normalizing the common weights makes the construction
-// invariant under a boundary's global homogeneous weight scaling.
-fn fields(first: &NurbsCurve, second: &NurbsCurve) -> Result<Vec<NurbsCurve>, ModelError> {
-    let pair = super::blend_fields(&[first.clone(), second.clone()])?;
-    let mut weights = pair[0]
+// Polynomial vector numerator and scalar denominator (stored in x).
+// Normalization removes arbitrary global homogeneous boundary scaling.
+fn homogeneous(curve: &NurbsCurve) -> Result<[NurbsCurve; 2], ModelError> {
+    let mut weights = curve
         .weights()
-        .map_or_else(|| vec![1.; pair[0].points().len()], <[f64]>::to_vec);
+        .map_or_else(|| vec![1.; curve.points().len()], <[f64]>::to_vec);
     let maximum = weights.iter().copied().fold(0., f64::max);
     for w in &mut weights {
         *w /= maximum;
     }
-    let polynomial =
-        |points| NurbsCurve::new(pair[0].degree(), pair[0].knots().clone(), points, None);
-    let numerator = |c: &NurbsCurve| {
+    let polynomial = |points| NurbsCurve::new(curve.degree(), curve.knots().clone(), points, None);
+    Ok([
         polynomial(
-            c.points()
+            curve
+                .points()
                 .iter()
                 .zip(&weights)
                 .map(|(p, w)| *p * *w)
                 .collect(),
-        )
-    };
-    let weight = polynomial(weights.iter().map(|w| Vec3::X * *w).collect())?;
-    let product = parameter_product(&weight)?;
-    Ok(compatible_curves(&[
-        numerator(&pair[0])?,
-        numerator(&pair[1])?,
-        weight,
-        product,
-    ])?)
+        )?,
+        polynomial(weights.iter().map(|w| Vec3::X * *w).collect())?,
+    ])
 }
 
-// Positive rational bases give a whole-curve residual bound after exact
-// alignment. Check every control and relative weight, not selected samples.
+// Exact Bernstein multiplication on every common span. The second operand
+// is scalar, stored in x. Full internal multiplicity preserves the function
+// without fitting, knot removal or a claim of promoted continuity.
+fn product(vector: &NurbsCurve, scalar: &NurbsCurve) -> Result<NurbsCurve, ModelError> {
+    let pair = compatible_curves(&[vector.clone(), scalar.clone()])?;
+    let p = pair[0].degree();
+    let degree = 2 * p;
+    let choose = |n: usize, k: usize| {
+        (0..k.min(n - k)).fold(1., |value, i| value * (n - i) as f64 / (i + 1) as f64)
+    };
+    let (values, _) = pair[0].knots().distinct();
+    let mut points = Vec::new();
+    for (span, interval) in values.windows(2).enumerate() {
+        let a = pair[0].restricted(interval[0], interval[1])?;
+        let b = pair[1].restricted(interval[0], interval[1])?;
+        for k in usize::from(span != 0)..=degree {
+            let mut point = Vec3::ZERO;
+            for i in k.saturating_sub(p)..=k.min(p) {
+                let j = k - i;
+                point += a.points()[i]
+                    * (b.points()[j].x * choose(p, i) * choose(p, j) / choose(degree, k));
+            }
+            points.push(point);
+        }
+    }
+    let repeats: Vec<_> = (0..values.len())
+        .map(|i| degree + usize::from(i == 0 || i + 1 == values.len()))
+        .collect();
+    Ok(NurbsCurve::new(
+        degree,
+        KnotVector::from_distinct(&values, &repeats)?,
+        points,
+        None,
+    )?)
+}
+
+// N0,N1,W,t*W in one exact polynomial space. Keep the smaller existing
+// space for shared denominators. Otherwise use N0*W1,N1*W0,W0*W1.
+fn fields(first: &NurbsCurve, second: &NurbsCurve) -> Result<Vec<NurbsCurve>, ModelError> {
+    let pair = compatible_curves(&[first.over(0., 1.)?, second.over(0., 1.)?])?;
+    let [n0, w0] = homogeneous(&pair[0])?;
+    let [n1, w1] = homogeneous(&pair[1])?;
+    let shared = w0
+        .points()
+        .iter()
+        .zip(w1.points())
+        .all(|(a, b)| (a.x - b.x).abs() <= 64. * f64::EPSILON * a.x.max(b.x));
+    let (n0, n1, weight) = if shared {
+        // Match the original shared-denominator construction, including its
+        // relative roundoff allowance on aligned weights.
+        let n1 = NurbsCurve::new(
+            pair[1].degree(),
+            pair[1].knots().clone(),
+            pair[1]
+                .points()
+                .iter()
+                .zip(w0.points())
+                .map(|(p, w)| *p * w.x)
+                .collect(),
+            None,
+        )?;
+        (n0, n1, w0)
+    } else {
+        (product(&n0, &w1)?, product(&n1, &w0)?, product(&w0, &w1)?)
+    };
+    let parameter = parameter_product(&weight)?;
+    Ok(compatible_curves(&[n0, n1, weight, parameter])?)
+}
+
+// A rational curve can acquire a nonconstant homogeneous factor without
+// changing its geometry, so comparing aligned weights is insufficient here.
+// Bound the entire polynomial cross-product Nw*Wa-Na*Ww by its control hull,
+// then divide by a positive lower bound for Ww*Wa. No sampled-only check.
 fn check_boundary(wanted: &NurbsCurve, actual: NurbsCurve) -> Result<(), ModelError> {
     let aligned = compatible_curves(&[wanted.over(0., 1.)?, actual])?;
-    let (wanted, actual) = (&aligned[0], &aligned[1]);
-    let weight = |c: &NurbsCurve, i| c.weights().map_or(1., |w| w[i]);
-    let normalization = weight(actual, 0) / weight(wanted, 0);
-    let mut error: f64 = 0.;
-    let mut reach: f64 = 0.;
-    let mut relative: f64 = 0.;
-    for (i, (a, b)) in wanted.points().iter().zip(actual.points()).enumerate() {
-        error = error.max(a.distance(*b));
-        reach = reach.max(a.distance(wanted.points()[0]));
-        relative =
-            relative.max((weight(actual, i) / (weight(wanted, i) * normalization) - 1.).abs());
-    }
-    let bound = error + 2. * reach * relative / (1. - relative);
-    if relative >= 1. || !bound.is_finite() || bound > 1e-8 {
+    let [nw, ww] = homogeneous(&aligned[0])?;
+    let [na, wa] = homogeneous(&aligned[1])?;
+    let cross = compatible_curves(&[product(&nw, &wa)?, product(&na, &ww)?])?;
+    let lower = |w: &NurbsCurve| w.points().iter().map(|p| p.x).fold(f64::INFINITY, f64::min);
+    let denominator = lower(&ww) * lower(&wa);
+    let error = cross[0]
+        .points()
+        .iter()
+        .zip(cross[1].points())
+        .map(|(a, b)| a.distance(*b))
+        .fold(0., f64::max);
+    let bound = error / denominator;
+    if denominator <= 0. || !bound.is_finite() || bound > 1e-8 {
         return Err(bad("Coons whole-boundary residual exceeds tolerance"));
     }
     Ok(())
@@ -149,4 +210,35 @@ pub(super) fn boundary_sheet(
         check_boundary(wanted, actual)?;
     }
     super::sheet(surface)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whole_boundary_bound_accepts_homogeneous_factors_but_rejects_interior_motion() {
+        let wanted = NurbsCurve::segment(Vec3::ZERO, Vec3::X).unwrap();
+        // (t,0,0) represented with denominator 1+t, in quadratic Bernstein form.
+        let actual = NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![Vec3::ZERO, Vec3::X / 3., Vec3::X],
+            Some(vec![1., 1.5, 2.]),
+        )
+        .unwrap();
+        check_boundary(&wanted, actual.clone()).unwrap();
+        let mut points = actual.points().to_vec();
+        points[1].y = 1e-3;
+        let changed = NurbsCurve::new(
+            actual.degree(),
+            actual.knots().clone(),
+            points,
+            actual.weights().map(<[f64]>::to_vec),
+        )
+        .unwrap();
+        assert_eq!(wanted.point(0.), changed.point(0.));
+        assert_eq!(wanted.point(1.), changed.point(1.));
+        assert!(check_boundary(&wanted, changed).is_err());
+    }
 }

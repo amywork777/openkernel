@@ -196,7 +196,7 @@ fn nonconic_denominators_and_real_internal_spans_use_exact_products() {
 }
 
 #[test]
-fn incompatible_denominators_corners_and_closed_boundaries_still_reject() {
+fn unpaired_weights_work_while_invalid_corners_and_closed_boundaries_reject() {
     let [b, r, t, l] = boundaries(1., true);
     for side in [false, true] {
         let c = if side { &r } else { &t };
@@ -214,7 +214,7 @@ fn incompatible_denominators_corners_and_closed_boundaries_still_reject() {
         } else {
             boundary_sheet(&b, &r, &altered, &l)
         }
-        .is_err());
+        .is_ok());
     }
     assert!(boundary_sheet(
         &b,
