@@ -3290,6 +3290,55 @@ mod projection_bounds_tests {
     }
 
     #[test]
+    fn sparse_projection_seed_covers_rounded_span_endpoints() {
+        let low = 0.0439678194249864;
+        let join: f64 = 1.6592824658911578;
+        let end = f64::from_bits(join.to_bits() + 100);
+        let sampled_join = low + (join - low) * 3. / 3.;
+        assert!(sampled_join > join && sampled_join < end);
+        let u = NurbsDirection {
+            degree: 1,
+            count: 3,
+            knots: KnotVector::new(vec![low, low, join, end, end]).unwrap(),
+        };
+        let v = NurbsDirection {
+            degree: 1,
+            count: 2,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+        };
+        let net = NurbsSurface::new(
+            u,
+            v,
+            vec![
+                Vec3::new(0., -1., 0.),
+                Vec3::new(0., 1., 0.),
+                Vec3::new(0., -1., 0.),
+                Vec3::new(0., 1., 0.),
+                Vec3::new(1., -1., 0.),
+                Vec3::new(1., 1., 0.),
+            ],
+            Some(vec![1., 1., 1., 1., 99., 99.]),
+        )
+        .unwrap();
+        let p = net.point(sampled_join, 0.);
+        let (us, vs) = net.grid();
+        let mut full = (f64::INFINITY, 0., 0.);
+        for a in us {
+            for &b in &vs {
+                let d = net.point(a, b).distance(p);
+                if d < full.0 {
+                    full = (d, a, b);
+                }
+            }
+        }
+        assert_eq!(full.0, 0.);
+        assert_eq!(
+            net.sparse_projection_seed(p, net.kept_sparse_projection().unwrap()),
+            full
+        );
+    }
+
+    #[test]
     fn sparse_projection_preserves_periodic_seam_seeds_and_grid_arithmetic() {
         let ring = NurbsCurve::conic(Vec3::ZERO, Vec3::X, Vec3::Y).unwrap();
         let above = NurbsCurve::conic(Vec3::Z, Vec3::X, Vec3::Y).unwrap();
