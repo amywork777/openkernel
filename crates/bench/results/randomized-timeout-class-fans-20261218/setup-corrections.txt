@@ -1,0 +1,1 @@
+Stopped before gates while waiting for shared lock: the interactive shell did not have cargo on PATH, so cargo fmt did not run. Preserve this unexecuted attempt; use explicit Cargo path and a new focused output directory. No measurement or holdout evaluated.

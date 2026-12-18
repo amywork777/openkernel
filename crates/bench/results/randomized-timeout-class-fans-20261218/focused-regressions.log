@@ -1,0 +1,54 @@
+   Compiling openkernel-math v0.1.0 (/private/tmp/openkernel-fillet-timeout-class/crates/math)
+   Compiling openkernel-geom v0.1.0 (/private/tmp/openkernel-fillet-timeout-class/crates/geom)
+    Finished `release` profile [optimized] target(s) in 3.47s
+     Running unittests src/lib.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/openkernel_geom-890e6f190301b82d)
+
+running 2 tests
+test nurbs_surface::projection_bounds_tests::restricted_control_hulls_enclose_nonuniform_rational_tensor_patches ... ok
+test nurbs_surface::projection_bounds_tests::repeated_knot_strip_retains_bounded_projection_cache ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.03s
+
+   Compiling openkernel-geom v0.1.0 (/private/tmp/openkernel-fillet-timeout-class/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/private/tmp/openkernel-fillet-timeout-class/crates/topo)
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-timeout-class/crates/model)
+    Finished `release` profile [optimized] target(s) in 16.14s
+     Running unittests src/lib.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 1 test
+test blend::network::smooth::tests::distant_g1_corner_follows_the_seam_not_a_singular_three_wall_system ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.05s
+
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-timeout-class/crates/model)
+    Finished `release` profile [optimized] target(s) in 15.41s
+     Running tests/blend_variable.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/blend_variable-6f70e6f8bc502135)
+
+running 24 tests
+test acute_and_obtuse_wedges_share_the_wall_contact_law ... ok
+test a_cylinder_trims_the_end_of_a_variable_round ... ok
+test concave_radius_fills_a_reentrant_corner ... ok
+test constant_limit_and_invalid_laws ... ok
+test an_interior_tangent_stop_must_still_cross ... ok
+test oblique_stops_cut_the_cone_at_the_wall_contacts ... ok
+test a_round_stops_on_a_tangent_quarter_cylinder ... ok
+test oblique_cylinder_rim_uses_the_length_of_the_ellipse ... ok
+test rolling_radius_increases_or_decreases_along_a_block ... ok
+test shallow_and_steep_rates_on_short_edges ... ok
+test a_chain_crosses_independent_spline_walls ... ok
+test one_radius_law_across_subdivided_spline_edges ... ok
+test small_spatial_blends_refine_to_preserve_wall_tangency ... ok
+test spatial_spline_meets_a_bowed_spline_stop ... ok
+test small_tapered_fillet_stop_roots_resolve_the_fitting_scale ... ok
+test trimmed_spatial_blend_mass_is_invariant_under_reflection ... ok
+test variable_radius_fills_a_concave_circular_step ... ok
+test rational_fillet_station_convergence_preserves_wall_normals ... ok
+test varying_radius_along_both_rims_of_a_conical_sector ... ok
+test short_extensions_of_rational_fillets_refine_their_sampling_step ... ok
+test varying_radius_on_a_quarter_circle ... ok
+test varying_radius_on_a_d_bar ... ok
+test variable_radius_on_a_spatial_spline ... ok
+test variable_fillets_on_cubic_rails_refine_local_curvature_changes ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s
+

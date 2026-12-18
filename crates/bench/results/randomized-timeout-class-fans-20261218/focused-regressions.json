@@ -1,0 +1,62 @@
+{
+  "source": "dc28d4e926a736bb3a4abc8817ec0211af8cc572",
+  "patch_sha256": "595e01d746d1e04d59892896b16055dd84a02a558221799de54adadab49d17c0",
+  "status": "pass",
+  "steps": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "returncode": 0,
+      "seconds": 2.011330416999982
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "-p",
+        "openkernel-geom",
+        "--lib",
+        "projection_bounds_tests"
+      ],
+      "returncode": 0,
+      "seconds": 4.018567499999989
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "-p",
+        "openkernel-model",
+        "--lib",
+        "blend::network::smooth"
+      ],
+      "returncode": 0,
+      "seconds": 17.070438291000016
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "-p",
+        "openkernel-model",
+        "--test",
+        "blend_variable"
+      ],
+      "returncode": 0,
+      "seconds": 23.10960987499999
+    }
+  ],
+  "minimum_free_GiB": 21.58502960205078,
+  "code_commit": "8877cd17734acfabdecad355e96061fbc3e2960c",
+  "scope": "Preintegration focused evidence only. Final gates must rerun after the Sheets rebase."
+}

@@ -1,0 +1,638 @@
+{
+  "scope": "Spent development cases and profiles only. No fresh holdout results.",
+  "files": [
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/class-profile-evidence.json",
+      "sha256": "f3e009adb95a4e68b981bf0de207828d744e95dd2f05bf4ebc68002e4f255083",
+      "bytes": 1174,
+      "archive": "timeout-class-profiles-class-profile-evidence.json.gz",
+      "archive_sha256": "e5b5e207c8e586d15462f32e826d2111e93cf8a16964d26343da77174f4ccd9a"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/profile-summary.json",
+      "sha256": "b63fa3a092a2a4d89ac4c3e0f821a6059575be8d9f7360ae371ebe3068d1cb98",
+      "bytes": 1155,
+      "archive": "timeout-class-profiles-profile-summary.json.gz",
+      "archive_sha256": "cca6f17d3fe3f1f92fc6da07fd44ef70e4ae27f03da3a767f343f0f3129ce8c0"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/profiles.json",
+      "sha256": "6e4be10db60ee1c807b7319c537dd2370bc458e8180aff633e576d4f3c1a0b48",
+      "bytes": 2367,
+      "archive": "timeout-class-profiles-profiles.json.gz",
+      "archive_sha256": "0dcc9dc40ee1aea0216c016d76016aa7ce37a3064286495e9d7267e9d7a592c7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-10.sample.txt",
+      "sha256": "e49afac537af7d406195cf66f86c30246f5a55a5037594769f6eedb65774ffdd",
+      "bytes": 154345,
+      "archive": "timeout-class-profiles-projection-confirmation-10.sample.txt.gz",
+      "archive_sha256": "2d0df52436dbc161216cf7c177cc015068a8e3cf7e026abedbc2423e14da0dd4"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-10.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "archive": "timeout-class-profiles-projection-confirmation-10.stderr.gz",
+      "archive_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-10.stdout",
+      "sha256": "5ab4339241cc4227860dbf3d77c54c32d6f2a30a0fe86a3aa41802f8beadb56e",
+      "bytes": 273,
+      "archive": "timeout-class-profiles-projection-confirmation-10.stdout.gz",
+      "archive_sha256": "f4c6f40ebdf4489a48a06c0fae00516b5c76b42c701b06e59379a2feb0e7fe68"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-10.txt",
+      "sha256": "6ff822a77934bedd2829ebe83a5b2adbfb324b5a4f2004ec37167141beba23df",
+      "bytes": 927,
+      "archive": "timeout-class-profiles-projection-confirmation-10.txt.gz",
+      "archive_sha256": "ab88b009515181283f2b3ff87e738b70b0ac02146be47d541fd660bd0e412490"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-15.sample.txt",
+      "sha256": "1c0497a90ac00575b528f7ef28964222a2e5d556ab3daf89bc58983fe336273f",
+      "bytes": 166091,
+      "archive": "timeout-class-profiles-projection-confirmation-15.sample.txt.gz",
+      "archive_sha256": "5f692a3b925315613f9a333647e95332f4f20d887101277d12362d2cb4e5c0d4"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-15.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "archive": "timeout-class-profiles-projection-confirmation-15.stderr.gz",
+      "archive_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-15.stdout",
+      "sha256": "689c51f0d97d4288f163c378a7c9098d60017168841ee12b3bfba8be74f98217",
+      "bytes": 249,
+      "archive": "timeout-class-profiles-projection-confirmation-15.stdout.gz",
+      "archive_sha256": "b17687e9b5e4529ba9cf155302c464975ce38461032fbc133a84ee1d60792ad7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-15.txt",
+      "sha256": "df195f49bf6afd812ed5319ae89153a668a7d2bf107d1fdb5f6ea98e8e4ace53",
+      "bytes": 770,
+      "archive": "timeout-class-profiles-projection-confirmation-15.txt.gz",
+      "archive_sha256": "03e3d4c322634b802420f4d807b711ccb6c5ea88eadf21ec0fb369694d5ac871"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-16.sample.txt",
+      "sha256": "aa4aea72fae127005e1f1ea4dd3e24161c411eaf1f69f6aaa49f94a1662a76e3",
+      "bytes": 175649,
+      "archive": "timeout-class-profiles-projection-confirmation-16.sample.txt.gz",
+      "archive_sha256": "4e7ba599f666001c36bcd3f7df90c68042b878cf4739e9d7f603a299ef621b34"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-16.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "archive": "timeout-class-profiles-projection-confirmation-16.stderr.gz",
+      "archive_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-16.stdout",
+      "sha256": "07f625bccf47afa6b358dad6ee85af4c7d3aa821633742cafb5911d41e17cc3d",
+      "bytes": 260,
+      "archive": "timeout-class-profiles-projection-confirmation-16.stdout.gz",
+      "archive_sha256": "f34f9c496851ab2ada5e62fc14962ba15ffb89358d5ba025d411d21474cc8857"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-16.txt",
+      "sha256": "861ea590db5f8c708247aa4a5764fe6409434e885022705f7713c28711c85366",
+      "bytes": 926,
+      "archive": "timeout-class-profiles-projection-confirmation-16.txt.gz",
+      "archive_sha256": "af4cb02871a1e1c84e702053bf69d7d92d0d2218322869012e7c2d317829f2b9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-23.sample.txt",
+      "sha256": "0b5f29a4db3cd02cb551175f8d7587dd3029b2cb3991fc714c27b3eb4bae5c3c",
+      "bytes": 169227,
+      "archive": "timeout-class-profiles-projection-confirmation-23.sample.txt.gz",
+      "archive_sha256": "6231683519800dc9f0a2c3b7cb63f223b40a51262a1033502d3afec878aa8db1"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-23.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "archive": "timeout-class-profiles-projection-confirmation-23.stderr.gz",
+      "archive_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-23.stdout",
+      "sha256": "3f459151f826ba3008c1da987e694167051eaa7d0905463b218eb80563de4e98",
+      "bytes": 255,
+      "archive": "timeout-class-profiles-projection-confirmation-23.stdout.gz",
+      "archive_sha256": "8571884617d5cc29dd6cea37eebc162e096c3a41d764418023d8a50099b1946c"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-profiles/projection-confirmation-23.txt",
+      "sha256": "de17125ed15f24b0212affacea1a581a0e88c81cdc2b83ee3870c1a1b5b3c0c5",
+      "bytes": 1091,
+      "archive": "timeout-class-profiles-projection-confirmation-23.txt.gz",
+      "archive_sha256": "9d5cb487cba6e9bd0f69b57cf278f84f37a806a441228677e021f606de271ba7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-01/build.log",
+      "sha256": "6d55e74db2d80e6be0c339633c589fbdc1d76019b9365eaf0a5d164d8b24b9d5",
+      "bytes": 204,
+      "archive": "timeout-class-diagnostic-01-build.log.gz",
+      "archive_sha256": "d66cbb04bb87979c5c74bc3200a6d145aeca02f3f1c8655216407da599eb2556"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-01/runner-before-manifest-correction.py",
+      "sha256": "6693225bf9f770090e559a5a145e5d2c887b8480b0ce1047f63fe61cb0409772",
+      "bytes": 3801,
+      "archive": "timeout-class-diagnostic-01-runner-before-manifest-correction.py.gz",
+      "archive_sha256": "e83e9638c306799e172c6da6bc9e9dbdef8f0c9249e734cb71b660eb0c3025d5"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-01/setup-correction.json",
+      "sha256": "3dd70c7a533a6d0e79a0fe80648631918d41402432ff8b9e722b669f6ffef086",
+      "bytes": 177,
+      "archive": "timeout-class-diagnostic-01-setup-correction.json.gz",
+      "archive_sha256": "6de1fcb3866d1bff44c251d8e75952b09f99df9c3a4806a3d4c69fda3d1468f5"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-01/source.patch",
+      "sha256": "babc57701301068a8f237f4cdc47a36b1d0d7f0e57cb9e1ef422d2c59438db8f",
+      "bytes": 1837,
+      "archive": "timeout-class-diagnostic-01-source.patch.gz",
+      "archive_sha256": "b6207b7d693aaae856096837f180044acab3a6b42c0c7d8f1cc3bff220eeb85c"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/build.json",
+      "sha256": "84a22f17d545f4b11546a9e93ef850596bee703a655a15aafb369c7b8d8198fb",
+      "bytes": 361,
+      "archive": "timeout-class-diagnostic-02-build.json.gz",
+      "archive_sha256": "e93cce0afd9543a531e793df1f439555f2c6258b0ff470b75aec9096727ed2bf"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/build.log",
+      "sha256": "ffb9f7adef9899cee2fc2c923ff53750c73c421edc0b77c2bec3c299178f42d7",
+      "bytes": 763,
+      "archive": "timeout-class-diagnostic-02-build.log.gz",
+      "archive_sha256": "82a76dcaa74ef4f2886bbaf4fb8a8ec6da0d5059ee8743c3cb159d6af1cf26de"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-10.json",
+      "sha256": "f0e6f76775297c7b58932fcefd4d430913c941dbb58a3c1bd136bfaddb307056",
+      "bytes": 500,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-10.json.gz",
+      "archive_sha256": "963fbc790127f435d98082e69a5290f1f121d48a91e77a5918fdc80dc742ac51"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-10.orchestration.log",
+      "sha256": "f97f02d3d4268972e79a3e72be5dae1b4009da98d8fe5d47de220ed9034fb712",
+      "bytes": 59,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-10.orchestration.log.gz",
+      "archive_sha256": "7b895b61a21a8c01cb8cd3894e795b14391c6def68502bec54313b056b7b335d"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-10.txt",
+      "sha256": "6ff822a77934bedd2829ebe83a5b2adbfb324b5a4f2004ec37167141beba23df",
+      "bytes": 927,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-10.txt.gz",
+      "archive_sha256": "ab88b009515181283f2b3ff87e738b70b0ac02146be47d541fd660bd0e412490"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-15.json",
+      "sha256": "38efa335730d6425075e80b57033d3c922a2fd5e8d14b75004f4434746508df7",
+      "bytes": 475,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-15.json.gz",
+      "archive_sha256": "284ea9202912868e86c1e433c42dcf5d47f4e8384d7e0594fc209e9b69c05f83"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-15.orchestration.log",
+      "sha256": "53c0638c1dad2cf555435e19decadc11ae5a08b56de6ce270b88b8722a2ac65d",
+      "bytes": 54,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-15.orchestration.log.gz",
+      "archive_sha256": "ebf9a2597820fd60bf8dee961ae46fdecf040c61cdc37fd83143063ad1e34bd5"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-15.txt",
+      "sha256": "df195f49bf6afd812ed5319ae89153a668a7d2bf107d1fdb5f6ea98e8e4ace53",
+      "bytes": 770,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-15.txt.gz",
+      "archive_sha256": "03e3d4c322634b802420f4d807b711ccb6c5ea88eadf21ec0fb369694d5ac871"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-16.json",
+      "sha256": "f0e027bc8d5ea186f05b0f59ba150097da3a127b891ecb97b957e243cce7135a",
+      "bytes": 485,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-16.json.gz",
+      "archive_sha256": "6450b07daafd5406607c836c236f557a003a96c34a450cd9bb11252534b2eca9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-16.orchestration.log",
+      "sha256": "0540587ffb18bc618879417544d6d780f160bcdfe3fb40d00456d1489d61d161",
+      "bytes": 53,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-16.orchestration.log.gz",
+      "archive_sha256": "915eadabf9b25f2c059a099ded3ae838a054ec4669a9f096a563e8fd5fbbc226"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-16.txt",
+      "sha256": "861ea590db5f8c708247aa4a5764fe6409434e885022705f7713c28711c85366",
+      "bytes": 926,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-16.txt.gz",
+      "archive_sha256": "af4cb02871a1e1c84e702053bf69d7d92d0d2218322869012e7c2d317829f2b9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-23.json",
+      "sha256": "a2ad8be06c32a973b731c52492fa38f1646eaf2f064c19dff3bc696924c404c1",
+      "bytes": 509,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-23.json.gz",
+      "archive_sha256": "f3396cb75e3bd0ab84ff5a6ec81797fdcfa2df193869fbba09e54962270f04a0"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-23.orchestration.log",
+      "sha256": "74c30abc7e6a61f44eb67c20fb03f3245df9a0cd63c81e65ed91340e5968e1cb",
+      "bytes": 51,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-23.orchestration.log.gz",
+      "archive_sha256": "162070c534a7baf582a3628062da9b260326fad3399ea02e8128ee467c1a51bf"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/projection-confirmation-23.txt",
+      "sha256": "de17125ed15f24b0212affacea1a581a0e88c81cdc2b83ee3870c1a1b5b3c0c5",
+      "bytes": 1091,
+      "archive": "timeout-class-diagnostic-02-projection-confirmation-23.txt.gz",
+      "archive_sha256": "9d5cb487cba6e9bd0f69b57cf278f84f37a806a441228677e021f606de271ba7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/source.patch",
+      "sha256": "babc57701301068a8f237f4cdc47a36b1d0d7f0e57cb9e1ef422d2c59438db8f",
+      "bytes": 1837,
+      "archive": "timeout-class-diagnostic-02-source.patch.gz",
+      "archive_sha256": "b6207b7d693aaae856096837f180044acab3a6b42c0c7d8f1cc3bff220eeb85c"
+    },
+    {
+      "frozen_binary": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-02/candidate-frozen",
+      "sha256": "1b05fa6c3770b7dded625e46f8678bb196be15c3f1673d878f249c4936f39ecc",
+      "bytes": 4662000,
+      "archive": "retained in original evidence directory"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/build.json",
+      "sha256": "d5cb642c1b72c608c656459897cf2c91dcebfb022cf3e5b5823cb272dfe0d6b3",
+      "bytes": 361,
+      "archive": "timeout-class-diagnostic-03-build.json.gz",
+      "archive_sha256": "b6ad0f5a835a6e03731f03609e65ee030628535027894b1b30b6b22fa8745faf"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/build.log",
+      "sha256": "c59c1b7c9b9a8b32132b0bdd18dbe2ff64b6c407eff43d8dd5c8953e3c58ed5d",
+      "bytes": 339,
+      "archive": "timeout-class-diagnostic-03-build.log.gz",
+      "archive_sha256": "90b666aa9fe86ab1af34a72289c2921b788ba69818a6ae19dd922b46b1fcd643"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/late-seam.sample.txt",
+      "sha256": "d6a9ef63a161b125584ac9d9c8aa34f4543505b5d49dcd3e6bb769869a202c9f",
+      "bytes": 89458,
+      "archive": "timeout-class-diagnostic-03-late-seam.sample.txt.gz",
+      "archive_sha256": "1ad9ed51ad77ea454c39067fe7697993bf6a85bdc0a3423ee4539ad9a047c6ac"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-10.json",
+      "sha256": "55f83b6c02bb73baa1af3c6ef4dffb3f1194d507c0971bf9a14060767b592cd1",
+      "bytes": 529,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-10.json.gz",
+      "archive_sha256": "af2eb0b85976db3fdf015689e82e0d203d5a46f1271ae9dce8f81997263408ea"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-10.orchestration.log",
+      "sha256": "bd92fd4dd3d16dedf549b3e86ed64a77650229cefaffc7152d8163290732e01c",
+      "bytes": 53,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-10.orchestration.log.gz",
+      "archive_sha256": "6d04482bb2dc296a2f4abf10d23e0fb61c83ffec57a383a01f2db173f9568680"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-10.txt",
+      "sha256": "6ff822a77934bedd2829ebe83a5b2adbfb324b5a4f2004ec37167141beba23df",
+      "bytes": 927,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-10.txt.gz",
+      "archive_sha256": "ab88b009515181283f2b3ff87e738b70b0ac02146be47d541fd660bd0e412490"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-15.json",
+      "sha256": "08a9036e1d1399d007e78909c7c3a2c47bf8e7f1e01ee412d130a6c267d3cf15",
+      "bytes": 480,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-15.json.gz",
+      "archive_sha256": "6dc6bdb95f060bd536d18729556c60f47c9c8b5e9055d512aec84c2a5a6eb8de"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-15.orchestration.log",
+      "sha256": "b9776b1cac7f1e26aa13c350dd65b399385880f3f7182041b4c622c2f3206a09",
+      "bytes": 59,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-15.orchestration.log.gz",
+      "archive_sha256": "1aba3893a5a3146e3dad55988ec97cf5f02fca8a5eeb85d15d04a925effa5602"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-15.txt",
+      "sha256": "df195f49bf6afd812ed5319ae89153a668a7d2bf107d1fdb5f6ea98e8e4ace53",
+      "bytes": 770,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-15.txt.gz",
+      "archive_sha256": "03e3d4c322634b802420f4d807b711ccb6c5ea88eadf21ec0fb369694d5ac871"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-16.json",
+      "sha256": "bcfa7696c27248abf80ff904f92b74e330334e2c2e4811a36e741bc6d6e9eff3",
+      "bytes": 486,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-16.json.gz",
+      "archive_sha256": "8e40d724a74f9e36b77a3f9ddaab684c8ab281fc99a19c25af82248deb4726f0"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-16.orchestration.log",
+      "sha256": "9061b4245d7abc6f60043682832473f099053a27d923bdaa8023b75d33e526f5",
+      "bytes": 54,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-16.orchestration.log.gz",
+      "archive_sha256": "7cd441ba74b818ee9e0a2107b7a9d55892b33a5f2712f2a4908a1de6e1e1aab9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-16.txt",
+      "sha256": "861ea590db5f8c708247aa4a5764fe6409434e885022705f7713c28711c85366",
+      "bytes": 926,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-16.txt.gz",
+      "archive_sha256": "af4cb02871a1e1c84e702053bf69d7d92d0d2218322869012e7c2d317829f2b9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-23.json",
+      "sha256": "f6a6066c005e716113be6c19ebd38baa0dc9e6cf8fa168e397ce539649e65eb1",
+      "bytes": 510,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-23.json.gz",
+      "archive_sha256": "ef7ef605b112df992fbc63b03df5c73a4816091d858ed0225a2ca16dd9acb981"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-23.orchestration.log",
+      "sha256": "47e1459417235c0e351e709bbf9aacaaa71551fe6a802a590b8d7a831545b194",
+      "bytes": 52,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-23.orchestration.log.gz",
+      "archive_sha256": "2590c8cd657ce775e3b009b2833aae3822d55d093af89a6bdaaffa2520dfc754"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/projection-confirmation-23.txt",
+      "sha256": "de17125ed15f24b0212affacea1a581a0e88c81cdc2b83ee3870c1a1b5b3c0c5",
+      "bytes": 1091,
+      "archive": "timeout-class-diagnostic-03-projection-confirmation-23.txt.gz",
+      "archive_sha256": "9d5cb487cba6e9bd0f69b57cf278f84f37a806a441228677e021f606de271ba7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/source.patch",
+      "sha256": "508e11545e04524d412483bec5b3980381132fbb6b9f1f911afee22b4bd47745",
+      "bytes": 5088,
+      "archive": "timeout-class-diagnostic-03-source.patch.gz",
+      "archive_sha256": "dc8d0f27b1243bb31b9da70b5f9d1bc7dc3b4cb10956b16055806bac47203242"
+    },
+    {
+      "frozen_binary": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-03/candidate-frozen",
+      "sha256": "db38c51858f0b3e63a7e0485c4415c44fd018d874611a50f2bee392eaada9e1a",
+      "bytes": 4663200,
+      "archive": "retained in original evidence directory"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/build.json",
+      "sha256": "f88473fc4f38622fbe5ef023b5a601fe670bedd52550a262628d19c25194f6a2",
+      "bytes": 361,
+      "archive": "timeout-class-diagnostic-04-build.json.gz",
+      "archive_sha256": "69e185f7996d78a585d7affd0620bcee570a96ac502ba86f43b69e39ef7c715d"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/build.log",
+      "sha256": "faaa1fe3662b5423f0fb046f5f65673da9db9b2c66748f13138db223b0cf47b1",
+      "bytes": 676,
+      "archive": "timeout-class-diagnostic-04-build.log.gz",
+      "archive_sha256": "af0b632ecb98c9a6d7a04ebbcf1d98ef63d9c60ac5a2a00cf5a97503ab104a93"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-10.json",
+      "sha256": "c0a475c7a6cf3281ba25e815f4ca9e02f847513587aa57a523a26ff1d4278ffb",
+      "bytes": 527,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-10.json.gz",
+      "archive_sha256": "3dcf463be3f4b44f322166d2b089850f90cd3489b2cb61f1758d32384786d439"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-10.orchestration.log",
+      "sha256": "d206f6ca68fde13f8834f3c3a21feae6b6b7c507bd5be3706ff1ed8625d200c4",
+      "bytes": 51,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-10.orchestration.log.gz",
+      "archive_sha256": "1293b167fcead4886bdb641a05357e2f3e4f02d9e14ed392d4a2cf9c8af7a583"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-10.txt",
+      "sha256": "6ff822a77934bedd2829ebe83a5b2adbfb324b5a4f2004ec37167141beba23df",
+      "bytes": 927,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-10.txt.gz",
+      "archive_sha256": "ab88b009515181283f2b3ff87e738b70b0ac02146be47d541fd660bd0e412490"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-15.json",
+      "sha256": "12d5ab54656a8edf0941f37188e4e8efc72f208ef4a6ce2ba7fdb9f11c9e6549",
+      "bytes": 928,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-15.json.gz",
+      "archive_sha256": "2156d9c8b2bae70f6a848ed63a3108120d3f4f2a5253d5f02057d23aa73133cf"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-15.orchestration.log",
+      "sha256": "78b39ab3bce5f9207e4aa2d7d72e434fb00c488f9aa8830dff2745fadf943817",
+      "bytes": 45,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-15.orchestration.log.gz",
+      "archive_sha256": "98a01c695289476f4c766e2632d06cbe706142f02ee5eeddcdc6f58a5efe9152"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-15.txt",
+      "sha256": "df195f49bf6afd812ed5319ae89153a668a7d2bf107d1fdb5f6ea98e8e4ace53",
+      "bytes": 770,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-15.txt.gz",
+      "archive_sha256": "03e3d4c322634b802420f4d807b711ccb6c5ea88eadf21ec0fb369694d5ac871"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-16.json",
+      "sha256": "701bc0659bf8e7479dc210547004ff2d2ab1f825f230ac20637af295ba308cb1",
+      "bytes": 486,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-16.json.gz",
+      "archive_sha256": "183fc6f6787da6afccddef8ed2e1bd9bd9393d741949aaffa76e27b9b1ff421e"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-16.orchestration.log",
+      "sha256": "3da452351de0ec88e35c37ed0017445a3b1e3c88edeb55073268a2d535e96c87",
+      "bytes": 54,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-16.orchestration.log.gz",
+      "archive_sha256": "f00928e808ebdc01f3d27434e82e38ab747b251163398b9f53c12ca5a7d3c696"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-16.txt",
+      "sha256": "861ea590db5f8c708247aa4a5764fe6409434e885022705f7713c28711c85366",
+      "bytes": 926,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-16.txt.gz",
+      "archive_sha256": "af4cb02871a1e1c84e702053bf69d7d92d0d2218322869012e7c2d317829f2b9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-23.json",
+      "sha256": "774abcf7ed129ffda42b3ce66818be3877573b33efa81f7a756d56e3877a29ee",
+      "bytes": 508,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-23.json.gz",
+      "archive_sha256": "cc2eaff111ae1c3cead5407cf15ea085dc618fec8263732bb0fba2e4db63dd8c"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-23.orchestration.log",
+      "sha256": "a80660724e15ddcef6161a3240fd0d47247d31b3b300da5abfca37bbf45a4ca7",
+      "bytes": 50,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-23.orchestration.log.gz",
+      "archive_sha256": "baa09505bda3752c1a3a526acb291d8b261b52d3d9fa186d42b0f1503fb71141"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/projection-confirmation-23.txt",
+      "sha256": "de17125ed15f24b0212affacea1a581a0e88c81cdc2b83ee3870c1a1b5b3c0c5",
+      "bytes": 1091,
+      "archive": "timeout-class-diagnostic-04-projection-confirmation-23.txt.gz",
+      "archive_sha256": "9d5cb487cba6e9bd0f69b57cf278f84f37a806a441228677e021f606de271ba7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/source.patch",
+      "sha256": "79aa055c45d1f14bdccbab0967c84c04d060166ea3c06242a93754adfa3e7292",
+      "bytes": 6432,
+      "archive": "timeout-class-diagnostic-04-source.patch.gz",
+      "archive_sha256": "b23d1751570c7c5f33d9908dcdabe95b7b1be868341be4d479f2cfcd02ae704f"
+    },
+    {
+      "frozen_binary": "/tmp/openkernel-fillet-timeout-class/.referee/timeout-class-diagnostic-04/candidate-frozen",
+      "sha256": "59ff808b88152b0f3306cf7649363832cbeb056ef8bd3113c1f9a12b7daca0d3",
+      "bytes": 4663296,
+      "archive": "retained in original evidence directory"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/build.json",
+      "sha256": "233a54b29010b308ff2ae3e69998c3e8b8fd8309ff2391149549b0134482b004",
+      "bytes": 361,
+      "archive": "timeout-class-trace-01-build.json.gz",
+      "archive_sha256": "8e3463b957fee7120c3db68eb81b0f721f2184f101ab0b1316958333d89cabd7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/build.log",
+      "sha256": "7a01ba01332cef7918e91021bb7434000b4229587ca950d08ddfb7ece1026e0d",
+      "bytes": 758,
+      "archive": "timeout-class-trace-01-build.log.gz",
+      "archive_sha256": "fcfba913caf33db7dcd513ed634d3f65cd05815bed5e5af69c51707b636766cf"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/full-trace-source.patch",
+      "sha256": "1559286be07ac877438f64afc5c41ccc2265b28ef82bb6c626deb7ffb7b593f3",
+      "bytes": 4997,
+      "archive": "timeout-class-trace-01-full-trace-source.patch.gz",
+      "archive_sha256": "37bab75b67678dbb35c10640216ee74827ce3603bfa89a1373371185871813a1"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/late-fitter.sample.txt",
+      "sha256": "300a113d82df56419d9db2c757ee790286f6a6193e83b0f001e732efa061a5e0",
+      "bytes": 15244,
+      "archive": "timeout-class-trace-01-late-fitter.sample.txt.gz",
+      "archive_sha256": "8cf5dddb50e47d2dc82659e9dec313e475af87f4f756d1d124bdbc2a6bb3f544"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-10.json",
+      "sha256": "eadbef3597bee1cf21b54a30bab887b6c1b2e59f020d5b55d9cb41d34194751f",
+      "bytes": 5663,
+      "archive": "timeout-class-trace-01-projection-confirmation-10.json.gz",
+      "archive_sha256": "b0fc7a16cc291d34c01e026608474a1b94a8ce57a7838bdb8e6f5570abcd47ee"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-10.orchestration.log",
+      "sha256": "b4a50b2e5519d6b0c65865e6f50ea993ed32b1e45d80ebd9b01051b047b8f0fb",
+      "bytes": 59,
+      "archive": "timeout-class-trace-01-projection-confirmation-10.orchestration.log.gz",
+      "archive_sha256": "ee9f21d2bbad803418e404ffdad19d1e1fc5c07979c82d8cc7732497a7cb8b70"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-10.txt",
+      "sha256": "6ff822a77934bedd2829ebe83a5b2adbfb324b5a4f2004ec37167141beba23df",
+      "bytes": 927,
+      "archive": "timeout-class-trace-01-projection-confirmation-10.txt.gz",
+      "archive_sha256": "ab88b009515181283f2b3ff87e738b70b0ac02146be47d541fd660bd0e412490"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-15.json",
+      "sha256": "1461ed4ca4e371c586d3c27f021e40cc93abeaabd7e0f85e17d223e6ae31f9b2",
+      "bytes": 4842,
+      "archive": "timeout-class-trace-01-projection-confirmation-15.json.gz",
+      "archive_sha256": "d9d1f0422b56933e5d151761d8a440e60cb305a6c4906e90448426a747d94ec6"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-15.orchestration.log",
+      "sha256": "94693ecf7d52c37d754901a8afe2de7a21e4595d59ab969a9f36b6853ed12b17",
+      "bytes": 54,
+      "archive": "timeout-class-trace-01-projection-confirmation-15.orchestration.log.gz",
+      "archive_sha256": "dc55075610f74a5b28cacb683074f911e08ad3d1116c6a1190fe0775ed9f0fb9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-15.txt",
+      "sha256": "df195f49bf6afd812ed5319ae89153a668a7d2bf107d1fdb5f6ea98e8e4ace53",
+      "bytes": 770,
+      "archive": "timeout-class-trace-01-projection-confirmation-15.txt.gz",
+      "archive_sha256": "03e3d4c322634b802420f4d807b711ccb6c5ea88eadf21ec0fb369694d5ac871"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-16.json",
+      "sha256": "ac1c52291ae9888d916ee787ab4dc0eee0bc0bee8515e5ac85e5e6d4c8c8f7d4",
+      "bytes": 6476,
+      "archive": "timeout-class-trace-01-projection-confirmation-16.json.gz",
+      "archive_sha256": "2c764e4611f2ac92f7d6a55cd6051709ddef17904394f0cdad12cd3c0cbca301"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-16.orchestration.log",
+      "sha256": "a5ffc90c6a237c81b7c7b3124224a9e4f83ec6deb98f32b84aa29a28d641fc17",
+      "bytes": 51,
+      "archive": "timeout-class-trace-01-projection-confirmation-16.orchestration.log.gz",
+      "archive_sha256": "ad524c10c67e0ff9bff58dea542b0fd21d40573ddadd5e4659c7bad30aa78951"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-16.txt",
+      "sha256": "861ea590db5f8c708247aa4a5764fe6409434e885022705f7713c28711c85366",
+      "bytes": 926,
+      "archive": "timeout-class-trace-01-projection-confirmation-16.txt.gz",
+      "archive_sha256": "af4cb02871a1e1c84e702053bf69d7d92d0d2218322869012e7c2d317829f2b9"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-23.json",
+      "sha256": "46ad9dc777e3f88ee78394edbe1a71ec11889bf3a6f4b4ecac2d0e7ef1842f26",
+      "bytes": 4700,
+      "archive": "timeout-class-trace-01-projection-confirmation-23.json.gz",
+      "archive_sha256": "1d6598e1f0724bbcdcf3f4f83987cee8232748c0789bbb5597433e71741ee9bb"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-23.orchestration.log",
+      "sha256": "29ea2c1ed94d64072628c799209a73097b6bd9df18dbf8f8cf0ffffed7c17cbf",
+      "bytes": 58,
+      "archive": "timeout-class-trace-01-projection-confirmation-23.orchestration.log.gz",
+      "archive_sha256": "95bc6554ee6558235c11ea6af690ac0edc4a88dd885ff1d71b77e72483f0fa22"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/projection-confirmation-23.txt",
+      "sha256": "de17125ed15f24b0212affacea1a581a0e88c81cdc2b83ee3870c1a1b5b3c0c5",
+      "bytes": 1091,
+      "archive": "timeout-class-trace-01-projection-confirmation-23.txt.gz",
+      "archive_sha256": "9d5cb487cba6e9bd0f69b57cf278f84f37a806a441228677e021f606de271ba7"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/source.patch",
+      "sha256": "934db8e76dbceef115c76b21bf9c106c2a7f3939135b0b1c509e1157e4c91d0d",
+      "bytes": 3792,
+      "archive": "timeout-class-trace-01-source.patch.gz",
+      "archive_sha256": "118b45bf7ae753b0443adaaeaa0dc15a4dd3403afc51a941558ecd573a48d5fb"
+    },
+    {
+      "original_path": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/trace-provenance.json",
+      "sha256": "66e66f684e39776e0579b9e04fc01fbcc2de0e17fc8b574a72764c9e4c6a1c0b",
+      "bytes": 336,
+      "archive": "timeout-class-trace-01-trace-provenance.json.gz",
+      "archive_sha256": "30596f668083ecd036be2b17f0e95f8ea78db9655e0a0fff602aadc6cfb42542"
+    },
+    {
+      "frozen_binary": "/tmp/openkernel-fillet-timeout-trace/.referee/timeout-class-trace-01/candidate-frozen",
+      "sha256": "c288b39ab23b68edfb20994cd10b8650e04c4bdc869abf929c145c1e3263b418",
+      "bytes": 4665104,
+      "archive": "retained in original evidence directory"
+    }
+  ]
+}
