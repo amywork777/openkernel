@@ -1,0 +1,6 @@
+1:  3370682 = 1:  465e52d Freeze TooLarge-class investigation and unseen fan confirmation
+2:  ab2c42a = 2:  4983b0f Classify underlying TooLarge failures across the full development set
+3:  18e6dd1 = 3:  4d5978a Reproduce chart speed jumps outside trimmed rolling rails
+4:  bb0b2f0 = 4:  0e7582a Continue rolling rail chart maps beyond trimmed endpoints
+5:  105a2d5 = 5:  111fe1c Preserve radius distance through extended intersection charts
+6:  0bc69f7 = 6:  834be6a Record general chart-continuation development evidence
