@@ -303,4 +303,67 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn extended_intersection_rail_keeps_geometric_jets_across_chart_joins() {
+        use openkernel_geom::{Cylinder, IntersectionCurve};
+        use openkernel_math::{Frame, Vec3};
+        use std::f64::consts::TAU;
+        for scale in [0.1, 1., 10.] {
+            let frame = Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.)).unwrap();
+            for closed in [false, true] {
+                let surfaces = [
+                    Cylinder::new(frame.origin(), frame.z(), scale, frame.x()).unwrap(),
+                    Cylinder::new(frame.origin(), frame.x(), 0.5 * scale, frame.y()).unwrap(),
+                ];
+                let points = (0..=if closed { 24 } else { 18 }).map(|i| {
+                    let q = (i % 24) as f64 / 24.;
+                    let angle = TAU * (q + 0.04 * (TAU * q).sin());
+                    let (y, z) = (0.5 * angle.cos(), 0.5 * angle.sin());
+                    frame.origin() + frame.vector((1. - y * y).sqrt(), y, z) * scale
+                }).collect();
+                let held = IntersectionCurve::new(surfaces[0].into(), surfaces[1].into(), points, closed).unwrap();
+                let chart: Vec<_> = held.chart().iter().map(|p| p.t).collect();
+                let curve = Curve::Intersection(held);
+                // Stop planes can extend the retained strip beyond either
+                // trimmed endpoint and across a neighbouring native chart.
+                let extent = [chart[4] + 0.02 * (chart[5] - chart[4]),
+                    chart[8] - 0.02 * (chart[8] - chart[7])];
+                for reverse in [false, true] {
+                    let [start, end] = if reverse { [extent[1], extent[0]] } else { extent };
+                    let delta = end - start;
+                    let mut native = vec![0., 1.];
+                    native.extend(curve.breaks_within(start.min(end), start.max(end)).into_iter().map(|t| (t-start)/delta));
+                    native.sort_by(f64::total_cmp);
+                    let mut sums = vec![0.];
+                    for w in native.windows(2) {
+                        let d = super::super::length(|s| curve.derivative(start + delta * (w[0]+s)).norm() * delta.abs(), w[1]-w[0]);
+                        sums.push(sums.last().unwrap()+d);
+                    }
+                    let total = *sums.last().unwrap();
+                    let map = Parameter::new(&curve,start,end,&native,&sums,total).unwrap();
+                    for t in [chart[4], chart[8]] {
+                        let target = (t-start)/delta;
+                        let (mut a,mut b) = (-0.25,1.25);
+                        for _ in 0..60 {
+                            let m = (a+b)*0.5;
+                            if map.at(m).unwrap().value < target { a=m; } else { b=m; }
+                        }
+                        let u = (a+b)*0.5;
+                        let jet = |u| {
+                            let mapped = map.at(u).unwrap();
+                            let raw = curve.derivs(start + delta*mapped.value);
+                            (raw.d1*(delta*mapped.first),
+                                raw.d2*(delta*mapped.first).powi(2)+raw.d1*(delta*mapped.second))
+                        };
+                        let (lv,la) = jet(u-1e-9);
+                        let (rv,ra) = jet(u+1e-9);
+                        assert!(lv.distance(rv)<1e-6*total, "extended chart velocity jump {} at {u}",lv.distance(rv));
+                        assert!(la.distance(ra)<1e-5*total, "extended chart acceleration jump {} at {u}",la.distance(ra));
+                        assert!((lv.norm()-total).abs()<1e-6*total);
+                    }
+                }
+            }
+        }
+    }
+
 }

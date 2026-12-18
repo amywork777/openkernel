@@ -1,0 +1,9 @@
+{
+  "base": "ead4cdbe1afd55328e7ca2a68a0ba159e4048c7f",
+  "production_changes": false,
+  "expected_failure": "extended chart velocity jump 0.0026628171695428173 at -0.005400473722235379",
+  "test_patch_sha256": "811beba74aae7f5c9e33c312e8cc81a936609650545bf4b3304c61a568a576af",
+  "test_exit": 101,
+  "old_tests_passed": 2,
+  "new_tests_failed": 1
+}

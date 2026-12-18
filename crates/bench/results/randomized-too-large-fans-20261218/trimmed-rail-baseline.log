@@ -1,0 +1,24 @@
+   Compiling openkernel-math v0.1.0 (/private/tmp/openkernel-fillet-too-large-class/crates/math)
+   Compiling openkernel-geom v0.1.0 (/private/tmp/openkernel-fillet-too-large-class/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/private/tmp/openkernel-fillet-too-large-class/crates/topo)
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-too-large-class/crates/model)
+    Finished `release` profile [optimized] target(s) in 16.37s
+     Running unittests src/lib.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 3 tests
+test blend::variable::spline::rail::tests::quintic_map_has_exact_endpoints_and_one_sided_jets ... ok
+
+thread 'blend::variable::spline::rail::tests::extended_intersection_rail_keeps_geometric_jets_across_chart_joins' (42583165) panicked at crates/model/src/blend/variable/spline/rail.rs:360:25:
+extended chart velocity jump 0.0026628171695428173 at -0.005400473722235379
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test blend::variable::spline::rail::tests::extended_intersection_rail_keeps_geometric_jets_across_chart_joins ... FAILED
+test blend::variable::spline::rail::tests::intersection_chart_map_preserves_locus_and_continuous_geometric_jets ... ok
+
+failures:
+
+failures:
+    blend::variable::spline::rail::tests::extended_intersection_rail_keeps_geometric_jets_across_chart_joins
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p openkernel-model --lib`
