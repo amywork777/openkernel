@@ -1,0 +1,585 @@
+{
+  "source": "6117e1ab66fa9bb41eff2743db9dcfb042235837",
+  "base": "991b20dce24997dddcc2677e52a38a8c60851f38",
+  "outcome": "held_for_Sheets_window",
+  "publication": "No push; Sheets retains the actual publication window.",
+  "fresh_mixed": {
+    "baseline": {
+      "passed": 15,
+      "total": 24,
+      "statuses": {
+        "pass": 15,
+        "blend_reject": 4,
+        "blend_timeout": 4,
+        "source_boolean": 1
+      }
+    },
+    "candidate": {
+      "passed": 16,
+      "total": 24,
+      "statuses": {
+        "pass": 16,
+        "blend_reject": 6,
+        "blend_timeout": 1,
+        "source_boolean": 1
+      }
+    },
+    "gains": [
+      "timeout-class-confirmation-21"
+    ],
+    "regressions": []
+  },
+  "fresh_convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "prior": {
+    "baseline": {
+      "passed": 292,
+      "total": 372
+    },
+    "candidate": {
+      "passed": 294,
+      "total": 372
+    }
+  },
+  "fresh_coverage": {
+    "evaluated_cases": 36,
+    "registered_cases": 36,
+    "paired_results": 72,
+    "missing": 0,
+    "excluded": 0
+  },
+  "prior_coverage": {
+    "evaluated_cases": 372,
+    "paired_results": 744
+  },
+  "regressions": [],
+  "phases": {
+    "confirmation": {
+      "baseline": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "candidate": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "discovery": {
+      "baseline": {
+        "passed": 20,
+        "total": 24,
+        "statuses": {
+          "pass": 20,
+          "blend_reject": 2,
+          "blend_timeout": 2
+        }
+      },
+      "candidate": {
+        "passed": 20,
+        "total": 24,
+        "statuses": {
+          "pass": 20,
+          "blend_reject": 3,
+          "blend_timeout": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "fresh-convex": {
+      "baseline": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "candidate": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "fresh-mixed": {
+      "baseline": {
+        "passed": 15,
+        "total": 24,
+        "statuses": {
+          "pass": 15,
+          "blend_reject": 4,
+          "blend_timeout": 4,
+          "source_boolean": 1
+        }
+      },
+      "candidate": {
+        "passed": 16,
+        "total": 24,
+        "statuses": {
+          "pass": 16,
+          "blend_reject": 6,
+          "blend_timeout": 1,
+          "source_boolean": 1
+        }
+      },
+      "gains": [
+        "timeout-class-confirmation-21"
+      ],
+      "regressions": []
+    },
+    "previous-convex": {
+      "baseline": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "candidate": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-coupled-convex": {
+      "baseline": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "blend_reject": 1
+        }
+      },
+      "candidate": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "blend_reject": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-coupled-mixed": {
+      "baseline": {
+        "passed": 16,
+        "total": 24,
+        "statuses": {
+          "pass": 16,
+          "blend_reject": 5,
+          "blend_timeout": 2,
+          "source_primitive": 1
+        }
+      },
+      "candidate": {
+        "passed": 16,
+        "total": 24,
+        "statuses": {
+          "pass": 16,
+          "blend_reject": 7,
+          "source_primitive": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-mixed": {
+      "baseline": {
+        "passed": 16,
+        "total": 24,
+        "statuses": {
+          "pass": 16,
+          "blend_timeout": 3,
+          "blend_reject": 3,
+          "source_primitive": 2
+        }
+      },
+      "candidate": {
+        "passed": 16,
+        "total": 24,
+        "statuses": {
+          "pass": 16,
+          "blend_reject": 5,
+          "blend_timeout": 1,
+          "source_primitive": 2
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-next-convex": {
+      "baseline": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "candidate": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-next-mixed": {
+      "baseline": {
+        "passed": 18,
+        "total": 24,
+        "statuses": {
+          "pass": 18,
+          "blend_reject": 5,
+          "blend_timeout": 1
+        }
+      },
+      "candidate": {
+        "passed": 18,
+        "total": 24,
+        "statuses": {
+          "pass": 18,
+          "blend_reject": 6
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-projection-convex": {
+      "baseline": {
+        "passed": 10,
+        "total": 12,
+        "statuses": {
+          "pass": 10,
+          "blend_reject": 2
+        }
+      },
+      "candidate": {
+        "passed": 10,
+        "total": 12,
+        "statuses": {
+          "pass": 10,
+          "blend_reject": 2
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-projection-mixed": {
+      "baseline": {
+        "passed": 14,
+        "total": 24,
+        "statuses": {
+          "pass": 14,
+          "blend_reject": 4,
+          "blend_timeout": 4,
+          "source_primitive": 2
+        }
+      },
+      "candidate": {
+        "passed": 15,
+        "total": 24,
+        "statuses": {
+          "pass": 15,
+          "blend_reject": 6,
+          "blend_timeout": 1,
+          "source_primitive": 2
+        }
+      },
+      "gains": [
+        "projection-confirmation-15"
+      ],
+      "regressions": []
+    },
+    "previous-remaining-convex": {
+      "baseline": {
+        "passed": 10,
+        "total": 12,
+        "statuses": {
+          "pass": 10,
+          "source_primitive": 2
+        }
+      },
+      "candidate": {
+        "passed": 10,
+        "total": 12,
+        "statuses": {
+          "pass": 10,
+          "source_primitive": 2
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-remaining-mixed": {
+      "baseline": {
+        "passed": 16,
+        "total": 24,
+        "statuses": {
+          "pass": 16,
+          "blend_reject": 3,
+          "source_primitive": 2,
+          "blend_timeout": 3
+        }
+      },
+      "candidate": {
+        "passed": 16,
+        "total": 24,
+        "statuses": {
+          "pass": 16,
+          "blend_reject": 4,
+          "source_primitive": 2,
+          "blend_timeout": 2
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-seam-convex": {
+      "baseline": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "candidate": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-seam-mixed": {
+      "baseline": {
+        "passed": 15,
+        "total": 24,
+        "statuses": {
+          "pass": 15,
+          "blend_reject": 7,
+          "source_primitive": 1,
+          "blend_timeout": 1
+        }
+      },
+      "candidate": {
+        "passed": 15,
+        "total": 24,
+        "statuses": {
+          "pass": 15,
+          "blend_reject": 8,
+          "source_primitive": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-second-convex": {
+      "baseline": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "candidate": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-second-mixed": {
+      "baseline": {
+        "passed": 18,
+        "total": 24,
+        "statuses": {
+          "pass": 18,
+          "blend_timeout": 3,
+          "source_primitive": 2,
+          "blend_reject": 1
+        }
+      },
+      "candidate": {
+        "passed": 18,
+        "total": 24,
+        "statuses": {
+          "pass": 18,
+          "blend_timeout": 3,
+          "source_primitive": 2,
+          "blend_reject": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-transition-convex": {
+      "baseline": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "blend_timeout": 1
+        }
+      },
+      "candidate": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "blend_timeout": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "previous-transition-mixed": {
+      "baseline": {
+        "passed": 17,
+        "total": 24,
+        "statuses": {
+          "pass": 17,
+          "blend_reject": 2,
+          "blend_timeout": 4,
+          "source_primitive": 1
+        }
+      },
+      "candidate": {
+        "passed": 18,
+        "total": 24,
+        "statuses": {
+          "pass": 18,
+          "blend_reject": 5,
+          "source_primitive": 1
+        }
+      },
+      "gains": [
+        "transition-confirmation-15"
+      ],
+      "regressions": []
+    },
+    "prior-earlier": {
+      "baseline": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "candidate": {
+        "passed": 12,
+        "total": 12,
+        "statuses": {
+          "pass": 12
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "prior-scoped": {
+      "baseline": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "candidate": {
+        "passed": 11,
+        "total": 12,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    },
+    "round2": {
+      "baseline": {
+        "passed": 19,
+        "total": 24,
+        "statuses": {
+          "pass": 19,
+          "mesh_invalid": 1,
+          "source_primitive": 2,
+          "source_boolean": 1,
+          "blend_reject": 1
+        }
+      },
+      "candidate": {
+        "passed": 19,
+        "total": 24,
+        "statuses": {
+          "pass": 19,
+          "mesh_invalid": 1,
+          "source_primitive": 2,
+          "source_boolean": 1,
+          "blend_reject": 1
+        }
+      },
+      "gains": [],
+      "regressions": []
+    }
+  },
+  "minimum_free_GiB": 20.80679702758789,
+  "rust_tests": 1183,
+  "python_tests": {
+    "passed": 315,
+    "skipped": 2
+  },
+  "geometry_controls": 60,
+  "import_controls": 72,
+  "surfacing_steps": 64,
+  "periodic_sweep_steps": 2,
+  "evidence_directory": "/Users/amyzhou/Desktop/Code/openkernel/.referee/fillet-timeout-6117e1a-final",
+  "no_onshape_calls": true,
+  "measurement_scope": "Offline generated fan operations plus independent STEP readback; not reference-kernel fillet parity. All source failures/timeouts remain in denominators."
+}
