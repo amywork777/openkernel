@@ -1,0 +1,13 @@
+# General blend-search timeouts
+
+Local candidate; Sheets retains the actual publication window. Frozen registration is in REGISTRATION.md. No Onshape requests. The mass derivative candidate57e8ff4 and its exact imported-Boolean equality guard are unchanged.
+
+Published67c33a9 diagnostics reproduce all six seen90-second blend-search timeouts. Their grids contain4.7–12.5million samples, exceeding the unchanged4,194,304-point cache budget. The fallback repeatedly enumerates every grid point and reconstructs restricted control hulls. Diagnosis is retained in diagnosis-01.json and raw .referee/search-timeout-diagnostic-01.
+
+Source `b16b7853589f894c304c78df92e9a5ce9efe844e` caches only restricted control hulls when their controls fit the existing point budget, searches original grid samples inside conservatively bounded patches, establishes an upper bound from the nearest active-control box and batches each small patch grid with the existing evaluator. Original row-major ties, grid parameters, refinement order and numerical/work/acceptance limits remain unchanged. Smaller retained grids use the existing search. General regressions compare exact seeds and batched points with exhaustive folded rational, transformed and periodic grids and exercise a surface exceeding the full-grid cache budget.
+
+Development attempt01 (cache/culling without nearest-box initialization and batched patch grids):0/6 complete passes, all90-second timeouts; source, binary and profiles retained. Attempt02:4/6 complete native/XT/STEP/OCCT passes in46.39–50.35seconds; maximum independent STEP volume error4.161e-10 versus unchanged1e-8. All six complete blending and native validation and reach exchange; projection-confirmation-16 and second-confirmation-04 still hit the total90-second native deadline during exchange. The frozen scorer retains its `blend_timeout` status for these cases; they are failures, not rescored successes.
+
+Preflight:138 geometry tests, strict geometry all-feature Clippy and fmt pass. The added periodic test initially had a Rust ownership error; failed source/logs remain in search-preflight-02. A preparation-only probe-directory collision for attempt02 is retained separately; no evaluation occurred before its correction. These are development/preflight observations, not final gates or fresh evidence.
+
+Next: source-guarded full Rust/wheel/lint gates,60 geometry controls,72 exact imported-Boolean comparisons, all22 current surfacing templates and480 paired seen inputs before opening the new36-case holdout. Fresh remains0/36. Publication requires positive fresh mixed gain, zero pass regressions and explicit window handoff.
