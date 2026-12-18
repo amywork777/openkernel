@@ -276,5 +276,74 @@
   "geometry_tests": 138,
   "fresh_evaluated": 0,
   "parked_mass_source": "57e8ff4837b810047a196d4c7fe6fc5df026baa5",
-  "guard": "Exact imported-Boolean comparison unchanged; no mass derivative change stacked."
+  "guard": "Exact imported-Boolean comparison unchanged; no mass derivative change stacked.",
+  "review_correction": {
+    "source": "190eed55c5107ba51aa2e1236b6646121a045158",
+    "red": {
+      "source": "e8d369ede2bea698ed04ab3de40c0f6fc6fc7f25",
+      "diff_sha256": "4968b14c2f65448f5257bf36a9bee3ea3694d5731a281d30f6f999f5d0a7b0aa",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-geom",
+        "--release",
+        "--all-features",
+        "--locked",
+        "--offline",
+        "sparse_projection_seed_covers_rounded_span_endpoints"
+      ],
+      "returncode": 101,
+      "compiled_red": true
+    },
+    "green": {
+      "status": "pass",
+      "steps": [
+        {
+          "command": [
+            "cargo",
+            "fmt",
+            "--all",
+            "--check"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "cargo",
+            "clippy",
+            "-p",
+            "openkernel-geom",
+            "--all-targets",
+            "--all-features",
+            "--locked",
+            "--offline",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "cargo",
+            "test",
+            "-p",
+            "openkernel-geom",
+            "--all-features",
+            "--release",
+            "--locked",
+            "--offline"
+          ],
+          "returncode": 0
+        }
+      ],
+      "minimum_free_GiB": 24.279666900634766,
+      "note": "Separate bounded hull-cache candidate; mass guard unchanged."
+    },
+    "interrupted_source": "e8d369ede2bea698ed04ab3de40c0f6fc6fc7f25",
+    "interrupted_evidence": ".referee/search-timeout-validation-interrupted-e8d369e",
+    "geometry_tests": 139,
+    "note": "Red test proves original grid arithmetic can round beyond its nominal knot into a short adjacent span. Include active controls for that actual endpoint. No parameter/knot/budget/scorer changes. Earlier six-case runs remain development only; all final gates and paired replays restart."
+  }
 }
