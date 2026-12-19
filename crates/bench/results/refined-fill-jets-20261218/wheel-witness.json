@@ -1,0 +1,10 @@
+{
+  "source": "da0f31ec10d3ca2b155b6b19a839db013cbdfc80",
+  "base": "73031d56c962a1ef56ff4c5bab62285f7fa315d0",
+  "core4_log_sha256": "93e384cd953852b08b67668430e14a6dafea170ef9440ea73d1d215f534a19bf",
+  "wheel": "openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+  "wheel_sha256": "b3265804466605d28fadf9f1bae19c7aa1eb05c3c542160187d0220fe9a9a200",
+  "installed_native_sha256": "78dc28751eacca1490dd9c5d666ca3f851db6a5b0aea51e1a8038dbf513fd723",
+  "python_passed": 315,
+  "python_skipped": 2
+}
