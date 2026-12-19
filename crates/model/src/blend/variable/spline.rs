@@ -31,6 +31,15 @@ pub(super) fn roll(
     curve: &Curve,
     radii: [f64; 2],
 ) -> Result<Body, BlendError> {
+    roll_with_lineage(body, edge, curve, radii).map(|out| out.body)
+}
+
+pub(super) fn roll_with_lineage(
+    body: &Body,
+    edge: EdgeId,
+    curve: &Curve,
+    radii: [f64; 2],
+) -> Result<super::RollOutcome, BlendError> {
     let bad = || BlendError::TooLarge(edge);
     let unsupported =
         || BlendError::Unsupported(edge, "a rail without two regular walls and usable stops");
@@ -593,7 +602,7 @@ pub(super) fn roll(
         if stops.iter().any(|s| s.len() > 1) {
             return fan::insert(body, edge, ends, stops, &plan, patch, carrier);
         }
-        arc::insert(
+        arc::insert_with_lineage(
             body,
             edge,
             ends,
@@ -609,6 +618,7 @@ pub(super) fn roll(
             .dot(sa.normal(x, y).ok_or_else(bad)?)
             * wa.sign();
         crate::rolled::insert_ring(body, edge, patch, openkernel_topo::Sense::Positive, facing)
+            .map(super::RollOutcome::uncertified)
     }
 }
 

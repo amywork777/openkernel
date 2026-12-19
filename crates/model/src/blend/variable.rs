@@ -127,13 +127,64 @@ fn boundary_fan<'a>(
     (!result.is_empty() && result.len() + 2 == adjacent.len()).then_some(result)
 }
 
+// Only validated rolling constructors issue these transient certificates.
+pub(super) struct RollOutcome {
+    pub(super) body: Body,
+    pub(super) face_images:
+        std::collections::BTreeMap<openkernel_topo::FaceId, openkernel_topo::FaceId>,
+    pub(super) issued: std::collections::BTreeSet<openkernel_topo::FaceId>,
+}
+impl RollOutcome {
+    pub(super) fn remap_generated(
+        &self,
+        previous: &std::collections::BTreeSet<openkernel_topo::FaceId>,
+    ) -> std::collections::BTreeSet<openkernel_topo::FaceId> {
+        previous
+            .iter()
+            .filter_map(|f| self.face_images.get(f).copied())
+            .chain(self.issued.iter().copied())
+            .collect()
+    }
+    fn uncertified(body: Body) -> Self {
+        Self {
+            body,
+            face_images: Default::default(),
+            issued: Default::default(),
+        }
+    }
+    fn validated(
+        body: Body,
+        face_images: std::collections::BTreeMap<openkernel_topo::FaceId, openkernel_topo::FaceId>,
+        face: openkernel_topo::FaceId,
+    ) -> Self {
+        Self {
+            body,
+            face_images,
+            issued: [face].into_iter().collect(),
+        }
+    }
+}
+
 pub(super) fn fitted_edge(
     body: &Body,
     edge: EdgeId,
     radii: [f64; 2],
 ) -> Option<Result<Body, BlendError>> {
+    fitted_edge_with_lineage(body, edge, radii).map(|result| result.map(|out| out.body))
+}
+
+pub(super) fn fitted_edge_with_lineage(
+    body: &Body,
+    edge: EdgeId,
+    radii: [f64; 2],
+) -> Option<Result<RollOutcome, BlendError>> {
     if radii[0] != radii[1] && free_form_ring(body, edge) {
-        return Some(spline::roll(body, edge, body.edge_curve(edge)?.0, radii));
+        return Some(spline::roll_with_lineage(
+            body,
+            edge,
+            body.edge_curve(edge)?.0,
+            radii,
+        ));
     }
     let [a, b] = body.edge_ends(edge)?;
     body.edge(edge).curve?;
@@ -146,7 +197,7 @@ pub(super) fn fitted_edge(
     if a == b && spline::is_spline(curve) {
         let mut ring = body.clone();
         ring.join_edges(a).ok()?;
-        return Some(blend_variable(&ring, edge, radii));
+        return Some(blend_variable(&ring, edge, radii).map(RollOutcome::uncertified));
     }
     let faces = [left, right].map(|h| body.fin_face(h));
     let curved = |v| {
@@ -164,7 +215,7 @@ pub(super) fn fitted_edge(
             || curved(a)
             || curved(b)
             || free_wall && analyse(body, edge).is_err()))
-    .then(|| spline::roll(body, edge, curve, radii))
+    .then(|| spline::roll_with_lineage(body, edge, curve, radii))
 }
 
 pub(super) fn free_form_ring(body: &Body, edge: EdgeId) -> bool {
@@ -363,4 +414,254 @@ fn tool(
         &[(1, None), (2, None), (5, None), (4, None)],
     )?;
     sew.solid.finish(&sew.points)
+}
+
+#[cfg(test)]
+mod lineage_tests {
+    use super::*;
+    use openkernel_topo::check;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    fn fixture() -> (Body, Vec<openkernel_topo::FaceId>) {
+        let body = crate::block(&openkernel_math::Frame::world(), 4., 6., 5.).unwrap();
+        let faces = body.faces().collect();
+        (body, faces)
+    }
+
+    #[test]
+    fn lineage_remaps_only_explicit_images_and_adds_exact_issued_face() {
+        let (body, faces) = fixture();
+        let previous = BTreeSet::from([faces[0], faces[1]]);
+        let outcome =
+            RollOutcome::validated(body, BTreeMap::from([(faces[0], faces[3])]), faces[4]);
+        assert_eq!(
+            outcome.remap_generated(&previous),
+            BTreeSet::from([faces[3], faces[4]])
+        );
+    }
+
+    #[test]
+    fn uncertified_constructor_clears_even_identity_face_ids() {
+        let (body, faces) = fixture();
+        let outcome = RollOutcome::uncertified(body);
+        assert!(outcome
+            .remap_generated(&faces.into_iter().collect())
+            .is_empty());
+    }
+
+    #[test]
+    fn validated_identity_map_does_not_certify_unissued_input_faces() {
+        let (body, faces) = fixture();
+        let images = faces.iter().map(|&f| (f, f)).collect();
+        let outcome = RollOutcome::validated(body, images, faces[5]);
+        assert_eq!(
+            outcome.remap_generated(&BTreeSet::new()),
+            BTreeSet::from([faces[5]])
+        );
+    }
+
+    #[test]
+    fn sequential_remapping_discards_missing_ancestry() {
+        let (body, faces) = fixture();
+        let first = RollOutcome::validated(
+            body.clone(),
+            BTreeMap::from([(faces[0], faces[1])]),
+            faces[2],
+        );
+        let second = RollOutcome::validated(body, BTreeMap::from([(faces[2], faces[4])]), faces[5]);
+        let first_set = first.remap_generated(&BTreeSet::from([faces[0]]));
+        assert_eq!(
+            second.remap_generated(&first_set),
+            BTreeSet::from([faces[4], faces[5]])
+        );
+    }
+    fn spatial_rail() -> (Body, EdgeId) {
+        spatial_rail_dimensions(6., 4., 2., 1.)
+    }
+
+    fn spatial_rail_dimensions(w: f64, d: f64, h: f64, bend: f64) -> (Body, EdgeId) {
+        spatial_rail_variant(w, d, h, bend, false, false)
+    }
+
+    fn spatial_rail_variant(
+        w: f64,
+        d: f64,
+        h: f64,
+        bend: f64,
+        cubic: bool,
+        rational: bool,
+    ) -> (Body, EdgeId) {
+        use openkernel_geom::{KnotVector, NurbsDirection, NurbsSurface};
+        use openkernel_topo::Sense;
+        let mut b = crate::block(&openkernel_math::Frame::world(), w, d, h).unwrap();
+        let top = b
+            .faces()
+            .find(|&f| b.face_normal(f, 0., 0.) == Some(Vec3::Z))
+            .unwrap();
+        let front = b
+            .faces()
+            .find(|&f| b.face_normal(f, 0., 0.) == Some(-Vec3::Y))
+            .unwrap();
+        let e = b
+            .edges()
+            .find(|&e| [top, front].iter().all(|f| b.faces_of_edge(e).contains(f)))
+            .unwrap();
+        let u = NurbsDirection {
+            degree: if cubic { 3 } else { 5 },
+            knots: if cubic {
+                KnotVector::from_distinct(&[0., 0.2, 0.5, 0.8, 1.], &[4, 1, 1, 1, 4]).unwrap()
+            } else {
+                KnotVector::from_distinct(&[0., 0.4, 1.], &[6, 1, 6]).unwrap()
+            },
+            count: 7,
+        };
+        let v = NurbsDirection {
+            degree: 1,
+            knots: KnotVector::bezier(1, 0., 1.).unwrap(),
+            count: 2,
+        };
+        for face in [top, front] {
+            let mut points = vec![];
+            for i in 0..7 {
+                let x = (i as f64 / 6. - 0.5) * w;
+                let p = Vec3::new(
+                    x,
+                    -d / 2. + bend * d * [0., 0., 0.2, 0.0625, -0.15, 0., 0.][i],
+                    h + bend * h * [0., 0., 0.225, 0.3, 0.375, 0., 0.][i],
+                );
+                if face == top {
+                    points.extend([p, Vec3::new(x, d / 2., h)]);
+                } else {
+                    points.extend([Vec3::new(x, -d / 2., 0.), p]);
+                }
+            }
+            let weights = rational.then(|| {
+                (0..7)
+                    .flat_map(|i| [[0.4, 1.8, 0.7, 2.2, 0.6, 1.3, 0.8][i]; 2])
+                    .collect()
+            });
+            let net = NurbsSurface::new(u.clone(), v.clone(), points, weights).unwrap();
+            if face == top {
+                let rail = net.iso_curve(true, 0.).unwrap();
+                let sense = if b.position(b.edge_ends(e).unwrap()[0]).x < 0. {
+                    Sense::Positive
+                } else {
+                    Sense::Negative
+                };
+                let id = b.add_curve(Curve::Nurbs(rail), sense);
+                b.set_edge_curve(e, Some(id));
+            }
+            let id = b.add_surface(Surface::Nurbs(net), Sense::Positive);
+            b.set_face_surface(face, Some(id), Sense::Positive);
+        }
+        assert_eq!(check(&b), []);
+        (b, e)
+    }
+
+    fn network(n: usize, scale: f64, rotated: bool) -> Body {
+        let frame = if rotated {
+            openkernel_math::Frame::from_z(Vec3::new(12., -4., 8.) * scale, Vec3::new(1., 2., 3.))
+                .unwrap()
+        } else {
+            openkernel_math::Frame::world()
+        };
+        let walls: Vec<_> = (0..n)
+            .map(|i| {
+                let a = std::f64::consts::TAU * i as f64 / n as f64;
+                let normal = frame.vector(a.cos(), a.sin(), 0.);
+                let d = 3. * (1. + 0.15 * (i as f64 * 1.7 + 0.4).sin()) * scale;
+                let radius = (64. * scale * scale + d * d).sqrt();
+                let centre = frame.origin() + normal * d;
+                if i < 2 {
+                    crate::sphere(&openkernel_math::Frame::at(centre), radius).unwrap()
+                } else {
+                    let axis = frame.z().cross(normal);
+                    crate::cylinder(
+                        &openkernel_math::Frame::from_z(centre - axis * (30. * scale), axis)
+                            .unwrap(),
+                        radius,
+                        60. * scale,
+                    )
+                    .unwrap()
+                }
+            })
+            .collect();
+        walls[2..]
+            .iter()
+            .fold(crate::unite(&walls[0], &walls[1]).unwrap(), |body, wall| {
+                crate::intersect(&body, wall).unwrap()
+            })
+    }
+
+    fn assert_produced(source: &Body, outcome: &RollOutcome) {
+        assert!(openkernel_topo::check(&outcome.body).is_empty());
+        assert_eq!(outcome.issued.len(), 1);
+        assert_eq!(outcome.face_images.len(), source.faces().count());
+        let output: BTreeSet<_> = outcome.body.faces().collect();
+        let mapped: BTreeSet<_> = outcome.face_images.values().copied().collect();
+        assert_eq!(mapped.len(), source.faces().count());
+        assert!(mapped.is_subset(&output));
+        assert!(outcome.issued.is_disjoint(&mapped));
+        assert_eq!(
+            output.difference(&mapped).copied().collect::<BTreeSet<_>>(),
+            outcome.issued
+        );
+        for (&old, &new) in &outcome.face_images {
+            assert_eq!(surface_of(source, old), surface_of(&outcome.body, new));
+            assert_eq!(
+                source.face_orientation(old),
+                outcome.body.face_orientation(new)
+            );
+        }
+        assert_eq!(outcome.remap_generated(&BTreeSet::new()), outcome.issued);
+    }
+
+    #[test]
+    fn actual_arc_producer_certifies_only_new_strip_not_input_nurbs() {
+        let (body, edge) = spatial_rail();
+        let saved = body.clone();
+        assert_eq!(
+            body.faces()
+                .filter(|&f| matches!(surface_of(&body, f), Some(Surface::Nurbs(_))))
+                .count(),
+            2
+        );
+        for radii in [[0.15, 0.32], [0.28, 0.14]] {
+            let outcome = fitted_edge_with_lineage(&body, edge, radii)
+                .unwrap()
+                .unwrap();
+            assert_produced(&body, &outcome);
+            assert!(outcome.face_images.iter().all(|(a, b)| a == b));
+            assert!(outcome
+                .issued
+                .iter()
+                .all(|&f| matches!(surface_of(&outcome.body, f), Some(Surface::Nurbs(_)))));
+            openkernel_topo::compare(&body, &saved).unwrap();
+        }
+        assert!(fitted_edge_with_lineage(&body, edge, [0.1, 3.])
+            .unwrap()
+            .is_err());
+        openkernel_topo::compare(&body, &saved).unwrap();
+    }
+
+    #[test]
+    fn actual_fan_producer_certifies_exact_rebuilt_face_images() {
+        let body = network(4, 1., false);
+        let saved = body.clone();
+        let edge = body
+            .edges()
+            .find(|&e| {
+                let ends = body.edge_ends(e).unwrap();
+                let faces = body.faces_of_edge(e);
+                ends.iter().all(|&v| {
+                    boundary_fan(&body, e, [faces[0], faces[1]], v).is_some_and(|s| s.len() > 1)
+                })
+            })
+            .unwrap();
+        let outcome = fitted_edge_with_lineage(&body, edge, [0.2; 2])
+            .unwrap()
+            .unwrap();
+        assert_produced(&body, &outcome);
+        openkernel_topo::compare(&body, &saved).unwrap();
+    }
 }

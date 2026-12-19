@@ -90,13 +90,23 @@ fn ordered(
     if reverse {
         sequence.reverse();
     }
+    let mut generated = BTreeSet::new();
     for e in sequence {
         let found = super::super::descendants(body, e, &out);
         if found.len() != 1 {
             return Err(BlendError::Unsupported(e, "interrupted primary mixed rail"));
         }
 
-        out = super::super::blend_edges(&out, &found, radius)?;
+        if let Some(result) =
+            super::super::variable::fitted_edge_with_lineage(&out, found[0], [radius; 2])
+        {
+            let outcome = result?;
+            generated = outcome.remap_generated(&generated);
+            out = outcome.body;
+        } else {
+            out = super::super::blend_edges(&out, &found, radius)?;
+            generated.clear();
+        }
     }
     let mut rest = BTreeSet::new();
     let mut inherited = BTreeSet::<EdgeId>::new();
@@ -116,26 +126,8 @@ fn ordered(
         }
     }
 
-    // A free-form continuation must have been created by the primary roll
-    // above, not supplied as an arbitrary input support. Positive analytic
-    // walls make that provenance unambiguous even after topology renumbering.
-    let generated = if body.faces().all(|f| {
-        body.face_orientation(f)
-            .is_some_and(|sense| sense.sign() == 1.)
-            && matches!(
-                super::support(body, f),
-                Ok(super::Surface::Sphere(_)
-                    | super::Surface::Cylinder(_)
-                    | super::Surface::Cone(_))
-            )
-    }) {
-        out.faces()
-            .filter(|&f| matches!(super::support(&out, f), Ok(super::Surface::Nurbs(_))))
-            .collect()
-    } else {
-        BTreeSet::new()
-    };
-
+    // Only explicit producer certificates survive into the continuation.
+    // Uncertified constructors conservatively discard inherited provenance.
     network_round(&out, &Radii::constant(&out, &rest, radius))
         .or_else(|original| {
             super::split::round(&out, &rest, radius, &generated).map_err(|_| original)

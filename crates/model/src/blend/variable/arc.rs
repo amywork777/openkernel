@@ -170,6 +170,17 @@ pub(super) fn insert(
     patch: NurbsSurface,
     carrier: Option<Surface>,
 ) -> Result<Body, BlendError> {
+    insert_with_lineage(body, edge, ends, stops, patch, carrier).map(|out| out.body)
+}
+
+pub(super) fn insert_with_lineage(
+    body: &Body,
+    edge: EdgeId,
+    ends: [VertexId; 2],
+    stops: [[EdgeId; 2]; 2],
+    patch: NurbsSurface,
+    carrier: Option<Surface>,
+) -> Result<super::RollOutcome, BlendError> {
     let bad = BlendError::TooLarge(edge);
     let mut out = body.clone();
     let iso = |u, t| {
@@ -250,5 +261,6 @@ pub(super) fn insert(
             "invalid rolling arc transition",
         ));
     }
-    Ok(out)
+    let images = body.faces().map(|f| (f, f)).collect();
+    Ok(super::RollOutcome::validated(out, images, face))
 }

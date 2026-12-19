@@ -102,7 +102,7 @@ pub(super) fn insert(
     plan: &Plan,
     patch: NurbsSurface,
     carrier: Option<openkernel_geom::Surface>,
-) -> Result<Body, BlendError> {
+) -> Result<super::super::RollOutcome, BlendError> {
     let bad = || BlendError::Unsupported(edge, "invalid multi-face rolling stop");
     let cuts = &plan.cuts;
     let wall_a = source.fin_face(source.edge(edge).fins[0]);
@@ -173,7 +173,7 @@ fn insert_geometry(
     ends: [VertexId; 2],
     stops: &[Vec<Boundary<'_>>; 2],
     geometry: Geometry,
-) -> Result<Body, BlendError> {
+) -> Result<super::super::RollOutcome, BlendError> {
     let bad = || BlendError::Unsupported(edge, "invalid multi-face rolling stop");
     let tol = source.res_linear();
     // Keep the outer contacts on their old trims. Intermediate stopping edges
@@ -478,7 +478,7 @@ fn insert_geometry(
     if !openkernel_topo::check(&out).is_empty() {
         return Err(bad());
     }
-    Ok(out)
+    Ok(super::super::RollOutcome::validated(out, faces, face))
 }
 
 /// The outward root of one stopping support on a rolling section.
@@ -720,7 +720,7 @@ pub(super) fn overhang(
     stops: &[Vec<Boundary<'_>>; 2],
     carrier: openkernel_geom::Surface,
     sample: &mut impl FnMut(usize, usize, f64) -> Option<(f64, openkernel_math::Vec3)>,
-) -> Result<Body, BlendError> {
+) -> Result<super::super::RollOutcome, BlendError> {
     use openkernel_geom::{Circle, IntersectionCurve, Surface};
     let bad = || BlendError::TooLarge(edge);
     if stops
