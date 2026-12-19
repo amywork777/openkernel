@@ -1,0 +1,9 @@
+{
+  "seed": 3599929116218434414,
+  "plan_sha256": "a52d4bc8f2028162cd2addb2df071f2368ffef690eb26be21fcb4aaa7c4ac301",
+  "seen": 552,
+  "other_unopened": 144,
+  "fresh": 36,
+  "overlap": 0,
+  "method": "One random seed draw before production changes; unchanged generator distribution. No outcome selection."
+}
