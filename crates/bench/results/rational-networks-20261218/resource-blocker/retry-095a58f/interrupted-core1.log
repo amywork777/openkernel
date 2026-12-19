@@ -1,0 +1,283 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 095a58fe6aa840e397749054e116ef2ce108241a && test -z "$(git status --porcelain)"
+git rev-parse HEAD
+095a58fe6aa840e397749054e116ef2ce108241a
+test "$(git rev-parse HEAD)" = 095a58fe6aa840e397749054e116ef2ce108241a && test -z "$(git status --porcelain)"
+cargo test -p openkernel-model --all-features --release --locked --test along --test analytic_mixed_fans --test attributes --test blend --test blend_chain --test blend_corner --test blend_cylinder --test blend_mixed --test blend_variable --test blend_vertex --test boolean --test boolean_identities --test boolean_many --test chamfer --test checker --test clamped_seam_guides --test close_contacts --test compare --test compat --test curved_junction --test curved_network --test curved_pole --test draft --test euler --test facet --test general_corners --test general_volume --test healing --test healing_curve_charts --test healing_edge_fans --test healing_shells --test healing_slivers --test healing_vertices --test imprint --test loft --test mass --test mass_nearby_branches --test measurement_model --test mixed_four_way --test noncircular_mixed_fans --test offset --test organic_blend --test pattern --test periodic_trims --test polar_mesh --test poles --test primitives --test projected_mass --test query --test ref_mining --test rejoin
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/along.rs (target/release/deps/along-ea46a9d54c3440c2)
+
+running 6 tests
+test a_circle_along_a_line_is_a_cylinder ... ok
+test a_circle_round_a_quarter_turn_is_a_quarter_of_a_torus ... ok
+test a_circle_carried_round_a_circle_is_a_torus ... ok
+test sections_carried_round_a_path_that_leaves_its_plane_come_back_as_they_left ... ok
+test sweeps_that_cannot_be_made_are_refused ... ok
+test sections_carried_square_to_a_wandering_path_sweep_area_times_length ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/analytic_mixed_fans.rs (target/release/deps/analytic_mixed_fans-2a4e7d0c1b0ddce8)
+
+running 2 tests
+test oversized_cylindrical_stopping_fans_are_transactional ... ok
+test cylindrical_stopping_fans_preserve_all_wall_contacts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.74s
+
+     Running tests/attributes.rs (target/release/deps/attributes-d355c27b29f0a60e)
+
+running 11 tests
+test a_copy_compares_equal_until_an_attribute_or_group_changes ... ok
+test attributes_attach_only_where_their_definition_allows ... ok
+test groups_are_found_from_both_ends ... ok
+test deleting_an_owner_takes_its_attributes_and_memberships ... ok
+test merging_follows_each_definition ... ok
+test splitting_a_face_propagates_or_deletes_and_merging_undoes_it ... ok
+test standard_classes_match_the_published_table ... ok
+test splitting_and_joining_an_edge_carries_its_attributes ... ok
+test transformations_move_delete_or_leave_attributes ... ok
+test a_definition_that_clashes_is_left_behind_and_plain_bodies_gain_nothing ... ok
+test booleans_carry_attributes_and_groups_onto_the_result ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/blend.rs (target/release/deps/blend-b52687a6ed1512b0)
+
+running 12 tests
+test blends_that_cannot_be_made_are_refused ... ok
+test a_blend_runs_out_through_slanted_ends ... ok
+test a_concave_edge_is_filled_in ... ok
+test rims_are_rounded_with_tori ... ok
+test edges_of_a_block ... ok
+test the_rim_of_a_cone_is_rounded ... ok
+test nearly_consumed_box_rounds_keep_the_flat_strips ... ok
+test two_blends_meet_in_a_mitre ... ok
+test subdivided_ring_shares_the_seam_law ... ok
+test a_spline_boss_on_a_plate_gets_a_fillet_round_its_foot ... ok
+test variable_spline_ring_returns_to_its_seam ... ok
+test the_rims_of_a_prism_on_a_spline_are_rounded ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/blend_chain.rs (target/release/deps/blend_chain-3ae5b9bb80b42287)
+
+running 5 tests
+test open_rim_chain_with_two_quarter_turns ... ok
+test one_corner_of_a_rim_alone ... ok
+test the_foot_of_a_rounded_boss_is_filled_in_one_call ... ok
+test the_rim_of_a_rounded_plate_is_rounded_in_one_call ... ok
+test open_both_rounded_rectangle_lids_across_toroidal_lips ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/blend_corner.rs (target/release/deps/blend_corner-0ef279f412246f79)
+
+running 7 tests
+test corner_rounds_end_in_oblique_ellipses ... ok
+test oblique_mixed_corners ... ok
+test concave_corner ... ok
+test radius_assignment_is_by_edge_and_handles_both_handednesses ... ok
+test unequal_rounds_meet_smoothly ... ok
+test three_distinct_radii_at_a_mixed_corner ... ok
+test three_radii_at_obtuse_and_acute_corners ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+     Running tests/blend_cylinder.rs (target/release/deps/blend_cylinder-f775110e49ba49ca)
+
+running 5 tests
+test the_foot_of_a_rod_lying_in_a_plate_is_filled_in ... ok
+test unknown_edge_is_refused_before_corner_analysis ... ok
+test the_long_edges_of_a_d_shaped_bar_are_rounded ... ok
+test concave_boss_rim_stops_at_the_flat ... ok
+test circular_chamfer_runs_through_the_flat_of_a_d_bar ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/blend_mixed.rs (target/release/deps/blend_mixed-599d4eba33dca260)
+
+running 3 tests
+test two_concave_edges_meet_a_convex_one ... ok
+test reentrant_primary_accepts_larger_and_smaller_rim_radii ... ok
+test two_convex_edges_meet_a_concave_one ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/blend_variable.rs (target/release/deps/blend_variable-c29db464a9b875c6)
+
+running 24 tests
+test acute_and_obtuse_wedges_share_the_wall_contact_law ... ok
+test a_cylinder_trims_the_end_of_a_variable_round ... ok
+test concave_radius_fills_a_reentrant_corner ... ok
+test constant_limit_and_invalid_laws ... ok
+test an_interior_tangent_stop_must_still_cross ... ok
+test oblique_stops_cut_the_cone_at_the_wall_contacts ... ok
+test a_round_stops_on_a_tangent_quarter_cylinder ... ok
+test oblique_cylinder_rim_uses_the_length_of_the_ellipse ... ok
+test rolling_radius_increases_or_decreases_along_a_block ... ok
+test shallow_and_steep_rates_on_short_edges ... ok
+test a_chain_crosses_independent_spline_walls ... ok
+test one_radius_law_across_subdivided_spline_edges ... ok
+test small_spatial_blends_refine_to_preserve_wall_tangency ... ok
+test spatial_spline_meets_a_bowed_spline_stop ... ok
+test small_tapered_fillet_stop_roots_resolve_the_fitting_scale ... ok
+test trimmed_spatial_blend_mass_is_invariant_under_reflection ... ok
+test variable_radius_fills_a_concave_circular_step ... ok
+test rational_fillet_station_convergence_preserves_wall_normals ... ok
+test varying_radius_along_both_rims_of_a_conical_sector ... ok
+test short_extensions_of_rational_fillets_refine_their_sampling_step ... ok
+test varying_radius_on_a_quarter_circle ... ok
+test varying_radius_on_a_d_bar ... ok
+test variable_radius_on_a_spatial_spline ... ok
+test variable_fillets_on_cubic_rails_refine_local_curvature_changes ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.67s
+
+     Running tests/blend_vertex.rs (target/release/deps/blend_vertex-e4c202a2e1cbaf77)
+
+running 1 test
+test larger_primary_round_carries_the_other_two_around_a_torus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/boolean.rs (target/release/deps/boolean-7d16f64db20b85ce)
+
+running 19 tests
+test a_block_inside_a_block_leaves_a_hollow ... ok
+test a_cylinder_standing_in_a_block ... ok
+test a_cylinder_drilled_through_a_block ... ok
+test a_block_through_a_block ... ok
+test blocks_apart_unite_into_two_lumps ... ok
+test blocks_with_faces_in_one_plane ... ok
+test bodies_that_are_not_solids_are_refused ... ok
+test classify_a_nearly_parallel_wedge_at_its_wide_end ... ok
+test a_torus_cut_through_by_a_plane ... ok
+test faces_that_carry_on_from_each_other_become_one ... ok
+test a_sphere_and_a_block ... ok
+test slicing_a_weighted_waist ... ok
+test planes_cut_spline_walls_along_their_own_curves ... ok
+test thin_wall_boss_retains_the_annular_top ... ok
+test two_blocks_that_overlap_at_a_corner ... ok
+test two_spheres_meet_in_a_lens ... ok
+test cylinders_that_cross ... ok
+test thin_overlaps_are_right_or_refused ... ok
+test a_thin_bore_off_the_axis ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/boolean_identities.rs (target/release/deps/boolean_identities-d0e28409a95cb59f)
+
+running 1 test
+test tilted_box_pairs_obey_volume_and_first_moment_identities ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/boolean_many.rs (target/release/deps/boolean_many-b169ba0e68c81fcf)
+
+running 3 tests
+test overlapping_tools_remove_the_lens_once ... ok
+test patterned_counterbores_preserve_the_floors_and_the_stock ... ok
+test rotated_gasket_ports_leave_a_thin_outer_ligament ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/chamfer.rs (target/release/deps/chamfer-5a4711008496b571)
+
+running 5 tests
+test chamfers_run_out_through_slanted_ends ... ok
+test a_concave_edge_is_filled_in ... ok
+test two_distances_and_an_angle ... ok
+test rims_are_cut_with_cones ... ok
+test edges_of_a_block ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/checker.rs (target/release/deps/checker-dcc750b4c51410be)
+
+running 25 tests
+test a_loop_may_not_use_an_edge_twice_the_same_way ... ok
+test a_face_without_a_surface_is_reported ... ok
+test a_face_turned_inside_out_is_reported ... ok
+test a_loop_whose_fins_do_not_meet_is_reported ... ok
+test a_hole_must_lie_inside_its_face ... ok
+test a_reversed_ring_edge_curve_turns_its_loops_round ... ok
+test a_moved_vertex_is_off_its_curves_and_drags_edges_off_their_faces ... ok
+test a_ring_edge_fills_its_loop ... ok
+test a_sphere_with_an_isolated_vertex_loop_is_valid ... ok
+test a_solid_exterior_is_reported ... ok
+test a_solid_body_needs_solid_behind_every_face ... ok
+test an_edge_on_the_wrong_curve_leaves_its_faces ... ok
+test an_open_face_is_not_a_solid ... ok
+test a_surface_of_the_opposite_sense_cancels_a_flipped_face ... ok
+test a_tolerant_edge_may_not_keep_its_own_curve ... ok
+test duplicate_node_ids_are_reported ... ok
+test faces_that_meet_only_at_a_vertex_are_not_manifold ... ok
+test geometry_outside_the_size_box_or_malformed_is_reported ... ok
+test loops_round_a_torus_come_in_pairs ... ok
+test loops_round_a_cylinder_keep_the_face_between_them ... ok
+test one_loop_on_a_sphere_bounds_a_cap_either_way_round ... ok
+test stray_vertices_and_misfiled_wire_edges_are_reported ... ok
+test two_lumps_in_one_shell_are_reported ... ok
+test valid_bodies_of_every_kind_pass ... ok
+test wire_bodies_are_one_dimensional_and_unbranched ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/clamped_seam_guides.rs (target/release/deps/clamped_seam_guides-3699a6cbb122f9c3)
+
+running 5 tests
+test split_parent_cells_keep_the_full_fan_wall_certificate ... ok
+test finite_generated_rail_keeps_separate_centres_at_a_g1_seam ... ok
+test signed_endpoint_continuation_keeps_generated_seam_rails_distinct ... ok
+test successive_centre_collisions_preserve_the_surviving_g1_rail ... ok
+test existing_carrier_survives_a_non_normal_section_chart ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.18s
+
+     Running tests/close_contacts.rs (target/release/deps/close_contacts-fe97e0b9f6326ea3)
+
+running 4 tests
+test tangency_and_separation_do_not_create_slivers ... ok
+test shallow_circular_segments_and_lenses ... ok
+test offset_blocks_and_nearly_coincident_walls ... ok
+test shallow_caps_have_a_resolved_side_away_from_the_rim ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/compare.rs (target/release/deps/compare-a2f9f1ea535fc6bb)
+
+running 6 tests
+test the_order_round_a_ring_does_matter ... ok
+test different_shapes_differ ... ok
+test real_numbers_match_within_the_tolerance ... ok
+test topology_and_senses_must_match_exactly ... ok
+test where_a_ring_starts_does_not_matter ... ok
+test equal_bodies_compare_equal ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compat.rs (target/release/deps/compat-1d8a3493d241fced)
+
+running 16 tests
+test a_tolerant_vertex_between_two_traces_is_itself_on_the_boundary ... ok
+test a_thin_post_drills_cleanly_without_building_a_sliver_cutter ... ok
+test an_annular_groove_can_break_through_the_floor ... ok
+test a_pair_of_inclined_caps_has_a_frame_independent_reading ... ok
+test corner_transition_follows_displacement_in_the_stock_frame ... ok
+test nested_intersection_retains_the_trim_lines_and_shared_vertices ... ok
+test arbitrary_length_slot_rows_retain_the_original_end_arc_lengths ... ok
+test annular_floors_depend_on_radius_and_absolute_clearance ... ok
+test near_equal_coaxial_bore_keeps_the_drill_radius_under_the_post ... ok
+test ordered_slots_keep_the_entry_and_exit_contacts ... ok
+test thin_exit_floor_is_distinct_from_radial_tangency ... ok
+test through_cut_preserves_two_rims_after_a_later_cut ... ok
+test tilted_pad_keeps_free_corner_and_mass_under_rotation ... ok
+test rib_imprints_require_two_buried_ends_and_a_near_flush_step ... ok
+test tolerant_rings_are_rigid_motion_invariant_with_or_without_vertices ... ok
+test suppress_only_thin_webs_in_an_aligned_through_pattern ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/curved_junction.rs (target/release/deps/curved_junction-7c15c172075499d9)

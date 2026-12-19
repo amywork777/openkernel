@@ -1,0 +1,37 @@
+{
+  "status": "local_only_repeated_disk_blocker",
+  "timestamp_utc": "2026-12-19T04:00:12.839774+00:00",
+  "source": "095a58fe6aa840e397749054e116ef2ce108241a",
+  "implementation_commit": "8a580c0ed06d9acfac40398ffdd5356fd3c9d6ec",
+  "base": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
+  "baseline_freeze_commit": "1b23ba22daf31c710b343589a02bf1443dd89ba2",
+  "full_validation_passed": false,
+  "published": false,
+  "completed_batches": [
+    "core0"
+  ],
+  "interrupted_batch": "core1",
+  "all_interrupted_runs_excluded_from_final_validation": true,
+  "full_test_counts": null,
+  "rebuilt_candidate_wheel": false,
+  "strict_floor_bytes": 21474836480,
+  "termination_buffer_bytes": 21743271936.0,
+  "observed_free_bytes_after_second_stop": 20595249152,
+  "observed_minimum_during_aborted_run": null,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "cargo_build_jobs": 4,
+  "rust_test_threads": 4,
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  },
+  "source_production_sha256": {
+    "crates/model/src/sheet/patches.rs": "1adec5622937763cc5a3ed6f48f3f2a809c77d2c4440c336038bc0e003547e61"
+  },
+  "resource_observation": "Concurrent Cargo/rustc outside the OpenKernel worktree was observed read-only. No other project process or files were touched; exclusive causation of disk fluctuation is not established.",
+  "publication_window_owner": "Sheets",
+  "coordination_release": "a8e804650cb44e20fe9f5cac2db2b00c8813c76c",
+  "resume": "Restore adequate stable headroom above 20 GiB; verify current main and actual Sheets window, rebase if moved, then rerun every full source-guarded batch/referee/control and rebuilt-wheel pytest. Do not reuse partial-run counts or the prior milestone wheel."
+}
