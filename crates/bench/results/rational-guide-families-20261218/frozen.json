@@ -1,0 +1,23 @@
+{
+  "source": "ebabc754073d1b5fb4b74d5b485d17b4c048985d",
+  "cases": 24,
+  "sha256": {
+    "crates/bench/examples/rational_guide_families.rs": "ea923ed1a228c91326a5bd65edd904d615a513703e6da6f8a55a8534104722b3",
+    "crates/model/tests/sheet_rational_guide_families.rs": "b661cc4f310ba4321555023d3d6b9d7b0f1c9e0e9b21bb49a678ed4f6395e26d",
+    "crates/bench/results/rational-guide-families-20261218/referee.py": "3c8135c2d37d8f3e3ad9d254c98b8d10dd3aeb2fe43ce456671727953644e0ec"
+  },
+  "production_sha256": {
+    "crates/model/src/sheet/patches.rs": "a46d6e3ac69547b02e86c5951c65269fd37450a1a71b5fea9a157cf20101db3b",
+    "crates/model/src/sheet/patches/network.rs": "64f3e065c8d4d7a60955dd6e1e319af344f34dd4d7fd5bb7433969c68f236f38",
+    "crates/model/src/sheet/lofting.rs": "153698499b617c0c212a2d0aeb8934818d66b05bfa68c4f7a87595ac3eb1275c"
+  },
+  "existing_regression_sha256": {},
+  "hypothesis": "Guided lofts reject multiple rational guides even when section and guide families each have proportional aligned weights. The exact rational network Gordon construction can retain the chosen loft degree and extend the transverse polynomial interpolation for interior guide locations.",
+  "scope": "Open common-weight sections with multiple open common-weight rational guides, including interior-only guides and explicit loft degree; no varying denominators within a family, periodic/closed sections, caps/solids or global certificates.",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  }
+}

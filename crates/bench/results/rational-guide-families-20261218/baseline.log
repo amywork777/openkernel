@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 /tmp/guide-families-expected-failures.py
+Compiled baseline: positive regression failed; invalid-input control passed.
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo run -p openkernel-bench --release --locked --example rational_guide_families -- .referee/rational-guide-families-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.46s
+     Running `target/release/examples/rational_guide_families .referee/rational-guide-families-baseline --record-baseline`
+Completed 24 multiple-rational-guide lofts
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 crates/bench/results/rational-guide-families-20261218/referee.py --output .referee/rational-guide-families-baseline --analytic-only
+PASS 0.01-1-0-false {'key': '0.01-1-0-false', 'analytic_area': np.float64(0.0005010493635006748), 'quadrature_relative_delta': np.float64(6.707975260606308e-15)}
+PASS 0.01-1-0-true {'key': '0.01-1-0-true', 'analytic_area': np.float64(0.00047232242931946784), 'quadrature_relative_delta': np.float64(1.3933505542959732e-13)}
+PASS 0.01-1-1-false {'key': '0.01-1-1-false', 'analytic_area': np.float64(0.0005296705718487773), 'quadrature_relative_delta': np.float64(2.0469367756286216e-16)}
+PASS 0.01-1-1-true {'key': '0.01-1-1-true', 'analytic_area': np.float64(0.0004990588974173043), 'quadrature_relative_delta': np.float64(1.3578083895713434e-13)}
+PASS 0.01-1-2-false {'key': '0.01-1-2-false', 'analytic_area': np.float64(0.0005593944135962821), 'quadrature_relative_delta': np.float64(0.0)}
+PASS 0.01-1-2-true {'key': '0.01-1-2-true', 'analytic_area': np.float64(0.0005267449915395138), 'quadrature_relative_delta': np.float64(1.2782077854137346e-13)}
+PASS 0.01-3-0-false {'key': '0.01-3-0-false', 'analytic_area': np.float64(0.0005010493635006748), 'quadrature_relative_delta': np.float64(6.707975260606308e-15)}
+PASS 0.01-3-0-true {'key': '0.01-3-0-true', 'analytic_area': np.float64(0.00047232242931946784), 'quadrature_relative_delta': np.float64(1.3933505542959732e-13)}
+PASS 0.01-3-1-false {'key': '0.01-3-1-false', 'analytic_area': np.float64(0.0005296705718487773), 'quadrature_relative_delta': np.float64(2.0469367756286216e-16)}
+PASS 0.01-3-1-true {'key': '0.01-3-1-true', 'analytic_area': np.float64(0.0004990588974173043), 'quadrature_relative_delta': np.float64(1.3578083895713434e-13)}
+PASS 0.01-3-2-false {'key': '0.01-3-2-false', 'analytic_area': np.float64(0.0005593944135962821), 'quadrature_relative_delta': np.float64(0.0)}
+PASS 0.01-3-2-true {'key': '0.01-3-2-true', 'analytic_area': np.float64(0.0005267449915395138), 'quadrature_relative_delta': np.float64(1.2782077854137346e-13)}
+PASS 1-1-0-false {'key': '1-1-0-false', 'analytic_area': np.float64(5.0104936350067435), 'quadrature_relative_delta': np.float64(6.026964301245662e-15)}
+PASS 1-1-0-true {'key': '1-1-0-true', 'analytic_area': np.float64(4.723224293194682), 'quadrature_relative_delta': np.float64(1.376488946665599e-13)}
+PASS 1-1-1-false {'key': '1-1-1-false', 'analytic_area': np.float64(5.29670571848777), 'quadrature_relative_delta': np.float64(3.3537012131899357e-16)}
+PASS 1-1-1-true {'key': '1-1-1-true', 'analytic_area': np.float64(4.990588974173044), 'quadrature_relative_delta': np.float64(1.3543567320203817e-13)}
+PASS 1-1-2-false {'key': '1-1-2-false', 'analytic_area': np.float64(5.59394413596282), 'quadrature_relative_delta': np.float64(9.526499351219425e-16)}
+PASS 1-1-2-true {'key': '1-1-2-true', 'analytic_area': np.float64(5.267449915395138), 'quadrature_relative_delta': np.float64(1.2831707719067934e-13)}
+PASS 1-3-0-false {'key': '1-3-0-false', 'analytic_area': np.float64(5.0104936350067435), 'quadrature_relative_delta': np.float64(6.026964301245662e-15)}
+PASS 1-3-0-true {'key': '1-3-0-true', 'analytic_area': np.float64(4.723224293194682), 'quadrature_relative_delta': np.float64(1.376488946665599e-13)}
+PASS 1-3-1-false {'key': '1-3-1-false', 'analytic_area': np.float64(5.29670571848777), 'quadrature_relative_delta': np.float64(3.3537012131899357e-16)}
+PASS 1-3-1-true {'key': '1-3-1-true', 'analytic_area': np.float64(4.990588974173044), 'quadrature_relative_delta': np.float64(1.3543567320203817e-13)}
+PASS 1-3-2-false {'key': '1-3-2-false', 'analytic_area': np.float64(5.59394413596282), 'quadrature_relative_delta': np.float64(9.526499351219425e-16)}
+PASS 1-3-2-true {'key': '1-3-2-true', 'analytic_area': np.float64(5.267449915395138), 'quadrature_relative_delta': np.float64(1.2831707719067934e-13)}
+Completed 24 independent multiple-rational-guide loft cases
+python3 /tmp/sheets-command-source-guard.py

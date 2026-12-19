@@ -1,0 +1,21 @@
+{
+  "rust_test_threads": 4,
+  "cargo_build_jobs": 4,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "head": "ebabc754073d1b5fb4b74d5b485d17b4c048985d",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": {
+    "crates/bench/examples/rational_guide_families.rs": "ea923ed1a228c91326a5bd65edd904d615a513703e6da6f8a55a8534104722b3",
+    "crates/bench/results/rational-guide-families-20261218/frozen.json": "d9efb3efb2f1cd0ed35194c4973bc6d043b43f9bf6cbecfa279c80b151d80077",
+    "crates/bench/results/rational-guide-families-20261218/referee.py": "3c8135c2d37d8f3e3ad9d254c98b8d10dd3aeb2fe43ce456671727953644e0ec",
+    "crates/model/tests/sheet_rational_guide_families.rs": "b661cc4f310ba4321555023d3d6b9d7b0f1c9e0e9b21bb49a678ed4f6395e26d"
+  },
+  "commands": [
+    "/usr/bin/python3 /tmp/guide-families-expected-failures.py",
+    "cargo run -p openkernel-bench --release --locked --example rational_guide_families -- .referee/rational-guide-families-baseline --record-baseline",
+    "/usr/bin/python3 crates/bench/results/rational-guide-families-20261218/referee.py --output .referee/rational-guide-families-baseline --analytic-only"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 37511344128,
+  "disk_terminated": false
+}

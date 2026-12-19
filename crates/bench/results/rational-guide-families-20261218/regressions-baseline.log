@@ -1,0 +1,23 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running tests/sheet_rational_guide_families.rs (target/release/deps/sheet_rational_guide_families-6dbbf16ecec34d61)
+
+running 2 tests
+test rational_guide_families_reject_varying_denominators_and_bad_constraints ... ok
+test multiple_rational_guides_retain_changing_sections_and_full_surface_jets ... FAILED
+
+failures:
+
+---- multiple_rational_guides_retain_changing_sections_and_full_surface_jets stdout ----
+
+thread 'multiple_rational_guides_retain_changing_sections_and_full_surface_jets' (49943222) panicked at crates/model/tests/sheet_rational_guide_families.rs:111:69:
+called `Result::unwrap()` on an `Err` value: Unsupported("multiple-guide lofts require open polynomial guides")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    multiple_rational_guides_retain_changing_sections_and_full_surface_jets
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_rational_guide_families`
