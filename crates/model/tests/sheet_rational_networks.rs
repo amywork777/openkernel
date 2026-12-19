@@ -95,7 +95,7 @@ fn rational_networks_retain_both_curve_families_and_parameter_directions() {
     }
 }
 #[test]
-fn rational_networks_reject_incompatible_weights_crossings_and_parameters() {
+fn rational_networks_check_weights_crossings_and_parameters() {
     let (_, sections, guides) = data();
     let at = [0., 0.5, 1.];
     let mut bad = sections.clone();
@@ -105,7 +105,28 @@ fn rational_networks_reject_incompatible_weights_crossings_and_parameters() {
         .iter()
         .map(|g| curve(g.points().to_vec(), Some(vec![1.; g.points().len()])))
         .collect();
-    assert!(network_sheet(&sections, &at, &rational_guides, &at).is_err());
+    let body = network_sheet(&sections, &at, &rational_guides, &at).unwrap();
+    let face = body.faces().next().unwrap();
+    let Surface::Nurbs(surface) = body
+        .surface(body.face(face).surface.unwrap())
+        .def
+        .as_basic()
+        .unwrap()
+    else {
+        panic!("spline")
+    };
+    for (family, along_u) in [(&sections, true), (&rational_guides, false)] {
+        for (curve, &station) in family.iter().zip(&at) {
+            let actual = surface.iso_curve(along_u, station).unwrap();
+            for i in 0..=128 {
+                let t = i as f64 / 128.;
+                let (a, e) = (actual.derivs(t), curve.derivs(t));
+                for (a, e) in [(a.point, e.point), (a.d1, e.d1), (a.d2, e.d2)] {
+                    assert!(a.distance(e) < 1e-8);
+                }
+            }
+        }
+    }
     let mut bad = guides.clone();
     bad[1] = bad[1].transformed(&Transform::translation(Vec3::Y * 0.01));
     assert!(network_sheet(&sections, &at, &bad, &at).is_err());

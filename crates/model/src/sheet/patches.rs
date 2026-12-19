@@ -3,6 +3,7 @@ use openkernel_geom::{KnotVector, NurbsDirection};
 use openkernel_math::Vec3;
 
 mod coons;
+mod network;
 pub(super) use coons::{homogeneous, product};
 
 fn polynomial(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
@@ -287,10 +288,10 @@ pub(super) fn align(surfaces: &[NurbsSurface]) -> Result<Vec<NurbsSurface>, Mode
 }
 
 /// Gordon surface through two crossing families of open curves. Both may be
-/// polynomial, or one family may be rational with proportional aligned weights
-/// while the other is polynomial. Exact guided-loft products preserve the
-/// rational family; degree and multiplicity may increase. Two rational
-/// families and periodic networks are unsupported. Curves along u are supplied
+/// polynomial or rational, with proportional aligned weights within each
+/// rational family. Exact numerator/denominator products preserve the curves;
+/// degree and multiplicity may increase. Periodic networks are unsupported.
+/// Curves along u are supplied
 /// at `v_parameters`; curves along v at `u_parameters`. Both parameter lists
 /// span [0,1]. Every crossing must agree. Initial transverse interpolants have
 /// degree at most three; exact products can raise the final degree.
@@ -316,9 +317,7 @@ pub fn network_sheet(
         v_curves.iter().any(NurbsCurve::is_rational),
     );
     if rational.0 && rational.1 {
-        return Err(ModelError::Unsupported(
-            "rational networks require one polynomial curve family",
-        ));
+        return network::rational(u_curves, v_parameters, v_curves, u_parameters);
     }
     if rational.0 || rational.1 {
         // A guided loft is the same Gordon sum: its residual family subtracts
@@ -372,21 +371,7 @@ pub fn network_sheet(
     }
     let su = NurbsSurface::skin(&us, Some(v_parameters), 3)?;
     let sv = transpose(&NurbsSurface::skin(&vs, Some(u_parameters), 3)?)?;
-    // Interpolate the crossing grid using degenerate constant sections. Skin
-    // uses explicit parameters, so constant sections are well-defined.
-    let mut grid_rows = Vec::new();
-    for u in &us {
-        let sections = u_parameters
-            .iter()
-            .map(|&t| {
-                let p = u.point(t);
-                NurbsCurve::new(1, KnotVector::bezier(1, 0., 1.)?, vec![p, p], None)
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        let row = NurbsSurface::skin(&sections, Some(u_parameters), 3)?;
-        grid_rows.push(row.iso_curve(false, 0.)?);
-    }
-    let grid = NurbsSurface::skin(&grid_rows, Some(v_parameters), 3)?;
+    let grid = crossing_grid(&us, v_parameters, u_parameters)?;
     let aligned = align(&[su, sv, grid])?;
     let a = &aligned[0];
     let (nu, nv) = a.counts();
@@ -407,4 +392,26 @@ pub fn network_sheet(
         points,
         None,
     )?)
+}
+
+fn crossing_grid(
+    us: &[NurbsCurve],
+    v_parameters: &[f64],
+    u_parameters: &[f64],
+) -> Result<NurbsSurface, ModelError> {
+    // Interpolate the crossing grid using degenerate constant sections. Skin
+    // uses explicit parameters, so constant sections are well-defined.
+    let mut grid_rows = Vec::new();
+    for u in us {
+        let sections = u_parameters
+            .iter()
+            .map(|&t| {
+                let p = u.point(t);
+                NurbsCurve::new(1, KnotVector::bezier(1, 0., 1.)?, vec![p, p], None)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let row = NurbsSurface::skin(&sections, Some(u_parameters), 3)?;
+        grid_rows.push(row.iso_curve(false, 0.)?);
+    }
+    Ok(NurbsSurface::skin(&grid_rows, Some(v_parameters), 3)?)
 }

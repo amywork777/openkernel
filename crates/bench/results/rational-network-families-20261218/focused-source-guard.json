@@ -1,0 +1,19 @@
+{
+  "rust_test_threads": 4,
+  "cargo_build_jobs": 4,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "head": "f894dde698402964e76e1df0b1d55f1276710ad1",
+  "tracked_diff_sha256": "7774ec8a53fd7895d0bf305b3c877b0f3af9947c8bcc4d9da7b7f9abfb7bbaec",
+  "untracked_sha256": {
+    "crates/model/src/sheet/patches/network.rs": "64f3e065c8d4d7a60955dd6e1e319af344f34dd4d7fd5bb7433969c68f236f38"
+  },
+  "commands": [
+    "cargo test -p openkernel-model --release --locked --all-features --test sheet_rational_network_families --test sheet_rational_networks --test sheet_rational_multiple_guides --test sheet_rational_guide_shapes --test sheet_rational_guide_translations --test sheet_practical_loft",
+    "cargo clippy -p openkernel-model --all-targets --all-features --locked -- -D warnings",
+    "cargo run -p openkernel-bench --release --locked --example rational_network_families -- .referee/rational-network-families",
+    "/usr/bin/python3 crates/bench/results/rational-network-families-20261218/referee.py"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 39091699712,
+  "disk_terminated": false
+}

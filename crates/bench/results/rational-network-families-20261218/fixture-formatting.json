@@ -1,0 +1,6 @@
+{
+  "path": "crates/bench/examples/rational_network_families.rs",
+  "baseline_sha256": "eff04623f68c2651f6c49e70f378e8eb3dc533e3add8dbb19be7097af9afe830",
+  "formatted_sha256": "b998328840cf2215fb96ced621489a91ccbf73954f5fdf3075ef6072f2f3fa84",
+  "change": "cargo fmt only split the final println! across lines; whitespace-stripped bytes are identical, with no input, expected value or threshold change."
+}

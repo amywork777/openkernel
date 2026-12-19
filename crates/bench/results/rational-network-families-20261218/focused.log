@@ -1,0 +1,97 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+cargo test -p openkernel-model --release --locked --all-features --test sheet_rational_network_families --test sheet_rational_networks --test sheet_rational_multiple_guides --test sheet_rational_guide_shapes --test sheet_rational_guide_translations --test sheet_practical_loft
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 14.36s
+     Running tests/sheet_practical_loft.rs (target/release/deps/sheet_practical_loft-b2acbb3989fea975)
+
+running 2 tests
+test open_lofts_make_different_rational_section_spaces_compatible ... ok
+test interior_and_single_guides_preserve_whole_sections_and_rails ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_rational_guide_shapes.rs (target/release/deps/sheet_rational_guide_shapes-b6313898a02f597a)
+
+running 2 tests
+test rational_guide_retains_changing_polynomial_sections ... ok
+test rational_guide_retains_changing_rational_open_and_periodic_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_rational_guide_translations.rs (target/release/deps/sheet_rational_guide_translations-2719a683d455d0c8)
+
+running 3 tests
+test changing_shapes_keep_whole_sections_and_invalid_rational_guides_are_rejected ... ok
+test polynomial_sections_and_constant_weight_guides_are_supported ... ok
+test rational_guide_translates_whole_open_and_periodic_sections_exactly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_rational_multiple_guides.rs (target/release/deps/sheet_rational_multiple_guides-38b1d4f0fa9f0289)
+
+running 2 tests
+test multiple_guides_still_require_common_weights_and_distinct_valid_crossings ... ok
+test independent_polynomial_guides_preserve_rational_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_rational_network_families.rs (target/release/deps/sheet_rational_network_families-e1de0970b14aeb86)
+
+running 2 tests
+test two_rational_families_still_reject_varying_denominators_and_bad_constraints ... ok
+test two_rational_curve_families_preserve_shapes_weights_and_jets ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sheet_rational_networks.rs (target/release/deps/sheet_rational_networks-dddb4725b2f1da68)
+
+running 2 tests
+test rational_networks_check_weights_crossings_and_parameters ... ok
+test rational_networks_retain_both_curve_families_and_parameter_directions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo clippy -p openkernel-model --all-targets --all-features --locked -- -D warnings
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.75s
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo run -p openkernel-bench --release --locked --example rational_network_families -- .referee/rational-network-families
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 13.95s
+     Running `target/release/examples/rational_network_families .referee/rational-network-families`
+Completed 24 networks with two rational families
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 crates/bench/results/rational-network-families-20261218/referee.py
+PASS 0.01-false-0-false {'key': '0.01-false-0-false', 'analytic_area': np.float64(0.0005010493635006748), 'quadrature_relative_delta': np.float64(6.707975260606308e-15), 'valid': True, 'max_position_error': 8.862807326597325e-17, 'normalized_jet_error': 1.1065909722732225e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(3.6637359812630166e-15), 'native_relative_area_error': np.float64(1.3322676295501878e-15), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-false-0-true {'key': '0.01-false-0-true', 'analytic_area': np.float64(0.00047232242931946784), 'quadrature_relative_delta': np.float64(1.3933505542959732e-13), 'valid': True, 'max_position_error': 7.36198024530312e-17, 'normalized_jet_error': 1.5224706447952588e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.9984014443252818e-15), 'native_relative_area_error': np.float64(6.661338147750939e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-false-1-false {'key': '0.01-false-1-false', 'analytic_area': np.float64(0.0005296705718487773), 'quadrature_relative_delta': np.float64(2.0469367756286216e-16), 'valid': True, 'max_position_error': 6.362558027347041e-17, 'normalized_jet_error': 1.2210229414346198e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(3.1086244689504383e-15), 'native_relative_area_error': np.float64(6.661338147750939e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-false-1-true {'key': '0.01-false-1-true', 'analytic_area': np.float64(0.0004990588974173043), 'quadrature_relative_delta': np.float64(1.3578083895713434e-13), 'valid': True, 'max_position_error': 4.835493070109426e-17, 'normalized_jet_error': 1.478850509309018e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.9984014443252818e-15), 'native_relative_area_error': np.float64(4.440892098500626e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-false-2-false {'key': '0.01-false-2-false', 'analytic_area': np.float64(0.0005593944135962821), 'quadrature_relative_delta': np.float64(0.0), 'valid': True, 'max_position_error': 7.374615341657056e-17, 'normalized_jet_error': 1.9931733684406472e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.887379141862766e-15), 'native_relative_area_error': np.float64(2.220446049250313e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 0.01-false-2-true {'key': '0.01-false-2-true', 'analytic_area': np.float64(0.0005267449915395138), 'quadrature_relative_delta': np.float64(1.2782077854137346e-13), 'valid': True, 'max_position_error': 7.072589087961444e-17, 'normalized_jet_error': 2.0534742282511193e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.6653345369377348e-15), 'native_relative_area_error': np.float64(1.1102230246251565e-15), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-true-0-false {'key': '0.01-true-0-false', 'analytic_area': np.float64(0.0005010493635006744), 'quadrature_relative_delta': np.float64(5.409657468230898e-15), 'valid': True, 'max_position_error': 7.875816523014643e-17, 'normalized_jet_error': 1.1189625224636753e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.7755575615628914e-15), 'native_relative_area_error': np.float64(4.440892098500626e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-true-0-true {'key': '0.01-true-0-true', 'analytic_area': np.float64(0.0004723224293194681), 'quadrature_relative_delta': np.float64(1.3841686725543187e-13), 'valid': True, 'max_position_error': 8.682286664786625e-17, 'normalized_jet_error': 1.5171629860111568e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.4424906541753444e-15), 'native_relative_area_error': np.float64(1.1102230246251565e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 0.01-true-1-false {'key': '0.01-true-1-false', 'analytic_area': np.float64(0.0005296705718487767), 'quadrature_relative_delta': np.float64(8.187747102514497e-16), 'valid': True, 'max_position_error': 6.312105490603825e-17, 'normalized_jet_error': 1.2233244598791157e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.6653345369377348e-15), 'native_relative_area_error': np.float64(6.661338147750939e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-true-1-true {'key': '0.01-true-1-true', 'analytic_area': np.float64(0.0004990588974173047), 'quadrature_relative_delta': np.float64(1.3469459224547717e-13), 'valid': True, 'max_position_error': 4.805058776030845e-17, 'normalized_jet_error': 1.4731266352121901e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.7755575615628914e-15), 'native_relative_area_error': np.float64(4.440892098500626e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-true-2-false {'key': '0.01-true-2-false', 'analytic_area': np.float64(0.0005593944135962823), 'quadrature_relative_delta': np.float64(3.8763425094480064e-16), 'valid': True, 'max_position_error': 7.032052044383015e-17, 'normalized_jet_error': 2.0011177178271571e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.55351295663786e-15), 'native_relative_area_error': np.float64(2.220446049250313e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 0.01-true-2-true {'key': '0.01-true-2-true', 'analytic_area': np.float64(0.000526744991539514), 'quadrature_relative_delta': np.float64(1.2802660910263165e-13), 'valid': True, 'max_position_error': 5.78472408881601e-17, 'normalized_jet_error': 2.01679260799436e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.6653345369377348e-15), 'native_relative_area_error': np.float64(8.881784197001252e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-false-0-false {'key': '1-false-0-false', 'analytic_area': np.float64(5.0104936350067435), 'quadrature_relative_delta': np.float64(6.026964301245662e-15), 'valid': True, 'max_position_error': 8.884559321017418e-15, 'normalized_jet_error': 1.5336561454333193e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.4424906541753444e-15), 'native_relative_area_error': np.float64(2.220446049250313e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-false-0-true {'key': '1-false-0-true', 'analytic_area': np.float64(4.723224293194682), 'quadrature_relative_delta': np.float64(1.376488946665599e-13), 'valid': True, 'max_position_error': 8.379058453350832e-15, 'normalized_jet_error': 1.291328374135785e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.7755575615628914e-15), 'native_relative_area_error': np.float64(2.220446049250313e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-false-1-false {'key': '1-false-1-false', 'analytic_area': np.float64(5.29670571848777), 'quadrature_relative_delta': np.float64(3.3537012131899357e-16), 'valid': True, 'max_position_error': 5.854781936347568e-15, 'normalized_jet_error': 1.3567632937720613e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.3314683517128287e-15), 'native_relative_area_error': np.float64(2.220446049250313e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-false-1-true {'key': '1-false-1-true', 'analytic_area': np.float64(4.990588974173044), 'quadrature_relative_delta': np.float64(1.3543567320203817e-13), 'valid': True, 'max_position_error': 5.679525988368478e-15, 'normalized_jet_error': 1.7166712643337638e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.1094237467877974e-15), 'native_relative_area_error': np.float64(2.220446049250313e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-false-2-false {'key': '1-false-2-false', 'analytic_area': np.float64(5.59394413596282), 'quadrature_relative_delta': np.float64(9.526499351219425e-16), 'valid': True, 'max_position_error': 6.855177679318481e-15, 'normalized_jet_error': 1.6470662523232541e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.7763568394002505e-15), 'native_relative_area_error': np.float64(6.661338147750939e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-false-2-true {'key': '1-false-2-true', 'analytic_area': np.float64(5.267449915395138), 'quadrature_relative_delta': np.float64(1.2831707719067934e-13), 'valid': True, 'max_position_error': 7.405279121309635e-15, 'normalized_jet_error': 1.9193731716074e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.5543122344752192e-15), 'native_relative_area_error': np.float64(1.1102230246251565e-15), 'occt_quadrature_relative_delta': 0.0}
+PASS 1-true-0-false {'key': '1-true-0-false', 'analytic_area': np.float64(5.010493635006743), 'quadrature_relative_delta': np.float64(5.317909677569703e-15), 'valid': True, 'max_position_error': 7.978943554234763e-15, 'normalized_jet_error': 1.5336561454333193e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.1094237467877974e-15), 'native_relative_area_error': np.float64(4.440892098500626e-16), 'occt_quadrature_relative_delta': 0.0}
+PASS 1-true-0-true {'key': '1-true-0-true', 'analytic_area': np.float64(4.723224293194681), 'quadrature_relative_delta': np.float64(1.3783693960462902e-13), 'valid': True, 'max_position_error': 8.620508248482112e-15, 'normalized_jet_error': 1.291319696174925e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.220446049250313e-15), 'native_relative_area_error': np.float64(0.0), 'occt_quadrature_relative_delta': 0.0}
+PASS 1-true-1-false {'key': '1-true-1-false', 'analytic_area': np.float64(5.296705718487773), 'quadrature_relative_delta': np.float64(1.676850606594967e-16), 'valid': True, 'max_position_error': 5.995204332975845e-15, 'normalized_jet_error': 1.3580892411667343e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(3.219646771412954e-15), 'native_relative_area_error': np.float64(5.551115123125783e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-true-1-true {'key': '1-true-1-true', 'analytic_area': np.float64(4.990588974173046), 'quadrature_relative_delta': np.float64(1.3525770254080022e-13), 'valid': True, 'max_position_error': 5.900132958738148e-15, 'normalized_jet_error': 1.749666948106368e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.886579864025407e-15), 'native_relative_area_error': np.float64(3.3306690738754696e-16), 'occt_quadrature_relative_delta': 2.220446049250313e-16}
+PASS 1-true-2-false {'key': '1-true-2-false', 'analytic_area': np.float64(5.593944135962822), 'quadrature_relative_delta': np.float64(1.5877498918699036e-16), 'valid': True, 'max_position_error': 7.004970627709709e-15, 'normalized_jet_error': 1.7507230873060442e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(2.220446049250313e-15), 'native_relative_area_error': np.float64(2.220446049250313e-16), 'occt_quadrature_relative_delta': 1.1102230246251565e-16}
+PASS 1-true-2-true {'key': '1-true-2-true', 'analytic_area': np.float64(5.26744991539514), 'quadrature_relative_delta': np.float64(1.2797984439911377e-13), 'valid': True, 'max_position_error': 6.819517252203961e-15, 'normalized_jet_error': 1.857313424316777e-10, 'normalized_seam_error': 0.0, 'relative_area_error': np.float64(1.6653345369377348e-15), 'native_relative_area_error': np.float64(8.881784197001252e-16), 'occt_quadrature_relative_delta': 0.0}
+Completed 24 independent two-family rational network cases
+python3 /tmp/sheets-command-source-guard.py

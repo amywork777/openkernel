@@ -312,7 +312,7 @@ fn add_polynomial_correction(
     )?)
 }
 
-fn agree(a: &NurbsCurve, b: &NurbsCurve) -> Result<(), ModelError> {
+pub(super) fn agree(a: &NurbsCurve, b: &NurbsCurve) -> Result<(), ModelError> {
     let pair = compatible_curves(&[a.clone(), b.clone()])?;
     if !same_weights(&pair[0], &pair[1])
         || pair[0]
@@ -331,7 +331,7 @@ fn agree(a: &NurbsCurve, b: &NurbsCurve) -> Result<(), ModelError> {
 // Normalize homogeneous scale before deciding whether Cartesian control
 // addition is valid. Equal positive denominators make it exact; unrelated
 // weights would require spline products, not a pointwise control-net sum.
-fn normalized_weights(curve: &NurbsCurve) -> Vec<f64> {
+pub(super) fn normalized_weights(curve: &NurbsCurve) -> Vec<f64> {
     let mut weights = curve
         .weights()
         .map_or_else(|| vec![1.; curve.points().len()], <[f64]>::to_vec);
@@ -341,7 +341,7 @@ fn normalized_weights(curve: &NurbsCurve) -> Vec<f64> {
     }
     weights
 }
-fn same_weights(a: &NurbsCurve, b: &NurbsCurve) -> bool {
+pub(super) fn same_weights(a: &NurbsCurve, b: &NurbsCurve) -> bool {
     normalized_weights(a)
         .iter()
         .zip(normalized_weights(b))

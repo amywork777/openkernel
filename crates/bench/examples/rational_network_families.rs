@@ -281,5 +281,8 @@ fn main() {
         }
     }
     std::fs::write(out.join("cases.json"), format!("[{}]\n", rows.join(","))).unwrap();
-    println!("Completed {} networks with two rational families", rows.len());
+    println!(
+        "Completed {} networks with two rational families",
+        rows.len()
+    );
 }

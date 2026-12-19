@@ -1,0 +1,14 @@
+diff --git a/crates/bench/examples/rational_network_families.rs b/crates/bench/examples/rational_network_families.rs
+index 6e27cf9..6af9903 100644
+--- a/crates/bench/examples/rational_network_families.rs
++++ b/crates/bench/examples/rational_network_families.rs
+@@ -281,5 +281,8 @@ fn main() {
+         }
+     }
+     std::fs::write(out.join("cases.json"), format!("[{}]\n", rows.join(","))).unwrap();
+-    println!("Completed {} networks with two rational families", rows.len());
++    println!(
++        "Completed {} networks with two rational families",
++        rows.len()
++    );
+ }
