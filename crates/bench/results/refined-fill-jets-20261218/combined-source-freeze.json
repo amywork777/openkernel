@@ -1,0 +1,32 @@
+{
+  "status": "frozen_combined_source_pending_full_validation",
+  "published_base": "73031d56c962a1ef56ff4c5bab62285f7fa315d0",
+  "fillet_commit": "afdd8d34386ab069e06217f33445e9715c0d8f7b",
+  "original_held_receipt": "ca09d63d4b31fbd202902f3c2f173bcdfa8aa5a2",
+  "original_source": "114073c0e79d6329ae89568b4092060770133b96",
+  "original_baseline_freeze": "79781ce923e5fa87571e3ebe63237ae97ee89583",
+  "rebased_baseline_freeze": "eb5fac640ed1543efdb31a52b6ac67f20def112a",
+  "rebased_candidate_before_freeze": "636405e15c284b931a798b5edb2d5602f00ea3a0",
+  "unchanged_production_and_frozen_input_sha256": {
+    "crates/bench/examples/support/refined_fill_protocol.rs": "bc2000c6988a4bba3f90bdb16791ae9eb72c830124b6359b0ab7e12cf59beb10",
+    "crates/bench/examples/refined_fill_jets.rs": "3c4217486b5b5f1cc5009058edd51d019d5a881e4ad4eabc88d011f0c96ffc63",
+    "crates/model/tests/sheet_refined_fill_jets.rs": "da076c7309dcd820f62be34789a8924b1ad7b8b225819d509fd1781aa734c30c",
+    "crates/bench/results/refined-fill-jets-20261218/referee.py": "2886011836e9a5a5c5646425fa2e5d453e9f68dd1f88b29ec61edb5f0dd503a3",
+    "crates/model/src/sheet/filling.rs": "07bfe0043194bd89bf547ffc5b95f85f68c8f9254e0227c70a35283d76231845",
+    "crates/model/src/sheet/rational.rs": "1774ca4c7583b738582c1ea234971388ab115011c2c6649ad8c0528f2eafa812"
+  },
+  "inherited_fillet_sha256": {
+    "crates/model/src/blend/network.rs": "93ca6c02e49e280f06f377b1979104233ae40781fed1b063f5fd7361dc2eb3f9",
+    "crates/model/src/blend/network/split.rs": "f7c748f1587c606eea0243ea374374bfdd61b261f5a7910206dd83cb35172bd3",
+    "crates/model/src/blend/network/split/atlas.rs": "e8a589609947bc44b9b50cb8a8d835346ee1415c96e3accbb1cc135d7f1d8a34",
+    "crates/model/src/blend/variable/spline/rail.rs": "c172772458b51b1f54bddc4769d1b57c22ef3f2d59ba8452be2624ff6422163b",
+    "crates/model/tests/fixtures/folded-cylinder-fan.txt": "df84d26f2c9038babd932affdab401adcaad553b2769c4655704f5475069786e",
+    "crates/model/tests/section_chart_blends.rs": "a844f5b116b4025580fbd38952d97e514ae6bb98622994602c762634f3c90638"
+  },
+  "expected_rust_tests": 1208,
+  "expected_python_passed": 315,
+  "expected_python_skipped": 2,
+  "batches": 28,
+  "held_evidence_excluded": true,
+  "publication_scope": "This refined-fill milestone only; no additional milestone publication is authorized."
+}

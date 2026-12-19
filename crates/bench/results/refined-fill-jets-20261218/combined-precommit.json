@@ -1,0 +1,15 @@
+{
+  "rust_test_threads": 4,
+  "cargo_build_jobs": 4,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "head": "636405e15c284b931a798b5edb2d5602f00ea3a0",
+  "tracked_diff_sha256": "aaedb73a72e85ed3cadb2ff286c3a0aca938ed2729f779e447f1137c6592ef18",
+  "untracked_sha256": {},
+  "commands": [
+    "cargo check --workspace --all-targets --all-features --locked",
+    "cargo fmt --all -- --check"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 34009968640,
+  "disk_terminated": false
+}
