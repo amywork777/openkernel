@@ -1,0 +1,13 @@
+{
+  "head": "1b23ba22daf31c710b343589a02bf1443dd89ba2",
+  "tracked_diff_sha256": "311b0f63f960ff29146dc6bba6f50d4b3d41748ad0ed22573e98fa55cff1b301",
+  "untracked_sha256": {},
+  "commands": [
+    "cargo test -p openkernel-model --release --locked --all-features --test sheet_rational_networks --test sheet_rational_multiple_guides --test sheet_practical_loft",
+    "cargo run -p openkernel-bench --release --locked --example rational_networks -- .referee/rational-networks",
+    "/usr/bin/python3 crates/bench/results/rational-networks-20261218/referee.py"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 27068653568,
+  "disk_terminated": false
+}

@@ -1,0 +1,37 @@
+{
+  "status": "local_candidate_blocked_by_disk",
+  "timestamp_utc": "2026-12-19T03:57:41.356978+00:00",
+  "source": "8a580c0ed06d9acfac40398ffdd5356fd3c9d6ec",
+  "base": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
+  "baseline_freeze_commit": "1b23ba22daf31c710b343589a02bf1443dd89ba2",
+  "full_validation_passed": false,
+  "published": false,
+  "completed_batches": [
+    "core0"
+  ],
+  "interrupted_batch": "core1",
+  "incomplete_logs_excluded": true,
+  "full_test_counts": null,
+  "rebuilt_wheel_for_this_source": false,
+  "focused_note": "Precommit focused regressions and 24 independent cases passed. Their exact head/diff are preserved; final source differs afterward in documentation only. They do not substitute for complete full-source gates.",
+  "strict_floor_bytes": 21474836480,
+  "termination_buffer_bytes": 21743271936.0,
+  "observed_free_bytes_after_stop": 25260474368,
+  "observed_minimum_during_aborted_run": null,
+  "minimum_note": "The interrupted runner did not persist its minimum; no exact minimum is claimed.",
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "cargo_jobs": 4,
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  },
+  "production_sha256": {
+    "crates/model/src/sheet/patches.rs": "1adec5622937763cc5a3ed6f48f3f2a809c77d2c4440c336038bc0e003547e61"
+  },
+  "publication_window_owner": "Sheets",
+  "coordination_release": "a8e804650cb44e20fe9f5cac2db2b00c8813c76c",
+  "previous_published_milestone": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
+  "resume": "Restore live disk above the strict floor with build headroom; verify actual publication ownership and main, rebase if moved, then run all fresh complete gates/referees/wheel tests. Never count the interrupted core1 log or prior milestone counts for this candidate."
+}

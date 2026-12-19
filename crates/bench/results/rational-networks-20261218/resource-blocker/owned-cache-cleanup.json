@@ -1,0 +1,9 @@
+{
+  "paths": [
+    "target/debug/incremental",
+    "target/debug"
+  ],
+  "purpose": "Reclaim only owned disposable debug caches after workspace lint completion; release outputs, wheel, source and all receipts/artifacts preserved.",
+  "free_before_debug_removal": 21867347968,
+  "free_after_debug_removal": 21912813568
+}

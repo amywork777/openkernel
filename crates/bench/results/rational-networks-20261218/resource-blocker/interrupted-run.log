@@ -1,0 +1,4 @@
+START core0
+PASS core0
+START core1
+BLOCKED: strict disk floor
