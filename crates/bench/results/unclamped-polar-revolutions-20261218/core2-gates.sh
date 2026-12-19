@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd /Users/amyzhou/.codex/worktrees/62b9/openkernel
+export PATH=/Users/amyzhou/.cargo/bin:$PATH
+export CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4 PYO3_PYTHON=/tmp/openkernel-sheets-venv/bin/python
+python3 crates/bench/results/practical-surfacing-20261216/gates.py 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2' 'git rev-parse HEAD' 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2' 'cargo test -p openkernel-model --all-features --release --locked --test section_chart_blends --test reversed_centre_transition --test sheet_arrangements --test sheet_certificate --test sheet_closed_fields --test sheet_closed_offsets --test sheet_closed_variable_fields --test sheet_conical --test sheet_cylinder_rims --test sheet_focal --test sheet_global_certificate --test sheet_layers --test sheet_meridian_rims --test sheet_native_charts --test sheet_offset_certificate --test sheet_oriented_offsets' 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2'
+test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2
+echo UNCLAMPED_POLAR_CORE2_PASS

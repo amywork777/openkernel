@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd /Users/amyzhou/.codex/worktrees/62b9/openkernel
+export PATH=/Users/amyzhou/.cargo/bin:$PATH
+export CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4 PYO3_PYTHON=/tmp/openkernel-sheets-venv/bin/python
+python3 crates/bench/results/practical-surfacing-20261216/gates.py 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2' 'git rev-parse HEAD' 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2' 'cargo run -p openkernel-bench --release --locked --example periodic_sheet_revolutions -- .referee/periodic-sheet-revolutions' 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2' 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2' '/usr/bin/python3 crates/bench/results/periodic-sheet-revolutions-20261217/referee.py' 'test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2'
+test "$(git rev-parse HEAD)" = 213ab8de6fbaa925681e7e64f535ce47c988f0ed && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 778135403049b8afc7b9c39070760b98991a80f2
+echo UNCLAMPED_POLAR_EXCHANGE_REVOLUTIONS_PASS
