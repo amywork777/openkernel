@@ -1,0 +1,7 @@
+# Fixed-budget reconstruction limit
+
+All five failing NIST files contain source 3D trim points separated from their face support by more than twice the unchanged 1e-7 m displacement budget. The independent support lower bounds in repair-budget-witnesses.jsonl are 5.0614545e-5, 2.0668011e-6, 1.4033182e-5, 5.1921884e-6 and 5.9841448e-6 m. Each bound already subtracts 1e-11 m numerical slack. Analytic supports use exact sphere/cylinder distance; positive-weight rational support patches use recursively subdivided control-hull distance bounds. The saved program and point/support witnesses are reproducible with the external public OCP API, not kernel code.
+
+A pcurve lift on the original support must therefore move at least the recorded bound from that source point. Even allowing both point and support to move by the repair budget cannot bridge it. This is not cured by a different UV parameterization. Replacing an inconsistent 3D trim by an authoritative alternate representation may be a useful explicitly different import policy, but cannot honestly be reported as repairing this source within the existing displacement budget. No budget or scoring criterion changed. The Fusion 104293 point has a separate support lower bound 1.74676698e-6 m and remains mismatching.
+
+These are fixed-source/fixed-support witnesses, not proof that every alternative representation in a file is unusable. Exact-support policy and alternate-representation policy must remain distinguished.

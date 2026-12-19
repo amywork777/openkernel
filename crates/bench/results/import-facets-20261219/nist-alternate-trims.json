@@ -1,0 +1,52 @@
+[
+  {
+    "file": "nist-extra-nist_ctc_04_asme1_ap242-e2.step",
+    "entities": {
+      "PCURVE": 0,
+      "SURFACE_CURVE": 0,
+      "SEAM_CURVE": 0,
+      "EDGE_CURVE": 1110,
+      "TRIMMED_CURVE": 139
+    }
+  },
+  {
+    "file": "nist-extra-nist_ctc_05_asme1_ap242-e1.step",
+    "entities": {
+      "PCURVE": 0,
+      "SURFACE_CURVE": 0,
+      "SEAM_CURVE": 0,
+      "EDGE_CURVE": 331,
+      "TRIMMED_CURVE": 9
+    }
+  },
+  {
+    "file": "nist-extra-nist_ftc_11_asme1_ap242-e3.step",
+    "entities": {
+      "PCURVE": 0,
+      "SURFACE_CURVE": 0,
+      "SEAM_CURVE": 0,
+      "EDGE_CURVE": 104,
+      "TRIMMED_CURVE": 0
+    }
+  },
+  {
+    "file": "nist-extra-nist_stc_07_asme1_ap242-e3.step",
+    "entities": {
+      "PCURVE": 0,
+      "SURFACE_CURVE": 0,
+      "SEAM_CURVE": 0,
+      "EDGE_CURVE": 871,
+      "TRIMMED_CURVE": 38
+    }
+  },
+  {
+    "file": "nist-extra-nist_stc_10_asme1_ap242-e2.step",
+    "entities": {
+      "PCURVE": 0,
+      "SURFACE_CURVE": 0,
+      "SEAM_CURVE": 0,
+      "EDGE_CURVE": 551,
+      "TRIMMED_CURVE": 18
+    }
+  }
+]

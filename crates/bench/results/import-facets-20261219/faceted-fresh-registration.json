@@ -1,0 +1,11 @@
+{
+  "seed": 1401773908870208283,
+  "kind": "32 fresh affine-transformed octahedra, alternating source winding, independent analytic volumes and STEP readback",
+  "source": {
+    "crates/step/src/read/tessellation.rs": "e34f119da821485145b87008dd4e4d2f3eabcac55ed7a8367ba263b81e21106b",
+    "crates/step/src/read.rs": "6b47baf32020f9134cae859c147babe1f80d5eee5ad10f3f57b88d0f43eb9bff",
+    "crates/step/src/lib.rs": "d30d655bab6735be68a0e9efde4bf5bc6f7bfde9982ebe6a4e6c671b511b216c",
+    "crates/step/tests/ap242.rs": "c70311e364c5fef622f0386cb0c83d1320a731a8d926fc0e1a42290b15cada8b"
+  },
+  "status": "registered before generation or evaluation; no production edits after opening"
+}

@@ -1,0 +1,11 @@
+{
+  "native_triangles": 3368,
+  "occt_triangles": 3368,
+  "native_points": 1636,
+  "unique_points": 1636,
+  "native_only": 0,
+  "occt_only": 0,
+  "unbalanced_sides": 0,
+  "area_m2": 0.19143791224364462,
+  "signed_volume_m3": -0.000503280819870153
+}

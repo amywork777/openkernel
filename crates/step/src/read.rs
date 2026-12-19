@@ -135,8 +135,10 @@ mod extrusion;
 mod parameter_trim;
 mod periodic;
 mod revolution;
+mod tessellation;
 mod traces;
 pub use assembly::{read_assembly, read_graph, read_graph_for_healing};
+pub use tessellation::{read_tessellated, TessellatedMesh};
 impl<'a> Model<'a> {
     fn new(data: &'a Lookup<'a>, scale: f64, radians: f64, sheet: bool) -> Self {
         Self {

@@ -65,6 +65,10 @@ fn tessellation_uses_the_exact_shapes_context_and_one_based_indices() {
         &[exact, repr]
     );
     assert_eq!(read_text(&file).unwrap()[0].census(), body.census());
+    let imported = openkernel_step::read_tessellated(&file).unwrap();
+    assert_eq!(imported.len(), 1);
+    assert_eq!(imported[0].points, mesh.points);
+    assert_eq!(imported[0].triangles, mesh.triangles);
     for bad in [vec![], vec![[0, 0, 1]], vec![[0, 1, u32::MAX]]] {
         assert!(write_with_tessellation(&body, &mesh.points, &bad).is_err());
     }
@@ -268,5 +272,93 @@ fn two_orientation_tolerances_share_a_primary_datum() {
         DatumTolerance { datum: '?', ..perp },
     ] {
         assert!(write_with_datums(&body, &[], &[parallel, bad]).is_err());
+    }
+}
+
+#[test]
+fn tessellated_only_shape_expands_indexed_strips_and_fans_without_a_brep() {
+    use openkernel_math::Vec3;
+    use openkernel_step::read_tessellated;
+
+    let file = "ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('AP242 triangle shape'),'2;1');
+ENDSEC;
+DATA;
+#1=COORDINATES_LIST('',4,((0.,0.,0.),(2.,0.,0.),(0.,2.,0.),(2.,2.,0.)));
+#2=COMPLEX_TRIANGULATED_FACE('',#1,4,(),$,(4,3,2,1),((4,3,2,1)),());
+#3=COMPLEX_TRIANGULATED_FACE('',#1,4,(),$,(1,2,4,3),(),((1,2,3,4)));
+#4=TESSELLATED_SHELL('',(#2,#3),$);
+#5=TESSELLATED_SHAPE_REPRESENTATION('',(#4),#6);
+#6=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#7))
+    REPRESENTATION_CONTEXT('',''));
+#7=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));
+ENDSEC;
+END-ISO-10303-21;";
+    let meshes = read_tessellated(file).unwrap();
+    assert_eq!(meshes.len(), 1);
+    assert_eq!(
+        meshes[0].points,
+        [
+            Vec3::ZERO,
+            Vec3::X * 0.002,
+            Vec3::Y * 0.002,
+            Vec3::new(0.002, 0.002, 0.)
+        ]
+    );
+    assert_eq!(
+        meshes[0].triangles,
+        [[0, 2, 1], [1, 2, 3], [0, 3, 1], [0, 2, 3]]
+    );
+    assert!(read_text(file).is_err());
+    let out_of_range = file.replace("(4,3,2,1),((4,3,2,1))", "(5,3,2,1),((4,3,2,1))");
+    assert!(read_tessellated(&out_of_range).is_err());
+}
+
+#[test]
+fn closed_triangle_shell_becomes_an_explicit_faceted_solid() {
+    use openkernel_math::Vec3;
+    use openkernel_model::mass_properties;
+    use openkernel_step::TessellatedMesh;
+    for scale in [0.001, 1., 100.] {
+        for reversed in [false, true] {
+            let mut mesh = TessellatedMesh {
+                points: vec![
+                    Vec3::ZERO,
+                    Vec3::X * scale,
+                    Vec3::Y * scale,
+                    Vec3::Z * scale,
+                ],
+                triangles: vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
+            };
+            if reversed {
+                for tri in &mut mesh.triangles {
+                    tri.swap(1, 2);
+                }
+            }
+            let body = mesh.to_faceted_solid().unwrap();
+            assert!(openkernel_topo::check(&body).is_empty());
+            assert_eq!(body.census().faces, 4);
+            let mass = mass_properties(&body).unwrap();
+            assert!((mass.volume - scale.powi(3) / 6.).abs() < scale.powi(3) * 1e-12);
+            let step = write_text(&body, Schema::Ap242).unwrap();
+            let copy = read_text(&step).unwrap().remove(0);
+            assert!(
+                (mass_properties(&copy).unwrap().volume - mass.volume).abs()
+                    < scale.powi(3) * 1e-12
+            );
+            let mut open = mesh.clone();
+            open.triangles.pop();
+            assert!(open.to_faceted_solid().is_err());
+            let mut inconsistent = mesh.clone();
+            inconsistent.triangles[0].swap(1, 2);
+            assert!(inconsistent.to_faceted_solid().is_err());
+            let mut duplicate = mesh.clone();
+            duplicate.triangles.push(mesh.triangles[0]);
+            assert!(duplicate.to_faceted_solid().is_err());
+            let mut bad_index = mesh.clone();
+            bad_index.triangles[0][0] = u32::MAX;
+            assert!(bad_index.to_faceted_solid().is_err());
+        }
     }
 }

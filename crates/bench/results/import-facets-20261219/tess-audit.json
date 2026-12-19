@@ -1,0 +1,20 @@
+{
+  "file": "nist-extra-nist_ftc_08_asme1_ap242-e4-tg.step",
+  "representation": 106,
+  "solid": 11436,
+  "faces": 272,
+  "coordinate_lists": 1,
+  "triangle_count": 3368,
+  "degenerate_count": 20,
+  "point_count": 1636,
+  "unbalanced_sides": 0,
+  "side_use_histogram": {
+    "2": 5052
+  },
+  "area_m2": 0.1914379122436446,
+  "signed_tetrahedral_sum_m3": -0.0005032808198701516,
+  "normal_alignment": [
+    3368,
+    0
+  ]
+}

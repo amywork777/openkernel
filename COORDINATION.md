@@ -5770,3 +5770,13 @@ with active Sheets or Fillet edits. Reproduce both historical corpus counts,
 freeze unopened holdouts before production edits, and preserve all prior
 matches and fixed repair/scoring budgets. Clean-room public inputs only.
 Shared Cargo lock, at most four jobs, and strict >20 GiB free apply.
+
+Import/healing diagnostic scope update: the rebuilt 73031d5 importer reproduced
+all six exact-import failures and all five Fusion mismatches in targeted replay.
+Independent fixed-support witnesses exceed even twice the 0.1 µm budget for each
+of the five geometric NIST failures. The remaining AP242 input contains product
+triangles without exact B-rep. Local scope includes a separate STEP tessellation
+reader and tests. The 32-case Fusion holdout is registered at 30a44a4 and remains
+unopened. Sheets retains the publication window.
+
+Import continuation is direct shell only; both delegated sessions are idle and must not be resumed. Existing /tmp import worktree retained. Faceted mesh conversion is explicit and never counts as an exact analytic import. NIST source/support separation witnesses remain recorded with unchanged 0.1 micrometer budget. Sheets owns publication.

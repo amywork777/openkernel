@@ -1,0 +1,27 @@
+{
+  "stage": "local focused validation only, not release acceptance",
+  "source": {
+    "crates/step/src/read/tessellation.rs": "e34f119da821485145b87008dd4e4d2f3eabcac55ed7a8367ba263b81e21106b",
+    "crates/step/src/read.rs": "6b47baf32020f9134cae859c147babe1f80d5eee5ad10f3f57b88d0f43eb9bff",
+    "crates/step/src/lib.rs": "d30d655bab6735be68a0e9efde4bf5bc6f7bfde9982ebe6a4e6c671b511b216c",
+    "crates/step/tests/ap242.rs": "c70311e364c5fef622f0386cb0c83d1320a731a8d926fc0e1a42290b15cada8b"
+  },
+  "ftc08_export_sha256": "82d30e4633eeb45948a9b0daa0eb571c6dccc261ee1229e1641a4b6ea84b9eca",
+  "exact_baseline": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
+    "native_imported": 473,
+    "native_mass_match": 467,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
+  },
+  "exact_candidate_replay": "pending; no zero-regression claim yet",
+  "full_source_gates": "pending",
+  "publication": "not attempted; Sheets owns window",
+  "fresh_fusion_holdout": "sealed; not relevant to faceted feature",
+  "classification": "faceted, separate from strict/tolerant exact geometry"
+}

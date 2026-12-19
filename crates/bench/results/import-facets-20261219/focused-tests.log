@@ -1,0 +1,16 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-step v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/step)
+    Finished `release` profile [optimized] target(s) in 0.66s
+     Running tests/ap242.rs (target/release/deps/ap242-82933672923ada86)
+
+running 7 tests
+test ap242_identifies_the_protocol_and_preserves_a_solid ... ok
+test tessellated_only_shape_expands_indexed_strips_and_fans_without_a_brep ... ok
+test roundness_on_cone_and_sphere ... ok
+test form_tolerances_follow_their_faces_and_length_units ... ok
+test tessellation_uses_the_exact_shapes_context_and_one_based_indices ... ok
+test two_orientation_tolerances_share_a_primary_datum ... ok
+test closed_triangle_shell_becomes_an_explicit_faceted_solid ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
