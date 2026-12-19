@@ -159,13 +159,24 @@ impl RailSegment {
     }
 }
 
-/// Stage-one adapter: production still emits exactly one segment. Keep this
-/// restriction explicit until loop expansion and fin lineage are in place.
-fn single_rail(segments: &[RailSegment], face: FaceId) -> Result<EdgeId> {
-    let [segment] = segments else {
-        return Err("segmented rail requires loop expansion".into());
-    };
-    need(segment.on_face(face), "rail face ownership")
+/// Expand in source-fin traversal order, preserving each segment's local
+/// ownership guard. A handoff to another face still needs explicit surgery.
+fn ordered_rails(
+    segments: &[RailSegment],
+    face: FaceId,
+    sense: Sense,
+) -> Result<Vec<(EdgeId, Sense)>> {
+    if segments.is_empty() {
+        return Err("empty rail chain".into());
+    }
+    let mut edges = segments
+        .iter()
+        .map(|segment| Ok((need(segment.on_face(face), "rail face ownership")?, sense)))
+        .collect::<Result<Vec<_>>>()?;
+    if sense == Sense::Negative {
+        edges.reverse();
+    }
+    Ok(edges)
 }
 
 /// Associate each source fin with all of its replacement loop fins. Ranges
@@ -1044,25 +1055,18 @@ fn assemble(
                     out.add_vertex_loop(faces[&f], *need(vs.get(v), "an isolated selected vertex")?)
                 }
                 LoopBoundary::Fins(fins) => {
-                    let ring: Vec<_> = fins
-                        .iter()
-                        .map(|&h| {
-                            let fin = body.fin(h);
-                            Ok((
-                                if chosen.contains(&fin.edge) {
-                                    single_rail(&rails[&fin.edge], f)?
-                                } else {
-                                    old_edges[&fin.edge]
-                                },
-                                fin.sense,
-                            ))
-                        })
-                        .collect::<Result<_>>()?;
-                    let ranges: Vec<_> = fins
-                        .iter()
-                        .enumerate()
-                        .map(|(i, &fin)| (fin, i..i + 1))
-                        .collect();
+                    let mut ring = Vec::new();
+                    let mut ranges = Vec::with_capacity(fins.len());
+                    for &h in fins {
+                        let fin = body.fin(h);
+                        let start = ring.len();
+                        if chosen.contains(&fin.edge) {
+                            ring.extend(ordered_rails(&rails[&fin.edge], f, fin.sense)?);
+                        } else {
+                            ring.push((old_edges[&fin.edge], fin.sense));
+                        }
+                        ranges.push((h, start..ring.len()));
+                    }
                     let new = out
                         .add_loop(faces[&f], &ring)
                         .map_err(|_| Failure::Unsupported("wall loop"))?;
@@ -1252,6 +1256,38 @@ fn normal_curvature(s: &Surface, p: Vec3, t: Vec3) -> Option<f64> {
 mod tests {
     use super::*;
     use openkernel_geom::{Cone, Cylinder, NurbsDirection, Plane, Torus};
+    #[test]
+    fn segmented_rails_follow_fin_sense_and_keep_local_face_guards() {
+        let mut body = Body::new(BodyKind::Solid);
+        let shell = body.add_shell(body.exterior());
+        let faces: Vec<_> = (0..3)
+            .map(|_| body.add_face(None, Sense::Positive, shell, shell))
+            .collect();
+        let edges: Vec<_> = (0..6).map(|_| body.add_edge(None, None)).collect();
+        let segments: Vec<_> = (0..3)
+            .map(|i| RailSegment {
+                faces: [faces[0], faces[1]],
+                edges: [edges[2 * i], edges[2 * i + 1]],
+            })
+            .collect();
+        for (face, offset) in [(faces[0], 0), (faces[1], 1)] {
+            for sense in [Sense::Positive, Sense::Negative] {
+                let mut expected: Vec<_> = (0..3).map(|i| (edges[2 * i + offset], sense)).collect();
+                if sense == Sense::Negative {
+                    expected.reverse();
+                }
+                assert_eq!(ordered_rails(&segments, face, sense).unwrap(), expected);
+            }
+        }
+        assert!(ordered_rails(&[], faces[0], Sense::Positive).is_err());
+        assert!(ordered_rails(&segments, faces[2], Sense::Positive).is_err());
+        let mut handoff = segments.clone();
+        handoff[1].faces[0] = faces[2];
+        for sense in [Sense::Positive, Sense::Negative] {
+            assert!(ordered_rails(&handoff, faces[0], sense).is_err());
+        }
+    }
+
     #[test]
     fn replacement_fin_history_keeps_every_descendant_in_order() {
         let ranges = [(1, 0..2), (2, 2..3), (3, 3..6)];
