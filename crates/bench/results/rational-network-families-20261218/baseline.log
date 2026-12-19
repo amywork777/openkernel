@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 /tmp/network-families-expected-failures.py
+Compiled baseline: positive regression failed; invalid-input control passed.
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo run -p openkernel-bench --release --locked --example rational_network_families -- .referee/rational-network-families-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.42s
+     Running `target/release/examples/rational_network_families .referee/rational-network-families-baseline --record-baseline`
+Completed 24 networks with two rational families
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 crates/bench/results/rational-network-families-20261218/referee.py --output .referee/rational-network-families-baseline --analytic-only
+PASS 0.01-false-0-false {'key': '0.01-false-0-false', 'analytic_area': np.float64(0.0005010493635006748), 'quadrature_relative_delta': np.float64(6.707975260606308e-15)}
+PASS 0.01-false-0-true {'key': '0.01-false-0-true', 'analytic_area': np.float64(0.00047232242931946784), 'quadrature_relative_delta': np.float64(1.3933505542959732e-13)}
+PASS 0.01-false-1-false {'key': '0.01-false-1-false', 'analytic_area': np.float64(0.0005296705718487773), 'quadrature_relative_delta': np.float64(2.0469367756286216e-16)}
+PASS 0.01-false-1-true {'key': '0.01-false-1-true', 'analytic_area': np.float64(0.0004990588974173043), 'quadrature_relative_delta': np.float64(1.3578083895713434e-13)}
+PASS 0.01-false-2-false {'key': '0.01-false-2-false', 'analytic_area': np.float64(0.0005593944135962821), 'quadrature_relative_delta': np.float64(0.0)}
+PASS 0.01-false-2-true {'key': '0.01-false-2-true', 'analytic_area': np.float64(0.0005267449915395138), 'quadrature_relative_delta': np.float64(1.2782077854137346e-13)}
+PASS 0.01-true-0-false {'key': '0.01-true-0-false', 'analytic_area': np.float64(0.0005010493635006744), 'quadrature_relative_delta': np.float64(5.409657468230898e-15)}
+PASS 0.01-true-0-true {'key': '0.01-true-0-true', 'analytic_area': np.float64(0.0004723224293194681), 'quadrature_relative_delta': np.float64(1.3841686725543187e-13)}
+PASS 0.01-true-1-false {'key': '0.01-true-1-false', 'analytic_area': np.float64(0.0005296705718487767), 'quadrature_relative_delta': np.float64(8.187747102514497e-16)}
+PASS 0.01-true-1-true {'key': '0.01-true-1-true', 'analytic_area': np.float64(0.0004990588974173047), 'quadrature_relative_delta': np.float64(1.3469459224547717e-13)}
+PASS 0.01-true-2-false {'key': '0.01-true-2-false', 'analytic_area': np.float64(0.0005593944135962823), 'quadrature_relative_delta': np.float64(3.8763425094480064e-16)}
+PASS 0.01-true-2-true {'key': '0.01-true-2-true', 'analytic_area': np.float64(0.000526744991539514), 'quadrature_relative_delta': np.float64(1.2802660910263165e-13)}
+PASS 1-false-0-false {'key': '1-false-0-false', 'analytic_area': np.float64(5.0104936350067435), 'quadrature_relative_delta': np.float64(6.026964301245662e-15)}
+PASS 1-false-0-true {'key': '1-false-0-true', 'analytic_area': np.float64(4.723224293194682), 'quadrature_relative_delta': np.float64(1.376488946665599e-13)}
+PASS 1-false-1-false {'key': '1-false-1-false', 'analytic_area': np.float64(5.29670571848777), 'quadrature_relative_delta': np.float64(3.3537012131899357e-16)}
+PASS 1-false-1-true {'key': '1-false-1-true', 'analytic_area': np.float64(4.990588974173044), 'quadrature_relative_delta': np.float64(1.3543567320203817e-13)}
+PASS 1-false-2-false {'key': '1-false-2-false', 'analytic_area': np.float64(5.59394413596282), 'quadrature_relative_delta': np.float64(9.526499351219425e-16)}
+PASS 1-false-2-true {'key': '1-false-2-true', 'analytic_area': np.float64(5.267449915395138), 'quadrature_relative_delta': np.float64(1.2831707719067934e-13)}
+PASS 1-true-0-false {'key': '1-true-0-false', 'analytic_area': np.float64(5.010493635006743), 'quadrature_relative_delta': np.float64(5.317909677569703e-15)}
+PASS 1-true-0-true {'key': '1-true-0-true', 'analytic_area': np.float64(4.723224293194681), 'quadrature_relative_delta': np.float64(1.3783693960462902e-13)}
+PASS 1-true-1-false {'key': '1-true-1-false', 'analytic_area': np.float64(5.296705718487773), 'quadrature_relative_delta': np.float64(1.676850606594967e-16)}
+PASS 1-true-1-true {'key': '1-true-1-true', 'analytic_area': np.float64(4.990588974173046), 'quadrature_relative_delta': np.float64(1.3525770254080022e-13)}
+PASS 1-true-2-false {'key': '1-true-2-false', 'analytic_area': np.float64(5.593944135962822), 'quadrature_relative_delta': np.float64(1.5877498918699036e-16)}
+PASS 1-true-2-true {'key': '1-true-2-true', 'analytic_area': np.float64(5.26744991539514), 'quadrature_relative_delta': np.float64(1.2797984439911377e-13)}
+Completed 24 independent two-family rational network cases
+python3 /tmp/sheets-command-source-guard.py

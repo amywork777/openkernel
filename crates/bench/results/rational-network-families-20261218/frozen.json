@@ -1,0 +1,24 @@
+{
+  "source": "919ca75d3fbfcf0db4714745689d4a2a5366828c",
+  "cases": 24,
+  "sha256": {
+    "crates/bench/examples/rational_network_families.rs": "eff04623f68c2651f6c49e70f378e8eb3dc533e3add8dbb19be7097af9afe830",
+    "crates/model/tests/sheet_rational_network_families.rs": "274b84470442ec2dc7ef0786f1b46159b9d5182b9dfb222b081389ddf82f913f",
+    "crates/bench/results/rational-network-families-20261218/referee.py": "158ba468e4f42d17dc337ec4dd690415ac1b3c7a83599cf8f55d8ae75c60c52d"
+  },
+  "production_sha256": {
+    "crates/model/src/sheet/patches.rs": "1adec5622937763cc5a3ed6f48f3f2a809c77d2c4440c336038bc0e003547e61",
+    "crates/model/src/sheet/lofting.rs": "f2dd8bc85198ef45ca326e32cf6a1c058cfffdeecc6c1c8ca704fb8688b6e08f"
+  },
+  "existing_regression_sha256": {
+    "crates/model/tests/sheet_rational_networks.rs": "e1ed8bc7fd3bad023bc2760cc664ad17f0d0f7aec9e463d5bdc4b6b0f781578b"
+  },
+  "hypothesis": "Curve networks reject two rational families even when weights are proportional within each aligned family. Polynomial numerator products can represent the Gordon sum over a positive tensor-product denominator.",
+  "scope": "Open curve networks with common aligned weights within each rational family; no varying denominators within a family, periodic/closed networks, caps/solids or global certificates.",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  }
+}

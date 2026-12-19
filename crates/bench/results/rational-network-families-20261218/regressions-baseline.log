@@ -1,0 +1,23 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.31s
+     Running tests/sheet_rational_network_families.rs (target/release/deps/sheet_rational_network_families-e1de0970b14aeb86)
+
+running 2 tests
+test two_rational_families_still_reject_varying_denominators_and_bad_constraints ... ok
+test two_rational_curve_families_preserve_shapes_weights_and_jets ... FAILED
+
+failures:
+
+---- two_rational_curve_families_preserve_shapes_weights_and_jets stdout ----
+
+thread 'two_rational_curve_families_preserve_shapes_weights_and_jets' (49687493) panicked at crates/model/tests/sheet_rational_network_families.rs:72:10:
+called `Result::unwrap()` on an `Err` value: Unsupported("rational networks require one polynomial curve family")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    two_rational_curve_families_preserve_shapes_weights_and_jets
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_rational_network_families`

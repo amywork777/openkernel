@@ -1,0 +1,21 @@
+{
+  "rust_test_threads": 4,
+  "cargo_build_jobs": 4,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "head": "919ca75d3fbfcf0db4714745689d4a2a5366828c",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": {
+    "crates/bench/examples/rational_network_families.rs": "eff04623f68c2651f6c49e70f378e8eb3dc533e3add8dbb19be7097af9afe830",
+    "crates/bench/results/rational-network-families-20261218/frozen.json": "23a9862f508f89f7b9c279ac7fb43f058867dc2c0cd9b5f1399d5b3ec2052e07",
+    "crates/bench/results/rational-network-families-20261218/referee.py": "158ba468e4f42d17dc337ec4dd690415ac1b3c7a83599cf8f55d8ae75c60c52d",
+    "crates/model/tests/sheet_rational_network_families.rs": "274b84470442ec2dc7ef0786f1b46159b9d5182b9dfb222b081389ddf82f913f"
+  },
+  "commands": [
+    "/usr/bin/python3 /tmp/network-families-expected-failures.py",
+    "cargo run -p openkernel-bench --release --locked --example rational_network_families -- .referee/rational-network-families-baseline --record-baseline",
+    "/usr/bin/python3 crates/bench/results/rational-network-families-20261218/referee.py --output .referee/rational-network-families-baseline --analytic-only"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 39205584896,
+  "disk_terminated": false
+}
