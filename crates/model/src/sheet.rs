@@ -510,10 +510,7 @@ pub fn revolved_sheet(profile: &NurbsCurve, origin: Vec3, axis: Vec3) -> Result<
     if profile.is_periodic() {
         return revolution::closed(profile, s, origin, axis);
     }
-    let (u, v) = (s.u_domain(), s.v_domain());
-    let bottom = NurbsCurve::segment(Vec3::new(u.low, v.low, 0.), Vec3::new(u.high, v.low, 0.))?;
-    let top = NurbsCurve::segment(Vec3::new(u.high, v.high, 0.), Vec3::new(u.low, v.high, 0.))?;
-    trimming::wire_sheet(&s.into(), &[vec![bottom], vec![top]])
+    revolution::open(s)
 }
 
 mod joins;

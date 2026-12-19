@@ -944,8 +944,18 @@ impl<'a> Model<'a> {
                     // bound. Only analytic supports use the seam-pair decoder below.
                     let full_support = closed
                         || matches!(def, Surface::Nurbs(n) if n.is_periodic() == (true, true));
+                    let polar_support = matches!(def, Surface::Nurbs(n) if n.is_periodic().0);
                     let forward = reverse ^ same;
                     let face = self.body.add_face(Some(s), sense(forward), outside, inside);
+                    // A periodic ring direction plus two collapsed end columns
+                    // closes the support just as two periodic directions do.
+                    // Do not discard a point bound on an ordinary open band.
+                    let full_support = full_support
+                        || (polar_support
+                            && self
+                                .body
+                                .face_outline_from(face, |_| None)
+                                .is_some_and(|outline| outline.poles.iter().all(Option::is_some)));
                     if let Some(map) = &mut ids {
                         map.insert(f, face);
                     }

@@ -61,3 +61,42 @@ pub(super) fn closed(
     body.add_face(Some(sid), Sense::Positive, shell, shell);
     finish(body)
 }
+
+// A pole is a collapsed support boundary, not a physical edge. Reuse the
+// topology layer's complete control-hull classifier, so construction, outline
+// validation and integration agree without a second collapse tolerance.
+pub(super) fn open(surface: NurbsSurface) -> Result<Body, ModelError> {
+    let mut body = Body::new(BodyKind::Sheet);
+    let shell = body.add_shell(body.exterior());
+    let sid = body.add_surface(surface.clone(), Sense::Positive);
+    let face = body.add_face(Some(sid), Sense::Positive, shell, shell);
+    let poles = body
+        .face_outline_from(face, |_| None)
+        .ok_or(bad("revolution support has no parameter outline"))?
+        .poles;
+    let (u, v) = (surface.u_domain(), surface.v_domain());
+    let mut wires = Vec::new();
+    if poles[0].is_none() {
+        wires.push(vec![NurbsCurve::segment(
+            Vec3::new(u.low, v.low, 0.),
+            Vec3::new(u.high, v.low, 0.),
+        )?]);
+    }
+    if poles[1].is_none() {
+        wires.push(vec![NurbsCurve::segment(
+            Vec3::new(u.high, v.high, 0.),
+            Vec3::new(u.low, v.high, 0.),
+        )?]);
+    }
+    let size = surface.points().iter().fold(body.res_size(), |size, p| {
+        size.max(2. * p.x.abs())
+            .max(2. * p.y.abs())
+            .max(2. * p.z.abs())
+    });
+    if !wires.is_empty() {
+        body = super::trimming::wire_sheet(&surface.into(), &wires)?;
+    }
+    body.set_resolution(size, body.res_linear())
+        .map_err(|_| bad("invalid revolution size box"))?;
+    finish(body)
+}
