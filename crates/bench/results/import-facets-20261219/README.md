@@ -1,6 +1,6 @@
 # Explicit AP242 faceted import, local evidence
 
-This is not a publication receipt. Full source gates and the 512-case exact-import regression replay remain pending.
+This is not a publication receipt. Local source gates passed (format check, strict STEP clippy, and 210 tests). The complete 512-case replay passed a paired audit: every case field other than runtime is identical to baseline, with zero lost matches. Native repair retains 500 imports and 492 mass matches; strict native retains 473 imports and 467 mass matches. The fixed 1e-7 m repair budget and 60-second per-case timeout are unchanged. Compressed full records, provenance hashes, the reproducible audit, and gate logs are archived here. Publication still requires the current coordination owner to release its turn.
 
 `read_tessellated` reads product triangle representations. `TessellatedMesh::to_faceted_solid` explicitly builds planar triangular faces from one closed, consistently wound manifold shell. It does not change `read_text`, weld nearby vertices, reconstruct analytic surfaces, fill holes or certify arbitrary global self-intersection. Faceted results never count as exact analytic imports.
 
