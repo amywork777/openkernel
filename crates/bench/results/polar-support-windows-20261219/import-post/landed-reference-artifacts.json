@@ -1,0 +1,15 @@
+{
+  "baseline_report": {
+    "path": "crates/bench/results/import-facets-20261219/baseline-512.json.gz",
+    "compressed_sha256": "e1543c4686c6bb4ce74f2a135e86631b5aae2b15cde5626f88728de77a4de871",
+    "raw_sha256": "8b4ea23d9b57c3093399741af63ef6326e763e862a95e95285125e4ff6881396"
+  },
+  "tess-audit.json": {
+    "path": "crates/bench/results/import-facets-20261219/tess-audit.json",
+    "sha256": "07b2af7dd340a18fe0469f5b6bf71fba0118a67a04611f8ac3c46574e1693c44"
+  },
+  "faceted-fresh-registration.json": {
+    "path": "crates/bench/results/import-facets-20261219/faceted-fresh-registration.json",
+    "sha256": "761d9f2dd7e27bd3818c2cdbda6ae3421397d814dde1f922d411ed73563afb3e"
+  }
+}

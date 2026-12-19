@@ -1,0 +1,82 @@
+test_cli_writes_raw_hashes_and_keeps_inputs_unchanged (test_audit_replay.ReplayAuditTests.test_cli_writes_raw_hashes_and_keeps_inputs_unchanged) ... ok
+test_error_type_message_line_and_relative_path_remain_strict (test_audit_replay.ReplayAuditTests.test_error_type_message_line_and_relative_path_remain_strict) ... ok
+test_external_paths_and_prefix_collisions_remain_strict (test_audit_replay.ReplayAuditTests.test_external_paths_and_prefix_collisions_remain_strict) ... ok
+test_identity_duplicates_counts_and_summary_remain_strict (test_audit_replay.ReplayAuditTests.test_identity_duplicates_counts_and_summary_remain_strict) ... ok
+test_invalid_root_or_marker_fails_closed (test_audit_replay.ReplayAuditTests.test_invalid_root_or_marker_fails_closed) ... ok
+test_numeric_geometry_status_validity_and_timing_other_than_seconds_strict (test_audit_replay.ReplayAuditTests.test_numeric_geometry_status_validity_and_timing_other_than_seconds_strict) ... ok
+test_only_explicit_root_and_runtime_are_ignored (test_audit_replay.ReplayAuditTests.test_only_explicit_root_and_runtime_are_ignored) ... ok
+test_other_text_fields_are_not_dropped (test_audit_replay.ReplayAuditTests.test_other_text_fields_are_not_dropped) ... ok
+test_provenance_remains_strict (test_audit_replay.ReplayAuditTests.test_provenance_remains_strict) ... ok
+test_root_with_regex_characters (test_audit_replay.ReplayAuditTests.test_root_with_regex_characters) ... ok
+test_unchanged_report (test_audit_replay.ReplayAuditTests.test_unchanged_report) ... ok
+test_archive_member_verified_without_extracting_other_files (test_harness.HarnessTests.test_archive_member_verified_without_extracting_other_files) ... ok
+test_comparison_detects_shift_volume_and_invalid_shape (test_harness.HarnessTests.test_comparison_detects_shift_volume_and_invalid_shape) ... ok
+test_manifest_paths_and_hashes (test_harness.HarnessTests.test_manifest_paths_and_hashes) ... ok
+test_referee_cache_requires_matching_inputs_and_output (test_harness.HarnessTests.test_referee_cache_requires_matching_inputs_and_output) ... ok
+test_sheet_comparison_uses_area_centroid (test_harness.HarnessTests.test_sheet_comparison_uses_area_centroid) ... ok
+test_subprocess_timeout_crash_and_bad_json (test_harness.HarnessTests.test_subprocess_timeout_crash_and_bad_json) ... ok
+test_summary_reports_healing_losses_separately_from_best_import (test_harness.HarnessTests.test_summary_reports_healing_losses_separately_from_best_import) ... ok
+test_unresolved_native_faults_are_not_import_success (test_harness.HarnessTests.test_unresolved_native_faults_are_not_import_success) ... ok
+test_compound_volume_centroid_is_weighted_per_solid (test_occt.RefereeTests.test_compound_volume_centroid_is_weighted_per_solid) ... ok
+test_declared_uncertainty_changes_validity_without_moving_geometry (test_occt.RefereeTests.test_declared_uncertainty_changes_validity_without_moving_geometry) ... ok
+test_extrusion_mass_is_independent_of_profile_knot_spacing (test_occt.RefereeTests.test_extrusion_mass_is_independent_of_profile_knot_spacing) ... ok
+test_gauss_rule_integrates_polynomials_and_has_unit_symmetry (test_occt.RefereeTests.test_gauss_rule_integrates_polynomials_and_has_unit_symmetry) ... ok
+test_independent_definition_transfer_keeps_auxiliary_sheets (test_occt.RefereeTests.test_independent_definition_transfer_keeps_auxiliary_sheets) ... ok
+test_independent_void_transfer_preserves_cavity_shell (test_occt.RefereeTests.test_independent_void_transfer_preserves_cavity_shell) ... ok
+test_open_face_has_area_but_no_enclosed_volume (test_occt.RefereeTests.test_open_face_has_area_but_no_enclosed_volume) ... ok
+test_periodic_spline_seam_preserves_analytic_disc_centroid (test_occt.RefereeTests.test_periodic_spline_seam_preserves_analytic_disc_centroid) ... ok
+test_rectangular_spline_face_accepts_subdivided_sides_and_reversal (test_occt.RefereeTests.test_rectangular_spline_face_accepts_subdivided_sides_and_reversal) ... ok
+test_rectangular_spline_quadrature_matches_analytic_cylinder_patch (test_occt.RefereeTests.test_rectangular_spline_quadrature_matches_analytic_cylinder_patch) ... ok
+test_solid_rectangle_refinement_preserves_other_measurements (test_occt.RefereeTests.test_solid_rectangle_refinement_preserves_other_measurements) ... ok
+test_spherical_pcurve_reprojection_keeps_original_geometry (test_occt.RefereeTests.test_spherical_pcurve_reprojection_keeps_original_geometry) ... ok
+test_spline_area_resolves_an_interior_stationary_line (test_occt.RefereeTests.test_spline_area_resolves_an_interior_stationary_line) ... ok
+test_translated_box_units_topology_and_mass (test_occt.RefereeTests.test_translated_box_units_topology_and_mass) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 0.320s
+
+OK
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******
+
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******
+[0m
+[32;1m******        Transferring Shape, ShapeType = 2                      ******
+[0m
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******
+
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******
+[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******
+[0m
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******
+
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******
+[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******
+[0m
+[32;1m** WorkSession : Sending all data
+[0m
+[32;1m Step File Name : /var/folders/yv/cvfk2h9x7wz0y8rh04m3sdm00000gn/T/tmpctgyjxlu/parts.step(526 ents)  Write  Done
+[0m
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******
+
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******
+[0m
+[32;1m******        Transferring Shape, ShapeType = 0                      ******
+[0m
+[32;1m** WorkSession : Sending all data
+[0m
+[32;1m Step File Name : /var/folders/yv/cvfk2h9x7wz0y8rh04m3sdm00000gn/T/tmpuxgrn_5v/cavity.step(680 ents)  Write  Done
+[0m

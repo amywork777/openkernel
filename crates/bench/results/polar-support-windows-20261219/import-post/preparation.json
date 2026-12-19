@@ -1,0 +1,5 @@
+{
+  "source": "857a300a35051df5cdc65ad147a6d464b508b16c",
+  "reference_cache": "read-only symlinks to original data; replay unlinks stale report/healed links",
+  "original_scripts": "/private/tmp/openkernel-import-healing-takeover/.referee/takeover"
+}

@@ -1,0 +1,8 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-math v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/math)
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+   Compiling import-mesh-probe v0.0.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/takeover/mesh-probe)
+    Finished `release` profile [optimized] target(s) in 18.49s

@@ -1,0 +1,1 @@
+{"state": "failed", "source": "857a300a35051df5cdc65ad147a6d464b508b16c", "error": "Command '['python3', '/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/takeover/combined/audit-paired.py']' returned non-zero exit status 1.", "completed": ["rebuild-import", "rebuild-mesh", "replay-512"]}

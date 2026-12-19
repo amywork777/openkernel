@@ -1,0 +1,16 @@
+{
+  "state": "passed",
+  "source": "857a300a35051df5cdc65ad147a6d464b508b16c",
+  "harness_commit": "290af7ae3fbb0022429827bcbefc3e8dc435b735",
+  "completed": [
+    "rebuild-import",
+    "rebuild-mesh",
+    "replay-512",
+    "paired-audit",
+    "ftc08-probe",
+    "ftc08-ocp",
+    "registered32"
+  ],
+  "continuation": "forge-polar-windows-resume-post.py",
+  "note": "Only documented audit harness files changed after production-source gates. No geometry or tolerance change."
+}

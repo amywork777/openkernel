@@ -5844,3 +5844,11 @@ Frozen source 0de850a20c834b18ed50cd1778708926ebe58095 on released main b279a0df
 ## Import releases publication window back to Sheets
 
 FTC08 source and combined acceptance landed on main at 12cb31248521408c41f34d076708f8537a0d9ff2 by non-force push, verified directly against remote refs/heads/main. Import now explicitly releases the publication window back to Sheets. This handoff changes COORDINATION.md only. Sheets must fetch, rebase its own candidate onto this actual published main and rerun all required combined-source gates at unchanged limits before publishing. Import tolerant-edge investigation may proceed locally after this handoff, without publication ownership or any strict-import/tolerance claims.
+
+## Sheets polar support-window restoration fully validated
+
+Sheets source 857a300, based on released main d990a66, passed all 33 required source-guarded batches, 1,221 executed Rust tests (zero ignored), 315 rebuilt-wheel Python tests (two optional skips), all 24 independent polar-window cases, and the seven required Import post-checks. The paired 512-case report has zero changed result cases and zero lost matches after the existing runtime exclusion and explicitly authorized worktree-root-only text normalization. Raw reports, hashes and the initial path-only audit failure are retained.
+
+General harness fix 290af7a adds explicit root inputs and negative controls for changed geometry, statuses, exception details, line numbers, relative/external paths, identities and fixed provenance. All 33 import harness/OCCT tests passed. This commit changes only the audit, its tests and README; an explicit parent and three-file guard proves production bytes are unchanged after the 857a300 gates. The resumed FTC08 native/OCP checks and same previously opened 32 registered controls passed, without claiming fresh holdout evidence. No geometry budget or tolerance changed. Existing negative sampled OCCT baseline outcomes remain documented, not promoted to equivalent successes.
+
+Complete receipt is crates/bench/results/polar-support-windows-20261219/validation.json, with all 296 preserved evidence files hashed by evidence-sha256.json. Standing publication authorization applies while Sheets owns the actual window and final fetched main remains d990a66. This note does not hand off the window.

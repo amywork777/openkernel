@@ -1,0 +1,12 @@
+[package]
+name = "import-mesh-probe"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+openkernel-step = { path = "../../../crates/step" }
+openkernel-model = { path = "../../../crates/model" }
+openkernel-topo = { path = "../../../crates/topo" }
+openkernel-geom = { path = "../../../crates/geom" }
+
+[workspace]

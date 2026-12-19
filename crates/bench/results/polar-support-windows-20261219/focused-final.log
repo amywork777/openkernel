@@ -1,0 +1,56 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo test -p openkernel-model --release --locked --test sheet_polar_windows --test sheet_polar_revolutions --test sheet_closed_offsets
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.40s
+     Running tests/sheet_closed_offsets.rs (target/release/deps/sheet_closed_offsets-7018e30266973f44)
+
+running 4 tests
+test complete_analytic_offsets_still_reject_singular_and_self_intersecting_supports ... ok
+test complete_torus_windows_restore_a_closed_face_from_arbitrary_chart_origins ... ok
+test complete_analytic_offsets_preserve_closed_topology_and_oriented_normals ... ok
+test spherical_polar_windows_have_only_physical_boundaries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/sheet_polar_revolutions.rs (target/release/deps/sheet_polar_revolutions-399a9a66e72604d2)
+
+running 3 tests
+test full_spherical_revolution_has_no_collapsed_boundary_edges ... ok
+test small_nonzero_axis_clearance_keeps_both_real_rims ... ok
+test polar_rims_preserve_both_meridian_directions_and_rigid_poses ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/sheet_polar_windows.rs (target/release/deps/sheet_polar_windows-5d7ab7ee0f097d87)
+
+running 2 tests
+test polar_caps_keep_real_rims_and_near_pole_bands_do_not_collapse ... ok
+test polar_support_restoration_has_no_collapsed_rims_in_either_chart ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+cargo clippy -p openkernel-model -p openkernel-bench --all-targets --all-features --locked -- -D warnings
+   Compiling crossbeam-utils v0.8.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+    Checking openkernel-math v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/math)
+   Compiling rayon-core v1.13.0
+    Checking openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Checking either v1.19.0
+    Checking openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+    Checking rayon v1.12.0
+    Checking openkernel-corpus v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/corpus)
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Checking openkernel-xt v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/xt)
+    Checking openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+    Checking openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.98s
+cargo run -p openkernel-bench --release --locked --example polar_support_windows -- .referee/polar-support-windows
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.66s
+     Running `target/release/examples/polar_support_windows .referee/polar-support-windows`
+/usr/bin/python3 crates/bench/results/polar-support-windows-20261219/referee.py .referee/polar-support-windows
+{"cases": 24, "native": 24, "occt_valid": 24, "accepted": 24}
+POLAR_WINDOWS_FOCUSED_PASS
