@@ -1,0 +1,9 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo run -p openkernel-bench --release --locked --example polar_support_windows -- .referee/polar-support-windows-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.40s
+     Running `target/release/examples/polar_support_windows .referee/polar-support-windows-baseline`
+/usr/bin/python3 crates/bench/results/polar-support-windows-20261219/referee.py .referee/polar-support-windows-baseline --record-baseline
+{"cases": 24, "native": 0, "occt_valid": 24, "accepted": 0}
