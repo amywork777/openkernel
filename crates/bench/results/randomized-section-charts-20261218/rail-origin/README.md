@@ -1,0 +1,7 @@
+# Segment-relative monotonicity; local development evidence
+
+The transformed folded-fan regression failed before the new centre charts, in the existing intersection-rail parameter map. A six-ULP extension [1, 1.00000000000000133] has strictly positive exact Bezier derivative controls, but adding the segment origin rounds two distinct controls to the same value. An independent 80-digit calculation reproduces this at three parameter origins.
+
+The correction checks the identical strict positive-control criterion in coordinates relative to the segment start, matching the existing polynomial evaluation. It changes no knots, stored geometry, endpoint jets, thresholds, work limits or scoring. The new origin-invariance regression compiles and fails on the old arithmetic, then passes. The initial test-literal compile error is retained separately and is not counted as a compiled red result.
+
+All five rail-map tests, the folded-cylinder integration regression at the original pose and rotated/translated scales 0.5 and 2, and strict model all-target/all-feature Clippy pass on rebased predecessor 3dec156 plus the exact recorded source diff. Earlier pre-rebase evidence is development only, excluded from final acceptance. Raw diagnostic patches/binaries remain under .referee. Full combined-source gates/rebuilt wheel/25 current surfacing templates / 552 paired cases still precede the untouched 36-case holdout. No full-validation or publication claim; Sheets retains the actual window and no Onshape calls are made.

@@ -1,0 +1,9 @@
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/model)
+    Finished `release` profile [optimized] target(s) in 14.09s
+     Running tests/section_chart_blends.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/section_chart_blends-c8c46dda44ea2834)
+
+running 1 test
+test folded_cylinder_fan_keeps_its_branch_and_smooth_contacts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.51s
+

@@ -1,0 +1,9 @@
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/model)
+error[E0610]: `{integer}` is a primitive type and therefore doesn't have fields
+   --> crates/model/src/blend/variable/spline/rail.rs:229:21
+    |
+229 |         for a in [0._f64, 1., 1024.] {
+    |                     ^^^^
+
+For more information about this error, try `rustc --explain E0610`.
+error: could not compile `openkernel-model` (lib test) due to 1 previous error

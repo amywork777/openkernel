@@ -1,0 +1,22 @@
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/model)
+    Finished `release` profile [optimized] target(s) in 11.08s
+     Running unittests src/lib.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 1 test
+test blend::variable::spline::rail::tests::monotonicity_is_independent_of_the_parameter_origin ... FAILED
+
+failures:
+
+---- blend::variable::spline::rail::tests::monotonicity_is_independent_of_the_parameter_origin stdout ----
+
+thread 'blend::variable::spline::rail::tests::monotonicity_is_independent_of_the_parameter_origin' (49746438) panicked at crates/model/src/blend/variable/spline/rail.rs:233:13:
+origin 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    blend::variable::spline::rail::tests::monotonicity_is_independent_of_the_parameter_origin
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 71 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --lib`

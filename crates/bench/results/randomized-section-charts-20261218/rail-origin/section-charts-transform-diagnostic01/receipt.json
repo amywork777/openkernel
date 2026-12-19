@@ -1,0 +1,20 @@
+{
+  "status": "failed",
+  "source": "3dec1566e2b6819599aadaf3e1120ff33fc38820",
+  "worktree_sha256": "a50cbf9fd6c96b4bb1488e3bb4346b7de40832131f49f17e4df66c103167cb02",
+  "command": [
+    "/Users/amyzhou/.cargo/bin/cargo",
+    "test",
+    "-p",
+    "openkernel-model",
+    "--release",
+    "--locked",
+    "--offline",
+    "--test",
+    "section_chart_blends",
+    "--",
+    "--nocapture"
+  ],
+  "minimum_free_GiB": 36.41160202026367,
+  "returncode": 101
+}

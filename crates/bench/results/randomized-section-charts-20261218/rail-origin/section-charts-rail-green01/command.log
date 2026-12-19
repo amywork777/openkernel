@@ -1,0 +1,13 @@
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/model)
+    Finished `release` profile [optimized] target(s) in 11.05s
+     Running unittests src/lib.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 5 tests
+test blend::variable::spline::rail::tests::monotonicity_is_independent_of_the_parameter_origin ... ok
+test blend::variable::spline::rail::tests::quintic_map_has_exact_endpoints_and_one_sided_jets ... ok
+test blend::variable::spline::rail::tests::extended_intersection_rail_keeps_geometric_jets_across_chart_joins ... ok
+test blend::variable::spline::rail::tests::extended_rail_distance_preserves_the_analytic_radius_law ... ok
+test blend::variable::spline::rail::tests::intersection_chart_map_preserves_locus_and_continuous_geometric_jets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.03s
+

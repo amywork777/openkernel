@@ -1,0 +1,33 @@
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-chart-trace/crates/model)
+    Finished `release` profile [optimized] target(s) in 14.08s
+     Running tests/section_chart_blends.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/section_chart_blends-c8c46dda44ea2834)
+
+running 1 test
+DIAGNOSTIC TRANSFORM scale 1 rotated false
+DIAGNOSTIC PRIMARY Edge#0 descendants [Edge#0]
+DIAGNOSTIC PRIMARY COMPLETE Edge#0
+DIAGNOSTIC OVERFLOW crates/model/src/blend/network.rs:312
+DIAGNOSTIC ATLAS TRIGGER fs [Face#2, Face#3] constraints {Face#2, Face#3} route Ok(Some(1.0)) extent 13.33202765725491
+DIAGNOSTIC ATLAS BEGIN fs [Face#2, Face#3] extent 13.33202765725491 orientation 1 ends [Vec3 { x: -6.999464424480587, y: 0.9489397077602314, z: -1.815206439676391 }, Vec3 { x: -1.5813586449301993, y: 0.3239983674895832, z: -0.23890353411242143 }]
+DIAGNOSTIC ATLAS MARCH orientation 1 walked 13.022875126140528 points 127
+DIAGNOSTIC ATLAS ROUTE Ok(127)
+DIAGNOSTIC ATLAS ACCEPTED fs [Face#2, Face#3] route Some(1.0) points 127
+DIAGNOSTIC TRANSFORM scale 0.5 rotated true
+DIAGNOSTIC PRIMARY Edge#0 descendants [Edge#0]
+DIAGNOSTIC SPLINE NONE crates/model/src/blend/variable/spline.rs:126
+DIAGNOSTIC PRIMARY Edge#0 descendants [Edge#0]
+DIAGNOSTIC SPLINE NONE crates/model/src/blend/variable/spline.rs:126
+
+thread 'folded_cylinder_fan_keeps_its_branch_and_smooth_contacts' (49694340) panicked at crates/model/tests/section_chart_blends.rs:57:35:
+scale 0.5, rotated true: TooLarge(Edge#0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test folded_cylinder_fan_keeps_its_branch_and_smooth_contacts ... FAILED
+
+failures:
+
+failures:
+    folded_cylinder_fan_keeps_its_branch_and_smooth_contacts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+error: test failed, to rerun pass `-p openkernel-model --test section_chart_blends`

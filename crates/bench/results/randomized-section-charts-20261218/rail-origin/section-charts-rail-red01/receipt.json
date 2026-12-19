@@ -1,0 +1,18 @@
+{
+  "status": "failed",
+  "source": "3dec1566e2b6819599aadaf3e1120ff33fc38820",
+  "worktree_sha256": "38ede3b2e88f4f9f22616f2d2462dec6557b5b99c6f5b704534a3e7fa5949468",
+  "command": [
+    "/Users/amyzhou/.cargo/bin/cargo",
+    "test",
+    "-p",
+    "openkernel-model",
+    "--release",
+    "--locked",
+    "--offline",
+    "--lib",
+    "blend::variable::spline::rail::tests::monotonicity_is_independent_of_the_parameter_origin"
+  ],
+  "minimum_free_GiB": 36.38907241821289,
+  "returncode": 101
+}

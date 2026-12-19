@@ -1,0 +1,21 @@
+{
+  "status": "pass",
+  "source": "3dec1566e2b6819599aadaf3e1120ff33fc38820",
+  "worktree_sha256": "a6dd3573425e60c01a8e2744265eaec1b47983ef28355d40f0da013b0330938b",
+  "command": [
+    "/Users/amyzhou/.cargo/bin/cargo",
+    "clippy",
+    "-p",
+    "openkernel-model",
+    "--all-targets",
+    "--all-features",
+    "--release",
+    "--locked",
+    "--offline",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "minimum_free_GiB": 36.39741134643555,
+  "returncode": 0
+}

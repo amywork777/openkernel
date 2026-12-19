@@ -46,6 +46,25 @@ fn intersection(curve: &Curve) -> bool {
     }
 }
 
+// Positive Bezier derivative controls certify a monotone map.
+fn monotone(a: f64, b: f64, slopes: [f64; 2], bends: [f64; 2]) -> bool {
+    let [m, n] = slopes;
+    let [aa, bb] = bends;
+    // Translation does not affect monotonicity. Keep the controls relative
+    // to the segment origin, as in at(): adding a large origin can collapse
+    // distinct controls of a short interval to the same floating-point value.
+    let h = b - a;
+    let controls = [
+        0.,
+        m / 5.,
+        2. * m / 5. + aa / 20.,
+        h - 2. * n / 5. + bb / 20.,
+        h - n / 5.,
+        h,
+    ];
+    controls.iter().all(|x| x.is_finite()) && controls.windows(2).all(|w| w[1] > w[0])
+}
+
 impl Parameter {
     pub fn new(
         curve: &Curve,
@@ -138,19 +157,7 @@ impl Parameter {
                 let acceleration = jets[k].d2 * delta.powi(2);
                 -v.dot(acceleration) / v.norm_squared() * slopes[k].powi(2)
             });
-            let [m, n] = slopes;
-            let [aa, bb] = bends;
-            let controls = [
-                a,
-                a + m / 5.,
-                a + 2. * m / 5. + aa / 20.,
-                b - 2. * n / 5. + bb / 20.,
-                b - n / 5.,
-                b,
-            ];
-            // Positive Bezier derivative controls certify a monotone map.
-            if controls.iter().any(|x| !x.is_finite()) || controls.windows(2).any(|w| w[1] <= w[0])
-            {
+            if !monotone(a, b, slopes, bends) {
                 return None;
             }
             segments.push(Segment {
@@ -220,6 +227,18 @@ impl Parameter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn monotonicity_is_independent_of_the_parameter_origin() {
+        for a in [0.0_f64, 1., 1024.] {
+            let width = 6. * f64::EPSILON * a.max(1.);
+            let b = a + width;
+            let h = b - a;
+            assert!(monotone(a, b, [1.05 * h; 2], [0.; 2]), "origin {a}");
+            assert!(!monotone(a, b, [2. * h; 2], [0.; 2]));
+            assert!(!monotone(a, a, [0.; 2], [0.; 2]));
+        }
+    }
 
     #[test]
     fn quintic_map_has_exact_endpoints_and_one_sided_jets() {
