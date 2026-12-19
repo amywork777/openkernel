@@ -11,3 +11,7 @@ The local fix removes collapsed V rims using the existing topology layer's full 
 Focused regressions cover both profile directions, posed geometry, scales 0.01 through 10, large translation, near-axis nonzero rims, AP214/AP242 and STEP/XT topology/area/dense support readbacks. The independent referee derives exact rational conics with SciPy, samples each STEP support at 561 points, and compares adaptive analytic and OCCT areas. Its original baseline unit observation was incorrect and is explicitly excluded in the baseline manifest; corrected baseline evidence preserves the original inputs and artifacts.
 
 At this source commit the focused tests and strict model/STEP/bench Clippy pass; the full combined-source and wheel gates have not yet run. No publication claim.
+
+Final combined-source validation passed all 29 fresh, source-guarded batches on 783ff5e above published 88a5ace. Counts are 1,212 Rust tests (zero ignored) and 315 Python tests (two skips), with a rebuilt wheel verified against the installed extension. All 28 preceding control batches were preserved. The 24 new independent cases and all STEP/XT native readbacks passed unchanged tolerances. One runner timeout interrupted exchange2; the incomplete evidence is excluded and a complete fresh rerun passed.
+
+This is a fully validated LOCAL candidate only. No push or new publication authorization is implied. See validation.json and full-gates.log for evidence and explicit limitations.

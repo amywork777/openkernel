@@ -1,0 +1,19 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 783ff5e234680b07ddc44a01972cf4ed6223baae && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 88a5ace56266431ea8118c589b62187f7beff916
+git rev-parse HEAD
+783ff5e234680b07ddc44a01972cf4ed6223baae
+test "$(git rev-parse HEAD)" = 783ff5e234680b07ddc44a01972cf4ed6223baae && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 88a5ace56266431ea8118c589b62187f7beff916
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-fitted-offsets-20261217/generate.py
+Generated24 closed fitted offsets 24 accepted
+test "$(git rev-parse HEAD)" = 783ff5e234680b07ddc44a01972cf4ed6223baae && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 88a5ace56266431ea8118c589b62187f7beff916
+test "$(git rev-parse HEAD)" = 783ff5e234680b07ddc44a01972cf4ed6223baae && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = 88a5ace56266431ea8118c589b62187f7beff916
+/usr/bin/python3 crates/bench/results/closed-fitted-offsets-20261217/referee.py
+PASS 0.01-0--1-u area 9.176178490820733e-11 volume 3.798769230459047e-09
+PASS 0.01-0--1-v area 9.60359037213948e-11 volume 4.636447337288964e-09
+PASS 0.01-0--1-both area 9.325000519420697e-11 volume 4.025209165223152e-09
+PASS 0.01-0-1-u area 8.770650210653743e-11 volume 4.490338596210282e-09
+PASS 0.01-0-1-v area 9.17903410854065e-11 volume 4.057916478208799e-09
+PASS 0.01-0-1-both area 8.908847106365271e-11 volume 4.31942941816382e-09
+PASS 0.01-1--1-u area 9.122343920490524e-11 volume 4.472455783249153e-09
+PASS 0.01-1--1-v area 8.68230338089518e-11 volume 4.931830901005166e-09
