@@ -1,5 +1,5 @@
 {
-  "status": "local_candidate_blocked_by_disk",
+  "status": "interrupted_run_archived_disk_recovered",
   "timestamp_utc": "2026-12-19T03:57:41.356978+00:00",
   "source": "8a580c0ed06d9acfac40398ffdd5356fd3c9d6ec",
   "base": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
@@ -33,5 +33,9 @@
   "publication_window_owner": "Sheets",
   "coordination_release": "a8e804650cb44e20fe9f5cac2db2b00c8813c76c",
   "previous_published_milestone": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
-  "resume": "Restore live disk above the strict floor with build headroom; verify actual publication ownership and main, rebase if moved, then run all fresh complete gates/referees/wheel tests. Never count the interrupted core1 log or prior milestone counts for this candidate."
+  "resume": "Restore live disk above the strict floor with build headroom; verify actual publication ownership and main, rebase if moved, then run all fresh complete gates/referees/wheel tests. Never count the interrupted core1 log or prior milestone counts for this candidate.",
+  "recovery_observed_free_bytes": 24566120448,
+  "recovery_timestamp_utc": "2026-12-19T03:58:11.096954+00:00",
+  "discarded_for_final_validation": true,
+  "next_run_test_threads": 4
 }
