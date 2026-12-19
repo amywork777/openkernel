@@ -13,4 +13,3 @@ test two_orientation_tolerances_share_a_primary_datum ... ok
 test closed_triangle_shell_becomes_an_explicit_faceted_solid ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-
