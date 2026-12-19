@@ -1,0 +1,7 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo fmt --all
+cargo run -p openkernel-bench --release --locked --example transposed_polar_imports -- .referee/transposed-polar-imports-baseline-d6cbafa
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.66s
+     Running `target/release/examples/transposed_polar_imports .referee/transposed-polar-imports-baseline-d6cbafa`
