@@ -333,6 +333,9 @@ fn strip(
             .map(|t| (t - domain[0]) / (domain[1] - domain[0])),
     );
     knots.push(1.);
+    if let Some(trace) = centre_guide {
+        knots.extend(trace.breaks());
+    }
     knots.sort_by(f64::total_cmp);
     let measure = (!matches!(law, Law::Constant(_))).then(|| {
         law::Measure::new(

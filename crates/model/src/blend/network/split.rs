@@ -9,6 +9,7 @@ use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, EntityRef, FaceId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod atlas;
 mod transition;
 
 struct Branch {
@@ -414,7 +415,7 @@ pub(super) fn round(
                         .map(|&j| balls[j].centre.distance(source.position(parents[j])))
                         .sum::<f64>()
                     + source.res_linear();
-                Trace::with_extent(
+                Trace::with_route(
                     source,
                     e.faces,
                     constraints[e.ends[0]]
@@ -424,6 +425,7 @@ pub(super) fn round(
                     e.ends.map(|j| balls[j].centre),
                     r,
                     extent,
+                    atlas::source_direction(source, e.faces, old).map(Some),
                 )
                 .ok()
             } else {
@@ -579,7 +581,7 @@ pub(super) fn round(
         }
         guides.insert(
             mapped[j],
-            Trace::with_extent(
+            Trace::with_route(
                 &body,
                 e.faces.map(|f| faces[&f]),
                 constraints,
@@ -626,6 +628,9 @@ pub(super) fn round(
                 } else {
                     4. * r
                 },
+                e.old
+                    .map(|old| atlas::source_direction(source, e.faces, old))
+                    .transpose(),
             )?,
         );
     }
@@ -868,6 +873,7 @@ pub(super) struct Trace {
     radius: f64,
     points: Vec<Vec3>,
     determinant_sign: f64,
+    sections: Vec<openkernel_geom::ChartPoint>,
 }
 impl Trace {
     #[cfg(test)]
@@ -880,6 +886,7 @@ impl Trace {
     ) -> Result<Self> {
         Self::with_extent(body, fs, constraints, ends, radius, 4. * radius)
     }
+    #[cfg(test)]
     fn with_extent(
         body: &Body,
         fs: [FaceId; 2],
@@ -888,12 +895,24 @@ impl Trace {
         radius: f64,
         extent: f64,
     ) -> Result<Self> {
+        Self::with_route(body, fs, constraints, ends, radius, extent, Ok(None))
+    }
+    fn with_route(
+        body: &Body,
+        fs: [FaceId; 2],
+        constraints: BTreeSet<FaceId>,
+        ends: [Vec3; 2],
+        radius: f64,
+        extent: f64,
+        route: Result<Option<f64>>,
+    ) -> Result<Self> {
         let mut trace = Self {
             fs,
             constraints,
             ends,
             radius,
             points: Vec::new(),
+            sections: Vec::new(),
             determinant_sign: {
                 let axis = need((ends[1] - ends[0]).normalized(), "centre axis")?;
                 let ns = fs.map(|f| {
@@ -914,6 +933,14 @@ impl Trace {
             || length > extent
         {
             return Err("nonlocal centre guide".into());
+        }
+        let axis = need((ends[1] - ends[0]).normalized(), "centre section direction")?;
+        let [a, b] = fs.map(|f| {
+            support(body, f).and_then(|s| need(s.normal_near(ends[1]), "last section normal"))
+        });
+        if a?.cross(b?).dot(axis) * trace.determinant_sign < 0. {
+            trace.split_sections(body, extent, route?)?;
+            return Ok(trace);
         }
         // Predict in the section plane before correcting. The axial travel
         // is not a Newton correction and must not spend the radius-sized
@@ -967,6 +994,9 @@ impl Trace {
         if !u.is_finite() || !(0. ..=1.).contains(&u) {
             return None;
         }
+        if !self.sections.is_empty() {
+            return self.chart_at(body, u);
+        }
         let x = u * (self.points.len() - 1) as f64;
         let k = (x.floor() as usize).min(self.points.len() - 2);
         let seed = self.points[k].lerp(self.points[k + 1], x - k as f64);
@@ -980,6 +1010,16 @@ impl Trace {
     fn correct(&self, body: &Body, u: f64, seed: Vec3) -> Result<Vec3> {
         let axis = need((self.ends[1] - self.ends[0]).normalized(), "centre section")?;
         let plane = self.ends[0].lerp(self.ends[1], u);
+        self.correct_section(body, plane, axis, self.determinant_sign, seed)
+    }
+    fn correct_section(
+        &self,
+        body: &Body,
+        plane: Vec3,
+        axis: Vec3,
+        orientation: f64,
+        seed: Vec3,
+    ) -> Result<Vec3> {
         let mut c = seed + axis * (plane - seed).dot(axis);
         let tolerance = 0.01 * body.res_linear();
         let mut converged = false;
@@ -999,7 +1039,7 @@ impl Trace {
                 || !rows.iter().all(|n| n.is_finite())
                 || !rhs.iter().all(|x| x.is_finite())
                 || !det.is_finite()
-                || det * self.determinant_sign < 1e-5
+                || det * orientation < 1e-5
                 || determinant.is_some_and(|d| d * det <= 0.)
             {
                 return Err("singular centre section".into());
@@ -1025,7 +1065,7 @@ impl Trace {
             .map(|f| support(body, f).and_then(|s| need(s.normal_near(c), "final centre normal")));
         let [a, b] = ns;
         let det = a?.cross(b?).dot(axis);
-        if !det.is_finite() || det * self.determinant_sign < 1e-5 {
+        if !det.is_finite() || det * orientation < 1e-5 {
             return Err("centre branch orientation changed".into());
         }
         for f in &self.constraints {
@@ -1258,6 +1298,43 @@ mod tests {
             }
             assert!(trace.at(&body, 0.).unwrap().distance(ends[0]) <= tolerance);
             assert!(trace.at(&body, 1.).unwrap().distance(ends[1]) <= tolerance);
+            let domain = trace.sections.last().unwrap().t;
+            for triple in trace.sections.windows(3) {
+                let u = triple[1].t / domain;
+                let h =
+                    ((triple[1].t - triple[0].t).min(triple[2].t - triple[1].t) / domain) * 1e-5;
+                let at = trace.at(&body, u).unwrap();
+                let before = (at - trace.at(&body, u - h).unwrap()) / h;
+                let after = (trace.at(&body, u + h).unwrap() - at) / h;
+                assert!(before.distance(after) <= 2e-5 * before.norm().max(after.norm()));
+            }
+            let whole_loop_bound = 6. * PI * rho;
+            assert!(matches!(
+                Trace::with_extent(
+                    &body,
+                    fs,
+                    fs.into_iter().collect(),
+                    ends,
+                    radius,
+                    whole_loop_bound
+                ),
+                Err(Failure::Unsupported("ambiguous split section routes"))
+            ));
+            // An inherited orientation may select the longer route; never
+            // substitute a shortest-path preference for source provenance.
+            let longer = Trace::with_route(
+                &body,
+                fs,
+                fs.into_iter().collect(),
+                ends,
+                radius,
+                whole_loop_bound,
+                Ok(Some(-1.)),
+            )
+            .unwrap();
+            let middle = longer.at(&body, 0.5).unwrap() - origin;
+            let angle = middle.y.atan2(middle.x);
+            assert!(!(-PI / 3. ..=PI / 6.).contains(&angle));
         }
     }
 
