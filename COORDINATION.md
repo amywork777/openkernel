@@ -5794,3 +5794,11 @@ The baseline was frozen before production edits at badd121 on published 7781354.
 Only sheet.rs changes production, clamping nonperiodic meridians to their original active domain before revolving. This reuses existing exact knot insertion and the unchanged complete-control-hull pole classifier. Parameters, rational weights, input geometry and the periodic path are preserved; first/second derivative, non-unit-domain, pose and nonzero-rim regressions pass. No new solid, offset, global regularity/intersection or external XT compatibility claim.
 
 Receipt: crates/bench/results/unclamped-polar-revolutions-20261218/validation.json. All limits including 1e-7 remain unchanged. This receipt/coordination commit changes no validated source, tests, fixture or referee. Final fetch must match 7781354, otherwise rebase and rerun every full gate. Non-force publication and direct remote/clean verification are required. Sheets retains the window; no handoff.
+
+## Sheets transposed polar STEP imports validated for publication
+
+Standing Amy authorization applies while Sheets holds the window; no handoff. The frozen baseline on d6cbafa accepts 0/24 imports and all 24 original inputs are independently OCCT-valid. Source 6eae7c4 accepts 24/24 with unchanged position 1e-6 and relative area 1e-7 budgets. All 31 source-guarded batches completed: 1217 Rust tests (zero ignored), 315 rebuilt-wheel Python tests (two skips), all prior required commands and the new independent SciPy/OCCT cases. All 48 STEP/XT files are byte-identical to baseline.
+
+Only STEP read.rs changes production. Existing canonical polar chart classification proves both collapsed ends with either periodic spline direction; stored surfaces, orientation and UV coordinates are unchanged. AP214/AP242 and open/singly-capped-band rejection regressions pass. No new solid/offset/global-intersection or external XT interoperability claim.
+
+Receipt: crates/bench/results/transposed-polar-imports-20261219/validation.json. Incomplete timeout attempts are excluded and their complete batches rerun. Receipt generation changes no validated source or tests. Final unchanged-main guard, non-force push and direct remote/clean verification are required. Sheets retains the window.

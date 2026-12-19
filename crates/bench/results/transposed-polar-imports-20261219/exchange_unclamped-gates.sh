@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd /Users/amyzhou/.codex/worktrees/62b9/openkernel
+export PATH=/Users/amyzhou/.cargo/bin:$PATH
+export CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4 PYO3_PYTHON=/tmp/openkernel-sheets-venv/bin/python
+python3 crates/bench/results/practical-surfacing-20261216/gates.py 'test "$(git rev-parse HEAD)" = 6eae7c4805042655c788715a38e4f389ec81a3e8 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = d6cbafab89594b725433da2eb88e260183d418c4' 'git rev-parse HEAD' 'test "$(git rev-parse HEAD)" = 6eae7c4805042655c788715a38e4f389ec81a3e8 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = d6cbafab89594b725433da2eb88e260183d418c4' 'cargo run -p openkernel-bench --release --locked --example unclamped_guide_lofts -- .referee/unclamped-guide-lofts' 'test "$(git rev-parse HEAD)" = 6eae7c4805042655c788715a38e4f389ec81a3e8 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = d6cbafab89594b725433da2eb88e260183d418c4' 'test "$(git rev-parse HEAD)" = 6eae7c4805042655c788715a38e4f389ec81a3e8 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = d6cbafab89594b725433da2eb88e260183d418c4' '/usr/bin/python3 crates/bench/results/unclamped-guide-lofts-20261218/referee.py' 'test "$(git rev-parse HEAD)" = 6eae7c4805042655c788715a38e4f389ec81a3e8 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = d6cbafab89594b725433da2eb88e260183d418c4'
+test "$(git rev-parse HEAD)" = 6eae7c4805042655c788715a38e4f389ec81a3e8 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = d6cbafab89594b725433da2eb88e260183d418c4
+echo TRANSPOSED_POLAR_EXCHANGE_UNCLAMPED_PASS
