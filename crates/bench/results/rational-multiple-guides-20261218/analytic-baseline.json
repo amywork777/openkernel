@@ -1,0 +1,122 @@
+[
+  {
+    "key": "0.01-false-0-false",
+    "analytic_area": 0.00047128736657846927,
+    "quadrature_relative_delta": 4.6010237038891e-16
+  },
+  {
+    "key": "0.01-false-0-true",
+    "analytic_area": 0.00044446476564554945,
+    "quadrature_relative_delta": 1.786819007333803e-13
+  },
+  {
+    "key": "0.01-false-1-false",
+    "analytic_area": 0.00047131183396155295,
+    "quadrature_relative_delta": 6.901177273901939e-16
+  },
+  {
+    "key": "0.01-false-1-true",
+    "analytic_area": 0.00044449023520182175,
+    "quadrature_relative_delta": 1.7976930376412054e-13
+  },
+  {
+    "key": "0.01-false-2-false",
+    "analytic_area": 0.00047131006363616205,
+    "quadrature_relative_delta": 6.901203195965348e-16
+  },
+  {
+    "key": "0.01-false-2-true",
+    "analytic_area": 0.00044448832296337744,
+    "quadrature_relative_delta": 1.7952615574449598e-13
+  },
+  {
+    "key": "0.01-true-0-false",
+    "analytic_area": 0.0004712744136887514,
+    "quadrature_relative_delta": 1.0352587864884594e-15
+  },
+  {
+    "key": "0.01-true-0-true",
+    "analytic_area": 0.00044445162172665785,
+    "quadrature_relative_delta": 1.7844324340454473e-13
+  },
+  {
+    "key": "0.01-true-1-false",
+    "analytic_area": 0.0004712799646620803,
+    "quadrature_relative_delta": 2.3005479837508156e-16
+  },
+  {
+    "key": "0.01-true-1-true",
+    "analytic_area": 0.0004444578257364728,
+    "quadrature_relative_delta": 1.7783090722550707e-13
+  },
+  {
+    "key": "0.01-true-2-false",
+    "analytic_area": 0.000471278699258865,
+    "quadrature_relative_delta": 1.3803324964915991e-15
+  },
+  {
+    "key": "0.01-true-2-true",
+    "analytic_area": 0.00044445642693129465,
+    "quadrature_relative_delta": 1.7819737526781046e-13
+  },
+  {
+    "key": "1-false-0-false",
+    "analytic_area": 4.712873665784698,
+    "quadrature_relative_delta": 1.8845793091129736e-16
+  },
+  {
+    "key": "1-false-0-true",
+    "analytic_area": 4.444647656455493,
+    "quadrature_relative_delta": 1.7864892081122449e-13
+  },
+  {
+    "key": "1-false-1-false",
+    "analytic_area": 4.713118339615531,
+    "quadrature_relative_delta": 0.0
+  },
+  {
+    "key": "1-false-1-true",
+    "analytic_area": 4.444902352018221,
+    "quadrature_relative_delta": 1.8023724057869447e-13
+  },
+  {
+    "key": "1-false-2-false",
+    "analytic_area": 4.713100636361619,
+    "quadrature_relative_delta": 3.76897710542321e-16
+  },
+  {
+    "key": "1-false-2-true",
+    "analytic_area": 4.444883229633778,
+    "quadrature_relative_delta": 1.79039093478476e-13
+  },
+  {
+    "key": "1-true-0-false",
+    "analytic_area": 4.712744136887518,
+    "quadrature_relative_delta": 1.8846311064252116e-16
+  },
+  {
+    "key": "1-true-0-true",
+    "analytic_area": 4.444516217266584,
+    "quadrature_relative_delta": 1.7745518255275262e-13
+  },
+  {
+    "key": "1-true-1-false",
+    "analytic_area": 4.712799646620806,
+    "quadrature_relative_delta": 1.8846089082886668e-16
+  },
+  {
+    "key": "1-true-1-true",
+    "analytic_area": 4.4445782573647294,
+    "quadrature_relative_delta": 1.780522079100543e-13
+  },
+  {
+    "key": "1-true-2-false",
+    "analytic_area": 4.712786992588655,
+    "quadrature_relative_delta": 3.769227937086389e-16
+  },
+  {
+    "key": "1-true-2-true",
+    "analytic_area": 4.4445642693129495,
+    "quadrature_relative_delta": 1.778529335239662e-13
+  }
+]

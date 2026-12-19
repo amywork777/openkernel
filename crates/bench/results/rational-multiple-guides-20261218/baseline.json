@@ -1,0 +1,26 @@
+{
+  "source": "f9a6db8d101cbf9a9cd6ece70e6597aafbd4782d",
+  "cases": 24,
+  "sha256": {
+    "crates/bench/examples/rational_multiple_guides.rs": "b33a07cbf41d563769c9b6d2060a267d7a3fbedf1c53cdeb0cbec625a46b7595",
+    "crates/model/tests/sheet_rational_multiple_guides.rs": "86bba31857bd57844916f16dcac902d9eaed997d6f49084cc64a78985c388886",
+    "crates/bench/results/rational-multiple-guides-20261218/referee.py": "affcb5084b4dee88e4bd8c6a5e0d857d618dd105e1be107a1c4c69e4bed970fa"
+  },
+  "production_sha256": {
+    "crates/model/src/sheet/lofting.rs": "f5bda8163eb2f2d1a0cb200a0025b094c6f4b2e8cc7ea7fd2fe0a1f8599e57be"
+  },
+  "hypothesis": "Multiple polynomial guides are rejected for open rational sections even with common aligned weights. Exact numerator plus U-denominator times polynomial correction preserves all section and guide constraints.",
+  "scope": "Multiple open polynomial guides, open rational sections with proportional aligned weights; no periodic multi-guide sections, rational multiple guides, varying denominators, caps/solids or global certificates.",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  },
+  "accepted": 0,
+  "regressions": {
+    "compiled": true,
+    "passed": 1,
+    "failed": 1
+  }
+}
