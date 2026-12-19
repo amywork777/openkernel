@@ -1,0 +1,14 @@
+{
+  "base": "88a5ace56266431ea8118c589b62187f7beff916",
+  "production_modified": false,
+  "cases": 24,
+  "native_constructed": 24,
+  "occt_valid": 24,
+  "accepted_topology": 0,
+  "reason": "Every source meridian ending on the axis creates a collapsed physical boundary edge; a pole is not an edge.",
+  "hashes": {
+    "crates/bench/examples/polar_sheet_revolutions.rs": "78496b513af2088112dc6280395a4cdfb986840d44729649da07806b11944fc4",
+    "crates/model/tests/sheet_polar_revolutions.rs": "52ec43229442eb73bd78166b4cbb41471f66ae6d750744086a622f33ca325b67",
+    "crates/bench/results/polar-sheet-revolutions-20261218/referee.py": "9b996b401e33fb93c30e3b13eab9aad20ec6eb44dd8f39f8bf3cb09d6c45d79d"
+  }
+}

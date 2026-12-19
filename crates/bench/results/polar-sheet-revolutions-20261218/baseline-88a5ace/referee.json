@@ -1,0 +1,242 @@
+[
+  {
+    "key": "0.01-false-0-false",
+    "expected_area": 0.0012566370614359175,
+    "expected_edges": 0,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578485,
+    "accepted": false
+  },
+  {
+    "key": "0.01-false-0-true",
+    "expected_area": 0.0012566370614359175,
+    "expected_edges": 0,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578489,
+    "accepted": false
+  },
+  {
+    "key": "0.01-false-1-false",
+    "expected_area": 0.0009389438372880471,
+    "expected_edges": 0,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.4155380154,
+    "accepted": false
+  },
+  {
+    "key": "0.01-false-1-true",
+    "expected_area": 0.0009389438372880471,
+    "expected_edges": 0,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.4155380159,
+    "accepted": false
+  },
+  {
+    "key": "0.01-false-2-false",
+    "expected_area": 0.0006283185307179586,
+    "expected_edges": 1,
+    "native_area_error": 4.440892098500626e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.3116594143,
+    "accepted": false
+  },
+  {
+    "key": "0.01-false-2-true",
+    "expected_area": 0.0006283185307179586,
+    "expected_edges": 1,
+    "native_area_error": 8.881784197001252e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.3116594149,
+    "accepted": false
+  },
+  {
+    "key": "0.01-true-0-false",
+    "expected_area": 0.0012566370614359175,
+    "expected_edges": 0,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578485,
+    "accepted": false
+  },
+  {
+    "key": "0.01-true-0-true",
+    "expected_area": 0.0012566370614359175,
+    "expected_edges": 0,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578489,
+    "accepted": false
+  },
+  {
+    "key": "0.01-true-1-false",
+    "expected_area": 0.0009389438372880471,
+    "expected_edges": 0,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.4155380154,
+    "accepted": false
+  },
+  {
+    "key": "0.01-true-1-true",
+    "expected_area": 0.0009389438372880471,
+    "expected_edges": 0,
+    "native_area_error": 4.440892098500626e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.4155380159,
+    "accepted": false
+  },
+  {
+    "key": "0.01-true-2-false",
+    "expected_area": 0.0006283185307179586,
+    "expected_edges": 1,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.3116594143,
+    "accepted": false
+  },
+  {
+    "key": "0.01-true-2-true",
+    "expected_area": 0.0006283185307179586,
+    "expected_edges": 1,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.311659415,
+    "accepted": false
+  },
+  {
+    "key": "1-false-0-false",
+    "expected_area": 12.566370614359176,
+    "expected_edges": 0,
+    "native_area_error": 0.0,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578481,
+    "accepted": false
+  },
+  {
+    "key": "1-false-0-true",
+    "expected_area": 12.566370614359176,
+    "expected_edges": 0,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578486,
+    "accepted": false
+  },
+  {
+    "key": "1-false-1-false",
+    "expected_area": 9.389438372880468,
+    "expected_edges": 0,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.4155380159,
+    "accepted": false
+  },
+  {
+    "key": "1-false-1-true",
+    "expected_area": 9.389438372880468,
+    "expected_edges": 0,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.4155380159,
+    "accepted": false
+  },
+  {
+    "key": "1-false-2-false",
+    "expected_area": 6.2831853071795845,
+    "expected_edges": 1,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.3116594147,
+    "accepted": false
+  },
+  {
+    "key": "1-false-2-true",
+    "expected_area": 6.2831853071795845,
+    "expected_edges": 1,
+    "native_area_error": 4.440892098500626e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.3116594147,
+    "accepted": false
+  },
+  {
+    "key": "1-true-0-false",
+    "expected_area": 12.566370614359176,
+    "expected_edges": 0,
+    "native_area_error": 0.0,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578481,
+    "accepted": false
+  },
+  {
+    "key": "1-true-0-true",
+    "expected_area": 12.566370614359176,
+    "expected_edges": 0,
+    "native_area_error": 0.0,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002323.4191578486,
+    "accepted": false
+  },
+  {
+    "key": "1-true-1-false",
+    "expected_area": 9.389438372880468,
+    "expected_edges": 0,
+    "native_area_error": 2.220446049250313e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.4155380159,
+    "accepted": false
+  },
+  {
+    "key": "1-true-1-true",
+    "expected_area": 9.389438372880468,
+    "expected_edges": 0,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1002205.415538016,
+    "accepted": false
+  },
+  {
+    "key": "1-true-2-false",
+    "expected_area": 6.2831853071795845,
+    "expected_edges": 1,
+    "native_area_error": 6.661338147750939e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.3116594144,
+    "accepted": false
+  },
+  {
+    "key": "1-true-2-true",
+    "expected_area": 6.2831853071795845,
+    "expected_edges": 1,
+    "native_area_error": 4.440892098500626e-16,
+    "native_accepted": false,
+    "occt_valid": true,
+    "occt_area_error": 1001749.3116594147,
+    "accepted": false
+  }
+]

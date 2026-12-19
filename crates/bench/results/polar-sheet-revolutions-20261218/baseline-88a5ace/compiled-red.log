@@ -1,0 +1,34 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+cargo run -p openkernel-bench --release --locked --example polar_sheet_revolutions -- .referee/polar-revolutions-baseline-88a5ace
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.52s
+     Running `target/release/examples/polar_sheet_revolutions .referee/polar-revolutions-baseline-88a5ace`
+cargo test -p openkernel-model --release --locked --test sheet_polar_revolutions -- --nocapture
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running tests/sheet_polar_revolutions.rs (target/release/deps/sheet_polar_revolutions-399a9a66e72604d2)
+
+running 1 test
+
+thread 'full_spherical_revolution_has_no_collapsed_boundary_edges' (50967891) panicked at crates/model/tests/sheet_polar_revolutions.rs:12:5:
+assertion `left == right` failed
+  left: 2
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test full_spherical_revolution_has_no_collapsed_boundary_edges ... FAILED
+
+failures:
+
+failures:
+    full_spherical_revolution_has_no_collapsed_boundary_edges
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_polar_revolutions`
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/practical-surfacing-20261216/gates.py", line 22, in <module>
+    subprocess.run(command,shell=True,env=env,check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command 'cargo test -p openkernel-model --release --locked --test sheet_polar_revolutions -- --nocapture' returned non-zero exit status 101.
