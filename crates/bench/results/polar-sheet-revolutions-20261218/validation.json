@@ -1,5 +1,5 @@
 {
-  "status": "fully_validated_local_candidate_awaiting_publication_permission",
+  "status": "fully_validated_candidate_authorized_for_publication",
   "source": "783ff5e234680b07ddc44a01972cf4ed6223baae",
   "source_tree": "f647ed564cd4f01b9e3b52d733f73b6b01c0fc93",
   "base": "88a5ace56266431ea8118c589b62187f7beff916",
@@ -120,12 +120,13 @@
     "crates/model/src/sheet/revolution.rs",
     "crates/step/src/read.rs"
   ],
-  "publication_authorized": false,
-  "published": false,
+  "publication_authorized": true,
   "scope": "Physical boundary topology of full NURBS revolutions with endpoint poles; exact complete-control-hull classifier reused. Periodic STEP full-support decoder also accepts two proven collapsed poles. No new solid/offset/global regularity/intersection guarantees; no external XT interoperability claim.",
   "excluded_attempts": [
     "Original baseline referee.json has a unit observation error and is superseded by referee-corrected.json over unchanged inputs.",
     "The multi-batch shell timed out partway through exchange2. Its incomplete exchange2 log is archived, excluded, and replaced by a complete fresh exchange2 rerun on unchanged guarded source. Earlier completed batches remain valid. Focused checks are excluded from full Rust count."
   ],
-  "publication_condition": "No push is authorized by this receipt. Existing Sheets permission only covered refined-fill. Obtain coordination; fetch before publication. If main moves, rebase and rerun all full gates before non-force push."
+  "publication_condition": "Final fetch must still match validated main 88a5ace, otherwise rebase and rerun ALL gates. Non-force push and direct remote/clean verification required. No window handoff is made.",
+  "publication_authorization": "Amy explicitly authorized publishing 783ff5e plus its receipt and future fully validated surfacing milestones while Sheets holds the window.",
+  "published_at_receipt": false
 }
