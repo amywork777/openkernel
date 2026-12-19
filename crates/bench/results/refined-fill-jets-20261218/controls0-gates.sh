@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+cd /Users/amyzhou/.codex/worktrees/62b9/openkernel
+export CARGO_INCREMENTAL=0
+export RUST_TEST_THREADS=4
+export PYO3_PYTHON=/tmp/openkernel-sheets-venv/bin/python
+python3 crates/bench/results/practical-surfacing-20261216/gates.py 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' 'git rev-parse HEAD' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' '/tmp/openkernel-sheets-venv/bin/python python/examples/practical_surfacing.py --out .referee/practical-examples' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' '/tmp/openkernel-sheets-venv/bin/python python/benchmarks/practical_surfacing.py --repeats 5' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' '/usr/bin/python3 crates/bench/results/practical-surfacing-20261216/occt-benchmark.py --repeats 5' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"' '/usr/bin/python3 crates/bench/results/practical-surfacing-20261216/check-constraints.py' 'test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"'
+test "$(git rev-parse HEAD)" = 114073c0e79d6329ae89568b4092060770133b96 && test -z "$(git status --porcelain)"
+echo REFINED_FILL_CONTROLS0_PASS
