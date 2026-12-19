@@ -168,6 +168,27 @@ fn single_rail(segments: &[RailSegment], face: FaceId) -> Result<EdgeId> {
     need(segment.on_face(face), "rail face ownership")
 }
 
+/// Associate each source fin with all of its replacement loop fins. Ranges
+/// must partition the new loop exactly; never silently truncate history.
+fn descendant_fins<T: Copy>(
+    ranges: &[(T, std::ops::Range<usize>)],
+    new_fins: &[T],
+) -> Result<Vec<(T, Vec<T>)>> {
+    let mut next = 0;
+    let mut descendants = Vec::with_capacity(ranges.len());
+    for (source, range) in ranges {
+        if range.start != next || range.end <= range.start || range.end > new_fins.len() {
+            return Err("replacement fin partition".into());
+        }
+        descendants.push((*source, new_fins[range.clone()].to_vec()));
+        next = range.end;
+    }
+    if next != new_fins.len() {
+        return Err("unmapped replacement fins".into());
+    }
+    Ok(descendants)
+}
+
 fn inspect(body: &Body, e: EdgeId) -> Result<Edge> {
     let [a, b] = *<&[_; 2]>::try_from(body.edge(e).fins.as_slice()).map_err(|_| "fins")?;
     let faces = [body.fin_face(a), body.fin_face(b)];
@@ -1037,18 +1058,25 @@ fn assemble(
                             ))
                         })
                         .collect::<Result<_>>()?;
+                    let ranges: Vec<_> = fins
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &fin)| (fin, i..i + 1))
+                        .collect();
                     let new = out
                         .add_loop(faces[&f], &ring)
                         .map_err(|_| Failure::Unsupported("wall loop"))?;
                     let new_fins = out.loop_(new).fins().to_vec();
-                    for (&a, b) in fins.iter().zip(new_fins) {
-                        images.insert(a.into(), vec![b.into()]);
+                    for (a, descendants) in descendant_fins(&ranges, &new_fins)? {
+                        images.insert(a.into(), descendants.iter().map(|&b| b.into()).collect());
                         if !chosen.contains(&body.fin(a).edge) {
                             if let Some(c) = body.fin(a).curve {
                                 let held = body.curve(c);
-                                let curve = out.add_curve(held.def.clone(), held.sense);
-                                out.set_fin_curve(b, Some(curve));
-                                images.entry(c.into()).or_default().push(curve.into());
+                                for b in descendants {
+                                    let curve = out.add_curve(held.def.clone(), held.sense);
+                                    out.set_fin_curve(b, Some(curve));
+                                    images.entry(c.into()).or_default().push(curve.into());
+                                }
                             }
                         }
                     }
@@ -1224,6 +1252,29 @@ fn normal_curvature(s: &Surface, p: Vec3, t: Vec3) -> Option<f64> {
 mod tests {
     use super::*;
     use openkernel_geom::{Cone, Cylinder, NurbsDirection, Plane, Torus};
+    #[test]
+    fn replacement_fin_history_keeps_every_descendant_in_order() {
+        let ranges = [(1, 0..2), (2, 2..3), (3, 3..6)];
+        assert_eq!(
+            descendant_fins(&ranges, &[10, 11, 12, 13, 14, 15]).unwrap(),
+            vec![(1, vec![10, 11]), (2, vec![12]), (3, vec![13, 14, 15])]
+        );
+        assert!(descendant_fins::<u32>(&[], &[]).unwrap().is_empty());
+    }
+
+    #[test]
+    fn replacement_fin_history_rejects_missing_overlapping_or_empty_ranges() {
+        for ranges in [
+            vec![(1, 0..1)],
+            vec![(1, 1..3)],
+            vec![(1, 0..2), (2, 1..3)],
+            vec![(1, 0..0), (2, 0..3)],
+            vec![(1, 0..4)],
+        ] {
+            assert!(descendant_fins(&ranges, &[10, 11, 12]).is_err());
+        }
+    }
+
     #[test]
     fn conical_corner_uses_normal_contacts_not_axial_projection() {
         for scale in [0.1, 1., 10.] {
