@@ -1,0 +1,46 @@
+{
+  "phase": 2.955748147065219,
+  "angular_limit": 2.0575611372994738,
+  "endpoint_lambda": [
+    1.6281433030025048,
+    4.810342751403941
+  ],
+  "paths": [
+    {
+      "lambda_delta": 3.1821994484014366,
+      "lengths": [
+        {
+          "segments": 1024,
+          "length": 13.144034276518271
+        },
+        {
+          "segments": 4096,
+          "length": 13.144050920440423
+        },
+        {
+          "segments": 16384,
+          "length": 13.144051960687124
+        }
+      ]
+    },
+    {
+      "lambda_delta": -3.1009858587781496,
+      "lengths": [
+        {
+          "segments": 1024,
+          "length": 12.742174433079786
+        },
+        {
+          "segments": 4096,
+          "length": 12.742189641103185
+        },
+        {
+          "segments": 16384,
+          "length": 12.742190591606034
+        }
+      ]
+    }
+  ],
+  "existing_extent": 13.33202765725491,
+  "interpretation": "The double axial roots at the two discriminant zeros connect both signs into one closed intersection loop. Both routes and converged polygonal length estimates are recorded; this is independent development geometry, not a score."
+}

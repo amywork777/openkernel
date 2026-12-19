@@ -1,0 +1,79 @@
+{
+  "source": "Published1e6dce4 diagnostic, spent development case03 only",
+  "supports": [
+    {
+      "point": [
+        5.6658328509170275,
+        2.012308757608727,
+        0.8305274498002824
+      ],
+      "axis": [
+        -0.9843592168041411,
+        0.09201452487467003,
+        -0.15023401580476622
+      ],
+      "radius": 2.3554865348180547,
+      "x_axis": [
+        0.09096123367436358,
+        0.9957576649025047,
+        0.013882606252036958
+      ]
+    },
+    {
+      "point": [
+        -4.103324696382997,
+        -0.561947947395516,
+        8.195164928893856
+      ],
+      "axis": [
+        -0.016262198156847818,
+        0.1976340947662112,
+        -0.9801409620544628
+      ],
+      "radius": 2.77627366375251,
+      "x_axis": [
+        0.9998677617120714,
+        0.0032143898770514425,
+        -0.015941354604013226
+      ]
+    }
+  ],
+  "blend_radius": 0.018270677858043486,
+  "separation": -1.6744502800822565,
+  "axis_cross_squared": 0.9670782328092429,
+  "radial_clearance_margin": -1.253663151147801,
+  "global_min_discriminant": -8.251783868655513,
+  "endpoints": [
+    {
+      "point": [
+        -6.999464424480587,
+        0.9489397077602314,
+        -1.815206439676391
+      ],
+      "theta": 2.8378179013432234,
+      "axial": 12.766835935680623,
+      "roots": [
+        7.284773857810055,
+        12.766835935680618
+      ],
+      "branch": 1,
+      "nearest_axial_error": 5.329070518200751e-15
+    },
+    {
+      "point": [
+        -1.5813586449301993,
+        0.3239983674895832,
+        -0.23890353411242143
+      ],
+      "theta": -3.1262134364922707,
+      "axial": 7.139155577833274,
+      "roots": [
+        7.139155577833278,
+        12.636459907669753
+      ],
+      "branch": 0,
+      "nearest_axial_error": 3.552713678800501e-15
+    }
+  ],
+  "interpretation": "If margin>0, discriminant is strictly positive at every angular station: the two real axial roots never meet and define disjoint loops. Endpoints on different root signs cannot be joined by chart subdivision."
+}

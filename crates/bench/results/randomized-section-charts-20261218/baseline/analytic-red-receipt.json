@@ -1,0 +1,18 @@
+{
+  "status": "failed",
+  "source": "cde52931278d4a9644cb777d9dbf89cf8c61756f",
+  "worktree_sha256": "017b3f4ff85ca18c38900b6f9f43df8af11db4a74f07100924cd240873a534c1",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "openkernel-model",
+    "--release",
+    "--locked",
+    "--offline",
+    "--lib",
+    "folded_elliptic_offset_path_uses_separate_section_charts"
+  ],
+  "minimum_free_GiB": 39.827239990234375,
+  "returncode": 101
+}

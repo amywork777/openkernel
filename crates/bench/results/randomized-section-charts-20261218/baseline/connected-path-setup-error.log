@@ -1,0 +1,1 @@
+First connected-path analysis stopped before calculation: re-executing the completed root-analysis setup attempted mkdir on its existing evidence directory. Corrected to reuse the same immutable geometry; no case evaluation or source edits.

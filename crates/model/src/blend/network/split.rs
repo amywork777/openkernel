@@ -1194,6 +1194,74 @@ mod tests {
     }
 
     #[test]
+    fn folded_elliptic_offset_path_uses_separate_section_charts() {
+        use openkernel_geom::{Cylinder, Plane};
+        use std::f64::consts::PI;
+        for scale in [0.1, 1., 10.] {
+            let mut body = Body::new(BodyKind::Solid);
+            body.set_resolution(1000. * scale, 1e-8 * scale).unwrap();
+            let void = body.add_shell(body.exterior());
+            let region = body.add_region(true);
+            let solid = body.add_shell(region);
+            let origin = Vec3::new(7., -3., 2.) * scale;
+            let slope = 8_f64.sqrt();
+            let normal = Vec3::new(-slope, 0., 1.).normalized().unwrap();
+            let plane = body.add_surface(
+                Plane::new(origin, normal, Vec3::Y).unwrap(),
+                Sense::Positive,
+            );
+            let cylinder = body.add_surface(
+                Cylinder::new(origin, Vec3::Z, 3. * scale, Vec3::X).unwrap(),
+                Sense::Positive,
+            );
+            let fs =
+                [plane, cylinder].map(|s| body.add_face(Some(s), Sense::Positive, void, solid));
+            let radius = 0.2 * scale;
+            let rho = 3. * scale - radius;
+            let expected = |theta: f64| {
+                origin
+                    + Vec3::new(
+                        rho * theta.cos(),
+                        rho * theta.sin(),
+                        slope * rho * theta.cos() - 3. * radius,
+                    )
+            };
+            let ends = [-PI / 3., PI / 6.].map(expected);
+            let axis = (ends[1] - ends[0]).normalized().unwrap();
+            let determinants = ends.map(|p| {
+                support(&body, fs[0])
+                    .unwrap()
+                    .normal_near(p)
+                    .unwrap()
+                    .cross(support(&body, fs[1]).unwrap().normal_near(p).unwrap())
+                    .dot(axis)
+            });
+            assert!(determinants[0] * determinants[1] < 0.);
+            // The maximum speed 3*rho bounds this quarter-turn arc and
+            // excludes the other, three-quarter-turn route around the loop.
+            let extent = 1.5 * PI * rho;
+            let trace =
+                Trace::with_extent(&body, fs, fs.into_iter().collect(), ends, radius, extent)
+                    .unwrap();
+            let tolerance = 0.01 * body.res_linear();
+            for u in [0., 1., 0.5, 0.17, 0.91, 0.001] {
+                let p = trace.at(&body, u).unwrap();
+                let delta = p - origin;
+                let theta = delta.y.atan2(delta.x);
+                assert!((-PI / 3. - 1e-12..=PI / 6. + 1e-12).contains(&theta));
+                assert!(p.distance(expected(theta)) <= tolerance);
+                for f in fs {
+                    assert!(
+                        (support(&body, f).unwrap().signed_distance(p) + radius).abs() <= tolerance
+                    );
+                }
+            }
+            assert!(trace.at(&body, 0.).unwrap().distance(ends[0]) <= tolerance);
+            assert!(trace.at(&body, 1.).unwrap().distance(ends[1]) <= tolerance);
+        }
+    }
+
+    #[test]
     fn checked_trace_reuses_one_root_for_out_of_order_station_queries() {
         let (body, fs, ends) = supports();
         let trace = Trace::new(&body, fs, fs.into_iter().collect(), ends, 0.2).unwrap();

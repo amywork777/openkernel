@@ -1,0 +1,25 @@
+   Compiling openkernel-math v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/math)
+   Compiling openkernel-geom v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/topo)
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/model)
+    Finished `release` profile [optimized] target(s) in 15.78s
+     Running unittests src/lib.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 1 test
+test blend::network::split::tests::folded_elliptic_offset_path_uses_separate_section_charts ... FAILED
+
+failures:
+
+---- blend::network::split::tests::folded_elliptic_offset_path_uses_separate_section_charts stdout ----
+
+thread 'blend::network::split::tests::folded_elliptic_offset_path_uses_separate_section_charts' (49550910) panicked at crates/model/src/blend/network/split.rs:1222:103:
+called `Result::unwrap()` on an `Err` value: Unsupported("centre continuation work limit")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    blend::network::split::tests::folded_elliptic_offset_path_uses_separate_section_charts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --lib`
