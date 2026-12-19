@@ -188,7 +188,7 @@ pub fn trim_sheet(sheet: &Body, u: Interval, v: Interval) -> Result<Body, ModelE
 }
 
 /// Restore the complete finite domain of a spline support, including a
-/// loopless closed face for doubly periodic supports.
+/// loopless closed face for doubly periodic or fully polar supports.
 /// An unbounded plane needs explicit bounds through [`trim_sheet`].
 pub fn untrim_sheet(sheet: &Body) -> Result<Body, ModelError> {
     let s = editing::support(sheet)?;

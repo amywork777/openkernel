@@ -89,13 +89,37 @@ fn rectangle(
     };
     let u_whole = whole(surface.u_range(), u);
     let v_whole = whole(surface.v_range(), v);
-    let full_sphere =
-        matches!(surface, Surface::Sphere(_)) && u_whole && v == surface.v_range().interval;
-    if (u_whole && v_whole) || full_sphere {
+    // Classify collapsed ends through the topology layer's canonical chart,
+    // including transposed splines. Classification never rewrites stored UVs.
+    let mut u_poles = [None, None];
+    let mut v_poles = [None, None];
+    match surface {
+        Surface::Sphere(_) => {
+            let range = surface.v_range().interval;
+            v_poles = [Some(range.low), Some(range.high)];
+        }
+        Surface::Nurbs(n) if (u_whole || v_whole) && n.is_periodic() != (true, true) => {
+            let mut probe = Body::new(BodyKind::Sheet);
+            let shell = probe.add_shell(probe.exterior());
+            let sid = probe.add_surface(surface.clone(), Sense::Positive);
+            let face = probe.add_face(Some(sid), Sense::Positive, shell, shell);
+            if let Some((_, outline)) = probe.face_chart_from(face, |_| None) {
+                if n.is_periodic().0 {
+                    v_poles = outline.poles;
+                } else {
+                    u_poles = outline.poles;
+                }
+            }
+        }
+        _ => {}
+    }
+    let full_polar = (u_whole && v_poles == [Some(v.low), Some(v.high)])
+        || (v_whole && u_poles == [Some(u.low), Some(u.high)]);
+    if (u_whole && v_whole) || full_polar {
         // Complete sphere, ring-torus and doubly periodic spline charts cover
         // a closed face. Seams and collapsed pole circles are not physical
         // boundaries.
-        if full_sphere
+        if full_polar
             || matches!(surface, Surface::Torus(t) if t.minor_radius < t.major_radius)
             || matches!(surface, Surface::Nurbs(n) if n.is_periodic() == (true, true))
         {
@@ -121,21 +145,23 @@ fn rectangle(
     }
     let wires = if u_whole {
         let mut wires = Vec::new();
-        // A latitude exactly at a spherical pole is a point, not a rim.
-        // Retaining it manufactures collapsed walls during thickening.
-        let poles = matches!(surface, Surface::Sphere(_));
-        if !poles || v.low != surface.v_range().interval.low {
+        // A collapsed support end is a point, not a physical rim.
+        if v_poles[0] != Some(v.low) {
             wires.push(vec![NurbsCurve::segment(a, b)?]);
         }
-        if !poles || v.high != surface.v_range().interval.high {
+        if v_poles[1] != Some(v.high) {
             wires.push(vec![NurbsCurve::segment(c, d)?]);
         }
         wires
     } else if v_whole {
-        vec![
-            vec![NurbsCurve::segment(b, c)?],
-            vec![NurbsCurve::segment(d, a)?],
-        ]
+        let mut wires = Vec::new();
+        if u_poles[1] != Some(u.high) {
+            wires.push(vec![NurbsCurve::segment(b, c)?]);
+        }
+        if u_poles[0] != Some(u.low) {
+            wires.push(vec![NurbsCurve::segment(d, a)?]);
+        }
+        wires
     } else {
         vec![vec![
             NurbsCurve::segment(a, b)?,
