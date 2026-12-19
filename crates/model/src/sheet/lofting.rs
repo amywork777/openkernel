@@ -1,6 +1,7 @@
 //! Section lofts with exact additive guide corrections.
 use super::{bad, compatible_curves, patches, Body, ModelError, NurbsCurve, NurbsSurface};
-use openkernel_math::Interval;
+use openkernel_geom::NurbsDirection;
+use openkernel_math::{Interval, Vec3};
 
 /// A longitudinal guide at a normalized section parameter. Its own parameter
 /// is normalized to [0,1] and must meet every section at its loft station.
@@ -31,9 +32,10 @@ impl Default for SheetLoftOptions {
 /// Loft consistently open or periodic sections of differing degrees/knots.
 /// Unguided lofts retain rational sections and periodic seams. A periodic loft
 /// is an uncapped sheet bounded only by its first and last section rings.
-/// Open polynomial sections support multiple open polynomial guides. Rational
-/// or periodic sections support one open polynomial guide when their aligned
-/// weights are proportional: its correction translates the whole section.
+/// Open sections support multiple open polynomial guides; rational sections
+/// require proportional aligned weights. Exact denominator products may raise
+/// U degree and multiplicity. Periodic sections support one open polynomial
+/// guide with proportional aligned weights: it translates the whole section.
 /// One open rational guide also supports changing section shapes with
 /// proportional aligned weights. Exact polynomial products represent its
 /// additive correction to the section interpolant; V degree and multiplicity
@@ -86,20 +88,49 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
     if options.guides.len() == 1 && options.guides[0].curve.is_rational() {
         return rational_guided(&sections, &parameters, options);
     }
-    if !options.guides.is_empty() && sections.iter().any(|c| c.is_rational() || c.is_periodic()) {
+    if !options.guides.is_empty()
+        && (sections.iter().any(NurbsCurve::is_periodic)
+            || (options.guides.len() == 1 && sections.iter().any(NurbsCurve::is_rational)))
+    {
         return guided_translation(&sections, &parameters, options);
     }
+    let rational_correction =
+        !options.guides.is_empty() && sections.iter().any(NurbsCurve::is_rational);
+    let sections = if rational_correction {
+        if sections.iter().any(NurbsCurve::is_closed) {
+            return Err(bad("multiple-guide rational sections must be open"));
+        }
+        if sections[1..].iter().any(|c| !same_weights(&sections[0], c)) {
+            return Err(ModelError::Unsupported(
+                "guided rational sections require proportional aligned weights",
+            ));
+        }
+        let weights = normalized_weights(&sections[0]);
+        sections
+            .iter()
+            .map(|c| {
+                NurbsCurve::new(
+                    c.degree(),
+                    c.knots().clone(),
+                    c.points().to_vec(),
+                    Some(weights.clone()),
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        sections
+    };
     let base = NurbsSurface::skin(&sections, Some(&parameters), options.degree)?;
     if options.guides.is_empty() {
         return patches::sheet(base);
     }
-    if options
-        .guides
-        .iter()
-        .any(|g| g.curve.is_rational() || g.curve.is_periodic())
-    {
+    if options.guides.iter().any(|g| {
+        g.curve.is_rational()
+            || g.curve.is_periodic()
+            || (rational_correction && g.curve.is_closed())
+    }) {
         return Err(ModelError::Unsupported(
-            "guided lofts require polynomial sections and guides",
+            "multiple-guide lofts require open polynomial guides",
         ));
     }
     let mut guides = options.guides.clone();
@@ -149,26 +180,30 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
     let residuals = compatible_curves(&residuals)?;
     let correction = patches::transpose(&NurbsSurface::skin(&residuals, Some(&at), 3)?)?
         .extended(Interval::new(0., 1.), Interval::new(0., 1.))?;
-    let aligned = patches::align(&[base, correction])?;
-    let a = &aligned[0];
-    let surface = NurbsSurface::new(
-        openkernel_geom::NurbsDirection {
-            degree: a.u_degree(),
-            knots: a.u_knots().clone(),
-            count: a.counts().0,
-        },
-        openkernel_geom::NurbsDirection {
-            degree: a.v_degree(),
-            knots: a.v_knots().clone(),
-            count: a.counts().1,
-        },
-        a.points()
-            .iter()
-            .zip(aligned[1].points())
-            .map(|(p, q)| *p + *q)
-            .collect(),
-        None,
-    )?;
+    let surface = if rational_correction {
+        add_polynomial_correction(&base, &correction, &normalized_weights(&sections[0]))?
+    } else {
+        let aligned = patches::align(&[base, correction])?;
+        let a = &aligned[0];
+        NurbsSurface::new(
+            openkernel_geom::NurbsDirection {
+                degree: a.u_degree(),
+                knots: a.u_knots().clone(),
+                count: a.counts().0,
+            },
+            openkernel_geom::NurbsDirection {
+                degree: a.v_degree(),
+                knots: a.v_knots().clone(),
+                count: a.counts().1,
+            },
+            a.points()
+                .iter()
+                .zip(aligned[1].points())
+                .map(|(p, q)| *p + *q)
+                .collect(),
+            None,
+        )?
+    };
     for (section, &at) in sections.iter().zip(&parameters) {
         agree(section, &surface.iso_curve(true, at)?)?;
     }
@@ -177,6 +212,106 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
     }
     patches::sheet(surface)
 }
+// B=N/W with W depending only on U. The polynomial Gordon correction H
+// gives (N+W*H)/W. Multiply each U column exactly, then align the numerator
+// fields; Cartesian control addition alone would lose W*H.
+fn add_polynomial_correction(
+    base: &NurbsSurface,
+    correction: &NurbsSurface,
+    weights: &[f64],
+) -> Result<NurbsSurface, ModelError> {
+    let direction = |degree, knots, count| NurbsDirection {
+        degree,
+        knots,
+        count,
+    };
+    let scalar = NurbsCurve::new(
+        base.u_degree(),
+        base.u_knots().clone(),
+        weights.iter().map(|w| Vec3::X * *w).collect(),
+        None,
+    )?;
+    let (nu, nv) = correction.counts();
+    let columns = (0..nv)
+        .map(|j| {
+            let column = NurbsCurve::new(
+                correction.u_degree(),
+                correction.u_knots().clone(),
+                (0..nu).map(|i| correction.points()[i * nv + j]).collect(),
+                None,
+            )?;
+            patches::product(&column, &scalar)
+        })
+        .collect::<Result<Vec<_>, ModelError>>()?;
+    // Elevate homogeneous base columns together. Independently elevating a
+    // polynomial denominator would divide by its computed unit weight while
+    // rational elevation retains that weight, introducing avoidable drift.
+    let base_nv = base.counts().1;
+    let mut fields = (0..base_nv)
+        .map(|j| {
+            NurbsCurve::new(
+                base.u_degree(),
+                base.u_knots().clone(),
+                (0..base.counts().0)
+                    .map(|i| base.points()[i * base_nv + j])
+                    .collect(),
+                Some(weights.to_vec()),
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    fields.extend(columns);
+    let fields = compatible_curves(&fields)?;
+    let first = &fields[0];
+    let weights = first.weights().expect("rational base columns");
+    let u = direction(first.degree(), first.knots().clone(), first.points().len());
+    let numerator = NurbsSurface::new(
+        u.clone(),
+        direction(base.v_degree(), base.v_knots().clone(), base_nv),
+        (0..first.points().len())
+            .flat_map(|i| {
+                fields[..base_nv]
+                    .iter()
+                    .map(move |c| c.points()[i] * weights[i])
+            })
+            .collect(),
+        None,
+    )?;
+    let product = NurbsSurface::new(
+        u,
+        direction(correction.v_degree(), correction.v_knots().clone(), nv),
+        (0..first.points().len())
+            .flat_map(|i| fields[base_nv..].iter().map(move |c| c.points()[i]))
+            .collect(),
+        None,
+    )?;
+    let aligned = patches::align(&[numerator, product])?;
+    let numerator = &aligned[0];
+    let weights: Vec<_> = weights
+        .iter()
+        .flat_map(|w| (0..numerator.counts().1).map(move |_| *w))
+        .collect();
+    Ok(NurbsSurface::new(
+        direction(
+            numerator.u_degree(),
+            numerator.u_knots().clone(),
+            numerator.counts().0,
+        ),
+        direction(
+            numerator.v_degree(),
+            numerator.v_knots().clone(),
+            numerator.counts().1,
+        ),
+        numerator
+            .points()
+            .iter()
+            .zip(aligned[1].points())
+            .zip(&weights)
+            .map(|((n, h), w)| (*n + *h) / *w)
+            .collect(),
+        Some(weights),
+    )?)
+}
+
 fn agree(a: &NurbsCurve, b: &NurbsCurve) -> Result<(), ModelError> {
     let pair = compatible_curves(&[a.clone(), b.clone()])?;
     if !same_weights(&pair[0], &pair[1])
