@@ -32,9 +32,12 @@ impl Default for SheetLoftOptions {
 /// Loft consistently open or periodic sections of differing degrees/knots.
 /// Unguided lofts retain rational sections and periodic seams. A periodic loft
 /// is an uncapped sheet bounded only by its first and last section rings.
-/// Open sections support multiple open polynomial guides; rational sections
-/// require proportional aligned weights. Exact denominator products may raise
-/// U degree and multiplicity. Periodic sections support one open polynomial
+/// Open sections support multiple open guides. Rational section and guide
+/// families each require proportional aligned weights; the two families may
+/// have unrelated denominators. Exact products may raise degree/multiplicity
+/// in both directions. Interior guides use transverse polynomial continuation
+/// over the full section chart, retaining the chosen section-interpolant degree.
+/// Periodic sections support one open polynomial
 /// guide with proportional aligned weights: it translates the whole section.
 /// One open rational guide also supports changing section shapes with
 /// proportional aligned weights. Exact polynomial products represent its
@@ -84,6 +87,22 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
         || parameters.windows(2).any(|p| p[0] >= p[1])
     {
         return Err(bad("loft stations must increase from zero to one"));
+    }
+    if options.guides.len() > 1 && options.guides.iter().any(|g| g.curve.is_rational()) {
+        let mut guides = options.guides.clone();
+        guides.sort_by(|a, b| a.parameter.total_cmp(&b.parameter));
+        if guides
+            .iter()
+            .any(|g| !g.parameter.is_finite() || !(0. ..=1.).contains(&g.parameter))
+            || guides.windows(2).any(|g| g[0].parameter >= g[1].parameter)
+        {
+            return Err(bad(
+                "guide section parameters must be distinct and in [0,1]",
+            ));
+        }
+        let at: Vec<_> = guides.iter().map(|g| g.parameter).collect();
+        let curves: Vec<_> = guides.into_iter().map(|g| g.curve).collect();
+        return patches::rational_network(&sections, &parameters, &curves, &at, options.degree);
     }
     if options.guides.len() == 1 && options.guides[0].curve.is_rational() {
         return rational_guided(&sections, &parameters, options);

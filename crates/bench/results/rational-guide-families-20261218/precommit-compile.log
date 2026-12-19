@@ -1,0 +1,13 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+cargo check -p openkernel-model --all-targets --all-features --locked
+    Checking openkernel-math v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/math)
+    Checking openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Checking openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.57s
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo fmt --all -- --check
+python3 /tmp/sheets-command-source-guard.py

@@ -1,0 +1,17 @@
+{
+  "rust_test_threads": 4,
+  "cargo_build_jobs": 4,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "head": "82490f676e3fcedd123894b69b1473d1398411be",
+  "tracked_diff_sha256": "c24ba116b6d7e56aa5662ed8d0fb87d3206edaacc044fd759995b66885bb72df",
+  "untracked_sha256": {},
+  "commands": [
+    "cargo test -p openkernel-model --release --locked --all-features --test sheet_rational_guide_families --test sheet_rational_network_families --test sheet_rational_networks --test sheet_rational_multiple_guides --test sheet_rational_guide_shapes --test sheet_rational_guide_translations --test sheet_practical_loft",
+    "cargo clippy -p openkernel-model --all-targets --all-features --locked -- -D warnings",
+    "cargo run -p openkernel-bench --release --locked --example rational_guide_families -- .referee/rational-guide-families",
+    "/usr/bin/python3 crates/bench/results/rational-guide-families-20261218/referee.py"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 37496774656,
+  "disk_terminated": false
+}

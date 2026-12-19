@@ -7,6 +7,7 @@ use crate::sheet::{
     compatible_curves,
     lofting::{agree, normalized_weights, same_weights},
 };
+use openkernel_math::Interval;
 
 fn family(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
     if curves.iter().any(|c| c.is_closed() || c.is_periodic()) {
@@ -103,11 +104,32 @@ fn aligned_weights(c: &NurbsCurve, d: &NurbsDirection) -> Result<Vec<f64>, Model
         .to_vec())
 }
 
-pub(super) fn rational(
+// Interior guides define a transverse polynomial interpolant on a subrange.
+// Continue its end spans across the full section chart before multiplying by
+// the section denominator. The fit is of a known polynomial field: recover
+// numerator coefficients when extension retains fitted weights instead of
+// treating their numerical drift as a new rational denominator.
+fn full_u(s: &NurbsSurface) -> Result<NurbsSurface, ModelError> {
+    if s.u_domain() == Interval::new(0., 1.) {
+        return Ok(s.clone());
+    }
+    let extended = s.extended(Interval::new(0., 1.), s.v_domain())?;
+    let [u, v] = directions(&extended);
+    let points = extended
+        .points()
+        .iter()
+        .enumerate()
+        .map(|(i, p)| *p * extended.weights().map_or(1., |w| w[i]))
+        .collect();
+    Ok(NurbsSurface::new(u, v, points, None)?)
+}
+
+pub(in crate::sheet) fn rational(
     u_curves: &[NurbsCurve],
     v_parameters: &[f64],
     v_curves: &[NurbsCurve],
     u_parameters: &[f64],
+    degree: usize,
 ) -> Result<Body, ModelError> {
     let us = family(u_curves)?;
     let vs = family(v_curves)?;
@@ -120,15 +142,15 @@ pub(super) fn rational(
             }
         }
     }
-    let su = NurbsSurface::skin(&us, Some(v_parameters), 3)?;
+    let su = NurbsSurface::skin(&us, Some(v_parameters), degree)?;
     let sv = transpose(&NurbsSurface::skin(&vs, Some(u_parameters), 3)?)?;
-    let grid = crossing_grid(&us, v_parameters, u_parameters)?;
+    let grid = full_u(&crossing_grid(&us, v_parameters, u_parameters, degree)?)?;
     let wu = homogeneous(&us[0])?[1].clone();
     let wv = homogeneous(&vs[0])?[1].clone();
     // Su + Sv - G = (Nu*Wv + Nv*Wu - G*Wu*Wv)/(Wu*Wv).
     let terms = align(&[
         multiply_v(&numerator(&su)?, &wv)?,
-        multiply_u(&numerator(&sv)?, &wu)?,
+        multiply_u(&full_u(&numerator(&sv)?)?, &wu)?,
         multiply_v(&multiply_u(&grid, &wu)?, &wv)?,
     ])?;
     let [u, v] = directions(&terms[0]);

@@ -5,6 +5,7 @@ use openkernel_math::Vec3;
 mod coons;
 mod network;
 pub(super) use coons::{homogeneous, product};
+pub(super) use network::rational as rational_network;
 
 fn polynomial(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
     if curves.iter().any(|c| c.is_rational() || c.is_periodic()) {
@@ -317,7 +318,7 @@ pub fn network_sheet(
         v_curves.iter().any(NurbsCurve::is_rational),
     );
     if rational.0 && rational.1 {
-        return network::rational(u_curves, v_parameters, v_curves, u_parameters);
+        return network::rational(u_curves, v_parameters, v_curves, u_parameters, 3);
     }
     if rational.0 || rational.1 {
         // A guided loft is the same Gordon sum: its residual family subtracts
@@ -371,7 +372,7 @@ pub fn network_sheet(
     }
     let su = NurbsSurface::skin(&us, Some(v_parameters), 3)?;
     let sv = transpose(&NurbsSurface::skin(&vs, Some(u_parameters), 3)?)?;
-    let grid = crossing_grid(&us, v_parameters, u_parameters)?;
+    let grid = crossing_grid(&us, v_parameters, u_parameters, 3)?;
     let aligned = align(&[su, sv, grid])?;
     let a = &aligned[0];
     let (nu, nv) = a.counts();
@@ -398,6 +399,7 @@ fn crossing_grid(
     us: &[NurbsCurve],
     v_parameters: &[f64],
     u_parameters: &[f64],
+    degree: usize,
 ) -> Result<NurbsSurface, ModelError> {
     // Interpolate the crossing grid using degenerate constant sections. Skin
     // uses explicit parameters, so constant sections are well-defined.
@@ -413,5 +415,5 @@ fn crossing_grid(
         let row = NurbsSurface::skin(&sections, Some(u_parameters), 3)?;
         grid_rows.push(row.iso_curve(false, 0.)?);
     }
-    Ok(NurbsSurface::skin(&grid_rows, Some(v_parameters), 3)?)
+    Ok(NurbsSurface::skin(&grid_rows, Some(v_parameters), degree)?)
 }
