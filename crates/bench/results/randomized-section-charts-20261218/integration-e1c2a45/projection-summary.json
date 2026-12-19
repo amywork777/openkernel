@@ -1,0 +1,872 @@
+{
+  "previous-post-search-mixed": {
+    "baseline": {
+      "passed": 17,
+      "total": 24,
+      "source_valid": 20,
+      "statuses": {
+        "pass": 17,
+        "blend_reject": 3,
+        "source_primitive": 4
+      }
+    },
+    "candidate": {
+      "passed": 18,
+      "total": 24,
+      "source_valid": 20,
+      "statuses": {
+        "pass": 18,
+        "blend_reject": 2,
+        "source_primitive": 4
+      }
+    },
+    "gains": [
+      "post-search-confirmation-03"
+    ],
+    "regressions": []
+  },
+  "previous-post-search-convex": {
+    "baseline": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 10,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 10,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-search-mixed": {
+    "baseline": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 19,
+        "mesh_invalid": 1,
+        "blend_timeout": 2,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 19,
+        "mesh_invalid": 1,
+        "blend_timeout": 2,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-search-convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-guide-mixed": {
+    "baseline": {
+      "passed": 22,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 22,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 22,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 22,
+        "blend_reject": 1,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-guide-convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-too-large-mixed": {
+    "baseline": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 19,
+        "occt_invalid": 1,
+        "blend_reject": 4
+      }
+    },
+    "candidate": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 19,
+        "occt_invalid": 1,
+        "blend_reject": 4
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-too-large-convex": {
+    "baseline": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 10,
+      "statuses": {
+        "pass": 10,
+        "source_primitive": 2
+      }
+    },
+    "candidate": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 10,
+      "statuses": {
+        "pass": 10,
+        "source_primitive": 2
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-timeout-mixed": {
+    "baseline": {
+      "passed": 17,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 17,
+        "blend_reject": 5,
+        "blend_timeout": 1,
+        "source_boolean": 1
+      }
+    },
+    "candidate": {
+      "passed": 17,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 17,
+        "blend_reject": 5,
+        "blend_timeout": 1,
+        "source_boolean": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-timeout-convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-projection-mixed": {
+    "baseline": {
+      "passed": 15,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 15,
+        "blend_reject": 6,
+        "blend_timeout": 1,
+        "source_primitive": 2
+      }
+    },
+    "candidate": {
+      "passed": 15,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 15,
+        "blend_reject": 6,
+        "blend_timeout": 1,
+        "source_primitive": 2
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-projection-convex": {
+    "baseline": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 10,
+        "blend_reject": 2
+      }
+    },
+    "candidate": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 10,
+        "blend_reject": 2
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-next-mixed": {
+    "baseline": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 19,
+        "blend_reject": 5
+      }
+    },
+    "candidate": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 19,
+        "blend_reject": 5
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-next-convex": {
+    "baseline": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "candidate": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-seam-mixed": {
+    "baseline": {
+      "passed": 15,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 15,
+        "blend_reject": 8,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 15,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 15,
+        "blend_reject": 8,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-seam-convex": {
+    "baseline": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "candidate": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-remaining-mixed": {
+    "baseline": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 19,
+        "blend_reject": 3,
+        "source_primitive": 2
+      }
+    },
+    "candidate": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 19,
+        "blend_reject": 3,
+        "source_primitive": 2
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-remaining-convex": {
+    "baseline": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 10,
+      "statuses": {
+        "pass": 10,
+        "source_primitive": 2
+      }
+    },
+    "candidate": {
+      "passed": 10,
+      "total": 12,
+      "source_valid": 10,
+      "statuses": {
+        "pass": 10,
+        "source_primitive": 2
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "discovery": {
+    "baseline": {
+      "passed": 21,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 21,
+        "blend_timeout": 1,
+        "blend_reject": 2
+      }
+    },
+    "candidate": {
+      "passed": 21,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 21,
+        "blend_timeout": 1,
+        "blend_reject": 2
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "confirmation": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "prior-scoped": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "prior-earlier": {
+    "baseline": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "candidate": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "round2": {
+    "baseline": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 21,
+      "statuses": {
+        "pass": 19,
+        "mesh_invalid": 1,
+        "source_primitive": 2,
+        "source_boolean": 1,
+        "blend_reject": 1
+      }
+    },
+    "candidate": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 21,
+      "statuses": {
+        "pass": 19,
+        "mesh_invalid": 1,
+        "source_primitive": 2,
+        "source_boolean": 1,
+        "blend_reject": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-mixed": {
+    "baseline": {
+      "passed": 17,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 17,
+        "blend_reject": 4,
+        "blend_timeout": 1,
+        "source_primitive": 2
+      }
+    },
+    "candidate": {
+      "passed": 17,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 17,
+        "blend_reject": 4,
+        "blend_timeout": 1,
+        "source_primitive": 2
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-convex": {
+    "baseline": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "candidate": {
+      "passed": 12,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 12
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-transition-mixed": {
+    "baseline": {
+      "passed": 18,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 18,
+        "blend_reject": 4,
+        "source_primitive": 1,
+        "blend_timeout": 1
+      }
+    },
+    "candidate": {
+      "passed": 18,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 18,
+        "blend_reject": 4,
+        "source_primitive": 1,
+        "occt_invalid": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-transition-convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 11,
+        "blend_timeout": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 11,
+        "blend_timeout": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-coupled-mixed": {
+    "baseline": {
+      "passed": 18,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 18,
+        "blend_reject": 5,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 18,
+      "total": 24,
+      "source_valid": 23,
+      "statuses": {
+        "pass": 18,
+        "blend_reject": 5,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-coupled-convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 11,
+        "blend_reject": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 12,
+      "statuses": {
+        "pass": 11,
+        "blend_reject": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-second-mixed": {
+    "baseline": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 19,
+        "blend_timeout": 2,
+        "source_primitive": 2,
+        "blend_reject": 1
+      }
+    },
+    "candidate": {
+      "passed": 19,
+      "total": 24,
+      "source_valid": 22,
+      "statuses": {
+        "pass": 19,
+        "blend_timeout": 2,
+        "source_primitive": 2,
+        "blend_reject": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "previous-second-convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": []
+  },
+  "fresh-mixed": {
+    "baseline": {
+      "passed": 12,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 12,
+        "blend_timeout": 3,
+        "blend_reject": 9
+      }
+    },
+    "candidate": {
+      "passed": 13,
+      "total": 24,
+      "source_valid": 24,
+      "statuses": {
+        "pass": 13,
+        "blend_timeout": 3,
+        "blend_reject": 8
+      }
+    },
+    "gains": [
+      "section-charts-confirmation-15"
+    ],
+    "regressions": [],
+    "populations": {
+      "0": {
+        "baseline": {
+          "passed": 0,
+          "total": 0,
+          "source_valid": 0,
+          "statuses": {}
+        },
+        "candidate": {
+          "passed": 0,
+          "total": 0,
+          "source_valid": 0,
+          "statuses": {}
+        }
+      },
+      "1": {
+        "baseline": {
+          "passed": 12,
+          "total": 24,
+          "source_valid": 24,
+          "statuses": {
+            "pass": 12,
+            "blend_timeout": 3,
+            "blend_reject": 9
+          }
+        },
+        "candidate": {
+          "passed": 13,
+          "total": 24,
+          "source_valid": 24,
+          "statuses": {
+            "pass": 13,
+            "blend_timeout": 3,
+            "blend_reject": 8
+          }
+        }
+      }
+    }
+  },
+  "fresh-convex": {
+    "baseline": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "candidate": {
+      "passed": 11,
+      "total": 12,
+      "source_valid": 11,
+      "statuses": {
+        "pass": 11,
+        "source_primitive": 1
+      }
+    },
+    "gains": [],
+    "regressions": [],
+    "populations": {
+      "0": {
+        "baseline": {
+          "passed": 11,
+          "total": 12,
+          "source_valid": 11,
+          "statuses": {
+            "pass": 11,
+            "source_primitive": 1
+          }
+        },
+        "candidate": {
+          "passed": 11,
+          "total": 12,
+          "source_valid": 11,
+          "statuses": {
+            "pass": 11,
+            "source_primitive": 1
+          }
+        }
+      },
+      "1": {
+        "baseline": {
+          "passed": 0,
+          "total": 0,
+          "source_valid": 0,
+          "statuses": {}
+        },
+        "candidate": {
+          "passed": 0,
+          "total": 0,
+          "source_valid": 0,
+          "statuses": {}
+        }
+      }
+    }
+  },
+  "metadata": {
+    "validation": {
+      "candidate": "efa0406bbdb489f3db67377668ccf0530b780c07",
+      "base": "e1c2a45e8ab50d95c989dcc4106696f6c0fe2559",
+      "tree": "0e4cac00c81ef7781b0fcdbe461d5491e1d6ea1d",
+      "fresh_plan_sha256": "a52d4bc8f2028162cd2addb2df071f2368ffef690eb26be21fcb4aaa7c4ac301",
+      "prior_cases": 552,
+      "fresh_cases": 36,
+      "publication": "Publication requires the actual recorded fillet release, full gain/zero-regression evidence and unchanged-main guard; no publisher in this harness."
+    },
+    "binaries": {
+      "candidate": {
+        "path": "/tmp/openkernel-fillet-section-charts/.referee/projection-binaries/candidate-frozen",
+        "sha256": "11740077c5f26c3f3f7cd758e4d321f3c23b23f76472be9fb67702a0a00e0f57",
+        "commit": "efa0406bbdb489f3db67377668ccf0530b780c07"
+      },
+      "baseline": {
+        "path": "/tmp/openkernel-fillet-section-charts/.referee/projection-binaries/baseline-frozen",
+        "sha256": "083a22fa17a587d4bca1dbf3020a90d0e07986ee2b006a7c453bb2c3b6880445",
+        "commit": "e1c2a45e8ab50d95c989dcc4106696f6c0fe2559"
+      }
+    },
+    "fresh_plan_sha256": "a52d4bc8f2028162cd2addb2df071f2368ffef690eb26be21fcb4aaa7c4ac301"
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "source": "efa0406bbdb489f3db67377668ccf0530b780c07",
+  "base": "e1c2a45e8ab50d95c989dcc4106696f6c0fe2559",
+  "remote_main": "e1c2a45e8ab50d95c989dcc4106696f6c0fe2559",
+  "main_unchanged": true,
+  "publication": "Actual fillet release is the pinned base; publication requires this full audit and a final unchanged-main guard",
+  "rust_passed": 1206,
+  "rust_ignored": 0,
+  "python_passed": 315,
+  "python_skipped": 2,
+  "geometry_controls": 60,
+  "imported_boolean_comparisons": 72,
+  "surfacing_steps": 80,
+  "surfacing_templates": 27,
+  "prior": {
+    "baseline": 450,
+    "candidate": 451,
+    "total": 552,
+    "regressions": 0
+  },
+  "fresh": {
+    "fresh-mixed": {
+      "baseline": {
+        "passed": 12,
+        "total": 24,
+        "source_valid": 24,
+        "statuses": {
+          "pass": 12,
+          "blend_timeout": 3,
+          "blend_reject": 9
+        }
+      },
+      "candidate": {
+        "passed": 13,
+        "total": 24,
+        "source_valid": 24,
+        "statuses": {
+          "pass": 13,
+          "blend_timeout": 3,
+          "blend_reject": 8
+        }
+      },
+      "gains": [
+        "section-charts-confirmation-15"
+      ],
+      "regressions": [],
+      "populations": {
+        "0": {
+          "baseline": {
+            "passed": 0,
+            "total": 0,
+            "source_valid": 0,
+            "statuses": {}
+          },
+          "candidate": {
+            "passed": 0,
+            "total": 0,
+            "source_valid": 0,
+            "statuses": {}
+          }
+        },
+        "1": {
+          "baseline": {
+            "passed": 12,
+            "total": 24,
+            "source_valid": 24,
+            "statuses": {
+              "pass": 12,
+              "blend_timeout": 3,
+              "blend_reject": 9
+            }
+          },
+          "candidate": {
+            "passed": 13,
+            "total": 24,
+            "source_valid": 24,
+            "statuses": {
+              "pass": 13,
+              "blend_timeout": 3,
+              "blend_reject": 8
+            }
+          }
+        }
+      }
+    },
+    "fresh-convex": {
+      "baseline": {
+        "passed": 11,
+        "total": 12,
+        "source_valid": 11,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "candidate": {
+        "passed": 11,
+        "total": 12,
+        "source_valid": 11,
+        "statuses": {
+          "pass": 11,
+          "source_primitive": 1
+        }
+      },
+      "gains": [],
+      "regressions": [],
+      "populations": {
+        "0": {
+          "baseline": {
+            "passed": 11,
+            "total": 12,
+            "source_valid": 11,
+            "statuses": {
+              "pass": 11,
+              "source_primitive": 1
+            }
+          },
+          "candidate": {
+            "passed": 11,
+            "total": 12,
+            "source_valid": 11,
+            "statuses": {
+              "pass": 11,
+              "source_primitive": 1
+            }
+          }
+        },
+        "1": {
+          "baseline": {
+            "passed": 0,
+            "total": 0,
+            "source_valid": 0,
+            "statuses": {}
+          },
+          "candidate": {
+            "passed": 0,
+            "total": 0,
+            "source_valid": 0,
+            "statuses": {}
+          }
+        }
+      }
+    }
+  },
+  "fresh_gain_gate": true,
+  "paired_measurements": 1176,
+  "fresh_cases": 36,
+  "fresh_measurements": 72,
+  "missing_results": 0,
+  "exclusions": 0,
+  "minimum_free_GiB": 31.725948333740234,
+  "scorer_sha256": "5667907d3b31c43c74d15ef8f6a116c2f9b518c858d7ea06b6c51bbc8b2200ff",
+  "plan_sha256": "a52d4bc8f2028162cd2addb2df071f2368ffef690eb26be21fcb4aaa7c4ac301",
+  "gains": [
+    {
+      "phase": "previous-post-search-mixed",
+      "id": "post-search-confirmation-03",
+      "n": 4,
+      "mode": 1,
+      "seconds": 13.387967084,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 3.285538858517617e-11,
+        "step_sha256": "fdec828ebdd6046dd25f62adec42c0330d3519084bbbd73d474dfc55f981fd3c",
+        "xt_sha256": "426d1d1c50d694218c652047f19d640dec53f2fd65ab61072e07c2801282e153"
+      }
+    },
+    {
+      "phase": "fresh-mixed",
+      "id": "section-charts-confirmation-15",
+      "n": 4,
+      "mode": 1,
+      "seconds": 24.709207167000002,
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "relative_volume_error": 5.555600601812087e-13,
+        "step_sha256": "c8772b92beb00cf6e8955a8159b9aa157468b55c0fb6079ad5cd3945820f02c0",
+        "xt_sha256": "956337cf92020ec03777387a1c5a8015bc685a8cdc34c3e001db1c1fd46d3a25"
+      }
+    }
+  ],
+  "all_status_transitions": [
+    {
+      "phase": "previous-post-search-mixed",
+      "id": "post-search-confirmation-03",
+      "baseline": "blend_reject",
+      "candidate": "pass",
+      "baseline_seconds": 3.2226514580000014,
+      "candidate_seconds": 13.387967084
+    },
+    {
+      "phase": "previous-transition-mixed",
+      "id": "transition-confirmation-06",
+      "baseline": "blend_timeout",
+      "candidate": "occt_invalid",
+      "baseline_seconds": 90.012535958,
+      "candidate_seconds": 87.77183133400001
+    },
+    {
+      "phase": "fresh-mixed",
+      "id": "section-charts-confirmation-15",
+      "baseline": "blend_reject",
+      "candidate": "pass",
+      "baseline_seconds": 4.49773575,
+      "candidate_seconds": 24.709207167000002
+    }
+  ],
+  "frozen_source_unchanged": true,
+  "earlier_diagnostic_and_development_runs_separate": true,
+  "evaluate_ast_sha256": "bd9ae483d9d6332fb740495f9b5933070ea08072656b8f640280d43c7536be5b",
+  "pre_rebase_attempts": [
+    "1cdd18b on919ca75: source gates passed; main advanced during freeze; excluded",
+    "2c234f5 on ebabc75: source gates passed; paused for agreed handoff; excluded"
+  ],
+  "rust_gate_commands": 20,
+  "model_integration_targets": 101,
+  "mass_candidate": "57e8ff4837b810047a196d4c7fe6fc5df026baa5"
+}
