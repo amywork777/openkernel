@@ -142,6 +142,32 @@ struct Strip {
     sense: Sense,
 }
 
+/// Rails ordered in the source edge's positive direction. Face ownership is
+/// local to a segment, so a later G1 handoff need not relabel the whole edge.
+#[derive(Clone, Copy)]
+struct RailSegment {
+    faces: [FaceId; 2],
+    edges: [EdgeId; 2],
+}
+
+impl RailSegment {
+    fn on_face(&self, face: FaceId) -> Option<EdgeId> {
+        self.faces
+            .iter()
+            .position(|&f| f == face)
+            .map(|i| self.edges[i])
+    }
+}
+
+/// Stage-one adapter: production still emits exactly one segment. Keep this
+/// restriction explicit until loop expansion and fin lineage are in place.
+fn single_rail(segments: &[RailSegment], face: FaceId) -> Result<EdgeId> {
+    let [segment] = segments else {
+        return Err("segmented rail requires loop expansion".into());
+    };
+    need(segment.on_face(face), "rail face ownership")
+}
+
 fn inspect(body: &Body, e: EdgeId) -> Result<Edge> {
     let [a, b] = *<&[_; 2]>::try_from(body.edge(e).fins.as_slice()).map_err(|_| "fins")?;
     let faces = [body.fin_face(a), body.fin_face(b)];
@@ -901,7 +927,7 @@ fn assemble(
             images.entry(a.into()).or_default().push(b.into());
         }
     }
-    let mut rails = BTreeMap::new();
+    let mut rails = BTreeMap::<EdgeId, Vec<RailSegment>>::new();
     let mut arcs = BTreeMap::<VertexId, Vec<(openkernel_topo::EdgeId, Sense)>>::new();
     let mut shared_arcs = BTreeMap::new();
     for (&id, s) in &strips {
@@ -910,7 +936,6 @@ fn assemble(
         for j in 0..2 {
             let c = out.add_curve(s.patch.iso_curve(true, j as f64).unwrap(), Sense::Positive);
             let edge = out.add_edge(Some(e.ends.map(|v| contacts[&(v, e.faces[j])])), Some(c));
-            rails.insert((id, e.faces[j]), edge);
             rail_ids.push(edge);
             images.entry(id.into()).or_default().push(edge.into());
             images
@@ -918,6 +943,13 @@ fn assemble(
                 .or_default()
                 .push(c.into());
         }
+        rails.insert(
+            id,
+            vec![RailSegment {
+                faces: e.faces,
+                edges: [rail_ids[0], rail_ids[1]],
+            }],
+        );
         let mut cross = Vec::new();
         let mut cross_senses = Vec::new();
         for i in 0..2 {
@@ -995,16 +1027,16 @@ fn assemble(
                         .iter()
                         .map(|&h| {
                             let fin = body.fin(h);
-                            (
+                            Ok((
                                 if chosen.contains(&fin.edge) {
-                                    rails[&(fin.edge, f)]
+                                    single_rail(&rails[&fin.edge], f)?
                                 } else {
                                     old_edges[&fin.edge]
                                 },
                                 fin.sense,
-                            )
+                            ))
                         })
-                        .collect();
+                        .collect::<Result<_>>()?;
                     let new = out
                         .add_loop(faces[&f], &ring)
                         .map_err(|_| Failure::Unsupported("wall loop"))?;
