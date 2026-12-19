@@ -1,3 +1,5 @@
 # Refined polynomial and homogeneous filling jets
 
 Frozen published baseline e1c2a45e8ab50d95c989dcc4106696f6c0fe2559 before production edits: one compiled positive failure, one passing invalid-input control, 0/24 accepted fills, 24 independently verified input-jet identities and converged polygon areas. No candidate validation or publication is claimed. Numeric limits remain fixed; see frozen.json and baseline-source-guard.json.
+
+Local implementation checks: 5 focused Rust tests, strict all-target/all-feature model Clippy, workspace format, and 24 native STEP/XT plus independent SciPy/OCCT cases pass. Maximum normalized independent first/second jet error 2.103828012165438e-12. Only filling.rs changes production; every original Bernstein identity is now restricted to each knot span while retaining the full-edge inward direction. Existing coefficient residual 1e-8, pivot 1e-11, global tensor polynomial space and rational positive-weight checks remain unchanged. Frozen fixture/referee/tests and input curves are unchanged. These focused results are not full validation and are excluded from eventual full counts. All pushes remain held for Fillet under e1c2a45.

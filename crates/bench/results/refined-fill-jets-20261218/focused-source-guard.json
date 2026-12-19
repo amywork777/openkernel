@@ -1,0 +1,18 @@
+{
+  "rust_test_threads": 4,
+  "cargo_build_jobs": 4,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "head": "79781ce923e5fa87571e3ebe63237ae97ee89583",
+  "tracked_diff_sha256": "666845c22ff4660438e54f26d473afc7e579bf17115868a20526a4db28ca8f74",
+  "untracked_sha256": {},
+  "commands": [
+    "cargo test -p openkernel-model --release --locked --all-features --test sheet_refined_fill_jets --test sheet_practical_contacts",
+    "cargo clippy -p openkernel-model --all-targets --all-features --locked -- -D warnings",
+    "cargo run -p openkernel-bench --release --locked --example refined_fill_jets -- .referee/refined-fill-jets",
+    "/usr/bin/python3 crates/bench/results/refined-fill-jets-20261218/referee.py",
+    "cargo fmt --all -- --check"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 37173698560,
+  "disk_terminated": false
+}

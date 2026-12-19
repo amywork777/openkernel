@@ -69,13 +69,13 @@ fn elevate(mut a: Vec<f64>, degree: usize) -> Vec<f64> {
     }
     a
 }
-fn bezier(c: &NurbsCurve) -> Result<NurbsCurve, ModelError> {
-    if c.is_rational() || c.is_periodic() || c.knots().distinct().0.len() != 2 {
+fn polynomial(c: &NurbsCurve) -> Result<NurbsCurve, ModelError> {
+    if c.is_rational() || c.is_periodic() {
         return Err(ModelError::Unsupported(
-            "fill jets must be polynomial Bezier fields",
+            "fill jets must be nonperiodic polynomial fields",
         ));
     }
-    Ok(c.over(0., 1.)?)
+    Ok(c.over(0., 1.)?.clamped()?)
 }
 
 /// Fill a convex N-sided parameter polygon from polynomial boundary jets.
@@ -85,7 +85,9 @@ fn bezier(c: &NurbsCurve) -> Result<NurbsCurve, ModelError> {
 /// in that same direction. All edges must supply the same order (C1 or C2).
 ///
 /// A tensor polynomial of `degree` (2..=8) is solved against the complete
-/// boundary polynomial identities in Bernstein form. A coefficient residual
+/// boundary polynomial identities in Bernstein form on every normalized knot
+/// span. Refined polynomial fields are supported; the fill remains one global
+/// tensor polynomial, so incompatible piecewise fields are refused. A coefficient residual
 /// bound of 1e-8 bounds each complete position/derivative field, not just samples. Compatible neighboring jets therefore give
 /// G1/G2 joins at regular boundaries. Inconsistent/ill-conditioned constraints
 /// are refused, not relaxed. This is a constrained polynomial fill, not an
@@ -138,49 +140,57 @@ pub(super) fn solve(
     let mut rows = Vec::new();
     let mut targets = Vec::new();
     for (edge, jet) in jets.iter().enumerate() {
-        let mut fields = vec![bezier(&jet.position)?, bezier(&jet.tangent)?];
+        let mut fields = vec![polynomial(&jet.position)?, polynomial(&jet.tangent)?];
         if let Some(c) = &jet.curvature {
-            fields.push(bezier(c)?);
+            fields.push(polynomial(c)?);
         }
         let a = polygon[edge];
         let b = polygon[(edge + 1) % n];
         let (nx, ny) = (-(b[1] - a[1]), b[0] - a[0]);
-        let us = [
-            basis(degree, a[0], b[0], 0),
-            basis(degree, a[0], b[0], 1),
-            basis(degree, a[0], b[0], 2),
-        ];
-        let vs = [
-            basis(degree, a[1], b[1], 0),
-            basis(degree, a[1], b[1], 1),
-            basis(degree, a[1], b[1], 2),
-        ];
         for (order, field) in fields.iter().enumerate() {
             let target_degree = (2 * degree - order).max(field.degree());
-            let field = field.elevated(target_degree)?;
-            let mut columns = Vec::new();
-            for (u0, (u1, u2)) in us[0].iter().zip(us[1].iter().zip(&us[2])) {
-                for (v0, (v1, v2)) in vs[0].iter().zip(vs[1].iter().zip(&vs[2])) {
-                    let coefficients = match order {
-                        0 => product(u0, v0),
-                        1 => product(u1, v0)
-                            .iter()
-                            .zip(product(u0, v1))
-                            .map(|(a, b)| nx * a + ny * b)
-                            .collect(),
-                        _ => product(u2, v0)
-                            .iter()
-                            .zip(product(u1, v1))
-                            .zip(product(u0, v2))
-                            .map(|((a, b), c)| nx * nx * a + 2. * nx * ny * b + ny * ny * c)
-                            .collect(),
-                    };
-                    columns.push(elevate(coefficients, target_degree));
+            for span in field.knots().distinct().0.windows(2) {
+                let field = field
+                    .restricted(span[0], span[1])?
+                    .elevated(target_degree)?;
+                let at = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                let (start, end) = (at(span[0]), at(span[1]));
+                let us = [
+                    basis(degree, start[0], end[0], 0),
+                    basis(degree, start[0], end[0], 1),
+                    basis(degree, start[0], end[0], 2),
+                ];
+                let vs = [
+                    basis(degree, start[1], end[1], 0),
+                    basis(degree, start[1], end[1], 1),
+                    basis(degree, start[1], end[1], 2),
+                ];
+                // Restrict the polynomial identities, retaining derivatives in
+                // the original full-edge normal rather than scaling by span.
+                let mut columns = Vec::new();
+                for (u0, (u1, u2)) in us[0].iter().zip(us[1].iter().zip(&us[2])) {
+                    for (v0, (v1, v2)) in vs[0].iter().zip(vs[1].iter().zip(&vs[2])) {
+                        let coefficients = match order {
+                            0 => product(u0, v0),
+                            1 => product(u1, v0)
+                                .iter()
+                                .zip(product(u0, v1))
+                                .map(|(a, b)| nx * a + ny * b)
+                                .collect(),
+                            _ => product(u2, v0)
+                                .iter()
+                                .zip(product(u1, v1))
+                                .zip(product(u0, v2))
+                                .map(|((a, b), c)| nx * nx * a + 2. * nx * ny * b + ny * ny * c)
+                                .collect(),
+                        };
+                        columns.push(elevate(coefficients, target_degree));
+                    }
                 }
-            }
-            for k in 0..=target_degree {
-                rows.push(columns.iter().map(|c| c[k]).collect::<Vec<_>>());
-                targets.push(field.points()[k]);
+                for k in 0..=target_degree {
+                    rows.push(columns.iter().map(|c| c[k]).collect::<Vec<_>>());
+                    targets.push(field.points()[k]);
+                }
             }
         }
     }
