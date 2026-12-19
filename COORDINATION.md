@@ -5835,3 +5835,8 @@ Import continuation is direct shell only; both delegated sessions are idle and m
 ## Import accepts actual Sheets release for FTC08
 
 Actual main b279a0df4cb0dff955afda1383735213414caad2 releases the window to Import. The preceding import claims retaining Sheets ownership are historical. FTC08 source is rebased onto this release; earlier gate and corpus results remain pre-rebase evidence, excluded from final combined acceptance. Rerun all 31 inherited surfacing batches, rebuilt wheel tests, complete 512-case paired corpus audit and explicit faceted referees at unchanged limits. No tolerant policy is bundled. Import retains the window until verified publication and explicit release back to Sheets.
+
+
+## Import FTC08 combined validation complete
+
+Frozen source 0de850a20c834b18ed50cd1778708926ebe58095 on released main b279a0df4cb0dff955afda1383735213414caad2 passed all 31 inherited batches, rebuilt wheel tests, independent FTC08 faceted solid readback, and the exact 512-case paired audit with zero lost matches and no changed fields except runtime. Final registered-control guard initially failed because its read.rs hash predated the rebase. Audited patch identifies inherited polar-support code; working bytes equal frozen HEAD and line endings are unchanged. Original registration and failure are retained. The same 32 opened controls were rerun with an explicit combined-source hash manifest and all passed. No production changes followed gates; receipt combined/validation.json records exact source/artifact hashes. Faceted is not strict analytic import. No tolerance implementation or limit changes. Import retains the window until non-force publication is remotely verified, then will release it back to Sheets separately.

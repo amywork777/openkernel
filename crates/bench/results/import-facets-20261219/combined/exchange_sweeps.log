@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo run -p openkernel-bench --release --locked --example periodic_sheet_sweeps -- .referee/periodic-sheet-sweeps
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running `target/release/examples/periodic_sheet_sweeps .referee/periodic-sheet-sweeps`
+Generated 24 periodic sweep cases
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/periodic-sheet-sweeps-20261217/referee.py
+PASS 0.01-false-0-false position 7.85429459156923e-18 area 3.704205032665131e-13
+PASS 0.01-false-0-true position 5.498313877639808e-15 area 3.1424389485187057e-13
+PASS 0.01-false-1-false position 8.498374721940739e-18 area 3.6689006307352056e-13
+PASS 0.01-false-1-true position 5.910231204860833e-15 area 3.026962788626523e-13
+PASS 0.01-false-2-false position 8.043093286788956e-15 area 6.936419193642759e-11
+PASS 0.01-false-2-true position 5.787246552502135e-16 area 6.778865056126079e-11
+PASS 0.01-true-0-false position 7.85429459156923e-18 area 3.704205032665131e-13
+PASS 0.01-true-0-true position 5.498313877639808e-15 area 3.148190819687442e-13
+PASS 0.01-true-1-false position 8.498374721940739e-18 area 3.6708913527269237e-13
+PASS 0.01-true-1-true position 5.910231204860833e-15 area 3.040253514372416e-13
+PASS 0.01-true-2-false position 8.043093286788956e-15 area 6.936326138088233e-11
+PASS 0.01-true-2-true position 5.737504472716237e-16 area 6.779059146128388e-11
+PASS 1-false-0-false position 1.7798229048217483e-15 area 3.658344673612257e-13
+PASS 1-false-0-true position 5.473910917770752e-13 area 3.1585656614435236e-13
+PASS 1-false-1-false position 1.8444410139024814e-15 area 3.682345170778473e-13
+PASS 1-false-1-true position 5.90774867879055e-13 area 3.1016513510281286e-13
+PASS 1-false-2-false position 8.043981025337571e-13 area 6.936192491700832e-11
+PASS 1-false-2-true position 5.7619612348885e-14 area 6.779554215379049e-11
+PASS 1-true-0-false position 1.7798229048217483e-15 area 3.658344673612257e-13
+PASS 1-true-0-true position 5.473910917770752e-13 area 3.1774133928892396e-13
+PASS 1-true-1-false position 1.8444410139024814e-15 area 3.682345170778473e-13
+PASS 1-true-1-true position 5.90774867879055e-13 area 3.086680677547954e-13
+PASS 1-true-2-false position 8.043577689492198e-13 area 6.936402127254069e-11
+PASS 1-true-2-true position 5.6822706825891756e-14 area 6.779077219789397e-11
+OCCT passed24 periodic section sweeps
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE_SWEEPS_PASS

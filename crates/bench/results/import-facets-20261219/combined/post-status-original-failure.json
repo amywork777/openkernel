@@ -1,0 +1,1 @@
+{"state": "failed", "error": "Command '['/Users/amyzhou/Desktop/Code/openkernel/.referee/venv/bin/python', '/private/tmp/openkernel-import-healing-takeover/.referee/takeover/combined/faceted-fresh.py']' returned non-zero exit status 1.", "completed": ["rebuild-import", "rebuild-mesh", "replay-512", "paired-audit", "ftc08-probe", "ftc08-ocp"]}

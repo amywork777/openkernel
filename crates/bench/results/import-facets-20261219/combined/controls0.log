@@ -1,0 +1,128 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python python/examples/practical_surfacing.py --out .referee/practical-examples
+{
+  "guided-hood": {
+    "valid": true,
+    "vertices": 340,
+    "triangles": 631
+  },
+  "twisted-blade": {
+    "valid": true,
+    "vertices": 547,
+    "triangles": 948
+  },
+  "tangent-repair-patch": {
+    "valid": true,
+    "vertices": 30,
+    "triangles": 46
+  },
+  "curvature-bridge": {
+    "valid": true,
+    "vertices": 103,
+    "triangles": 134
+  },
+  "extended-imported-panel": {
+    "valid": true,
+    "vertices": 97,
+    "triangles": 167
+  },
+  "untrimmed-imported-panel": {
+    "valid": true,
+    "vertices": 95,
+    "triangles": 164
+  }
+}
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python python/benchmarks/practical_surfacing.py --repeats 5
+guided-hood 0.09241700172424316
+twist-scale-sweep 0.9146250085905194
+adjacent-g1-fill 1.2223750236444175
+g2-face-bridge 2.2601669770665467
+imported-untrim 0.1010830164887011
+imported-window 0.1341670285910368
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/practical-surfacing-20261216/occt-benchmark.py --repeats 5
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-guided-hood.step(110 ents)  Write  Done[0m
+guided-hood {"milliseconds": [0.05808299999998656, 0.03904200000004465, 0.033166000000028895, 0.03341600000000833, 0.03916700000000661], "median_ms": 0.03904200000004465, "valid": true, "area_mm2": 4990.299600098855, "step": "occt-guided-hood.step", "sha256": "bd0b6cc629964680743f9529c1dbf9c02f3bddfeaee1cfa182fbd4189d937df8"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 3                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-twist-scale-sweep.step(154 ents)  Write  Done[0m
+twist-scale-sweep {"milliseconds": [0.7108749999999997, 0.5835000000000146, 0.5585830000000014, 0.5465829999999894, 0.5357920000000349], "median_ms": 0.5585830000000014, "valid": true, "area_mm2": 2032.7384371095188, "step": "occt-twist-scale-sweep.step", "sha256": "c906eb7c8463bf92deafd3866d3ba6817c2a5111bea1cb5bbbf911518566a778"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-adjacent-g1-fill.step(2053 ents)  Write  Done[0m
+adjacent-g1-fill {"milliseconds": [62.896040999999904, 62.209791999999986, 62.49125, 62.85125000000002, 62.62958299999999], "median_ms": 62.62958299999999, "valid": true, "area_mm2": 426.7747839955736, "step": "occt-adjacent-g1-fill.step", "sha256": "0f989898693520f2bc0db948e9de2648254b32ec46c3a9e84bd9346407c3c439"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-g2-face-bridge.step(2183 ents)  Write  Done[0m
+g2-face-bridge {"milliseconds": [377.9584589999998, 377.0064580000003, 379.7341249999997, 383.45199999999966, 381.27783299999993], "median_ms": 379.7341249999997, "valid": true, "area_mm2": 464.66273959177676, "step": "occt-g2-face-bridge.step", "sha256": "87ce77c5fda79b61761091aaef5e5c3ef22ae199cc5a869e38b47a97c610222d"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-imported-untrim.step(99 ents)  Write  Done[0m
+imported-untrim {"milliseconds": [0.007458000000237774, 0.0064160000001756146, 0.005166999999861588, 0.005625000000009095, 0.004791999999920193], "median_ms": 0.005625000000009095, "valid": true, "area_mm2": 1727.291476733056, "step": "occt-imported-untrim.step", "sha256": "a80a2551de070a542a7096167ed1bfe083fc5d9e134ab2296250f7ae94c4bf74"}
+[32;1m
+*******************************************************************
+******        Statistics on Transfer (Write)                 ******[0m
+[32;1m
+*******************************************************************
+******        Transfer Mode = 0  I.E.  As Is       ******[0m
+[32;1m******        Transferring Shape, ShapeType = 4                      ******[0m
+[32;1m** WorkSession : Sending all data[0m
+[32;1m Step File Name : .referee/practical-surfacing/occt-imported-window.step(99 ents)  Write  Done[0m
+imported-window {"milliseconds": [0.007291000000186898, 0.005625000000009095, 0.004833000000203924, 0.0047499999999978115, 0.00470900000015817], "median_ms": 0.004833000000203924, "valid": true, "area_mm2": 1099.1307207837833, "step": "occt-imported-window.step", "sha256": "b1b57ab11ab2e388d6e695ee9f393e9704460f5d36e8da42b4c0d628d7a06161"}
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/practical-surfacing-20261216/check-constraints.py
+native guided-hood {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 7.172831256799116e-13, 'max_boundary_error_mm': 1.475552811121985e-14, 'meets_sampled_reference_budgets': True}
+native twist-scale-sweep {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.216038212210279e-08, 'meets_sampled_reference_budgets': True}
+native adjacent-g1-fill {'valid': True, 'faces': 1, 'solids': 0, 'samples': 152, 'max_position_error_mm': 6.119578444947949e-12, 'max_tangent_sine': 8.446674949787582e-13, 'meets_sampled_reference_budgets': True}
+native g2-face-bridge {'valid': True, 'faces': 1, 'solids': 0, 'samples': 76, 'max_position_error_mm': 2.410544375096423e-12, 'max_tangent_sine': 6.057553436000035e-12, 'max_normal_curvature_error_per_mm': 7.336492524601113e-14, 'meets_sampled_reference_budgets': True}
+native imported-untrim {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.266230358403769e-13, 'meets_sampled_reference_budgets': True}
+native imported-window {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.1654802619732608e-13, 'meets_sampled_reference_budgets': True}
+occt guided-hood {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 0.08970820164442775, 'max_boundary_error_mm': 1.4460202062562766e-13, 'meets_sampled_reference_budgets': False}
+occt twist-scale-sweep {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 6.823816264617744e-09, 'meets_sampled_reference_budgets': True}
+occt adjacent-g1-fill {'valid': True, 'faces': 1, 'solids': 0, 'samples': 152, 'max_position_error_mm': 2.542902504786709e-06, 'max_tangent_sine': 2.7674771018961533e-05, 'meets_sampled_reference_budgets': False}
+occt g2-face-bridge {'valid': True, 'faces': 1, 'solids': 0, 'samples': 76, 'max_position_error_mm': 0.006248025186044906, 'max_tangent_sine': 0.019543340759956063, 'max_normal_curvature_error_per_mm': 0.49336344520373404, 'meets_sampled_reference_budgets': False}
+occt imported-untrim {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.266230358403769e-13, 'meets_sampled_reference_budgets': True}
+occt imported-window {'valid': True, 'faces': 1, 'solids': 0, 'samples': 1444, 'max_position_error_mm': 2.1654802619732608e-13, 'meets_sampled_reference_budgets': True}
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_CONTROLS0_PASS

@@ -1,0 +1,160 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo test -p openkernel-model --all-features --release --locked --test section_chart_blends --test reversed_centre_transition --test sheet_arrangements --test sheet_certificate --test sheet_closed_fields --test sheet_closed_offsets --test sheet_closed_variable_fields --test sheet_conical --test sheet_cylinder_rims --test sheet_focal --test sheet_global_certificate --test sheet_layers --test sheet_meridian_rims --test sheet_native_charts --test sheet_offset_certificate --test sheet_oriented_offsets
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/model)
+    Finished `release` profile [optimized] target(s) in 3.29s
+     Running tests/reversed_centre_transition.rs (target/release/deps/reversed_centre_transition-f12fc72f4daf69f0)
+
+running 1 test
+test consumed_conical_centre_edge_changes_adjacency_without_reversing_the_guide ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/section_chart_blends.rs (target/release/deps/section_chart_blends-ffe6b47be243939a)
+
+running 1 test
+test folded_cylinder_fan_keeps_its_branch_and_smooth_contacts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.76s
+
+     Running tests/sheet_arrangements.rs (target/release/deps/sheet_arrangements-bbaacf14cd086b5b)
+
+running 7 tests
+test imprinted_face_tags_follow_all_resulting_regions ... ok
+test a_shared_tangent_seam_preserves_a_second_transverse_crossing ... ok
+test native_arrangement_splits_curved_annular_trim_without_chords ... ok
+test three_sheet_arrangement_preserves_all_input_areas ... ok
+test nonadjacent_curved_ribbon_charts_split_at_their_transverse_crossing ... ok
+test closed_nonswept_intersection_preserves_both_sides_and_supports ... ok
+test curved_support_with_nonpolygonal_outer_trim_and_hole_is_partitioned ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/sheet_certificate.rs (target/release/deps/sheet_certificate-f34a588b7ed18206)
+
+running 9 tests
+test coincident_crossing_and_tolerant_contacts_are_not_certified ... ok
+test different_support_contact_requires_full_accurate_boundary_ownership ... ok
+test multi_span_graph_with_internal_knots_is_certified ... ok
+test multiple_faces_are_unresolved_even_when_mesh_is_clear ... ok
+test multi_face_certificates_cover_exact_seams_and_separated_supports ... ok
+test planar_tolerance_residuals_are_not_certified_as_clearance ... ok
+test multispan_different_support_boundaries_certify ... ok
+test distinct_rational_supports_certify_exact_owned_boundary_contact ... ok
+test continuous_certificate_is_pose_scale_and_rational_safe ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+
+     Running tests/sheet_closed_fields.rs (target/release/deps/sheet_closed_fields-17732454ccba43dd)
+
+running 1 test
+test complete_analytic_constant_fields_preserve_oriented_closed_geometry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_closed_offsets.rs (target/release/deps/sheet_closed_offsets-be69d9249aff633b)
+
+running 4 tests
+test complete_analytic_offsets_still_reject_singular_and_self_intersecting_supports ... ok
+test complete_torus_windows_restore_a_closed_face_from_arbitrary_chart_origins ... ok
+test complete_analytic_offsets_preserve_closed_topology_and_oriented_normals ... ok
+test spherical_polar_windows_have_only_physical_boundaries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/sheet_closed_variable_fields.rs (target/release/deps/sheet_closed_variable_fields-050ef30d5e85f59c)
+
+running 5 tests
+test g2_extension_preserves_periodic_directions_and_open_boundary_jets ... ok
+test singly_v_periodic_fitted_bands_have_integrable_area ... ok
+test smooth_nonconstant_closed_torus_fields_retain_a_loopless_periodic_face ... ok
+test periodic_fitted_support_windows_restore_complete_faces ... ok
+test closed_periodic_fits_support_normal_offsets_and_layers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.54s
+
+     Running tests/sheet_conical.rs (target/release/deps/sheet_conical-3d141c775c1ebc01)
+
+running 3 tests
+test surviving_band_reanchors_after_reference_circle_collapse ... ok
+test periodic_conical_layers_match_normal_coordinate_volume ... ok
+test conical_offsets_and_layers_keep_exact_normal_correspondence ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/sheet_cylinder_rims.rs (target/release/deps/sheet_cylinder_rims-790bdf01938f7008)
+
+running 1 test
+test cylinder_patch_layers_have_analytic_volume_at_all_scales_and_poses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/sheet_focal.rs (target/release/deps/sheet_focal-43f74e37f6986191)
+
+running 4 tests
+test closed_multiface_skin_keeps_its_shared_edges_without_material ... ok
+test radial_horn_pinch_is_rejected_but_neighboring_envelopes_are_valid ... ok
+test closed_radial_skins_regularize_collapsed_and_overlapping_offsets ... ok
+test spherical_caps_thicken_through_their_focal_collapse ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/sheet_global_certificate.rs (target/release/deps/sheet_global_certificate-dd3e7346d908e211)
+
+running 4 tests
+test a_transverse_self_crossing_is_not_certified ... ok
+test a_nonswept_rational_c_band_is_globally_injective ... ok
+test wide_rational_bends_have_a_global_continuous_certificate ... ok
+test nested_curved_supports_with_overlapping_hulls_are_proved_disjoint ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/sheet_layers.rs (target/release/deps/sheet_layers-956b19428e63e485)
+
+running 2 tests
+test bounded_spline_intersections_end_on_real_supports ... ok
+test nonswept_layers_change_topology_at_both_bounded_supports ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.27s
+
+     Running tests/sheet_meridian_rims.rs (target/release/deps/sheet_meridian_rims-413605c508740cc3)
+
+running 1 test
+test spherical_meridian_layers_keep_analytic_volume_across_scales_and_poses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/sheet_native_charts.rs (target/release/deps/sheet_native_charts-7d72142347882a02)
+
+running 2 tests
+test native_isocurves_keep_their_branch_at_regular_tangential_contacts ... ok
+test rational_native_charts_survive_body_transforms ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_offset_certificate.rs (target/release/deps/sheet_offset_certificate-c7f7364066ea0e9b)
+
+running 6 tests
+test c2_multispan_charts_are_covered_but_crease_joins_are_unresolved ... ok
+test a_focal_event_inside_a_tiny_knot_span_cannot_hide_between_probes ... ok
+test a_local_focal_certificate_does_not_claim_global_injectivity ... ok
+test exact_focal_contact_and_bad_inputs_are_not_certified ... ok
+test focal_distance_follows_face_orientation ... ok
+test continuous_focal_bounds_cover_rational_scale_and_pose_controls ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/sheet_oriented_offsets.rs (target/release/deps/sheet_oriented_offsets-2719e8b955b04e79)
+
+running 2 tests
+test variable_displacement_preserves_reversed_support_and_notes ... ok
+test imported_senses_offset_and_thicken_along_the_oriented_normal ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_CORE2_PASS

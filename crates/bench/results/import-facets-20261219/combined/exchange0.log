@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo run -p openkernel-bench --release --locked --example periodic_sheet_blends -- .referee/periodic-sheet-blends
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running `target/release/examples/periodic_sheet_blends .referee/periodic-sheet-blends`
+Generated 24 periodic Hermite blend cases
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/periodic-sheet-blends-20261217/referee.py
+PASS 0.01-false-0-1 position 1.0631817190634495e-17 area 3.7214606461713347e-13
+PASS 0.01-false-0-2 position 7.269816092100959e-18 area 3.4511227012408043e-15
+PASS 0.01-false-1-1 position 1.1005586668084919e-17 area 3.7097208127839175e-13
+PASS 0.01-false-1-2 position 7.757919228897728e-18 area 3.2308019373630423e-15
+PASS 0.01-false-2-1 position 1.1644957205196551e-17 area 6.7661555202829155e-12
+PASS 0.01-false-2-2 position 1.0554138746668056e-17 area 3.385741442219167e-16
+PASS 0.01-true-0-1 position 1.0631817190634495e-17 area 3.7214606461713347e-13
+PASS 0.01-true-0-2 position 7.659223786938576e-18 area 3.4511227012408043e-15
+PASS 0.01-true-1-1 position 1.1005586668084919e-17 area 3.7097208127839175e-13
+PASS 0.01-true-1-2 position 8.286616191388617e-18 area 3.2308019373630423e-15
+PASS 0.01-true-2-1 position 1.1005586668084919e-17 area 6.766381514555373e-12
+PASS 0.01-true-2-2 position 1.0565826919725339e-17 area 1.918586817257525e-15
+PASS 1-false-0-1 position 8.881784197001252e-16 area 3.682846724491679e-13
+PASS 1-false-0-2 position 8.951979947807797e-16 area 0.0
+PASS 1-false-1-1 position 9.566618574882216e-16 area 3.6960009272861386e-13
+PASS 1-false-1-2 position 9.931106305546747e-16 area 3.1137328789268226e-16
+PASS 1-false-2-1 position 1.336885555457667e-15 area 6.7659257293066795e-12
+PASS 1-false-2-2 position 1.4087150935148696e-15 area 2.7735993894659337e-15
+PASS 1-true-0-1 position 8.881784197001252e-16 area 3.682846724491679e-13
+PASS 1-true-0-2 position 8.951979947807797e-16 area 0.0
+PASS 1-true-1-1 position 9.566618574882216e-16 area 3.6960009272861386e-13
+PASS 1-true-1-2 position 9.931106305546747e-16 area 3.1137328789268226e-16
+PASS 1-true-2-1 position 1.355199909595506e-15 area 6.765000056766695e-12
+PASS 1-true-2-2 position 1.4054300946555646e-15 area 2.7735993894659333e-15
+OCCT passed24 periodic G1/G2 Hermite ring blends
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE0_PASS

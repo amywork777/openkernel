@@ -1,0 +1,87 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo clippy --manifest-path python/Cargo.toml --all-targets --locked -- -D warnings
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+    Checking openkernel-math v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/math)
+    Checking openkernel-geom v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/geom)
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+    Checking openkernel-topo v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/topo)
+   Compiling pyo3-build-config v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+    Checking openkernel-model v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/model)
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+    Checking openkernel-xt v0.1.0 (/private/tmp/openkernel-import-healing-takeover/xt)
+    Checking once_cell v1.21.4
+    Checking openkernel-step v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/step)
+    Checking openkernel v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/openkernel)
+   Compiling pyo3-macros v0.30.1
+    Checking openkernel-python v0.1.0 (/private/tmp/openkernel-import-healing-takeover/python)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.92s
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo clippy --manifest-path python/Cargo.toml --all-targets --all-features --locked -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/maturin build --manifest-path python/Cargo.toml --release --locked --interpreter /tmp/openkernel-sheets-venv/bin/python --out /tmp/openkernel-import-ftc08-wheels
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.12 at /tmp/openkernel-sheets-venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.10 support
+💻 Using `MACOSX_DEPLOYMENT_TARGET=11.0` for aarch64-apple-darwin by default
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling openkernel-math v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/math)
+   Compiling quote v1.0.47
+   Compiling openkernel-geom v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/geom)
+   Compiling libc v0.2.191
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling openkernel-topo v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/topo)
+   Compiling pyo3-build-config v0.30.1
+   Compiling syn v3.0.10
+   Compiling pyo3-ffi v0.30.1
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/model)
+   Compiling pyo3-macros v0.30.1
+   Compiling openkernel-xt v0.1.0 (/private/tmp/openkernel-import-healing-takeover/xt)
+   Compiling once_cell v1.21.4
+   Compiling openkernel v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/openkernel)
+   Compiling openkernel-step v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/step)
+   Compiling openkernel-python v0.1.0 (/private/tmp/openkernel-import-healing-takeover/python)
+    Finished `release` profile [optimized] target(s) in 23.92s
+📦 Built wheel for abi3 Python ≥ 3.10 to /tmp/openkernel-import-ftc08-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python -m pip install --force-reinstall /tmp/openkernel-import-ftc08-wheels/*.whl
+Processing /tmp/openkernel-import-ftc08-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+Installing collected packages: openkernel
+  Attempting uninstall: openkernel
+    Found existing installation: openkernel 0.1.0
+    Uninstalling openkernel-0.1.0:
+      Successfully uninstalled openkernel-0.1.0
+Successfully installed openkernel-0.1.0
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: /tmp/openkernel-sheets-venv/bin/python -m pip install --upgrade pip
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python -m pytest python/tests -q
+........................s..s............................................ [ 22%]
+........................................................................ [ 45%]
+........................................................................ [ 68%]
+........................................................................ [ 90%]
+.............................                                            [100%]
+315 passed, 2 skipped in 135.34s (0:02:15)
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_CORE4_PASS

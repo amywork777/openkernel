@@ -1,3 +1,9 @@
+# Explicit AP242 faceted import
+
+Final combined-source acceptance is in `combined/validation.json`, for source `0de850a20c834b18ed50cd1778708926ebe58095` on released main `b279a0df4cb0dff955afda1383735213414caad2`. All 31 required combined batches passed, including rebuilt-wheel tests. Rebuilt FTC08 passes independent OCP validation; the 512-case replay has zero changed results except runtime. The original registration retained a pre-rebase read.rs hash. The inherited polar-support change, not a dirty worktree or line endings, explains the mismatch. `combined/source-hash-investigation.json` and the patch preserve this audit. The same previously opened 32 controls were rerun successfully against a new explicit combined-source hash manifest, with the original registration preserved. They are regression reruns, not new fresh evidence. No production source changed after combined gates.
+
+## Historical pre-rebase evidence (excluded from final combined acceptance)
+
 # Explicit AP242 faceted import, local evidence
 
 This is not a publication receipt. Local source gates passed (format check, strict STEP clippy, and 210 tests). The complete 512-case replay passed a paired audit: every case field other than runtime is identical to baseline, with zero lost matches. Native repair retains 500 imports and 492 mass matches; strict native retains 473 imports and 467 mass matches. The fixed 1e-7 m repair budget and 60-second per-case timeout are unchanged. Compressed full records, provenance hashes, the reproducible audit, and gate logs are archived here. Publication still requires the current coordination owner to release its turn.

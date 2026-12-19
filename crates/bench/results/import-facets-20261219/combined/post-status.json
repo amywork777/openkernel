@@ -1,0 +1,14 @@
+{
+  "state": "passed",
+  "source": "0de850a20c834b18ed50cd1778708926ebe58095",
+  "completed": [
+    "rebuild-import",
+    "rebuild-mesh",
+    "replay-512",
+    "paired-audit",
+    "ftc08-probe",
+    "ftc08-ocp",
+    "registered32-rebased"
+  ],
+  "original_failure": "stale pre-rebase registration, preserved in post-status-original-failure.json; cause audited; rerun same32 at exact combined source passed"
+}

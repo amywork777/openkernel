@@ -1,0 +1,11 @@
+{
+  "cause": "Inherited upstream source change during rebase; stale pre-rebase registration used by post-check",
+  "no_uncommitted_source_changes": true,
+  "no_line_ending_change": true,
+  "pre_rebase": "f32239e",
+  "combined": "0de850a20c834b18ed50cd1778708926ebe58095",
+  "only_registered_source_changed": "crates/step/src/read.rs",
+  "original_registration_preserved": true,
+  "all31_tested_source": "0de850a20c834b18ed50cd1778708926ebe58095",
+  "replay_tested_source": "0de850a20c834b18ed50cd1778708926ebe58095"
+}

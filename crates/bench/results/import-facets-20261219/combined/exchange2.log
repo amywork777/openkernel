@@ -1,0 +1,46 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-fitted-offsets-20261217/generate.py
+Generated24 closed fitted offsets 24 accepted
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/closed-fitted-offsets-20261217/referee.py
+PASS 0.01-0--1-u area 9.176178490820733e-11 volume 3.798769230459047e-09
+PASS 0.01-0--1-v area 9.60359037213948e-11 volume 4.636447337288964e-09
+PASS 0.01-0--1-both area 9.325000519420697e-11 volume 4.025209165223152e-09
+PASS 0.01-0-1-u area 8.770650210653743e-11 volume 4.490338596210282e-09
+PASS 0.01-0-1-v area 9.17903410854065e-11 volume 4.057916478208799e-09
+PASS 0.01-0-1-both area 8.908847106365271e-11 volume 4.31942941816382e-09
+PASS 0.01-1--1-u area 9.122343920490524e-11 volume 4.472455783249153e-09
+PASS 0.01-1--1-v area 8.68230338089518e-11 volume 4.931830901005166e-09
+PASS 0.01-1--1-both area 8.971285299978485e-11 volume 4.6465585138149635e-09
+PASS 0.01-1-1-u area 9.562802906377313e-11 volume 3.823210247435855e-09
+PASS 0.01-1-1-v area 9.104371947561091e-11 volume 2.9695879272888803e-09
+PASS 0.01-1-1-both area 9.402053422269581e-11 volume 3.5929854141338716e-09
+PASS 1.0-0--1-u area 6.868771331546485e-13 volume 8.508976876076298e-09
+PASS 1.0-0--1-v area 8.00880945448792e-13 volume 6.740397171321144e-11
+PASS 1.0-0--1-both area 7.635979225408178e-13 volume 7.124181396723472e-09
+PASS 1.0-0-1-u area 6.69145760833088e-13 volume 8.317862954957964e-09
+PASS 1.0-0-1-v area 7.00219879789237e-13 volume 1.065150898884652e-10
+PASS 1.0-0-1-both area 6.399203429833717e-13 volume 6.9543592604666796e-09
+PASS 1.0-1--1-u area 7.00210152264741e-13 volume 8.10651112812709e-09
+PASS 1.0-1--1-v area 7.716923431596511e-13 volume 1.5600756067030664e-10
+PASS 1.0-1--1-both area 7.024391350235314e-13 volume 6.161699377319336e-11
+PASS 1.0-1-1-u area 7.278183648640429e-13 volume 8.300228869723716e-09
+PASS 1.0-1-1-v area 4.860661586834048e-13 volume 1.6895624253052316e-10
+PASS 1.0-1-1-both area 6.686519906149618e-13 volume 8.43349557350326e-11
+OCCT passed 24 closed fitted offsets and 24 single-solid layers
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-variable-fields-20261217/generate.py
+Generated 24 closed variable-field offsets 24 accepted
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/closed-variable-fields-20261217/referee.py
+OCCT passed 24 closed nonconstant variable-field offsets
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE2_PASS

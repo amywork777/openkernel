@@ -1,0 +1,120 @@
+{
+  "source": "0de850a20c834b18ed50cd1778708926ebe58095",
+  "base": "b279a0df4cb0dff955afda1383735213414caad2",
+  "all31_batches_passed": true,
+  "batches": [
+    "core0",
+    "core1",
+    "core2",
+    "core3",
+    "core4",
+    "exchange_new",
+    "exchange_guide_families",
+    "exchange_network_families",
+    "exchange_networks",
+    "exchange_multiple",
+    "exchange_shapes",
+    "exchange_reversal",
+    "exchange_unclamped",
+    "exchange_unpaired",
+    "exchange_translations",
+    "exchange_coons",
+    "exchange_ruled",
+    "exchange_guided",
+    "exchange_revolutions",
+    "exchange0",
+    "exchange1a",
+    "exchange1b",
+    "exchange1c",
+    "exchange2",
+    "controls1",
+    "controls2",
+    "controls0",
+    "exchange_sweeps",
+    "exchange_poles",
+    "exchange_unclamped_poles",
+    "exchange_transposed_poles"
+  ],
+  "post_checks": "passed after audited rebase registration mismatch",
+  "source_hashes": {
+    "crates/step/src/read/tessellation.rs": "e34f119da821485145b87008dd4e4d2f3eabcac55ed7a8367ba263b81e21106b",
+    "crates/step/src/read.rs": "95b6fd3d03f69a2509f9abb2ce37b5943b2792a6e39bd6fc15f8cba61709b081",
+    "crates/step/src/lib.rs": "d30d655bab6735be68a0e9efde4bf5bc6f7bfde9982ebe6a4e6c671b511b216c",
+    "crates/step/tests/ap242.rs": "c70311e364c5fef622f0386cb0c83d1320a731a8d926fc0e1a42290b15cada8b"
+  },
+  "artifacts": {
+    "target/release/examples/import_corpus": "51ea0133be82239ca5bc1ab11820bdf9d0636976b6ed93093cb0f73487a9aa7d",
+    ".referee/takeover/mesh-probe/target/release/import-mesh-probe": "3ea6725a40e96001ba93b177aa5d429a175c0678d9a6f9a4e0fa98d65fb9e7e4"
+  },
+  "wheels": {
+    "/tmp/openkernel-import-ftc08-wheels/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl": "81c4914d0c1bc7ec17330d155762f4c29263f6f7ff6eb0b904e71633de054fd9"
+  },
+  "registered_controls": {
+    "passed": 32,
+    "maximum_relative_error": 7.89974603213523e-16,
+    "maximum_native_relative_error": 7.138794127585154e-16
+  },
+  "ftc08": {
+    "valid": true,
+    "solids": 1,
+    "faces": 3368,
+    "edges": 5052,
+    "vertices": 1636,
+    "volume": 0.0005032808198701526,
+    "area": 0.1914379122436447,
+    "volume_integration_error": 3.598595099452529e-14,
+    "area_integration_error": 2.5542766842738712e-14,
+    "centre": [
+      0.0025321613556707856,
+      -7.303786935692008e-05,
+      0.025390053731537972
+    ],
+    "volume_relative_error": 1.938841928227484e-15,
+    "area_relative_error": 5.799389533731263e-16
+  },
+  "paired512": {
+    "case_count": 512,
+    "all_case_fields_identical_except_runtime": true,
+    "changed_case_ids": [],
+    "lost_matches": 0,
+    "baseline_sha256": "8b4ea23d9b57c3093399741af63ef6326e763e862a95e95285125e4ff6881396",
+    "candidate_sha256": "7e084911a9ed31a2d403e42244760413d738a19d42d01877039cbe4273e219d4",
+    "baseline_provenance": {
+      "git_commit": "30a44a4f4f2c3039b333f3a90a06d666290009cc",
+      "binary_sha256": "5e09a8238a0779e7870f281b665cc76a4746ad0a673ce6abdeda96c660431816",
+      "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+      "working_tree_dirty": false,
+      "timeout_seconds": 60,
+      "native_repair_budget_m": 1e-07,
+      "pipeline_version": 3,
+      "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+    },
+    "candidate_provenance": {
+      "git_commit": "0de850a20c834b18ed50cd1778708926ebe58095",
+      "binary_sha256": "51ea0133be82239ca5bc1ab11820bdf9d0636976b6ed93093cb0f73487a9aa7d",
+      "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+      "working_tree_dirty": false,
+      "timeout_seconds": 60,
+      "native_repair_budget_m": 1e-07,
+      "pipeline_version": 3,
+      "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+    },
+    "summary": {
+      "total": 512,
+      "mass_matches_lost_by_healing": 0,
+      "imported_after_native_repair": 500,
+      "mass_match_after_native_repair": 492,
+      "native_repair_imported": 500,
+      "native_repair_mass_match": 492,
+      "native_imported": 473,
+      "native_mass_match": 467,
+      "occt_healed_imported": 250,
+      "occt_healed_mass_match": 250
+    },
+    "publication": "local only, release coordination pending"
+  },
+  "pre_rebase_evidence_excluded": true,
+  "tolerant_implementation": false,
+  "limits_unchanged": true,
+  "publication": "verified non-force push pending"
+}

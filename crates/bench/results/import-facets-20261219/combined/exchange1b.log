@@ -1,0 +1,38 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/periodic-g2-extension-20261217/generate.py
+Generated 24 periodic G2 extensions 24 accepted
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/periodic-g2-extension-20261217/referee.py
+PASS 0.01-0-low-u position 1.8321567291080914e-15 jets 7.995747124407377e-11
+PASS 0.01-0-low-v position 6.379679960849986e-17 jets 3.251225903582394e-12
+PASS 0.01-0-high-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-0-high-v position 6.331155859477354e-17 jets 1.3322096268865715e-10
+PASS 0.01-0-both-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-0-both-v position 6.379679960849986e-17 jets 1.3322096268865715e-10
+PASS 0.01-1-low-u position 1.8321567291080914e-15 jets 7.995747124407377e-11
+PASS 0.01-1-low-v position 6.379679960849986e-17 jets 3.251225903582394e-12
+PASS 0.01-1-high-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-1-high-v position 6.331155859477354e-17 jets 1.3322096268865715e-10
+PASS 0.01-1-both-u position 7.660591619015656e-15 jets 2.7341952642001393e-09
+PASS 0.01-1-both-v position 6.379679960849986e-17 jets 1.3322096268865715e-10
+PASS 1.0-0-low-u position 2.508274915763733e-14 jets 1.997274151012518e-11
+PASS 1.0-0-low-v position 2.0773931235143477e-14 jets 1.3830600733622805e-11
+PASS 1.0-0-high-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-0-high-v position 1.6127303111236436e-14 jets 1.826717550379538e-10
+PASS 1.0-0-both-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-0-both-v position 2.0773931235143477e-14 jets 1.826717550379538e-10
+PASS 1.0-1-low-u position 2.508274915763733e-14 jets 1.997274151012518e-11
+PASS 1.0-1-low-v position 2.0773931235143477e-14 jets 1.3830600733622805e-11
+PASS 1.0-1-high-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-1-high-v position 1.6127303111236436e-14 jets 1.826717550379538e-10
+PASS 1.0-1-both-u position 3.0367593321746896e-14 jets 4.685278330416403e-11
+PASS 1.0-1-both-v position 2.0773931235143477e-14 jets 1.826717550379538e-10
+OCCT passed24 periodic G2 continuations
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE1B_PASS

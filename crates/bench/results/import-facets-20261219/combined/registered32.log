@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/private/tmp/openkernel-import-healing-takeover/.referee/takeover/combined/faceted-fresh.py", line 8, in <module>
+    assert hashlib.sha256((root/f).read_bytes()).hexdigest()==h,(f,'frozen source changed')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('crates/step/src/read.rs', 'frozen source changed')

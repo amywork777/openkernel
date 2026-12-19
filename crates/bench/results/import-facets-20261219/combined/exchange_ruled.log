@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo run -p openkernel-bench --release --locked --example compatible_ruled_sheets -- .referee/compatible-ruled-sheets
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running `target/release/examples/compatible_ruled_sheets .referee/compatible-ruled-sheets`
+Generated 24 compatible ruled sheet cases
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/compatible-ruled-sheets-20261217/referee.py
+PASS 0.01-false-0-false position 1.0973497222774293e-17 area 2.300748467493863e-16
+PASS 0.01-false-0-true position 1.8297015907360072e-17 area 1.1503742337469313e-16
+PASS 0.01-false-1-false position 1.2695817633565476e-17 area 1.9004717278606097e-16
+PASS 0.01-false-1-true position 1.8131802448680534e-17 area 1.900471727860608e-16
+PASS 0.01-false-2-false position 1.431146867680866e-17 area 2.3084026310864176e-16
+PASS 0.01-false-2-true position 2.0893338223495178e-17 area 9.170095684110822e-14
+PASS 0.01-true-0-false position 1.0973497222774293e-17 area 6.902245402481588e-16
+PASS 0.01-true-0-true position 1.8297015907360072e-17 area 1.1503742337469313e-16
+PASS 0.01-true-1-false position 1.2695817633565476e-17 area 3.8009434557212195e-16
+PASS 0.01-true-1-true position 1.8131802448680534e-17 area 1.900471727860608e-16
+PASS 0.01-true-2-false position 2.110827749333611e-17 area 3.462603946629628e-16
+PASS 0.01-true-2-true position 2.083474391183281e-17 area 6.347626897558197e-14
+PASS 1-false-0-false position 1.3322676295501878e-15 area 9.423865722854872e-16
+PASS 1-false-0-true position 1.793620188084545e-15 area 3.769546289141944e-16
+PASS 1-false-1-false position 1.336885555457667e-15 area 1.2454931515707278e-15
+PASS 1-false-1-true position 1.8038988979531736e-15 area 1.712553083409754e-15
+PASS 1-false-2-false position 1.4087150935148696e-15 area 5.67313030615798e-16
+PASS 1-false-2-true position 1.793620188084545e-15 area 9.287041926081788e-14
+PASS 1-true-0-false position 1.3322676295501878e-15 area 1.1308638867425848e-15
+PASS 1-true-0-true position 1.793620188084545e-15 area 3.769546289141944e-16
+PASS 1-true-1-false position 1.336885555457667e-15 area 1.2454931515707278e-15
+PASS 1-true-1-true position 1.8038988979531736e-15 area 1.712553083409754e-15
+PASS 1-true-2-false position 1.355199909595506e-15 area 7.564173741543973e-16
+PASS 1-true-2-true position 1.897961898453677e-15 area 6.236133524744992e-14
+OCCT passed24 compatible rational ruled sheets
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE_RULED_PASS

@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo run -p openkernel-bench --release --locked --example guided_rational_lofts -- .referee/guided-rational-lofts
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running `target/release/examples/guided_rational_lofts .referee/guided-rational-lofts`
+Generated 24 guided rational loft cases
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/guided-rational-lofts-20261217/referee.py
+PASS 0.01-false-0-0 position 1.1005586668084919e-17 area 3.664637224473386e-13
+PASS 0.01-false-0-0.37 position 1.771202790048198e-17 area 3.662339646276224e-13
+PASS 0.01-false-1-0 position 1.1709383462843448e-17 area 1.3971505162252592e-10
+PASS 0.01-false-1-0.37 position 1.8116236439988926e-17 area 1.397147114233187e-10
+PASS 0.01-false-2-0 position 1.1884291351833608e-17 area 1.4653509209986182e-11
+PASS 0.01-false-2-0.37 position 1.5612511283791264e-17 area 1.4653275182577036e-11
+PASS 0.01-true-0-0 position 1.1005586668084919e-17 area 3.6692323808677117e-13
+PASS 0.01-true-0-0.37 position 1.7696092649482184e-17 area 3.6669348026705494e-13
+PASS 0.01-true-1-0 position 1.1669158735712432e-17 area 1.39715958820412e-10
+PASS 0.01-true-1-0.37 position 1.8111044797400594e-17 area 1.3971539182173328e-10
+PASS 0.01-true-2-0 position 1.1107649934270853e-17 area 1.4653626223690752e-11
+PASS 0.01-true-2-0.37 position 1.4827827331669352e-17 area 1.4653275182577033e-11
+PASS 1-false-0-0 position 9.019494489765868e-16 area 3.666478963156228e-13
+PASS 1-false-0-0.37 position 1.355199909595506e-15 area 3.6645967870971133e-13
+PASS 1-false-1-0 position 9.305364597889227e-16 area 1.3971439662565215e-10
+PASS 1-false-1-0.37 position 1.383330760426861e-15 area 1.3971402503739807e-10
+PASS 1-false-2-0 position 1.355199909595506e-15 area 1.465394712207416e-11
+PASS 1-false-2-0.37 position 1.4043333874306805e-15 area 1.465394712207416e-11
+PASS 1-true-0-0 position 9.019494489765868e-16 area 3.6551859068015335e-13
+PASS 1-true-0-0.37 position 1.355199909595506e-15 area 3.6533037307424183e-13
+PASS 1-true-1-0 position 9.42055475210265e-16 area 1.397155113904146e-10
+PASS 1-true-1-0.37 position 1.383330760426861e-15 area 1.3971532559628756e-10
+PASS 1-true-2-0 position 1.3517848686956847e-15 area 1.465375540682059e-11
+PASS 1-true-2-0.37 position 1.5021383168150947e-15 area 1.4653563691567018e-11
+OCCT passed24 single-guide rational lofts
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE_GUIDED_PASS

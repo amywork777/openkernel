@@ -1,0 +1,18 @@
+{
+  "valid": true,
+  "solids": 1,
+  "faces": 3368,
+  "edges": 5052,
+  "vertices": 1636,
+  "volume": 0.0005032808198701526,
+  "area": 0.1914379122436447,
+  "volume_integration_error": 3.598595099452529e-14,
+  "area_integration_error": 2.5542766842738712e-14,
+  "centre": [
+    0.0025321613556707856,
+    -7.303786935692008e-05,
+    0.025390053731537972
+  ],
+  "volume_relative_error": 1.938841928227484e-15,
+  "area_relative_error": 5.799389533731263e-16
+}

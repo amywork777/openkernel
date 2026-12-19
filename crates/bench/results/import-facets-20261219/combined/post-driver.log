@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/private/tmp/openkernel-import-healing-takeover/.referee/takeover/combined/post-gates.py", line 30, in <module>
+    run('registered32',[py,str(out/'faceted-fresh.py')])
+  File "/private/tmp/openkernel-import-healing-takeover/.referee/takeover/combined/post-gates.py", line 9, in run
+    subprocess.run(args,stdout=f,stderr=subprocess.STDOUT,check=True,**kw)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/Users/amyzhou/Desktop/Code/openkernel/.referee/venv/bin/python', '/private/tmp/openkernel-import-healing-takeover/.referee/takeover/combined/faceted-fresh.py']' returned non-zero exit status 1.

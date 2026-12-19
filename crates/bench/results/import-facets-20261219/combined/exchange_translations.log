@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo run -p openkernel-bench --release --locked --example rational_guide_translations -- .referee/rational-guide-translations
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.37s
+     Running `target/release/examples/rational_guide_translations .referee/rational-guide-translations`
+Generated 24 rational-guide translation cases
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/rational-guide-translations-20261218/referee.py
+PASS 0.01-false-0-false position 1.4331167885963448e-17 area 1.035336810372238e-15
+PASS 0.01-false-0-true position 1.4979264390648768e-17 area 9.202993869975442e-16
+PASS 0.01-false-1-false position 1.2539303185025442e-17 area 1.0886121757389873e-15
+PASS 0.01-false-1-true position 1.414624184311813e-17 area 1.3934235849459086e-14
+PASS 0.01-false-2-false position 5.0426474987835235e-17 area 6.309998624868205e-16
+PASS 0.01-false-2-true position 2.943923360032078e-17 area 1.0922203283520742e-14
+PASS 0.01-true-0-false position 1.49226555887273e-17 area 8.052619636228519e-16
+PASS 0.01-true-0-true position 1.4979264390648768e-17 area 1.0353368103722372e-15
+PASS 0.01-true-1-false position 1.274756208291111e-17 area 2.1772243514779752e-16
+PASS 0.01-true-1-true position 1.4225790221902088e-17 area 1.4151958284606885e-14
+PASS 0.01-true-2-false position 4.2349997174859565e-17 area 2.5239994499472807e-16
+PASS 0.01-true-2-true position 3.622208959480119e-17 area 6.026043190907992e-15
+PASS 1-false-0-false position 1.3743915342634358e-15 area 3.7695462891419464e-16
+PASS 1-false-0-true position 1.3777505409863063e-15 area 1.130863886742582e-15
+PASS 1-false-1-false position 1.3532088497801748e-15 area 0.0
+PASS 1-false-1-true position 1.3732875699548842e-15 area 1.0701493132384541e-14
+PASS 1-false-2-false position 4.641741426862217e-15 area 4.1353206987936267e-16
+PASS 1-false-2-true position 2.886579864025407e-15 area 1.2752714336812248e-14
+PASS 1-true-0-false position 1.3517848686956847e-15 area 3.7695462891419464e-16
+PASS 1-true-0-true position 1.4087150935148696e-15 area 9.42386572285485e-16
+PASS 1-true-1-false position 1.4655364458042814e-15 area 1.248507532111529e-15
+PASS 1-true-1-true position 1.380617580295934e-15 area 1.0701493132384541e-14
+PASS 1-true-2-false position 2.8522145930998398e-15 area 4.135320698793629e-16
+PASS 1-true-2-true position 3.1401849173675502e-15 area 6.376357168406121e-15
+OCCT passed24 rational-guide translated-section lofts
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE_TRANSLATIONS_PASS

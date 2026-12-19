@@ -1,0 +1,41 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+cargo run -p openkernel-bench --release --locked --example periodic_sheet_revolutions -- .referee/periodic-sheet-revolutions
+   Compiling openkernel-bench v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running `target/release/examples/periodic_sheet_revolutions .referee/periodic-sheet-revolutions`
+Generated 24 periodic revolution cases
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/periodic-sheet-revolutions-20261217/referee.py
+PASS 0.01-false-0-false position 2.6479404645468863e-17 area 2.3424041127398447e-10
+PASS 0.01-false-0-true position 4.0913371354252115e-17 area 2.3424099715477075e-10
+PASS 0.01-false-1-false position 2.648295582963899e-17 area 2.342379618020293e-10
+PASS 0.01-false-1-true position 3.7570382170898963e-17 area 2.3423850258204345e-10
+PASS 0.01-false-2-false position 2.862293735361732e-17 area 2.342105623826102e-10
+PASS 0.01-false-2-true position 3.64807851372056e-17 area 2.342108837078075e-10
+PASS 0.01-true-0-false position 2.6985964133627383e-17 area 2.3424041127398447e-10
+PASS 0.01-true-0-true position 3.98609107286759e-17 area 2.3424099715477075e-10
+PASS 0.01-true-1-false position 2.6944114590534326e-17 area 2.342379618020293e-10
+PASS 0.01-true-1-true position 4.106024788599351e-17 area 2.3423850258204345e-10
+PASS 0.01-true-2-false position 2.6930150290767383e-17 area 2.3421008039481435e-10
+PASS 0.01-true-2-true position 3.64807851372056e-17 area 2.342104017200116e-10
+PASS 1-false-0-false position 2.5995582295586172e-15 area 2.342328060726725e-10
+PASS 1-false-0-true position 3.9968028886505635e-15 area 2.342326860842874e-10
+PASS 1-false-1-false position 2.5989654674417885e-15 area 2.3423758195814727e-10
+PASS 1-false-1-true position 3.623245626909823e-15 area 2.3423758195814727e-10
+PASS 1-false-2-false position 2.445012586343469e-15 area 2.342123548630912e-10
+PASS 1-false-2-true position 3.607797795906347e-15 area 2.342128813222945e-10
+PASS 1-true-0-false position 2.5995582295586172e-15 area 2.3423292606105753e-10
+PASS 1-true-0-true position 3.8266474299528865e-15 area 2.342329260610575e-10
+PASS 1-true-1-false position 2.5989654674417885e-15 area 2.3423758195814727e-10
+PASS 1-true-1-true position 3.6771686055379495e-15 area 2.342377296271431e-10
+PASS 1-true-2-false position 2.8887141192996264e-15 area 2.3421656653671784e-10
+PASS 1-true-2-true position 4.010656666373001e-15 area 2.342172246107219e-10
+OCCT passed24 closed rational meridian revolutions
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE_REVOLUTIONS_PASS

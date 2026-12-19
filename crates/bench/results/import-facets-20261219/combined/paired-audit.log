@@ -1,0 +1,41 @@
+{
+  "case_count": 512,
+  "all_case_fields_identical_except_runtime": true,
+  "changed_case_ids": [],
+  "lost_matches": 0,
+  "baseline_sha256": "8b4ea23d9b57c3093399741af63ef6326e763e862a95e95285125e4ff6881396",
+  "candidate_sha256": "7e084911a9ed31a2d403e42244760413d738a19d42d01877039cbe4273e219d4",
+  "baseline_provenance": {
+    "git_commit": "30a44a4f4f2c3039b333f3a90a06d666290009cc",
+    "binary_sha256": "5e09a8238a0779e7870f281b665cc76a4746ad0a673ce6abdeda96c660431816",
+    "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+    "working_tree_dirty": false,
+    "timeout_seconds": 60,
+    "native_repair_budget_m": 1e-07,
+    "pipeline_version": 3,
+    "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+  },
+  "candidate_provenance": {
+    "git_commit": "0de850a20c834b18ed50cd1778708926ebe58095",
+    "binary_sha256": "51ea0133be82239ca5bc1ab11820bdf9d0636976b6ed93093cb0f73487a9aa7d",
+    "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+    "working_tree_dirty": false,
+    "timeout_seconds": 60,
+    "native_repair_budget_m": 1e-07,
+    "pipeline_version": 3,
+    "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+  },
+  "summary": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
+    "native_imported": 473,
+    "native_mass_match": 467,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
+  },
+  "publication": "local only, release coordination pending"
+}

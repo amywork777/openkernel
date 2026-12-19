@@ -1,0 +1,38 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+git rev-parse HEAD
+0de850a20c834b18ed50cd1778708926ebe58095
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/tmp/openkernel-sheets-venv/bin/python crates/bench/results/closed-fitted-windows-20261217/generate.py
+Generated24 closed fitted support windows 24 accepted
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+/usr/bin/python3 crates/bench/results/closed-fitted-windows-20261217/referee.py
+PASS 0.01-0-trim-u area 8.770650210653743e-11 volume 4.490338596210282e-09
+PASS 0.01-0-trim-both area 8.908847106365271e-11 volume 4.31942941816382e-09
+PASS 0.01-0-extend-u area 8.77067832382961e-11 volume 4.490349684331907e-09
+PASS 0.01-0-extend-both area 8.908818711135693e-11 volume 4.319407017413434e-09
+PASS 0.01-0-untrim-u area 8.770664267241676e-11 volume 4.49033305214947e-09
+PASS 0.01-0-untrim-both area 8.908889699209638e-11 volume 4.31944341863281e-09
+PASS 0.01-1-trim-u area 9.562802906377313e-11 volume 3.823210247435855e-09
+PASS 0.01-1-trim-both area 9.402053422269581e-11 volume 3.5929854141338716e-09
+PASS 0.01-1-extend-u area 9.562818195486866e-11 volume 3.823233889879012e-09
+PASS 0.01-1-extend-both area 9.402038295776291e-11 volume 3.5930117316851644e-09
+PASS 0.01-1-untrim-u area 9.562757039048655e-11 volume 3.823216158046644e-09
+PASS 0.01-1-untrim-both area 9.402053422269581e-11 volume 3.5929883383062377e-09
+PASS 1.0-0-trim-u area 6.69145760833088e-13 volume 8.317862954957964e-09
+PASS 1.0-0-trim-both area 6.399203429833717e-13 volume 6.9543592604666796e-09
+PASS 1.0-0-extend-u area 6.693760639688075e-13 volume 8.317871675011593e-09
+PASS 1.0-0-extend-both area 6.396877292636394e-13 volume 6.954379813244675e-09
+PASS 1.0-0-untrim-u area 6.692609124009478e-13 volume 8.317865861642507e-09
+PASS 1.0-0-untrim-both area 6.400366498432378e-13 volume 6.954347516022111e-09
+PASS 1.0-1-trim-u area 7.278183648640429e-13 volume 8.300228869723716e-09
+PASS 1.0-1-trim-both area 6.686519906149618e-13 volume 8.43349557350326e-11
+PASS 1.0-1-extend-u area 7.280688616339152e-13 volume 8.300235067448307e-09
+PASS 1.0-1-extend-both area 6.682802419174368e-13 volume 8.431042599943399e-11
+PASS 1.0-1-untrim-u area 7.27943613248979e-13 volume 8.300222671999122e-09
+PASS 1.0-1-untrim-both area 6.687759068474701e-13 volume 8.431349221638382e-11
+OCCT passed 24 restored fitted windows, offsets and single-solid layers
+test "$(git rev-parse HEAD)" = 0de850a20c834b18ed50cd1778708926ebe58095 && test -z "$(git status --porcelain)" && test "$(git rev-parse origin/main)" = b279a0df4cb0dff955afda1383735213414caad2
+TRANSPOSED_POLAR_EXCHANGE1C_PASS

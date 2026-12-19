@@ -1,0 +1,5 @@
+Waiting for shared Cargo lock
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/model)
+   Compiling openkernel-step v0.1.0 (/private/tmp/openkernel-import-healing-takeover/crates/step)
+   Compiling import-mesh-probe v0.0.0 (/private/tmp/openkernel-import-healing-takeover/.referee/takeover/mesh-probe)
+    Finished `release` profile [optimized] target(s) in 14.97s
