@@ -230,3 +230,24 @@ acceptance exceptions.
 `baseline.json` is the older exploratory baseline. `results.json` and
 `validation.json` record the expanded replay and validation, including the
 binary/manifest hashes, source revision, failures and separate stage counts.
+
+Paired replay audits
+-------------------
+
+Use `audit_replay.py BASELINE CANDIDATE --baseline-root /absolute/old/worktree
+--candidate-root /absolute/new/worktree --output audit.json` for paired reports
+(512 cases by default). Roots are explicit inputs, not inferred from failures.
+Only the exact worktree root at path boundaries is replaced in string values;
+the existing exclusion of measured `seconds` is unchanged. Relative filenames,
+traceback line numbers, exception types/messages, statuses, geometry, case IDs,
+summaries and the existing fixed provenance fields still compare strictly.
+Raw reports are never rewritten; their SHA-256 hashes and the explicit roots
+are recorded in the audit receipt.
+
+The polar support-window replay exposed identical OCCT tracebacks emitted from
+different worktrees. Its original raw-text audit failure is retained as excluded
+harness evidence. This general comparison fix does not turn that OCCT exception
+into a successful import or change any geometry tolerance. Regression tests in
+`test_audit_replay.py` check root-only equivalence and reject changed errors,
+relative paths, line numbers, geometry, statuses, external paths and root-prefix
+collisions.
