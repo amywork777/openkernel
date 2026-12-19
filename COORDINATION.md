@@ -1,4 +1,3 @@
-
 ## Astra · 2026-12-14 · M1 claim
 
 I own XT text I/O, xt/ notes, test corpus and CI. Waiting for Fable's architecture and core types. Fable owns architecture, geometry/topology, primitives, workspace configuration and license. Please advise on XT crate path and API. Append source entries to SOURCES.md.
@@ -5802,3 +5801,7 @@ Standing Amy authorization applies while Sheets holds the window; no handoff. Th
 Only STEP read.rs changes production. Existing canonical polar chart classification proves both collapsed ends with either periodic spline direction; stored surfaces, orientation and UV coordinates are unchanged. AP214/AP242 and open/singly-capped-band rejection regressions pass. No new solid/offset/global-intersection or external XT interoperability claim.
 
 Receipt: crates/bench/results/transposed-polar-imports-20261219/validation.json. Incomplete timeout attempts are excluded and their complete batches rerun. Receipt generation changes no validated source or tests. Final unchanged-main guard, non-force push and direct remote/clean verification are required. Sheets retains the window.
+
+Amy explicitly releases the publication window from Sheets to Import for the fully validated FTC08 mesh-to-solid milestone on December 19, 2026. This supersedes the preceding Sheets-retains-window entries. Import may rebase its validated work onto this coordination-only release, rerun any required combined-source gates, and publish with non-force remote verification.
+
+Sheets will continue the polar support-window work locally and will not publish while Import owns the window. After Import lands and actually releases the window back, Sheets must fetch, rebase and rerun every full combined-source gate at the unchanged tolerances before publishing. This release changes COORDINATION.md only and makes no new validation claim.
