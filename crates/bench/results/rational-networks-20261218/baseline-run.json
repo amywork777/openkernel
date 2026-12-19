@@ -1,0 +1,18 @@
+{
+  "head": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": {
+    "crates/bench/examples/rational_networks.rs": "bf5301f961a299ef627a00f0b29d3057045e339d6ae25fb6d30c725d4d3e9aac",
+    "crates/bench/results/rational-networks-20261218/frozen.json": "2ca6454383c2ae99e7dc2a441283467fef6e9002a0f5538557e2ef9555832b57",
+    "crates/bench/results/rational-networks-20261218/referee.py": "d301bcd064141fe816f42f95d259b0d27bd5a392be7f1321e0c4b2a158b481ca",
+    "crates/model/tests/sheet_rational_networks.rs": "e1ed8bc7fd3bad023bc2760cc664ad17f0d0f7aec9e463d5bdc4b6b0f781578b"
+  },
+  "commands": [
+    "/usr/bin/python3 /tmp/network-expected-failures.py",
+    "cargo run -p openkernel-bench --release --locked --example rational_networks -- .referee/rational-networks-baseline --record-baseline",
+    "/usr/bin/python3 crates/bench/results/rational-networks-20261218/referee.py --output .referee/rational-networks-baseline --analytic-only"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 28018380800,
+  "disk_terminated": false
+}

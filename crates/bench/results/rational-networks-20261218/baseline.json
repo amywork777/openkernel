@@ -1,0 +1,26 @@
+{
+  "source": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
+  "cases": 24,
+  "sha256": {
+    "crates/bench/examples/rational_networks.rs": "bf5301f961a299ef627a00f0b29d3057045e339d6ae25fb6d30c725d4d3e9aac",
+    "crates/model/tests/sheet_rational_networks.rs": "e1ed8bc7fd3bad023bc2760cc664ad17f0d0f7aec9e463d5bdc4b6b0f781578b",
+    "crates/bench/results/rational-networks-20261218/referee.py": "d301bcd064141fe816f42f95d259b0d27bd5a392be7f1321e0c4b2a158b481ca"
+  },
+  "production_sha256": {
+    "crates/model/src/sheet/patches.rs": "4080e27c14312740b9459f7a8da84d23774dd54c55d3f8eff1f933d7cf28fa05"
+  },
+  "hypothesis": "Curve networks reject rational sections in either family even when one family has proportional aligned weights and the other is polynomial. The validated guided-loft construction already represents their exact Gordon correction.",
+  "scope": "Open curve networks with one common-weight rational family and one polynomial family, in either parameter direction. No two rational families, periodic/closed networks, varying denominators, caps/solids or global certificates.",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  },
+  "accepted": 0,
+  "regressions": {
+    "compiled": true,
+    "passed": 1,
+    "failed": 1
+  }
+}

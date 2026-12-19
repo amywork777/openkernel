@@ -1,0 +1,23 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.30s
+     Running tests/sheet_rational_networks.rs (target/release/deps/sheet_rational_networks-dddb4725b2f1da68)
+
+running 2 tests
+test rational_networks_reject_incompatible_weights_crossings_and_parameters ... ok
+test rational_networks_retain_both_curve_families_and_parameter_directions ... FAILED
+
+failures:
+
+---- rational_networks_retain_both_curve_families_and_parameter_directions stdout ----
+
+thread 'rational_networks_retain_both_curve_families_and_parameter_directions' (49371528) panicked at crates/model/tests/sheet_rational_networks.rs:48:10:
+called `Result::unwrap()` on an `Err` value: Unsupported("patch constraints require nonperiodic polynomial splines")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rational_networks_retain_both_curve_families_and_parameter_directions
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_rational_networks`
