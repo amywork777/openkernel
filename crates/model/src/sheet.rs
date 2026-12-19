@@ -496,20 +496,24 @@ pub use rational::{rational_fill_sheet, RationalSheetJet};
 
 mod revolution;
 
-/// An exact rational sheet of revolution. Open profiles have two end rings;
-/// periodic meridians produce a closed, loopless sheet. Closed meridians must
-/// lie in a plane containing the axis, with their positive-weight control hull
-/// strictly to one side of it. Regularity probes are not a continuous or global
+/// An exact rational sheet of revolution. Open profiles have an end ring at
+/// each noncollapsed endpoint; poles are not physical boundary edges. Periodic
+/// meridians produce a closed, loopless sheet. Closed meridians must lie in a
+/// plane containing the axis, with their positive-weight control hull strictly
+/// to one side of it. Regularity probes are not a continuous or global
 /// self-intersection certificate. Unmarked closed profiles are refused. No
 /// caps or solid regions are introduced.
 pub fn revolved_sheet(profile: &NurbsCurve, origin: Vec3, axis: Vec3) -> Result<Body, ModelError> {
     if profile.is_closed() && !profile.is_periodic() {
         return Err(bad("closed revolution profile must be marked periodic"));
     }
-    let s = NurbsSurface::revolve(profile, origin, axis)?;
     if profile.is_periodic() {
+        let s = NurbsSurface::revolve(profile, origin, axis)?;
         return revolution::closed(profile, s, origin, axis);
     }
+    // Control columns represent the physical endpoint only after restricting
+    // storage to the valid domain. Preserve parameters and rational geometry.
+    let s = NurbsSurface::revolve(&profile.clamped()?, origin, axis)?;
     revolution::open(s)
 }
 
