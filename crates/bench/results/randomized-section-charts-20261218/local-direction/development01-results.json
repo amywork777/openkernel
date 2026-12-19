@@ -1,0 +1,93 @@
+{
+  "source": "3f151ed9b44f9bf79e8d06ebe04eac9ff0262baa",
+  "rows": [
+    {
+      "id": "post-search-confirmation-03",
+      "group": "cylinders",
+      "n": 4,
+      "mode": 1,
+      "status": "blend_reject",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 4, 3] census Census { regions: 2, shells: 2, faces: 4, loops: 4, fins: 10, edges: 5, vertices: 3, points: 3, curves: 5, surfaces: 4 }\nSOURCE_VALID volume 42.80243605746335 area 70.82192554015084\nSTAGE blend\nRESULT blend_reject TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 3.417005417
+    },
+    {
+      "id": "post-search-confirmation-04",
+      "group": "cylinders",
+      "n": 5,
+      "mode": 1,
+      "status": "blend_reject",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 5, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 6, loops: 6, fins: 20, edges: 10, vertices: 6, points: 6, curves: 10, surfaces: 6 }\nSOURCE_VALID volume 4376.267030509345 area 1782.8671533877884\nSTAGE blend\nRESULT blend_reject TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 1.892714292
+    },
+    {
+      "id": "post-search-confirmation-16",
+      "group": "cylinders",
+      "n": 5,
+      "mode": 1,
+      "status": "source_primitive",
+      "source_valid": false,
+      "returncode": 0,
+      "stdout": "RESULT source_primitive OutsideSizeBox\n",
+      "stderr": "",
+      "seconds": 0.416741667
+    },
+    {
+      "id": "post-search-confirmation-17",
+      "group": "cylinders",
+      "n": 6,
+      "mode": 1,
+      "status": "source_primitive",
+      "source_valid": false,
+      "returncode": 0,
+      "stdout": "RESULT source_primitive OutsideSizeBox\n",
+      "stderr": "",
+      "seconds": 0.378256792
+    },
+    {
+      "id": "post-search-confirmation-22",
+      "group": "cones",
+      "n": 5,
+      "mode": 1,
+      "status": "source_primitive",
+      "source_valid": false,
+      "returncode": 0,
+      "stdout": "RESULT source_primitive OutsideSizeBox\n",
+      "stderr": "",
+      "seconds": 0.407317959
+    },
+    {
+      "id": "post-search-confirmation-06",
+      "group": "mixed",
+      "n": 4,
+      "mode": 1,
+      "status": "source_primitive",
+      "source_valid": false,
+      "returncode": 0,
+      "stdout": "RESULT source_primitive OutsideSizeBox\n",
+      "stderr": "",
+      "seconds": 0.405755083
+    },
+    {
+      "id": "post-search-confirmation-09",
+      "group": "cones",
+      "n": 4,
+      "mode": 1,
+      "status": "blend_reject",
+      "source_valid": true,
+      "returncode": 0,
+      "stdout": "STAGE source_boolean\nSOURCE valences [3, 3, 4, 3, 3, 3, 3, 3, 3] census Census { regions: 2, shells: 2, faces: 7, loops: 7, fins: 28, edges: 14, vertices: 9, points: 9, curves: 14, surfaces: 7 }\nSOURCE_VALID volume 3.440101328571661 area 14.200166755785412\nSTAGE blend\nRESULT blend_reject TooLarge(Edge#0)\n",
+      "stderr": "",
+      "seconds": 0.853593333
+    }
+  ],
+  "passed": 0,
+  "count": 7,
+  "fresh_evaluated": 0,
+  "fresh_registered": 36
+}

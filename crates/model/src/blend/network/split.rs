@@ -1290,6 +1290,10 @@ mod tests {
                 let theta = delta.y.atan2(delta.x);
                 assert!((-PI / 3. - 1e-12..=PI / 6. + 1e-12).contains(&theta));
                 assert!(p.distance(expected(theta)) <= tolerance);
+                let tangent = Vec3::new(-theta.sin(), theta.cos(), -slope * theta.sin())
+                    .normalized()
+                    .unwrap();
+                assert!(trace.direction_at(&body, u).unwrap().dot(tangent) > 1. - 1e-12);
                 for f in fs {
                     assert!(
                         (support(&body, f).unwrap().signed_distance(p) + radius).abs() <= tolerance

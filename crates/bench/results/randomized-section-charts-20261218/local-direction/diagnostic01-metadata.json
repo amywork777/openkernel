@@ -1,0 +1,11 @@
+{
+  "source": "1e6dce4d484e89bb6945efea01eb332b3f1bce3a",
+  "candidate_registration": "3f151ed9b44f9bf79e8d06ebe04eac9ff0262baa",
+  "trace_diff_sha256": "e7d5fde614d2c45e6d0cfce3e3709250c217bd78f5b11744d7b66a19c9184943",
+  "probe_sha256": "da8453bb3fe3d9e675b32c0871f67bc1e77e54dab529883895873c81a2b0860f",
+  "scope": "Frozen candidate3f151ed; seven spent development inputs; diagnostic rejection-stage logs only; no algorithm/guard changes. Fresh36 unopened.",
+  "candidate_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "atlas_sha256": "6add4ce909dad0bf5884436fe9189711775cda6d56a513a2e127f1296721ba09",
+  "binary_sha256": "6d143ad2d7c79609cbb6c80f2edaf928e4b580bae2c32fb7eb895b9c0533b72e",
+  "minimum_free_GiB": 38.86949920654297
+}

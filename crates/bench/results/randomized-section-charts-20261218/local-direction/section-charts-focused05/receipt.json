@@ -1,0 +1,18 @@
+{
+  "status": "pass",
+  "source": "3f151ed9b44f9bf79e8d06ebe04eac9ff0262baa",
+  "worktree_sha256": "0985b26bb94c9c27e6dae1ab56518c2f97579e303b3b421c6d253f154f0b5753",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "openkernel-model",
+    "--release",
+    "--locked",
+    "--offline",
+    "--lib",
+    "blend::network::split"
+  ],
+  "minimum_free_GiB": 38.45765686035156,
+  "returncode": 0
+}

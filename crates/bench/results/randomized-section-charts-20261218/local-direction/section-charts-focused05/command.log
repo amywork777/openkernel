@@ -1,0 +1,15 @@
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/model)
+    Finished `release` profile [optimized] target(s) in 12.01s
+     Running unittests src/lib.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 7 tests
+test blend::network::split::tests::arbitrary_nurbs_support_is_not_a_generated_rolling_carrier ... ok
+test blend::network::split::tests::checked_trace_reuses_one_root_for_out_of_order_station_queries ... ok
+test blend::network::split::tests::acute_corner_continuation_requires_the_same_signed_root ... ok
+test blend::network::split::tests::trace_rejects_nonlocal_and_infeasible_sections ... ok
+test blend::network::split::transition::tests::continuation_preserves_signed_roots_and_rejects_a_fourth_wall_crossing ... ok
+test blend::network::split::tests::folded_elliptic_offset_path_uses_separate_section_charts ... ok
+test blend::network::split::tests::long_straight_offset_rails_do_not_spend_newton_budget_on_axial_travel ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.01s
+

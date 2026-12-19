@@ -169,6 +169,23 @@ impl Trace {
         Ok(sections)
     }
 
+    pub(in crate::blend::network) fn direction_at(&self, body: &Body, u: f64) -> Option<Vec3> {
+        if self.sections.is_empty() {
+            return (self.ends[1] - self.ends[0]).normalized();
+        }
+        let t = u * self.sections.last()?.t;
+        let after = self.sections.partition_point(|c| c.t <= t);
+        let i = after.clamp(1, self.sections.len() - 1) - 1;
+        let a = self.sections[i];
+        let orientation = self
+            .tangent(body, a.point, 1.)
+            .ok()?
+            .dot(a.tangent)
+            .signum();
+        self.tangent(body, self.chart_at(body, u)?, orientation)
+            .ok()
+    }
+
     pub(super) fn chart_at(&self, body: &Body, u: f64) -> Option<Vec3> {
         let t = u * self.sections.last()?.t;
         let after = self.sections.partition_point(|c| c.t <= t);

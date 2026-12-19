@@ -1,0 +1,21 @@
+DIAGNOSTIC STAGE source_mass
+DIAGNOSTIC PRIMARY Edge#0 descendants [Edge#0]
+DIAGNOSTIC PRIMARY COMPLETE Edge#0
+DIAGNOSTIC OVERFLOW /tmp/openkernel-fillet-section-chart-trace/crates/model/src/blend/network.rs:312
+DIAGNOSTIC ATLAS TRIGGER fs [Face#2, Face#3] constraints {Face#2, Face#3} route Ok(Some(1.0)) extent 13.33202765725491
+DIAGNOSTIC ATLAS BEGIN fs [Face#2, Face#3] extent 13.33202765725491 orientation 1 ends [Vec3 { x: -6.999464424480587, y: 0.9489397077602314, z: -1.815206439676391 }, Vec3 { x: -1.5813586449301993, y: 0.3239983674895832, z: -0.23890353411242143 }]
+DIAGNOSTIC ATLAS MARCH orientation 1 walked 13.022875126140528 points 127
+DIAGNOSTIC ATLAS ROUTE Ok(127)
+DIAGNOSTIC ATLAS ACCEPTED fs [Face#2, Face#3] route Some(1.0) points 127
+DIAGNOSTIC OVERFLOW /tmp/openkernel-fillet-section-chart-trace/crates/model/src/blend/network.rs:623
+DIAGNOSTIC FALLBACK Overflow; original Overflow
+DIAGNOSTIC PRIMARY Edge#0 descendants [Edge#0]
+DIAGNOSTIC PRIMARY COMPLETE Edge#0
+DIAGNOSTIC OVERFLOW /tmp/openkernel-fillet-section-chart-trace/crates/model/src/blend/network.rs:312
+DIAGNOSTIC ATLAS TRIGGER fs [Face#2, Face#3] constraints {Face#2, Face#3} route Ok(Some(1.0)) extent 13.33202765725491
+DIAGNOSTIC ATLAS BEGIN fs [Face#2, Face#3] extent 13.33202765725491 orientation 1 ends [Vec3 { x: -6.999464424480587, y: 0.9489397077602314, z: -1.815206439676391 }, Vec3 { x: -1.5813586449301993, y: 0.3239983674895832, z: -0.23890353411242143 }]
+DIAGNOSTIC ATLAS MARCH orientation 1 walked 13.022875126140528 points 127
+DIAGNOSTIC ATLAS ROUTE Ok(127)
+DIAGNOSTIC ATLAS ACCEPTED fs [Face#2, Face#3] route Some(1.0) points 127
+DIAGNOSTIC OVERFLOW /tmp/openkernel-fillet-section-chart-trace/crates/model/src/blend/network.rs:623
+DIAGNOSTIC FALLBACK Overflow; original Overflow

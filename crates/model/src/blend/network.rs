@@ -614,7 +614,14 @@ fn strip(
         }
     }
     for u in samples {
-        let along = transverse.unwrap_or_else(|| curve.derivative(parameter(u)) * (ts[1] - ts[0]));
+        let along = if let Some(trace) = centre_guide {
+            need(
+                trace.direction_at(body, u),
+                "local centre section direction",
+            )?
+        } else {
+            transverse.unwrap_or_else(|| curve.derivative(parameter(u)) * (ts[1] - ts[0]))
+        };
         for v in [0., 0.5, 1.] {
             if patch.derivs(u, v).du.dot(along) <= 0. {
                 return Err(Failure::Overflow);
