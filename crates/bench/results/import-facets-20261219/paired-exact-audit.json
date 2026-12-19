@@ -1,0 +1,36 @@
+{
+  "cases": 512,
+  "fields": [
+    "comparison",
+    "native_repair_comparison",
+    "raw_comparison",
+    "raw_native_repair_comparison",
+    "healed_comparison"
+  ],
+  "lost_matches": [],
+  "baseline": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
+    "native_imported": 473,
+    "native_mass_match": 467,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
+  },
+  "candidate": {
+    "total": 512,
+    "mass_matches_lost_by_healing": 0,
+    "imported_after_native_repair": 500,
+    "mass_match_after_native_repair": 492,
+    "native_repair_imported": 500,
+    "native_repair_mass_match": 492,
+    "native_imported": 473,
+    "native_mass_match": 467,
+    "occt_healed_imported": 250,
+    "occt_healed_mass_match": 250
+  },
+  "stage": "pre-rebase only"
+}

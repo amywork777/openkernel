@@ -19,8 +19,8 @@
     "occt_healed_imported": 250,
     "occt_healed_mass_match": 250
   },
-  "exact_candidate_replay": "pending; no zero-regression claim yet",
-  "full_source_gates": "pending",
+  "exact_candidate_replay": "512/512 paired identities checked; zero lost matches in all five comparison channels, pre-rebase only",
+  "full_source_gates": "STEP scope only fmt, strict Clippy,210 tests passed; full combined post-rebase required",
   "publication": "not attempted; Sheets owns window",
   "fresh_fusion_holdout": "sealed; not relevant to faceted feature",
   "classification": "faceted, separate from strict/tolerant exact geometry"
