@@ -1,0 +1,43 @@
+{
+  "status": "blocked",
+  "source": "1cdd18b5784454e4ddbd0fe6ba359100ddca60a9",
+  "base": "919ca75d3fbfcf0db4714745689d4a2a5366828c",
+  "completed": [
+    "gates"
+  ],
+  "minimum_free_GiB": 34.940155029296875,
+  "note": "Single canonical full rerun; no publication is performed and no hold is removed. Fresh confirmation waits for both prior and all supplemental controls.",
+  "error": "RuntimeError('Published main advanced before fresh opening; preserve evidence and rebase/full rerun')",
+  "stopped_owned_processes": [
+    {
+      "pid": 89827,
+      "parent": 35857,
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -B -u /tmp/forge-section-charts-freeze.py"
+    },
+    {
+      "pid": 90665,
+      "parent": 89827,
+      "command": "/Users/amyzhou/.rustup/toolchains/1.95-aarch64-apple-darwin/bin/cargo build --release --offline --manifest-path /tmp/ok-section-charts-holdout-baseline/Cargo.toml"
+    },
+    {
+      "pid": 90676,
+      "parent": 90665,
+      "command": "/Users/amyzhou/.rustup/toolchains/1.95-aarch64-apple-darwin/bin/rustc --crate-name openkernel_topo --edition=2021 /tmp/openkernel-section-charts-baseline-919ca75d/crates/topo/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values()) -C metadata=5c989bb3eb86a8ca -C extra-filename=-6057ba11fe6c6a3d --out-dir /tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps -C strip=debuginfo -L dependency=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps --extern openkernel_geom=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_geom-2510ea8600274db9.rmeta --extern openkernel_math=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_math-8a61a76a527aa4bb.rmeta"
+    },
+    {
+      "pid": 90678,
+      "parent": 90665,
+      "command": "/Users/amyzhou/.rustup/toolchains/1.95-aarch64-apple-darwin/bin/rustc --crate-name openkernel_model --edition=2021 /tmp/openkernel-section-charts-baseline-919ca75d/crates/model/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"rayon\")) -C metadata=a9c0bac88025077a -C extra-filename=-2d2cdc7c934d8538 --out-dir /tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps -C strip=debuginfo -L dependency=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps --extern openkernel_geom=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_geom-2510ea8600274db9.rmeta --extern openkernel_math=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_math-8a61a76a527aa4bb.rmeta --extern openkernel_topo=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_topo-6057ba11fe6c6a3d.rmeta"
+    },
+    {
+      "pid": 90679,
+      "parent": 90665,
+      "command": "/Users/amyzhou/.rustup/toolchains/1.95-aarch64-apple-darwin/bin/rustc --crate-name openkernel_step --edition=2021 /tmp/openkernel-section-charts-baseline-919ca75d/crates/step/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"rayon\")) -C metadata=4ebc3f1a44b7b1a8 -C extra-filename=-e04b41c9ff2bf157 --out-dir /tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps -C strip=debuginfo -L dependency=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps --extern openkernel_geom=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_geom-2510ea8600274db9.rmeta --extern openkernel_math=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_math-8a61a76a527aa4bb.rmeta --extern openkernel_topo=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_topo-6057ba11fe6c6a3d.rmeta"
+    },
+    {
+      "pid": 90738,
+      "parent": 90665,
+      "command": "/Users/amyzhou/.rustup/toolchains/1.95-aarch64-apple-darwin/bin/rustc --crate-name openkernel_xt --edition=2021 /tmp/openkernel-section-charts-baseline-919ca75d/xt/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"rayon\")) -C metadata=45c9a2ea501ba786 -C extra-filename=-56733cd1935b295d --out-dir /tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps -C strip=debuginfo -L dependency=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps --extern openkernel_geom=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_geom-2510ea8600274db9.rmeta --extern openkernel_math=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_math-8a61a76a527aa4bb.rmeta --extern openkernel_topo=/tmp/openkernel-fillet-section-charts/.referee/target-baseline-919ca75d/release/deps/libopenkernel_topo-6057ba11fe6c6a3d.rmeta"
+    }
+  ]
+}

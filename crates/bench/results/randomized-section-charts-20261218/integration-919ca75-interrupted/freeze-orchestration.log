@@ -1,0 +1,13 @@
+Preparing worktree (detached HEAD 919ca75)
+HEAD is now at 919ca75 Record rational curve-network validation
+     Locking 6 packages to latest compatible versions
+   Compiling openkernel-model v0.1.0 (/tmp/openkernel-fillet-section-charts/crates/model)
+   Compiling openkernel-holdout-probe v0.0.0 (/tmp/ok-section-charts-holdout-candidate)
+    Finished `release` profile [optimized] target(s) in 14.02s
+     Locking 6 packages to latest compatible versions
+   Compiling openkernel-math v0.1.0 (/tmp/openkernel-section-charts-baseline-919ca75d/crates/math)
+   Compiling openkernel-geom v0.1.0 (/tmp/openkernel-section-charts-baseline-919ca75d/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/tmp/openkernel-section-charts-baseline-919ca75d/crates/topo)
+   Compiling openkernel-model v0.1.0 (/tmp/openkernel-section-charts-baseline-919ca75d/crates/model)
+   Compiling openkernel-step v0.1.0 (/tmp/openkernel-section-charts-baseline-919ca75d/crates/step)
+   Compiling openkernel-xt v0.1.0 (/tmp/openkernel-section-charts-baseline-919ca75d/xt)

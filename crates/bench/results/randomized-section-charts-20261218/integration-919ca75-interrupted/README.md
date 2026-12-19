@@ -1,0 +1,5 @@
+# Main advanced after source gates; excluded from final acceptance
+
+Frozen source 1cdd18b5784454e4ddbd0fe6ba359100ddca60a9 on 919ca75 passed all 20 source commands: fmt, strict workspace lints in both configurations, 1202 Rust tests with zero failures/ignored, and release workspace build. Published main then advanced to ebabc754073d1b5fb4b74d5b485d17b4c048985d during preparation of the paired baseline executable. The unchanged main-version guard stopped only owned validation processes and released the Cargo lock.
+
+No rebuilt-wheel, full surfacing, geometry/import control or 552 paired replay acceptance is claimed. Fresh 0/36 evaluated, no holdout input opened. Preserve this historical source-gate evidence but exclude it from final combined-source acceptance; rebase and rerun every gate/control on current main. Archived raw paths are listed in archive-locations.json. Minimum free 34.940GiB; no other worktree/process/cache was changed. Sheets retains actual a8e8046 ownership; no code push or handoff.
