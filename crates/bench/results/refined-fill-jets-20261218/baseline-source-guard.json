@@ -1,0 +1,23 @@
+{
+  "rust_test_threads": 4,
+  "cargo_build_jobs": 4,
+  "shared_cargo_lock": "/tmp/openkernel-cargo-amy.lock",
+  "head": "e1c2a45e8ab50d95c989dcc4106696f6c0fe2559",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": {
+    "crates/bench/examples/refined_fill_jets.rs": "3c4217486b5b5f1cc5009058edd51d019d5a881e4ad4eabc88d011f0c96ffc63",
+    "crates/bench/examples/support/refined_fill_protocol.rs": "bc2000c6988a4bba3f90bdb16791ae9eb72c830124b6359b0ab7e12cf59beb10",
+    "crates/bench/results/refined-fill-jets-20261218/frozen.json": "3f6b08eaba6747f232cff6020de56d0c3b287f8275e853022e293941476240ff",
+    "crates/bench/results/refined-fill-jets-20261218/referee.py": "2886011836e9a5a5c5646425fa2e5d453e9f68dd1f88b29ec61edb5f0dd503a3",
+    "crates/model/tests/sheet_refined_fill_jets.rs": "da076c7309dcd820f62be34789a8924b1ad7b8b225819d509fd1781aa734c30c"
+  },
+  "commands": [
+    "python3 /tmp/refined-fill-expected-failures.py",
+    "cargo run -p openkernel-bench --release --locked --example refined_fill_jets -- .referee/refined-fill-baseline --record-baseline",
+    "/usr/bin/python3 crates/bench/results/refined-fill-jets-20261218/referee.py --output .referee/refined-fill-baseline --analytic-only",
+    "cargo fmt --all -- --check"
+  ],
+  "exit_code": 0,
+  "minimum_free_bytes": 37208600576,
+  "disk_terminated": false
+}

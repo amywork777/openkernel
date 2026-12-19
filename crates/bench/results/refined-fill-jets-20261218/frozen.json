@@ -1,0 +1,53 @@
+{
+  "source": "e1c2a45e8ab50d95c989dcc4106696f6c0fe2559",
+  "cases": 24,
+  "sha256": {
+    "crates/bench/examples/support/refined_fill_protocol.rs": "bc2000c6988a4bba3f90bdb16791ae9eb72c830124b6359b0ab7e12cf59beb10",
+    "crates/bench/examples/refined_fill_jets.rs": "3c4217486b5b5f1cc5009058edd51d019d5a881e4ad4eabc88d011f0c96ffc63",
+    "crates/model/tests/sheet_refined_fill_jets.rs": "da076c7309dcd820f62be34789a8924b1ad7b8b225819d509fd1781aa734c30c",
+    "crates/bench/results/refined-fill-jets-20261218/referee.py": "2886011836e9a5a5c5646425fa2e5d453e9f68dd1f88b29ec61edb5f0dd503a3"
+  },
+  "production_sha256": {
+    "crates/model/src/sheet/filling.rs": "24701d550b14b62c00c91ead69fe7a819b03afdf2d1e7f26856995dc9c280820",
+    "crates/model/src/sheet/rational.rs": "1774ca4c7583b738582c1ea234971388ab115011c2c6649ad8c0528f2eafa812"
+  },
+  "existing_regression_sha256": {},
+  "hypothesis": "Polynomial and homogeneous filling jets are rejected solely because compatible polynomial boundary fields acquired internal knots. Applying the unchanged Bernstein boundary identities to every normalized knot span can accept these exact representations while still rejecting incompatible piecewise constraints.",
+  "scope": "Nonperiodic polynomial B-spline boundary fields that satisfy the existing global tensor-polynomial fill constraints, including homogeneous numerator/weight jets for rational_fill_sheet. No general piecewise support, Euclidean rational-jet fitting, denominator selection, caps/solids or global certificates.",
+  "budgets": {
+    "position": 1e-06,
+    "relative_area_volume": 1e-07,
+    "normalized_jets": 1e-07,
+    "quadrature_relative_convergence": 1e-09
+  },
+  "matrix": {
+    "scales": [
+      0.01,
+      1
+    ],
+    "rational": [
+      false,
+      true
+    ],
+    "continuity_orders": [
+      1,
+      2
+    ],
+    "polygon_sides": [
+      3,
+      4,
+      5
+    ],
+    "fill_degree": 3
+  },
+  "quadrature": {
+    "independent_orders": [
+      12,
+      20
+    ],
+    "occt_eps": [
+      1e-18,
+      1e-22
+    ]
+  }
+}

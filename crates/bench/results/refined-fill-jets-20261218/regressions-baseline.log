@@ -1,0 +1,23 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.34s
+     Running tests/sheet_refined_fill_jets.rs (target/release/deps/sheet_refined_fill_jets-a90e3e1b0d372043)
+
+running 2 tests
+test refined_polynomial_and_homogeneous_jets_preserve_complete_fills ... FAILED
+test refined_fill_constraints_do_not_relax_incompatible_or_rational_fields ... ok
+
+failures:
+
+---- refined_polynomial_and_homogeneous_jets_preserve_complete_fills stdout ----
+
+thread 'refined_polynomial_and_homogeneous_jets_preserve_complete_fills' (50197313) panicked at crates/model/tests/sheet_refined_fill_jets.rs:11:72:
+called `Result::unwrap()` on an `Err` value: Unsupported("fill jets must be polynomial Bezier fields")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    refined_polynomial_and_homogeneous_jets_preserve_complete_fills
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_refined_fill_jets`

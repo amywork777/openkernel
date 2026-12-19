@@ -1,0 +1,44 @@
+Waiting for shared Cargo lock
+Acquired shared Cargo lock
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/refined-fill-expected-failures.py
+Compiled baseline: positive regression failed; invalid-input control passed.
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo run -p openkernel-bench --release --locked --example refined_fill_jets -- .referee/refined-fill-baseline --record-baseline
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.44s
+     Running `target/release/examples/refined_fill_jets .referee/refined-fill-baseline --record-baseline`
+Completed 24 refined-jet fills
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+/usr/bin/python3 crates/bench/results/refined-fill-jets-20261218/referee.py --output .referee/refined-fill-baseline --analytic-only
+PASS 0.01-false-1-0 {'key': '0.01-false-1-0', 'input_normalized_error': 1.8295799619936057e-13, 'analytic_area': np.float64(2.900808315626944e-05), 'quadrature_relative_delta': np.float64(7.771561172376096e-16)}
+PASS 0.01-false-1-1 {'key': '0.01-false-1-1', 'input_normalized_error': 2.8166997459023867e-13, 'analytic_area': np.float64(5.763087341531234e-05), 'quadrature_relative_delta': np.float64(5.551115123125783e-16)}
+PASS 0.01-false-1-2 {'key': '0.01-false-1-2', 'input_normalized_error': 1.3217159966715398e-13, 'analytic_area': np.float64(4.9889480550639174e-05), 'quadrature_relative_delta': np.float64(9.992007221626409e-16)}
+PASS 0.01-false-2-0 {'key': '0.01-false-2-0', 'input_normalized_error': 1.8295799619936057e-13, 'analytic_area': np.float64(2.900808315626944e-05), 'quadrature_relative_delta': np.float64(7.771561172376096e-16)}
+PASS 0.01-false-2-1 {'key': '0.01-false-2-1', 'input_normalized_error': 2.8166997459023867e-13, 'analytic_area': np.float64(5.763087341531234e-05), 'quadrature_relative_delta': np.float64(5.551115123125783e-16)}
+PASS 0.01-false-2-2 {'key': '0.01-false-2-2', 'input_normalized_error': 1.3217159966715398e-13, 'analytic_area': np.float64(4.9889480550639174e-05), 'quadrature_relative_delta': np.float64(9.992007221626409e-16)}
+PASS 0.01-true-1-0 {'key': '0.01-true-1-0', 'input_normalized_error': 2.1788414043603032e-13, 'analytic_area': np.float64(2.881706697666961e-05), 'quadrature_relative_delta': np.float64(6.661338147750939e-16)}
+PASS 0.01-true-1-1 {'key': '0.01-true-1-1', 'input_normalized_error': 2.5857248019179244e-13, 'analytic_area': np.float64(5.705026374365495e-05), 'quadrature_relative_delta': np.float64(1.7763568394002505e-15)}
+PASS 0.01-true-1-2 {'key': '0.01-true-1-2', 'input_normalized_error': 4.614984423986117e-13, 'analytic_area': np.float64(4.9460089225363654e-05), 'quadrature_relative_delta': np.float64(0.0)}
+PASS 0.01-true-2-0 {'key': '0.01-true-2-0', 'input_normalized_error': 2.6227709032116734e-13, 'analytic_area': np.float64(2.881706697666961e-05), 'quadrature_relative_delta': np.float64(6.661338147750939e-16)}
+PASS 0.01-true-2-1 {'key': '0.01-true-2-1', 'input_normalized_error': 2.147624032607269e-13, 'analytic_area': np.float64(5.705026374365495e-05), 'quadrature_relative_delta': np.float64(1.7763568394002505e-15)}
+PASS 0.01-true-2-2 {'key': '0.01-true-2-2', 'input_normalized_error': 2.593654729566141e-13, 'analytic_area': np.float64(4.9460089225363654e-05), 'quadrature_relative_delta': np.float64(0.0)}
+PASS 1-false-1-0 {'key': '1-false-1-0', 'input_normalized_error': 2.7007162894410864e-13, 'analytic_area': np.float64(0.2900808315626943), 'quadrature_relative_delta': np.float64(9.992007221626409e-16)}
+PASS 1-false-1-1 {'key': '1-false-1-1', 'input_normalized_error': 2.1143553503241818e-13, 'analytic_area': np.float64(0.5763087341531234), 'quadrature_relative_delta': np.float64(0.0)}
+PASS 1-false-1-2 {'key': '1-false-1-2', 'input_normalized_error': 1.2159729912429688e-13, 'analytic_area': np.float64(0.4988948055063913), 'quadrature_relative_delta': np.float64(4.440892098500626e-16)}
+PASS 1-false-2-0 {'key': '1-false-2-0', 'input_normalized_error': 2.7007162894410864e-13, 'analytic_area': np.float64(0.2900808315626943), 'quadrature_relative_delta': np.float64(9.992007221626409e-16)}
+PASS 1-false-2-1 {'key': '1-false-2-1', 'input_normalized_error': 2.1143553503241818e-13, 'analytic_area': np.float64(0.5763087341531234), 'quadrature_relative_delta': np.float64(0.0)}
+PASS 1-false-2-2 {'key': '1-false-2-2', 'input_normalized_error': 1.2159729912429688e-13, 'analytic_area': np.float64(0.4988948055063913), 'quadrature_relative_delta': np.float64(4.440892098500626e-16)}
+PASS 1-true-1-0 {'key': '1-true-1-0', 'input_normalized_error': 2.540329515441834e-13, 'analytic_area': np.float64(0.2881706697666968), 'quadrature_relative_delta': np.float64(1.3322676295501878e-15)}
+PASS 1-true-1-1 {'key': '1-true-1-1', 'input_normalized_error': 5.233939167506092e-13, 'analytic_area': np.float64(0.5705026374365506), 'quadrature_relative_delta': np.float64(4.440892098500626e-16)}
+PASS 1-true-1-2 {'key': '1-true-1-2', 'input_normalized_error': 1.9700584851097883e-13, 'analytic_area': np.float64(0.49460089225363685), 'quadrature_relative_delta': np.float64(4.440892098500626e-16)}
+PASS 1-true-2-0 {'key': '1-true-2-0', 'input_normalized_error': 3.9780947279872093e-13, 'analytic_area': np.float64(0.2881706697666968), 'quadrature_relative_delta': np.float64(1.3322676295501878e-15)}
+PASS 1-true-2-1 {'key': '1-true-2-1', 'input_normalized_error': 1.968036479930156e-13, 'analytic_area': np.float64(0.5705026374365506), 'quadrature_relative_delta': np.float64(4.440892098500626e-16)}
+PASS 1-true-2-2 {'key': '1-true-2-2', 'input_normalized_error': 2.2612790821150632e-13, 'analytic_area': np.float64(0.49460089225363685), 'quadrature_relative_delta': np.float64(4.440892098500626e-16)}
+Completed 24 independent refined-jet fills
+python3 /tmp/sheets-command-source-guard.py
+python3 /tmp/sheets-command-source-guard.py
+cargo fmt --all -- --check
+python3 /tmp/sheets-command-source-guard.py
