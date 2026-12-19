@@ -1,0 +1,12 @@
+{
+  "status": "paused_for_recorded_handoff",
+  "source": "2c234f59d5520bb6c680274ddd55f9b4cbf1860a",
+  "base": "ebabc754073d1b5fb4b74d5b485d17b4c048985d",
+  "completed": [
+    "gates"
+  ],
+  "minimum_free_GiB": 34.57194900512695,
+  "note": "Single canonical full rerun; no publication is performed and no hold is removed. Fresh confirmation waits for both prior and all supplemental controls.",
+  "reason": "User confirmed Sheets will publish its current milestone and then an actual coordination release. Preserve passed source gates and pause owned remaining validation until that release; rebase/full rerun required.",
+  "pause_receipt": "handoff-pause.json"
+}

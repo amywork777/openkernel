@@ -1,0 +1,8 @@
+{
+  "cleanup": "No automatic shared-target cleanup; preserve other worktrees caches",
+  "launch_GiB": 20.5,
+  "stop_GiB": 20.25,
+  "minimum_GiB": 20,
+  "cargo_jobs": 4,
+  "rust_test_threads": 4
+}

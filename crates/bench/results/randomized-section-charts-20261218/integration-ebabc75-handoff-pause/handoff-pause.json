@@ -1,0 +1,36 @@
+{
+  "status": "paused_for_recorded_handoff",
+  "source": "2c234f59d5520bb6c680274ddd55f9b4cbf1860a",
+  "base": "ebabc754073d1b5fb4b74d5b485d17b4c048985d",
+  "reason": "User confirmed Sheets will publish its current milestone and then an actual coordination release. Preserve passed source gates and pause owned remaining validation until that release; rebase/full rerun required.",
+  "prior_supervisor_state": {
+    "status": "running",
+    "source": "2c234f59d5520bb6c680274ddd55f9b4cbf1860a",
+    "base": "ebabc754073d1b5fb4b74d5b485d17b4c048985d",
+    "completed": [
+      "gates"
+    ],
+    "minimum_free_GiB": 34.57194900512695,
+    "note": "Single canonical full rerun; no publication is performed and no hold is removed. Fresh confirmation waits for both prior and all supplemental controls."
+  },
+  "stopped_owned_processes": [
+    {
+      "pid": 54776,
+      "parent": 98074,
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -B -u /tmp/forge-section-charts-freeze.py"
+    },
+    {
+      "pid": 59052,
+      "parent": 54776,
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python /tmp/forge-section-charts-controls.py freeze"
+    },
+    {
+      "pid": 98074,
+      "parent": 71915,
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -B -u /tmp/forge-section-charts-remaining.py"
+    }
+  ],
+  "free_GiB": 34.64786911010742,
+  "fresh_evaluated": 0,
+  "fresh_registered": 36
+}

@@ -1,0 +1,60 @@
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'fmt', '--all', '--check']
+PASS ['cargo', 'fmt', '--all', '--check']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'clippy', '--locked', '--offline', '--workspace', '--all-targets', '--', '-D', 'warnings']
+PASS ['cargo', 'clippy', '--locked', '--offline', '--workspace', '--all-targets', '--', '-D', 'warnings']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'clippy', '--locked', '--offline', '--workspace', '--all-targets', '--all-features', '--', '-D', 'warnings']
+PASS ['cargo', 'clippy', '--locked', '--offline', '--workspace', '--all-targets', '--all-features', '--', '-D', 'warnings']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '--workspace', '--exclude', 'openkernel-model', '--all-features', '--release']
+PASS ['cargo', 'test', '--locked', '--offline', '--workspace', '--exclude', 'openkernel-model', '--all-features', '--release']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--lib']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--lib']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--doc']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--doc']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'along', '--test', 'analytic_mixed_fans', '--test', 'attributes', '--test', 'blend', '--test', 'blend_chain', '--test', 'blend_corner', '--test', 'blend_cylinder', '--test', 'blend_mixed']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'along', '--test', 'analytic_mixed_fans', '--test', 'attributes', '--test', 'blend', '--test', 'blend_chain', '--test', 'blend_corner', '--test', 'blend_cylinder', '--test', 'blend_mixed']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'blend_variable', '--test', 'blend_vertex', '--test', 'boolean', '--test', 'boolean_identities', '--test', 'boolean_many', '--test', 'chamfer', '--test', 'checker', '--test', 'clamped_seam_guides']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'blend_variable', '--test', 'blend_vertex', '--test', 'boolean', '--test', 'boolean_identities', '--test', 'boolean_many', '--test', 'chamfer', '--test', 'checker', '--test', 'clamped_seam_guides']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'close_contacts', '--test', 'compare', '--test', 'compat', '--test', 'curved_junction', '--test', 'curved_network', '--test', 'curved_pole', '--test', 'draft', '--test', 'euler']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'close_contacts', '--test', 'compare', '--test', 'compat', '--test', 'curved_junction', '--test', 'curved_network', '--test', 'curved_pole', '--test', 'draft', '--test', 'euler']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'facet', '--test', 'general_corners', '--test', 'general_volume', '--test', 'healing', '--test', 'healing_curve_charts', '--test', 'healing_edge_fans', '--test', 'healing_shells', '--test', 'healing_slivers']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'facet', '--test', 'general_corners', '--test', 'general_volume', '--test', 'healing', '--test', 'healing_curve_charts', '--test', 'healing_edge_fans', '--test', 'healing_shells', '--test', 'healing_slivers']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'healing_vertices', '--test', 'imprint', '--test', 'loft', '--test', 'mass', '--test', 'mass_nearby_branches', '--test', 'measurement_model', '--test', 'mixed_four_way', '--test', 'noncircular_mixed_fans']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'healing_vertices', '--test', 'imprint', '--test', 'loft', '--test', 'mass', '--test', 'mass_nearby_branches', '--test', 'measurement_model', '--test', 'mixed_four_way', '--test', 'noncircular_mixed_fans']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'offset', '--test', 'organic_blend', '--test', 'pattern', '--test', 'periodic_trims', '--test', 'polar_mesh', '--test', 'poles', '--test', 'primitives', '--test', 'projected_mass']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'offset', '--test', 'organic_blend', '--test', 'pattern', '--test', 'periodic_trims', '--test', 'polar_mesh', '--test', 'poles', '--test', 'primitives', '--test', 'projected_mass']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'query', '--test', 'ref_mining', '--test', 'rejoin', '--test', 'reversed_centre_transition', '--test', 'section_chart_blends', '--test', 'sheet_arrangements', '--test', 'sheet_certificate', '--test', 'sheet_closed_fields']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'query', '--test', 'ref_mining', '--test', 'rejoin', '--test', 'reversed_centre_transition', '--test', 'section_chart_blends', '--test', 'sheet_arrangements', '--test', 'sheet_certificate', '--test', 'sheet_closed_fields']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_closed_offsets', '--test', 'sheet_closed_variable_fields', '--test', 'sheet_compatible_ruled', '--test', 'sheet_conical', '--test', 'sheet_cylinder_rims', '--test', 'sheet_focal', '--test', 'sheet_global_certificate', '--test', 'sheet_guided_rational_lofts']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_closed_offsets', '--test', 'sheet_closed_variable_fields', '--test', 'sheet_compatible_ruled', '--test', 'sheet_conical', '--test', 'sheet_cylinder_rims', '--test', 'sheet_focal', '--test', 'sheet_global_certificate', '--test', 'sheet_guided_rational_lofts']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_layers', '--test', 'sheet_meridian_rims', '--test', 'sheet_native_charts', '--test', 'sheet_offset_certificate', '--test', 'sheet_oriented_offsets', '--test', 'sheet_periodic_blends', '--test', 'sheet_periodic_lofts', '--test', 'sheet_periodic_revolutions']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_layers', '--test', 'sheet_meridian_rims', '--test', 'sheet_native_charts', '--test', 'sheet_offset_certificate', '--test', 'sheet_oriented_offsets', '--test', 'sheet_periodic_blends', '--test', 'sheet_periodic_lofts', '--test', 'sheet_periodic_revolutions']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_periodic_sweeps', '--test', 'sheet_polar_fields', '--test', 'sheet_pole_layers', '--test', 'sheet_practical_contacts', '--test', 'sheet_practical_edit', '--test', 'sheet_practical_loft', '--test', 'sheet_practical_sweep', '--test', 'sheet_rational_boundaries']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_periodic_sweeps', '--test', 'sheet_polar_fields', '--test', 'sheet_pole_layers', '--test', 'sheet_practical_contacts', '--test', 'sheet_practical_edit', '--test', 'sheet_practical_loft', '--test', 'sheet_practical_sweep', '--test', 'sheet_rational_boundaries']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_rational_guide_shapes', '--test', 'sheet_rational_guide_translations', '--test', 'sheet_rational_multiple_guides', '--test', 'sheet_rational_network_families', '--test', 'sheet_rational_networks', '--test', 'sheet_reversed_unclamped', '--test', 'sheet_self_arrangements', '--test', 'sheet_torus_rims']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_rational_guide_shapes', '--test', 'sheet_rational_guide_translations', '--test', 'sheet_rational_multiple_guides', '--test', 'sheet_rational_network_families', '--test', 'sheet_rational_networks', '--test', 'sheet_reversed_unclamped', '--test', 'sheet_self_arrangements', '--test', 'sheet_torus_rims']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_translated_windows', '--test', 'sheet_unclamped_parameters', '--test', 'sheet_unpaired_rational_coons', '--test', 'sheet_variable_windows', '--test', 'spline_mesh', '--test', 'sweep', '--test', 'tangent_union', '--test', 'tolerant']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'sheet_translated_windows', '--test', 'sheet_unclamped_parameters', '--test', 'sheet_unpaired_rational_coons', '--test', 'sheet_variable_windows', '--test', 'spline_mesh', '--test', 'sweep', '--test', 'tangent_union', '--test', 'tolerant']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'tolerant_mass_quadrature', '--test', 'touching', '--test', 'transform', '--test', 'wide_rims']
+PASS ['cargo', 'test', '--locked', '--offline', '-p', 'openkernel-model', '--all-features', '--release', '--test', 'tolerant_mass_quadrature', '--test', 'touching', '--test', 'transform', '--test', 'wide_rims']
+WAITING FOR SHARED CARGO LOCK
+RUN ['cargo', 'build', '--locked', '--offline', '--workspace', '--all-features', '--release']
+PASS ['cargo', 'build', '--locked', '--offline', '--workspace', '--all-features', '--release']

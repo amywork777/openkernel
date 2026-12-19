@@ -1,0 +1,14 @@
+Preparing worktree (detached HEAD ebabc75)
+HEAD is now at ebabc75 Record two-family rational network validation
+   Compiling openkernel-model v0.1.0 (/tmp/openkernel-fillet-section-charts/crates/model)
+   Compiling openkernel-holdout-probe v0.0.0 (/tmp/ok-section-charts-holdout-candidate)
+    Finished `release` profile [optimized] target(s) in 13.68s
+   Compiling openkernel-math v0.1.0 (/tmp/openkernel-section-charts-baseline-ebabc754/crates/math)
+   Compiling openkernel-geom v0.1.0 (/tmp/openkernel-section-charts-baseline-ebabc754/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/tmp/openkernel-section-charts-baseline-ebabc754/crates/topo)
+   Compiling openkernel-step v0.1.0 (/tmp/openkernel-section-charts-baseline-ebabc754/crates/step)
+   Compiling openkernel-xt v0.1.0 (/tmp/openkernel-section-charts-baseline-ebabc754/xt)
+   Compiling openkernel-model v0.1.0 (/tmp/openkernel-section-charts-baseline-ebabc754/crates/model)
+   Compiling openkernel-holdout-probe v0.0.0 (/tmp/ok-section-charts-holdout-baseline)
+    Finished `release` profile [optimized] target(s) in 19.27s
+MIXED HOLDOUT BINARIES FROZEN
