@@ -1,0 +1,22 @@
+   Compiling openkernel-model v0.1.0 (/private/tmp/openkernel-fillet-section-charts/crates/model)
+    Finished `release` profile [optimized] target(s) in 14.10s
+     Running tests/section_chart_blends.rs (/tmp/openkernel-general-carriers/.referee/target-next-fans/release/deps/section_chart_blends-c8c46dda44ea2834)
+
+running 1 test
+test folded_cylinder_fan_keeps_its_branch_and_smooth_contacts ... FAILED
+
+failures:
+
+---- folded_cylinder_fan_keeps_its_branch_and_smooth_contacts stdout ----
+
+thread 'folded_cylinder_fan_keeps_its_branch_and_smooth_contacts' (49686784) panicked at crates/model/tests/section_chart_blends.rs:56:35:
+scale 0.5, rotated true: TooLarge(Edge#0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    folded_cylinder_fan_keeps_its_branch_and_smooth_contacts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s
+
+error: test failed, to rerun pass `-p openkernel-model --test section_chart_blends`
