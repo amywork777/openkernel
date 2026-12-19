@@ -230,7 +230,11 @@ pub(super) fn transpose(s: &NurbsSurface) -> Result<NurbsSurface, ModelError> {
             count: nu,
         },
         points,
-        None,
+        s.weights().map(|weights| {
+            (0..nv)
+                .flat_map(|j| (0..nu).map(move |i| weights[i * nv + j]))
+                .collect()
+        }),
     )?)
 }
 
@@ -282,10 +286,14 @@ pub(super) fn align(surfaces: &[NurbsSurface]) -> Result<Vec<NurbsSurface>, Mode
         .collect()
 }
 
-/// Polynomial Gordon surface through two crossing families of curves. Curves
-/// along u are supplied at `v_parameters`; curves along v at `u_parameters`.
-/// Both parameter lists span [0,1]. Every crossing must agree. Each family is
-/// interpolated with degree at most three in the transverse direction.
+/// Gordon surface through two crossing families of open curves. Both may be
+/// polynomial, or one family may be rational with proportional aligned weights
+/// while the other is polynomial. Exact guided-loft products preserve the
+/// rational family; degree and multiplicity may increase. Two rational
+/// families and periodic networks are unsupported. Curves along u are supplied
+/// at `v_parameters`; curves along v at `u_parameters`. Both parameter lists
+/// span [0,1]. Every crossing must agree. Initial transverse interpolants have
+/// degree at most three; exact products can raise the final degree.
 pub fn network_sheet(
     u_curves: &[NurbsCurve],
     v_parameters: &[f64],
@@ -302,6 +310,54 @@ pub fn network_sheet(
     };
     if !valid(v_parameters, u_curves.len()) || !valid(u_parameters, v_curves.len()) {
         return Err(bad("network parameters must increase from zero to one"));
+    }
+    let rational = (
+        u_curves.iter().any(NurbsCurve::is_rational),
+        v_curves.iter().any(NurbsCurve::is_rational),
+    );
+    if rational.0 && rational.1 {
+        return Err(ModelError::Unsupported(
+            "rational networks require one polynomial curve family",
+        ));
+    }
+    if rational.0 || rational.1 {
+        // A guided loft is the same Gordon sum: its residual family subtracts
+        // the section interpolant on each crossing. Reuse its exact products
+        // and complete-curve checks in whichever family is rational.
+        let (sections, stations, guides, at) = if rational.0 {
+            (u_curves, v_parameters, v_curves, u_parameters)
+        } else {
+            (v_curves, u_parameters, u_curves, v_parameters)
+        };
+        let body = super::loft_sheet(
+            sections,
+            &super::SheetLoftOptions {
+                degree: 3,
+                parameters: Some(stations.to_vec()),
+                guides: guides
+                    .iter()
+                    .zip(at)
+                    .map(|(curve, &parameter)| super::SheetGuide {
+                        curve: curve.clone(),
+                        parameter,
+                    })
+                    .collect(),
+            },
+        )?;
+        if rational.0 {
+            return Ok(body);
+        }
+        // Restore the caller's U/V chart, carrying the rational weights with
+        // the poles instead of turning the transposed support polynomial.
+        let face = body.faces().next().ok_or(bad("missing network face"))?;
+        let support = body
+            .face(face)
+            .surface
+            .ok_or(bad("missing network support"))?;
+        let Some(super::Surface::Nurbs(surface)) = body.surface(support).def.as_basic() else {
+            return Err(bad("network support must be a spline"));
+        };
+        return sheet(transpose(surface)?);
     }
     let us = polynomial(u_curves)?;
     let vs = polynomial(v_curves)?;
