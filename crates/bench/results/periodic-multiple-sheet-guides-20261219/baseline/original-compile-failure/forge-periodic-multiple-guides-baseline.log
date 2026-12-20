@@ -1,0 +1,29 @@
+   Compiling openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+   Compiling openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+   Compiling openkernel-corpus v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/corpus)
+   Compiling openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+   Compiling openkernel-xt v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/xt)
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+error[E0277]: `Schema` doesn't implement `Debug`
+  --> crates/bench/examples/periodic_multiple_sheet_guides.rs:39:49
+   |
+39 |         std::fs::write(out.join(format!("{stem}-{schema:?}.step")), &step).unwrap();
+   |                                                 ^^^^^^^^^^ `Schema` cannot be formatted using `{:?}` because it doesn't implement `Debug`
+   |
+   = help: the trait `Debug` is not implemented for `Schema`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `openkernel-bench` (example "periodic_multiple_sheet_guides") due to 1 previous error
+Traceback (most recent call last):
+  File "/tmp/forge-periodic-multiple-guides-baseline.py", line 26, in <module>
+    subprocess.run(['cargo','build','-p','openkernel-bench','--example','periodic_multiple_sheet_guides','--release','--locked','--offline'],cwd=root,env=env,check=True,timeout=1800)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cargo', 'build', '-p', 'openkernel-bench', '--example', 'periodic_multiple_sheet_guides', '--release', '--locked', '--offline']' returned non-zero exit status 101.
+Traceback (most recent call last):
+  File "/tmp/forge-periodic-multiple-guides-baseline.py", line 26, in <module>
+    subprocess.run(['cargo','build','-p','openkernel-bench','--example','periodic_multiple_sheet_guides','--release','--locked','--offline'],cwd=root,env=env,check=True,timeout=1800)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cargo', 'build', '-p', 'openkernel-bench', '--example', 'periodic_multiple_sheet_guides', '--release', '--locked', '--offline']' returned non-zero exit status 101.

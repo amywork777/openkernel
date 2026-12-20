@@ -1,0 +1,21 @@
+{
+  "state": "verified_frozen_baseline",
+  "source": "4993bb832d0858af976c2091bb192a235ade7dea",
+  "fixture_sha256": "fb7259088091a8e53c88b7dc99f5341d3828c6fac83e51a3e52f7abf9e2de784",
+  "production_changed": false,
+  "publication_allowed": false,
+  "baseline_multiple_guides_accepted": 0,
+  "baseline_cases": 24,
+  "single_guide_positive_controls": 24,
+  "independent_schema_records": 48,
+  "all_independent_controls_accepted": true,
+  "relative_area_budget": 1e-07,
+  "position_budget": 1e-06,
+  "max_occt_relative_area_error": 2.7755575615628914e-14,
+  "max_native_relative_area_error": 1.199040866595169e-14,
+  "max_position_error": 1.7763568394002505e-15,
+  "first_compile_failure_preserved": true,
+  "repair": "Fixture filename uses explicit schema label because Schema has no Debug implementation. Runner rustfmt accounts for initial fixture hash change.",
+  "original_occt_referee": "BRepGProp.SurfaceProperties_s Eps1e-12, unchanged STEP, SetSystemLengthUnit1000",
+  "next": "Only now consider narrow production support. No candidate acceptance or publication claimed."
+}

@@ -1,0 +1,7 @@
+{
+  "state": "blocked",
+  "head": "4993bb832d0858af976c2091bb192a235ade7dea",
+  "fixture_sha256": "d3e2a42f828b763301d977464c6b6613abce2d9f3322bdf30a346053d19e239c",
+  "publication_allowed": false,
+  "error": "CalledProcessError(101, ['cargo', 'build', '-p', 'openkernel-bench', '--example', 'periodic_multiple_sheet_guides', '--release', '--locked', '--offline'])"
+}
