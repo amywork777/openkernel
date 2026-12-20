@@ -9,6 +9,7 @@ use openkernel_math::Vec3;
 use openkernel_topo::{Body, EdgeId, EntityRef, FaceId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod independent;
 mod transition;
 
 struct Branch {
@@ -25,7 +26,7 @@ pub(super) fn round(
     if !r.is_finite() || r <= 0. {
         return Err(Failure::Overflow);
     }
-    let mut carriers = 0;
+    let mut carriers = Vec::new();
     for f in source.faces() {
         let sign = need(source.face_orientation(f), "support orientation")?.sign();
         match support(source, f)? {
@@ -40,18 +41,18 @@ pub(super) fn round(
                         radial > r / c.cos_half_angle + source.res_linear()
                     }) => {}
             Surface::Torus(t) if sign == -1. && t.major_radius > 2. * (t.minor_radius + r) => {
-                carriers += 1;
+                carriers.push(f);
             }
             // Only a freshly rolled strip may continue this local fan. An
             // arbitrary imported free-form support has no such provenance.
             Surface::Nurbs(_) if generated.contains(&f) => {
-                carriers += 1;
+                carriers.push(f);
             }
             _ => return Err("unsupported local offset configuration".into()),
         }
     }
-    if carriers > 1 {
-        return Err("at most one regular rolling continuation required".into());
+    if carriers.len() > 1 {
+        independent::certify(source, &carriers, r)?;
     }
     let edges: BTreeMap<_, _> = chosen
         .iter()
