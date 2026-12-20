@@ -37,8 +37,11 @@ impl Default for SheetLoftOptions {
 /// have unrelated denominators. Exact products may raise degree/multiplicity
 /// in both directions. Interior guides use transverse polynomial continuation
 /// over the full section chart, retaining the chosen section-interpolant degree.
-/// Periodic sections support one open polynomial
-/// guide with proportional aligned weights: it translates the whole section.
+/// Periodic sections support one open polynomial guide with proportional
+/// aligned weights: its correction translates the whole section. Multiple
+/// polynomial guides are supported for translated periodic sections when their
+/// complete curves prescribe the same translation; independent deformations
+/// remain unsupported.
 /// One open rational guide also supports changing section shapes with
 /// proportional aligned weights. Exact polynomial products represent its
 /// additive correction to the section interpolant; V degree and multiplicity
@@ -449,20 +452,26 @@ fn guided_translation(
     parameters: &[f64],
     options: &SheetLoftOptions,
 ) -> Result<Body, ModelError> {
-    if options.guides.len() != 1 {
-        return Err(ModelError::Unsupported(
-            "rational or periodic sections require one guide",
+    let mut guides: Vec<_> = options.guides.iter().collect();
+    guides.sort_by(|a, b| a.parameter.total_cmp(&b.parameter));
+    if guides
+        .iter()
+        .any(|g| !g.parameter.is_finite() || !(0. ..=1.).contains(&g.parameter))
+        || guides.windows(2).any(|g| g[0].parameter >= g[1].parameter)
+    {
+        return Err(bad(
+            "guide section parameters must be distinct and in [0,1]",
         ));
     }
-    let guide = &options.guides[0];
-    if guide.curve.is_periodic() || guide.curve.is_closed() {
+    if guides
+        .iter()
+        .any(|g| g.curve.is_periodic() || g.curve.is_closed())
+    {
         return Err(ModelError::Unsupported(
-            "guided section lofts require an open guide",
+            "guided section lofts require open guides",
         ));
     }
-    if !guide.parameter.is_finite() || !(0. ..=1.).contains(&guide.parameter) {
-        return Err(bad("guide section parameter must be in [0,1]"));
-    }
+    let guide = guides[0];
     if sections.iter().any(|c| c.is_closed() && !c.is_periodic()) {
         return Err(bad("closed guided sections must be marked periodic"));
     }
@@ -470,6 +479,21 @@ fn guided_translation(
         return Err(ModelError::Unsupported(
             "guided rational sections require proportional aligned weights",
         ));
+    }
+    if guides.len() > 1 {
+        let first = &sections[0];
+        if sections[1..].iter().any(|section| {
+            let delta = section.points()[0] - first.points()[0];
+            section
+                .points()
+                .iter()
+                .zip(first.points())
+                .any(|(p, q)| p.distance(*q + delta) > 1e-8)
+        }) {
+            return Err(ModelError::Unsupported(
+                "multiple periodic guides require translated sections",
+            ));
+        }
     }
     let weights = normalized_weights(&sections[0]);
     let common = sections
@@ -486,15 +510,14 @@ fn guided_translation(
         .collect::<Result<Vec<_>, _>>()?;
     let base = NurbsSurface::skin(&common, Some(parameters), options.degree)?;
     let guide_curve = guide.curve.over(0., 1.)?;
-    for (section, &v) in sections.iter().zip(parameters) {
-        if section
-            .point(guide.parameter)
-            .distance(guide_curve.point(v))
-            > 1e-9
-        {
-            return Err(bad(
-                "guide does not intersect its prescribed section station",
-            ));
+    for guide in &guides {
+        let curve = guide.curve.over(0., 1.)?;
+        for (section, &v) in sections.iter().zip(parameters) {
+            if section.point(guide.parameter).distance(curve.point(v)) > 1e-9 {
+                return Err(bad(
+                    "guide does not intersect its prescribed section station",
+                ));
+            }
         }
     }
     // The denominator depends only on U, so every longitudinal control row
@@ -564,7 +587,15 @@ fn guided_translation(
     for (section, &v) in sections.iter().zip(parameters) {
         agree(section, &surface.iso_curve(true, v)?)?;
     }
-    agree(&guide_curve, &surface.iso_curve(false, guide.parameter)?)?;
+    // A station-only check misses guides that disagree between sections.
+    // Compatible complete control nets certify every supplied rail, including
+    // a redundant pair at both ends of the periodic seam.
+    for guide in guides {
+        agree(
+            &guide.curve.over(0., 1.)?,
+            &surface.iso_curve(false, guide.parameter)?,
+        )?;
+    }
     patches::sheet(surface)
 }
 
