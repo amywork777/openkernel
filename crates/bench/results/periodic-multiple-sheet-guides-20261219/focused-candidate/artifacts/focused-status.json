@@ -1,0 +1,47 @@
+{
+  "state": "native_passed_independent_pending",
+  "completed": [
+    [
+      "rustfmt",
+      "--edition",
+      "2021",
+      "crates/model/src/sheet/lofting.rs",
+      "crates/model/tests/sheet_periodic_multiple_guides.rs"
+    ],
+    [
+      "cargo",
+      "test",
+      "-p",
+      "openkernel-model",
+      "--release",
+      "--locked",
+      "--offline",
+      "--test",
+      "sheet_periodic_multiple_guides",
+      "--test",
+      "sheet_guided_rational_lofts",
+      "--test",
+      "sheet_rational_multiple_guides",
+      "--test",
+      "sheet_rational_guide_translations",
+      "--test",
+      "sheet_rational_guide_shapes",
+      "--test",
+      "sheet_rational_guide_families"
+    ],
+    [
+      "cargo",
+      "run",
+      "-p",
+      "openkernel-bench",
+      "--example",
+      "periodic_multiple_sheet_guides",
+      "--release",
+      "--locked",
+      "--offline",
+      "--",
+      "/tmp/forge-periodic-multiple-guides-candidate"
+    ]
+  ],
+  "publication_allowed": false
+}

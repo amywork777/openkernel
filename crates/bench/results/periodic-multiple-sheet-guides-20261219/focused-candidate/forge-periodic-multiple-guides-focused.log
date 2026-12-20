@@ -1,0 +1,58 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 15.34s
+     Running tests/sheet_guided_rational_lofts.rs (target/release/deps/sheet_guided_rational_lofts-f33ec2f367828dad)
+
+running 3 tests
+test rational_guides_reject_unrelated_denominators_and_incompatible_constraints ... ok
+test single_guide_also_retains_open_rational_arcs ... ok
+test single_guide_preserves_complete_rational_sections_and_periodic_seam ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sheet_periodic_multiple_guides.rs (target/release/deps/sheet_periodic_multiple_guides-66484aabbcdab329)
+
+running 4 tests
+test reject_changed_section_weights_and_nontranslational_periodic_sections ... ok
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test consistent_periodic_guides_preserve_sections_seam_and_complete_rails ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_rational_guide_families.rs (target/release/deps/sheet_rational_guide_families-610c56d8fecc6220)
+
+running 2 tests
+test rational_guide_families_reject_varying_denominators_and_bad_constraints ... ok
+test multiple_rational_guides_retain_changing_sections_and_full_surface_jets ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/sheet_rational_guide_shapes.rs (target/release/deps/sheet_rational_guide_shapes-8358f9b653013c07)
+
+running 2 tests
+test rational_guide_retains_changing_polynomial_sections ... ok
+test rational_guide_retains_changing_rational_open_and_periodic_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_rational_guide_translations.rs (target/release/deps/sheet_rational_guide_translations-3d371b33e97509fc)
+
+running 3 tests
+test polynomial_sections_and_constant_weight_guides_are_supported ... ok
+test changing_shapes_keep_whole_sections_and_invalid_rational_guides_are_rejected ... ok
+test rational_guide_translates_whole_open_and_periodic_sections_exactly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sheet_rational_multiple_guides.rs (target/release/deps/sheet_rational_multiple_guides-8588b8081cdb57dc)
+
+running 2 tests
+test multiple_guides_still_require_common_weights_and_distinct_valid_crossings ... ok
+test independent_polynomial_guides_preserve_rational_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.60s
+     Running `target/release/examples/periodic_multiple_sheet_guides /tmp/forge-periodic-multiple-guides-candidate`
+Generated 24 periodic multiple-guide cases

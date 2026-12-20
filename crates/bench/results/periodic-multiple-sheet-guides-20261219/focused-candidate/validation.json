@@ -1,0 +1,26 @@
+{
+  "state": "focused_candidate_passed_full_combined_pending",
+  "source": "24ed8017230590483764fc152e56c6532352d467",
+  "base": "4993bb832d0858af976c2091bb192a235ade7dea",
+  "publication_allowed": false,
+  "rust_tests": 16,
+  "new_rust_tests": 4,
+  "cases": 24,
+  "native_accepted": 24,
+  "independent_target_records": 48,
+  "independent_single_guide_control_records": 48,
+  "relative_area_budget": 1e-07,
+  "position_budget": 1e-06,
+  "target_max_errors": {
+    "occt_relative_area_error": 2.7755575615628914e-14,
+    "native_relative_area_error": 1.199040866595169e-14,
+    "position_error": 9.992007221626409e-16,
+    "axial_error": 1.7763568394002505e-15
+  },
+  "controls_max_errors": {
+    "occt_relative_area_error": 2.7755575615628914e-14,
+    "native_relative_area_error": 1.199040866595169e-14,
+    "position_error": 9.992007221626409e-16,
+    "axial_error": 1.7763568394002505e-15
+  }
+}
