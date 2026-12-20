@@ -1,0 +1,28 @@
+{
+  "format": "Concatenate parts in listed order to reconstruct gzip tar archive. Verify each part, reconstructed archive and member hash manifest.",
+  "archive_sha256": "7c06918a001494b10b6ee59e4104f0556308dce3a084d08c3cbf7294aab01dd3",
+  "archive_bytes": 127448604,
+  "verified_members": 3536,
+  "parts": [
+    {
+      "file": "evidence.tar.gz.part001",
+      "bytes": 41943040,
+      "sha256": "daf80d72f9c95d5782642f1e1f8f9d340091c4e6719fe277a2cbfb36fd7427ab"
+    },
+    {
+      "file": "evidence.tar.gz.part002",
+      "bytes": 41943040,
+      "sha256": "629a21299d0f5458eb489fa66c0187b93153b0231e99be743b1ef0a7928ca843"
+    },
+    {
+      "file": "evidence.tar.gz.part003",
+      "bytes": 41943040,
+      "sha256": "1f9dfdb0de401eeb8d7e064a9f90ce83dbcd6c6093ba231782589ca166c2f771"
+    },
+    {
+      "file": "evidence.tar.gz.part004",
+      "bytes": 1619484,
+      "sha256": "46cd2ebd1500203fae4eb5a09f744ca59256badd1d3edcfab31a0f4c9ee2fef2"
+    }
+  ]
+}

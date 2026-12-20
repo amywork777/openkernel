@@ -1,0 +1,32 @@
+{
+  "referee_changed": false,
+  "referee_swap": false,
+  "thresholds_changed": false,
+  "original_focused_sha256": "6696e799395f0460199ae64326b31cdd4d3fd598fb1ba82ad8569601ddb0de65",
+  "combined_referee_sha256": "163ec2a8d84efeff1db73ee287c22f8d9a2b2fa1a5e0d8524b7084e45faac913",
+  "exact_only_difference": {
+    "original": "out=Path('/tmp/forge-periodic-multiple-guides-candidate')",
+    "combined": "out=Path('/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/periodic-multiple-guides-combined/new-periodic-multiple-guides')"
+  },
+  "report_comparison": {
+    "target": {
+      "result_records": 48,
+      "all_results_exactly_identical": true,
+      "artifact_hash_maps_exactly_identical": true,
+      "only_differing_metadata": [
+        "script_sha256"
+      ]
+    },
+    "controls": {
+      "result_records": 48,
+      "all_results_exactly_identical": true,
+      "artifact_hash_maps_exactly_identical": true,
+      "only_differing_metadata": [
+        "script_sha256"
+      ]
+    }
+  },
+  "collector_failure": "Harness comparison normalized to an incorrect old directory. Corrected only the collector to use the exact committed /tmp output folder. The referee remained untouched. Original collector, assertion failure and full diff preserved.",
+  "user_direction": "Only harness path normalization permitted. Any real numerical miss blocks publication and must be retained.",
+  "real_result_difference": false
+}

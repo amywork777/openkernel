@@ -1,0 +1,11 @@
+Validated source 6c068866eee07bd9c86bec38eabb28dd81af27eb on unchanged main base 4993bb832d0858af976c2091bb192a235ade7dea. Rebase against fetched main was up to date. Only receipt and coordination changes follow this source.
+
+All 34 source batches and seven import-post checks completed and their full logs were reviewed. 1225 Rust tests passed with zero failed or ignored. Rebuilt-wheel Python suite passed 315 with the same two optional skips. Target and control independent OCCT reports each accepted all 48 records and match focused results and artifact hashes exactly.
+
+The referee script differs from the committed focused version only in its output Path assignment. No numerical algorithm, tolerance, integrator or threshold changed. The collector initially expected the wrong old output path. That harness-only assertion and its original code and full diff are preserved in the archive. Both the initial missing-SciPy run and the earlier baseline fixture compile failure are also preserved. The archive file-size guard was resolved by splitting the evidence, not dropping it.
+
+Preserved qualifications remain important. All six native practical surfaces satisfy their sampled budgets. Three independently constructed OCCT comparators retain their inherited misses. They are not equivalent candidate STEP-area referee failures and are not labeled passes. The 512-case replay preserves every original miss and has no changed case fields except recorded runtime and explicit worktree-root normalization. The registered 32 are the same previously opened controls, not fresh holdouts. Polar spline offsets remain parked and excluded.
+
+archive-sha256.json lists ordered archive chunks, their hashes and the reconstructed archive hash. Concatenate the part files in listed order, verify the full hash, then extract the gzip tar. evidence-sha256.json verifies all extracted evidence members. The archive preserves full raw artifacts from the namespace and six fresh hardcoded output paths, all logs and frozen scripts, original failures and resume receipt, source guards, native executables, rebuilt wheel and installed extension.
+
+The raw path-only diff keeps its original diff context whitespace inside the hashed archive rather than a duplicate outer text file. referee-exact-comparison.json provides the exact paths directly.
