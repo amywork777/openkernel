@@ -1,0 +1,31 @@
+diff --git a/crates/model/src/sheet/lofting.rs b/crates/model/src/sheet/lofting.rs
+index bdb80ae9..824c02bb 100644
+--- a/crates/model/src/sheet/lofting.rs
++++ b/crates/model/src/sheet/lofting.rs
+@@ -39,8 +39,8 @@ impl Default for SheetLoftOptions {
+ /// over the full section chart, retaining the chosen section-interpolant degree.
+ /// Periodic sections support one open polynomial guide with proportional
+ /// aligned weights: its correction translates the whole section. Multiple
+-/// polynomial guides are supported for translated periodic sections when their
+-/// complete curves prescribe the same translation; independent deformations
++/// polynomial or rational guides are supported for translated periodic sections
++/// when their complete curves prescribe the same translation; independent deformations
+ /// remain unsupported.
+ /// One open rational guide also supports changing section shapes with
+ /// proportional aligned weights. Exact polynomial products represent its
+@@ -91,6 +91,15 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
+     {
+         return Err(bad("loft stations must increase from zero to one"));
+     }
++    // Periodic rails must prescribe one complete translation, not an open
++    // Gordon network. Reuse the same exact rational row construction and
++    // complete-curve checks as the existing periodic translation path.
++    if options.guides.len() > 1
++        && sections.iter().any(NurbsCurve::is_periodic)
++        && options.guides.iter().any(|g| g.curve.is_rational())
++    {
++        return guided_translation(&sections, &parameters, options);
++    }
+     if options.guides.len() > 1 && options.guides.iter().any(|g| g.curve.is_rational()) {
+         let mut guides = options.guides.clone();
+         guides.sort_by(|a, b| a.parameter.total_cmp(&b.parameter));

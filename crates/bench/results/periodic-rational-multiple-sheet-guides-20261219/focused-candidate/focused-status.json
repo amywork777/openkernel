@@ -1,0 +1,72 @@
+{
+  "state": "focused_native_and_independent_passed_manual_review_required",
+  "source": "b3bed8a0bda175f6b7f21d83cc48414bdf7a7931",
+  "sha256": {
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model/src/sheet/lofting.rs": "fc9ed5d038c17b6ae11b84b523bd7baf25eb5245fb9a5f03f807a2e0e6dbc457",
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model/tests/sheet_periodic_rational_multiple_guides.rs": "95107926ea1cdf56784fd43087e4a06d85a0307c4d78193caaec30dc13c694d9",
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/examples/periodic_rational_multiple_sheet_guides.rs": "b206711e9dc1caa59967df5e97ae4eb65e2b05f67b7a1b2dde13e0b416c64c1d",
+    "/tmp/forge-periodic-rational-multiple-guides-candidate-referee.py": "20198841ea2d0909f78f1ab9f8214cb3e8957b5dd383e49c7a82d48d74f85cd3"
+  },
+  "completed": [
+    [
+      "cargo",
+      "test",
+      "-p",
+      "openkernel-model",
+      "--release",
+      "--locked",
+      "--offline",
+      "--test",
+      "sheet_periodic_rational_multiple_guides",
+      "--test",
+      "sheet_periodic_multiple_guides",
+      "--test",
+      "sheet_guided_rational_lofts",
+      "--test",
+      "sheet_rational_multiple_guides",
+      "--test",
+      "sheet_rational_guide_translations",
+      "--test",
+      "sheet_rational_guide_shapes",
+      "--test",
+      "sheet_rational_guide_families"
+    ],
+    [
+      "cargo",
+      "run",
+      "-p",
+      "openkernel-bench",
+      "--example",
+      "periodic_rational_multiple_sheet_guides",
+      "--release",
+      "--locked",
+      "--offline",
+      "--",
+      "/tmp/forge-periodic-rational-multiple-guides-candidate"
+    ],
+    [
+      "/usr/bin/python3",
+      "-c",
+      "import OCP,scipy,hashlib;from pathlib import Path;assert OCP.__version__=='7.7.2.0' and scipy.__version__=='1.13.1';assert hashlib.sha256(Path(OCP.__file__).read_bytes()).hexdigest()=='bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355';print('EXACT ORIGINAL OCCT INTERPRETER VERIFIED')"
+    ],
+    [
+      "/usr/bin/python3",
+      "/tmp/forge-periodic-rational-multiple-guides-candidate-referee.py",
+      "--kind",
+      "controls"
+    ],
+    [
+      "/usr/bin/python3",
+      "/tmp/forge-periodic-rational-multiple-guides-candidate-referee.py",
+      "--kind",
+      "target"
+    ],
+    [
+      "/usr/bin/python3",
+      "-c",
+      "import OCP,scipy,hashlib;from pathlib import Path;assert OCP.__version__=='7.7.2.0' and scipy.__version__=='1.13.1';assert hashlib.sha256(Path(OCP.__file__).read_bytes()).hexdigest()=='bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355';print('EXACT ORIGINAL OCCT INTERPRETER VERIFIED')"
+    ]
+  ],
+  "publication_allowed": false,
+  "baseline_hashes_reverified": true
+}

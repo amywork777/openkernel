@@ -1,0 +1,20 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 58.27s
+     Running tests/sheet_periodic_rational_multiple_guides.rs (target/release/deps/sheet_periodic_rational_multiple_guides-c16c0fbbde528f27)
+
+running 1 test
+DIAGNOSTIC agree degrees (4, 8), knots (KnotVector([0.0, 0.0, 0.0, 0.0, 0.0, 0.37, 1.0, 1.0, 1.0, 1.0, 1.0]), KnotVector([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.37, 0.37, 0.37, 0.37, 0.37, 0.37, 0.37, 0.37, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])), weights [0.9340878209753242, 0.9081668839432597, 0.8904665869413628, 0.8799730510325827, 0.8756723972798598, 0.8765507467461499, 0.881594220494388, 0.8897889395875244, 0.9001210250885054, 0.9177134949955813, 0.9415026100982273, 0.9664833877384882, 0.9876508452583638, 1.0, 0.9985258693052952, 0.9782234705164113, 0.9340878209753242] / [0.9340878209753273, 0.908166883943265, 0.8904665869413562, 0.8799730510325978, 0.8756723972798552, 0.8765507467461537, 0.8815942204943915, 0.8897889395875276, 0.9001210250885086, 0.9177134949955842, 0.9415026100982297, 0.9664833877384891, 0.9876508452583723, 1.0, 0.9985258693052984, 0.978223470516415, 0.9340878209753273], max_position 0.00000000000006460277024151781
+
+thread 'consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails' (71272335) panicked at crates/model/tests/sheet_periodic_rational_multiple_guides.rs:73:52:
+called `Result::unwrap()` on an `Err` value: BadProfile("guided loft exceeds its complete-curve interpolation tolerance")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails ... FAILED
+
+failures:
+
+failures:
+    consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_periodic_rational_multiple_guides`

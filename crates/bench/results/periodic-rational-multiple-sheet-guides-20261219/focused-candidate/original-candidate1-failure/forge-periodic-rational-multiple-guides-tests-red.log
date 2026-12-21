@@ -1,0 +1,33 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 2.88s
+     Running tests/sheet_periodic_rational_multiple_guides.rs (target/release/deps/sheet_periodic_rational_multiple_guides-c16c0fbbde528f27)
+
+running 6 tests
+test consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails ... FAILED
+test mixed_polynomial_rail_matching_only_stations_is_rejected_in_either_order ... ok
+test reject_changed_section_weights_and_nontranslational_periodic_sections ... ok
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reversed_sections_and_reversed_rational_guides_preserve_full_geometry ... FAILED
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+
+failures:
+
+---- consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails stdout ----
+
+thread 'consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails' (71155442) panicked at crates/model/tests/sheet_periodic_rational_multiple_guides.rs:73:52:
+called `Result::unwrap()` on an `Err` value: BadProfile("rational network curves must be open")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- reversed_sections_and_reversed_rational_guides_preserve_full_geometry stdout ----
+
+thread 'reversed_sections_and_reversed_rational_guides_preserve_full_geometry' (71155447) panicked at crates/model/tests/sheet_periodic_rational_multiple_guides.rs:225:48:
+called `Result::unwrap()` on an `Err` value: BadProfile("rational network curves must be open")
+
+
+failures:
+    consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails
+    reversed_sections_and_reversed_rational_guides_preserve_full_geometry
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_periodic_rational_multiple_guides`

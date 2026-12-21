@@ -1,0 +1,29 @@
+{
+  "state": "focused_passed_full_combined_validation_pending",
+  "source": "b64294742913f29b140c1b9fb4bcca6fe596f5aa",
+  "baseline": "b3bed8a0bda175f6b7f21d83cc48414bdf7a7931",
+  "publication_allowed": false,
+  "rust_tests_passed": 23,
+  "native_cases_accepted": 24,
+  "independent_records": {
+    "target": 48,
+    "controls": 48
+  },
+  "metrics": {
+    "controls": {
+      "native_relative_area_error": 5.88418203051333e-15,
+      "occt_relative_area_error": 4.474198789239381e-14,
+      "position_error": 1.1102230246251565e-15,
+      "axial_error": 3.1086244689504383e-15
+    },
+    "target": {
+      "native_relative_area_error": 5.88418203051333e-15,
+      "occt_relative_area_error": 4.474198789239381e-14,
+      "position_error": 1.1102230246251565e-15,
+      "axial_error": 3.1086244689504383e-15
+    }
+  },
+  "scope": "Multiple open rational or mixed polynomial/rational guides on translated periodic sections only. All stations and complete guide/section curves must agree. Open rational networks retain their previous dispatch. Independent rail deformation and varying aligned section weights remain unsupported.",
+  "original_failure": "Candidate1 complete-curve check rejected equivalent degree-elevated/knot-inserted rail after unnecessary degree-eight product. Original failure and diagnostic retained. Native-denominator exact tensor construction reused from single-guide path. No acceptance threshold, independent referee math, interpreter or integration precision changed.",
+  "full_combined_required": true
+}

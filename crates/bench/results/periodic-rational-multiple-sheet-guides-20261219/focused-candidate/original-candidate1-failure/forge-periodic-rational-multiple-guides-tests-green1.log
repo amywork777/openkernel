@@ -1,0 +1,47 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 2m 53s
+     Running tests/sheet_guided_rational_lofts.rs (target/release/deps/sheet_guided_rational_lofts-f33ec2f367828dad)
+
+running 3 tests
+test rational_guides_reject_unrelated_denominators_and_incompatible_constraints ... ok
+test single_guide_also_retains_open_rational_arcs ... ok
+test single_guide_preserves_complete_rational_sections_and_periodic_seam ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sheet_periodic_multiple_guides.rs (target/release/deps/sheet_periodic_multiple_guides-66484aabbcdab329)
+
+running 4 tests
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reject_changed_section_weights_and_nontranslational_periodic_sections ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test consistent_periodic_guides_preserve_sections_seam_and_complete_rails ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sheet_periodic_rational_multiple_guides.rs (target/release/deps/sheet_periodic_rational_multiple_guides-c16c0fbbde528f27)
+
+running 7 tests
+test reject_changed_section_weights_and_nontranslational_periodic_sections ... ok
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test mixed_polynomial_rail_matching_only_stations_is_rejected_in_either_order ... ok
+test compatible_mixed_polynomial_and_rational_rails_work_in_either_anchor_order ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails ... FAILED
+test reversed_sections_and_reversed_rational_guides_preserve_full_geometry ... ok
+
+failures:
+
+---- consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails stdout ----
+
+thread 'consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails' (71212129) panicked at crates/model/tests/sheet_periodic_rational_multiple_guides.rs:73:52:
+called `Result::unwrap()` on an `Err` value: BadProfile("guided loft exceeds its complete-curve interpolation tolerance")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_periodic_rational_multiple_guides`
