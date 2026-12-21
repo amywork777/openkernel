@@ -39,9 +39,9 @@ impl Default for SheetLoftOptions {
 /// over the full section chart, retaining the chosen section-interpolant degree.
 /// Periodic sections support one open polynomial guide with proportional
 /// aligned weights: its correction translates the whole section. Multiple
-/// polynomial guides are supported for translated periodic sections when their
-/// complete curves prescribe the same translation; independent deformations
-/// remain unsupported.
+/// polynomial or rational guides are supported for translated periodic sections
+/// when their complete curves prescribe the same translation. Independent
+/// deformations remain unsupported.
 /// One open rational guide also supports changing section shapes with
 /// proportional aligned weights. Exact polynomial products represent its
 /// additive correction to the section interpolant; V degree and multiplicity
@@ -90,6 +90,15 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
         || parameters.windows(2).any(|p| p[0] >= p[1])
     {
         return Err(bad("loft stations must increase from zero to one"));
+    }
+    // Periodic rails must prescribe one complete translation, not an open
+    // Gordon network. Reuse the same exact rational translation construction and
+    // complete-curve checks as the existing periodic translation path.
+    if options.guides.len() > 1
+        && sections.iter().any(NurbsCurve::is_periodic)
+        && options.guides.iter().any(|g| g.curve.is_rational())
+    {
+        return guided_translation(&sections, &parameters, options);
     }
     if options.guides.len() > 1 && options.guides.iter().any(|g| g.curve.is_rational()) {
         let mut guides = options.guides.clone();
@@ -415,9 +424,24 @@ fn rational_guided(
     if !translated {
         return guided_translation(sections, parameters, options);
     }
+    let surface = translated_surface(section, &curve, anchor)?;
+    for (section, &v) in sections.iter().zip(parameters) {
+        agree(section, &surface.iso_curve(true, v)?)?;
+    }
+    agree(&curve, &surface.iso_curve(false, guide.parameter)?)?;
+    patches::sheet(surface)
+}
+
+// Exact tensor sum for translated sections. Keeping the guide's native
+// denominator avoids unnecessary polynomial products and degree elevation.
+fn translated_surface(
+    section: &NurbsCurve,
+    curve: &NurbsCurve,
+    anchor: Vec3,
+) -> Result<NurbsSurface, ModelError> {
     let wu = normalized_weights(section);
-    let wv = normalized_weights(&curve);
-    let surface = NurbsSurface::new(
+    let wv = normalized_weights(curve);
+    Ok(NurbsSurface::new(
         openkernel_geom::NurbsDirection {
             degree: section.degree(),
             knots: section.knots().clone(),
@@ -439,12 +463,7 @@ fn rational_guided(
                 .collect(),
         ),
     )?
-    .with_periodic(section.is_periodic(), false)?;
-    for (section, &v) in sections.iter().zip(parameters) {
-        agree(section, &surface.iso_curve(true, v)?)?;
-    }
-    agree(&curve, &surface.iso_curve(false, guide.parameter)?)?;
-    patches::sheet(surface)
+    .with_periodic(section.is_periodic(), false)?)
 }
 
 fn guided_translation(
@@ -520,70 +539,80 @@ fn guided_translation(
             }
         }
     }
-    // The denominator depends only on U, so every longitudinal control row
-    // and the held-U rail are polynomial in V. Add the same guide-minus-rail
-    // correction to every row. A rational guide needs denominator products.
-    let (_, nv) = base.counts();
-    let mut rows = base
-        .points()
-        .chunks(nv)
-        .map(|row| NurbsCurve::new(base.v_degree(), base.v_knots().clone(), row.to_vec(), None))
-        .collect::<Result<Vec<_>, _>>()?;
-    let rail = base.iso_curve(false, guide.parameter)?;
-    rows.push(NurbsCurve::new(
-        rail.degree(),
-        rail.knots().clone(),
-        rail.points().to_vec(),
-        None,
-    )?);
-    let nu = base.counts().0;
-    let rows = if guide_curve.is_rational() {
-        rational_rows(&rows, &guide_curve)?
+    let surface = if guides.len() > 1 && guide_curve.is_rational() {
+        // Multiple periodic guides have already certified translated sections.
+        // Preserve the smaller exact tensor sum used by a single rational rail.
+        translated_surface(
+            &sections[0],
+            &guide_curve.clamped()?,
+            sections[0].point(guide.parameter),
+        )?
     } else {
-        rows.push(guide_curve.clone());
-        let rows = compatible_curves(&rows)?;
-        rows[..nu]
-            .iter()
-            .map(|row| {
-                NurbsCurve::new(
-                    row.degree(),
-                    row.knots().clone(),
-                    row.points()
-                        .iter()
-                        .zip(rows[nu].points())
-                        .zip(rows[nu + 1].points())
-                        .map(|((point, held), target)| *point + (*target - *held))
-                        .collect(),
-                    None,
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()?
-    };
-    let v = &rows[0];
-    let surface = NurbsSurface::new(
-        openkernel_geom::NurbsDirection {
-            degree: base.u_degree(),
-            knots: base.u_knots().clone(),
-            count: nu,
-        },
-        openkernel_geom::NurbsDirection {
-            degree: v.degree(),
-            knots: v.knots().clone(),
-            count: v.points().len(),
-        },
-        rows.iter()
-            .flat_map(|row| row.points().iter().copied())
-            .collect(),
-        Some(
-            weights
+        // The denominator depends only on U, so every longitudinal control row
+        // and the held-U rail are polynomial in V. Add the same guide-minus-rail
+        // correction to every row. A rational guide needs denominator products.
+        let (_, nv) = base.counts();
+        let mut rows = base
+            .points()
+            .chunks(nv)
+            .map(|row| NurbsCurve::new(base.v_degree(), base.v_knots().clone(), row.to_vec(), None))
+            .collect::<Result<Vec<_>, _>>()?;
+        let rail = base.iso_curve(false, guide.parameter)?;
+        rows.push(NurbsCurve::new(
+            rail.degree(),
+            rail.knots().clone(),
+            rail.points().to_vec(),
+            None,
+        )?);
+        let nu = base.counts().0;
+        let rows = if guide_curve.is_rational() {
+            rational_rows(&rows, &guide_curve)?
+        } else {
+            rows.push(guide_curve.clone());
+            let rows = compatible_curves(&rows)?;
+            rows[..nu]
                 .iter()
-                .flat_map(|w| {
-                    (0..v.points().len()).map(move |j| *w * v.weights().map_or(1., |wv| wv[j]))
+                .map(|row| {
+                    NurbsCurve::new(
+                        row.degree(),
+                        row.knots().clone(),
+                        row.points()
+                            .iter()
+                            .zip(rows[nu].points())
+                            .zip(rows[nu + 1].points())
+                            .map(|((point, held), target)| *point + (*target - *held))
+                            .collect(),
+                        None,
+                    )
                 })
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let v = &rows[0];
+        NurbsSurface::new(
+            openkernel_geom::NurbsDirection {
+                degree: base.u_degree(),
+                knots: base.u_knots().clone(),
+                count: nu,
+            },
+            openkernel_geom::NurbsDirection {
+                degree: v.degree(),
+                knots: v.knots().clone(),
+                count: v.points().len(),
+            },
+            rows.iter()
+                .flat_map(|row| row.points().iter().copied())
                 .collect(),
-        ),
-    )?
-    .with_periodic(sections[0].is_periodic(), false)?;
+            Some(
+                weights
+                    .iter()
+                    .flat_map(|w| {
+                        (0..v.points().len()).map(move |j| *w * v.weights().map_or(1., |wv| wv[j]))
+                    })
+                    .collect(),
+            ),
+        )?
+        .with_periodic(sections[0].is_periodic(), false)?
+    };
     for (section, &v) in sections.iter().zip(parameters) {
         agree(section, &surface.iso_curve(true, v)?)?;
     }
