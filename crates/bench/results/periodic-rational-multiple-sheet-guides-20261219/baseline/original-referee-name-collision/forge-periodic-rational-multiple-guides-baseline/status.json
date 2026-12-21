@@ -1,0 +1,10 @@
+{
+  "state": "native_baseline_complete_independent_occt_pending",
+  "head": "70f255513ad3333d03c608a70fa0d4fd36436c7c",
+  "fixture_sha256": "b206711e9dc1caa59967df5e97ae4eb65e2b05f67b7a1b2dde13e0b416c64c1d",
+  "publication_allowed": false,
+  "cases": 24,
+  "accepted": 0,
+  "single_guide_controls": 24,
+  "native_step_xt_readbacks": true
+}

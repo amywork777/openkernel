@@ -1,0 +1,9 @@
+{
+  "head": "70f255513ad3333d03c608a70fa0d4fd36436c7c",
+  "publication_allowed": false,
+  "sha256": {
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/examples/periodic_rational_multiple_sheet_guides.rs": "b206711e9dc1caa59967df5e97ae4eb65e2b05f67b7a1b2dde13e0b416c64c1d",
+    "/tmp/forge-periodic-rational-multiple-guides-baseline-run.py": "96fcd8949cf3d31a2bba7b28d3bd37d641d673418e6635db037a93c388fe6f20",
+    "/tmp/forge-periodic-rational-multiple-guides-referee.py": "ab5b76e7526a1f6e57e71cd639e7aaab8d85d42087b2a49efc83225164984b06"
+  }
+}

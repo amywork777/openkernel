@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/tmp/forge-periodic-rational-multiple-guides-referee.py", line 68, in <module>
+    s=row['scale'];q,_=path(v);qx,qy,qz=[c*s for c in q]
+TypeError: 'PosixPath' object is not callable
+Traceback (most recent call last):
+  File "/tmp/forge-periodic-rational-multiple-guides-referee.py", line 68, in <module>
+    s=row['scale'];q,_=path(v);qx,qy,qz=[c*s for c in q]
+TypeError: 'PosixPath' object is not callable

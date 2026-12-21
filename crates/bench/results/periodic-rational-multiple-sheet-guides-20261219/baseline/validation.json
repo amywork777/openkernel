@@ -1,0 +1,15 @@
+{
+  "state": "verified_frozen_baseline",
+  "source": "70f255513ad3333d03c608a70fa0d4fd36436c7c",
+  "production_changed": false,
+  "publication_allowed": false,
+  "cases": 24,
+  "accepted": 0,
+  "positive_controls": 24,
+  "independent_records": 48,
+  "all_independent_controls_accepted": true,
+  "max_occt_relative_area_error": 4.474198789239381e-14,
+  "max_position_error": 3.1086244689504383e-15,
+  "original_referee_failure_preserved": true,
+  "repair": "Only rename STEP filename local path to step_path to avoid shadowing analytic path(v). Same interpreter, binary, math, tolerances, artifacts and acceptance."
+}
