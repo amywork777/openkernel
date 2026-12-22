@@ -37,11 +37,11 @@ impl Default for SheetLoftOptions {
 /// have unrelated denominators. Exact products may raise degree/multiplicity
 /// in both directions. Interior guides use transverse polynomial continuation
 /// over the full section chart, retaining the chosen section-interpolant degree.
-/// Periodic sections support one open polynomial guide with proportional
-/// aligned weights: its correction translates the whole section. Multiple
-/// polynomial or rational guides are supported for translated periodic sections
-/// when their complete curves prescribe the same translation. Independent
-/// deformations remain unsupported.
+/// Periodic sections support open polynomial guides with proportional aligned
+/// section weights. One guide translates each interpolated section; multiple
+/// guides must prescribe that same complete additive correction, even when the
+/// section shapes change. Multiple rational or mixed guides still require
+/// translated periodic sections. Independent rail deformations remain unsupported.
 /// One open rational guide also supports changing section shapes with
 /// proportional aligned weights. Exact polynomial products represent its
 /// additive correction to the section interpolant; V degree and multiplicity
@@ -499,7 +499,9 @@ fn guided_translation(
             "guided rational sections require proportional aligned weights",
         ));
     }
-    if guides.len() > 1 {
+    // Polynomial guides can certify the same correction to changing sections.
+    // The rational multi-guide tensor fast path below still requires translation.
+    if guides.len() > 1 && guides.iter().any(|g| g.curve.is_rational()) {
         let first = &sections[0];
         if sections[1..].iter().any(|section| {
             let delta = section.points()[0] - first.points()[0];
