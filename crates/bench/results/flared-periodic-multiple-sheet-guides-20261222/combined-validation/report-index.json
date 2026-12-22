@@ -1,0 +1,681 @@
+[
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-constant-fields/cases.json",
+    "sha256": "13809659ea920cce906e8a2967abc26bd093f4dd9ad04d306731dbb8a7996bfb",
+    "bytes": 11013,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-constant-fields/referee.json",
+    "sha256": "08576c7a250bb4a40b7f2ae700c2188361210e1294f0f99e2533dac09ae816fa",
+    "bytes": 5499,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-fitted-offsets/cases.json",
+    "sha256": "7bcc238d7a841bd664413d3f7a530548a88d0f9b6fd283791f3677f2c26d7a31",
+    "bytes": 10365,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-fitted-offsets/referee.json",
+    "sha256": "c5d6276fc0eb25a064a469f796d5abdcf599989f06b9d0b4a2a2c5bbd642d99d",
+    "bytes": 9713,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-fitted-windows/cases.json",
+    "sha256": "e610a6886989392114f0ff8a058914eb7398daf9caae04102a04b5449d5795c2",
+    "bytes": 13754,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-fitted-windows/referee.json",
+    "sha256": "4dc55ebae595c1f15f0970b93a65b431e23be3e6a861c3ce6ce66b6ca92c32ed",
+    "bytes": 14101,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-variable-fields/cases.json",
+    "sha256": "6f355c282ba90560ec7284e403031c9fafae0359ba89abf67cbf25f9edc6487b",
+    "bytes": 16184,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/closed-variable-fields/referee.json",
+    "sha256": "79b92c877475bd358880af885b63cb861018fc5dd020d5590b6d7e3bcd4b4f13",
+    "bytes": 6458,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/compatible-ruled-sheets/cases.json",
+    "sha256": "7f580f0b75a1f8345cf9649a3baf0eea10d00ff986987cd6781368b70bc2d337",
+    "bytes": 6992,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/compatible-ruled-sheets/referee.json",
+    "sha256": "55abe4f502d2a221ccd37dc83c697931a59316c5bb5300c9fbbe65b901f92ad0",
+    "bytes": 8869,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/cylinder-rim-layers/cases.json",
+    "sha256": "f460ce16801d220011cd976a18792408bcec679fe276978b0fb2e45b516dde25",
+    "bytes": 12499,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/cylinder-rim-layers/referee.json",
+    "sha256": "e5811398450115051637d0d91f4832e9dd82eb6bb57731aa6b0f08ade8d9d083",
+    "bytes": 7801,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/fitted-field-windows/cases.json",
+    "sha256": "d74bdbebb86f40cf7143bb1cdc0776484bb140c3ffa208f0804b1fcfc522879b",
+    "bytes": 8262,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/fitted-field-windows/referee.json",
+    "sha256": "c35e42cb8192907c84c866c9401d37bade1495b8120b436768e6673c9729bcb4",
+    "bytes": 5123,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/guided-rational-lofts/cases.json",
+    "sha256": "459e1e88365456a50ef901c822c5b5dd662aa389fb9c18cc3496ad2b771dfbd5",
+    "bytes": 7541,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/guided-rational-lofts/referee.json",
+    "sha256": "31f18d235f985868af507bcb27e5e4705f98736cf105efd1af74f31b8ce4c64a",
+    "bytes": 9032,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/import-post/candidate-512.json",
+    "sha256": "6527fede3ac4c57e7b79a6f6d08164cb02cc457f022a357ec0c60ae97c18338d",
+    "bytes": 5680945,
+    "type": "dict",
+    "rows": 512
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/import-post/paired-replay-audit.json",
+    "sha256": "fb4205275a26b999e53c1c84e7b8d564c42fc558e824b5bfb847a2a5ae1dabff",
+    "bytes": 2095,
+    "type": "dict",
+    "rows": 0
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/import-post/rebuilt-artifacts.json",
+    "sha256": "963d2b8a3111e0d9df1736190ff55769b6577f97b796ea2afa18aad59a131b7d",
+    "bytes": 249,
+    "type": "dict",
+    "rows": 0
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/import-post/registered32/results.json",
+    "sha256": "7d568847c44eedbc6f31b27e55e321665d18e7aa4b857b4b429b429274993ddd",
+    "bytes": 19784,
+    "type": "list",
+    "rows": 32
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/import-post/registered32-registration.json",
+    "sha256": "0c27dfad99a0683a5a7778bfacf5e824b867320f1e8ded1e75bc3518b6ae82f1",
+    "bytes": 4288,
+    "type": "dict",
+    "rows": 0
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-flared-periodic-multiple-guides/cases.json",
+    "sha256": "3d8229a8a4362614cdf7f48049698ee156d0bfe91e5b913ed4811d5b83635ea0",
+    "bytes": 4181,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-flared-periodic-multiple-guides/independent-controls.json",
+    "sha256": "c0d84728769993a4dee4b91611929f9c34034207a8926be364ee359fed122c53",
+    "bytes": 58187,
+    "type": "dict",
+    "rows": 96
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-periodic-multiple-guides/cases.json",
+    "sha256": "59e106aa9c6f2dcc68bf8078fb42d59b55912142f830d43225fe924d9965b296",
+    "bytes": 3885,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-periodic-multiple-guides/independent-controls.json",
+    "sha256": "ed1b6b229474a248baa3145337cd70abcbb35658fa2ee3346917e71720a6979a",
+    "bytes": 35614,
+    "type": "dict",
+    "rows": 48
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-periodic-multiple-guides/independent-target.json",
+    "sha256": "45f48d18289686dc70c8201831d07578166e603e4e2bc2249bd777e83c15edae",
+    "bytes": 35612,
+    "type": "dict",
+    "rows": 48
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-periodic-rational-multiple-guides/cases.json",
+    "sha256": "9ef1ce3f47640821da8b93e0a635cb36de4bb47bfcce79f78b62ece16d6d54a5",
+    "bytes": 3873,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-periodic-rational-multiple-guides/independent-controls.json",
+    "sha256": "f900868abde58e4f2514779e09497a900cd856bc091e200a6501b9e6ed8c5873",
+    "bytes": 35712,
+    "type": "dict",
+    "rows": 48
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/new-periodic-rational-multiple-guides/independent-target.json",
+    "sha256": "8bd61911aa10f0bbffb2cc55ee52f9ce469cf162d96029bc0761f55bb07fdb2d",
+    "bytes": 35710,
+    "type": "dict",
+    "rows": 48
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-g2-extension/cases.json",
+    "sha256": "c30df5d79878170bea2c899322ef37fdd476a942ed8ddde6772348af672e490a",
+    "bytes": 11093,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-g2-extension/referee.json",
+    "sha256": "20c05a2d7010c82ae74ce534be7b16969a9e3846c44bdb8ab7ae0be523a83ee4",
+    "bytes": 6296,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-blends/cases.json",
+    "sha256": "2ea3180697a3713c8d8e80ba799819085b39a5fa0bdc3eb2fae98c483a49fa62",
+    "bytes": 2885,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-blends/referee.json",
+    "sha256": "3fa0f834e238b631652a15ea87a798003089f6607450c8c325cf0aa449bc8459",
+    "bytes": 7705,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-lofts/cases.json",
+    "sha256": "72027e595dd1b0ce9a2f457265b005fc13d7b569a4ae1d4d272b06545faa440a",
+    "bytes": 14497,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-lofts/referee.json",
+    "sha256": "8e4a2fb4e9f828b1904a727dd502de642a096831fd264bf988ba2bc1d541da99",
+    "bytes": 7734,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-revolutions/cases.json",
+    "sha256": "3ec01edc0b0e1672f2a8e83cfa4b2653fdaaac6bfd74e0472823c6101311b3d5",
+    "bytes": 3568,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-revolutions/referee.json",
+    "sha256": "60fe752cbee102085c7d78f44683eda6b32b56f16a2e348f2392011ae3f5ec14",
+    "bytes": 9160,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-sweeps/cases.json",
+    "sha256": "5ca9e1160b5cbc29b10138fc6a17b0a9fc11ae512125d888044691a3ab39f3b1",
+    "bytes": 3074,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/periodic-sheet-sweeps/referee.json",
+    "sha256": "0d590464ecfffccfd52045b399a1bf12e8783bf4dda1b120afe6da6269b8bea6",
+    "bytes": 9146,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/polar-constant-fields/cases.json",
+    "sha256": "e3d73c2b445f42b1c361e04475ca464ab061c53a1b18fee51566f8afaa54787e",
+    "bytes": 10146,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/polar-constant-fields/referee.json",
+    "sha256": "2d25d7f331af03c5a2fc8ae855bc1959f6e0d96341c110a7b054dd938c596126",
+    "bytes": 5253,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/polar-revolutions-final/native.json",
+    "sha256": "1f9b134bb2100dfe468653aa9233179b7054cd23bbe65f4e917b5c2b46b61456",
+    "bytes": 4850,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/polar-revolutions-final/referee.json",
+    "sha256": "5541b5f828b8957252766137c04b843382630e5c0fe6f70b462658ae7ecfe9df",
+    "bytes": 7757,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/polar-support-windows-final/native.json",
+    "sha256": "5b798ab99791efaa04bcff2e8fe621d71c99a7f86c809d41d74da6a0520d95bc",
+    "bytes": 6073,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/polar-support-windows-final/referee.json",
+    "sha256": "77c3c5d6a7cd280c09c634f7cffc255ff562a20fa2b55b331df1e23237cb4900",
+    "bytes": 9878,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/practical-examples/practical.json",
+    "sha256": "35f5a1e7fbb5676918b7790ec06955ede29b2937999cff0a0a9c171b303d8a7c",
+    "bytes": 550,
+    "type": "dict",
+    "rows": 0
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/practical-surfacing/constraints.json",
+    "sha256": "0641e0921be78612c3ad4849b4d06675dc77b61ce1ed162c9245332b4160c806",
+    "bytes": 2850,
+    "type": "dict",
+    "rows": 0
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/practical-surfacing/native-benchmark.json",
+    "sha256": "8a09c6bb8c5c864cc1a6fb423cd1329bb100712f9d52db8e2f0d1f16680ed8a9",
+    "bytes": 3750,
+    "type": "dict",
+    "rows": 0
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/practical-surfacing/occt-benchmark.json",
+    "sha256": "c2c0c0ae022e1cb8a8052921bb89964b6ca981815f21a8da6366f51654564881",
+    "bytes": 2766,
+    "type": "dict",
+    "rows": 0
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-boundary-sheets/cases.json",
+    "sha256": "69911aaba83ccf300945311c0950af8402857f983e557009383290b178013a20",
+    "bytes": 3045,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-boundary-sheets/referee.json",
+    "sha256": "fdf2edaf9599055d8e482a3cdc1dfdbf61f5a9af8bd3aadcada9d857949cf15d",
+    "bytes": 8908,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-guide-families/cases.json",
+    "sha256": "4febe39503d91b810d0f4c45e7075909f30a9264e63acb53ba2a04d7c091931e",
+    "bytes": 19204,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-guide-families/referee.json",
+    "sha256": "5af129d3c3e72dba1836997719516c9229432ee067e423e87c289f4d1caf957c",
+    "bytes": 10736,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-guide-shapes/cases.json",
+    "sha256": "498216d027f0aeef64fb849e2562889e78a4b04376bcd62a567416ce0c8d6ab7",
+    "bytes": 14711,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-guide-shapes/referee.json",
+    "sha256": "40c6cc9037b8e4376fc54692ba90e5d6d6cf7330fb01e078f5cbd4eb9960d4b1",
+    "bytes": 10989,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-guide-translations/cases.json",
+    "sha256": "88b9d29a67400f6f26047cfd8ac9a3a79ae86d8f55874327ac974b29bba1bf3c",
+    "bytes": 4221,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-guide-translations/referee.json",
+    "sha256": "5b4c9a6c15b1ff62c13604bf2511ac9ad652451994d9841b82d292a7012a3c07",
+    "bytes": 8922,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-multiple-guides/cases.json",
+    "sha256": "81a75132f826bc216a735ad333953541465ed3cfb5d1f4233731ced68e72c76c",
+    "bytes": 12343,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-multiple-guides/referee.json",
+    "sha256": "5df0f27938310e97216c687d6e4863200503ab42ca8e908290f091586232bfaf",
+    "bytes": 10778,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-network-families/cases.json",
+    "sha256": "eeb1c841986f757a53c6d315b334689fc85d54879ce1cc1f5bcf13816ed996f9",
+    "bytes": 18901,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-network-families/referee.json",
+    "sha256": "3287f40473ecaaa5a1b41806c6bd55a7434617496235b237490bdc96035160fc",
+    "bytes": 10761,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-networks/cases.json",
+    "sha256": "ecfca9781f2d94d5baa9cbd4108f11ea7f990df179aa1d0f4d8b3b0dfc53afb9",
+    "bytes": 12378,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/rational-networks/referee.json",
+    "sha256": "52baa3eb542e7141a41cc0108d156555540ab4c8e930d86b534530d80c26b26f",
+    "bytes": 10775,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/refined-fill-jets/cases.json",
+    "sha256": "f03831708c52b692aea9184d7a36ee6940408a9f12df21a29ff74bed0f85a38d",
+    "bytes": 219009,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/refined-fill-jets/referee.json",
+    "sha256": "d1dad703342631d12c9ba79593f25ff0e68827d13536beec95636cb0f1d76775",
+    "bytes": 11335,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/reversed-unclamped-rails/cases.json",
+    "sha256": "4d8bec83ff54b55af88c00c7e7a160f21f4cb8776e174f2e1f87c8e5a8643dc3",
+    "bytes": 13610,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/reversed-unclamped-rails/referee.json",
+    "sha256": "72b98e63761dbd92411c8886f8bcfa77dfc155ac23c36e22ff5ba3a0b516f539",
+    "bytes": 11093,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/sphere-meridian-rims/cases.json",
+    "sha256": "a4c64f9e386613db06b7d94babfc70ef37e3f2a480aae5dd6ed13295af4ea622",
+    "bytes": 12294,
+    "type": "list",
+    "rows": 32
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/sphere-meridian-rims/referee.json",
+    "sha256": "82bd1ec48fe9f6001da36182fb4a0680bca6d4b21269ade40a98d3bdf9e51736",
+    "bytes": 10518,
+    "type": "list",
+    "rows": 32
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/sphere-pole-layers/cases.json",
+    "sha256": "0fa3a1980f206e230a6f7c11f8d66f04628b29932e25295504b97e0c2c3c2a4a",
+    "bytes": 9630,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/sphere-pole-layers/referee.json",
+    "sha256": "6292c21a8620c31e016309c501cdd28bf0562ce8011c263a8753402b0d14b5f3",
+    "bytes": 7905,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/sphere-pole-layers-holdout/cases.json",
+    "sha256": "bc0be365482c81c73e9a3203602deec6f0687588429a67d9f9ce67efa0df8b10",
+    "bytes": 21628,
+    "type": "list",
+    "rows": 64
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/sphere-pole-layers-holdout/referee.json",
+    "sha256": "0b843997aa855b597af7e1bd1d73a149652a17d0e3bd7ca5397caf33cbe258f1",
+    "bytes": 9847,
+    "type": "list",
+    "rows": 64
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/torus-rim-layers/cases.json",
+    "sha256": "1c0b485c82165a8dfb1827b5c655abe92aea4fc454620e08fb4e8392b95c3505",
+    "bytes": 12669,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/torus-rim-layers/referee.json",
+    "sha256": "6c6aa4e5862246d8689c96c3608ddbb296dec3c15631cbf41c2dcefddfec44c4",
+    "bytes": 7763,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/translated-sheet-windows/cases.json",
+    "sha256": "d6e0d91664416cf7aecfb52553b99f1879434aad514d04f8b753bb3c17d0f267",
+    "bytes": 10859,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/translated-sheet-windows/referee.json",
+    "sha256": "d0bc0b892ff829fd2c95a0c163dcf6d9b4e9b2255692c46d62c8106db1209695",
+    "bytes": 7874,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/transposed-polar-imports-final/native.json",
+    "sha256": "aeb0cfad200bdf6c68b811de92dec3827508c5d88841ce7355b9a0318b01f469",
+    "bytes": 4851,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/transposed-polar-imports-final/referee.json",
+    "sha256": "164b51176e2e7ff841da61287474ed7b70b50f552f5cd223fe1c3249bc2ed7b6",
+    "bytes": 8657,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/unclamped-guide-lofts/cases.json",
+    "sha256": "26681a5610915b9ea3056f6e9c7f1dfdbff0925bc070b0bf42043f9f382f758e",
+    "bytes": 12314,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/unclamped-guide-lofts/referee.json",
+    "sha256": "03ae2819c704f6ec5daf556141c42a5360db89003e344527b4daf1d378cbb23b",
+    "bytes": 11183,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/unclamped-polar-revolutions-final/native.json",
+    "sha256": "c0bb69a3bb5f27067fcec9ae65f690280ddd463783541db54e6fc941d84c9579",
+    "bytes": 4925,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/unclamped-polar-revolutions-final/referee.json",
+    "sha256": "03f36bb02c850c9a05907f08a3e00bce04064c5c875b3e04569c617ee0a12dff",
+    "bytes": 7576,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/unpaired-rational-coons/cases.json",
+    "sha256": "d843331870b6a3b1ca1123da2bed64edfe7706e2234e64831a5d299f4201e013",
+    "bytes": 3024,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/flared-periodic-multiple-guides-combined/unpaired-rational-coons/referee.json",
+    "sha256": "75f7a0db0ab9af160bba2a7a2ffe888a3b5380a6e767cc77c8b3ffa7bd485054",
+    "bytes": 8858,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/sphere-polar-windows/cases.json",
+    "sha256": "d5b5f788938f21e0ab02e964e953cc5af82ba8738d295c0e87ac4615fe647e09",
+    "bytes": 7783,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/sphere-polar-windows/referee.json",
+    "sha256": "6c836ccfe9ab551a514febae39439649f768828ff0400bf8c5460af667d7668f",
+    "bytes": 7036,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/closed-offsets/cases.json",
+    "sha256": "11086484400e87d3d16cda0868ebbec63e4e1d9afaa9c94dfb87032d5067cf11",
+    "bytes": 6693,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/closed-offsets/referee.json",
+    "sha256": "3c8b07e5944a387e7f9541a154065db92863770476cc858ab9e594501e722233",
+    "bytes": 5383,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/oriented-layers/cases.json",
+    "sha256": "21d1f3d0e0d8acbebe54c2e1216b7dfb504c7a805dfff59c802dd20ad8ced54e",
+    "bytes": 2711,
+    "type": "list",
+    "rows": 12
+  },
+  {
+    "path": ".referee/oriented-layers/referee.json",
+    "sha256": "fe2559790f29d7e35c943e71029f3363acab8dbdb11fed96d7d2de2c586ca6ca",
+    "bytes": 2227,
+    "type": "list",
+    "rows": 12
+  },
+  {
+    "path": ".referee/conical-layers/cases.json",
+    "sha256": "eb9b325becbf6908dcda87c43aa585733c96f3a7dc57ea6ffd114f549c61becf",
+    "bytes": 3721,
+    "type": "list",
+    "rows": 12
+  },
+  {
+    "path": ".referee/conical-layers/referee.json",
+    "sha256": "82fc39cd0b0980050545773dfdd805c6eaba2dedb0451937642bc57762f82085",
+    "bytes": 2391,
+    "type": "list",
+    "rows": 12
+  },
+  {
+    "path": ".referee/variable-windows/cases.json",
+    "sha256": "1df40661ce4ec0afb23e0133a223e54226ec94bf32dc25192e06a049e78b42a0",
+    "bytes": 6551,
+    "type": "list",
+    "rows": 20
+  },
+  {
+    "path": ".referee/variable-windows/referee.json",
+    "sha256": "5eaac97370e2474ab6de64ea22c38fba35bd55c66c627759a8a161a9c1a440d5",
+    "bytes": 2545,
+    "type": "list",
+    "rows": 20
+  },
+  {
+    "path": ".referee/torus-windows/cases.json",
+    "sha256": "e7be56add926ab9e7d21fdf43c46acbeb5d0badfa03d8f8805b6a3a2bc579639",
+    "bytes": 7737,
+    "type": "list",
+    "rows": 24
+  },
+  {
+    "path": ".referee/torus-windows/referee.json",
+    "sha256": "fd2487df9b785de0d0c26a5bdab1fbe9a6ee13ebe5d16e318abac98b2b0a9d66",
+    "bytes": 7335,
+    "type": "list",
+    "rows": 24
+  }
+]
