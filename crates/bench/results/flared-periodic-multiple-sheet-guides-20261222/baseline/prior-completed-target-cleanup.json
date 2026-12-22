@@ -1,0 +1,49 @@
+{
+  "verified_publication": "56bd3be0ca5864c9397e9482ba5a8eccf67b73be",
+  "verified_archived_files": [
+    "built-native/.referee/takeover/mesh-probe/target/release/import-mesh-probe",
+    "built-native/target/release/examples/compatible_ruled_sheets",
+    "built-native/target/release/examples/guided_rational_lofts",
+    "built-native/target/release/examples/import_corpus",
+    "built-native/target/release/examples/periodic_multiple_sheet_guides",
+    "built-native/target/release/examples/periodic_rational_multiple_sheet_guides",
+    "built-native/target/release/examples/periodic_sheet_blends",
+    "built-native/target/release/examples/periodic_sheet_lofts",
+    "built-native/target/release/examples/periodic_sheet_revolutions",
+    "built-native/target/release/examples/periodic_sheet_sweeps",
+    "built-native/target/release/examples/polar_sheet_revolutions",
+    "built-native/target/release/examples/polar_support_windows",
+    "built-native/target/release/examples/rational_boundary_sheets",
+    "built-native/target/release/examples/rational_guide_families",
+    "built-native/target/release/examples/rational_guide_shapes",
+    "built-native/target/release/examples/rational_guide_translations",
+    "built-native/target/release/examples/rational_multiple_guides",
+    "built-native/target/release/examples/rational_network_families",
+    "built-native/target/release/examples/rational_networks",
+    "built-native/target/release/examples/refined_fill_jets",
+    "built-native/target/release/examples/reversed_unclamped_rails",
+    "built-native/target/release/examples/transposed_polar_imports",
+    "built-native/target/release/examples/unclamped_guide_lofts",
+    "built-native/target/release/examples/unclamped_polar_revolutions",
+    "built-native/target/release/examples/unpaired_rational_coons",
+    "built-wheel/openkernel-0.1.0-cp310-abi3-macosx_11_0_arm64.whl",
+    "installed-extension/_native.abi3.so"
+  ],
+  "removed": [
+    {
+      "path": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/target",
+      "bytes": 1041917052
+    },
+    {
+      "path": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/python/target",
+      "bytes": 152674915
+    },
+    {
+      "path": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/takeover/mesh-probe/target",
+      "bytes": 24695023
+    }
+  ],
+  "free_before": 23185547264,
+  "free_after": 24278007808,
+  "completed_at": "2026-12-22T12:02:19.777648-08:00"
+}

@@ -1,0 +1,10 @@
+{
+  "head": "56bd3be0ca5864c9397e9482ba5a8eccf67b73be",
+  "disk_floor_bytes": 16106127360,
+  "publication_allowed": false,
+  "sha256": {
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/examples/flared_periodic_multiple_sheet_guides.rs": "59f6266a73069273fee74e908e2db65ce879505d4bcf4183edeb4da55df52214",
+    "/tmp/forge-flared-periodic-multiple-guides-baseline-run.py": "b469cfb4f3a37df8de5517424aeb198d395a7f57515012ae2be122c4a5b784db",
+    "/tmp/forge-flared-periodic-multiple-guides-referee.py": "741ea99ee649808f08ffdb41fb95bb9b4ecaac9d9e5adef103c5a754ac622c42"
+  }
+}

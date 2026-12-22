@@ -1,0 +1,13 @@
+{
+  "state": "frozen_baseline_and_original_occt_controls_complete",
+  "head": "56bd3be0ca5864c9397e9482ba5a8eccf67b73be",
+  "publication_allowed": false,
+  "disk_floor_bytes": 16106127360,
+  "free_bytes": 27371716608,
+  "cases": 24,
+  "accepted": 0,
+  "controls": 24,
+  "occt_control_records": 48,
+  "native_step_xt_readbacks": true,
+  "production_changed": false
+}
