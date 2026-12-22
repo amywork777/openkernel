@@ -1,0 +1,17 @@
+{
+  "state": "complete",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "openkernel-model",
+    "--test",
+    "sheet_flared_periodic_multiple_guides",
+    "--release",
+    "--locked",
+    "--offline"
+  ],
+  "expected_exit": 101,
+  "exit_code": 101,
+  "free_bytes": 26900836352
+}

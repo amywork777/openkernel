@@ -1,0 +1,10 @@
+{
+  "source_head": "7a4f606019b08554019c0af8f241aa8f742fd75b",
+  "publication_allowed": false,
+  "sha256": {
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/examples/flared_periodic_multiple_sheet_guides.rs": "59f6266a73069273fee74e908e2db65ce879505d4bcf4183edeb4da55df52214",
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model/src/sheet/lofting.rs": "e6daca4133696828504cc1d1873fffed77f875df9a2f8f95effd848efc7c73d0",
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model/tests/sheet_flared_periodic_multiple_guides.rs": "21854ca63200b5592e41fc8ccb3003442d445160cecca613887e082fd2609138",
+    "/tmp/forge-flared-periodic-multiple-guides-candidate-referee.py": "164f3fa62950008aedfbf4032f29593b82dd641c47eb8f295ae40ad4edc5bf21"
+  }
+}

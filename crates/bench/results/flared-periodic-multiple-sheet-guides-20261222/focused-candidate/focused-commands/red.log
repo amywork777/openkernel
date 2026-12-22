@@ -1,0 +1,34 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.69s
+     Running tests/sheet_flared_periodic_multiple_guides.rs (target/release/deps/sheet_flared_periodic_multiple_guides-1294d7dee0908479)
+
+running 7 tests
+test reject_changed_weights_and_sections_inconsistent_with_common_correction ... ok
+test flared_rational_or_mixed_guides_keep_translated_section_restriction ... ok
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test flared_periodic_guides_preserve_sections_seam_and_complete_rails ... FAILED
+test reject_periodic_seam_guides_that_only_agree_at_stations ... ok
+test tapered_guides_match_known_surface_including_between_stations ... FAILED
+
+failures:
+
+---- flared_periodic_guides_preserve_sections_seam_and_complete_rails stdout ----
+
+thread 'flared_periodic_guides_preserve_sections_seam_and_complete_rails' (77288890) panicked at crates/model/tests/sheet_flared_periodic_multiple_guides.rs:64:52:
+called `Result::unwrap()` on an `Err` value: Unsupported("multiple periodic guides require translated sections")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tapered_guides_match_known_surface_including_between_stations stdout ----
+
+thread 'tapered_guides_match_known_surface_including_between_stations' (77288896) panicked at crates/model/tests/sheet_flared_periodic_multiple_guides.rs:183:48:
+called `Result::unwrap()` on an `Err` value: Unsupported("multiple periodic guides require translated sections")
+
+
+failures:
+    flared_periodic_guides_preserve_sections_seam_and_complete_rails
+    tapered_guides_match_known_surface_including_between_stations
+
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_flared_periodic_multiple_guides`

@@ -1,0 +1,10 @@
+{
+  "state": "complete",
+  "command": [
+    "/bin/bash",
+    "/tmp/forge-flared-candidate.sh"
+  ],
+  "expected_exit": 0,
+  "exit_code": 0,
+  "free_bytes": 26756149248
+}
