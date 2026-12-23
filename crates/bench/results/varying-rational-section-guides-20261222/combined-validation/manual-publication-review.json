@@ -1,0 +1,10 @@
+{
+  "state": "manual_review_complete_pending_final_nonforce_publication",
+  "validated_source": "de27632d3723a435bf2ad00eed223f65d5d2021b",
+  "validated_base": "fe863cb4f28d739479cc3b1d56a20b3e4d16ddaa",
+  "archive_sha256": "5632863e5e10bf7515bd70c9dcc8c6b2c64a38a34312e40bbdf050505277189e",
+  "review": "All38 full logs and seven post logs reviewed; immutable collector archive unchanged.",
+  "publication_condition": "Standing Sheets authorization, actual window retained and fresh fetched/direct main exact validated base. Nonforce only. If main moved rebase and rerun every gate.",
+  "prior_failed_attempt_preserved": "/Users/amyzhou/.openkernel-evidence/varying-rational-sections-full-attempt1-disk-guard-20261223",
+  "created_at": "2026-12-23T06:14:34.565066-08:00"
+}

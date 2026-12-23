@@ -1,0 +1,23 @@
+{
+  "format": "Ordered gzip tar chunks. Concatenate in listed order before reading.",
+  "sha256": "5632863e5e10bf7515bd70c9dcc8c6b2c64a38a34312e40bbdf050505277189e",
+  "bytes": 143065120,
+  "verified_members": 4529,
+  "parts": [
+    {
+      "file": "evidence.tar.gz.part000",
+      "bytes": 50331648,
+      "sha256": "f0d44575b7d96e48b0e4486abb8f18b4a024a2f826b7e058209a9dd75ce385ec"
+    },
+    {
+      "file": "evidence.tar.gz.part001",
+      "bytes": 50331648,
+      "sha256": "9e420284cd474b9d678092fb3383c99a68722e519516ace4062f0feca0451406"
+    },
+    {
+      "file": "evidence.tar.gz.part002",
+      "bytes": 42401824,
+      "sha256": "f8c6094a52977e9a8734ee77735beedb5b13e19fe9564851df1a78e16281353c"
+    }
+  ]
+}

@@ -5901,3 +5901,53 @@ The original one-guide complete-curve false refusal remains preserved. Prerequis
 All 512 paired Import outcomes remain identical under existing runtime/root normalization, with zero lost matches. An independent audit rerun confirms exact paired preservation, including all original misses. The 32 registered controls remain the same already opened controls, not fresh holdouts. FTC08 remains explicitly faceted, not strict analytic import. All six native practical surfaces meet sampled budgets. Three inherited independent OCCT comparator constraint misses remain misses, not candidate STEP-area successes. Polar spline offsets 66613a1 remain parked and excluded.
 
 Complete retained evidence, including interrupted transport attempts, the detached continuation, 27 native executables, wheel and installed extension, is indexed by 4,259 verified hashes and three archive chunks in crates/bench/results/flared-periodic-rational-multiple-sheet-guides-20261222/combined-validation. All 182 frozen inputs and 380 prior hardcoded outputs verified unchanged. A collector-only missing receipt parent was repaired after separately reverifying the immutable archive; original failure and continuation are preserved. No validation failed or was repeated for that collector repair. Only this receipt and coordination note follow validated source. Standing authorization applies while Sheets owns the actual window and final fetch/direct main remains exactly 55a8bc4c22da879cd36d9884cd4cfd2e47599306. Otherwise stop, rebase and rerun all combined-source gates. Non-force push and direct verification required. This note is not a push receipt or handoff.
+
+
+## Sheets varying rational section-denominator validation, 2026-12-23
+
+Sheets retains the actual publication window. The preceding rational flared
+milestone is published at fe863cb4f28d739479cc3b1d56a20b3e4d16ddaa; earlier
+55a8bc4c predicates concern that completed milestone. No handoff has occurred.
+
+Validated source de27632d3723a435bf2ad00eed223f65d5d2021b passed all 38 source
+batches and all seven Import post-checks in full attempt2. Complete uncropped
+logs were reviewed. There are 1,253 Rust passes, zero failures or ignored tests,
+all 111 model integration binaries covered, and 315 rebuilt-wheel Python passes
+with two existing optional skips. All 251 frozen inputs, 1,543 external inputs,
+969 private-environment hashes, 182 prior templates, and 380 archived prior
+outputs verify unchanged. Original interpreter and library identities retained.
+
+The new frozen 24-case matrix passes all 96 original strict OCCT records across
+AP214/AP242. Reports and artifact hashes exactly match focused evidence. Four
+legacy endpoint-rail fixtures meet their stations and sampled geometry and pass
+both schemas; three original interior-rail station misses remain refused.
+Legacy 257-sample and new 65x33 checks are numerical evidence, not formal proofs.
+Five-denominator single-rail degree16 growth is independently valid; the two-rail
+case remains refused by the unchanged complete-curve tolerance. There is no
+claim of accepted degree32 surfaces. Rational-guide proportional-weight and
+all complete-curve/station guards remain unchanged. Polar spline offsets remain
+parked and excluded. No external XT interoperability or global regularity claim.
+
+All 512 paired Import outcomes are unchanged under the existing runtime/root
+normalization, including the original KiCad mismatch and other corpus misses;
+zero changed cases and zero lost matches. Registered32 are the same already
+opened controls, not fresh holdout evidence. FTC08 is explicitly faceted, not
+strict analytic import. Three independent OCCT practical comparator sampled
+constraint misses remain misses, not candidate STEP-area successes.
+
+Complete attempt2 evidence is indexed by 4,529 hashes and three archive chunks
+in varying-rational-section-guides-20261222/combined-validation, including 29
+native executables, the wheel and installed extension. Archive SHA256 is
+5632863e5e10bf7515bd70c9dcc8c6b2c64a38a34312e40bbdf050505277189e.
+Original attempt1 disk-guard failure remains durably preserved at
+/Users/amyzhou/.openkernel-evidence/varying-rational-sections-full-attempt1-disk-guard-20261223;
+it was not reused as successful validation or deleted. Collector adaptations
+changed routing and evidence checks only; no passed gate was restarted.
+
+Only receipts and this coordination note follow validated source. Standing
+publication authorization applies only while Sheets owns the actual window and
+final fetched/direct main remains fe863cb4f28d739479cc3b1d56a20b3e4d16ddaa.
+Otherwise stop, rebase and rerun all combined gates. Non-force push and direct
+verification required. The archived collector summary intentionally records no
+publication authorization by the collector itself. This note is neither a push
+receipt nor a window handoff.
