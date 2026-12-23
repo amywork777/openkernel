@@ -345,12 +345,19 @@ fn add_polynomial_correction(
 
 pub(super) fn agree(a: &NurbsCurve, b: &NurbsCurve) -> Result<(), ModelError> {
     let pair = compatible_curves(&[a.clone(), b.clone()])?;
-    if !same_weights(&pair[0], &pair[1])
-        || pair[0]
-            .points()
-            .iter()
-            .zip(pair[1].points())
-            .any(|(a, b)| a.distance(*b) > 1e-8)
+    if !same_weights(&pair[0], &pair[1]) {
+        // Unlike aligned Cartesian controls, rational denominators are not a
+        // geometric identity. Degree elevation may also perturb them by a few
+        // ulps. Reuse the existing whole-boundary cross-product certificate:
+        // positive denominator lower bounds and the unchanged 1e-8 residual.
+        return patches::check_boundary(&pair[0], pair[1].clone())
+            .map_err(|_| bad("guided loft exceeds its complete-curve interpolation tolerance"));
+    }
+    if pair[0]
+        .points()
+        .iter()
+        .zip(pair[1].points())
+        .any(|(a, b)| a.distance(*b) > 1e-8)
     {
         return Err(bad(
             "guided loft exceeds its complete-curve interpolation tolerance",
@@ -670,4 +677,38 @@ fn rational_rows(rows: &[NurbsCurve], guide: &NurbsCurve) -> Result<Vec<NurbsCur
             )?)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod agreement_tests {
+    use super::*;
+    use openkernel_geom::KnotVector;
+
+    fn factored_line(y: f64) -> NurbsCurve {
+        // N=t*(1+t), W=1+t is the same parametrized line as t.
+        NurbsCurve::new(
+            2,
+            KnotVector::bezier(2, 0., 1.).unwrap(),
+            vec![Vec3::ZERO, Vec3::new(1. / 3., y, 0.), Vec3::X],
+            Some(vec![1., 1.5, 2.]),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn rational_agreement_certifies_nonconstant_homogeneous_factors() {
+        let line = NurbsCurve::segment(Vec3::ZERO, Vec3::X).unwrap();
+        agree(&line, &factored_line(0.)).unwrap();
+        agree(&factored_line(0.), &line).unwrap();
+    }
+
+    #[test]
+    fn rational_agreement_still_rejects_interior_geometric_error() {
+        let line = NurbsCurve::segment(Vec3::ZERO, Vec3::X).unwrap();
+        let changed = factored_line(1e-4);
+        assert_eq!(changed.point(0.), line.point(0.));
+        assert_eq!(changed.point(1.), line.point(1.));
+        assert!(agree(&line, &changed).is_err());
+        assert!(agree(&changed, &line).is_err());
+    }
 }

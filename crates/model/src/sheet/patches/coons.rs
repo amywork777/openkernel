@@ -136,7 +136,10 @@ fn fields(first: &NurbsCurve, second: &NurbsCurve) -> Result<Vec<NurbsCurve>, Mo
 // changing its geometry, so comparing aligned weights is insufficient here.
 // Bound the entire polynomial cross-product Nw*Wa-Na*Ww by its control hull,
 // then divide by a positive lower bound for Ww*Wa. No sampled-only check.
-fn check_boundary(wanted: &NurbsCurve, actual: NurbsCurve) -> Result<(), ModelError> {
+pub(in crate::sheet) fn check_boundary(
+    wanted: &NurbsCurve,
+    actual: NurbsCurve,
+) -> Result<(), ModelError> {
     let aligned = compatible_curves(&[wanted.over(0., 1.)?, actual])?;
     let [nw, ww] = homogeneous(&aligned[0])?;
     let [na, wa] = homogeneous(&aligned[1])?;

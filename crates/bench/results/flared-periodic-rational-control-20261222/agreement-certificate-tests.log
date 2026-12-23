@@ -1,0 +1,10 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 18.53s
+     Running unittests src/lib.rs (target/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 2 tests
+test sheet::lofting::agreement_tests::rational_agreement_still_rejects_interior_geometric_error ... ok
+test sheet::lofting::agreement_tests::rational_agreement_certifies_nonconstant_homogeneous_factors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 0.00s
+
