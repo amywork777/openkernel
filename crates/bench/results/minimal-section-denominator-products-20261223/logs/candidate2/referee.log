@@ -1,0 +1,44 @@
+{
+ "state": "passed",
+ "phase": "candidate",
+ "passed": {
+  "target": [
+   50,
+   50
+  ],
+  "same-weight": [
+   50,
+   50
+  ],
+  "one-guide": [
+   50,
+   50
+  ],
+  "probe": [
+   12,
+   16
+  ]
+ },
+ "max_native_relative_area_error": 2.1249668691325496e-13,
+ "max_native_position_error": 1.9148138522352865e-13,
+ "max_occt_relative_area_error": 1.2614354005791029e-12,
+ "max_position_error": 1.9148138522352865e-13,
+ "max_section_error": 1.9148138522352865e-13,
+ "max_rail_error": 1.860352193781665e-13
+}
+{"stem": "growth-6-1-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.809415981248142, "degrees": [12, 2], "controls": [13, 6], "native_relative_area_error": 0.0, "native_position_error": 1.8038988979531736e-15, "occt_area": 4.809415981247228, "occt_relative_area_error": 1.900701818158268e-13, "position_error": 1.8444410139024814e-15, "section_error": 1.8906416838689214e-15, "rail_error": 4.577566798522237e-16}
+{"stem": "growth-6-1-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.809415981248142, "degrees": [12, 2], "controls": [13, 6], "native_relative_area_error": 0.0, "native_position_error": 1.8038988979531736e-15, "occt_area": 4.809415981247228, "occt_relative_area_error": 1.900701818158268e-13, "position_error": 1.8444410139024814e-15, "section_error": 1.8906416838689214e-15, "rail_error": 4.577566798522237e-16}
+{"stem": "growth-6-2-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.809415981248142, "degrees": [13, 2], "controls": [14, 6], "native_relative_area_error": 7.771561172376096e-16, "native_position_error": 2.4113151518384907e-14, "occt_area": 4.809415981247228, "occt_relative_area_error": 1.900701818158268e-13, "position_error": 2.3086859599940406e-14, "section_error": 2.4173027989499006e-14, "rail_error": 4.577566798522237e-16}
+{"stem": "growth-6-2-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.809415981248142, "degrees": [13, 2], "controls": [14, 6], "native_relative_area_error": 7.771561172376096e-16, "native_position_error": 2.4113151518384907e-14, "occt_area": 4.809415981247228, "occt_relative_area_error": 1.900701818158268e-13, "position_error": 2.3086859599940406e-14, "section_error": 2.4173027989499006e-14, "rail_error": 4.577566798522237e-16}
+{"stem": "growth-7-1-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.8215141726807005, "degrees": [14, 2], "controls": [15, 7], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 1.8610729195778454e-15, "occt_area": 4.821514172678322, "occt_relative_area_error": 4.932720898409571e-13, "position_error": 1.793620188084545e-15, "section_error": 1.8209011484034673e-15, "rail_error": 4.0599155924836365e-16}
+{"stem": "growth-7-1-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.8215141726807005, "degrees": [14, 2], "controls": [15, 7], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 1.8610729195778454e-15, "occt_area": 4.821514172678322, "occt_relative_area_error": 4.932720898409571e-13, "position_error": 1.793620188084545e-15, "section_error": 1.8209011484034673e-15, "rail_error": 4.0599155924836365e-16}
+{"stem": "growth-7-2-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.8215141726807005, "degrees": [15, 2], "controls": [16, 7], "native_relative_area_error": 2.220446049250313e-16, "native_position_error": 2.72405953386077e-14, "occt_area": 4.821514172678327, "occt_relative_area_error": 4.921618668163319e-13, "position_error": 2.674747035739491e-14, "section_error": 2.7219730411918575e-14, "rail_error": 4.002966042486721e-16}
+{"stem": "growth-7-2-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.8215141726807005, "degrees": [15, 2], "controls": [16, 7], "native_relative_area_error": 2.220446049250313e-16, "native_position_error": 2.72405953386077e-14, "occt_area": 4.821514172678327, "occt_relative_area_error": 4.921618668163319e-13, "position_error": 2.674747035739491e-14, "section_error": 2.7219730411918575e-14, "rail_error": 4.002966042486721e-16}
+{"stem": "growth-8-1-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.819150393461242, "degrees": [16, 2], "controls": [17, 8], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 1.8075252578203454e-15, "occt_area": 4.819150393116581, "occt_relative_area_error": 7.151912395642057e-11, "position_error": 1.8398932206107628e-15, "section_error": 1.8610729195778454e-15, "rail_error": 6.280369834735101e-16}
+{"stem": "growth-8-1-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.819150393461242, "degrees": [16, 2], "controls": [17, 8], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 1.8075252578203454e-15, "occt_area": 4.819150393116581, "occt_relative_area_error": 7.151912395642057e-11, "position_error": 1.8398932206107628e-15, "section_error": 1.8610729195778454e-15, "rail_error": 6.280369834735101e-16}
+{"stem": "growth-8-2-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.819150393461242, "degrees": [17, 2], "controls": [18, 8], "native_relative_area_error": 1.1102230246251565e-15, "native_position_error": 2.1301681000387536e-13, "occt_area": 4.819150393116567, "occt_relative_area_error": 7.152178849167967e-11, "position_error": 2.1255981639491284e-13, "section_error": 2.1255981639491284e-13, "rail_error": 6.280369834735101e-16}
+{"stem": "growth-8-2-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.819150393461242, "degrees": [17, 2], "controls": [18, 8], "native_relative_area_error": 1.1102230246251565e-15, "native_position_error": 2.1301681000387536e-13, "occt_area": 4.819150393116567, "occt_relative_area_error": 7.152178849167967e-11, "position_error": 2.1255981639491284e-13, "section_error": 2.1255981639491284e-13, "rail_error": 6.280369834735101e-16}
+{"stem": "growth-9-1-probe", "kind": "probe", "schema": "Ap214", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}
+{"stem": "growth-9-1-probe", "kind": "probe", "schema": "Ap242", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}
+{"stem": "growth-9-2-probe", "kind": "probe", "schema": "Ap214", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}
+{"stem": "growth-9-2-probe", "kind": "probe", "schema": "Ap242", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}

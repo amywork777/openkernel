@@ -1,0 +1,196 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 4.95s
+     Running tests/sheet_flared_periodic_multiple_guides.rs (target/release/deps/sheet_flared_periodic_multiple_guides-1294d7dee0908479)
+
+running 7 tests
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test flared_rational_or_mixed_guides_keep_translated_section_restriction ... ok
+test reject_periodic_seam_guides_that_only_agree_at_stations ... ok
+test reject_changed_weights_and_sections_inconsistent_with_common_correction ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test tapered_guides_match_known_surface_including_between_stations ... ok
+test flared_periodic_guides_preserve_sections_seam_and_complete_rails ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_flared_rational_guide_control.rs (target/release/deps/sheet_flared_rational_guide_control-0ecd1aacc45a6732)
+
+running 3 tests
+test flared_mixed_guides_work_with_either_anchor_order ... ok
+test multiple_rational_guides_retain_flared_periodic_sections ... ok
+test degree_four_rational_guide_retains_flared_periodic_sections ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/sheet_guided_rational_lofts.rs (target/release/deps/sheet_guided_rational_lofts-f33ec2f367828dad)
+
+running 3 tests
+test single_guide_also_retains_open_rational_arcs ... ok
+test rational_guides_reject_unrelated_denominators_and_incompatible_constraints ... ok
+test single_guide_preserves_complete_rational_sections_and_periodic_seam ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_minimal_denominator_products.rs (target/release/deps/sheet_minimal_denominator_products-932f14bdfdac39f5)
+
+running 4 tests
+test control_limit_counts_every_span_of_the_product ... ok
+test rails_that_leave_five_denominator_sections_are_rejected ... ok
+test common_degree_is_the_sum_of_the_distinct_denominator_degrees ... ok
+test five_denominators_with_two_rails_match_the_closed_form ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/sheet_periodic_lofts.rs (target/release/deps/sheet_periodic_lofts-a381b3e8953eefb9)
+
+running 3 tests
+test periodic_lofts_reject_mixed_topology_and_unsupported_guides ... ok
+test periodic_ruled_sheets_have_exact_cylinder_and_cone_areas ... ok
+test periodic_lofts_retain_rational_sections_and_have_no_seam_edge ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/sheet_periodic_multiple_guides.rs (target/release/deps/sheet_periodic_multiple_guides-66484aabbcdab329)
+
+running 4 tests
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test reject_changed_section_weights_and_nontranslational_periodic_sections ... ok
+test consistent_periodic_guides_preserve_sections_seam_and_complete_rails ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_periodic_rational_multiple_guides.rs (target/release/deps/sheet_periodic_rational_multiple_guides-c16c0fbbde528f27)
+
+running 7 tests
+test mixed_polynomial_rail_matching_only_stations_is_rejected_in_either_order ... ok
+test reject_changed_section_weights_and_nontranslational_periodic_sections ... ok
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test compatible_mixed_polynomial_and_rational_rails_work_in_either_anchor_order ... ok
+test reversed_sections_and_reversed_rational_guides_preserve_full_geometry ... ok
+test consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_practical_loft.rs (target/release/deps/sheet_practical_loft-0af925352ad7cb11)
+
+running 2 tests
+test open_lofts_make_different_rational_section_spaces_compatible ... ok
+test interior_and_single_guides_preserve_whole_sections_and_rails ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_rational_boundaries.rs (target/release/deps/sheet_rational_boundaries-57092d1e333d3b70)
+
+running 4 tests
+test nonconic_denominators_and_real_internal_spans_use_exact_products ... ok
+test polynomial_rectangle_keeps_its_existing_surface ... ok
+test unpaired_weights_work_while_invalid_corners_and_closed_boundaries_reject ... ok
+test rational_coons_preserves_whole_boundaries_and_classical_cartesian_blends ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_rational_guide_families.rs (target/release/deps/sheet_rational_guide_families-610c56d8fecc6220)
+
+running 2 tests
+test rational_guide_families_reject_varying_denominators_and_bad_constraints ... ok
+test multiple_rational_guides_retain_changing_sections_and_full_surface_jets ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/sheet_rational_guide_shapes.rs (target/release/deps/sheet_rational_guide_shapes-8358f9b653013c07)
+
+running 2 tests
+test rational_guide_retains_changing_polynomial_sections ... ok
+test rational_guide_retains_changing_rational_open_and_periodic_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_rational_guide_translations.rs (target/release/deps/sheet_rational_guide_translations-3d371b33e97509fc)
+
+running 3 tests
+test polynomial_sections_and_constant_weight_guides_are_supported ... ok
+test changing_shapes_keep_whole_sections_and_invalid_rational_guides_are_rejected ... ok
+test rational_guide_translates_whole_open_and_periodic_sections_exactly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_rational_multiple_guides.rs (target/release/deps/sheet_rational_multiple_guides-8588b8081cdb57dc)
+
+running 2 tests
+test multiple_guides_still_require_common_weights_and_distinct_valid_crossings ... ok
+test independent_polynomial_guides_preserve_rational_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_rational_network_families.rs (target/release/deps/sheet_rational_network_families-65cc063f7329780d)
+
+running 2 tests
+test two_rational_families_still_reject_varying_denominators_and_bad_constraints ... ok
+test two_rational_curve_families_preserve_shapes_weights_and_jets ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sheet_rational_networks.rs (target/release/deps/sheet_rational_networks-395ebbda08156ab1)
+
+running 2 tests
+test rational_networks_check_weights_crossings_and_parameters ... ok
+test rational_networks_retain_both_curve_families_and_parameter_directions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_unclamped_parameters.rs (target/release/deps/sheet_unclamped_parameters-2bd5654145cd1ae5)
+
+running 1 test
+test unclamped_sections_follow_normalized_interior_guides ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheet_unequal_weight_guides.rs (target/release/deps/sheet_unequal_weight_guides-0e30730e1be37007)
+
+running 3 tests
+test interior_rails_of_the_unchanged_denominator_still_miss_their_station ... ok
+test older_fixtures_still_refuse_a_rail_moved_off_its_sections ... ok
+test older_unequal_weight_fixtures_match_sections_rails_and_closed_surface ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheet_unpaired_rational_coons.rs (target/release/deps/sheet_unpaired_rational_coons-2c7b2ba837062097)
+
+running 3 tests
+test unrelated_nonconic_denominators_and_real_internal_spans ... ok
+test unrelated_rational_parameterizations_keep_rectangle_area ... ok
+test unrelated_weights_preserve_boundaries_and_classical_cartesian_blends ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/sheet_varying_rational_sections.rs (target/release/deps/sheet_varying_rational_sections-96da4d61bab2a18a)
+
+running 6 tests
+test excessive_distinct_denominators_are_refused_before_construction ... ok
+test unguided_varying_sections_still_interpolate_homogeneously ... ok
+test rails_that_miss_varying_sections_or_their_complete_curve_are_rejected ... ok
+test periodic_sections_with_different_denominators_keep_their_seam_and_rails ... ok
+test only_distinct_denominators_raise_the_section_degree ... FAILED
+test varying_denominators_match_the_closed_form_cartesian_interpolant ... ok
+
+failures:
+
+---- only_distinct_denominators_raise_the_section_degree stdout ----
+
+thread 'only_distinct_denominators_raise_the_section_degree' (88857105) panicked at crates/model/tests/sheet_varying_rational_sections.rs:245:9:
+assertion `left == right` failed
+  left: 10
+ right: 16
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    only_distinct_denominators_raise_the_section_degree
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_varying_rational_sections`
+error: 1 target failed:
+    `-p openkernel-model --test sheet_varying_rational_sections`

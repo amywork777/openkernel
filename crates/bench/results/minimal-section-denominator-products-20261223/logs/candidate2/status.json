@@ -1,0 +1,138 @@
+{
+  "label": "candidate2",
+  "pid": 72196,
+  "runner_sha256": "f94f660116e2db068169f92f38fab0079aa9f114b3e3b1787136497cd39c0c66",
+  "started": "2026-12-23T11:48:51.517755-08:00",
+  "minimum_free_bytes": 22311190528,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T11:48:51.602543-08:00",
+      "exit_code": 0,
+      "seconds": 2.5,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--lib",
+        "sheet::"
+      ],
+      "allowed_exits": [
+        0,
+        101
+      ],
+      "log": "1.log",
+      "started": "2026-12-23T11:48:54.112038-08:00",
+      "exit_code": 0,
+      "seconds": 19.5,
+      "log_sha256": "af858a21269a78fa825ff24f7c6638f064430252898d39e171cdef6a79eaff87"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--test",
+        "sheet_minimal_denominator_products"
+      ],
+      "allowed_exits": [
+        0,
+        101
+      ],
+      "log": "2.log",
+      "started": "2026-12-23T11:49:13.656456-08:00",
+      "exit_code": 0,
+      "seconds": 27.1,
+      "log_sha256": "0c171593becb6ce9937fc9a897fb84dd04497784bc6aea3977183b1cbea5cdc4"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--offline",
+        "--example",
+        "minimal_section_denominators",
+        "--example",
+        "varying_rational_section_guides",
+        "--example",
+        "legacy_unequal_weight_guides",
+        "--example",
+        "diagnose_section_denominator_growth"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "3.log",
+      "started": "2026-12-23T11:49:40.741983-08:00",
+      "exit_code": 0,
+      "seconds": 2.0,
+      "log_sha256": "2f731bea80bf2cd7b6447fc8897d200043e6109b734c96cd8458746943fc018e"
+    },
+    {
+      "command": [
+        "bash",
+        "crates/bench/results/minimal-section-denominator-products-20261223/outcomes.sh",
+        "/tmp/forge-minimal-section-denominators/candidate2"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "4.log",
+      "started": "2026-12-23T11:49:42.752259-08:00",
+      "exit_code": 0,
+      "seconds": 25.6,
+      "log_sha256": "b93c590f3bdc107e5ed2bed2444654457bc3b189a093070e0a655d1217a73c8f"
+    }
+  ],
+  "state": "complete",
+  "updated": "2026-12-23T11:50:08.313505-08:00",
+  "free_bytes": 22311088128,
+  "ppid": 1,
+  "head": "7aeb19e4373c0eb3613759d9fb223961079eb21b",
+  "tree_status": [
+    " M crates/bench/results/minimal-section-denominator-products-20261223/outcomes.sh",
+    " M crates/model/src/sheet/lofting.rs",
+    " M crates/model/src/sheet/patches.rs",
+    " M crates/model/src/sheet/patches/coons.rs",
+    " M crates/model/src/sheet/patches/network.rs",
+    "?? crates/bench/examples/diagnose_section_denominator_growth.rs",
+    "?? crates/model/tests/sheet_minimal_denominator_products.rs"
+  ],
+  "tree_sha256": {
+    "crates/bench/results/minimal-section-denominator-products-20261223/outcomes.sh": "f4835058e93b668c77c164228d831be6b1e2a2b0694aa6fb8143e15e2bb22048",
+    "crates/model/src/sheet/lofting.rs": "1b42c9151791ede63463704f21b6cd83a1b241f8beafd67481bba806146e4b8f",
+    "crates/model/src/sheet/patches.rs": "a05e5ddd3e157246f3ddbc1ee039b82f861de8206e4b25c829fe31f68cdfc79c",
+    "crates/model/src/sheet/patches/coons.rs": "67637e8cff6175c6aee5cd4e5501d0997a9899bad467da4cdbf1b0c566ba5683",
+    "crates/model/src/sheet/patches/network.rs": "fd93e7843f972f24399d43e865624d1810a1e1303d8597f9dcd4a5a8ab138254",
+    "crates/bench/examples/diagnose_section_denominator_growth.rs": "1b035fe2fbfb21f92af5daed408a6c0db73b65c3d825abcbc558045f48eb56ca",
+    "crates/model/tests/sheet_minimal_denominator_products.rs": "2667e9f1f459a3360f5b2f03b62c5e3d388a9d5354f8b04dcd5a4caa4ce9631e"
+  }
+}

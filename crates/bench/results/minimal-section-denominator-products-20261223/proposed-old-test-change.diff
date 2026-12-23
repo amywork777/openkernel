@@ -1,0 +1,11 @@
+--- a/crates/model/tests/sheet_varying_rational_sections.rs
++++ b/crates/model/tests/sheet_varying_rational_sections.rs
+@@ -238,7 +238,7 @@
+         ([0.9; 5], 2),
+         ([0.6, 0.9, 0.6, 0.9, 0.6], 4),
+         ([0.6, 0.9, 1.2, 0.9, 0.7], 8),
+-        ([0.6, 0.9, 1.2, 0.8, 0.7], 16),
++        ([0.6, 0.9, 1.2, 0.8, 0.7], 10),
+     ] {
+         let supplied = sections(&path, &stations, &middle);
+         let s = support(&loft_sheet(&supplied, &options(&stations, guide())).unwrap());

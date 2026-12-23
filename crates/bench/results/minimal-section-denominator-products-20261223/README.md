@@ -51,3 +51,58 @@ shared-denominator and 50 one-rail records pass in AP214 and AP242.
 double knot; XT readback rightly rejected those surfaces, controls included. The
 fixture now uses a smooth double knot. `logs/baseline` stopped at a lint error
 in the fixture. `logs/baseline2` is the frozen run.
+
+## Candidate
+
+Two production steps, committed separately:
+
+1. `minimal_product` multiplies two polynomial splines exactly at the sum of
+   their own degrees, over the union of their breaks. `product_tree` uses it, so
+   K distinct denominators of degree p give degree K*p. The size guard computes
+   that actual degree and control count with checked arithmetic; its limits stay
+   16 and 2048. This step alone passed 9 of 25 targets
+   (`logs/product-tree-only/`). The other 16 were still refused by the unchanged
+   certificate, because the rail correction doubled degree 10 to 20.
+2. When sections have been rewritten over a common denominator, their rail
+   corrections use the same minimal product, in both the polynomial and the
+   rational multiple-rail paths. Two rails now give degree 11 and three give 12.
+   Sections that already share a denominator, unguided lofts, networks and Coons
+   patches keep the original product.
+
+| Records (AP214 and AP242) | Baseline | Candidate |
+| --- | --- | --- |
+| targets | 0 / 50 | 50 / 50 |
+| shared denominator, same rails | 50 / 50 | 50 / 50 |
+| five denominators, one rail | 50 / 50 | 50 / 50 |
+
+The largest candidate errors are 1.3e-12 in relative area and 2e-13 in position.
+Every moved rail in the fixture is refused.
+
+`candidate-comparison.json` compares output bytes. All 75 shared-denominator
+files here and all 72 in the earlier three-denominator evidence are identical.
+Files from sections with different denominators change, because their degree is
+lower or their products run in a smaller space. `earlier-fixtures/` holds the
+original referees rerun on those changed outputs: all 96 three-denominator
+records pass, and so do the four older unequal-weight fixtures, while the three
+that miss a station are still refused.
+
+## One older assertion now fails
+
+`only_distinct_denominators_raise_the_section_degree` in
+`sheet_varying_rational_sections.rs` expects degree 16 for five quadratic
+denominators. The degree is now 10. The test is left unchanged and failing.
+`proposed-old-test-change.diff` is the one-number change it needs;
+`logs/degree-audit/` runs that file with only this number changed, including its
+section checks.
+
+The earlier growth check also records that the two-rail case is refused. That is
+no longer true, and neither that evidence nor any gate has been edited.
+
+## Limits
+
+- Six, seven and eight quadratic denominators with one or two rails also passed
+  the referee here, on one geometry each. Nine are refused by the degree limit.
+- The degree limit applies before the rails are added, so an accepted surface can
+  have a u degree above 16. Rational rails also add degree along v.
+- Splines with internal breaks keep full multiplicity at every break.
+- Rational rails must still share proportional weights.

@@ -1,0 +1,255 @@
+{
+  "state": "passed",
+  "phase": "candidate",
+  "script_sha256": "811d6f252c173aa449808b233b634647217d36f65a58e6b4e9a9274c354d0d44",
+  "artifact_sha256": {
+    "cases.json": "d2f26da11af0d4746005a9e341628d16a1dcabc80bbfe01089194a9fe73c068e",
+    "guided_rational_lofts-Ap214.step": "a433b75a7fb027d62afb3d3dc737302d24597b3ba544751d353f2880c5420d53",
+    "guided_rational_lofts-Ap242.step": "d4f329a9da1f31a6f101919c05ad42c0155cf14188877b382d999e74ba7ea282",
+    "guided_rational_lofts.x_t": "7bc0d0118c7089ff81107097cf3827823a133cdd83cb2d1b685db7b2365f3568",
+    "rational_guide_families-Ap214.step": "3dabdcb42ae801b0f10659d94cf27ac990ed86fd4be71454af13877378f59caa",
+    "rational_guide_families-Ap242.step": "0fca4d3869cbbb0cf605dd8dbfb197d0cd6185ed6e6edf4e5253f3218ed9d5b6",
+    "rational_guide_families.x_t": "458c91820bda89491de7ece793c938ea920b4bb6d38ef7853ed24f6c332e2645",
+    "rational_guide_translations-Ap214.step": "3a318a0dccfcbccfba915c79c4654ee8e15044828a7117e3e5cb71cd593b8b31",
+    "rational_guide_translations-Ap242.step": "5208cb6e6eaac91574a32f4553e666e2c6375631041baf5b204096dd561a23d9",
+    "rational_guide_translations.x_t": "8b72ac629f3b468fd00f7010ee864e34dc134f8a85d7134cd57d28418df03058",
+    "rational_multiple_guides-Ap214.step": "31181b1f13a82a09ace79b32e8402535265886ff226c44d851ec0a9c80283f17",
+    "rational_multiple_guides-Ap242.step": "3dc3573fed24deca7003d872512c4ea77731c8b16cfab0f22cb02b39f4b95885",
+    "rational_multiple_guides.x_t": "ccfa57294bfb176ae06ca89189be9cc9d8793ebd6f2fdc5cedd18fcb4b0988cf"
+  },
+  "station_budget": 1e-09,
+  "results": [
+    {
+      "name": "rational_multiple_guides",
+      "native_accepted": true,
+      "native_error": null,
+      "station_distances": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "section_shape_change": 0.026161368428932522,
+      "stations_met": true,
+      "complete_section_residual": 0.0,
+      "complete_guide_residual": 0.0,
+      "minimum_normal": 4.2205690761793475,
+      "verdict": "geometrically consistent: every station, complete section and complete guide is met",
+      "reference_area": 4.747066384722795,
+      "reference_convergence": 1.7763568394002505e-15,
+      "native_relative_area_error": 6.661338147750939e-16,
+      "occt": [
+        {
+          "schema": "Ap214",
+          "area": 4.7470663847228005,
+          "relative_area_error": 1.1102230246251565e-15,
+          "position_error": 1.8038988979531736e-15,
+          "section_error": 1.7910412935974927e-15,
+          "guide_error": 0.0,
+          "accepted": true
+        },
+        {
+          "schema": "Ap242",
+          "area": 4.7470663847228005,
+          "relative_area_error": 1.1102230246251565e-15,
+          "position_error": 1.8038988979531736e-15,
+          "section_error": 1.7910412935974927e-15,
+          "guide_error": 0.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "name": "rational_guide_translations",
+      "native_accepted": true,
+      "native_error": null,
+      "station_distances": [
+        [
+          0.0,
+          3.1401849173675503e-16,
+          0.0
+        ]
+      ],
+      "section_shape_change": 0.019912374054691897,
+      "stations_met": true,
+      "complete_section_residual": 3.1401849173675503e-16,
+      "complete_guide_residual": 0.0,
+      "minimum_normal": 3.0138681950305077,
+      "verdict": "geometrically consistent: every station, complete section and complete guide is met",
+      "reference_area": 4.933911538182465,
+      "reference_convergence": 2.220446049250313e-16,
+      "native_relative_area_error": 6.661338147750939e-16,
+      "occt": [
+        {
+          "schema": "Ap214",
+          "area": 4.9339115381824525,
+          "relative_area_error": 2.55351295663786e-15,
+          "position_error": 2.2259902427727487e-15,
+          "section_error": 2.2259902427727487e-15,
+          "guide_error": 1.1102230246251565e-15,
+          "accepted": true
+        },
+        {
+          "schema": "Ap242",
+          "area": 4.9339115381824525,
+          "relative_area_error": 2.55351295663786e-15,
+          "position_error": 2.2259902427727487e-15,
+          "section_error": 2.2259902427727487e-15,
+          "guide_error": 1.1102230246251565e-15,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "name": "rational_guide_families",
+      "native_accepted": true,
+      "native_error": null,
+      "station_distances": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "section_shape_change": 0.28284271247461895,
+      "stations_met": true,
+      "complete_section_residual": 0.0,
+      "complete_guide_residual": 1.3877787807814457e-17,
+      "minimum_normal": 2.3086374317087435,
+      "verdict": "geometrically consistent: every station, complete section and complete guide is met",
+      "reference_area": 5.33669431166764,
+      "reference_convergence": 1.4432899320127035e-15,
+      "native_relative_area_error": 1.1102230246251565e-15,
+      "occt": [
+        {
+          "schema": "Ap214",
+          "area": 5.336694311667631,
+          "relative_area_error": 1.6653345369377348e-15,
+          "position_error": 4.113822019402337e-15,
+          "section_error": 3.903187957565046e-15,
+          "guide_error": 1.4905545222651586e-15,
+          "accepted": true
+        },
+        {
+          "schema": "Ap242",
+          "area": 5.336694311667631,
+          "relative_area_error": 1.6653345369377348e-15,
+          "position_error": 4.113822019402337e-15,
+          "section_error": 3.903187957565046e-15,
+          "guide_error": 1.4905545222651586e-15,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "name": "guided_rational_lofts",
+      "native_accepted": true,
+      "native_error": null,
+      "station_distances": [
+        [
+          0.0,
+          8.673617379884035e-18,
+          0.0
+        ]
+      ],
+      "section_shape_change": 0.019881755413698243,
+      "stations_met": true,
+      "complete_section_residual": 1.3877787807814457e-17,
+      "complete_guide_residual": 0.0,
+      "minimum_normal": 15.765265022766275,
+      "verdict": "geometrically consistent: every station, complete section and complete guide is met",
+      "reference_area": 18.84667497748428,
+      "reference_convergence": 2.220446049250313e-16,
+      "native_relative_area_error": 1.6653345369377348e-15,
+      "occt": [
+        {
+          "schema": "Ap214",
+          "area": 18.846674977484195,
+          "relative_area_error": 4.551914400963142e-15,
+          "position_error": 1.3517848686956847e-15,
+          "section_error": 2.2259902427727487e-15,
+          "guide_error": 4.443059973708341e-16,
+          "accepted": true
+        },
+        {
+          "schema": "Ap242",
+          "area": 18.846674977484195,
+          "relative_area_error": 4.551914400963142e-15,
+          "position_error": 1.3517848686956847e-15,
+          "section_error": 2.2259902427727487e-15,
+          "guide_error": 4.443059973708341e-16,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "name": "interior_periodic_multiple_guides",
+      "native_accepted": false,
+      "native_error": "bad profile: guide does not intersect its prescribed section station",
+      "station_distances": [
+        [
+          0.0,
+          0.017898674915219917,
+          4.440892098500626e-16
+        ],
+        [
+          0.0,
+          2.482534153247273e-16,
+          4.440892098500626e-16
+        ]
+      ],
+      "section_shape_change": 0.01988175541369835,
+      "stations_met": false,
+      "verdict": "true negative: a rail misses its section station"
+    },
+    {
+      "name": "interior_periodic_rational_multiple_guides",
+      "native_accepted": false,
+      "native_error": "bad profile: guide does not intersect its prescribed section station",
+      "station_distances": [
+        [
+          0.0,
+          0.017898674915219837,
+          4.440892098500626e-16
+        ],
+        [
+          0.0,
+          2.7194799110210365e-16,
+          4.440892098500626e-16
+        ]
+      ],
+      "section_shape_change": 0.019881755413698327,
+      "stations_met": false,
+      "verdict": "true negative: a rail misses its section station"
+    },
+    {
+      "name": "interior_flared_periodic_multiple_guides",
+      "native_accepted": false,
+      "native_error": "bad profile: guide does not intersect its prescribed section station",
+      "station_distances": [
+        [
+          0.0,
+          0.016108807423697948,
+          5.438959822042073e-16
+        ],
+        [
+          0.0,
+          2.7194799110210365e-16,
+          5.438959822042073e-16
+        ]
+      ],
+      "section_shape_change": 0.19999999999999996,
+      "stations_met": false,
+      "verdict": "true negative: a rail misses its section station"
+    }
+  ]
+}

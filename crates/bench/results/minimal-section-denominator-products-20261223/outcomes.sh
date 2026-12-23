@@ -1,7 +1,7 @@
 #!/bin/bash
-# Native fixtures, then every referee, side by side. No cargo.
+# Native fixtures, then every referee, side by side. No cargo. argv: output directory.
 set -u
-X=target/release/examples; O=/tmp/forge-minimal-section-denominators/candidate; mkdir -p $O/out
+X=target/release/examples; O=$1; mkdir -p $O/out
 $X/minimal_section_denominators $O/out > $O/native.log 2>&1 & a=$!
 $X/varying_rational_section_guides $O/varying > $O/varying-native.log 2>&1 & b=$!
 $X/legacy_unequal_weight_guides $O/legacy > $O/legacy-native.log 2>&1 & c=$!

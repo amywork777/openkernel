@@ -1,0 +1,12 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 26.32s
+     Running tests/sheet_minimal_denominator_products.rs (target/release/deps/sheet_minimal_denominator_products-932f14bdfdac39f5)
+
+running 4 tests
+test control_limit_counts_every_span_of_the_product ... ok
+test rails_that_leave_five_denominator_sections_are_rejected ... ok
+test common_degree_is_the_sum_of_the_distinct_denominator_degrees ... ok
+test five_denominators_with_two_rails_match_the_closed_form ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
