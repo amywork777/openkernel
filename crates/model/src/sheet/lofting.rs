@@ -251,20 +251,28 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
     patches::sheet(surface)
 }
 
-// Balanced products double the degree with each doubling of distinct
-// denominators, and later guide corrections can double it once more. Refuse
-// sections beyond these sizes before any product allocates.
+// Every distinct denominator adds its own degree, and later guide corrections
+// can double the sum. Refuse sections beyond these sizes before any product
+// allocates.
 const MAX_COMMON_DEGREE: usize = 16;
 const MAX_COMMON_CONTROLS: usize = 2048;
 
+// Degree of the common product and its control count: full multiplicity at
+// every interior break. None when either exceeds its limit or overflows.
+fn common_size(factors: usize, degree: usize, spans: usize) -> Option<(usize, usize)> {
+    let degree = factors.checked_mul(degree)?;
+    let controls = degree.checked_mul(spans)?.checked_add(1)?;
+    (degree <= MAX_COMMON_DEGREE && controls <= MAX_COMMON_CONTROLS).then_some((degree, controls))
+}
+
 // Balanced exact product of a leading vector field and scalar denominators.
-// Equal factor counts give equal degrees and knots, whatever their order.
+// Its degree is the sum of the factors' degrees, whatever their order.
 fn product_tree(factors: &[NurbsCurve]) -> Result<NurbsCurve, ModelError> {
     if let [factor] = factors {
         return Ok(factor.clone());
     }
     let (left, right) = factors.split_at(factors.len().div_ceil(2));
-    patches::product(&product_tree(left)?, &product_tree(right)?)
+    patches::minimal_product(&product_tree(left)?, &product_tree(right)?)
 }
 
 // Rewrite compatible sections Ni/Wi over one positive denominator, unmoved:
@@ -284,15 +292,7 @@ fn common_denominator(sections: Vec<NurbsCurve>) -> Result<Vec<NurbsCurve>, Mode
         }
     }
     let spans = sections[0].knots().distinct().0.len() - 1;
-    let degree = distinct
-        .len()
-        .checked_next_power_of_two()
-        .and_then(|factor| factor.checked_mul(sections[0].degree()))
-        .filter(|degree| *degree <= MAX_COMMON_DEGREE);
-    if !degree
-        .and_then(|degree| degree.checked_mul(spans))
-        .is_some_and(|controls| controls < MAX_COMMON_CONTROLS)
-    {
+    if common_size(distinct.len(), sections[0].degree(), spans).is_none() {
         return Err(ModelError::Unsupported(
             "guided rational sections exceed the common denominator size limit",
         ));
@@ -767,6 +767,30 @@ fn rational_rows(rows: &[NurbsCurve], guide: &NurbsCurve) -> Result<Vec<NurbsCur
 mod agreement_tests {
     use super::*;
     use openkernel_geom::KnotVector;
+
+    #[test]
+    fn common_size_is_the_actual_product_within_fixed_limits() {
+        assert_eq!(common_size(5, 2, 3), Some((10, 31)));
+        assert_eq!(common_size(8, 2, 1), Some((16, 17)));
+        assert_eq!(common_size(9, 2, 1), None);
+        assert_eq!(common_size(5, 3, 1), Some((15, 16)));
+        assert_eq!(common_size(2, 2, 511), Some((4, 2045)));
+        assert_eq!(common_size(2, 2, 512), None);
+        assert_eq!(common_size(usize::MAX, 2, 1), None);
+        assert_eq!(common_size(2, 2, usize::MAX), None);
+        let factor = |w: f64| {
+            let points = vec![Vec3::X, Vec3::X * w, Vec3::X];
+            NurbsCurve::new(2, KnotVector::bezier(2, 0., 1.).unwrap(), points, None).unwrap()
+        };
+        for count in 2..=8 {
+            let factors: Vec<_> = (0..count).map(|i| factor(1. + 0.1 * i as f64)).collect();
+            let c = product_tree(&factors).unwrap();
+            assert_eq!(
+                common_size(count, 2, 1),
+                Some((c.degree(), c.points().len()))
+            );
+        }
+    }
 
     fn factored_line(y: f64) -> NurbsCurve {
         // N=t*(1+t), W=1+t is the same parametrized line as t.

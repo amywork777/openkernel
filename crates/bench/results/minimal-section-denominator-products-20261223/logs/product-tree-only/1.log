@@ -1,0 +1,25 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 18.68s
+     Running unittests src/lib.rs (target/release/deps/openkernel_model-cd949ffec4ac3ef7)
+
+running 17 tests
+test sheet::certificate::contact::tests::rounded_reversed_knots_do_not_prove_exact_contact ... ok
+test sheet::certificate::jets::tests::intervals_enclose_analytic_polynomial_and_rational_jets ... ok
+test sheet::certificate::pairs::tests::clamped_endpoints_do_not_establish_uv_ownership_outside_domain ... ok
+test sheet::certificate::tests::positive_piecewise_derivatives_do_not_certify_a_discontinuous_fold ... ok
+test sheet::certificate::tests::rounded_operations_enclose_cancellation_underflow_and_overflow ... ok
+test sheet::compatibility::tests::nearby_distinct_knots_do_not_move_boundary_curves ... ok
+test sheet::interference::tests::coplanar_overlap_and_disconnected_touch_are_found ... ok
+test sheet::lofting::agreement_tests::rational_agreement_certifies_nonconstant_homogeneous_factors ... ok
+test sheet::lofting::agreement_tests::rational_agreement_still_rejects_interior_geometric_error ... ok
+test sheet::lofting::agreement_tests::common_size_is_the_actual_product_within_fixed_limits ... ok
+test sheet::patches::coons::tests::minimal_product_has_the_known_bernstein_coefficients ... ok
+test sheet::patches::coons::tests::minimal_product_refuses_rational_operands_and_unlike_domains ... ok
+test sheet::patches::coons::tests::minimal_product_keeps_every_bit_of_equal_degree_products ... ok
+test sheet::patches::coons::tests::whole_boundary_bound_accepts_homogeneous_factors_but_rejects_interior_motion ... ok
+test sheet::sewing::tests::angular_and_weight_errors_are_bounded_in_model_units ... ok
+test sheet::patches::coons::tests::minimal_product_adds_degrees_over_the_union_of_unlike_spans ... ok
+test sheet::certificate::global::tests::a_closed_nonperiodic_chart_cannot_pass_the_global_proof ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.03s
+

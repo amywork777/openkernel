@@ -4,7 +4,7 @@ use openkernel_math::Vec3;
 
 mod coons;
 mod network;
-pub(super) use coons::{check_boundary, homogeneous, product};
+pub(super) use coons::{check_boundary, homogeneous, minimal_product, product};
 pub(super) use network::rational as rational_network;
 
 fn polynomial(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {

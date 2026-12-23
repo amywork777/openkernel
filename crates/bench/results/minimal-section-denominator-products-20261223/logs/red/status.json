@@ -1,0 +1,43 @@
+{
+  "label": "red",
+  "pid": 63168,
+  "runner_sha256": "f94f660116e2db068169f92f38fab0079aa9f114b3e3b1787136497cd39c0c66",
+  "started": "2026-12-23T11:45:53.990705-08:00",
+  "minimum_free_bytes": 22987915264,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--test",
+        "sheet_minimal_denominator_products"
+      ],
+      "allowed_exits": [
+        101
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T11:45:54.154553-08:00",
+      "exit_code": 101,
+      "seconds": 2.5,
+      "log_sha256": "66145f75bedc733d55d5e1eed20908e754ea14abef5a1e9ae18f8239dda0543e"
+    }
+  ],
+  "state": "complete",
+  "updated": "2026-12-23T11:45:56.665481-08:00",
+  "free_bytes": 22989488128,
+  "ppid": 1,
+  "head": "793f7bc0b3ea534d42d47de5c5d27d9dd4d8350e",
+  "tree_status": [
+    "?? crates/model/tests/sheet_minimal_denominator_products.rs"
+  ],
+  "tree_sha256": {
+    "crates/model/tests/sheet_minimal_denominator_products.rs": "b76cf0863c85125b5831e0c4235286f2a32f1299f4992b044d7cb580a01603c2"
+  }
+}

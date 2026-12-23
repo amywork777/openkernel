@@ -99,6 +99,52 @@ pub(in crate::sheet) fn product(
     )?)
 }
 
+// The same exact product at the sum of the operands' own degrees, over the
+// union of their span breaks. `product` first raises both operands to one
+// degree, so it returns twice the larger degree instead. As there, breaks are
+// never snapped together and full internal multiplicity claims no continuity.
+pub(in crate::sheet) fn minimal_product(
+    vector: &NurbsCurve,
+    scalar: &NurbsCurve,
+) -> Result<NurbsCurve, ModelError> {
+    let (vector, scalar) = (vector.clamped()?, scalar.clamped()?);
+    if vector.is_rational() || scalar.is_rational() || vector.domain() != scalar.domain() {
+        return Err(bad("spline products need polynomials over one domain"));
+    }
+    let (p, q) = (vector.degree(), scalar.degree());
+    let degree = p + q;
+    let choose = |n: usize, k: usize| {
+        (0..k.min(n - k)).fold(1., |value, i| value * (n - i) as f64 / (i + 1) as f64)
+    };
+    let mut values = vector.knots().distinct().0;
+    values.extend(scalar.knots().distinct().0);
+    values.sort_by(f64::total_cmp);
+    values.dedup();
+    let mut points = Vec::new();
+    for (span, interval) in values.windows(2).enumerate() {
+        let a = vector.restricted(interval[0], interval[1])?;
+        let b = scalar.restricted(interval[0], interval[1])?;
+        for k in usize::from(span != 0)..=degree {
+            let mut point = Vec3::ZERO;
+            for i in k.saturating_sub(q)..=k.min(p) {
+                let j = k - i;
+                point += a.points()[i]
+                    * (b.points()[j].x * choose(p, i) * choose(q, j) / choose(degree, k));
+            }
+            points.push(point);
+        }
+    }
+    let repeats: Vec<_> = (0..values.len())
+        .map(|i| degree + usize::from(i == 0 || i + 1 == values.len()))
+        .collect();
+    Ok(NurbsCurve::new(
+        degree,
+        KnotVector::from_distinct(&values, &repeats)?,
+        points,
+        None,
+    )?)
+}
+
 // N0,N1,W,t*W in one exact polynomial space. Keep the smaller existing
 // space for shared denominators. Otherwise use N0*W1,N1*W0,W0*W1.
 fn fields(first: &NurbsCurve, second: &NurbsCurve) -> Result<Vec<NurbsCurve>, ModelError> {
@@ -221,6 +267,90 @@ pub(super) fn boundary_sheet(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn spline(degree: usize, inner: &[f64], point: impl Fn(f64) -> Vec3) -> NurbsCurve {
+        let mut knots = vec![0.; degree + 1];
+        knots.extend_from_slice(inner);
+        knots.extend(vec![1.; degree + 1]);
+        let points = (0..degree + 1 + inner.len()).map(|i| point(i as f64));
+        let points = points.collect();
+        NurbsCurve::new(degree, KnotVector::new(knots).unwrap(), points, None).unwrap()
+    }
+
+    #[test]
+    fn minimal_product_adds_degrees_over_the_union_of_unlike_spans() {
+        let field = |i: f64| Vec3::new((1.3 * i).sin(), 2. - 0.7 * i, (0.4 * i).cos());
+        let positive = |i: f64| Vec3::X * (1.2 + 0.5 * (2.1 * i).cos());
+        for (p, inner) in [(1, &[0.5][..]), (3, &[0.2, 0.5, 0.5]), (8, &[])] {
+            for (q, others) in [(2, &[0.35, 0.5][..]), (5, &[0.2 + 1e-12]), (1, &[])] {
+                let (a, b) = (spline(p, inner, field), spline(q, others, positive));
+                let c = minimal_product(&a, &b).unwrap();
+                assert_eq!(c.degree(), p + q);
+                let mut breaks: Vec<_> = [&[0., 1.], inner, others].concat();
+                breaks.sort_by(f64::total_cmp);
+                breaks.dedup();
+                let (values, repeats) = c.knots().distinct();
+                assert_eq!(values, breaks);
+                assert!(repeats[1..repeats.len() - 1].iter().all(|r| *r == p + q));
+                assert_eq!(c.points().len(), (p + q) * (breaks.len() - 1) + 1);
+                let turned = minimal_product(&a.reversed(), &b.reversed()).unwrap();
+                let raised = product(&a, &b).unwrap();
+                assert_eq!(raised.degree(), 2 * p.max(q));
+                for i in 0..=200 {
+                    let t = i as f64 / 200.;
+                    let want = a.point(t) * b.point(t).x;
+                    assert!(c.point(t).distance(want) < 1e-13);
+                    assert!(raised.point(t).distance(want) < 1e-11);
+                    assert!(turned.point(1. - t).distance(want) < 1e-13);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn minimal_product_has_the_known_bernstein_coefficients() {
+        // (t, 1, 1-t) * (1-t)^2, whose cubic coefficients are explicit.
+        let line = spline(1, &[], |i| Vec3::new(i, 1., 1. - i));
+        let square = spline(2, &[], |i| Vec3::X * f64::from(i == 0.));
+        let c = minimal_product(&line, &square).unwrap();
+        let third = 1. / 3.;
+        let want = [
+            Vec3::new(0., 1., 1.),
+            Vec3::new(third, third, 0.),
+            Vec3::ZERO,
+            Vec3::ZERO,
+        ];
+        assert_eq!(c.points().len(), want.len());
+        for (a, b) in c.points().iter().zip(want) {
+            assert!(a.distance(b) < 1e-15);
+        }
+    }
+
+    #[test]
+    fn minimal_product_keeps_every_bit_of_equal_degree_products() {
+        let field = |i: f64| Vec3::new((1.3 * i).sin(), 2. - 0.7 * i, (0.4 * i).cos());
+        let positive = |i: f64| Vec3::X * (1.2 + 0.5 * (2.1 * i).cos());
+        for (degree, inner) in [(2, &[][..]), (2, &[0.4, 0.4, 0.65]), (4, &[0.3]), (8, &[])] {
+            let (a, b) = (
+                spline(degree, inner, field),
+                spline(degree, inner, positive),
+            );
+            let (old, new) = (product(&a, &b).unwrap(), minimal_product(&a, &b).unwrap());
+            assert_eq!(old.knots(), new.knots());
+            assert_eq!(old.points(), new.points());
+        }
+    }
+
+    #[test]
+    fn minimal_product_refuses_rational_operands_and_unlike_domains() {
+        let line = spline(1, &[], |i| Vec3::X * (1. + i));
+        let weights = Some(vec![1., 2.]);
+        let rational =
+            NurbsCurve::new(1, line.knots().clone(), line.points().to_vec(), weights).unwrap();
+        assert!(minimal_product(&rational, &line).is_err());
+        assert!(minimal_product(&line, &rational).is_err());
+        assert!(minimal_product(&line, &line.over(0., 2.).unwrap()).is_err());
+    }
 
     #[test]
     fn whole_boundary_bound_accepts_homogeneous_factors_but_rejects_interior_motion() {

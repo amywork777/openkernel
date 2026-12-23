@@ -1,0 +1,33 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 23.33s
+     Running tests/sheet_minimal_denominator_products.rs (target/release/deps/sheet_minimal_denominator_products-932f14bdfdac39f5)
+
+running 4 tests
+test control_limit_counts_every_span_of_the_product ... ok
+test rails_that_leave_five_denominator_sections_are_rejected ... FAILED
+test five_denominators_with_two_rails_match_the_closed_form ... FAILED
+test common_degree_is_the_sum_of_the_distinct_denominator_degrees ... ok
+
+failures:
+
+---- rails_that_leave_five_denominator_sections_are_rejected stdout ----
+
+thread 'rails_that_leave_five_denominator_sections_are_rejected' (88821020) panicked at crates/model/tests/sheet_minimal_denominator_products.rs:183:30:
+called `Result::unwrap()` on an `Err` value: BadProfile("guided loft exceeds its complete-curve interpolation tolerance")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- five_denominators_with_two_rails_match_the_closed_form stdout ----
+
+thread 'five_denominators_with_two_rails_match_the_closed_form' (88821019) panicked at crates/model/tests/sheet_minimal_denominator_products.rs:79:83:
+called `Result::unwrap()` on an `Err` value: BadProfile("guided loft exceeds its complete-curve interpolation tolerance")
+
+
+failures:
+    five_denominators_with_two_rails_match_the_closed_form
+    rails_that_leave_five_denominator_sections_are_rejected
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_minimal_denominator_products`
+error: 1 target failed:
+    `-p openkernel-model --test sheet_minimal_denominator_products`
