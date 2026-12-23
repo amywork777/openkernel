@@ -1,0 +1,6 @@
+{
+  "source": "0bf23bf2aa6ee2db37e7d6ddc1ed61d481d91233",
+  "fixture_sha256": "1546eb4b782a90888606c8ea8738ef2568697744ffa636ab00b0e11e4075d3d5",
+  "referee_sha256": "da1078cf87a4e79002698396af7428ec9e7d0a3ff0a78a4191a1dbe4e6372a12",
+  "note": "Candidate variant iteration and output paths only; original analytic rational path, OCCT method, environment and budgets unchanged. 24 earlier baseline misses preserved."
+}

@@ -1,0 +1,9 @@
+{
+  "state": "all_24_candidates_and_controls_both_schemas_passed",
+  "case_count": 24,
+  "schema_candidate_and_control_checks": 96,
+  "max_occt_relative_area_error": 4.218847493575595e-15,
+  "max_position_error": 7.105427357601002e-15,
+  "not_full_gates": true,
+  "not_published": true
+}

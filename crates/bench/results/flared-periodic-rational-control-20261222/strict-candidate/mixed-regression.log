@@ -1,0 +1,11 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 1.52s
+     Running tests/sheet_flared_rational_guide_control.rs (target/release/deps/sheet_flared_rational_guide_control-0ecd1aacc45a6732)
+
+running 3 tests
+test flared_mixed_guides_work_with_either_anchor_order ... ok
+test multiple_rational_guides_retain_flared_periodic_sections ... ok
+test degree_four_rational_guide_retains_flared_periodic_sections ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

@@ -153,3 +153,111 @@ fn degree_four_rational_guide_retains_flared_periodic_sections() {
 fn multiple_rational_guides_retain_flared_periodic_sections() {
     check(true);
 }
+
+#[test]
+fn flared_mixed_guides_work_with_either_anchor_order() {
+    let ring = NurbsCurve::conic(Vec3::ZERO, Vec3::X, Vec3::Y)
+        .unwrap()
+        .over(0., 1.)
+        .unwrap();
+    let offsets = [
+        Vec3::ZERO,
+        Vec3::new(0.2, -0.1, 1.),
+        Vec3::new(-0.1, 0.2, 2.),
+        Vec3::Z * 3.,
+    ];
+    let path = NurbsCurve::new(
+        3,
+        KnotVector::bezier(3, 0., 1.).unwrap(),
+        offsets.to_vec(),
+        None,
+    )
+    .unwrap();
+    let flare = 0.3;
+    let parameters = vec![0., 0.5, 1.];
+    let sections: Vec<_> = parameters
+        .iter()
+        .map(|&v| {
+            ring.transformed(&Transform::scaling(Vec3::ZERO, 1. + flare * v).unwrap())
+                .transformed(&Transform::translation(path.point(v)))
+        })
+        .collect();
+    let guides: Vec<_> = [0.125, 0.625]
+        .iter()
+        .enumerate()
+        .map(|(index, &u)| {
+            let p = ring.point(u);
+            let controls: Vec<_> = offsets
+                .iter()
+                .enumerate()
+                .map(|(i, q)| p * (1. + flare * i as f64 / 3.) + *q)
+                .collect();
+            let curve = if index == 0 {
+                NurbsCurve::new(3, KnotVector::bezier(3, 0., 1.).unwrap(), controls, None).unwrap()
+            } else {
+                // Multiply the polynomial rail by a nonconstant positive denominator.
+                let mut points = Vec::new();
+                let mut weights = Vec::new();
+                for i in 0..=4 {
+                    let t = i as f64 / 4.;
+                    let w = 1. + 0.4 * t;
+                    let mut h = Vec3::ZERO;
+                    if i < 4 {
+                        h += controls[i] * (1. - t);
+                    }
+                    if i > 0 {
+                        h += controls[i - 1] * (1.4 * t);
+                    }
+                    points.push(h / w);
+                    weights.push(w);
+                }
+                NurbsCurve::new(
+                    4,
+                    KnotVector::bezier(4, 0., 1.).unwrap(),
+                    points,
+                    Some(weights),
+                )
+                .unwrap()
+            };
+            SheetGuide {
+                parameter: u,
+                curve,
+            }
+        })
+        .collect();
+    for reversed in [false, true] {
+        let mut ordered = guides.clone();
+        if reversed {
+            ordered.reverse();
+        }
+        let body = loft_sheet(
+            &sections,
+            &SheetLoftOptions {
+                degree: 2,
+                parameters: Some(parameters.clone()),
+                guides: ordered,
+            },
+        )
+        .unwrap();
+        let face = body.faces().next().unwrap();
+        let Surface::Nurbs(surface) = body
+            .surface(body.face(face).surface.unwrap())
+            .def
+            .as_basic()
+            .unwrap()
+        else {
+            panic!("spline support")
+        };
+        for i in 0..=64 {
+            for j in 0..=32 {
+                let (u, v) = (i as f64 / 64., j as f64 / 32.);
+                assert!(
+                    surface
+                        .point(u, v)
+                        .distance(ring.point(u) * (1. + flare * v) + path.point(v))
+                        < 1e-9
+                );
+            }
+        }
+    }
+}
