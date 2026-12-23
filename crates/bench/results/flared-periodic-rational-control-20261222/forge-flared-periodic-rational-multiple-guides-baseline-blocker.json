@@ -1,0 +1,26 @@
+{
+  "state": "blocked_original_one_guide_control",
+  "production_modified": false,
+  "publication_allowed": false,
+  "head": "55a8bc4c22da879cd36d9884cd4cfd2e47599306",
+  "frozen_hashes": {
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/examples/flared_periodic_rational_multiple_sheet_guides.rs": {
+      "expected": "1546eb4b782a90888606c8ea8738ef2568697744ffa636ab00b0e11e4075d3d5",
+      "actual": "1546eb4b782a90888606c8ea8738ef2568697744ffa636ab00b0e11e4075d3d5"
+    },
+    "/tmp/forge-flared-periodic-rational-multiple-guides-referee.py": {
+      "expected": "60f4502c7bbb271dfa8d82321431e505e9b96ec5c6abccad6fd1d3844c69b7ce",
+      "actual": "60f4502c7bbb271dfa8d82321431e505e9b96ec5c6abccad6fd1d3844c69b7ce"
+    },
+    "/tmp/forge-flared-periodic-rational-multiple-guides-baseline-run.py": {
+      "expected": "a4a858fc3cc7001fa30993fe775e043b83cf11c016c1970de430fd3ba22efa26",
+      "actual": "a4a858fc3cc7001fa30993fe775e043b83cf11c016c1970de430fd3ba22efa26"
+    }
+  },
+  "baseline_files": [
+    "status.json"
+  ],
+  "failure": "one-guide loft_sheet unwrap at fixture line 156, BadProfile(\"guided loft exceeds its complete-curve interpolation tolerance\")",
+  "required_before_implementation": "Original one-guide controls and strict unchanged original OCCT baseline must complete. Do not weaken complete-curve interpolation checks or substitute acceptance.",
+  "resource_floor_bytes": 16106127360
+}

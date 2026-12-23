@@ -1,0 +1,13 @@
+{
+  "purpose": "diagnostic only, not acceptance",
+  "source_head": "55a8bc4c22da879cd36d9884cd4cfd2e47599306",
+  "originals": {
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model/src/sheet/lofting.rs": "e6daca4133696828504cc1d1873fffed77f875df9a2f8f95effd848efc7c73d0",
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model/src/sheet/patches/coons.rs": "11d78044dea4cb6bbced66501f2333d782d174ad473bcf7e08de4189aebb5cb1",
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model/src/sheet/compatibility.rs": "b859689b5106f31d22036497853def3afac1e69022e5c6f4f3d6cff15b60670e",
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/examples/flared_periodic_rational_multiple_sheet_guides.rs": "1546eb4b782a90888606c8ea8738ef2568697744ffa636ab00b0e11e4075d3d5"
+  },
+  "diagnostic_sha256": "61bcee23aa05f5b5c9d7a0ced362ff217cfdf713ee0a75f1937b507e6ba9984b",
+  "preserved_compile_failure": "/tmp/forge-flared-rational-control-diagnostic-compile-missing-import.log",
+  "preserved_borrow_compile_failure": "/tmp/forge-flared-rational-control-diagnostic-compile-borrow.log"
+}

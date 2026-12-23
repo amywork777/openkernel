@@ -1,0 +1,8 @@
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 0.87s
+CASE 0.01-false-false-0 original Err(BadProfile("guided loft exceeds its complete-curve interpolation tolerance"))
+COMPARE degrees (2, 2) counts (9, 9) weight_error 0e0 point_error 2.4532694666933987e-18 sampled_DIAGNOSTIC_ONLY 4.336808689942018e-18
+COMPARE degrees (2, 2) counts (9, 9) weight_error 0e0 point_error 7.949501638480627e-18 sampled_DIAGNOSTIC_ONLY 1.1506853769672337e-17
+COMPARE degrees (2, 2) counts (9, 9) weight_error 0e0 point_error 4.361889655260575e-18 sampled_DIAGNOSTIC_ONLY 1.214306433183765e-17
+COMPARE degrees (4, 8) counts (5, 9) weight_error 2.2648549702353193e-14 point_error 9.062963147308383e-16 sampled_DIAGNOSTIC_ONLY 2.459394992999531e-17
+ANALYTIC_GRID_DIAGNOSTIC_ONLY 2.892687156761576e-17

@@ -1,0 +1,494 @@
+//! Diagnostic only. Copies original exact constructors and logs rejected comparisons.
+//! This bypasses rejection ONLY to inspect its cause, never acceptance or publication.
+use openkernel_geom::{KnotVector,NurbsCurve,NurbsSurface,GeomError};
+use openkernel_math::{Transform,Vec3};
+use openkernel_model::{loft_sheet,SheetGuide,SheetLoftOptions,ModelError};
+fn bad(s: &'static str)->ModelError {ModelError::BadProfile(s)}
+fn compatible_curves(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, GeomError> {
+    let Some(first) = curves.first() else {
+        return Ok(Vec::new());
+    };
+    if curves
+        .iter()
+        .any(|c| c.is_periodic() != first.is_periodic())
+    {
+        return Err(GeomError::CountMismatch("periodicity of compatible curves"));
+    }
+    let degree = curves.iter().map(NurbsCurve::degree).max().unwrap();
+    let domain = first.domain();
+    let mut raised = curves
+        .iter()
+        .map(|c| c.clamped()?.elevated(degree)?.over(domain.low, domain.high))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut knots: Vec<(f64, usize)> = Vec::new();
+    for curve in &raised {
+        let (values, counts) = curve.knots().distinct();
+        for (value, count) in values.into_iter().zip(counts) {
+            if value <= domain.low || value >= domain.high {
+                continue;
+            }
+            if let Some((_, held)) = knots.iter_mut().find(|(k, _)| *k == value) {
+                *held = (*held).max(count);
+            } else {
+                knots.push((value, count));
+            }
+        }
+    }
+    knots.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for curve in &mut raised {
+        for &(value, count) in &knots {
+            let held = curve
+                .knots()
+                .as_slice()
+                .iter()
+                .filter(|&&k| k == value)
+                .count();
+            for _ in held..count {
+                *curve = curve.insert_knot(value)?;
+            }
+        }
+    }
+    Ok(raised)
+}
+fn normalized_weights(curve: &NurbsCurve) -> Vec<f64> {
+    let mut weights = curve
+        .weights()
+        .map_or_else(|| vec![1.; curve.points().len()], <[f64]>::to_vec);
+    let maximum = weights.iter().copied().fold(0., f64::max);
+    for weight in &mut weights {
+        *weight /= maximum;
+    }
+    weights
+}
+fn same_weights(a: &NurbsCurve, b: &NurbsCurve) -> bool {
+    normalized_weights(a)
+        .iter()
+        .zip(normalized_weights(b))
+        .all(|(a, b)| (a - b).abs() <= 64. * f64::EPSILON * a.max(b))
+}
+mod patches {use super::*;
+pub(super) fn homogeneous(curve: &NurbsCurve) -> Result<[NurbsCurve; 2], ModelError> {
+    let mut weights = curve
+        .weights()
+        .map_or_else(|| vec![1.; curve.points().len()], <[f64]>::to_vec);
+    let maximum = weights.iter().copied().fold(0., f64::max);
+    for w in &mut weights {
+        *w /= maximum;
+    }
+    let polynomial = |points| NurbsCurve::new(curve.degree(), curve.knots().clone(), points, None);
+    Ok([
+        polynomial(
+            curve
+                .points()
+                .iter()
+                .zip(&weights)
+                .map(|(p, w)| *p * *w)
+                .collect(),
+        )?,
+        polynomial(weights.iter().map(|w| Vec3::X * *w).collect())?,
+    ])
+}
+pub(super) fn product(
+    vector: &NurbsCurve,
+    scalar: &NurbsCurve,
+) -> Result<NurbsCurve, ModelError> {
+    let pair = compatible_curves(&[vector.clone(), scalar.clone()])?;
+    let p = pair[0].degree();
+    let degree = 2 * p;
+    let choose = |n: usize, k: usize| {
+        (0..k.min(n - k)).fold(1., |value, i| value * (n - i) as f64 / (i + 1) as f64)
+    };
+    let (values, _) = pair[0].knots().distinct();
+    let mut points = Vec::new();
+    for (span, interval) in values.windows(2).enumerate() {
+        let a = pair[0].restricted(interval[0], interval[1])?;
+        let b = pair[1].restricted(interval[0], interval[1])?;
+        for k in usize::from(span != 0)..=degree {
+            let mut point = Vec3::ZERO;
+            for i in k.saturating_sub(p)..=k.min(p) {
+                let j = k - i;
+                point += a.points()[i]
+                    * (b.points()[j].x * choose(p, i) * choose(p, j) / choose(degree, k));
+            }
+            points.push(point);
+        }
+    }
+    let repeats: Vec<_> = (0..values.len())
+        .map(|i| degree + usize::from(i == 0 || i + 1 == values.len()))
+        .collect();
+    Ok(NurbsCurve::new(
+        degree,
+        KnotVector::from_distinct(&values, &repeats)?,
+        points,
+        None,
+    )?)
+}
+}
+fn rational_rows(rows: &[NurbsCurve], guide: &NurbsCurve) -> Result<Vec<NurbsCurve>, ModelError> {
+    let [numerator, denominator] = patches::homogeneous(&guide.clamped()?)?;
+    let rail = &rows[rows.len() - 1];
+    let mut fields = vec![numerator, denominator.clone()];
+    for row in &rows[..rows.len() - 1] {
+        let delta = NurbsCurve::new(
+            row.degree(),
+            row.knots().clone(),
+            row.points()
+                .iter()
+                .zip(rail.points())
+                .map(|(p, a)| *p - *a)
+                .collect(),
+            None,
+        )?;
+        fields.push(patches::product(&delta, &denominator)?);
+    }
+    let fields = compatible_curves(&fields)?;
+    let numerator = &fields[0];
+    let weights: Vec<_> = fields[1].points().iter().map(|p| p.x).collect();
+    fields[2..]
+        .iter()
+        .map(|field| {
+            Ok(NurbsCurve::new(
+                field.degree(),
+                field.knots().clone(),
+                field
+                    .points()
+                    .iter()
+                    .zip(numerator.points())
+                    .zip(&weights)
+                    .map(|((p, n), w)| (*p + *n) / *w)
+                    .collect(),
+                Some(weights.clone()),
+            )?)
+        })
+        .collect()
+}
+fn translated_surface(
+    section: &NurbsCurve,
+    curve: &NurbsCurve,
+    anchor: Vec3,
+) -> Result<NurbsSurface, ModelError> {
+    let wu = normalized_weights(section);
+    let wv = normalized_weights(curve);
+    Ok(NurbsSurface::new(
+        openkernel_geom::NurbsDirection {
+            degree: section.degree(),
+            knots: section.knots().clone(),
+            count: section.points().len(),
+        },
+        openkernel_geom::NurbsDirection {
+            degree: curve.degree(),
+            knots: curve.knots().clone(),
+            count: curve.points().len(),
+        },
+        section
+            .points()
+            .iter()
+            .flat_map(|p| curve.points().iter().map(move |g| *p + (*g - anchor)))
+            .collect(),
+        Some(
+            wu.iter()
+                .flat_map(|u| wv.iter().map(move |v| u * v))
+                .collect(),
+        ),
+    )?
+    .with_periodic(section.is_periodic(), false)?)
+}
+fn agree(a:&NurbsCurve,b:&NurbsCurve)->Result<(),ModelError>{
+ let pair=compatible_curves(&[a.clone(),b.clone()])?;
+ let weight_error=normalized_weights(&pair[0]).iter().zip(normalized_weights(&pair[1])).map(|(x,y)|(x-y).abs()).fold(0.,f64::max);
+ let point_error=pair[0].points().iter().zip(pair[1].points()).map(|(x,y)|x.distance(*y)).fold(0.,f64::max);
+ let sampled=(0..=256).map(|i|a.point(i as f64/256.).distance(b.point(i as f64/256.))).fold(0.,f64::max);
+ println!("COMPARE degrees {:?} counts {:?} weight_error {weight_error:e} point_error {point_error:e} sampled_DIAGNOSTIC_ONLY {sampled:e}",(a.degree(),b.degree()),(a.points().len(),b.points().len()));
+ Ok(())
+}
+
+fn guided_translation(
+    sections: &[NurbsCurve],
+    parameters: &[f64],
+    options: &SheetLoftOptions,
+) -> Result<NurbsSurface, ModelError> {
+    let mut guides: Vec<_> = options.guides.iter().collect();
+    guides.sort_by(|a, b| a.parameter.total_cmp(&b.parameter));
+    if guides
+        .iter()
+        .any(|g| !g.parameter.is_finite() || !(0. ..=1.).contains(&g.parameter))
+        || guides.windows(2).any(|g| g[0].parameter >= g[1].parameter)
+    {
+        return Err(bad(
+            "guide section parameters must be distinct and in [0,1]",
+        ));
+    }
+    if guides
+        .iter()
+        .any(|g| g.curve.is_periodic() || g.curve.is_closed())
+    {
+        return Err(ModelError::Unsupported(
+            "guided section lofts require open guides",
+        ));
+    }
+    let guide = guides[0];
+    if sections.iter().any(|c| c.is_closed() && !c.is_periodic()) {
+        return Err(bad("closed guided sections must be marked periodic"));
+    }
+    if sections[1..].iter().any(|c| !same_weights(&sections[0], c)) {
+        return Err(ModelError::Unsupported(
+            "guided rational sections require proportional aligned weights",
+        ));
+    }
+    // Polynomial guides can certify the same correction to changing sections.
+    // The rational multi-guide tensor fast path below still requires translation.
+    if guides.len() > 1 && guides.iter().any(|g| g.curve.is_rational()) {
+        let first = &sections[0];
+        if sections[1..].iter().any(|section| {
+            let delta = section.points()[0] - first.points()[0];
+            section
+                .points()
+                .iter()
+                .zip(first.points())
+                .any(|(p, q)| p.distance(*q + delta) > 1e-8)
+        }) {
+            return Err(ModelError::Unsupported(
+                "multiple periodic guides require translated sections",
+            ));
+        }
+    }
+    let weights = normalized_weights(&sections[0]);
+    let common = sections
+        .iter()
+        .map(|c| {
+            NurbsCurve::new(
+                c.degree(),
+                c.knots().clone(),
+                c.points().to_vec(),
+                Some(weights.clone()),
+            )?
+            .with_periodic(c.is_periodic())
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let base = NurbsSurface::skin(&common, Some(parameters), options.degree)?;
+    let guide_curve = guide.curve.over(0., 1.)?;
+    for guide in &guides {
+        let curve = guide.curve.over(0., 1.)?;
+        for (section, &v) in sections.iter().zip(parameters) {
+            if section.point(guide.parameter).distance(curve.point(v)) > 1e-9 {
+                return Err(bad(
+                    "guide does not intersect its prescribed section station",
+                ));
+            }
+        }
+    }
+    let surface = if guides.len() > 1 && guide_curve.is_rational() {
+        // Multiple periodic guides have already certified translated sections.
+        // Preserve the smaller exact tensor sum used by a single rational rail.
+        translated_surface(
+            &sections[0],
+            &guide_curve.clamped()?,
+            sections[0].point(guide.parameter),
+        )?
+    } else {
+        // The denominator depends only on U, so every longitudinal control row
+        // and the held-U rail are polynomial in V. Add the same guide-minus-rail
+        // correction to every row. A rational guide needs denominator products.
+        let (_, nv) = base.counts();
+        let mut rows = base
+            .points()
+            .chunks(nv)
+            .map(|row| NurbsCurve::new(base.v_degree(), base.v_knots().clone(), row.to_vec(), None))
+            .collect::<Result<Vec<_>, _>>()?;
+        let rail = base.iso_curve(false, guide.parameter)?;
+        rows.push(NurbsCurve::new(
+            rail.degree(),
+            rail.knots().clone(),
+            rail.points().to_vec(),
+            None,
+        )?);
+        let nu = base.counts().0;
+        let rows = if guide_curve.is_rational() {
+            rational_rows(&rows, &guide_curve)?
+        } else {
+            rows.push(guide_curve.clone());
+            let rows = compatible_curves(&rows)?;
+            rows[..nu]
+                .iter()
+                .map(|row| {
+                    NurbsCurve::new(
+                        row.degree(),
+                        row.knots().clone(),
+                        row.points()
+                            .iter()
+                            .zip(rows[nu].points())
+                            .zip(rows[nu + 1].points())
+                            .map(|((point, held), target)| *point + (*target - *held))
+                            .collect(),
+                        None,
+                    )
+                })
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let v = &rows[0];
+        NurbsSurface::new(
+            openkernel_geom::NurbsDirection {
+                degree: base.u_degree(),
+                knots: base.u_knots().clone(),
+                count: nu,
+            },
+            openkernel_geom::NurbsDirection {
+                degree: v.degree(),
+                knots: v.knots().clone(),
+                count: v.points().len(),
+            },
+            rows.iter()
+                .flat_map(|row| row.points().iter().copied())
+                .collect(),
+            Some(
+                weights
+                    .iter()
+                    .flat_map(|w| {
+                        (0..v.points().len()).map(move |j| *w * v.weights().map_or(1., |wv| wv[j]))
+                    })
+                    .collect(),
+            ),
+        )?
+        .with_periodic(sections[0].is_periodic(), false)?
+    };
+    for (section, &v) in sections.iter().zip(parameters) {
+        agree(section, &surface.iso_curve(true, v)?)?;
+    }
+    // A station-only check misses guides that disagree between sections.
+    // Compatible complete control nets certify every supplied rail, including
+    // a redundant pair at both ends of the periodic seam.
+    for guide in guides {
+        agree(
+            &guide.curve.over(0., 1.)?,
+            &surface.iso_curve(false, guide.parameter)?,
+        )?;
+    }
+    Ok(surface)
+}
+fn posed(curve: &NurbsCurve, yes: bool) -> NurbsCurve {
+    if !yes {
+        return curve.clone();
+    }
+    let points = curve
+        .points()
+        .iter()
+        .map(|p| Vec3::new(p.z + 2.7, p.x - 1.3, p.y + 0.8))
+        .collect();
+    NurbsCurve::new(
+        curve.degree(),
+        curve.knots().clone(),
+        points,
+        curve.weights().map(<[f64]>::to_vec),
+    )
+    .unwrap()
+    .with_periodic(curve.is_periodic())
+    .unwrap()
+}
+fn main() {
+    let out = std::path::PathBuf::from(std::env::args().nth(1).expect("output directory"));
+
+    std::fs::create_dir_all(&out).unwrap();
+
+    for scale in [0.01, 1.] {
+        for reverse in [false, true] {
+            for pose in [false, true] {
+                for mode in 0..3 {
+                    let key = format!("{scale}-{reverse}-{pose}-{mode}");
+                    let flare = [0.25, -0.2, 0.4][mode];
+                    let ring =
+                        NurbsCurve::conic(Vec3::ZERO, Vec3::X * scale, Vec3::Y * scale).unwrap();
+                    let ring = if reverse { ring.reversed() } else { ring };
+                    let ring = ring.over(0., 1.).unwrap();
+                    let offsets = vec![
+                        Vec3::ZERO,
+                        Vec3::new(0.4 / 3., -0.3 / 6., 1.) * scale,
+                        Vec3::new(0.4 / 3., 0.3 / 6., 2.) * scale,
+                        Vec3::Z * (3. * scale),
+                    ];
+                    let path_weights = [1., 0.8, 1.2, 1.];
+                    let path = NurbsCurve::new(
+                        3,
+                        KnotVector::bezier(3, 0., 1.).unwrap(),
+                        offsets.clone(),
+                        Some(path_weights.to_vec()),
+                    )
+                    .unwrap();
+                    let q = |v: f64| path.point(v);
+                    let parameters = vec![0., 0.5, 1.];
+                    let sections: Vec<_> = parameters
+                        .iter()
+                        .map(|&v| {
+                            let expanded = ring.transformed(
+                                &Transform::scaling(Vec3::ZERO, 1. + flare * v).unwrap(),
+                            );
+                            posed(&expanded.transformed(&Transform::translation(q(v))), pose)
+                        })
+                        .collect();
+                    let at = match mode {
+                        0 => vec![0.125, 0.625],
+                        1 => vec![0., 0.5, 1.],
+                        _ => vec![0.125, 0.5, 0.875],
+                    };
+                    let guides: Vec<_> = at
+                        .iter()
+                        .map(|&u| {
+                            let p = ring.point(u);
+                            // Exact degree-four Bernstein product of the linear
+                            // radius and cubic rational denominator, plus translation.
+                            let mut points = Vec::new();
+                            let mut weights = Vec::new();
+                            for i in 0..=4 {
+                                let t = i as f64 / 4.;
+                                let mut h = Vec3::ZERO;
+                                let mut w = 0.;
+                                if i < 4 {
+                                    let a = (1. - t) * path_weights[i];
+                                    h += (p + offsets[i]) * a;
+                                    w += a;
+                                }
+                                if i > 0 {
+                                    let a = t * path_weights[i - 1];
+                                    h += (p * (1. + flare) + offsets[i - 1]) * a;
+                                    w += a;
+                                }
+                                points.push(h / w);
+                                weights.push(w);
+                            }
+                            let curve = NurbsCurve::new(
+                                4,
+                                KnotVector::bezier(4, 0., 1.).unwrap(),
+                                points,
+                                Some(weights),
+                            )
+                            .unwrap();
+                            for j in 0..=32 {
+                                let v = j as f64 / 32.;
+                                assert!(
+                                    curve.point(v).distance(p * (1. + flare * v) + q(v)) < 1e-10
+                                );
+                            }
+                            SheetGuide {
+                                parameter: u,
+                                curve: posed(&curve, pose),
+                            }
+                        })
+                        .collect();
+                    let options = SheetLoftOptions {
+                        degree: 2,
+                        parameters: Some(parameters),
+                        guides: guides.clone(),
+                    };
+                    println!("CASE {key} original {:?}",loft_sheet(&sections,&SheetLoftOptions{guides:vec![guides[0].clone()],..options.clone()}).map(|_|"built"));
+ let normalized=sections.iter().map(|c|c.over(0.,1.)).collect::<Result<Vec<_>,_>>().unwrap();
+ let normalized=compatible_curves(&normalized).unwrap();
+ let s=guided_translation(&normalized,options.parameters.as_ref().unwrap(),&SheetLoftOptions{guides:vec![guides[0].clone()],..options.clone()}).unwrap();
+ let mut maximum:f64=0.;
+ for i in 0..=48 {for j in 0..=24 {
+ let (u,v)=(i as f64/48.,j as f64/24.);
+ let p=ring.point(u)*(1.+flare*v)+q(v);
+ let expected=if pose {Vec3::new(p.z+2.7,p.x-1.3,p.y+0.8)} else {p};
+ maximum=maximum.max(s.point(u,v).distance(expected));}}
+ println!("ANALYTIC_GRID_DIAGNOSTIC_ONLY {maximum:e}");
+ return;
+ }}}}
+}

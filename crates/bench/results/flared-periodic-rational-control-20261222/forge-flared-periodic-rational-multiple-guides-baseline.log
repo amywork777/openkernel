@@ -1,0 +1,18 @@
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 1.26s
+
+thread 'main' (78363263) panicked at crates/bench/examples/flared_periodic_rational_multiple_sheet_guides.rs:156:22:
+called `Result::unwrap()` on an `Err` value: BadProfile("guided loft exceeds its complete-curve interpolation tolerance")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+Traceback (most recent call last):
+  File "/tmp/forge-flared-periodic-rational-multiple-guides-baseline-run.py", line 45, in <module>
+    run([str(root/'target/release/examples/flared_periodic_rational_multiple_sheet_guides'),str(out),'--record-baseline'],600)
+  File "/tmp/forge-flared-periodic-rational-multiple-guides-baseline-run.py", line 29, in run
+    assert proc.returncode==0,(cmd,proc.returncode)
+AssertionError: (['/Users/amyzhou/.codex/worktrees/62b9/openkernel/target/release/examples/flared_periodic_rational_multiple_sheet_guides', '/tmp/forge-flared-periodic-rational-multiple-guides-baseline', '--record-baseline'], 101)
+Traceback (most recent call last):
+  File "/tmp/forge-flared-periodic-rational-multiple-guides-baseline-run.py", line 45, in <module>
+    run([str(root/'target/release/examples/flared_periodic_rational_multiple_sheet_guides'),str(out),'--record-baseline'],600)
+  File "/tmp/forge-flared-periodic-rational-multiple-guides-baseline-run.py", line 29, in run
+    assert proc.returncode==0,(cmd,proc.returncode)
+AssertionError: (['/Users/amyzhou/.codex/worktrees/62b9/openkernel/target/release/examples/flared_periodic_rational_multiple_sheet_guides', '/tmp/forge-flared-periodic-rational-multiple-guides-baseline', '--record-baseline'], 101)

@@ -1,0 +1,28 @@
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+error[E0505]: cannot move out of `options.parameters` because it is borrowed
+   --> crates/bench/examples/diagnose_flared_rational_control.rs:484:77
+    |
+476 | ...                let options = SheetLoftOptions {
+    |                        ------- binding `options` declared here
+...
+484 | ... s=guided_translation(&normalized,options.parameters.as_ref().unwrap(),&SheetLoftOptions{guides:vec![guides[0].clone()],..options}).u...
+    |       ------------------             ------------------                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ move out of `options.parameters` occurs here
+    |       |                              |
+    |       |                              borrow of `options.parameters` occurs here
+    |       borrow later used by call
+    |
+help: consider cloning the value if the performance cost is acceptable
+    |
+484 |  let s=guided_translation(&normalized,options.parameters.clone().as_ref().unwrap(),&SheetLoftOptions{guides:vec![guides[0].clone()],..options}).unwrap();
+    |                                                         ++++++++
+
+For more information about this error, try `rustc --explain E0505`.
+error: could not compile `openkernel-bench` (example "diagnose_flared_rational_control") due to 1 previous error
+Traceback (most recent call last):
+  File "/tmp/forge-flared-rational-control-diagnostic-run.py", line 24, in <module>
+    assert p.returncode==0,(phase,p.returncode)
+AssertionError: ('compile', 101)
+Traceback (most recent call last):
+  File "/tmp/forge-flared-rational-control-diagnostic-run.py", line 24, in <module>
+    assert p.returncode==0,(phase,p.returncode)
+AssertionError: ('compile', 101)

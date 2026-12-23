@@ -1,0 +1,38 @@
+   Compiling openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+error[E0425]: cannot find type `GeomError` in this scope
+ --> crates/bench/examples/diagnose_flared_rational_control.rs:7:72
+  |
+7 | fn compatible_curves(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, GeomError> {
+  |                                                                        ^^^^^^^^^ not found in this scope
+  |
+help: you might be missing a type parameter
+  |
+7 | fn compatible_curves<GeomError>(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, GeomError> {
+  |                     +++++++++++
+
+warning: unused import: `Surface`
+ --> crates/bench/examples/diagnose_flared_rational_control.rs:3:58
+  |
+3 | use openkernel_geom::{KnotVector,NurbsCurve,NurbsSurface,Surface};
+  |                                                          ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0433]: cannot find type `GeomError` in this scope
+  --> crates/bench/examples/diagnose_flared_rational_control.rs:15:20
+   |
+15 |         return Err(GeomError::CountMismatch("periodicity of compatible curves"));
+   |                    ^^^^^^^^^ use of undeclared type `GeomError`
+
+Some errors have detailed explanations: E0425, E0433.
+For more information about an error, try `rustc --explain E0425`.
+warning: `openkernel-bench` (example "diagnose_flared_rational_control") generated 1 warning
+error: could not compile `openkernel-bench` (example "diagnose_flared_rational_control") due to 2 previous errors; 1 warning emitted
+Traceback (most recent call last):
+  File "/tmp/forge-flared-rational-control-diagnostic-run.py", line 24, in <module>
+    assert p.returncode==0,(phase,p.returncode)
+AssertionError: ('compile', 101)
+Traceback (most recent call last):
+  File "/tmp/forge-flared-rational-control-diagnostic-run.py", line 24, in <module>
+    assert p.returncode==0,(phase,p.returncode)
+AssertionError: ('compile', 101)
