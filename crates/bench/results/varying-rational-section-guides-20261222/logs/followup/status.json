@@ -1,0 +1,153 @@
+{
+  "label": "legacy-followup",
+  "pid": 75595,
+  "runner": "/tmp/forge-varying-rational-sections-run.py",
+  "runner_sha256": "f8361da4922d702ce65a18666d4da678b38798f45e861c16fb855c7946a984a1",
+  "started": "2026-12-22T23:27:55.456947-08:00",
+  "log_dir": "/tmp/forge-varying-rational-sections/legacy-followup",
+  "state": "complete",
+  "env": "PATH=/Users/amyzhou/.cargo/bin:inherited CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--test",
+        "sheet_flared_periodic_multiple_guides",
+        "--test",
+        "sheet_flared_rational_guide_control",
+        "--test",
+        "sheet_periodic_rational_multiple_guides",
+        "--test",
+        "sheet_periodic_multiple_guides",
+        "--test",
+        "sheet_rational_guide_shapes",
+        "--test",
+        "sheet_rational_multiple_guides",
+        "--test",
+        "sheet_unclamped_parameters",
+        "--test",
+        "sheet_rational_guide_translations",
+        "--test",
+        "sheet_rational_guide_families",
+        "--test",
+        "sheet_periodic_lofts",
+        "--test",
+        "sheet_practical_loft",
+        "--test",
+        "sheet_guided_rational_lofts",
+        "--test",
+        "sheet_unpaired_rational_coons",
+        "--test",
+        "sheet_varying_rational_sections",
+        "--test",
+        "sheet_unequal_weight_guides"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/legacy-followup/0.log",
+      "started": "2026-12-22T23:38:32.709574-08:00",
+      "exit_code": 0,
+      "seconds": 5.0,
+      "log_sha256": "9f6d88a0cb81cd4f0039185f952a8964b6e05a1b3b45a39c413135872c5c2fff"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--lib",
+        "sheet::"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/legacy-followup/1.log",
+      "started": "2026-12-22T23:38:37.722928-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "b323e7eb9e0bfd37a1f6683700c1aeb4aa7c7d881df6ec94cfad72dd45b74426"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "diagnose_section_denominator_growth",
+        "--release",
+        "--locked",
+        "--offline"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/legacy-followup/2.log",
+      "started": "2026-12-22T23:38:38.731410-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "204b6d1f0330a3cbe6dcc40b6313b780dc0a13e2e1e792ac7b99b295ac263a41"
+    },
+    {
+      "command": [
+        "target/release/examples/diagnose_section_denominator_growth",
+        "/tmp/forge-varying-rational-sections-growth"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/legacy-followup/3.log",
+      "started": "2026-12-22T23:38:39.739253-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "baf543f7ebc4d8de9a19629f2c04f64b2f93d5b8220f39500246b62e023bd6f0"
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/legacy-followup/4.log",
+      "started": "2026-12-22T23:38:40.747269-08:00",
+      "exit_code": 0,
+      "seconds": 3.0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "openkernel-model",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/legacy-followup/5.log",
+      "started": "2026-12-22T23:38:43.758189-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "eba67a4d37174d15f356b18425d8ab1489a174f09e64843a6d1e57c279987bfb"
+    }
+  ],
+  "updated": "2026-12-22T23:38:44.767527-08:00",
+  "free_bytes": 39672328192,
+  "head": "9b42ff80741d4a0bd048bb85d80f241b26ab921d",
+  "tree_status": " M crates/model/src/sheet/lofting.rs\n M crates/model/tests/sheet_guided_rational_lofts.rs\n M crates/model/tests/sheet_rational_guide_families.rs\n M crates/model/tests/sheet_rational_guide_translations.rs\n M crates/model/tests/sheet_rational_multiple_guides.rs\n?? crates/bench/examples/diagnose_section_denominator_growth.rs\n?? crates/bench/examples/legacy_unequal_weight_guides.rs\n?? crates/bench/results/varying-rational-section-guides-20261222/candidate/\n?? crates/bench/results/varying-rational-section-guides-20261222/forge-varying-rational-sections-legacy-audit.py\n?? crates/bench/results/varying-rational-section-guides-20261222/forge-varying-rational-sections-pipeline.py\n?? crates/bench/results/varying-rational-section-guides-20261222/legacy/\n?? crates/bench/results/varying-rational-section-guides-20261222/logs/\n?? crates/model/tests/sheet_unequal_weight_guides.rs\n?? crates/model/tests/sheet_varying_rational_sections.rs\n",
+  "worktree_diff_sha256": "a794f4c57ae6247976ff54196f4c1c7059322367f11666005ae2b11c49fb548b"
+}

@@ -1,0 +1,14 @@
+{
+ "occt_max_degree": 25,
+ "files": {
+  "five-denominators-1-guides.step": {
+   "sha256": "a5bca3d4e7098ff35ebb358eeb84f84efa0b0ef1712fd68c1e12102799146270",
+   "read": true,
+   "roots": 1,
+   "null": false,
+   "faces": 1,
+   "valid": true,
+   "area": 4.8133735539764695
+  }
+ }
+}

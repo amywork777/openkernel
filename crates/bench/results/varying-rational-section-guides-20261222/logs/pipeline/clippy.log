@@ -1,0 +1,9 @@
+    Checking openkernel-math v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/math)
+    Checking openkernel-geom v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/geom)
+    Checking openkernel-topo v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/topo)
+    Checking openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Checking openkernel-step v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/step)
+    Checking openkernel-xt v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/xt)
+    Checking openkernel-corpus v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/corpus)
+    Checking openkernel-bench v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench)
+    Finished `release` profile [optimized] target(s) in 10.29s

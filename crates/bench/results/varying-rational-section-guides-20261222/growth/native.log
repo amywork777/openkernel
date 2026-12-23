@@ -1,0 +1,3 @@
+five-denominators-1-guides degrees 16 2 section_error 5.094943980303308e-15 area 4.813373553976482
+five-denominators-1-guides native STEP readback true
+five-denominators-2-guides refused: bad profile: guided loft exceeds its complete-curve interpolation tolerance

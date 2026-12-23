@@ -1,0 +1,145 @@
+diff --git a/crates/model/src/sheet/lofting.rs b/crates/model/src/sheet/lofting.rs
+index 5778caea..b8c2c226 100644
+--- a/crates/model/src/sheet/lofting.rs
++++ b/crates/model/src/sheet/lofting.rs
+@@ -32,21 +32,24 @@ impl Default for SheetLoftOptions {
+ /// Loft consistently open or periodic sections of differing degrees/knots.
+ /// Unguided lofts retain rational sections and periodic seams. A periodic loft
+ /// is an uncapped sheet bounded only by its first and last section rings.
+-/// Open sections support multiple open guides. Rational section and guide
+-/// families each require proportional aligned weights; the two families may
+-/// have unrelated denominators. Exact products may raise degree/multiplicity
+-/// in both directions. Interior guides use transverse polynomial continuation
+-/// over the full section chart, retaining the chosen section-interpolant degree.
+-/// Periodic sections support open polynomial guides with proportional aligned
+-/// section weights. One guide translates each interpolated section; multiple
+-/// guides must prescribe that same complete additive correction, even when the
+-/// section shapes change. Rational or mixed guides use exact denominator products
+-/// for that same common correction. Independent rail deformations remain unsupported.
+-/// One open rational guide also supports changing section shapes with
+-/// proportional aligned weights. Exact polynomial products represent its
+-/// additive correction to the section interpolant; V degree and multiplicity
+-/// may increase. Translated sections retain the smaller exact tensor sum and
+-/// the guide's degree and knots in V.
++/// Guided sections with different denominators are first rewritten, unmoved,
++/// over one exact common denominator; guides then correct their Cartesian
++/// interpolant. This raises the section degree and multiplicity, and sections
++/// beyond a fixed size limit are refused. Unguided lofts are unaffected. Open
++/// sections support multiple open guides. Rational guide families require
++/// proportional aligned weights; the two families may have unrelated
++/// denominators. Exact products may raise degree/multiplicity in both
++/// directions. Interior guides use transverse polynomial continuation over the
++/// full section chart, retaining the chosen section-interpolant degree. Periodic
++/// sections support open polynomial guides. One guide translates each
++/// interpolated section; multiple guides must prescribe that same complete
++/// additive correction, even when the section shapes change. Rational or mixed
++/// guides use exact denominator products for that same common correction.
++/// Independent rail deformations remain unsupported. One open rational guide
++/// also supports changing section shapes. Exact polynomial products represent
++/// its additive correction to the section interpolant; V degree and multiplicity
++/// may increase. Translated sections retain the smaller exact tensor sum and the
++/// guide's degree and knots in V.
+ /// Guides may include boundary or interior rails, including a single rail.
+ /// An additive interpolated correction retains all sections and guides, checked
+ /// by complete compatible control nets. No automatic rail matching, fairness
+@@ -91,6 +94,11 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
+     {
+         return Err(bad("loft stations must increase from zero to one"));
+     }
++    let sections = if options.guides.is_empty() {
++        sections
++    } else {
++        common_denominator(sections)?
++    };
+     // Periodic rails must prescribe one common correction, not an open Gordon
+     // network. Reuse exact rational correction and complete-curve certificates.
+     if options.guides.len() > 1
+@@ -242,6 +250,88 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
+     }
+     patches::sheet(surface)
+ }
++
++// Balanced products double the degree with each doubling of distinct
++// denominators, and later guide corrections can double it once more. Refuse
++// sections beyond these sizes before any product allocates.
++const MAX_COMMON_DEGREE: usize = 16;
++const MAX_COMMON_CONTROLS: usize = 2048;
++
++// Balanced exact product of a leading vector field and scalar denominators.
++// Equal factor counts give equal degrees and knots, whatever their order.
++fn product_tree(factors: &[NurbsCurve]) -> Result<NurbsCurve, ModelError> {
++    if let [factor] = factors {
++        return Ok(factor.clone());
++    }
++    let (left, right) = factors.split_at(factors.len().div_ceil(2));
++    patches::product(&product_tree(left)?, &product_tree(right)?)
++}
++
++// Rewrite compatible sections Ni/Wi over one positive denominator, unmoved:
++// Ni*product(Wj, j != i) / product(Wj), over the distinct denominators only.
++// Cartesian section interpolation and guide corrections then stay exact.
++fn common_denominator(sections: Vec<NurbsCurve>) -> Result<Vec<NurbsCurve>, ModelError> {
++    if sections[1..].iter().all(|c| same_weights(&sections[0], c)) {
++        return Ok(sections);
++    }
++    let mut distinct: Vec<&NurbsCurve> = Vec::new();
++    let mut families = Vec::new();
++    for section in &sections {
++        let held = distinct.iter().position(|c| same_weights(c, section));
++        families.push(held.unwrap_or(distinct.len()));
++        if held.is_none() {
++            distinct.push(section);
++        }
++    }
++    let spans = sections[0].knots().distinct().0.len() - 1;
++    let degree = distinct
++        .len()
++        .checked_next_power_of_two()
++        .and_then(|factor| factor.checked_mul(sections[0].degree()))
++        .filter(|degree| *degree <= MAX_COMMON_DEGREE);
++    if !degree
++        .and_then(|degree| degree.checked_mul(spans))
++        .is_some_and(|controls| controls < MAX_COMMON_CONTROLS)
++    {
++        return Err(ModelError::Unsupported(
++            "guided rational sections exceed the common denominator size limit",
++        ));
++    }
++    let denominators = distinct
++        .iter()
++        .map(|c| Ok(patches::homogeneous(c)?[1].clone()))
++        .collect::<Result<Vec<_>, ModelError>>()?;
++    let weights: Vec<_> = product_tree(&denominators)?
++        .points()
++        .iter()
++        .map(|p| p.x)
++        .collect();
++    sections
++        .iter()
++        .zip(families)
++        .map(|(section, family)| {
++            let mut factors = denominators.clone();
++            factors.remove(family);
++            factors.insert(0, patches::homogeneous(section)?[0].clone());
++            let numerator = product_tree(&factors)?;
++            let common = NurbsCurve::new(
++                numerator.degree(),
++                numerator.knots().clone(),
++                numerator
++                    .points()
++                    .iter()
++                    .zip(&weights)
++                    .map(|(n, w)| *n / *w)
++                    .collect(),
++                Some(weights.clone()),
++            )?
++            .with_periodic(section.is_periodic())?;
++            agree(section, &common)?;
++            Ok(common)
++        })
++        .collect()
++}
++
+ // B=N/W with W depending only on U. The polynomial Gordon correction H
+ // gives (N+W*H)/W. Multiply each U column exactly, then align the numerator
+ // fields; Cartesian control addition alone would lose W*H.

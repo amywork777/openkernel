@@ -1,0 +1,349 @@
+{
+  "label": "candidate-pipeline",
+  "pid": 44178,
+  "runner": "/tmp/forge-varying-rational-sections-pipeline.py",
+  "started": "2026-12-22T23:19:27.073846-08:00",
+  "log_dir": "/tmp/forge-varying-rational-sections/candidate-pipeline",
+  "publication_allowed": false,
+  "sha256": {
+    "red_test": "f581a3d504b0631bf971a966212bc4d38958ea9c2ab0b912432b249350d03b44",
+    "original_lofting": "79413a8e223696d86954a155ee93de5239e39bf4d30ce606b93fd2bd6725d3f8",
+    "fixture": "831870385f933088153d04b7ffd15ae6f2c9e13b0107bc1a21c70c2159ce1138",
+    "candidate_lofting": "8885aaab5f4fe938e3b340b9025fdabaf427226e7f841cb7f24c0529a4ec740d",
+    "candidate_test": "1de815570da44ab1cf9527aa204d4d57fddf389c75a8b6b6a4ebfe20d055b8a1",
+    "legacy_fixture": "520fb0003a3caab68edc586dd40c42487efd7757b34185b726b5e9dbcc032150",
+    "referee": "bba4dad07e060d9762438dcf0b7d09acc0e3624f8803ecf816224303782abc5b",
+    "legacy_audit": "811d6f252c173aa449808b233b634647217d36f65a58e6b4e9a9274c354d0d44",
+    "pipeline": "ba999370fe7e272168ea0f02f6d71743933d0b01fbabc000292fb91492349dbe"
+  },
+  "steps": [
+    {
+      "name": "legacy-tests-baseline",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--test",
+        "sheet_flared_periodic_multiple_guides",
+        "--test",
+        "sheet_flared_rational_guide_control",
+        "--test",
+        "sheet_periodic_rational_multiple_guides",
+        "--test",
+        "sheet_periodic_multiple_guides",
+        "--test",
+        "sheet_rational_guide_shapes",
+        "--test",
+        "sheet_rational_multiple_guides",
+        "--test",
+        "sheet_unclamped_parameters",
+        "--test",
+        "sheet_rational_guide_translations",
+        "--test",
+        "sheet_rational_guide_families",
+        "--test",
+        "sheet_periodic_lofts",
+        "--test",
+        "sheet_practical_loft",
+        "--test",
+        "sheet_guided_rational_lofts",
+        "--test",
+        "sheet_unpaired_rational_coons"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/legacy-tests-baseline.log",
+      "started": "2026-12-22T23:25:41.821424-08:00",
+      "exit_code": 0,
+      "seconds": 8.0,
+      "log_sha256": "a96b983d72efea606306e762e2a6f2fb816f7de6875f70bf1594803c5ef1ef67"
+    },
+    {
+      "name": "legacy-fixture-build-baseline",
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "legacy_unequal_weight_guides",
+        "--release",
+        "--locked",
+        "--offline"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/legacy-fixture-build-baseline.log",
+      "started": "2026-12-22T23:25:49.843735-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "a91b7d18e2d05cb7d79ceece8d395359b12bb4815fcb6352f35d822aa4bd7ff9"
+    },
+    {
+      "name": "legacy-native-baseline",
+      "command": [
+        "target/release/examples/legacy_unequal_weight_guides",
+        "/tmp/forge-varying-rational-sections-legacy-baseline"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/legacy-native-baseline.log",
+      "started": "2026-12-22T23:25:50.853427-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "202d42e10c29144ea687d8f141fb4742fbecd86e30b7b928c108319715f98c54"
+    },
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/fmt.log",
+      "started": "2026-12-22T23:25:51.957417-08:00",
+      "exit_code": 0,
+      "seconds": 2.0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "new-regression",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--test",
+        "sheet_varying_rational_sections"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/new-regression.log",
+      "started": "2026-12-22T23:25:53.968749-08:00",
+      "exit_code": 0,
+      "seconds": 29.6,
+      "log_sha256": "f48bcdcf8b7155628f7fdba1a1657d117076fd7bfbfe48cad29a5d1a5a8009ec"
+    },
+    {
+      "name": "sheet-unit-tests",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--lib",
+        "sheet::"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/sheet-unit-tests.log",
+      "started": "2026-12-22T23:26:23.568787-08:00",
+      "exit_code": 0,
+      "seconds": 19.5,
+      "log_sha256": "1bbfd4b09692a80a84c46c39b2c3ba86fcb480b437749aebb7e1a52c16c7171a"
+    },
+    {
+      "name": "legacy-tests-candidate",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--test",
+        "sheet_flared_periodic_multiple_guides",
+        "--test",
+        "sheet_flared_rational_guide_control",
+        "--test",
+        "sheet_periodic_rational_multiple_guides",
+        "--test",
+        "sheet_periodic_multiple_guides",
+        "--test",
+        "sheet_rational_guide_shapes",
+        "--test",
+        "sheet_rational_multiple_guides",
+        "--test",
+        "sheet_unclamped_parameters",
+        "--test",
+        "sheet_rational_guide_translations",
+        "--test",
+        "sheet_rational_guide_families",
+        "--test",
+        "sheet_periodic_lofts",
+        "--test",
+        "sheet_practical_loft",
+        "--test",
+        "sheet_guided_rational_lofts",
+        "--test",
+        "sheet_unpaired_rational_coons"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/legacy-tests-candidate.log",
+      "started": "2026-12-22T23:26:43.115527-08:00",
+      "exit_code": 101,
+      "seconds": 8.0,
+      "log_sha256": "affccca9b1e1cedfd246ac9025d95feefc45ec233b1d86d9e4611550bd53cf95"
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "openkernel-model",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/clippy.log",
+      "started": "2026-12-22T23:26:51.139656-08:00",
+      "exit_code": 0,
+      "seconds": 10.5,
+      "log_sha256": "5eef6b6bff73e0d7c6dbe4d38bd91b86e9fcb34f22c2d30d85ae1238168a6c91"
+    },
+    {
+      "name": "candidate-build",
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "varying_rational_section_guides",
+        "--example",
+        "legacy_unequal_weight_guides",
+        "--release",
+        "--locked",
+        "--offline"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/candidate-build.log",
+      "started": "2026-12-22T23:27:01.688365-08:00",
+      "exit_code": 0,
+      "seconds": 2.0,
+      "log_sha256": "de0bbf9a82492be9de15632f7f0d249f3ffb9d6fc98f425f418991ebab7302a0"
+    },
+    {
+      "name": "candidate-native",
+      "command": [
+        "target/release/examples/varying_rational_section_guides",
+        "/tmp/forge-varying-rational-sections-candidate"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/candidate-native.log",
+      "started": "2026-12-22T23:27:03.702903-08:00",
+      "exit_code": 0,
+      "seconds": 1.5,
+      "log_sha256": "c2b2c61ca985915744797040c55c7617edd823fd048049b86f9d421e9c40d8ce"
+    },
+    {
+      "name": "legacy-native-candidate",
+      "command": [
+        "target/release/examples/legacy_unequal_weight_guides",
+        "/tmp/forge-varying-rational-sections-legacy-candidate"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/legacy-native-candidate.log",
+      "started": "2026-12-22T23:27:05.214605-08:00",
+      "exit_code": 0,
+      "seconds": 0.5,
+      "log_sha256": "202d42e10c29144ea687d8f141fb4742fbecd86e30b7b928c108319715f98c54"
+    },
+    {
+      "name": "candidate-referee",
+      "command": [
+        "/usr/bin/python3",
+        "/tmp/forge-varying-rational-sections-referee.py",
+        "/tmp/forge-varying-rational-sections-candidate",
+        "candidate"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/candidate-referee.log",
+      "started": "2026-12-22T23:27:05.788641-08:00",
+      "exit_code": 0,
+      "seconds": 8.0,
+      "log_sha256": "2056304d09217e5686c169c5243065dc27eea277e9ad95228976f3745497d17d"
+    },
+    {
+      "name": "legacy-audit-baseline",
+      "command": [
+        "/usr/bin/python3",
+        "/tmp/forge-varying-rational-sections-legacy-audit.py",
+        "/tmp/forge-varying-rational-sections-legacy-baseline",
+        "baseline"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/legacy-audit-baseline.log",
+      "started": "2026-12-22T23:27:05.793108-08:00",
+      "exit_code": 0,
+      "seconds": 8.0,
+      "log_sha256": "2b16c815db67a4d72e12000a8ac5a845583961aaf0f7c367aa5f11b0c84c6e0a"
+    },
+    {
+      "name": "legacy-audit-candidate",
+      "command": [
+        "/usr/bin/python3",
+        "/tmp/forge-varying-rational-sections-legacy-audit.py",
+        "/tmp/forge-varying-rational-sections-legacy-candidate",
+        "candidate"
+      ],
+      "log": "/tmp/forge-varying-rational-sections/candidate-pipeline/legacy-audit-candidate.log",
+      "started": "2026-12-22T23:27:05.797753-08:00",
+      "exit_code": 0,
+      "seconds": 8.0,
+      "log_sha256": "7f1330b0aca4901d6487baf986714e88179e0247d942c9f946edaa8281292fbd"
+    }
+  ],
+  "state": "checks_complete_legacy_discrepancies_unresolved",
+  "updated": "2026-12-22T23:27:13.834346-08:00",
+  "free_bytes": 40908017664,
+  "red_results": {
+    "rails_that_miss_varying_sections_or_their_complete_curve_are_rejected": "FAILED",
+    "periodic_sections_with_different_denominators_keep_their_seam_and_rails": "FAILED",
+    "varying_denominators_match_the_closed_form_cartesian_interpolant": "FAILED",
+    "unguided_varying_sections_still_interpolate_homogeneously": "ok"
+  },
+  "preserved_sha256": {
+    "lofting-original.rs": "79413a8e223696d86954a155ee93de5239e39bf4d30ce606b93fd2bd6725d3f8",
+    "regression-red-status.json": "3a4b1c0836ad4542ee63cba1da0af2edfb07df4e7e0ae7193da6b060fe904c54",
+    "regression-red.log": "757ff885d206720a281061deff78b61a6b591194c1b304c8f7c86e4e1c1d8b69",
+    "regression-red.rs": "f581a3d504b0631bf971a966212bc4d38958ea9c2ab0b912432b249350d03b44",
+    "sheet_flared_periodic_multiple_guides.rs": "21854ca63200b5592e41fc8ccb3003442d445160cecca613887e082fd2609138",
+    "sheet_flared_rational_guide_control.rs": "50d01f6fff22a2fbb1a53e54001da5a8ea8dad3b41cb562b964e25800337ba0d",
+    "sheet_guided_rational_lofts.rs": "c6d61c3f03ce3b0e7e65377e6045a1b891f88ec0590c91070a2ca3348f82e676",
+    "sheet_periodic_lofts.rs": "b6429536b02b7efdd2623c959a83160bc1cd375f6396effdf069f6547be298c4",
+    "sheet_periodic_multiple_guides.rs": "5769a8f1fb1d865f44f2a1dca3124c9a582d6ae0abc39ccf2b76ef7828dc712e",
+    "sheet_periodic_rational_multiple_guides.rs": "95107926ea1cdf56784fd43087e4a06d85a0307c4d78193caaec30dc13c694d9",
+    "sheet_practical_loft.rs": "2c931c87ca534a522af0f7d805ed30d96ef7b173861c5ecf000afe5ca2cbee1f",
+    "sheet_rational_guide_families.rs": "b661cc4f310ba4321555023d3d6b9d7b0f1c9e0e9b21bb49a678ed4f6395e26d",
+    "sheet_rational_guide_shapes.rs": "5c582c5a4ba60b6972e163b5b1cf4c2ad949045f82fc1e99755be3ad3e89948c",
+    "sheet_rational_guide_translations.rs": "4393d12f53150090cc9f9ee2c6d5698bef988399b61ac61b82842991480a813d",
+    "sheet_rational_multiple_guides.rs": "86bba31857bd57844916f16dcac902d9eaed997d6f49084cc64a78985c388886",
+    "sheet_unclamped_parameters.rs": "0511ae2563a1c26afc4f89259ea897a66f97354361a1d8a7818cd9f5862a6a8a",
+    "sheet_unpaired_rational_coons.rs": "d5aa3821a7341fcf69836c2e64fe75cc55b3240f671292f2e294e8cdb9efd371"
+  },
+  "legacy_baseline_passed": 42,
+  "candidate_applied": "2026-12-22T23:25:51.925210-08:00",
+  "sheet_unit_passed": 12,
+  "legacy_candidate_failed": [
+    "changing_shapes_keep_whole_sections_and_invalid_rational_guides_are_rejected",
+    "multiple_guides_still_require_common_weights_and_distinct_valid_crossings",
+    "rational_guide_families_reject_varying_denominators_and_bad_constraints",
+    "rational_guides_reject_unrelated_denominators_and_incompatible_constraints"
+  ],
+  "legacy_candidate_passed": 38,
+  "candidate_referee": {
+    "state": "all_96_candidate_records_passed",
+    "max_occt_relative_area_error": 1.2392309400865997e-12,
+    "max_native_relative_area_error": 6.616929226765933e-13,
+    "max_position_error": 6.998914983607423e-13
+  },
+  "candidate_records": 96
+}

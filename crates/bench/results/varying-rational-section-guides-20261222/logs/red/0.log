@@ -1,0 +1,39 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 1.31s
+     Running tests/sheet_varying_rational_sections.rs (target/release/deps/sheet_varying_rational_sections-96da4d61bab2a18a)
+
+running 4 tests
+test rails_that_miss_varying_sections_or_their_complete_curve_are_rejected ... FAILED
+test periodic_sections_with_different_denominators_keep_their_seam_and_rails ... FAILED
+test varying_denominators_match_the_closed_form_cartesian_interpolant ... FAILED
+test unguided_varying_sections_still_interpolate_homogeneously ... ok
+
+failures:
+
+---- rails_that_miss_varying_sections_or_their_complete_curve_are_rejected stdout ----
+
+thread 'rails_that_miss_varying_sections_or_their_complete_curve_are_rejected' (83539457) panicked at crates/model/tests/sheet_varying_rational_sections.rs:202:57:
+called `Result::unwrap()` on an `Err` value: Unsupported("guided rational sections require proportional aligned weights")
+
+---- periodic_sections_with_different_denominators_keep_their_seam_and_rails stdout ----
+
+thread 'periodic_sections_with_different_denominators_keep_their_seam_and_rails' (83539456) panicked at crates/model/tests/sheet_varying_rational_sections.rs:179:71:
+called `Result::unwrap()` on an `Err` value: Unsupported("guided rational sections require proportional aligned weights")
+
+---- varying_denominators_match_the_closed_form_cartesian_interpolant stdout ----
+
+thread 'varying_denominators_match_the_closed_form_cartesian_interpolant' (83539459) panicked at crates/model/tests/sheet_varying_rational_sections.rs:123:79:
+called `Result::unwrap()` on an `Err` value: Unsupported("guided rational sections require proportional aligned weights")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    periodic_sections_with_different_denominators_keep_their_seam_and_rails
+    rails_that_miss_varying_sections_or_their_complete_curve_are_rejected
+    varying_denominators_match_the_closed_form_cartesian_interpolant
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_varying_rational_sections`
+error: 1 target failed:
+    `-p openkernel-model --test sheet_varying_rational_sections`

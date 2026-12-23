@@ -1,0 +1,70 @@
+//! Diagnostic only: degree growth with five distinct section denominators.
+use openkernel_geom::{KnotVector, NurbsCurve, Surface};
+use openkernel_math::Vec3;
+use openkernel_model::{loft_sheet, mass_properties, SheetGuide, SheetLoftOptions};
+
+fn bezier(points: Vec<Vec3>, weights: Option<Vec<f64>>) -> NurbsCurve {
+    let degree = points.len() - 1;
+    let knots = KnotVector::bezier(degree, 0., 1.).unwrap();
+    NurbsCurve::new(degree, knots, points, weights).unwrap()
+}
+fn main() {
+    let out = std::path::PathBuf::from(std::env::args().nth(1).unwrap());
+    std::fs::create_dir_all(&out).unwrap();
+    let stations = [0., 0.25, 0.5, 0.75, 1.];
+    let sections: Vec<_> = stations
+        .iter()
+        .zip([0.6, 0.9, 1.2, 0.8, 0.7])
+        .map(|(&v, w)| {
+            let z = Vec3::Z * (3. * v);
+            let points = vec![Vec3::X + z, Vec3::X + Vec3::Y + z, Vec3::Y + z];
+            bezier(points, Some(vec![1., w, 1.]))
+        })
+        .collect();
+    let rail = |parameter, p: Vec3| SheetGuide {
+        parameter,
+        curve: bezier(vec![p, p + Vec3::Z * 3.], None),
+    };
+    for guides in [
+        vec![rail(0., Vec3::X)],
+        vec![rail(0., Vec3::X), rail(1., Vec3::Y)],
+    ] {
+        let name = format!("five-denominators-{}-guides", guides.len());
+        let options = SheetLoftOptions {
+            degree: 2,
+            parameters: Some(stations.to_vec()),
+            guides,
+        };
+        let body = match loft_sheet(&sections, &options) {
+            Ok(body) => body,
+            Err(e) => {
+                println!("{name} refused: {e}");
+                continue;
+            }
+        };
+        let face = body.faces().next().unwrap();
+        let surface = body.surface(body.face(face).surface.unwrap());
+        let Surface::Nurbs(s) = surface.def.as_basic().unwrap() else {
+            panic!("spline support")
+        };
+        let mut worst = 0_f64;
+        for (c, &v) in sections.iter().zip(&stations) {
+            for i in 0..=256 {
+                let u = i as f64 / 256.;
+                worst = worst.max(s.point(u, v).distance(c.point(u)));
+            }
+        }
+        let area = mass_properties(&body).unwrap().area;
+        println!(
+            "{name} degrees {} {} section_error {worst:e} area {area:?}",
+            s.u_degree(),
+            s.v_degree()
+        );
+        let step = openkernel_step::write_text(&body, openkernel_step::Schema::Ap242).unwrap();
+        std::fs::write(out.join(format!("{name}.step")), &step).unwrap();
+        println!(
+            "{name} native STEP readback {}",
+            openkernel_step::read_text(&step).is_ok()
+        );
+    }
+}

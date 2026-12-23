@@ -1,0 +1,37 @@
+{
+  "label": "regression-red",
+  "pid": 18846,
+  "runner": "/tmp/forge-varying-rational-sections-run.py",
+  "runner_sha256": "f8361da4922d702ce65a18666d4da678b38798f45e861c16fb855c7946a984a1",
+  "started": "2026-12-22T23:12:38.846895-08:00",
+  "log_dir": "/tmp/forge-varying-rational-sections/regression-red",
+  "state": "complete",
+  "env": "PATH=/Users/amyzhou/.cargo/bin:inherited CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--test",
+        "sheet_varying_rational_sections",
+        "--no-fail-fast"
+      ],
+      "expected_exit": 101,
+      "log": "/tmp/forge-varying-rational-sections/regression-red/0.log",
+      "started": "2026-12-22T23:25:27.586707-08:00",
+      "exit_code": 101,
+      "seconds": 2.0,
+      "log_sha256": "757ff885d206720a281061deff78b61a6b591194c1b304c8f7c86e4e1c1d8b69"
+    }
+  ],
+  "updated": "2026-12-22T23:25:29.596242-08:00",
+  "free_bytes": 41369350144,
+  "head": "9b42ff80741d4a0bd048bb85d80f241b26ab921d",
+  "tree_status": "?? crates/model/tests/sheet_varying_rational_sections.rs\n",
+  "worktree_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
