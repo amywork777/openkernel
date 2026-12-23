@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/tmp/forge-flared-periodic-rational-multiple-guides-collect.py", line 153, in <module>
+    receipt.mkdir();chunks=[]
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1313, in mkdir
+    self._accessor.mkdir(self, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/flared-periodic-rational-multiple-sheet-guides-20261222/combined-validation'

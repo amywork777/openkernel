@@ -1,0 +1,7 @@
+{
+  "original_failure": "Missing new campaign parent directory when creating receipt. Full immutable stage and archive already existed. No gate/test/referee failed or was repeated.",
+  "repair": "Separate continuation reverified every staged file and archive member, created the missing parent, and finished only receipt chunk copying.",
+  "original_failure_log_sha256": "12363f6063b7a18783a4c7a94d11fdb9929990490a9e00644ea34d8e2ad84fe2",
+  "continuation_sha256": "15ad1a156bed6bc46eb06896c74da804c926c344b815505d468f7f88e46804f5",
+  "source_and_frozen_inputs_unchanged": true
+}
