@@ -157,7 +157,10 @@ fn rational_guide_families_reject_varying_denominators_and_bad_constraints() {
     let rails = [guides[0].clone(), guides[3].clone()];
     let mut varied = ends.clone();
     varied[1] = curve(varied[1].points().to_vec(), vec![1., 0.8, 1.]);
-    assert!(build(&varied, &[0., 1.], &rails, &[0., 1.], 3).is_err());
+    // These rails sit where the changed weight leaves the section fixed, so a
+    // common denominator now represents this fixture exactly. Its geometry is
+    // certified in sheet_unequal_weight_guides.rs; interior rails still miss.
+    build(&varied, &[0., 1.], &rails, &[0., 1.], 3).unwrap();
     let mut varied = rails.clone();
     let mut w = varied[1].weights().unwrap().to_vec();
     w[1] *= 0.9;

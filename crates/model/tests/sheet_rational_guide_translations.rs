@@ -246,7 +246,10 @@ fn changing_shapes_keep_whole_sections_and_invalid_rational_guides_are_rejected(
         Some(weights),
     )
     .unwrap();
-    assert!(loft_sheet(&changed, &valid).is_err());
+    // These rails sit where the changed weight leaves the section fixed, so a
+    // common denominator now represents this fixture exactly. Its geometry is
+    // certified in sheet_unequal_weight_guides.rs; interior rails still miss.
+    loft_sheet(&changed, &valid).unwrap();
     let mut bad = valid.clone();
     bad.guides[0].curve = g.transformed(&Transform::translation(Vec3::X * 0.01));
     assert!(loft_sheet(&sections, &bad).is_err());

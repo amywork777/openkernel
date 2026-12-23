@@ -103,7 +103,10 @@ fn multiple_guides_still_require_common_weights_and_distinct_valid_crossings() {
     };
     let mut changed = sections.clone();
     changed[1] = curve(changed[1].points().to_vec(), Some(vec![1., 0.8, 1.]));
-    assert!(loft_sheet(&changed, &options).is_err());
+    // These rails sit where the changed weight leaves the section fixed, so a
+    // common denominator now represents this fixture exactly. Its geometry is
+    // certified in sheet_unequal_weight_guides.rs; interior rails still miss.
+    loft_sheet(&changed, &options).unwrap();
     let mut bad = options.clone();
     bad.guides[1] = bad.guides[0].clone();
     assert!(loft_sheet(&sections, &bad).is_err());

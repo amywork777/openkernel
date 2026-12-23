@@ -181,7 +181,10 @@ fn rational_guides_reject_unrelated_denominators_and_incompatible_constraints() 
         .unwrap()
         .with_periodic(true)
         .unwrap();
-    assert!(loft_sheet(&changed, &valid).is_err());
+    // These rails sit where the changed weight leaves the section fixed, so a
+    // common denominator now represents this fixture exactly. Its geometry is
+    // certified in sheet_unequal_weight_guides.rs; interior rails still miss.
+    loft_sheet(&changed, &valid).unwrap();
     let mut bad = valid.clone();
     bad.guides.push(bad.guides[0].clone());
     assert!(loft_sheet(&sections, &bad).is_err());
