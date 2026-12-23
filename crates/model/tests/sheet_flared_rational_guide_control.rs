@@ -23,8 +23,7 @@ fn posed(curve: &NurbsCurve, yes: bool) -> NurbsCurve {
 
 // A degree-four guide carries the exact linear flare times a rational cubic
 // denominator. Degree elevation must not turn its roundoff into a false refusal.
-#[test]
-fn degree_four_rational_guide_retains_flared_periodic_sections() {
+fn check(multiple: bool) {
     for scale in [0.01, 1.] {
         for reverse in [false, true] {
             for pose in [false, true] {
@@ -111,16 +110,13 @@ fn degree_four_rational_guide_retains_flared_periodic_sections() {
                     let options = SheetLoftOptions {
                         degree: 2,
                         parameters: Some(parameters),
-                        guides: guides.clone(),
-                    };
-                    let control = loft_sheet(
-                        &sections,
-                        &SheetLoftOptions {
-                            guides: vec![guides[0].clone()],
-                            ..options.clone()
+                        guides: if multiple {
+                            guides.clone()
+                        } else {
+                            vec![guides[0].clone()]
                         },
-                    )
-                    .unwrap();
+                    };
+                    let control = loft_sheet(&sections, &options).unwrap();
                     let face = control.faces().next().unwrap();
                     let Surface::Nurbs(s) = control
                         .surface(control.face(face).surface.unwrap())
@@ -147,4 +143,13 @@ fn degree_four_rational_guide_retains_flared_periodic_sections() {
             }
         }
     }
+}
+
+#[test]
+fn degree_four_rational_guide_retains_flared_periodic_sections() {
+    check(false);
+}
+#[test]
+fn multiple_rational_guides_retain_flared_periodic_sections() {
+    check(true);
 }

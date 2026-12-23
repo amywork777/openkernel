@@ -1,0 +1,11 @@
+{
+  "phase": "one-guide prerequisite candidate, multiple guides still refused",
+  "head": "a2425f344b19db1565b0cbbdfc28da9fe64e0ec1",
+  "referee_change": "output path only, numeric body and methods byte-identical",
+  "original_referee_sha256": "60f4502c7bbb271dfa8d82321431e505e9b96ec5c6abccad6fd1d3844c69b7ce",
+  "sha256": {
+    "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/examples/flared_periodic_rational_multiple_sheet_guides.rs": "1546eb4b782a90888606c8ea8738ef2568697744ffa636ab00b0e11e4075d3d5",
+    "/tmp/forge-flared-periodic-rational-multiple-guides-control-candidate-referee.py": "1268fca9ecb606eb26267f6add357dda350d6473e9c757a6026712c57cbaafc4",
+    "/tmp/forge-flared-periodic-rational-multiple-guides-control-candidate-baseline-run.py": "272ebed1b9e6409ebdfd48d0fccb074a44ac052ab89f05ded634049fde178bfa"
+  }
+}

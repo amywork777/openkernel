@@ -1,0 +1,10 @@
+{
+  "state": "one-guide prerequisite strict original OCCT controls passed; multiple-guide baseline still 0/24",
+  "one_guide_cases": 24,
+  "original_occt_schema_records": 48,
+  "max_occt_relative_area_error": 4.218847493575595e-15,
+  "max_native_relative_area_error": 1.4099832412739488e-14,
+  "max_position_error": 7.105427357601002e-15,
+  "no_publication": true,
+  "not_full_gates": true
+}

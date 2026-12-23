@@ -1,0 +1,22 @@
+
+running 1 test
+test multiple_rational_guides_retain_flared_periodic_sections ... FAILED
+
+failures:
+
+---- multiple_rational_guides_retain_flared_periodic_sections stdout ----
+
+thread 'multiple_rational_guides_retain_flared_periodic_sections' (81258134) panicked at crates/model/tests/sheet_flared_rational_guide_control.rs:119:67:
+called `Result::unwrap()` on an `Err` value: Unsupported("multiple periodic guides require translated sections")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    multiple_rational_guides_retain_flared_periodic_sections
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 0.82s
+     Running tests/sheet_flared_rational_guide_control.rs (target/release/deps/sheet_flared_rational_guide_control-0ecd1aacc45a6732)
+error: test failed, to rerun pass `-p openkernel-model --test sheet_flared_rational_guide_control`
