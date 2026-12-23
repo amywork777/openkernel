@@ -1,0 +1,49 @@
+{
+  "label": "baseline-native",
+  "pid": 84203,
+  "runner": "/tmp/forge-varying-rational-sections-run.py",
+  "runner_sha256": "f8361da4922d702ce65a18666d4da678b38798f45e861c16fb855c7946a984a1",
+  "started": "2026-12-22T23:01:45.572286-08:00",
+  "log_dir": "/tmp/forge-varying-rational-sections/baseline-native",
+  "state": "complete",
+  "env": "PATH=/Users/amyzhou/.cargo/bin:inherited CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "varying_rational_section_guides",
+        "--release",
+        "--locked",
+        "--offline"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/baseline-native/0.log",
+      "started": "2026-12-22T23:10:41.712360-08:00",
+      "exit_code": 0,
+      "seconds": 2.0,
+      "log_sha256": "1eccbbb4f2d6e96b84cb0431095fbc3fbf5b40b9721d1a48b96ec3e77b633795"
+    },
+    {
+      "command": [
+        "target/release/examples/varying_rational_section_guides",
+        "/tmp/forge-varying-rational-sections-baseline",
+        "--record-baseline"
+      ],
+      "expected_exit": 0,
+      "log": "/tmp/forge-varying-rational-sections/baseline-native/1.log",
+      "started": "2026-12-22T23:10:43.720993-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "c2b2c61ca985915744797040c55c7617edd823fd048049b86f9d421e9c40d8ce"
+    }
+  ],
+  "updated": "2026-12-22T23:10:44.728469-08:00",
+  "free_bytes": 42663747584,
+  "head": "fe863cb4f28d739479cc3b1d56a20b3e4d16ddaa",
+  "tree_status": "?? crates/bench/examples/varying_rational_section_guides.rs\n",
+  "worktree_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
