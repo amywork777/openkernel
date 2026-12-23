@@ -1,7 +1,7 @@
 //! Exact Gordon sums with one common positive denominator per curve family.
 use super::{
-    align, bad, crossing_grid, direction, homogeneous, product, sheet, transpose, Body, ModelError,
-    NurbsCurve, NurbsDirection, NurbsSurface, Vec3,
+    align, bad, crossing_grid, direction, homogeneous, sheet, transpose, Body, ModelError,
+    NurbsCurve, NurbsDirection, NurbsSurface, Product, Vec3,
 };
 use crate::sheet::{
     compatible_curves,
@@ -66,7 +66,11 @@ fn numerator(s: &NurbsSurface) -> Result<NurbsSurface, ModelError> {
     )?)
 }
 
-fn multiply_u(s: &NurbsSurface, weight: &NurbsCurve) -> Result<NurbsSurface, ModelError> {
+fn multiply_u(
+    s: &NurbsSurface,
+    weight: &NurbsCurve,
+    product: Product,
+) -> Result<NurbsSurface, ModelError> {
     let (nu, nv) = s.counts();
     let columns = (0..nv)
         .map(|j| {
@@ -88,8 +92,12 @@ fn multiply_u(s: &NurbsSurface, weight: &NurbsCurve) -> Result<NurbsSurface, Mod
     Ok(NurbsSurface::new(direction(&columns[0]), v, points, None)?)
 }
 
-fn multiply_v(s: &NurbsSurface, weight: &NurbsCurve) -> Result<NurbsSurface, ModelError> {
-    transpose(&multiply_u(&transpose(s)?, weight)?)
+fn multiply_v(
+    s: &NurbsSurface,
+    weight: &NurbsCurve,
+    product: Product,
+) -> Result<NurbsSurface, ModelError> {
+    transpose(&multiply_u(&transpose(s)?, weight, product)?)
 }
 
 // Carry each original rational denominator through the same homogeneous
@@ -130,6 +138,7 @@ pub(in crate::sheet) fn rational(
     v_curves: &[NurbsCurve],
     u_parameters: &[f64],
     degree: usize,
+    product: Product,
 ) -> Result<Body, ModelError> {
     let us = family(u_curves)?;
     let vs = family(v_curves)?;
@@ -149,9 +158,9 @@ pub(in crate::sheet) fn rational(
     let wv = homogeneous(&vs[0])?[1].clone();
     // Su + Sv - G = (Nu*Wv + Nv*Wu - G*Wu*Wv)/(Wu*Wv).
     let terms = align(&[
-        multiply_v(&numerator(&su)?, &wv)?,
-        multiply_u(&full_u(&numerator(&sv)?)?, &wu)?,
-        multiply_v(&multiply_u(&grid, &wu)?, &wv)?,
+        multiply_v(&numerator(&su)?, &wv, product)?,
+        multiply_u(&full_u(&numerator(&sv)?)?, &wu, product)?,
+        multiply_v(&multiply_u(&grid, &wu, product)?, &wv, product)?,
     ])?;
     let [u, v] = directions(&terms[0]);
     let wu = aligned_weights(&us[0], &u)?;

@@ -94,11 +94,15 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
     {
         return Err(bad("loft stations must increase from zero to one"));
     }
-    let sections = if options.guides.is_empty() {
-        sections
-    } else {
-        common_denominator(sections)?
-    };
+    // Sections rewritten over a common denominator already carry its whole
+    // degree, so their rail corrections must not double it. Sections that share
+    // a denominator as supplied keep the established product and its output.
+    let (sections, product): (_, patches::Product) =
+        if options.guides.is_empty() || share_denominator(&sections) {
+            (sections, patches::product)
+        } else {
+            (common_denominator(sections)?, patches::minimal_product)
+        };
     // Periodic rails must prescribe one common correction, not an open Gordon
     // network. Reuse exact rational correction and complete-curve certificates.
     if options.guides.len() > 1
@@ -121,7 +125,14 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
         }
         let at: Vec<_> = guides.iter().map(|g| g.parameter).collect();
         let curves: Vec<_> = guides.into_iter().map(|g| g.curve).collect();
-        return patches::rational_network(&sections, &parameters, &curves, &at, options.degree);
+        return patches::rational_network(
+            &sections,
+            &parameters,
+            &curves,
+            &at,
+            options.degree,
+            product,
+        );
     }
     if options.guides.len() == 1 && options.guides[0].curve.is_rational() {
         return rational_guided(&sections, &parameters, options);
@@ -219,7 +230,12 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
     let correction = patches::transpose(&NurbsSurface::skin(&residuals, Some(&at), 3)?)?
         .extended(Interval::new(0., 1.), Interval::new(0., 1.))?;
     let surface = if rational_correction {
-        add_polynomial_correction(&base, &correction, &normalized_weights(&sections[0]))?
+        add_polynomial_correction(
+            &base,
+            &correction,
+            &normalized_weights(&sections[0]),
+            product,
+        )?
     } else {
         let aligned = patches::align(&[base, correction])?;
         let a = &aligned[0];
@@ -252,7 +268,7 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
 }
 
 // Every distinct denominator adds its own degree, and later guide corrections
-// can double the sum. Refuse sections beyond these sizes before any product
+// add theirs. Refuse sections beyond these sizes before any product
 // allocates.
 const MAX_COMMON_DEGREE: usize = 16;
 const MAX_COMMON_CONTROLS: usize = 2048;
@@ -275,13 +291,14 @@ fn product_tree(factors: &[NurbsCurve]) -> Result<NurbsCurve, ModelError> {
     patches::minimal_product(&product_tree(left)?, &product_tree(right)?)
 }
 
+fn share_denominator(sections: &[NurbsCurve]) -> bool {
+    sections[1..].iter().all(|c| same_weights(&sections[0], c))
+}
+
 // Rewrite compatible sections Ni/Wi over one positive denominator, unmoved:
 // Ni*product(Wj, j != i) / product(Wj), over the distinct denominators only.
 // Cartesian section interpolation and guide corrections then stay exact.
 fn common_denominator(sections: Vec<NurbsCurve>) -> Result<Vec<NurbsCurve>, ModelError> {
-    if sections[1..].iter().all(|c| same_weights(&sections[0], c)) {
-        return Ok(sections);
-    }
     let mut distinct: Vec<&NurbsCurve> = Vec::new();
     let mut families = Vec::new();
     for section in &sections {
@@ -339,6 +356,7 @@ fn add_polynomial_correction(
     base: &NurbsSurface,
     correction: &NurbsSurface,
     weights: &[f64],
+    product: patches::Product,
 ) -> Result<NurbsSurface, ModelError> {
     let direction = |degree, knots, count| NurbsDirection {
         degree,
@@ -360,7 +378,7 @@ fn add_polynomial_correction(
                 (0..nu).map(|i| correction.points()[i * nv + j]).collect(),
                 None,
             )?;
-            patches::product(&column, &scalar)
+            product(&column, &scalar)
         })
         .collect::<Result<Vec<_>, ModelError>>()?;
     // Elevate homogeneous base columns together. Independently elevating a

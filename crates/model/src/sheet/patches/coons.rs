@@ -60,6 +60,9 @@ pub(in crate::sheet) fn homogeneous(curve: &NurbsCurve) -> Result<[NurbsCurve; 2
     ])
 }
 
+/// An exact product of a polynomial vector and a scalar held in x.
+pub(in crate::sheet) type Product = fn(&NurbsCurve, &NurbsCurve) -> Result<NurbsCurve, ModelError>;
+
 // Exact Bernstein multiplication on every common span. The second operand
 // is scalar, stored in x. Full internal multiplicity preserves the function
 // without fitting, knot removal or a claim of promoted continuity.

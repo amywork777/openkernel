@@ -4,7 +4,7 @@ use openkernel_math::Vec3;
 
 mod coons;
 mod network;
-pub(super) use coons::{check_boundary, homogeneous, minimal_product, product};
+pub(super) use coons::{check_boundary, homogeneous, minimal_product, product, Product};
 pub(super) use network::rational as rational_network;
 
 fn polynomial(curves: &[NurbsCurve]) -> Result<Vec<NurbsCurve>, ModelError> {
@@ -318,7 +318,7 @@ pub fn network_sheet(
         v_curves.iter().any(NurbsCurve::is_rational),
     );
     if rational.0 && rational.1 {
-        return network::rational(u_curves, v_parameters, v_curves, u_parameters, 3);
+        return network::rational(u_curves, v_parameters, v_curves, u_parameters, 3, product);
     }
     if rational.0 || rational.1 {
         // A guided loft is the same Gordon sum: its residual family subtracts
