@@ -238,7 +238,8 @@ fn only_distinct_denominators_raise_the_section_degree() {
         ([0.9; 5], 2),
         ([0.6, 0.9, 0.6, 0.9, 0.6], 4),
         ([0.6, 0.9, 1.2, 0.9, 0.7], 8),
-        ([0.6, 0.9, 1.2, 0.8, 0.7], 16),
+        // Five distinct quadratic denominators: the degrees add to 5*2.
+        ([0.6, 0.9, 1.2, 0.8, 0.7], 10),
     ] {
         let supplied = sections(&path, &stations, &middle);
         let s = support(&loft_sheet(&supplied, &options(&stations, guide())).unwrap());

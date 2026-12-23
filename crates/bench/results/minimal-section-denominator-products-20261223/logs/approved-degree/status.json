@@ -1,0 +1,87 @@
+{
+  "label": "approved-degree",
+  "pid": 83651,
+  "runner_sha256": "f94f660116e2db068169f92f38fab0079aa9f114b3e3b1787136497cd39c0c66",
+  "started": "2026-12-23T11:52:12.131683-08:00",
+  "minimum_free_bytes": 21273829376,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T11:53:04.251208-08:00",
+      "exit_code": 0,
+      "seconds": 2.5,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "openkernel-model",
+        "--release",
+        "--locked",
+        "--offline",
+        "--no-fail-fast",
+        "--test",
+        "sheet_varying_rational_sections",
+        "--test",
+        "sheet_minimal_denominator_products"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "1.log",
+      "started": "2026-12-23T11:53:06.766158-08:00",
+      "exit_code": 0,
+      "seconds": 3.5,
+      "log_sha256": "cd7a42ae406c0723b751dcdd8823c0e1ea67549f50e9e92b56431af24f7103a7"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "openkernel-model",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "2.log",
+      "started": "2026-12-23T11:53:10.289617-08:00",
+      "exit_code": 0,
+      "seconds": 0.5,
+      "log_sha256": "bf0ba91e7b339aaba3d1a3c2429ee88159ade2cd3d892bbb0d9dda17e297e151"
+    }
+  ],
+  "state": "complete",
+  "updated": "2026-12-23T11:53:10.798997-08:00",
+  "free_bytes": 21273608192,
+  "ppid": 1,
+  "head": "eee7f0ef3710d608c069696a915bc8da6cdb5092",
+  "tree_status": [
+    " M crates/model/tests/sheet_varying_rational_sections.rs"
+  ],
+  "tree_sha256": {
+    "crates/model/tests/sheet_varying_rational_sections.rs": "e10e756d961d2da82df7a36a6efd909010a8b326427937d165265a25f15b47cf"
+  }
+}

@@ -86,22 +86,39 @@ original referees rerun on those changed outputs: all 96 three-denominator
 records pass, and so do the four older unequal-weight fixtures, while the three
 that miss a station are still refused.
 
-## One older assertion now fails
+## One older assertion was updated
 
 `only_distinct_denominators_raise_the_section_degree` in
-`sheet_varying_rational_sections.rs` expects degree 16 for five quadratic
-denominators. The degree is now 10. The test is left unchanged and failing.
-`proposed-old-test-change.diff` is the one-number change it needs;
-`logs/degree-audit/` runs that file with only this number changed, including its
-section checks.
+`sheet_varying_rational_sections.rs` expected degree 16 for five quadratic
+denominators. Degrees now add, so it expects 10. This one number describes the
+internal representation; the change was reviewed and approved, and the test's
+section checks are untouched. `proposed-old-test-change.diff` is the reviewed
+proposal and `logs/degree-audit/` its trial run. `logs/focused/` keeps the
+failure before the change, and `logs/approved-degree/` the run after it: six
+tests here, four new tests, formatting and clippy.
 
-The earlier growth check also records that the two-rail case is refused. That is
-no longer true, and neither that evidence nor any gate has been edited.
+The earlier growth check also records that the two-rail case is refused. That
+evidence is unchanged and still describes fdcb404f.
+
+## Reading the logs
+
+`run.py` takes a list of allowed exit codes, and some exploratory runs allowed
+101 so that every test failure was kept. There, `"state": "complete"` means only
+that the commands ran. `logs/red/` and `logs/focused/` contain failing tests, and
+`logs/product-tree-only/` contains both failing tests and a failed referee.
+
+The external OCCT referee reads STEP only. XT is checked by the kernel's own
+reader, which must return the same topology and an area within 1e-7. No
+independent XT reader is involved.
 
 ## Limits
 
 - Six, seven and eight quadratic denominators with one or two rails also passed
-  the referee here, on one geometry each. Nine are refused by the degree limit.
+  the referee here, but on one geometry each; that is a measurement, not general
+  acceptance. Nine are refused by the degree limit, which accounts for the four
+  refused probe records.
+- The certificate bounds the supplied section and rail curves. It is not a proof
+  about the whole surface, its regularity or self-intersection.
 - The degree limit applies before the rails are added, so an accepted surface can
   have a u degree above 16. Rational rails also add degree along v.
 - Splines with internal breaks keep full multiplicity at every break.
