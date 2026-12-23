@@ -40,8 +40,8 @@ impl Default for SheetLoftOptions {
 /// Periodic sections support open polynomial guides with proportional aligned
 /// section weights. One guide translates each interpolated section; multiple
 /// guides must prescribe that same complete additive correction, even when the
-/// section shapes change. Multiple rational or mixed guides still require
-/// translated periodic sections. Independent rail deformations remain unsupported.
+/// section shapes change. Rational or mixed guides use exact denominator products
+/// for that same common correction. Independent rail deformations remain unsupported.
 /// One open rational guide also supports changing section shapes with
 /// proportional aligned weights. Exact polynomial products represent its
 /// additive correction to the section interpolant; V degree and multiplicity
@@ -91,9 +91,8 @@ pub fn loft_sheet(sections: &[NurbsCurve], options: &SheetLoftOptions) -> Result
     {
         return Err(bad("loft stations must increase from zero to one"));
     }
-    // Periodic rails must prescribe one complete translation, not an open
-    // Gordon network. Reuse the same exact rational translation construction and
-    // complete-curve checks as the existing periodic translation path.
+    // Periodic rails must prescribe one common correction, not an open Gordon
+    // network. Reuse exact rational correction and complete-curve certificates.
     if options.guides.len() > 1
         && sections.iter().any(NurbsCurve::is_periodic)
         && options.guides.iter().any(|g| g.curve.is_rational())
@@ -506,23 +505,18 @@ fn guided_translation(
             "guided rational sections require proportional aligned weights",
         ));
     }
-    // Polynomial guides can certify the same correction to changing sections.
-    // The rational multi-guide tensor fast path below still requires translation.
-    if guides.len() > 1 && guides.iter().any(|g| g.curve.is_rational()) {
-        let first = &sections[0];
-        if sections[1..].iter().any(|section| {
-            let delta = section.points()[0] - first.points()[0];
-            section
-                .points()
-                .iter()
-                .zip(first.points())
-                .any(|(p, q)| p.distance(*q + delta) > 1e-8)
-        }) {
-            return Err(ModelError::Unsupported(
-                "multiple periodic guides require translated sections",
-            ));
-        }
-    }
+    // Keep the smaller rational tensor sum only for actual translations.
+    // Changing sections use the same exact row correction as one rational rail;
+    // every supplied rail still has to certify that complete correction below.
+    let first = &sections[0];
+    let translated = sections[1..].iter().all(|section| {
+        let delta = section.points()[0] - first.points()[0];
+        section
+            .points()
+            .iter()
+            .zip(first.points())
+            .all(|(p, q)| p.distance(*q + delta) <= 1e-8)
+    });
     let weights = normalized_weights(&sections[0]);
     let common = sections
         .iter()
@@ -548,7 +542,7 @@ fn guided_translation(
             }
         }
     }
-    let surface = if guides.len() > 1 && guide_curve.is_rational() {
+    let surface = if guides.len() > 1 && guide_curve.is_rational() && translated {
         // Multiple periodic guides have already certified translated sections.
         // Preserve the smaller exact tensor sum used by a single rational rail.
         translated_surface(

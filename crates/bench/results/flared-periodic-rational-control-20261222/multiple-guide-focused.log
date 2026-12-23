@@ -1,0 +1,44 @@
+
+running 7 tests
+test reject_changed_weights_and_sections_inconsistent_with_common_correction ... ok
+test flared_rational_or_mixed_guides_keep_translated_section_restriction ... ok
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reject_periodic_seam_guides_that_only_agree_at_stations ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test tapered_guides_match_known_surface_including_between_stations ... ok
+test flared_periodic_guides_preserve_sections_seam_and_complete_rails ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test degree_four_rational_guide_retains_flared_periodic_sections ... ok
+test multiple_rational_guides_retain_flared_periodic_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 7 tests
+test reject_changed_section_weights_and_nontranslational_periodic_sections ... ok
+test reject_duplicate_invalid_closed_or_missed_additional_guides ... ok
+test reject_independent_guide_deformation_even_when_all_stations_intersect ... ok
+test mixed_polynomial_rail_matching_only_stations_is_rejected_in_either_order ... ok
+test reversed_sections_and_reversed_rational_guides_preserve_full_geometry ... ok
+test compatible_mixed_polynomial_and_rational_rails_work_in_either_anchor_order ... ok
+test consistent_periodic_rational_guides_preserve_sections_seam_and_complete_rails ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test rational_guide_retains_changing_polynomial_sections ... ok
+test rational_guide_retains_changing_rational_open_and_periodic_sections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 28.31s
+     Running tests/sheet_flared_periodic_multiple_guides.rs (target/release/deps/sheet_flared_periodic_multiple_guides-1294d7dee0908479)
+     Running tests/sheet_flared_rational_guide_control.rs (target/release/deps/sheet_flared_rational_guide_control-0ecd1aacc45a6732)
+     Running tests/sheet_periodic_rational_multiple_guides.rs (target/release/deps/sheet_periodic_rational_multiple_guides-c16c0fbbde528f27)
+     Running tests/sheet_rational_guide_shapes.rs (target/release/deps/sheet_rational_guide_shapes-8358f9b653013c07)
