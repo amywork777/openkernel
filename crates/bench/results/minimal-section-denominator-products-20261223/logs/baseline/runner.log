@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/minimal-section-denominator-products-20261223/run.py", line 46, in <module>
+    if p.returncode not in allowed:raise RuntimeError(f'command {index} exit {p.returncode}, allowed {allowed}')
+RuntimeError: command 1 exit 101, allowed [0]

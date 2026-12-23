@@ -1,0 +1,94 @@
+{
+ "state": "passed",
+ "phase": "baseline",
+ "passed": {
+  "target": [
+   0,
+   50
+  ],
+  "same-weight": [
+   50,
+   50
+  ],
+  "one-guide": [
+   50,
+   50
+  ],
+  "probe": [
+   6,
+   16
+  ]
+ },
+ "max_native_relative_area_error": 8.260059303211165e-14,
+ "max_native_position_error": 1.9148138522352865e-13,
+ "max_occt_relative_area_error": 1.2614354005791029e-12,
+ "max_position_error": 1.9148138522352865e-13,
+ "max_section_error": 1.9148138522352865e-13,
+ "max_rail_error": 1.860352193781665e-13
+}
+{"stem": "0-0.01-false-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005331043213677574, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "0-0.01-false-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005331043213677574, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "0-0.01-true-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005331043213677574, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "0-0.01-true-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005331043213677574, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "0-1-false-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.3310432136775745, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "0-1-false-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.3310432136775745, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "0-1-true-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.3310432136775745, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "0-1-true-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.3310432136775745, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-0.01-false-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.000532634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-0.01-false-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.000532634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-0.01-true-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.000532634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-0.01-true-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.000532634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-1-false-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.32634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-1-false-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.32634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-1-true-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.32634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "1-1-true-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.32634028106515, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-0.01-false-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-0.01-false-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-0.01-true-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-0.01-true-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-1-false-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-1-false-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-1-true-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "2-1-true-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.342681178985002, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-0.01-false-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-0.01-false-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-0.01-true-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-0.01-true-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-1-false-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-1-false-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-1-true-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "3-1-true-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.325673931920212, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-0.01-false-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005040769207612142, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-0.01-false-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005040769207612142, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-0.01-true-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005040769207612142, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-0.01-true-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005040769207612142, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-1-false-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.040769207612143, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-1-false-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.040769207612143, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-1-true-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.040769207612143, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "4-1-true-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.040769207612143, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-0.01-false-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-0.01-false-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-0.01-true-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 0.0005046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-0.01-true-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 0.0005046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-1-false-false-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-1-false-false-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-1-true-true-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 5.046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "5-1-true-true-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 5.046743655564091, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-5-2-target", "kind": "target", "schema": "Ap214", "accepted": false, "expected_area": 4.813373553976483, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-5-2-target", "kind": "target", "schema": "Ap242", "accepted": false, "expected_area": 4.813373553976483, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-6-1-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.809415981248142, "degrees": [16, 2], "controls": [17, 6], "native_relative_area_error": 3.3306690738754696e-16, "native_position_error": 2.299528920302938e-15, "occt_area": 4.809415981247225, "occt_relative_area_error": 1.9062529332813938e-13, "position_error": 2.299528920302938e-15, "section_error": 2.299528920302938e-15, "rail_error": 4.577566798522237e-16}
+{"stem": "growth-6-1-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.809415981248142, "degrees": [16, 2], "controls": [17, 6], "native_relative_area_error": 3.3306690738754696e-16, "native_position_error": 2.299528920302938e-15, "occt_area": 4.809415981247225, "occt_relative_area_error": 1.9062529332813938e-13, "position_error": 2.299528920302938e-15, "section_error": 2.299528920302938e-15, "rail_error": 4.577566798522237e-16}
+{"stem": "growth-6-2-probe", "kind": "probe", "schema": "Ap214", "accepted": false, "expected_area": 4.809415981248142, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-6-2-probe", "kind": "probe", "schema": "Ap242", "accepted": false, "expected_area": 4.809415981248142, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-7-1-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.8215141726807005, "degrees": [16, 2], "controls": [17, 7], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 2.229448362370068e-15, "occt_area": 4.821514172678322, "occt_relative_area_error": 4.932720898409571e-13, "position_error": 1.9044451347492378e-15, "section_error": 2.780549076845816e-15, "rail_error": 4.0599155924836365e-16}
+{"stem": "growth-7-1-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.8215141726807005, "degrees": [16, 2], "controls": [17, 7], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 2.229448362370068e-15, "occt_area": 4.821514172678322, "occt_relative_area_error": 4.932720898409571e-13, "position_error": 1.9044451347492378e-15, "section_error": 2.780549076845816e-15, "rail_error": 4.0599155924836365e-16}
+{"stem": "growth-7-2-probe", "kind": "probe", "schema": "Ap214", "accepted": false, "expected_area": 4.8215141726807005, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-7-2-probe", "kind": "probe", "schema": "Ap242", "accepted": false, "expected_area": 4.8215141726807005, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-8-1-probe", "kind": "probe", "schema": "Ap214", "accepted": true, "expected_area": 4.819150393461242, "degrees": [16, 2], "controls": [17, 8], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 1.8075252578203454e-15, "occt_area": 4.819150393116581, "occt_relative_area_error": 7.151912395642057e-11, "position_error": 1.8398932206107628e-15, "section_error": 1.8610729195778454e-15, "rail_error": 6.280369834735101e-16}
+{"stem": "growth-8-1-probe", "kind": "probe", "schema": "Ap242", "accepted": true, "expected_area": 4.819150393461242, "degrees": [16, 2], "controls": [17, 8], "native_relative_area_error": 5.551115123125783e-16, "native_position_error": 1.8075252578203454e-15, "occt_area": 4.819150393116581, "occt_relative_area_error": 7.151912395642057e-11, "position_error": 1.8398932206107628e-15, "section_error": 1.8610729195778454e-15, "rail_error": 6.280369834735101e-16}
+{"stem": "growth-8-2-probe", "kind": "probe", "schema": "Ap214", "accepted": false, "expected_area": 4.819150393461242, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-8-2-probe", "kind": "probe", "schema": "Ap242", "accepted": false, "expected_area": 4.819150393461242, "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"}
+{"stem": "growth-9-1-probe", "kind": "probe", "schema": "Ap214", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}
+{"stem": "growth-9-1-probe", "kind": "probe", "schema": "Ap242", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}
+{"stem": "growth-9-2-probe", "kind": "probe", "schema": "Ap214", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}
+{"stem": "growth-9-2-probe", "kind": "probe", "schema": "Ap242", "accepted": false, "expected_area": 4.842994239652562, "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"}

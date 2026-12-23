@@ -1,0 +1,3180 @@
+{
+ "state": "failed",
+ "phase": "baseline",
+ "publication_allowed": false,
+ "method": "original OCCT BRepGProp.SurfaceProperties_s(shape,props,1e-12,False)",
+ "occt_eps": 1e-12,
+ "relative_area_budget": 1e-07,
+ "position_budget": 1e-06,
+ "native_position_budget": 1e-09,
+ "system_length_unit": 1000.0,
+ "ocp_version": "7.7.2.0",
+ "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+ "scipy_version": "1.13.1",
+ "numpy_version": "2.0.2",
+ "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "script_sha256": "e154c522acbb7b3b7062aff6ef70b427b3759ba971c394b46f3575201a87c42e",
+ "artifact_sha256": {
+  "0-0.01-false-true-one-guide-Ap214.step": "9d57a7e180d9666d84c30b939df09db5898a31568dba2424b7f01de82d7c0bc6",
+  "0-0.01-false-true-one-guide-Ap242.step": "387bb26acdfb03a8c1120aff86d30fcb6c67e33afa0c47c6c611044eaec9726f",
+  "0-0.01-false-true-one-guide.x_t": "525eb673c1dae1b7a91ab8b7a6f4c66a762bf7ac60014d01632401483027ae31",
+  "0-0.01-false-true-same-weight-Ap214.step": "03f2623157675fcb3085af7d22d0559f24824896431e55ca5044265ec57546ef",
+  "0-0.01-false-true-same-weight-Ap242.step": "ea4270c6bcbf5447d0e30d44956263207565ec35359db1ad74702ab4f5efc421",
+  "0-0.01-false-true-same-weight.x_t": "37f5379411956043782cb30470496aee0f9898e3abc3e323234efd76b2d3b5ce",
+  "0-0.01-true-false-one-guide-Ap214.step": "380a48affb704d2142faaf96879d62db57592d4327575cbbace0f71bad6adc99",
+  "0-0.01-true-false-one-guide-Ap242.step": "3d9b7205a45d966a8879ac57c6685860bf1bcdb591418c6770140c427f5d9bd7",
+  "0-0.01-true-false-one-guide.x_t": "92d3b166d0eca4fe6fcbf7a49cc237e0ea036867f4ba4802d7ce962f7e3df265",
+  "0-0.01-true-false-same-weight-Ap214.step": "0c5415f4c6c647a2a7c86f42c6cb5c1e1ca4a087fca99a32dc268d658e316dbf",
+  "0-0.01-true-false-same-weight-Ap242.step": "aac1b6e5a60afaa6416d5a15aa10d0d9aea167c275b64653f631387edd1fca8b",
+  "0-0.01-true-false-same-weight.x_t": "0f62e596a1e87ac17413fb917a07c24e279933fe73cda8ff918868604a0f4b74",
+  "0-1-false-false-one-guide-Ap214.step": "0fa99839180931a08d9f21daa4d02f57b5a88f10fc8a21eea87766ef816c8854",
+  "0-1-false-false-one-guide-Ap242.step": "a8c0d9a6d695ee2857f8093e7b167d9f54651e6b65457e49c266428317af54ab",
+  "0-1-false-false-one-guide.x_t": "0f38f6f59cec88f2d2a1e4d9d670f9bb8c500eee7077bd8dacc79f57a75a9106",
+  "0-1-false-false-same-weight-Ap214.step": "d2836c192a7fa8f7aeeed3f87eb1c7712cf7a54ae08b4646bfecca2670edd6a1",
+  "0-1-false-false-same-weight-Ap242.step": "b2115dc8fa64e9571b2039bc08ecbb8cac84d2f1094ce75868c6394e8e53872b",
+  "0-1-false-false-same-weight.x_t": "8cec2806a16ff02ed969ed4b807f38215f030f69d2eca30a436e472d7ea9c8f3",
+  "0-1-true-true-one-guide-Ap214.step": "2dc23c95dd003d1570ac3c95ccfcd90f0143f0e9192948ec15f90efc3e74d3f4",
+  "0-1-true-true-one-guide-Ap242.step": "902b123ec082dfc24e9de5fc4b383679a373efe903310cae5ea5f8744bb2efde",
+  "0-1-true-true-one-guide.x_t": "657b379dd6fc63ccb2daaf13950e326d5168fc031f76fc8e13204914cc0f33f8",
+  "0-1-true-true-same-weight-Ap214.step": "c392d16619515c138cfdcc73b47a1b6dbb85b1929c1358537eebf8cce2be9f10",
+  "0-1-true-true-same-weight-Ap242.step": "8257a97abc4a4e1704e974a12ecd56c9cc66d0cfae6fc23e04275297d264b7b1",
+  "0-1-true-true-same-weight.x_t": "e7073a8054ca653bca5d74362c2837cc7704b02dc6de382c1cf54a9be68dad00",
+  "1-0.01-false-true-one-guide-Ap214.step": "8b687c6efac4f13e33f42320456468c4899e577403e913422bd5b3df6a579c39",
+  "1-0.01-false-true-one-guide-Ap242.step": "a4460f5e5aa484da7ffeca64dbfe3103ec04bb82e28e9ddabc71baf01f292d44",
+  "1-0.01-false-true-one-guide.x_t": "377ce92af6ba4b1dc0601796002f7ccd1c481bac89e97940c574abde5d04c305",
+  "1-0.01-false-true-same-weight-Ap214.step": "938e87f8b6d0333f50ccb7115f81f5abcf195701fa8296582b0b1237ba630e95",
+  "1-0.01-false-true-same-weight-Ap242.step": "e0ffbb6ef6df7596bd2b7487241bfc8db3f06b273f2e6e411dc5053fde21729a",
+  "1-0.01-false-true-same-weight.x_t": "57cdbbe43dcb47fa287a8e063390e710e75d38de732225420bac85a3c97ab4cc",
+  "1-0.01-true-false-one-guide-Ap214.step": "878d971c3384e50fd7e093cc5d5c00be91fe48bd1d205420b8546c7927b67590",
+  "1-0.01-true-false-one-guide-Ap242.step": "bc2176ba02b6b99d0f08e53ffa2a34e6e60d4fa25efb17a4e98bf9cd6c94a262",
+  "1-0.01-true-false-one-guide.x_t": "7e6c3afe1470764c620afc89ed633a0b9d4fb80f90d99e6f7cb9d958c532e3d1",
+  "1-0.01-true-false-same-weight-Ap214.step": "98553f05a99955dce70a44c6ae1b115e247c3a6b077ada7d4760f31836b1033d",
+  "1-0.01-true-false-same-weight-Ap242.step": "0b64db926a2f78d1ca14b3385e5e94ec5e1aa4aea11197885b77d89160f0f8ab",
+  "1-0.01-true-false-same-weight.x_t": "cad3c8c8657321ff16b98465a1b1003194cf565028a2017a2efa4ea2ff72375d",
+  "1-1-false-false-one-guide-Ap214.step": "9eebdcab23630f341eae07bc76b6f6fba5f79b339212999934b9368f7dee93a1",
+  "1-1-false-false-one-guide-Ap242.step": "4a38ad3ba20ad5cf3a385b86eca996787da3a14f33e99fad33d4a1ba1f9b2d90",
+  "1-1-false-false-one-guide.x_t": "e66aa46c952b42e3687f5cde1cb7a0842a177a1fc9c0a04833f53e3db2382dda",
+  "1-1-false-false-same-weight-Ap214.step": "05196f114ced26d035b8b169bd9857b76a998578cd956870858983211559be8b",
+  "1-1-false-false-same-weight-Ap242.step": "49481b1d00b5bd3f3746216724fda906d50897d527e57a50c7daeae488a88ad3",
+  "1-1-false-false-same-weight.x_t": "1ad111b68d662768cd04521ffd44c26e275bacec6333a9968f825404ebfad527",
+  "1-1-true-true-one-guide-Ap214.step": "2efd03944d97aee49b52ae36af5f5bf2874abbe6af57407cf8c01b095908cdb1",
+  "1-1-true-true-one-guide-Ap242.step": "33c790402c86ba0d1aac2b0de9327ca9e4464161a1c6d40949a6d87e0800c35e",
+  "1-1-true-true-one-guide.x_t": "d3bcddbeb075c6b8f872651b8738b3ff7f772664183d3a5276531fb1c39c4f86",
+  "1-1-true-true-same-weight-Ap214.step": "bdf0b0a91368bb819d3eb64ce39f1dda72e31420d72e5e3c046ad597006a2d36",
+  "1-1-true-true-same-weight-Ap242.step": "b5c45aad023c4afb14aa7204771669db0c589434904482a286905e5b0cf269e7",
+  "1-1-true-true-same-weight.x_t": "cf94920b48e37bd1f593ab5a3d07bb132c5c71e6990b16ea4c14d2e5ac9b9e55",
+  "2-0.01-false-true-one-guide-Ap214.step": "64aa2fd530ba8ec7dd39c5be05f9608dfc82530efc2ffe61e489fed5b29508e8",
+  "2-0.01-false-true-one-guide-Ap242.step": "2425212647dd8ad4d8457cdf76fd845b18069520c455f41b69bfa2da591d2301",
+  "2-0.01-false-true-one-guide.x_t": "de6301e59e9dbd8533ef91be85ea2d93d19d02adf9128eef65c1a0aab090d7e2",
+  "2-0.01-false-true-same-weight-Ap214.step": "9d6eec32b6d2bfe3e381a3f81cbdc4f999d8e56ede4feb7e8745e5de200c8612",
+  "2-0.01-false-true-same-weight-Ap242.step": "32e85acf20a4a179829aeeddabc47c258c4abfb23364196257828ce9dc400eca",
+  "2-0.01-false-true-same-weight.x_t": "cada50a6a0d93e1a620d1a54ef92295fe5ab597faf8f515c1678e32d1c55beba",
+  "2-0.01-true-false-one-guide-Ap214.step": "3c9574da145e5b873edcd191cc4b1952e559bcc703de23f5c8e542d8016f4b2f",
+  "2-0.01-true-false-one-guide-Ap242.step": "620ce6aa7e50579c73bc1e6370f4b975a3ae7e047c27d3fa36d450ac2e3a2404",
+  "2-0.01-true-false-one-guide.x_t": "ef1888703e1caca94c2e6314a44890827db70be06d7fe1d55bec1e97ac99422e",
+  "2-0.01-true-false-same-weight-Ap214.step": "b3a7098d32f787adbe6baf0beb66512b87f45492019254042dba301a3b552927",
+  "2-0.01-true-false-same-weight-Ap242.step": "a989dd440bc84c0109b989baf3c48a107d11a01eb2c8965e725b3babbeb72dd4",
+  "2-0.01-true-false-same-weight.x_t": "3300c3414540f54a6ba643a61a1a0e14f4f17465603f2dfdd51f0901a48347a9",
+  "2-1-false-false-one-guide-Ap214.step": "265d97dc06d3f33139ecdf53c3c706a0585fb59235ed75bf9e1304f769a9fb66",
+  "2-1-false-false-one-guide-Ap242.step": "8a2ec357507541521cad25cdb7459b23151bbc1244afb85f84fa7f5f0c417be1",
+  "2-1-false-false-one-guide.x_t": "2fbf114457cab022d0ad04a276ab852ba4f17ef276ac739cb5396fb390a4ffb3",
+  "2-1-false-false-same-weight-Ap214.step": "4e7a01ff824d491f1a96966bae5a0a73cb12088bef698e94b114e6fe7cedd6cf",
+  "2-1-false-false-same-weight-Ap242.step": "100f87306ed9295958509206ef508b27b20a11d1a35c01430811421dfbcc2fd2",
+  "2-1-false-false-same-weight.x_t": "5c076f3d286cde765bd8e72b89f0075e66cb85f5735218da5331da293bb374f6",
+  "2-1-true-true-one-guide-Ap214.step": "ed3afda3c2c91692d57df653c3f579a2271b62ab148dca21c5cab36a8a7a24a5",
+  "2-1-true-true-one-guide-Ap242.step": "69c3229d10485eb556270093797ab37b6a7cbb3a6b749ac26a7cff22166e87f2",
+  "2-1-true-true-one-guide.x_t": "271ec081c726ca4b8cc1cc86b53405d4a0d34c7de325fd235b2d0471da560dc5",
+  "2-1-true-true-same-weight-Ap214.step": "618eba56148f2585881e415f54d136c1b8bbfad0371f7775ec9c43c82b2a82fe",
+  "2-1-true-true-same-weight-Ap242.step": "71dde4d93c2f2a2b5e69ef626f46e38a750367fc47d140bf29caed00172dcfab",
+  "2-1-true-true-same-weight.x_t": "52dc00e00aae5595ee07bac9deedc95b075ec983bfe0cdf533d32f19983c8bd4",
+  "3-0.01-false-true-one-guide-Ap214.step": "9d57a7e180d9666d84c30b939df09db5898a31568dba2424b7f01de82d7c0bc6",
+  "3-0.01-false-true-one-guide-Ap242.step": "387bb26acdfb03a8c1120aff86d30fcb6c67e33afa0c47c6c611044eaec9726f",
+  "3-0.01-false-true-one-guide.x_t": "525eb673c1dae1b7a91ab8b7a6f4c66a762bf7ac60014d01632401483027ae31",
+  "3-0.01-false-true-same-weight-Ap214.step": "437e510615e12c52f0030f325e1024877d8e1b531a9ae3e4d56ebb8c99665b51",
+  "3-0.01-false-true-same-weight-Ap242.step": "995153195a1b0d3d2aa108bb721f733b6ff52420d6daf727c577af3555397ea6",
+  "3-0.01-false-true-same-weight.x_t": "1b8a7e3329eca9eed72f816b9c25d851be17fe12eb270f008647ee3c1390ee7f",
+  "3-0.01-true-false-one-guide-Ap214.step": "380a48affb704d2142faaf96879d62db57592d4327575cbbace0f71bad6adc99",
+  "3-0.01-true-false-one-guide-Ap242.step": "3d9b7205a45d966a8879ac57c6685860bf1bcdb591418c6770140c427f5d9bd7",
+  "3-0.01-true-false-one-guide.x_t": "92d3b166d0eca4fe6fcbf7a49cc237e0ea036867f4ba4802d7ce962f7e3df265",
+  "3-0.01-true-false-same-weight-Ap214.step": "5d1bab1e7e18a494728f9933dc257ffa92f013aba4e33284aab7579a7878ebf9",
+  "3-0.01-true-false-same-weight-Ap242.step": "59799e00e71ebcaddeacf23ba29ff0ef0140454ddccacbea572b1df872f1974d",
+  "3-0.01-true-false-same-weight.x_t": "a49f40e11a9163736d8bc0d6d094b311c4e24d84145c86c3cef0598ec4e03e12",
+  "3-1-false-false-one-guide-Ap214.step": "0fa99839180931a08d9f21daa4d02f57b5a88f10fc8a21eea87766ef816c8854",
+  "3-1-false-false-one-guide-Ap242.step": "a8c0d9a6d695ee2857f8093e7b167d9f54651e6b65457e49c266428317af54ab",
+  "3-1-false-false-one-guide.x_t": "0f38f6f59cec88f2d2a1e4d9d670f9bb8c500eee7077bd8dacc79f57a75a9106",
+  "3-1-false-false-same-weight-Ap214.step": "82392eebf686325d9f8ad515a447a91da9676603891d9a58bf4fb2fdb34637df",
+  "3-1-false-false-same-weight-Ap242.step": "0b09afc398e789ac82f963f8530b78acfb37250f73b1d37747dff8b7f43ca30b",
+  "3-1-false-false-same-weight.x_t": "da9bccdfc03945f771c2483e9b795ac6da58810808cde54dae4eca8472525c25",
+  "3-1-true-true-one-guide-Ap214.step": "2dc23c95dd003d1570ac3c95ccfcd90f0143f0e9192948ec15f90efc3e74d3f4",
+  "3-1-true-true-one-guide-Ap242.step": "902b123ec082dfc24e9de5fc4b383679a373efe903310cae5ea5f8744bb2efde",
+  "3-1-true-true-one-guide.x_t": "657b379dd6fc63ccb2daaf13950e326d5168fc031f76fc8e13204914cc0f33f8",
+  "3-1-true-true-same-weight-Ap214.step": "8197cc416c0e00bf91f320d511a4d1311f37402656a9ac20a45e9dbfc5a810dc",
+  "3-1-true-true-same-weight-Ap242.step": "ab94e38303db0982939d49724fefef4aaa071eee81d21381d2a45f0a4f41fba9",
+  "3-1-true-true-same-weight.x_t": "84ab81e58b26349379dab58112cf995bbeda5dbb88b6c05ac1fc184cb49a5173",
+  "4-0.01-false-true-one-guide-Ap214.step": "4d95747d3d3f94ea7cb798e62ff6a1d78a61cfff9c64bb66e04c77d47ff0c157",
+  "4-0.01-false-true-one-guide-Ap242.step": "db6811f14dec9b2791aae219f61aa1d2bf77395827afbf4d43684708bf9cc1dd",
+  "4-0.01-false-true-same-weight-Ap214.step": "7c348368c70ae209d7de38c73e93fab38ae11831dd1a86376099a0aa23000ccd",
+  "4-0.01-false-true-same-weight-Ap242.step": "b8db28eb4546a74c134b29a9a8dc4103edec5be3e7791a6d2b61fa35a981b181",
+  "4-0.01-true-false-one-guide-Ap214.step": "6e2c7e14534d0e0111f94a13ce204d7bd06c7e44e7287c6361b7043494b96427",
+  "4-0.01-true-false-one-guide-Ap242.step": "4d7375f22dddeb36c6f8e32670b17357e2a4a3f20db977acbc5fe46f3978bf9b",
+  "4-0.01-true-false-same-weight-Ap214.step": "ba14fc1f3f57e62e4a52221e25c7460b9e4f2600a24e02ab4db0f9f778a14358",
+  "4-0.01-true-false-same-weight-Ap242.step": "169b9df26c8b165a63b532daeedf9e39c1c497b8e9a01fe5a98399dd03d03456",
+  "4-1-false-false-one-guide-Ap214.step": "a8b5d0378c21e54d37c18129e21ed8a51af5b765e9ac8e31b8ecb4d4441c59fa",
+  "4-1-false-false-one-guide-Ap242.step": "addc4e85e251ed7cd1c716c0966a72cd53f64c662476b0e9bb5de521c1b8d5aa",
+  "4-1-false-false-same-weight-Ap214.step": "8a418e50ee77b5744bbcfe1ec855345f38c83b0d2e891b48202319bad66a7b53",
+  "4-1-false-false-same-weight-Ap242.step": "eb005dd5b223927b629dfb54bb6d1ef33d70dcacdb4a5a272454bf6a240890b7",
+  "4-1-true-true-one-guide-Ap214.step": "f88f16015d59527f82b692b042d7e20f5ec0a16c0cf3aae26d940338255d773b",
+  "4-1-true-true-one-guide-Ap242.step": "efd749982f8cb02662bfd58aff0a2d3a1857ddd0acfb215e27877838ffe53dcb",
+  "4-1-true-true-same-weight-Ap214.step": "2f49e4794f93b600c8a515d96cc3da7f1138e6c217c501fa40f2cf0b229a6571",
+  "4-1-true-true-same-weight-Ap242.step": "3c41e98078ac5e8b625a82d63fc5f60f8629db56fa9eba4ec3d1959ccd8a810c",
+  "5-0.01-false-true-one-guide-Ap214.step": "66654570e433d83ca8c1cbb268cf6e03cc58554a5b23214d4ee8a497ffef6a1e",
+  "5-0.01-false-true-one-guide-Ap242.step": "f3749578d1c3cc9b79e708129894e63cb1dadc60404cae017fb318a381bfb2c1",
+  "5-0.01-false-true-same-weight-Ap214.step": "25fd4d3768c5673a45915281237ca6e2f15fccc97577884149312fd19491909e",
+  "5-0.01-false-true-same-weight-Ap242.step": "67408622bc023e444ce60ff145b8054f88b36d6c2be50ae742e2ead786e9a0b4",
+  "5-0.01-true-false-one-guide-Ap214.step": "4486bb2519de6c6be1a6d61d28b2fdbc1dd23977212ec2b3fc3b1e7ffa19656e",
+  "5-0.01-true-false-one-guide-Ap242.step": "7ee7f747afdc04c7047962ee999cf68d43a45f135b1da12c37f2ff7c63330311",
+  "5-0.01-true-false-same-weight-Ap214.step": "90aa5cfa042a3ece255dfd9d966c433b46f469f24fc6e202c70fe9e09a3b03c0",
+  "5-0.01-true-false-same-weight-Ap242.step": "2c639b12d2667307e391ade340abbbe4f65e88dbf3c278d37df1cae65f81846b",
+  "5-1-false-false-one-guide-Ap214.step": "36f8517efd3e10ee5920e223b2b093d23a490c2a46c49002243bea20a41746c6",
+  "5-1-false-false-one-guide-Ap242.step": "8736a66f9f4fa20e6f7d13fa30ca801f3325dc4a8f5b73d06d4f51adcc258928",
+  "5-1-false-false-same-weight-Ap214.step": "ff9e32216d6eaa1f9e124d2d32fc5527c27ba9722c87cd867123af551d4352da",
+  "5-1-false-false-same-weight-Ap242.step": "e33e02b5b62634b03646991bc54ea67296af4bf8f5a93903b97c1dc95b6c71b6",
+  "5-1-true-true-one-guide-Ap214.step": "3f85669859d2a81b9a8684a15d28de533e0aba288b1ceb3d608dcb9a317060c3",
+  "5-1-true-true-one-guide-Ap242.step": "14bd16ff54250b025e8f10bca55d07a6d9bd3b67f3660e048a65c28b4ebd4274",
+  "5-1-true-true-same-weight-Ap214.step": "4c2a39bc7f879fc2092370b12a184d02190d6709e7b2fbf52dcb60b6f77b59e5",
+  "5-1-true-true-same-weight-Ap242.step": "8681af2cd9bd621353141ef4514b7cd0fdf288644a49543881f825204c9e0f02",
+  "cases.json": "5fe56397fff195528312338b609a053d880b9a543cf091a5922d53d1c12d5754",
+  "growth-5-1-one-guide-Ap214.step": "e08d7e38ebd74bed989756846c7fc0113e1ecbd576a372bbecd838d80e83895c",
+  "growth-5-1-one-guide-Ap242.step": "a5bca3d4e7098ff35ebb358eeb84f84efa0b0ef1712fd68c1e12102799146270",
+  "growth-5-1-one-guide.x_t": "aa8e310bf56475c8fe47265e125ae949c2659a1f25e07054ecc930ef46236bfc",
+  "growth-5-2-same-weight-Ap214.step": "f2683167faf36e53f8b55b1b155d623542c0f6f3f4e7b9043da2834db254e9be",
+  "growth-5-2-same-weight-Ap242.step": "09061e48ec503de416236a4ec745b199a960d69e8524b114fc03f41e9445bc47",
+  "growth-5-2-same-weight.x_t": "5cae29d28e364e6c8a20dce11cd259bce6528f4cad3924dab197364e5cc20f05",
+  "growth-6-1-probe-Ap214.step": "d8320f19a7acaa9c3c787729f5dcd7472def3aa9ca96072b34d5b5b38391d2f3",
+  "growth-6-1-probe-Ap242.step": "26f281baa7908ca66fb891a278a6b7f8948f40f893fe84724c0d1d16e698814e",
+  "growth-6-1-probe.x_t": "6a16def5f9353b8a51f840cfba3c6214ec441efa97f1f1948eec2db23ce9856b",
+  "growth-7-1-probe-Ap214.step": "d26ccd546e46004e657b86c201ded17e93f4365513e2514d340919a3cfa3c0e8",
+  "growth-7-1-probe-Ap242.step": "1041ed82a78897bc2342d131d87735c85fa7602039cc889001bedd1bc0e64194",
+  "growth-7-1-probe.x_t": "b2e89191d7573196c5f51e77f20fc1600e4ed6a11f46b7d9288c03a946f15fe3",
+  "growth-8-1-probe-Ap214.step": "f1ed231c5a8882a7417e4fa57ed853ec8f92015ad411cc0909c003aea247e9a3",
+  "growth-8-1-probe-Ap242.step": "47ff3cc2132e225ff07086c9997ab40c801ec24b2e1cc40d05d14f7a2ff8088c",
+  "growth-8-1-probe.x_t": "5c1dd782e41bb184a43565d8e6f7b224b9df739ab3667f2457434cb3be2def84"
+ },
+ "results": [
+  {
+   "stem": "0-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005331043213677574,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005331043213677574,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 9.769962616701378e-15,
+   "native_position_error": 1.4432899320127035e-15,
+   "occt_area": 0.0005336734990806287,
+   "occt_relative_area_error": 1.099120794378905e-14,
+   "position_error": 1.897149936107019e-15,
+   "section_error": 1.8444410139024814e-15,
+   "rail_error": 9.155133597044475e-16
+  },
+  {
+   "stem": "0-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 9.769962616701378e-15,
+   "native_position_error": 1.4432899320127035e-15,
+   "occt_area": 0.0005336734990806287,
+   "occt_relative_area_error": 1.099120794378905e-14,
+   "position_error": 1.897149936107019e-15,
+   "section_error": 1.8444410139024814e-15,
+   "rail_error": 9.155133597044475e-16
+  },
+  {
+   "stem": "0-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.7541523789077473e-14,
+   "native_position_error": 4.070144838902081e-15,
+   "occt_area": 0.0005340420570652122,
+   "occt_relative_area_error": 6.150635556423367e-14,
+   "position_error": 3.923660740106592e-15,
+   "section_error": 4.604414927850735e-15,
+   "rail_error": 9.155133597044475e-16
+  },
+  {
+   "stem": "0-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.7541523789077473e-14,
+   "native_position_error": 4.070144838902081e-15,
+   "occt_area": 0.0005340420570652122,
+   "occt_relative_area_error": 6.150635556423367e-14,
+   "position_error": 3.923660740106592e-15,
+   "section_error": 4.604414927850735e-15,
+   "rail_error": 9.155133597044475e-16
+  },
+  {
+   "stem": "0-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005331043213677574,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005331043213677574,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 5.995204332975845e-15,
+   "native_position_error": 1.7209934135639862e-16,
+   "occt_area": 0.000533673499080634,
+   "occt_relative_area_error": 9.992007221626409e-16,
+   "position_error": 1.7177666568367874e-16,
+   "section_error": 1.6657042842265828e-16,
+   "rail_error": 1.8044493594347294e-16
+  },
+  {
+   "stem": "0-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 5.995204332975845e-15,
+   "native_position_error": 1.7209934135639862e-16,
+   "occt_area": 0.000533673499080634,
+   "occt_relative_area_error": 9.992007221626409e-16,
+   "position_error": 1.7177666568367874e-16,
+   "section_error": 1.6657042842265828e-16,
+   "rail_error": 1.8044493594347294e-16
+  },
+  {
+   "stem": "0-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.885660427007766e-16,
+   "occt_area": 0.0005340420570651786,
+   "occt_relative_area_error": 1.4432899320127035e-15,
+   "position_error": 1.885660427007766e-16,
+   "section_error": 1.9190736787654064e-16,
+   "rail_error": 1.8044460233353777e-16
+  },
+  {
+   "stem": "0-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.885660427007766e-16,
+   "occt_area": 0.0005340420570651786,
+   "occt_relative_area_error": 1.4432899320127035e-15,
+   "position_error": 1.885660427007766e-16,
+   "section_error": 1.9190736787654064e-16,
+   "rail_error": 1.8044460233353777e-16
+  },
+  {
+   "stem": "0-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.3310432136775745,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.3310432136775745,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.217248937900877e-15,
+   "native_position_error": 1.7124475392384447e-14,
+   "occt_area": 5.336734990806342,
+   "occt_relative_area_error": 7.771561172376096e-16,
+   "position_error": 1.7342437933096676e-14,
+   "section_error": 1.6659382558372462e-14,
+   "rail_error": 1.8213073264246903e-14
+  },
+  {
+   "stem": "0-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.217248937900877e-15,
+   "native_position_error": 1.7124475392384447e-14,
+   "occt_area": 5.336734990806342,
+   "occt_relative_area_error": 7.771561172376096e-16,
+   "position_error": 1.7342437933096676e-14,
+   "section_error": 1.6659382558372462e-14,
+   "rail_error": 1.8213073264246903e-14
+  },
+  {
+   "stem": "0-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.818255556423539e-14,
+   "occt_area": 5.34042057065178,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.796444119457016e-14,
+   "section_error": 1.8037964007856738e-14,
+   "rail_error": 1.8213072938959045e-14
+  },
+  {
+   "stem": "0-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.818255556423539e-14,
+   "occt_area": 5.34042057065178,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.796444119457016e-14,
+   "section_error": 1.8037964007856738e-14,
+   "rail_error": 1.8213072938959045e-14
+  },
+  {
+   "stem": "0-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.3310432136775745,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.3310432136775745,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "0-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.217248937900877e-15,
+   "native_position_error": 1.7205233351634168e-14,
+   "occt_area": 5.33673499080634,
+   "occt_relative_area_error": 1.1102230246251565e-15,
+   "position_error": 1.7319479184152442e-14,
+   "section_error": 1.6736036721997103e-14,
+   "rail_error": 1.897149936107019e-14
+  },
+  {
+   "stem": "0-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.336734990806346,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.217248937900877e-15,
+   "native_position_error": 1.7205233351634168e-14,
+   "occt_area": 5.33673499080634,
+   "occt_relative_area_error": 1.1102230246251565e-15,
+   "position_error": 1.7319479184152442e-14,
+   "section_error": 1.6736036721997103e-14,
+   "rail_error": 1.897149936107019e-14
+  },
+  {
+   "stem": "0-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 2.0185307962640863e-14,
+   "occt_area": 5.340420570651779,
+   "occt_relative_area_error": 2.6645352591003757e-15,
+   "position_error": 2.0083685956537425e-14,
+   "section_error": 2.0405162252159753e-14,
+   "rail_error": 1.897149936107019e-14
+  },
+  {
+   "stem": "0-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 2.0185307962640863e-14,
+   "occt_area": 5.340420570651779,
+   "occt_relative_area_error": 2.6645352591003757e-15,
+   "position_error": 2.0083685956537425e-14,
+   "section_error": 2.0405162252159753e-14,
+   "rail_error": 1.897149936107019e-14
+  },
+  {
+   "stem": "1-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.000532634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.000532634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005331313294971469,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 7.682743330406083e-14,
+   "native_position_error": 3.93853867374133e-14,
+   "occt_area": 0.0005331313294971874,
+   "occt_relative_area_error": 7.616129948928574e-14,
+   "position_error": 5.232072509705602e-14,
+   "section_error": 2.9057317281871776e-15,
+   "rail_error": 5.570764600379851e-14
+  },
+  {
+   "stem": "1-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005331313294971469,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 7.682743330406083e-14,
+   "native_position_error": 3.93853867374133e-14,
+   "occt_area": 0.0005331313294971874,
+   "occt_relative_area_error": 7.616129948928574e-14,
+   "position_error": 5.232072509705602e-14,
+   "section_error": 2.9057317281871776e-15,
+   "rail_error": 5.570764600379851e-14
+  },
+  {
+   "stem": "1-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 6.972200594645983e-14,
+   "native_position_error": 1.5463617361248928e-14,
+   "occt_area": 0.0005336169395131177,
+   "occt_relative_area_error": 2.964295475749168e-14,
+   "position_error": 2.168689320495437e-14,
+   "section_error": 5.2227704322845074e-15,
+   "rail_error": 2.4594133955678433e-14
+  },
+  {
+   "stem": "1-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 6.972200594645983e-14,
+   "native_position_error": 1.5463617361248928e-14,
+   "occt_area": 0.0005336169395131177,
+   "occt_relative_area_error": 2.964295475749168e-14,
+   "position_error": 2.168689320495437e-14,
+   "section_error": 5.2227704322845074e-15,
+   "rail_error": 2.4594133955678433e-14
+  },
+  {
+   "stem": "1-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.000532634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.000532634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005331313294971469,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 0.0,
+   "native_position_error": 3.33745751701248e-16,
+   "occt_area": 0.000533131329497146,
+   "occt_relative_area_error": 1.6653345369377348e-15,
+   "position_error": 4.903078253830777e-16,
+   "section_error": 9.891360386411446e-17,
+   "rail_error": 5.683942980079852e-16
+  },
+  {
+   "stem": "1-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005331313294971469,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 0.0,
+   "native_position_error": 3.33745751701248e-16,
+   "occt_area": 0.000533131329497146,
+   "occt_relative_area_error": 1.6653345369377348e-15,
+   "position_error": 4.903078253830777e-16,
+   "section_error": 9.891360386411446e-17,
+   "rail_error": 5.683942980079852e-16
+  },
+  {
+   "stem": "1-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 3.552713678800501e-15,
+   "native_position_error": 3.3525978603694177e-16,
+   "occt_area": 0.0005336169395131337,
+   "occt_relative_area_error": 4.440892098500626e-16,
+   "position_error": 4.801589582539319e-16,
+   "section_error": 1.3365820820998676e-16,
+   "rail_error": 4.480165048375904e-16
+  },
+  {
+   "stem": "1-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 3.552713678800501e-15,
+   "native_position_error": 3.3525978603694177e-16,
+   "occt_area": 0.0005336169395131337,
+   "occt_relative_area_error": 4.440892098500626e-16,
+   "position_error": 4.801589582539319e-16,
+   "section_error": 1.3365820820998676e-16,
+   "rail_error": 4.480165048375904e-16
+  },
+  {
+   "stem": "1-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.32634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.32634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.331313294971468,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 1.5543122344752192e-15,
+   "native_position_error": 4.1598059698373223e-14,
+   "occt_area": 5.331313294971452,
+   "occt_relative_area_error": 2.9976021664879227e-15,
+   "position_error": 6.185708485333401e-14,
+   "section_error": 9.888817307457602e-15,
+   "rail_error": 7.442926716348406e-14
+  },
+  {
+   "stem": "1-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.331313294971468,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 1.5543122344752192e-15,
+   "native_position_error": 4.1598059698373223e-14,
+   "occt_area": 5.331313294971452,
+   "occt_relative_area_error": 2.9976021664879227e-15,
+   "position_error": 6.185708485333401e-14,
+   "section_error": 9.888817307457602e-15,
+   "rail_error": 7.442926716348406e-14
+  },
+  {
+   "stem": "1-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 4.218847493575595e-15,
+   "native_position_error": 4.9876205617102914e-14,
+   "occt_area": 5.336169395131343,
+   "occt_relative_area_error": 1.5543122344752192e-15,
+   "position_error": 7.214760642381333e-14,
+   "section_error": 1.1943576045259478e-14,
+   "rail_error": 6.356709642615754e-14
+  },
+  {
+   "stem": "1-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 4.218847493575595e-15,
+   "native_position_error": 4.9876205617102914e-14,
+   "occt_area": 5.336169395131343,
+   "occt_relative_area_error": 1.5543122344752192e-15,
+   "position_error": 7.214760642381333e-14,
+   "section_error": 1.1943576045259478e-14,
+   "rail_error": 6.356709642615754e-14
+  },
+  {
+   "stem": "1-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.32634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.32634028106515,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "1-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.331313294971468,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 5.551115123125783e-15,
+   "native_position_error": 1.0943285379967229e-13,
+   "occt_area": 5.33131329497149,
+   "occt_relative_area_error": 3.9968028886505635e-15,
+   "position_error": 1.5777062176439592e-13,
+   "section_error": 1.0706603116298291e-14,
+   "rail_error": 1.860352193781665e-13
+  },
+  {
+   "stem": "1-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.331313294971468,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    5,
+    15
+   ],
+   "native_relative_area_error": 5.551115123125783e-15,
+   "native_position_error": 1.0943285379967229e-13,
+   "occt_area": 5.33131329497149,
+   "occt_relative_area_error": 3.9968028886505635e-15,
+   "position_error": 1.5777062176439592e-13,
+   "section_error": 1.0706603116298291e-14,
+   "rail_error": 1.860352193781665e-13
+  },
+  {
+   "stem": "1-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 1.7763568394002505e-15,
+   "native_position_error": 1.0749894604405479e-13,
+   "occt_area": 5.33616939513133,
+   "occt_relative_area_error": 7.771561172376096e-16,
+   "position_error": 1.4954749473678444e-13,
+   "section_error": 1.648073634365011e-14,
+   "rail_error": 1.6615643928312275e-13
+  },
+  {
+   "stem": "1-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.336169395131335,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    17,
+    15
+   ],
+   "native_relative_area_error": 1.7763568394002505e-15,
+   "native_position_error": 1.0749894604405479e-13,
+   "occt_area": 5.33616939513133,
+   "occt_relative_area_error": 7.771561172376096e-16,
+   "position_error": 1.4954749473678444e-13,
+   "section_error": 1.648073634365011e-14,
+   "rail_error": 1.6615643928312275e-13
+  },
+  {
+   "stem": "2-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 4.3520742565306136e-14,
+   "native_position_error": 2.766661520853722e-15,
+   "occt_area": 0.0005350238300521123,
+   "occt_relative_area_error": 4.3520742565306136e-14,
+   "position_error": 2.673771110915334e-15,
+   "section_error": 2.5219419200973697e-15,
+   "rail_error": 1.9100999153570945e-15
+  },
+  {
+   "stem": "2-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 4.3520742565306136e-14,
+   "native_position_error": 2.766661520853722e-15,
+   "occt_area": 0.0005350238300521123,
+   "occt_relative_area_error": 4.3520742565306136e-14,
+   "position_error": 2.673771110915334e-15,
+   "section_error": 2.5219419200973697e-15,
+   "rail_error": 1.9100999153570945e-15
+  },
+  {
+   "stem": "2-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.0436096431476471e-14,
+   "native_position_error": 4.324172596470543e-15,
+   "occt_area": 0.0005340420570652055,
+   "occt_relative_area_error": 4.884981308350689e-14,
+   "position_error": 4.305604634972164e-15,
+   "section_error": 4.869818370658876e-15,
+   "rail_error": 2.275280134513746e-15
+  },
+  {
+   "stem": "2-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.0436096431476471e-14,
+   "native_position_error": 4.324172596470543e-15,
+   "occt_area": 0.0005340420570652055,
+   "occt_relative_area_error": 4.884981308350689e-14,
+   "position_error": 4.305604634972164e-15,
+   "section_error": 4.869818370658876e-15,
+   "rail_error": 2.275280134513746e-15
+  },
+  {
+   "stem": "2-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 1.417295687032792e-16,
+   "occt_area": 0.0005350238300520881,
+   "occt_relative_area_error": 1.6653345369377348e-15,
+   "position_error": 1.389681606335974e-16,
+   "section_error": 1.2856676910588126e-16,
+   "rail_error": 9.989733149959959e-17
+  },
+  {
+   "stem": "2-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 1.417295687032792e-16,
+   "occt_area": 0.0005350238300520881,
+   "occt_relative_area_error": 1.6653345369377348e-15,
+   "position_error": 1.389681606335974e-16,
+   "section_error": 1.2856676910588126e-16,
+   "rail_error": 9.989733149959959e-17
+  },
+  {
+   "stem": "2-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.5167938019049166e-16,
+   "occt_area": 0.0005340420570651781,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.5214613374468283e-16,
+   "section_error": 1.481451880668639e-16,
+   "rail_error": 1.4029827470338033e-16
+  },
+  {
+   "stem": "2-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.5167938019049166e-16,
+   "occt_area": 0.0005340420570651781,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.5214613374468283e-16,
+   "section_error": 1.481451880668639e-16,
+   "rail_error": 1.4029827470338033e-16
+  },
+  {
+   "stem": "2-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 1.5543122344752192e-15,
+   "native_position_error": 1.409803610825996e-14,
+   "occt_area": 5.35023830052088,
+   "occt_relative_area_error": 1.6653345369377348e-15,
+   "position_error": 1.3842161164770854e-14,
+   "section_error": 1.2818802545862067e-14,
+   "rail_error": 9.950596442268225e-15
+  },
+  {
+   "stem": "2-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 1.5543122344752192e-15,
+   "native_position_error": 1.409803610825996e-14,
+   "occt_area": 5.35023830052088,
+   "occt_relative_area_error": 1.6653345369377348e-15,
+   "position_error": 1.3842161164770854e-14,
+   "section_error": 1.2818802545862067e-14,
+   "rail_error": 9.950596442268225e-15
+  },
+  {
+   "stem": "2-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 1.5263144091601542e-14,
+   "occt_area": 5.3404205706517835,
+   "occt_relative_area_error": 1.7763568394002505e-15,
+   "position_error": 1.4316712258384543e-14,
+   "section_error": 1.416592482379441e-14,
+   "rail_error": 1.3704060738959389e-14
+  },
+  {
+   "stem": "2-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 1.5263144091601542e-14,
+   "occt_area": 5.3404205706517835,
+   "occt_relative_area_error": 1.7763568394002505e-15,
+   "position_error": 1.4316712258384543e-14,
+   "section_error": 1.416592482379441e-14,
+   "rail_error": 1.3704060738959389e-14
+  },
+  {
+   "stem": "2-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.342681178985002,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "2-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.661338147750939e-16,
+   "native_position_error": 1.3889773041094434e-14,
+   "occt_area": 5.350238300520873,
+   "occt_relative_area_error": 2.9976021664879227e-15,
+   "position_error": 1.3595586447615944e-14,
+   "section_error": 1.3330075727505561e-14,
+   "rail_error": 1.041481514324134e-14
+  },
+  {
+   "stem": "2-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.350238300520889,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.661338147750939e-16,
+   "native_position_error": 1.3889773041094434e-14,
+   "occt_area": 5.350238300520873,
+   "occt_relative_area_error": 2.9976021664879227e-15,
+   "position_error": 1.3595586447615944e-14,
+   "section_error": 1.3330075727505561e-14,
+   "rail_error": 1.041481514324134e-14
+  },
+  {
+   "stem": "2-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.5543122344752192e-15,
+   "native_position_error": 1.617881049748859e-14,
+   "occt_area": 5.3404205706517835,
+   "occt_relative_area_error": 1.7763568394002505e-15,
+   "position_error": 1.6414789153064132e-14,
+   "section_error": 1.620317160369747e-14,
+   "rail_error": 1.3551999095955062e-14
+  },
+  {
+   "stem": "2-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.5543122344752192e-15,
+   "native_position_error": 1.617881049748859e-14,
+   "occt_area": 5.3404205706517835,
+   "occt_relative_area_error": 1.7763568394002505e-15,
+   "position_error": 1.6414789153064132e-14,
+   "section_error": 1.620317160369747e-14,
+   "rail_error": 1.3551999095955062e-14
+  },
+  {
+   "stem": "3-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005332962228855531,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.8833827526759706e-15,
+   "native_position_error": 1.4217791915866692e-15,
+   "occt_area": 0.000533296222885543,
+   "occt_relative_area_error": 1.887379141862766e-14,
+   "position_error": 1.8444410139024814e-15,
+   "section_error": 1.790180836524724e-15,
+   "rail_error": 1.807312143953211e-15
+  },
+  {
+   "stem": "3-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005332962228855531,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 6.8833827526759706e-15,
+   "native_position_error": 1.4217791915866692e-15,
+   "occt_area": 0.000533296222885543,
+   "occt_relative_area_error": 1.887379141862766e-14,
+   "position_error": 1.8444410139024814e-15,
+   "section_error": 1.790180836524724e-15,
+   "rail_error": 1.807312143953211e-15
+  },
+  {
+   "stem": "3-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.7541523789077473e-14,
+   "native_position_error": 4.070144838902081e-15,
+   "occt_area": 0.0005340420570652122,
+   "occt_relative_area_error": 6.150635556423367e-14,
+   "position_error": 3.923660740106592e-15,
+   "section_error": 4.604414927850735e-15,
+   "rail_error": 9.155133597044475e-16
+  },
+  {
+   "stem": "3-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.7541523789077473e-14,
+   "native_position_error": 4.070144838902081e-15,
+   "occt_area": 0.0005340420570652122,
+   "occt_relative_area_error": 6.150635556423367e-14,
+   "position_error": 3.923660740106592e-15,
+   "section_error": 4.604414927850735e-15,
+   "rail_error": 9.155133597044475e-16
+  },
+  {
+   "stem": "3-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005332962228855531,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 2.6645352591003757e-15,
+   "native_position_error": 2.098155036143394e-16,
+   "occt_area": 0.000533296222885549,
+   "occt_relative_area_error": 7.549516567451064e-15,
+   "position_error": 2.0681803683099128e-16,
+   "section_error": 1.956568915898925e-16,
+   "rail_error": 1.961772080717471e-16
+  },
+  {
+   "stem": "3-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005332962228855531,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 2.6645352591003757e-15,
+   "native_position_error": 2.098155036143394e-16,
+   "occt_area": 0.000533296222885549,
+   "occt_relative_area_error": 7.549516567451064e-15,
+   "position_error": 2.0681803683099128e-16,
+   "section_error": 1.956568915898925e-16,
+   "rail_error": 1.961772080717471e-16
+  },
+  {
+   "stem": "3-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.885660427007766e-16,
+   "occt_area": 0.0005340420570651786,
+   "occt_relative_area_error": 1.4432899320127035e-15,
+   "position_error": 1.885660427007766e-16,
+   "section_error": 1.9190736787654064e-16,
+   "rail_error": 1.8044460233353777e-16
+  },
+  {
+   "stem": "3-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 0.0005340420570651794,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.885660427007766e-16,
+   "occt_area": 0.0005340420570651786,
+   "occt_relative_area_error": 1.4432899320127035e-15,
+   "position_error": 1.885660427007766e-16,
+   "section_error": 1.9190736787654064e-16,
+   "rail_error": 1.8044460233353777e-16
+  },
+  {
+   "stem": "3-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.33296222885553,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 2.886579864025407e-15,
+   "native_position_error": 2.0593065976549346e-14,
+   "occt_area": 5.332962228855496,
+   "occt_relative_area_error": 6.5503158452884236e-15,
+   "position_error": 2.053042236343183e-14,
+   "section_error": 1.9479589866394794e-14,
+   "rail_error": 1.9441904050717497e-14
+  },
+  {
+   "stem": "3-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.33296222885553,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 2.886579864025407e-15,
+   "native_position_error": 2.0593065976549346e-14,
+   "occt_area": 5.332962228855496,
+   "occt_relative_area_error": 6.5503158452884236e-15,
+   "position_error": 2.053042236343183e-14,
+   "section_error": 1.9479589866394794e-14,
+   "rail_error": 1.9441904050717497e-14
+  },
+  {
+   "stem": "3-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.818255556423539e-14,
+   "occt_area": 5.34042057065178,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.796444119457016e-14,
+   "section_error": 1.8037964007856738e-14,
+   "rail_error": 1.8213072938959045e-14
+  },
+  {
+   "stem": "3-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.818255556423539e-14,
+   "occt_area": 5.34042057065178,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.796444119457016e-14,
+   "section_error": 1.8037964007856738e-14,
+   "rail_error": 1.8213072938959045e-14
+  },
+  {
+   "stem": "3-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.325673931920212,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "3-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.33296222885553,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 3.1086244689504383e-15,
+   "native_position_error": 1.988012357898529e-14,
+   "occt_area": 5.332962228855494,
+   "occt_relative_area_error": 6.8833827526759706e-15,
+   "position_error": 2.0835546954770303e-14,
+   "section_error": 1.9750739673029726e-14,
+   "rail_error": 1.958654944012072e-14
+  },
+  {
+   "stem": "3-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.33296222885553,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    5,
+    6
+   ],
+   "native_relative_area_error": 3.1086244689504383e-15,
+   "native_position_error": 1.988012357898529e-14,
+   "occt_area": 5.332962228855494,
+   "occt_relative_area_error": 6.8833827526759706e-15,
+   "position_error": 2.0835546954770303e-14,
+   "section_error": 1.9750739673029726e-14,
+   "rail_error": 1.958654944012072e-14
+  },
+  {
+   "stem": "3-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 2.0185307962640863e-14,
+   "occt_area": 5.340420570651779,
+   "occt_relative_area_error": 2.6645352591003757e-15,
+   "position_error": 2.0083685956537425e-14,
+   "section_error": 2.0405162252159753e-14,
+   "rail_error": 1.897149936107019e-14
+  },
+  {
+   "stem": "3-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 5.340420570651793,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 2.0185307962640863e-14,
+   "occt_area": 5.340420570651779,
+   "occt_relative_area_error": 2.6645352591003757e-15,
+   "position_error": 2.0083685956537425e-14,
+   "section_error": 2.0405162252159753e-14,
+   "rail_error": 1.897149936107019e-14
+  },
+  {
+   "stem": "4-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005101061943682597,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005101061943682597,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.00050955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 5.329070518200751e-15,
+   "native_position_error": 2.2562397986482602e-15,
+   "occt_area": 0.000509551660657055,
+   "occt_relative_area_error": 9.769962616701378e-15,
+   "position_error": 1.9100999153570945e-15,
+   "section_error": 1.9100999153570945e-15,
+   "rail_error": 9.155133597044475e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.00050955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 5.329070518200751e-15,
+   "native_position_error": 2.2562397986482602e-15,
+   "occt_area": 0.000509551660657055,
+   "occt_relative_area_error": 9.769962616701378e-15,
+   "position_error": 1.9100999153570945e-15,
+   "section_error": 1.9100999153570945e-15,
+   "rail_error": 9.155133597044475e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.000511219719156771,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 4.884981308350689e-15,
+   "native_position_error": 4.442279660508709e-15,
+   "occt_area": 0.000511219719156756,
+   "occt_relative_area_error": 2.930988785010413e-14,
+   "position_error": 3.6637359812630166e-15,
+   "section_error": 2.9205407954182373e-15,
+   "rail_error": 9.155133597044475e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.000511219719156771,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 4.884981308350689e-15,
+   "native_position_error": 4.442279660508709e-15,
+   "occt_area": 0.000511219719156756,
+   "occt_relative_area_error": 2.930988785010413e-14,
+   "position_error": 3.6637359812630166e-15,
+   "section_error": 2.9205407954182373e-15,
+   "rail_error": 9.155133597044475e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005101061943682597,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005101061943682597,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.00050955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 2.6645352591003757e-15,
+   "native_position_error": 1.7209092917926658e-16,
+   "occt_area": 0.0005095516606570611,
+   "occt_relative_area_error": 2.220446049250313e-15,
+   "position_error": 1.717743122637787e-16,
+   "section_error": 1.6826818208166808e-16,
+   "rail_error": 1.804446183651506e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.00050955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 2.6645352591003757e-15,
+   "native_position_error": 1.7209092917926658e-16,
+   "occt_area": 0.0005095516606570611,
+   "occt_relative_area_error": 2.220446049250313e-15,
+   "position_error": 1.717743122637787e-16,
+   "section_error": 1.6826818208166808e-16,
+   "rail_error": 1.804446183651506e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.000511219719156771,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.7035478670269924e-16,
+   "occt_area": 0.0005112197191567699,
+   "occt_relative_area_error": 2.1094237467877974e-15,
+   "position_error": 1.7177394911677563e-16,
+   "section_error": 1.7009359541066364e-16,
+   "rail_error": 1.8044460233353777e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.000511219719156771,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 8.881784197001252e-16,
+   "native_position_error": 1.7035478670269924e-16,
+   "occt_area": 0.0005112197191567699,
+   "occt_relative_area_error": 2.1094237467877974e-15,
+   "position_error": 1.7177394911677563e-16,
+   "section_error": 1.7009359541066364e-16,
+   "rail_error": 1.8044460233353777e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.1010619436825975,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.1010619436825975,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.0955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 2.886579864025407e-15,
+   "native_position_error": 1.7124475392384447e-14,
+   "occt_area": 5.095516606570615,
+   "occt_relative_area_error": 2.886579864025407e-15,
+   "position_error": 1.7342437933096676e-14,
+   "section_error": 1.6881242068716866e-14,
+   "rail_error": 1.8213073264246903e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.0955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 2.886579864025407e-15,
+   "native_position_error": 1.7124475392384447e-14,
+   "occt_area": 5.095516606570615,
+   "occt_relative_area_error": 2.886579864025407e-15,
+   "position_error": 1.7342437933096676e-14,
+   "section_error": 1.6881242068716866e-14,
+   "rail_error": 1.8213073264246903e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.112197191567709,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 1.3322676295501878e-15,
+   "native_position_error": 1.7397787270793568e-14,
+   "occt_area": 5.112197191567702,
+   "occt_relative_area_error": 1.4432899320127035e-15,
+   "position_error": 1.803953480656718e-14,
+   "section_error": 1.7346907240884e-14,
+   "rail_error": 1.8213072938959045e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.112197191567709,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 1.3322676295501878e-15,
+   "native_position_error": 1.7397787270793568e-14,
+   "occt_area": 5.112197191567702,
+   "occt_relative_area_error": 1.4432899320127035e-15,
+   "position_error": 1.803953480656718e-14,
+   "section_error": 1.7346907240884e-14,
+   "rail_error": 1.8213072938959045e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.1010619436825975,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.1010619436825975,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "4-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.0955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 2.4424906541753444e-15,
+   "native_position_error": 1.7205233351634168e-14,
+   "occt_area": 5.095516606570612,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.7874245903380366e-14,
+   "section_error": 1.761445016981056e-14,
+   "rail_error": 1.897149936107019e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.0955166065706,
+   "degrees": [
+    4,
+    5
+   ],
+   "controls": [
+    13,
+    6
+   ],
+   "native_relative_area_error": 2.4424906541753444e-15,
+   "native_position_error": 1.7205233351634168e-14,
+   "occt_area": 5.095516606570612,
+   "occt_relative_area_error": 2.4424906541753444e-15,
+   "position_error": 1.7874245903380366e-14,
+   "section_error": 1.761445016981056e-14,
+   "rail_error": 1.897149936107019e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.112197191567709,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 1.8499127586083354e-14,
+   "occt_area": 5.1121971915677,
+   "occt_relative_area_error": 1.887379141862766e-15,
+   "position_error": 1.80949324252205e-14,
+   "section_error": 1.7631236498432405e-14,
+   "rail_error": 1.897149936107019e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "4-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.112197191567709,
+   "degrees": [
+    16,
+    5
+   ],
+   "controls": [
+    49,
+    6
+   ],
+   "native_relative_area_error": 1.1102230246251565e-15,
+   "native_position_error": 1.8499127586083354e-14,
+   "occt_area": 5.1121971915677,
+   "occt_relative_area_error": 1.887379141862766e-15,
+   "position_error": 1.80949324252205e-14,
+   "section_error": 1.7631236498432405e-14,
+   "rail_error": 1.897149936107019e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005112678537272452,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-0.01-false-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005112678537272452,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 3.930189507173054e-13,
+   "native_position_error": 4.8738664331788696e-14,
+   "occt_area": 0.0005107821046018861,
+   "occt_relative_area_error": 3.89910326248355e-13,
+   "position_error": 6.873204151570088e-14,
+   "section_error": 3.234923947455718e-15,
+   "rail_error": 5.905426445704294e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-false-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 3.930189507173054e-13,
+   "native_position_error": 4.8738664331788696e-14,
+   "occt_area": 0.0005107821046018861,
+   "occt_relative_area_error": 3.89910326248355e-13,
+   "position_error": 6.873204151570088e-14,
+   "section_error": 3.234923947455718e-15,
+   "rail_error": 5.905426445704294e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005112790222692326,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 8.659739592076221e-14,
+   "native_position_error": 1.3700799888607547e-14,
+   "occt_area": 0.0005112790222692814,
+   "occt_relative_area_error": 9.547918011776346e-14,
+   "position_error": 2.009258306436723e-14,
+   "section_error": 4.107825191113079e-15,
+   "rail_error": 2.2510165395581065e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-false-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005112790222692326,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 8.659739592076221e-14,
+   "native_position_error": 1.3700799888607547e-14,
+   "occt_area": 0.0005112790222692814,
+   "occt_relative_area_error": 9.547918011776346e-14,
+   "position_error": 2.009258306436723e-14,
+   "section_error": 4.107825191113079e-15,
+   "rail_error": 2.2510165395581065e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005112678537272452,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-0.01-true-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005112678537272452,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 1.1546319456101628e-14,
+   "native_position_error": 1.678696243655264e-15,
+   "occt_area": 0.0005107821046016913,
+   "occt_relative_area_error": 8.659739592076221e-15,
+   "position_error": 1.7401048116308604e-15,
+   "section_error": 1.678696243655264e-15,
+   "rail_error": 1.3767176474139051e-15,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-true-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 1.1546319456101628e-14,
+   "native_position_error": 1.678696243655264e-15,
+   "occt_area": 0.0005107821046016913,
+   "occt_relative_area_error": 8.659739592076221e-15,
+   "position_error": 1.7401048116308604e-15,
+   "section_error": 1.678696243655264e-15,
+   "rail_error": 1.3767176474139051e-15,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 0.0005112790222692326,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 4.440892098500626e-16,
+   "native_position_error": 6.789709956423485e-16,
+   "occt_area": 0.0005112790222692315,
+   "occt_relative_area_error": 2.1094237467877974e-15,
+   "position_error": 6.906985993531856e-16,
+   "section_error": 6.793868275651355e-16,
+   "rail_error": 7.901471440622639e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-0.01-true-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 0.0005112790222692326,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 4.440892098500626e-16,
+   "native_position_error": 6.789709956423485e-16,
+   "occt_area": 0.0005112790222692315,
+   "occt_relative_area_error": 2.1094237467877974e-15,
+   "position_error": 6.906985993531856e-16,
+   "section_error": 6.793868275651355e-16,
+   "rail_error": 7.901471440622639e-16,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.112678537272451,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-1-false-false-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.112678537272451,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 1.0436096431476471e-14,
+   "native_position_error": 1.670676441375334e-13,
+   "occt_area": 5.107821046016911,
+   "occt_relative_area_error": 8.215650382226158e-15,
+   "position_error": 1.6930009723085427e-13,
+   "section_error": 1.670676441375334e-13,
+   "rail_error": 1.2260884079194375e-13,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-false-false-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 1.0436096431476471e-14,
+   "native_position_error": 1.670676441375334e-13,
+   "occt_area": 5.107821046016911,
+   "occt_relative_area_error": 8.215650382226158e-15,
+   "position_error": 1.6930009723085427e-13,
+   "section_error": 1.670676441375334e-13,
+   "rail_error": 1.2260884079194375e-13,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.112790222692325,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 1.9984014443252818e-15,
+   "native_position_error": 6.791588159104943e-14,
+   "occt_area": 5.112790222692319,
+   "occt_relative_area_error": 1.2212453270876722e-15,
+   "position_error": 7.77072675656664e-14,
+   "section_error": 6.817076896265613e-14,
+   "rail_error": 8.844715599721416e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-false-false-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.112790222692325,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 1.9984014443252818e-15,
+   "native_position_error": 6.791588159104943e-14,
+   "occt_area": 5.112790222692319,
+   "occt_relative_area_error": 1.2212453270876722e-15,
+   "position_error": 7.77072675656664e-14,
+   "section_error": 6.817076896265613e-14,
+   "rail_error": 8.844715599721416e-14,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.112678537272451,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-1-true-true-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.112678537272451,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "5-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 1.3100631690576847e-14,
+   "native_position_error": 1.677440813964969e-13,
+   "occt_area": 5.107821046016923,
+   "occt_relative_area_error": 1.0658141036401503e-14,
+   "position_error": 1.677440813964969e-13,
+   "section_error": 1.677440813964969e-13,
+   "rail_error": 1.1858948980257132e-13,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-true-true-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.107821046016869,
+   "degrees": [
+    4,
+    14
+   ],
+   "controls": [
+    13,
+    15
+   ],
+   "native_relative_area_error": 1.3100631690576847e-14,
+   "native_position_error": 1.677440813964969e-13,
+   "occt_area": 5.107821046016923,
+   "occt_relative_area_error": 1.0658141036401503e-14,
+   "position_error": 1.677440813964969e-13,
+   "section_error": 1.677440813964969e-13,
+   "rail_error": 1.1858948980257132e-13,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 5.112790222692325,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 4.6629367034256575e-15,
+   "native_position_error": 6.856721580826731e-14,
+   "occt_area": 5.1127902226923405,
+   "occt_relative_area_error": 2.886579864025407e-15,
+   "position_error": 9.191922556884508e-14,
+   "section_error": 6.863728816015302e-14,
+   "rail_error": 1.0505232744075182e-13,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "5-1-true-true-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 5.112790222692325,
+   "degrees": [
+    16,
+    14
+   ],
+   "controls": [
+    49,
+    15
+   ],
+   "native_relative_area_error": 4.6629367034256575e-15,
+   "native_position_error": 6.856721580826731e-14,
+   "occt_area": 5.1127902226923405,
+   "occt_relative_area_error": 2.886579864025407e-15,
+   "position_error": 9.191922556884508e-14,
+   "section_error": 6.863728816015302e-14,
+   "rail_error": 1.0505232744075182e-13,
+   "failure": "AssertionError('native exchange: invalid XT node 24 (discontinuous B-surface normal)')"
+  },
+  {
+   "stem": "growth-5-2-target",
+   "kind": "target",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 4.813373553976483,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-5-2-target",
+   "kind": "target",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 4.813373553976483,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-5-2-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 4.8199674999061575,
+   "degrees": [
+    4,
+    2
+   ],
+   "controls": [
+    5,
+    5
+   ],
+   "native_relative_area_error": 7.771561172376096e-16,
+   "native_position_error": 1.3506446028928519e-15,
+   "occt_area": 4.819967499912238,
+   "occt_relative_area_error": 1.2614354005791029e-12,
+   "position_error": 1.336885555457667e-15,
+   "section_error": 9.550499576785472e-16,
+   "rail_error": 4.440892098500626e-16
+  },
+  {
+   "stem": "growth-5-2-same-weight",
+   "kind": "same-weight",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 4.8199674999061575,
+   "degrees": [
+    4,
+    2
+   ],
+   "controls": [
+    5,
+    5
+   ],
+   "native_relative_area_error": 7.771561172376096e-16,
+   "native_position_error": 1.3506446028928519e-15,
+   "occt_area": 4.819967499912238,
+   "occt_relative_area_error": 1.2614354005791029e-12,
+   "position_error": 1.336885555457667e-15,
+   "section_error": 9.550499576785472e-16,
+   "rail_error": 4.440892098500626e-16
+  },
+  {
+   "stem": "growth-5-1-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 4.813373553976483,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    5
+   ],
+   "native_relative_area_error": 2.220446049250313e-16,
+   "native_position_error": 5.094943980303308e-15,
+   "occt_area": 4.8133735539764695,
+   "occt_relative_area_error": 2.7755575615628914e-15,
+   "position_error": 4.7070870453188476e-15,
+   "section_error": 5.1281759139696865e-15,
+   "rail_error": 4.440892098500626e-16
+  },
+  {
+   "stem": "growth-5-1-one-guide",
+   "kind": "one-guide",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 4.813373553976483,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    5
+   ],
+   "native_relative_area_error": 2.220446049250313e-16,
+   "native_position_error": 5.094943980303308e-15,
+   "occt_area": 4.8133735539764695,
+   "occt_relative_area_error": 2.7755575615628914e-15,
+   "position_error": 4.7070870453188476e-15,
+   "section_error": 5.1281759139696865e-15,
+   "rail_error": 4.440892098500626e-16
+  },
+  {
+   "stem": "growth-6-1-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 4.809415981248142,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 3.3306690738754696e-16,
+   "native_position_error": 2.299528920302938e-15,
+   "occt_area": 4.809415981247225,
+   "occt_relative_area_error": 1.9062529332813938e-13,
+   "position_error": 2.299528920302938e-15,
+   "section_error": 2.299528920302938e-15,
+   "rail_error": 4.577566798522237e-16
+  },
+  {
+   "stem": "growth-6-1-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 4.809415981248142,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    6
+   ],
+   "native_relative_area_error": 3.3306690738754696e-16,
+   "native_position_error": 2.299528920302938e-15,
+   "occt_area": 4.809415981247225,
+   "occt_relative_area_error": 1.9062529332813938e-13,
+   "position_error": 2.299528920302938e-15,
+   "section_error": 2.299528920302938e-15,
+   "rail_error": 4.577566798522237e-16
+  },
+  {
+   "stem": "growth-6-2-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 4.809415981248142,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-6-2-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 4.809415981248142,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-7-1-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 4.8215141726807005,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    7
+   ],
+   "native_relative_area_error": 5.551115123125783e-16,
+   "native_position_error": 2.229448362370068e-15,
+   "occt_area": 4.821514172678322,
+   "occt_relative_area_error": 4.932720898409571e-13,
+   "position_error": 1.9044451347492378e-15,
+   "section_error": 2.780549076845816e-15,
+   "rail_error": 4.0599155924836365e-16
+  },
+  {
+   "stem": "growth-7-1-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 4.8215141726807005,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    7
+   ],
+   "native_relative_area_error": 5.551115123125783e-16,
+   "native_position_error": 2.229448362370068e-15,
+   "occt_area": 4.821514172678322,
+   "occt_relative_area_error": 4.932720898409571e-13,
+   "position_error": 1.9044451347492378e-15,
+   "section_error": 2.780549076845816e-15,
+   "rail_error": 4.0599155924836365e-16
+  },
+  {
+   "stem": "growth-7-2-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 4.8215141726807005,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-7-2-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 4.8215141726807005,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-8-1-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": true,
+   "expected_area": 4.819150393461242,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    8
+   ],
+   "native_relative_area_error": 5.551115123125783e-16,
+   "native_position_error": 1.8075252578203454e-15,
+   "occt_area": 4.819150393116581,
+   "occt_relative_area_error": 7.151912395642057e-11,
+   "position_error": 1.8398932206107628e-15,
+   "section_error": 1.8610729195778454e-15,
+   "rail_error": 6.280369834735101e-16
+  },
+  {
+   "stem": "growth-8-1-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": true,
+   "expected_area": 4.819150393461242,
+   "degrees": [
+    16,
+    2
+   ],
+   "controls": [
+    17,
+    8
+   ],
+   "native_relative_area_error": 5.551115123125783e-16,
+   "native_position_error": 1.8075252578203454e-15,
+   "occt_area": 4.819150393116581,
+   "occt_relative_area_error": 7.151912395642057e-11,
+   "position_error": 1.8398932206107628e-15,
+   "section_error": 1.8610729195778454e-15,
+   "rail_error": 6.280369834735101e-16
+  },
+  {
+   "stem": "growth-8-2-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 4.819150393461242,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-8-2-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 4.819150393461242,
+   "failure": "native refusal: bad profile: guided loft exceeds its complete-curve interpolation tolerance"
+  },
+  {
+   "stem": "growth-9-1-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 4.842994239652562,
+   "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"
+  },
+  {
+   "stem": "growth-9-1-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 4.842994239652562,
+   "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"
+  },
+  {
+   "stem": "growth-9-2-probe",
+   "kind": "probe",
+   "schema": "Ap214",
+   "accepted": false,
+   "expected_area": 4.842994239652562,
+   "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"
+  },
+  {
+   "stem": "growth-9-2-probe",
+   "kind": "probe",
+   "schema": "Ap242",
+   "accepted": false,
+   "expected_area": 4.842994239652562,
+   "failure": "native refusal: not handled yet: guided rational sections exceed the common denominator size limit"
+  }
+ ],
+ "references": {
+  "('growth', 5, False)": {
+   "area": 4.813373553976483,
+   "gauss_convergence": 5.551115123125783e-16,
+   "nested_quad_agreement": 5.551115123125783e-16,
+   "derivative_check": 1.5510703832433137e-10
+  },
+  "('growth', 5, True)": {
+   "area": 4.8199674999061575,
+   "gauss_convergence": 7.771561172376096e-16,
+   "nested_quad_agreement": 7.771561172376096e-16,
+   "derivative_check": 1.6653345369377348e-10
+  },
+  "('growth', 6, False)": {
+   "area": 4.809415981248142,
+   "gauss_convergence": 5.551115123125783e-16,
+   "nested_quad_agreement": 5.551115123125783e-16,
+   "derivative_check": 1.8278606406241238e-10
+  },
+  "('growth', 7, False)": {
+   "area": 4.8215141726807005,
+   "gauss_convergence": 7.771561172376096e-16,
+   "nested_quad_agreement": 5.551115123125783e-16,
+   "derivative_check": 1.8320922556824826e-10
+  },
+  "('growth', 8, False)": {
+   "area": 4.819150393461242,
+   "gauss_convergence": 7.771561172376096e-16,
+   "nested_quad_agreement": 5.551115123125783e-16,
+   "derivative_check": 2.207787286323537e-10
+  },
+  "('growth', 9, False)": {
+   "area": 4.842994239652562,
+   "gauss_convergence": 7.771561172376096e-16,
+   "nested_quad_agreement": 7.771561172376096e-16,
+   "derivative_check": 1.3577761137639754e-10
+  },
+  "('loft', 0, 'one-guide')": {
+   "area": 5.340420570651793,
+   "gauss_convergence": 7.771561172376096e-16,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 1.807095806327652e-09
+  },
+  "('loft', 0, 'same-weight')": {
+   "area": 5.336734990806346,
+   "gauss_convergence": 1.1102230246251565e-15,
+   "nested_quad_agreement": 1.1102230246251565e-15,
+   "derivative_check": 1.7534080853920386e-09
+  },
+  "('loft', 0, 'target')": {
+   "area": 5.3310432136775745,
+   "gauss_convergence": 9.992007221626409e-16,
+   "nested_quad_agreement": 4.440892098500626e-16,
+   "derivative_check": 1.6093979482434406e-09
+  },
+  "('loft', 1, 'one-guide')": {
+   "area": 5.336169395131335,
+   "gauss_convergence": 6.661338147750939e-16,
+   "nested_quad_agreement": 4.440892098500626e-16,
+   "derivative_check": 1.989058695528456e-09
+  },
+  "('loft', 1, 'same-weight')": {
+   "area": 5.331313294971468,
+   "gauss_convergence": 1.5543122344752192e-15,
+   "nested_quad_agreement": 1.2212453270876722e-15,
+   "derivative_check": 1.662932014312446e-09
+  },
+  "('loft', 1, 'target')": {
+   "area": 5.32634028106515,
+   "gauss_convergence": 9.992007221626409e-16,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 1.5751839832489622e-09
+  },
+  "('loft', 2, 'one-guide')": {
+   "area": 5.340420570651793,
+   "gauss_convergence": 7.771561172376096e-16,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 1.807095806327652e-09
+  },
+  "('loft', 2, 'same-weight')": {
+   "area": 5.350238300520889,
+   "gauss_convergence": 2.220446049250313e-16,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 1.742614053057423e-09
+  },
+  "('loft', 2, 'target')": {
+   "area": 5.342681178985002,
+   "gauss_convergence": 8.881784197001252e-16,
+   "nested_quad_agreement": 3.3306690738754696e-16,
+   "derivative_check": 1.7935533058732744e-09
+  },
+  "('loft', 3, 'one-guide')": {
+   "area": 5.340420570651793,
+   "gauss_convergence": 7.771561172376096e-16,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 1.807095806327652e-09
+  },
+  "('loft', 3, 'same-weight')": {
+   "area": 5.33296222885553,
+   "gauss_convergence": 1.9984014443252818e-15,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 2.595251125114828e-09
+  },
+  "('loft', 3, 'target')": {
+   "area": 5.325673931920212,
+   "gauss_convergence": 9.992007221626409e-16,
+   "nested_quad_agreement": 2.220446049250313e-16,
+   "derivative_check": 2.5622632904287457e-09
+  },
+  "('loft', 4, 'one-guide')": {
+   "area": 5.112197191567709,
+   "gauss_convergence": 1.1102230246251565e-15,
+   "nested_quad_agreement": 4.440892098500626e-16,
+   "derivative_check": 1.9857990807281567e-09
+  },
+  "('loft', 4, 'same-weight')": {
+   "area": 5.0955166065706,
+   "gauss_convergence": 9.992007221626409e-16,
+   "nested_quad_agreement": 5.551115123125783e-16,
+   "derivative_check": 1.6673196157057646e-09
+  },
+  "('loft', 4, 'target')": {
+   "area": 5.1010619436825975,
+   "gauss_convergence": 8.881784197001252e-16,
+   "nested_quad_agreement": 2.220446049250313e-16,
+   "derivative_check": 1.566056617718914e-09
+  },
+  "('loft', 5, 'one-guide')": {
+   "area": 5.112790222692325,
+   "gauss_convergence": 1.354472090042691e-14,
+   "nested_quad_agreement": 4.440892098500626e-16,
+   "derivative_check": 1.945718253182349e-09
+  },
+  "('loft', 5, 'same-weight')": {
+   "area": 5.107821046016869,
+   "gauss_convergence": 1.7030821197749901e-13,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 1.4805729975364557e-09
+  },
+  "('loft', 5, 'target')": {
+   "area": 5.112678537272451,
+   "gauss_convergence": 1.609823385706477e-13,
+   "nested_quad_agreement": 6.661338147750939e-16,
+   "derivative_check": 1.4630257005876501e-09
+  }
+ },
+ "passed": {
+  "target": [
+   0,
+   50
+  ],
+  "same-weight": [
+   34,
+   50
+  ],
+  "one-guide": [
+   34,
+   50
+  ],
+  "probe": [
+   6,
+   16
+  ]
+ },
+ "max_native_relative_area_error": 7.682743330406083e-14,
+ "max_native_position_error": 1.0943285379967229e-13,
+ "max_occt_relative_area_error": 1.2614354005791029e-12,
+ "max_position_error": 1.5777062176439592e-13,
+ "max_section_error": 2.0405162252159753e-14,
+ "max_rail_error": 1.860352193781665e-13
+}

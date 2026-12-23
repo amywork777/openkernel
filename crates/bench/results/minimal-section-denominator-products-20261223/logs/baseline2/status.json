@@ -1,0 +1,100 @@
+{
+  "label": "baseline2",
+  "pid": 58550,
+  "runner_sha256": "f94f660116e2db068169f92f38fab0079aa9f114b3e3b1787136497cd39c0c66",
+  "started": "2026-12-23T11:44:33.722408-08:00",
+  "minimum_free_bytes": 22948171776,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--offline",
+        "--example",
+        "minimal_section_denominators",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T11:44:33.793309-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "2f53ffd606d6d35fa3c8a1b0b2289244186f91e20a6c812bd91184d2aa7d4786"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "minimal_section_denominators",
+        "--release",
+        "--locked",
+        "--offline"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "1.log",
+      "started": "2026-12-23T11:44:34.801247-08:00",
+      "exit_code": 0,
+      "seconds": 1.5,
+      "log_sha256": "f7208865e55bc21d3ffb1dcd8bbc82aa78144c8b375d02264642c8f881d08261"
+    },
+    {
+      "command": [
+        "target/release/examples/minimal_section_denominators",
+        "/tmp/forge-minimal-section-denominators/baseline2/out"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "2.log",
+      "started": "2026-12-23T11:44:36.311172-08:00",
+      "exit_code": 0,
+      "seconds": 5.0,
+      "log_sha256": "63e499c61cae7aeca4fb42675cb08b0ec479cfa9a9a2cced712d2a0e7461126a"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "crates/bench/results/minimal-section-denominator-products-20261223/referee.py",
+        "/tmp/forge-minimal-section-denominators/baseline2/out",
+        "baseline"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "3.log",
+      "started": "2026-12-23T11:44:41.331662-08:00",
+      "exit_code": 0,
+      "seconds": 25.6,
+      "log_sha256": "66cef24607194c646d998545d2fab894b539963bdce2b75f5e999f6914c46c9f"
+    }
+  ],
+  "state": "complete",
+  "updated": "2026-12-23T11:45:06.893873-08:00",
+  "free_bytes": 22956650496,
+  "ppid": 1,
+  "head": "fdcb404fa452293af738837b1e894b017297f84d",
+  "tree_status": [
+    "?? crates/bench/examples/minimal_section_denominators.rs",
+    "?? crates/bench/results/minimal-section-denominator-products-20261223/referee.py",
+    "?? crates/bench/results/minimal-section-denominator-products-20261223/run.py"
+  ],
+  "tree_sha256": {
+    "crates/bench/examples/minimal_section_denominators.rs": "5df288c2601cabdee4e3faf619036ba966aa6a36d3a73b16606e27c9d476fc1f",
+    "crates/bench/results/minimal-section-denominator-products-20261223/referee.py": "7c195dba1e3be4336caed3eb5189b7dec4138b0cce556f281644decbeed3bb39",
+    "crates/bench/results/minimal-section-denominator-products-20261223/run.py": "f94f660116e2db068169f92f38fab0079aa9f114b3e3b1787136497cd39c0c66"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "label": "baseline",
+  "pid": 55194,
+  "runner_sha256": "f94f660116e2db068169f92f38fab0079aa9f114b3e3b1787136497cd39c0c66",
+  "started": "2026-12-23T11:43:41.373599-08:00",
+  "minimum_free_bytes": 23325839360,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "minimal_section_denominators",
+        "--release",
+        "--locked",
+        "--offline"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T11:43:41.510660-08:00",
+      "exit_code": 0,
+      "seconds": 3.0,
+      "log_sha256": "508e663abfa90377a66a7b0e14da1a0d33d9e7262394f4f8e783a7a3795c88a2"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "openkernel-bench",
+        "--release",
+        "--locked",
+        "--offline",
+        "--example",
+        "minimal_section_denominators",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "1.log",
+      "started": "2026-12-23T11:43:44.537480-08:00",
+      "exit_code": 101,
+      "seconds": 9.0,
+      "log_sha256": "055bf8a228bf57ddbce5b2cc6192f1148e073f5acd8c23610fca20d588f8e2dc"
+    }
+  ],
+  "state": "blocked",
+  "updated": "2026-12-23T11:43:53.578816-08:00",
+  "free_bytes": 23322501120,
+  "ppid": 1,
+  "head": "fdcb404fa452293af738837b1e894b017297f84d",
+  "tree_status": [
+    "?? crates/bench/examples/minimal_section_denominators.rs",
+    "?? crates/bench/results/minimal-section-denominator-products-20261223/referee.py",
+    "?? crates/bench/results/minimal-section-denominator-products-20261223/run.py"
+  ],
+  "tree_sha256": {
+    "crates/bench/examples/minimal_section_denominators.rs": "f42318f27dab7afa0623807507d325c1a302c24981cc0aef3b321665ca91298e",
+    "crates/bench/results/minimal-section-denominator-products-20261223/referee.py": "7c195dba1e3be4336caed3eb5189b7dec4138b0cce556f281644decbeed3bb39",
+    "crates/bench/results/minimal-section-denominator-products-20261223/run.py": "f94f660116e2db068169f92f38fab0079aa9f114b3e3b1787136497cd39c0c66"
+  },
+  "error": "RuntimeError('command 1 exit 101, allowed [0]')"
+}
