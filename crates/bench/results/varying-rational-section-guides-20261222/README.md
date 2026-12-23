@@ -49,7 +49,11 @@ by .016 to .018. They were refused before and still are.
 
 Balanced products give a common degree of p*2^ceil(log2 K) for K distinct
 denominators, which is not the minimal p*K. A common degree above 16 or 2048
-section controls is refused. Several rails on open sections can double the
-degree again, to 32. `growth/` records what native code and OCCT each do with
-five denominators; it is a diagnostic, not an acceptance result. Rational guides
+section controls is refused. Several rails on open sections double the degree
+again. `growth/` is a diagnostic with five distinct quadratic denominators: one
+rail gives degree 16, which OCCT reads as valid with the same area. Two rails
+would need degree 32, above OCCT's maximum of 25. There the unchanged 1e-8
+complete-curve certificate refuses the loft, although its rails are consistent,
+so five or more quadratic denominators with several open rails are unsupported.
+Rational guides
 must still share proportional weights.
