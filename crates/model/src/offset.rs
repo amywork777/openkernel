@@ -10,11 +10,15 @@
 //! vertices. Each vertex goes to where the new surfaces of the faces round
 //! it meet, and each edge gets the curve in which its two faces' new
 //! surfaces meet. Nothing is added or taken away, so an offset that would
-//! make a face or an edge vanish is refused.
+//! make a face or an edge vanish is refused. The exception is a round, which
+//! a move by its own radius or more leaves nothing of: it is taken out, and
+//! the faces it joined meet where they would without it.
 //!
 //! A hollow body is the body less a copy of itself offset inwards, with
 //! the faces that are to be left open pushed outwards instead so that the
 //! cavity breaks through them.
+
+mod rounds;
 
 use crate::boolean::{subtract, BooleanError};
 use openkernel_geom::{
@@ -23,7 +27,7 @@ use openkernel_geom::{
 };
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{check, Body, BodyKind, EdgeId, FaceId, Fault, Sense, VertexId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 /// Normals whose cross product is shorter than this are taken to be one
@@ -100,12 +104,26 @@ pub fn offset_body(body: &Body, distance: f64) -> Result<Body, OffsetError> {
 /// by `distance`. A negative distance moves a face inwards.
 ///
 /// The result has the faces, edges and vertices of the body, in the same
-/// order. Faces that meet smoothly must move by the same distance.
+/// order, but for rounds that have no radius left: those are taken out, and
+/// the faces beside them meet. Faces that meet smoothly must move by the
+/// same distance.
 pub fn offset_faces(
     body: &Body,
     distance: f64,
     distances: &BTreeMap<FaceId, f64>,
 ) -> Result<Body, OffsetError> {
+    Ok(offset_named(body, distance, distances)?.0)
+}
+
+/// What faces are called in a body made from another, where that has changed.
+type Names = Option<BTreeMap<FaceId, FaceId>>;
+
+/// As [`offset_faces`], with the new names of the faces if any were taken out.
+fn offset_named(
+    body: &Body,
+    distance: f64,
+    distances: &BTreeMap<FaceId, f64>,
+) -> Result<(Body, Names), OffsetError> {
     if !(distance.is_finite() && distances.values().all(|d| d.is_finite())) {
         return Err(OffsetError::BadDistance);
     }
@@ -127,6 +145,7 @@ pub fn offset_faces(
 
     // The new surface of every face.
     let mut moved: BTreeMap<FaceId, Surface> = BTreeMap::new();
+    let mut gone: BTreeSet<FaceId> = BTreeSet::new();
     for face in body.faces() {
         let unsupported = |what| OffsetError::Unsupported(face, what);
         let surface = (body.face(face).surface)
@@ -136,6 +155,16 @@ pub fn offset_faces(
             .face_orientation(face)
             .ok_or(unsupported("a face with no surface"))?;
         let by = distances.get(&face).copied().unwrap_or(distance) * outward.sign();
+        let left = match surface {
+            Surface::Cylinder(s) => s.radius + by,
+            Surface::Sphere(s) => s.radius + by,
+            Surface::Torus(s) => s.minor_radius + by,
+            _ => f64::INFINITY,
+        };
+        if left <= tolerance {
+            gone.insert(face);
+            continue;
+        }
         if let Surface::Torus(torus) = surface {
             // A complete torus must not close its hole. A band on the
             // outer half of its tube remains regular for any positive
@@ -149,7 +178,22 @@ pub fn offset_faces(
         moved.insert(face, offset_surface(surface, by, face, reach, tolerance)?);
     }
 
-    rebuild_surfaces(body, moved, tolerance)
+    if let Some(&first) = gone.iter().next() {
+        let (sharp, names) =
+            rounds::without(body, &gone).ok_or(OffsetError::FaceCollapsed(first))?;
+        let own = (distances.iter())
+            .filter_map(|(face, &d)| Some((*names.get(face)?, d)))
+            .collect();
+        let (result, again) = offset_named(&sharp, distance, &own)?;
+        let names = match again {
+            Some(again) => (names.into_iter())
+                .filter_map(|(old, new)| Some((old, *again.get(&new)?)))
+                .collect(),
+            None => names,
+        };
+        return Ok((result, Some(names)));
+    }
+    Ok((rebuild_surfaces(body, moved, tolerance)?, None))
 }
 
 /// Reconstruct edges and vertices after replacing supporting surfaces.
@@ -352,15 +396,15 @@ pub fn hollow_by(
         // Carry the cutter past the opening so it breaks through cleanly.
         shifts.insert(face, thickness);
     }
-    let cavity = offset_faces(body, -thickness, &shifts)?;
+    let (cavity, names) = offset_named(body, -thickness, &shifts)?;
     let mut result = subtract(body, &cavity)?;
     // The planar lid and its tangent neighbours must move together.
     // Join the two flat outlines with a straight cut through the wall.
     for (face, n) in ports {
-        let plug = port(&cavity, face, n, thickness).ok_or(OffsetError::Unsupported(
-            face,
-            "a tangent opening with a non-circular curved edge",
-        ))?;
+        let lid = names.as_ref().map_or(Some(face), |n| n.get(&face).copied());
+        let plug = (lid.and_then(|lid| port(&cavity, lid, n, thickness))).ok_or(
+            OffsetError::Unsupported(face, "a tangent opening with a non-circular curved edge"),
+        )?;
         result = subtract(&result, &plug)?;
     }
     Ok(result)

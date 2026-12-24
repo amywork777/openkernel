@@ -5,8 +5,8 @@ use openkernel_geom::{Circle, NurbsCurve, Plane};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
     blend_edges, blend_variable, block, chamfer_edges, cylinder, draft_faces, extrude, hollow,
-    intersect, nearest_point, offset_faces, revolve, revolve_through, sphere, subtract, sweep_along, unite,
-    Profile, ProfileSide, SweepOptions,
+    intersect, nearest_point, offset_faces, revolve, revolve_through, sphere, subtract,
+    sweep_along, unite, Profile, ProfileSide, SweepOptions,
 };
 use openkernel_topo::{Body, EdgeId, EntityRef, FaceId, VertexId};
 use std::collections::BTreeMap;
@@ -140,7 +140,13 @@ fn coil(n: &[f64]) -> Result<Body> {
     let along = Vec3::new(0.0, TAU * radius, pitch) / (TAU * radius).hypot(pitch);
     let disc = Circle::new(points[0], along, Vec3::X, rho)?;
     let options = SweepOptions { tolerance: 1e-7 };
-    Ok(sweep_along(&disc.into(), &helix.into(), 0.0, 1.0, &options)?)
+    Ok(sweep_along(
+        &disc.into(),
+        &helix.into(),
+        0.0,
+        1.0,
+        &options,
+    )?)
 }
 
 fn change(body: &Body, word: &str, n: &[f64]) -> Result<Body> {
@@ -214,14 +220,17 @@ pub fn build(text: &str, id: &str) -> Result<Body> {
             }
             "cylinder" => {
                 let axis = Vec3::new(n[3], n[4], n[5]);
-                let frame = Frame::from_z(Point3::new(n[0], n[1], n[2]), axis)
-                    .ok_or("no such axis")?;
+                let frame =
+                    Frame::from_z(Point3::new(n[0], n[1], n[2]), axis).ok_or("no such axis")?;
                 cylinder(&frame, n[6], n[7])?
             }
             "ball" => sphere(&Frame::at(Point3::new(n[0], n[1], n[2])), n[3])?,
             "coil" => coil(&n)?,
             "add" | "cut" | "common" => {
-                let (b, a) = (stack.pop().ok_or("no solid")?, stack.pop().ok_or("no solid")?);
+                let (b, a) = (
+                    stack.pop().ok_or("no solid")?,
+                    stack.pop().ok_or("no solid")?,
+                );
                 match word {
                     "add" => unite(&a, &b)?,
                     "cut" => subtract(&a, &b)?,

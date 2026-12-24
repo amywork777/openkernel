@@ -160,12 +160,15 @@ fn faces_that_meet_smoothly_stay_smooth() {
         assert_solid(&format!("rounded brick by {d}"), &moved, volume, area);
         assert_eq!(counts(&moved), (26, 48, 24));
     }
-    // Moved in by its whole radius it would be sharp again, with no
+    // Moved in by its whole radius or more it is sharp again, with no
     // rounded faces left.
-    assert!(matches!(
-        offset_body(&rounded, -1.0),
-        Err(OffsetError::FaceCollapsed(_))
-    ));
+    for d in [1.0, 1.25] {
+        let sharp = offset_body(&rounded, -d).unwrap();
+        let [x, y, z] = [6.0, 8.0, 10.0].map(|side| side - 2.0 * d);
+        let area = 2.0 * (x * y + y * z + z * x);
+        assert_solid(&format!("brick in by {d}"), &sharp, x * y * z, area);
+        assert_eq!(counts(&sharp), (6, 12, 8));
+    }
 }
 
 #[test]
@@ -416,11 +419,18 @@ fn rounded_bodies_are_hollowed() {
         closed.volume - PI * a * a * t,
         closed.area + 2. * PI * a * (t - a),
     );
-    // A rounding as thin as the wall has nothing left inside it.
-    assert!(matches!(
-        hollow(&outside, round, &[mouth]),
-        Err(OffsetError::FaceCollapsed(_))
-    ));
+    // A rounding no thicker than the wall leaves a sharp corner inside it.
+    for t in [round, 1.0] {
+        let beaker = hollow(&outside, t, &[mouth]).unwrap();
+        let (bore, deep) = (radius - t, height - t);
+        assert_solid(
+            "thick beaker",
+            &beaker,
+            whole.volume - PI * bore * bore * deep,
+            whole.area + 2.0 * PI * bore * deep,
+        );
+        assert_eq!(counts(&beaker).0, 6);
+    }
 }
 
 /// A closed smooth outline of three lobes about the z axis at the height
