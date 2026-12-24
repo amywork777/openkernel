@@ -247,7 +247,15 @@ fn the_teddy_bear_rounds_either_way() {
     };
     assert!(hollow.volume < 32.0 && raised.volume > 32.0);
     assert!((hollow.volume + raised.volume - 64.0).abs() <= 1e-9 * 64.0);
-    assert!((hollow.area - raised.area).abs() <= 1e-9 * hollow.area);
+    // The area, worked out the same way as the volume: flat faces 54,
+    // rounds 6 pi - 6 sqrt 2, the triangle of the ball 3 acos(1/3) - pi and
+    // three strips of 1.112251511 each.
+    for found in [hollow.area, raised.area] {
+        assert!(
+            (found - 68.252_314_678_287).abs() <= 1e-9 * found,
+            "area {found}"
+        );
+    }
 }
 
 #[test]
