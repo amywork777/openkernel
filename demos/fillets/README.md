@@ -47,6 +47,20 @@ measurer against its own exact volume and area (one part in a million). The
 pictures are of the cases where the two kernels differ, and of every case
 OpenKernel gets wrong; `results.json` has all 64.
 
+| | pass | refused | wrong | other |
+|---|---|---|---|---|
+| OpenKernel before this work (133128d1) | 29 | 33 | 2 | |
+| OpenKernel at 9cc912ff | 30 | 33 | 1 | |
+| Open CASCADE 8.0.1 | 43 | 10 | 9 | 1 built unmeasured, 1 crashed |
+
+The one case that moved is `round-swallowing-a-tiny-face`, wrong before and
+exact now. `l-prism-convex-edges` is still wrong (volume 177.574 for
+177.424): the corner where two rounds of one radius turn about a common
+edge needs a torus with no hole, which the kernel does not have yet. Of the
+33 refusals, 13 are cases the bench adapter has no constructor for. Open
+CASCADE passes 20 cases that OpenKernel does not (13 the kernel refuses, 7
+the adapter cannot build); OpenKernel passes 7 that Open CASCADE does not.
+
 ## Making it again
 
 ```sh
@@ -69,6 +83,8 @@ python3 -m pip install --target /tmp/video-tools imageio-ffmpeg
 [brep-bench](https://github.com/bmander/brep-bench) for both kernels: the
 harness's rows as `fillet-baseline.json` and each kernel's STEP files under
 `artifacts/<kernel>/`. Leave `--bench` out to make the teddy bear alone.
+Add `--before EARLIER_RESULTS_DIR` for a sheet of the cases whose outcome
+changed between two runs.
 
 | file | what it does |
 |---|---|

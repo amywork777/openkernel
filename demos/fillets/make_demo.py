@@ -8,7 +8,8 @@ and a refusal is shown as a refusal.
 
     .referee/venv/bin/python -B demos/fillets/make_demo.py \\
         --probe target/release/examples/teddy_bear \\
-        --bench RESULTS_DIR --out OUT_DIR [--ffmpeg FFMPEG] [--frames 60]
+        --bench RESULTS_DIR [--before EARLIER_RESULTS_DIR] \\
+        --out OUT_DIR [--ffmpeg FFMPEG] [--frames 60]
 
 RESULTS_DIR holds `fillet-baseline.json` and `artifacts/<kernel>/<case>.step`
 from a brep-bench run of the fillet category (see README.md). Without
@@ -146,7 +147,7 @@ def teddy(args, out):
         else:
             lines.append((f"neither {HOLLOW:.3f} nor {RAISED:.3f}", QUIET))
         kink = row["worst_smooth_edge_degrees"]
-        lines.append((f"worst kink, smooth edges: {kink:.1e} deg", GOOD if kink < 1e-4 else BAD))
+        lines.append((f"kink at smooth edges {kink:.1e} deg", GOOD if kink < 1e-4 else BAD))
         return lines
 
     def frame(size, azimuth, elevation, labelled):
@@ -184,7 +185,7 @@ def teddy(args, out):
     frames.mkdir(parents=True)
     for i in range(args.frames):
         turn = 2.0 * math.pi * i / args.frames
-        image = frame(360, 45.0 + 38.0 * math.sin(turn), 31.0 + 9.0 * math.sin(2.0 * turn), True)
+        image = frame(420, 45.0 + 38.0 * math.sin(turn), 31.0 + 9.0 * math.sin(2.0 * turn), True)
         image = image[: image.shape[0] // 2 * 2, : image.shape[1] // 2 * 2]
         render.save(frames / f"frame-{i:04d}.png", image)
         print(f"frame {i + 1}/{args.frames}", flush=True)
@@ -210,11 +211,14 @@ def describe(record):
     return [(outcome, BAD), ((record.get("why") or "")[:70], QUIET)]
 
 
-def gallery(bench, out, name, heading, cases, records, size=300):
-    rows = [caption(2 * size + 8, [(heading, INK)], 2)]
+def gallery(out, name, heading, cases, columns, size=300):
+    """One row a case, one picture a column: (label, results directory,
+    records of that run, kernel)."""
+    wide = len(columns) * size + (len(columns) - 1) * 8
+    rows = [caption(wide, [(heading, INK)], 2)]
     for case in cases:
         panels = []
-        for kernel, label in (("openkernel", "OpenKernel"), ("occt", "Open CASCADE")):
+        for label, bench, records, kernel in columns:
             record = records[(kernel, case)]
             step = bench / "artifacts" / kernel / f"{case.split('/')[-1]}.step"
             if step.exists() and record["outcome"] in ("pass", "wrong", "built"):
@@ -222,25 +226,30 @@ def gallery(bench, out, name, heading, cases, records, size=300):
             else:
                 picture = refusal(size, label, record.get("why") or record["outcome"])
             panels.append(stack([picture, caption(size, [(label, INK)] + describe(record), 1)], 0))
-        title = caption(2 * size + 8, [(case.split("/")[-1], INK), (records[("openkernel", case)]["title"], QUIET)], 1)
+        title = caption(wide, [(case.split("/")[-1], INK), (columns[0][2][(columns[0][3], case)]["title"], QUIET)], 1)
         rows.append(stack([title, beside(panels)], 0))
     render.save(out / name, stack(rows, 14))
 
 
+def read(bench):
+    data = json.loads((bench / "fillet-baseline.json").read_text())
+    return data, {(r["kernel"], r["case"]): r for r in data["records"]}
+
+
 def hard_cases(args, out):
     bench = Path(args.bench)
-    data = json.loads((bench / "fillet-baseline.json").read_text())
-    records = {(r["kernel"], r["case"]): r for r in data["records"]}
+    data, records = read(bench)
     cases = sorted({case for _, case in records})
     kind = {case: (records[("openkernel", case)]["outcome"], records[("occt", case)]["outcome"]) for case in cases}
     adapter_gap = lambda case: "not yet implemented in this adapter" in (records[("openkernel", case)].get("why") or "")
     ahead = [c for c in cases if kind[c][0] == "pass" and kind[c][1] != "pass"]
     wrong = [c for c in cases if kind[c][0] == "wrong"]
     behind = [c for c in cases if kind[c][0] != "pass" and kind[c][1] == "pass" and not adapter_gap(c)]
-    gallery(bench, out, "openkernel-passes-occt-does-not.png", "OpenKernel passes, Open CASCADE does not", ahead, records)
-    gallery(bench, out, "openkernel-wrong.png", "OpenKernel is wrong (kept on show until fixed)", wrong, records)
-    gallery(bench, out, "occt-passes-openkernel-refuses.png", "Open CASCADE passes, OpenKernel refuses", behind, records)
-    return {
+    both = [("OpenKernel", bench, records, "openkernel"), ("Open CASCADE", bench, records, "occt")]
+    gallery(out, "openkernel-passes-occt-does-not.png", "OpenKernel passes, Open CASCADE does not", ahead, both)
+    gallery(out, "openkernel-wrong.png", "OpenKernel is wrong (kept on show until fixed)", wrong, both)
+    gallery(out, "occt-passes-openkernel-refuses.png", "Open CASCADE passes, OpenKernel refuses", behind, both)
+    summary = {
         "source": str(bench),
         "kernel_commit": data["provenance"].get("kernel_commit"),
         "tally": data["tally"],
@@ -254,12 +263,27 @@ def hard_cases(args, out):
             for c in cases
         ],
     }
+    if args.before:
+        before = Path(args.before)
+        earlier, old = read(before)
+        moved = [c for c in cases if old[("openkernel", c)]["outcome"] != kind[c][0]]
+        columns = [("OpenKernel before", before, old, "openkernel"), ("OpenKernel now", bench, records, "openkernel"),
+                   ("Open CASCADE", bench, records, "occt")]
+        gallery(out, "openkernel-before-and-now.png", "Cases whose OpenKernel outcome changed", moved, columns)
+        summary["before"] = {
+            "source": str(before),
+            "kernel_commit": earlier["provenance"].get("kernel_commit"),
+            "tally": earlier["tally"],
+            "changed": [{"case": c, "before": old[("openkernel", c)]["outcome"], "now": kind[c][0]} for c in moved],
+        }
+    return summary
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--probe", required=True, help="the built teddy_bear example")
     parser.add_argument("--bench", help="a brep-bench fillet results directory")
+    parser.add_argument("--before", help="an earlier results directory, to show what changed")
     parser.add_argument("--out", required=True)
     parser.add_argument("--ffmpeg")
     parser.add_argument("--frames", type=int, default=60)
