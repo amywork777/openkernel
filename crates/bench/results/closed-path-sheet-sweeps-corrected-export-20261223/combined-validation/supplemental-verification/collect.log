@@ -1,0 +1,8 @@
+{
+  "receipt": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/combined-validation",
+  "files": 8001,
+  "archive_bytes": 527934748,
+  "parts": 11,
+  "rust_tests": 1273,
+  "native_executables": 34
+}

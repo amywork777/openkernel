@@ -1,0 +1,1495 @@
+{
+  "state": "all_40_source_batches_and_seven_import_post_passed_reviewed",
+  "validated_source": "d738f941abf0cc06ea5d5d37f9c3620250073f27",
+  "validated_base": "f31e5f772a3a56b4083ee0d8a42f191608c4e8e1",
+  "source_tree": "568c31cd91bf7c1815902ec7898d0f00a4edc245",
+  "baseline_commit": "f31e5f772a3a56b4083ee0d8a42f191608c4e8e1",
+  "production_commits": [
+    "6233ba36",
+    "e353329a"
+  ],
+  "focused_commit": "d738f941abf0cc06ea5d5d37f9c3620250073f27",
+  "source_batches": 40,
+  "import_post_checks": 7,
+  "executed_rust_tests": 1273,
+  "rust_failed": 0,
+  "rust_ignored": 0,
+  "model_integration_binaries": 113,
+  "python_passed": 315,
+  "python_optional_skips": 2,
+  "batches": [
+    {
+      "batch": "core0",
+      "sha256": "b40a2204eeb71b9cb6a558b91592d1295eddb3fd63d12390e6c5ada871139236",
+      "bytes": 77027,
+      "rust_passed": 686,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CORE0_PASS"
+    },
+    {
+      "batch": "core1",
+      "sha256": "b377a88ae063e8621c2807f61623d69a6cc9fdac6a23b73d71ae0cf5f0038ea7",
+      "bytes": 33279,
+      "rust_passed": 365,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CORE1_PASS"
+    },
+    {
+      "batch": "core2",
+      "sha256": "11ab56e0eacd1721be7b228f7823d7addfd35499e931df353333aaeb5957ca2e",
+      "bytes": 8638,
+      "rust_passed": 53,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CORE2_PASS"
+    },
+    {
+      "batch": "core3",
+      "sha256": "02f5f7543de2e98bbcdcfc4138d00a88f95f76e4d409831fd5619c8fbdbdd8f0",
+      "bytes": 18093,
+      "rust_passed": 122,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CORE3_PASS"
+    },
+    {
+      "batch": "core4",
+      "sha256": "a99e1980c32e66e75767717a6b8d6b442874e62a5975411fc01e9a5dcf101138",
+      "bytes": 4895,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CORE4_PASS"
+    },
+    {
+      "batch": "exchange_new",
+      "sha256": "83bbf210e6c20a263050af2f16e36e09e5edb3b52debc4a6300cc9032cd00800",
+      "bytes": 13526,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_NEW_PASS"
+    },
+    {
+      "batch": "exchange_guide_families",
+      "sha256": "a9bbafee7d3750e8e7b302f4cee963fa614259ece9ba49bcd5bfccb04d23cdea",
+      "bytes": 13003,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_GUIDE_FAMILIES_PASS"
+    },
+    {
+      "batch": "exchange_network_families",
+      "sha256": "297792237559cf4f7921cc0cd73e70feb6f0be17bc2d9c8892508fd85ac071e5",
+      "bytes": 13131,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_NETWORK_FAMILIES_PASS"
+    },
+    {
+      "batch": "exchange_networks",
+      "sha256": "a41f927792dfb8efc398803f8c18565570227f7eb14121735efb57e89b0a39dc",
+      "bytes": 13065,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_NETWORKS_PASS"
+    },
+    {
+      "batch": "exchange_multiple",
+      "sha256": "abd644ee6aab1318a4a2ec5fd61b039510aef1f76eaca9224ae92358e3d6510b",
+      "bytes": 13124,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_shapes",
+      "sha256": "817d5299c03bc0defa4ae2cae4c7f3d52e0e4a6b82025e86d7ac5d4472bca0e4",
+      "bytes": 13331,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_SHAPES_PASS"
+    },
+    {
+      "batch": "exchange_reversal",
+      "sha256": "6ca0b1fb7a86ce1c36f5dad2d0d3edd4eb58bd59fb5777ea4453a079942fddb1",
+      "bytes": 13439,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_REVERSAL_PASS"
+    },
+    {
+      "batch": "exchange_unclamped",
+      "sha256": "28724a3a44b1c615d43caf98d37f8a64217769020b5e499e104d06f99ab8b557",
+      "bytes": 13499,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_UNCLAMPED_PASS"
+    },
+    {
+      "batch": "exchange_unpaired",
+      "sha256": "c35ae055d57f7b88f4c2c5f2b5ec8b3e2158f325dc35f4e705f140ecb9446b8f",
+      "bytes": 11389,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_UNPAIRED_PASS"
+    },
+    {
+      "batch": "exchange_translations",
+      "sha256": "bc00817c3a178abd9eab234fd729a537d67a629fef3d815020cd94e863109968",
+      "bytes": 3750,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_TRANSLATIONS_PASS"
+    },
+    {
+      "batch": "exchange_coons",
+      "sha256": "12b02fd518414a0854c39d3ad2aef4bf6b460cc972cda7f33fc79c13b35d7576",
+      "bytes": 11436,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_COONS_PASS"
+    },
+    {
+      "batch": "exchange_ruled",
+      "sha256": "0a10b7a5c351c7a320d31c14362b7f56ccbad4a015e0f45d98e939805990b0b1",
+      "bytes": 3720,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_RULED_PASS"
+    },
+    {
+      "batch": "exchange_guided",
+      "sha256": "40f309afe205335fbae84554831bb2655b3cf4e776bec755feff7ac02e103f2d",
+      "bytes": 3660,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_GUIDED_PASS"
+    },
+    {
+      "batch": "exchange_revolutions",
+      "sha256": "100524400428e6afec7fe308951107fafa4105c8e3bfd52e5fd537a95934136c",
+      "bytes": 3747,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_REVOLUTIONS_PASS"
+    },
+    {
+      "batch": "exchange0",
+      "sha256": "d4a2af7ed9ab4a88ab6ffa84aad791176af76039f1d65c03742494ab9c7e1a05",
+      "bytes": 3590,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE0_PASS"
+    },
+    {
+      "batch": "exchange1a",
+      "sha256": "a3044763f07add5a930541a85131e93cc7adca972a71e4a9a70a758b4e3673a7",
+      "bytes": 7097,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE1A_PASS"
+    },
+    {
+      "batch": "exchange1b",
+      "sha256": "9fea7d31921027697e90b116a17185ad2136bc066956755516218ec9e8fa0b71",
+      "bytes": 3377,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE1B_PASS"
+    },
+    {
+      "batch": "exchange1c",
+      "sha256": "aa2e94ab1b4480ab298afaa474c94a3d81057205d0716c9a9df2a37414ea9036",
+      "bytes": 3418,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE1C_PASS"
+    },
+    {
+      "batch": "exchange2",
+      "sha256": "9f5f149a606ed4e54fb85e2ebfb27de2669424f3e15f104fb617fe95539d5b2b",
+      "bytes": 4507,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE2_PASS"
+    },
+    {
+      "batch": "controls1",
+      "sha256": "6d203bb81f263ea3f50107f3d08ee75759aae00ba800eafe9c493bed850ce8a9",
+      "bytes": 8882,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CONTROLS1_PASS"
+    },
+    {
+      "batch": "controls2",
+      "sha256": "31ce396d4961a17aba80068eca7e212891097574bfaf83c33bad752fc82e5922",
+      "bytes": 7968,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CONTROLS2_PASS"
+    },
+    {
+      "batch": "controls0",
+      "sha256": "ffbbd88d0badec91f54e35bf5bb467ee219e9c6d0fcd643e3d92c6f5a504d397",
+      "bytes": 10942,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CONTROLS0_PASS"
+    },
+    {
+      "batch": "exchange_sweeps",
+      "sha256": "9db4db1f9be71f5dfadb890eaab259b4cc7b29bb615b3a34a0c4add8341550d3",
+      "bytes": 3676,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_SWEEPS_PASS"
+    },
+    {
+      "batch": "exchange_poles",
+      "sha256": "4f6983af7ab091488c2df5d441e104db3af182e0e76b8236a1c33bda71a7918d",
+      "bytes": 1755,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_POLES_PASS"
+    },
+    {
+      "batch": "exchange_unclamped_poles",
+      "sha256": "fcbe48c9c7b2c8e77243d68924b61181b48f3f91bc87aec9a347994734d7b3ef",
+      "bytes": 13184,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_UNCLAMPED_POLES_PASS"
+    },
+    {
+      "batch": "exchange_transposed_poles",
+      "sha256": "4de04e499efa450e4c6e08b3b40db18c8ba4ec52e98008e47f566e8329a4e8df",
+      "bytes": 1790,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_TRANSPOSED_POLES_PASS"
+    },
+    {
+      "batch": "core_polar_windows",
+      "sha256": "a7b1fd74579f71b365b8ee545afeb2d1df5e33903846a141fc15dec087fc186d",
+      "bytes": 1356,
+      "rust_passed": 2,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_CORE_POLAR_WINDOWS_PASS"
+    },
+    {
+      "batch": "exchange_polar_windows",
+      "sha256": "bd0a6c1967903023c8bdd7d759399c3478d3085f2fc804a648f78d14d32fdc54",
+      "bytes": 1769,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_POLAR_WINDOWS_PASS"
+    },
+    {
+      "batch": "exchange_periodic_multiple",
+      "sha256": "967ec48807384d2b7082dbfc93d9817cad1aec278610d71412fd56bf4527af1a",
+      "bytes": 35168,
+      "rust_passed": 4,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_PERIODIC_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_periodic_rational_multiple",
+      "sha256": "f100446e98c95917a813b3269f01994555f662f5cec34115c4ac1fbc49673702",
+      "bytes": 36311,
+      "rust_passed": 7,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_PERIODIC_RATIONAL_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_flared_periodic_multiple",
+      "sha256": "e30f905fb9f9e9ce754e3dccb9bee024d790a0d3cc7aaa3a000e8777b9dcd9f9",
+      "bytes": 37779,
+      "rust_passed": 7,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_FLARED_PERIODIC_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_flared_periodic_rational_multiple",
+      "sha256": "e55a229d5b1e6e22fc678c9c8d446f563d79d2170da5e015c06c20e1db420f10",
+      "bytes": 37578,
+      "rust_passed": 3,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_FLARED_PERIODIC_RATIONAL_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_varying_rational_sections",
+      "sha256": "0862a1bb06bb7cba85e3a7d4c2994f4cdf148628a911c14544558c5199a619ad",
+      "bytes": 47058,
+      "rust_passed": 9,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_VARYING_RATIONAL_SECTIONS_PASS"
+    },
+    {
+      "batch": "exchange_minimal_section_products",
+      "sha256": "4c7b29f8d5d7975b75e38154147630cf0f36428b3e6ad999c2a05c2c60866f81",
+      "bytes": 14107,
+      "rust_passed": 4,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_MINIMAL_SECTION_PRODUCTS_PASS"
+    },
+    {
+      "batch": "exchange_closed_path_sweeps",
+      "sha256": "4818fbd230b844ea5451e95948c5fb48ff9af1a4ff8d36cf4f623bb6d4aa3d08",
+      "bytes": 456152,
+      "rust_passed": 11,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "CLOSED_PATH_BANDS_EXCHANGE_CLOSED_PATH_SWEEPS_PASS"
+    }
+  ],
+  "new_independent_referees": {
+    "new-periodic-multiple-guides": {
+      "controls": {
+        "state": "all_24_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "38ae4a1f00780c02711d8da9daaa0765cefb3ae00faa2d44c1e02b34e7be51f5",
+        "dimensionless_analytic_area": 18.879773207388826,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 2.7755575615628914e-14,
+        "max_native_relative_area_error": 1.199040866595169e-14,
+        "max_position_error": 9.992007221626409e-16,
+        "max_axial_error": 1.7763568394002505e-15
+      },
+      "target": {
+        "state": "all_24_target_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "38ae4a1f00780c02711d8da9daaa0765cefb3ae00faa2d44c1e02b34e7be51f5",
+        "dimensionless_analytic_area": 18.879773207388826,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 2.7755575615628914e-14,
+        "max_native_relative_area_error": 1.199040866595169e-14,
+        "max_position_error": 9.992007221626409e-16,
+        "max_axial_error": 1.7763568394002505e-15
+      }
+    },
+    "new-periodic-rational-multiple-guides": {
+      "controls": {
+        "state": "all_24_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "1b99b3361013c66a50f122ab766181ce361a769fc3c4cd529bb05b0ccb581760",
+        "dimensionless_analytic_area": 18.879768103885947,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 4.474198789239381e-14,
+        "max_native_relative_area_error": 5.88418203051333e-15,
+        "max_position_error": 1.1102230246251565e-15,
+        "max_axial_error": 3.1086244689504383e-15
+      },
+      "target": {
+        "state": "all_24_target_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "1b99b3361013c66a50f122ab766181ce361a769fc3c4cd529bb05b0ccb581760",
+        "dimensionless_analytic_area": 18.879768103885947,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 4.474198789239381e-14,
+        "max_native_relative_area_error": 5.88418203051333e-15,
+        "max_position_error": 1.1102230246251565e-15,
+        "max_axial_error": 3.1086244689504383e-15
+      }
+    },
+    "new-flared-periodic-multiple-guides": {
+      "controls": {
+        "state": "all_24_candidates_and_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "a4e1f872402937785636d45a2371a4927dbef1be868ce70a622bdd8ca6c32aaa",
+        "dimensionless_analytic_references": {
+          "0.25": {
+            "area": 21.312900398757026,
+            "relative_convergence": 0.0
+          },
+          "-0.2": {
+            "area": 17.029274405008742,
+            "relative_convergence": 0.0
+          },
+          "0.4": {
+            "area": 22.854965800122372,
+            "relative_convergence": 0.0
+          }
+        },
+        "original_artifact_hashes_reverified": true,
+        "records": 96,
+        "accepted": 96,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 2.6756374893466273e-14,
+        "max_native_relative_area_error": 1.3322676295501878e-14,
+        "max_position_error": 1.3322676295501878e-15,
+        "max_axial_error": 1.7763568394002505e-15
+      }
+    },
+    "new-flared-periodic-rational-multiple-guides": {
+      "controls": {
+        "state": "all_24_candidates_and_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "2632a1b30eeaed5a3fa7c147295f8591d6fa62b5885c76d19f88f1620c05a4c7",
+        "dimensionless_analytic_references": {
+          "0.25": {
+            "area": 21.28250642919005,
+            "relative_convergence": 0.0
+          },
+          "-0.2": {
+            "area": 17.054454351414332,
+            "relative_convergence": 2.220446049250313e-16
+          },
+          "0.4": {
+            "area": 22.807294093277804,
+            "relative_convergence": 0.0
+          }
+        },
+        "original_artifact_hashes_reverified": true,
+        "records": 96,
+        "accepted": 96,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 4.218847493575595e-15,
+        "max_native_relative_area_error": 1.4099832412739488e-14,
+        "max_position_error": 3.1086244689504383e-15,
+        "max_axial_error": 7.105427357601002e-15
+      }
+    },
+    "new-varying-rational-sections": {
+      "state": "all_96_candidate_records_passed",
+      "phase": "candidate",
+      "publication_allowed": false,
+      "method": "original OCCT BRepGProp.SurfaceProperties_s(shape,props,1e-12,False)",
+      "occt_eps": 1e-12,
+      "relative_area_budget": 1e-07,
+      "position_budget": 1e-06,
+      "system_length_unit": 1000.0,
+      "ocp_version": "7.7.2.0",
+      "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+      "scipy_version": "1.13.1",
+      "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "script_sha256": "bba4dad07e060d9762438dcf0b7d09acc0e3624f8803ecf816224303782abc5b",
+      "dimensionless_analytic_references": {
+        "control-0": {
+          "area": 5.321873097898293,
+          "relative_convergence": 0.0
+        },
+        "control-1": {
+          "area": 5.3158144698453995,
+          "relative_convergence": 2.220446049250313e-16
+        },
+        "control-2": {
+          "area": 5.3158144698453995,
+          "relative_convergence": 2.220446049250313e-16
+        },
+        "candidate-0": {
+          "area": 5.3310196344205565,
+          "relative_convergence": 2.220446049250313e-16
+        },
+        "candidate-1": {
+          "area": 5.322228366952647,
+          "relative_convergence": 0.0
+        },
+        "candidate-2": {
+          "area": 5.322228366952647,
+          "relative_convergence": 0.0
+        }
+      },
+      "original_artifact_hashes_reverified": true,
+      "max_occt_relative_area_error": 1.2392309400865997e-12,
+      "max_native_relative_area_error": 1.4654943925052066e-14,
+      "max_position_error": 8.190293665979577e-15,
+      "records": 96,
+      "accepted": 96,
+      "artifact_hashes": 145
+    },
+    "new-minimal-section-products": {
+      "state": "passed",
+      "phase": "candidate",
+      "publication_allowed": false,
+      "method": "original OCCT BRepGProp.SurfaceProperties_s(shape,props,1e-12,False)",
+      "occt_eps": 1e-12,
+      "relative_area_budget": 1e-07,
+      "position_budget": 1e-06,
+      "native_position_budget": 1e-09,
+      "system_length_unit": 1000.0,
+      "ocp_version": "7.7.2.0",
+      "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+      "scipy_version": "1.13.1",
+      "numpy_version": "2.0.2",
+      "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "script_sha256": "7c195dba1e3be4336caed3eb5189b7dec4138b0cce556f281644decbeed3bb39",
+      "references": {
+        "('growth', 5, False)": {
+          "area": 4.813373553976483,
+          "gauss_convergence": 5.551115123125783e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.5510703832433137e-10
+        },
+        "('growth', 5, True)": {
+          "area": 4.8199674999061575,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 7.771561172376096e-16,
+          "derivative_check": 1.6653345369377348e-10
+        },
+        "('growth', 6, False)": {
+          "area": 4.809415981248142,
+          "gauss_convergence": 5.551115123125783e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.8278606406241238e-10
+        },
+        "('growth', 7, False)": {
+          "area": 4.8215141726807005,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.8320922556824826e-10
+        },
+        "('growth', 8, False)": {
+          "area": 4.819150393461242,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 2.207787286323537e-10
+        },
+        "('growth', 9, False)": {
+          "area": 4.842994239652562,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 7.771561172376096e-16,
+          "derivative_check": 1.3577761137639754e-10
+        },
+        "('loft', 0, 'one-guide')": {
+          "area": 5.340420570651793,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.807095806327652e-09
+        },
+        "('loft', 0, 'same-weight')": {
+          "area": 5.336734990806346,
+          "gauss_convergence": 1.1102230246251565e-15,
+          "nested_quad_agreement": 1.1102230246251565e-15,
+          "derivative_check": 1.7534080853920386e-09
+        },
+        "('loft', 0, 'target')": {
+          "area": 5.3310432136775745,
+          "gauss_convergence": 9.992007221626409e-16,
+          "nested_quad_agreement": 4.440892098500626e-16,
+          "derivative_check": 1.6093979482434406e-09
+        },
+        "('loft', 1, 'one-guide')": {
+          "area": 5.336169395131335,
+          "gauss_convergence": 6.661338147750939e-16,
+          "nested_quad_agreement": 4.440892098500626e-16,
+          "derivative_check": 1.989058695528456e-09
+        },
+        "('loft', 1, 'same-weight')": {
+          "area": 5.331313294971468,
+          "gauss_convergence": 1.5543122344752192e-15,
+          "nested_quad_agreement": 1.2212453270876722e-15,
+          "derivative_check": 1.662932014312446e-09
+        },
+        "('loft', 1, 'target')": {
+          "area": 5.32634028106515,
+          "gauss_convergence": 9.992007221626409e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.5751839832489622e-09
+        },
+        "('loft', 2, 'one-guide')": {
+          "area": 5.340420570651793,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.807095806327652e-09
+        },
+        "('loft', 2, 'same-weight')": {
+          "area": 5.350238300520889,
+          "gauss_convergence": 2.220446049250313e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.742614053057423e-09
+        },
+        "('loft', 2, 'target')": {
+          "area": 5.342681178985002,
+          "gauss_convergence": 8.881784197001252e-16,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.7935533058732744e-09
+        },
+        "('loft', 3, 'one-guide')": {
+          "area": 5.340420570651793,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.807095806327652e-09
+        },
+        "('loft', 3, 'same-weight')": {
+          "area": 5.33296222885553,
+          "gauss_convergence": 1.9984014443252818e-15,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 2.595251125114828e-09
+        },
+        "('loft', 3, 'target')": {
+          "area": 5.325673931920212,
+          "gauss_convergence": 9.992007221626409e-16,
+          "nested_quad_agreement": 2.220446049250313e-16,
+          "derivative_check": 2.5622632904287457e-09
+        },
+        "('loft', 4, 'one-guide')": {
+          "area": 5.0487343000707074,
+          "gauss_convergence": 3.3306690738754696e-16,
+          "nested_quad_agreement": 0.0,
+          "derivative_check": 1.9303074694221323e-09
+        },
+        "('loft', 4, 'same-weight')": {
+          "area": 5.035958207744384,
+          "gauss_convergence": 6.661338147750939e-16,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.6299841476552501e-09
+        },
+        "('loft', 4, 'target')": {
+          "area": 5.040769207612143,
+          "gauss_convergence": 8.881784197001252e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.5105650064128895e-09
+        },
+        "('loft', 5, 'one-guide')": {
+          "area": 5.044265560697448,
+          "gauss_convergence": 4.440892098500626e-16,
+          "nested_quad_agreement": 2.220446049250313e-16,
+          "derivative_check": 2.0012480561604207e-09
+        },
+        "('loft', 5, 'same-weight')": {
+          "area": 5.042726468716559,
+          "gauss_convergence": 1.6253665080512292e-13,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.5361028005145272e-09
+        },
+        "('loft', 5, 'target')": {
+          "area": 5.046743655564091,
+          "gauss_convergence": 1.4788170688007085e-13,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.3867476056361738e-09
+        }
+      },
+      "passed": {
+        "target": [
+          50,
+          50
+        ],
+        "same-weight": [
+          50,
+          50
+        ],
+        "one-guide": [
+          50,
+          50
+        ],
+        "probe": [
+          12,
+          16
+        ]
+      },
+      "max_native_relative_area_error": 2.1249668691325496e-13,
+      "max_native_position_error": 1.9148138522352865e-13,
+      "max_occt_relative_area_error": 1.2614354005791029e-12,
+      "max_position_error": 1.9148138522352865e-13,
+      "max_section_error": 1.9148138522352865e-13,
+      "max_rail_error": 1.860352193781665e-13,
+      "records": 150,
+      "accepted": 150,
+      "probe_records": {
+        "accepted": 12,
+        "refused_at_unchanged_limits": 4
+      },
+      "artifact_hashes": 244
+    }
+  },
+  "referee_path_only_review": {
+    "new-periodic-multiple-guides": {
+      "focused_referee_sha256": "6696e799395f0460199ae64326b31cdd4d3fd598fb1ba82ad8569601ddb0de65",
+      "combined_referee_sha256": "38ae4a1f00780c02711d8da9daaa0765cefb3ae00faa2d44c1e02b34e7be51f5",
+      "only_difference": {
+        "old": "/tmp/forge-periodic-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/closed-path-bands-combined/new-periodic-multiple-guides"
+      }
+    },
+    "new-periodic-rational-multiple-guides": {
+      "focused_referee_sha256": "20198841ea2d0909f78f1ab9f8214cb3e8957b5dd383e49c7a82d48d74f85cd3",
+      "combined_referee_sha256": "1b99b3361013c66a50f122ab766181ce361a769fc3c4cd529bb05b0ccb581760",
+      "only_difference": {
+        "old": "/tmp/forge-periodic-rational-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/closed-path-bands-combined/new-periodic-rational-multiple-guides"
+      }
+    },
+    "new-flared-periodic-multiple-guides": {
+      "focused_referee_sha256": "164f3fa62950008aedfbf4032f29593b82dd641c47eb8f295ae40ad4edc5bf21",
+      "combined_referee_sha256": "a4e1f872402937785636d45a2371a4927dbef1be868ce70a622bdd8ca6c32aaa",
+      "only_difference": {
+        "old": "/tmp/forge-flared-periodic-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/closed-path-bands-combined/new-flared-periodic-multiple-guides"
+      }
+    },
+    "new-flared-periodic-rational-multiple-guides": {
+      "focused_referee_sha256": "da1078cf87a4e79002698396af7428ec9e7d0a3ff0a78a4191a1dbe4e6372a12",
+      "combined_referee_sha256": "2632a1b30eeaed5a3fa7c147295f8591d6fa62b5885c76d19f88f1620c05a4c7",
+      "only_difference": {
+        "old": "/tmp/forge-flared-periodic-rational-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/closed-path-bands-combined/new-flared-periodic-rational-multiple-guides"
+      }
+    }
+  },
+  "focused_report_comparisons": {
+    "new-periodic-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      },
+      "target": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-periodic-rational-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      },
+      "target": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-flared-periodic-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-flared-periodic-rational-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-varying-rational-sections": {
+      "published_referee_sha256": {
+        "forge-varying-rational-sections-referee.py": "bba4dad07e060d9762438dcf0b7d09acc0e3624f8803ecf816224303782abc5b",
+        "forge-varying-rational-sections-legacy-audit.py": "811d6f252c173aa449808b233b634647217d36f65a58e6b4e9a9274c354d0d44"
+      },
+      "compared_with": "published focused run; geometry is unchanged",
+      "exact_results_equal": true,
+      "exact_artifact_hashes_equal": true,
+      "all_metadata_equal": true
+    },
+    "legacy-audit": {
+      "accepted": 4,
+      "true_negative_refusals": 3,
+      "sampled_evidence_not_formal_proof": true
+    }
+  },
+  "paired_replay_audit": {
+    "case_count": 512,
+    "all_case_fields_identical_except_runtime_and_worktree_root": true,
+    "changed_case_ids": [],
+    "root_only_case_ids": [
+      "nist-extra-nist_ftc_08_asme1_ap242-e4-tg"
+    ],
+    "lost_matches": 0,
+    "normalization": {
+      "ignored_field": "seconds",
+      "baseline_worktree_root": "/private/tmp/openkernel-import-healing-takeover",
+      "candidate_worktree_root": "/Users/amyzhou/.codex/worktrees/62b9/openkernel",
+      "replacement": "<WORKTREE_ROOT>",
+      "scope": "string values only, exact root at path boundaries; no other text or numeric changes"
+    },
+    "baseline_provenance": {
+      "git_commit": "30a44a4f4f2c3039b333f3a90a06d666290009cc",
+      "binary_sha256": "5e09a8238a0779e7870f281b665cc76a4746ad0a673ce6abdeda96c660431816",
+      "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+      "working_tree_dirty": false,
+      "timeout_seconds": 60,
+      "native_repair_budget_m": 1e-07,
+      "pipeline_version": 3,
+      "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+    },
+    "candidate_provenance": {
+      "git_commit": "d738f941abf0cc06ea5d5d37f9c3620250073f27",
+      "binary_sha256": "c300029eea691f2341909b67b877ff519c76c0f32380ed5faff9b6477bf44662",
+      "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+      "working_tree_dirty": false,
+      "timeout_seconds": 60,
+      "native_repair_budget_m": 1e-07,
+      "pipeline_version": 3,
+      "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+    },
+    "summary": {
+      "total": 512,
+      "mass_matches_lost_by_healing": 0,
+      "imported_after_native_repair": 500,
+      "mass_match_after_native_repair": 492,
+      "native_repair_imported": 500,
+      "native_repair_mass_match": 492,
+      "native_imported": 473,
+      "native_mass_match": 467,
+      "occt_healed_imported": 250,
+      "occt_healed_mass_match": 250
+    },
+    "baseline_sha256": "8b4ea23d9b57c3093399741af63ef6326e763e862a95e95285125e4ff6881396",
+    "candidate_sha256": "1d4e15865dfbf7e520a5710c63930f3cb1ebcd0b3d8ce40c217e8426dcaeb272"
+  },
+  "domain_checks": {
+    "certificates": {
+      "functions_identical": 17,
+      "function_sha256": {
+        "lofting.rs::agree": "e6ac2dd53be027b348cef9e59420267cea251a7a553767e05eca393c8410eb7d",
+        "lofting.rs::same_weights": "1a84a5fbd04d23f1dfab71ddcd604e8ce48ce186e7d68cb67f4667da0179f87d",
+        "lofting.rs::normalized_weights": "e3e0740e95223c81a98be0e2d9eeee8bde357240cbcaae4cf3067df0ec474f0f",
+        "lofting.rs::rational_rows": "6e02452ec252ce7b5943e1f27c0fb217e2ef7448699e9d23cad80a5b787c19eb",
+        "lofting.rs::guided_translation": "151d4c762d8682465c261cc6a7c12b79ffe86f389a0217b1d2aca0ddc283fc14",
+        "lofting.rs::rational_guided": "f0caed9af88a3d2aa03882dafb1e78d418de6780dc9b7295d9e31b2749fd4fd9",
+        "lofting.rs::translated_surface": "e9555e65c120a341259b0e04f7aa4aace91dbf1f870414947dd11512c8546a96",
+        "patches/coons.rs::check_boundary": "02b5031e93d61a4250172f42eede660be695efb6cadc97fc2c025f478cd3a46f",
+        "patches/coons.rs::homogeneous": "00a3a2a16315c77d72e2418b04f10fdd037012f24d335155ed528244a1e9014d",
+        "patches/coons.rs::product": "63a4b994f03ef76c1ac81af4bdea2c627c6c78023f68882a34e275ff788332b8",
+        "patches/coons.rs::parameter_product": "12b3b5956e5f6dda19845f8c80669c7d439b6cb28e971a836434f39286205ae7",
+        "patches/coons.rs::fields": "ebbd3afafe7b18951db04e3ba6b046da9738a976494e49ad6f084c1c8a797086",
+        "patches/coons.rs::boundary_sheet": "d813b5219414c94fb155cf7d746ea9036ad7d1611e5a6ad63e360b48a1cfe339",
+        "patches/network.rs::family": "4236e373ed713b7e119cbeb65c8702b35d6cd5099e3b18442776ef6a93c71c97",
+        "patches/network.rs::aligned_weights": "ec755e0108781b9c3021a346c23c853f3364cdfbd4ca3df8906a1ded682dbe07",
+        "patches/network.rs::full_u": "8a7e80ebf302ce81b80f44a9028ac75050b244916a4216a62d348c5ad6956b62",
+        "patches/network.rs::numerator": "18340bdcba207ab0f3d43c8a2a8dcd6d66c417c7c6e1dec88591073843a5cb95"
+      },
+      "changed_source_paths": [
+        "crates/bench/examples/closed_path_sheet_offgrid.rs",
+        "crates/bench/examples/closed_path_sheet_supplement.rs",
+        "crates/bench/examples/closed_path_sheet_sweeps.rs",
+        "crates/bench/examples/closed_path_sheet_sweeps_v2.rs",
+        "crates/model/src/along.rs",
+        "crates/model/src/sheet/patches.rs",
+        "crates/model/src/sheet/sweeping.rs",
+        "crates/model/tests/sheet_closed_sweeps.rs"
+      ]
+    },
+    "acceptance": {
+      "records": 150,
+      "probes_accepted": 12,
+      "probes_refused": 4,
+      "shared_denominator_files_identical": 75,
+      "evidence_hashes": 481,
+      "original_refusals_retained": 50,
+      "external_occt_reads": "STEP only; XT is checked by the native reader"
+    },
+    "final": {
+      "identical": 3857,
+      "occt_written_and_different": [
+        "practical-surfacing/occt-adjacent-g1-fill.step",
+        "practical-surfacing/occt-g2-face-bridge.step",
+        "practical-surfacing/occt-guided-hood.step",
+        "practical-surfacing/occt-imported-untrim.step",
+        "practical-surfacing/occt-imported-window.step",
+        "practical-surfacing/occt-twist-scale-sweep.step"
+      ],
+      "import_post_included": true,
+      "new_outputs": []
+    },
+    "closed": {
+      "corrected_export_fixture": [
+        88,
+        88
+      ],
+      "original_fixture_retained_failure": [
+        72,
+        88
+      ],
+      "rounded_v2": [
+        48,
+        48
+      ],
+      "offgrid": [
+        216,
+        216
+      ],
+      "outputs_identical_to_committed_run": 2546,
+      "pins_checked": 151,
+      "kept_misses": {
+        "OCCT S-profile pipe": [
+          0,
+          8
+        ],
+        "halves across curvature jumps": [
+          8,
+          16
+        ]
+      },
+      "external_occt_reads": "STEP only; XT is checked by the native reader"
+    }
+  },
+  "evidence_history": {
+    "raw_archives_verified": {
+      "closed-path-sweeps-baseline-20261223.tar.gz": "0b83114952ed1ded194ec0f7dbfc7c9463902553fe22f568577cd83037805a76",
+      "closed-path-sweeps-supplement-20261223.tar.gz": "1d1f4853c3d40621d5e746e8add89751edd99a09c4eba5d54f3cb186d732294d",
+      "closed-path-sweeps-supplement-v2-20261223.tar.gz": "66116ee9fe74515c66277c35cb02f84c499434ea205ef1fffb5a17c8bee9e7d9",
+      "closed-path-sweeps-candidate-20261223.tar.gz": "a80a227fe5522ba0465ac4c57c030ef547f9eda0a97ad75487d359ea52621ddf",
+      "closed-path-sweeps-corrected-export-20261223.tar.gz": "60af628f21fa7075ddd5e3ed2ad2bb4754c8fc26923008eb3641d818d083c6ff"
+    },
+    "note": "The candidate archive holds the failing 72/88 runs. They stay failures."
+  },
+  "harness_negative_receipts": {
+    "note": "Checker tests that must fail; none is a gate result.",
+    "published_growth_checker": {
+      "kind": "harness negative, not a gate result",
+      "checker": "/tmp/forge-varying-rational-sections-limit-check.py",
+      "sha256": "17e87bca62ef810af8063fa7f939f3b1effd371b418daf87e10f9fb223678a23",
+      "exit_code": 1,
+      "stdout": "five-denominators-1-guides degrees 10 2 section_error 1.4044019567228495e-15 area 4.813373553976481\nfive-denominators-1-guides native STEP readback true\nfive-denominators-2-guides degrees 11 2 section_error 2.2457884215867302e-14 area 4.813373553976481\nfive-denominators-2-guides native STEP readback true\n",
+      "stderr": "Traceback (most recent call last):\n  File \"/tmp/forge-varying-rational-sections-limit-check.py\", line 6, in <module>\n    lines=native.read_text().splitlines();print(*lines,sep='\\n');assert len(lines)==3,lines\nAssertionError: ['five-denominators-1-guides degrees 10 2 section_error 1.4044019567228495e-15 area 4.813373553976481', 'five-denominators-1-guides native STEP readback true', 'five-denominators-2-guides degrees 11 2 section_error 2.2457884215867302e-14 area 4.813373553976481', 'five-denominators-2-guides native STEP readback true']\n"
+    },
+    "isolated": {
+      "kind": "isolated harness-negative tests, not gate results",
+      "all_rejected": true,
+      "results": [
+        {
+          "test": "original-fixture-fed-the-missing-files",
+          "mode": "original",
+          "expected_rejection": "not at its recorded 72/88",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'original', 'first_mismatch': 'original fixture is not at its recorded 72/88', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/original-fixture-fed-the-missing-files/sample', 'time': '2026-12-23T20:21:26-0800', 'exit_code': 0, 'passed': {'target': [88, 88], 'part': [288, 288], 'kinked': [8, 16], 'revolved': [16, 16]}, 'stderr': \"ench/results/closed-path-sheet-sweeps-20261223/referee.py:186: RuntimeWarning: divide by zero encountered in matmul\\n  q=(np.array(points)-(OFFSET if row['pose'] else 0.))@(POSE.T if row['pose'] else np.eye(3))/row['scale'];d=np.abs(q[:,:2])-np.array([4.5,2.5]);assert np.isfinite(q).all()\\n/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py:186: RuntimeWarning: overflow encountered in matmul\\n  q=(np.array(points)-(OFFSET if row['pose'] else 0.))@(POSE.T if row['pose'] else np.eye(3))/row['scale'];d=np.abs(q[:,:2])-np.array([4.5,2.5]);assert np.isfinite(q).all()\\n/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py:186: RuntimeWarning: invalid value encountered in matmul\\n  q=(np.array(points)-(OFFSET if row['pose'] else 0.))@(POSE.T if row['pose'] else np.eye(3))/row['scale'];d=np.abs(q[:,:2])-np.array([4.5,2.5]);assert np.isfinite(q).all()\\n/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py:186: RuntimeWarning: divide by zero encountered in mat",
+          "stderr_tail": "OFFSET if row['pose'] else 0.))@(POSE.T if row['pose'] else np.eye(3))/row['scale'];d=np.abs(q[:,:2])-np.array([4.5,2.5]);assert np.isfinite(q).all()\\n/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py:186: RuntimeWarning: invalid value encountered in matmul\\n  q=(np.array(points)-(OFFSET if row['pose'] else 0.))@(POSE.T if row['pose'] else np.eye(3))/row['scale'];d=np.abs(q[:,:2])-np.array([4.5,2.5]);assert np.isfinite(q).all()\\n\"}\n"
+        },
+        {
+          "test": "original-fixture-part-corrupted",
+          "mode": "original",
+          "expected_rejection": "\"first_mismatch\": \"original",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'original', 'first_mismatch': 'original fixture report differs from the committed run', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/original-fixture-part-corrupted/sample', 'time': '2026-12-23T20:21:18-0800'}]",
+          "stderr_tail": "t differs from the committed run')\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"original\", \"first_mismatch\": \"original fixture report differs from the committed run\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/original-fixture-part-corrupted/sample\", \"time\": \"2026-12-23T20:21:18-0800\"}\n"
+        },
+        {
+          "test": "ring-is-a-link",
+          "mode": "closed",
+          "expected_rejection": "\"first_mismatch\": \"file set of corrected\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'file set of corrected', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/ring-is-a-link/sample', 'time': '2026-12-23T20:20:57-0800', 'only_here': [], 'missing': ['rounded-bend-1-false-false-whole-Ap214.step']}]",
+          "stderr_tail": "ot))[:9])\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"file set of corrected\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/ring-is-a-link/sample\", \"time\": \"2026-12-23T20:20:57-0800\", \"only_here\": [], \"missing\": [\"rounded-bend-1-false-false-whole-Ap214.step\"]}\n"
+        },
+        {
+          "test": "ring-missing",
+          "mode": "closed",
+          "expected_rejection": "\"first_mismatch\": \"file set of corrected\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'file set of corrected', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/ring-missing/sample', 'time': '2026-12-23T20:20:57-0800', 'only_here': [], 'missing': ['rounded-bend-1-false-false-whole-Ap214.step']}]",
+          "stderr_tail": "(got))[:9])\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"file set of corrected\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/ring-missing/sample\", \"time\": \"2026-12-23T20:20:57-0800\", \"only_here\": [], \"missing\": [\"rounded-bend-1-false-false-whole-Ap214.step\"]}\n"
+        },
+        {
+          "test": "ring-corrupted",
+          "mode": "closed",
+          "expected_rejection": "outputs differ from the committed run: corrected",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'outputs differ from the committed run: corrected', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/ring-corrupted/sample', 'time': '2026-12-23T20:21:03-0800', 'files': ['rounded-bend-1-false-false-whole-Ap214.step']}]",
+          "stderr_tail": ")\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"outputs differ from the committed run: corrected\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/ring-corrupted/sample\", \"time\": \"2026-12-23T20:21:03-0800\", \"files\": [\"rounded-bend-1-false-false-whole-Ap214.step\"]}\n"
+        },
+        {
+          "test": "unplanned-export",
+          "mode": "closed",
+          "expected_rejection": "\"first_mismatch\": \"file set of corrected\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'file set of corrected', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/unplanned-export/sample', 'time': '2026-12-23T20:21:03-0800', 'only_here': ['unplanned.step'], 'missing': []}]",
+          "stderr_tail": "missing=sorted(set(w)-set(got))[:9])\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"file set of corrected\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/unplanned-export/sample\", \"time\": \"2026-12-23T20:21:03-0800\", \"only_here\": [\"unplanned.step\"], \"missing\": []}\n"
+        },
+        {
+          "test": "off-grid-output-corrupted",
+          "mode": "closed",
+          "expected_rejection": "outputs differ from the committed run: offgrid",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'outputs differ from the committed run: offgrid', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/off-grid-output-corrupted/sample', 'time': '2026-12-23T20:21:09-0800', 'files': ['cases.json']}]",
+          "stderr_tail": "=bad[:9]);files+=len(got)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"outputs differ from the committed run: offgrid\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/off-grid-output-corrupted/sample\", \"time\": \"2026-12-23T20:21:09-0800\", \"files\": [\"cases.json\"]}\n"
+        },
+        {
+          "test": "relaxed-area-budget",
+          "mode": "closed",
+          "expected_rejection": "\"first_mismatch\": \"budgets\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'budgets', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/relaxed-area-budget/sample', 'time': '2026-12-23T20:21:09-0800'}]",
+          "stderr_tail": "tion_budget'],d['native_position_budget'],d['normal_budget'])==(1e-7,1e-6,1e-9,1e-5),'budgets')\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"budgets\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/relaxed-area-budget/sample\", \"time\": \"2026-12-23T20:21:09-0800\"}\n"
+        },
+        {
+          "test": "record-over-position-budget",
+          "mode": "closed",
+          "expected_rejection": "\"first_mismatch\": \"record\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'record', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/record-over-position-budget/sample', 'time': '2026-12-23T20:21:15-0800', 'record': {'stem': 'circle-bend-0.01-false-true-whole', 'kind': 'target', 'path': 'circle', 'schema': 'Ap214', 'accepted': True, 'expected_area': 0.003103071554286486, 'occt_area': 0.0031030715542767527, 'native_relative_area_error': 2.821964883992223e-12, 'occt_relative_area_error': 3.1366020891709923e-12, 'position_error': 2e-06, 'native_position_error': 1.8610729195778454e-15, 'normal_error': 6.862539910288086e-12}}]",
+          "stderr_tail": "ive/record-over-position-budget/sample\", \"time\": \"2026-12-23T20:21:15-0800\", \"record\": {\"stem\": \"circle-bend-0.01-false-true-whole\", \"kind\": \"target\", \"path\": \"circle\", \"schema\": \"Ap214\", \"accepted\": true, \"expected_area\": 0.003103071554286486, \"occt_area\": 0.0031030715542767527, \"native_relative_area_error\": 2.821964883992223e-12, \"occt_relative_area_error\": 3.1366020891709923e-12, \"position_error\": 2e-06, \"native_position_error\": 1.8610729195778454e-15, \"normal_error\": 6.862539910288086e-12}}\n"
+        },
+        {
+          "test": "record-over-normal-budget",
+          "mode": "closed",
+          "expected_rejection": "\"first_mismatch\": \"record\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'record', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/record-over-normal-budget/sample', 'time': '2026-12-23T20:21:15-0800', 'record': {'stem': 'spatial-bend-0.01-false-true-whole', 'kind': 'target', 'path': 'spatial', 'schema': 'Ap214', 'accepted': True, 'expected_area': 0.002926849830980812, 'occt_area': 0.0029268498309922013, 'native_relative_area_error': 9.71578373309967e-12, 'occt_relative_area_error': 3.891331701311174e-12, 'position_error': 3.0499271318378286e-13, 'native_position_error': 3.049749507479427e-13, 'normal_error': 2e-05}}]",
+          "stderr_tail": "ative/record-over-normal-budget/sample\", \"time\": \"2026-12-23T20:21:15-0800\", \"record\": {\"stem\": \"spatial-bend-0.01-false-true-whole\", \"kind\": \"target\", \"path\": \"spatial\", \"schema\": \"Ap214\", \"accepted\": true, \"expected_area\": 0.002926849830980812, \"occt_area\": 0.0029268498309922013, \"native_relative_area_error\": 9.71578373309967e-12, \"occt_relative_area_error\": 3.891331701311174e-12, \"position_error\": 3.0499271318378286e-13, \"native_position_error\": 3.049749507479427e-13, \"normal_error\": 2e-05}}\n"
+        },
+        {
+          "test": "corrected-verdict-failed",
+          "mode": "closed",
+          "expected_rejection": "corrected fixture verdict",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'corrected fixture verdict', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/corrected-verdict-failed/sample', 'time': '2026-12-23T20:21:21-0800', 'passed': {'target': [88, 88], 'part': [288, 288], 'kinked': [8, 16], 'revolved': [16, 16]}}]",
+          "stderr_tail": "losed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"corrected fixture verdict\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/corrected-verdict-failed/sample\", \"time\": \"2026-12-23T20:21:21-0800\", \"passed\": {\"target\": [88, 88], \"part\": [288, 288], \"kinked\": [8, 16], \"revolved\": [16, 16]}}\n"
+        },
+        {
+          "test": "original-miss-erased",
+          "mode": "closed",
+          "expected_rejection": "the original miss is not on record",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'the original miss is not on record', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/original-miss-erased/sample', 'time': '2026-12-23T20:21:22-0800'}]",
+          "stderr_tail": "ree.json')['state']=='failed','the original miss is not on record')\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"the original miss is not on record\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/original-miss-erased/sample\", \"time\": \"2026-12-23T20:21:22-0800\"}\n"
+        },
+        {
+          "test": "original-miss-absent",
+          "mode": "closed",
+          "expected_rejection": "original-fixture-miss.json",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[]",
+          "stderr_tail": "9/lib/python3.9/pathlib.py\", line 1242, in open\n    return io.open(self, mode, buffering, encoding, errors, newline,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py\", line 1110, in _opener\n    return self._accessor.open(self, flags, mode)\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/forge-closed-path-bands-selftest/negative/original-miss-absent/sample/new-closed-path-sweeps/original-fixture-miss.json'\n"
+        },
+        {
+          "test": "rounded-target-lost",
+          "mode": "closed",
+          "expected_rejection": "report differs from the committed run: rounded-v2.json",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'report differs from the committed run: rounded-v2.json', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/rounded-target-lost/sample', 'time': '2026-12-23T20:21:27-0800'}]",
+          "stderr_tail": ",n),'report differs from the committed run: '+n)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"report differs from the committed run: rounded-v2.json\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/rounded-target-lost/sample\", \"time\": \"2026-12-23T20:21:27-0800\"}\n"
+        },
+        {
+          "test": "off-grid-measurement-changed",
+          "mode": "closed",
+          "expected_rejection": "report differs from the committed run: candidate-offgrid.json",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'closed', 'first_mismatch': 'report differs from the committed run: candidate-offgrid.json', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/off-grid-measurement-changed/sample', 'time': '2026-12-23T20:21:28-0800'}]",
+          "stderr_tail": "ers from the committed run: '+n)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"closed\", \"first_mismatch\": \"report differs from the committed run: candidate-offgrid.json\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/off-grid-measurement-changed/sample\", \"time\": \"2026-12-23T20:21:28-0800\"}\n"
+        },
+        {
+          "test": "published-family-corrupted",
+          "mode": "identity",
+          "expected_rejection": "\"first_mismatch\": \"output changed: ",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'identity', 'first_mismatch': 'output changed: new-varying-rational-sections/0.01-false-false-0-Ap214.step', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/published-family-corrupted/sample', 'time': '2026-12-23T20:21:28-0800', 'published_sha256': 'fe5bbd15efd19a1eea8c146455ec0a97d88c45e463f81906f6fcbd96795512cf', 'actual_sha256': 'cce67f59e87fb8be718f1e4b901ef1864422fcb8d972fd0e1ba47d10b8bdc97e'}]",
+          "stderr_tail": "\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"identity\", \"first_mismatch\": \"output changed: new-varying-rational-sections/0.01-false-false-0-Ap214.step\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/published-family-corrupted/sample\", \"time\": \"2026-12-23T20:21:28-0800\", \"published_sha256\": \"fe5bbd15efd19a1eea8c146455ec0a97d88c45e463f81906f6fcbd96795512cf\", \"actual_sha256\": \"cce67f59e87fb8be718f1e4b901ef1864422fcb8d972fd0e1ba47d10b8bdc97e\"}\n"
+        },
+        {
+          "test": "published-family-missing",
+          "mode": "identity",
+          "expected_rejection": "\"first_mismatch\": \"missing output ",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'identity', 'first_mismatch': 'missing output new-varying-rational-sections/0.01-false-false-0-Ap214.step', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/published-family-missing/sample', 'time': '2026-12-23T20:21:31-0800'}]",
+          "stderr_tail": ",'missing output '+k)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"identity\", \"first_mismatch\": \"missing output new-varying-rational-sections/0.01-false-false-0-Ap214.step\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/published-family-missing/sample\", \"time\": \"2026-12-23T20:21:31-0800\"}\n"
+        },
+        {
+          "test": "unplanned-output",
+          "mode": "identity",
+          "expected_rejection": "\"first_mismatch\": \"unexpected new outputs\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'identity', 'first_mismatch': 'unexpected new outputs', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/unplanned-output/sample', 'time': '2026-12-23T20:21:33-0800', 'new': ['new-varying-rational-sections/unplanned.step']}]",
+          "stderr_tail": "w outputs',new=new[:20])\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"identity\", \"first_mismatch\": \"unexpected new outputs\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/unplanned-output/sample\", \"time\": \"2026-12-23T20:21:33-0800\", \"new\": [\"new-varying-rational-sections/unplanned.step\"]}\n"
+        },
+        {
+          "test": "inherited-budget-relaxed",
+          "mode": "acceptance",
+          "expected_rejection": "\"first_mismatch\": \"budgets\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": "[{'mode': 'acceptance', 'first_mismatch': 'budgets', 'namespace': '/tmp/forge-closed-path-bands-selftest/negative/inherited-budget-relaxed/sample', 'time': '2026-12-23T20:21:32-0800'}]",
+          "stderr_tail": "b['native_position'],b['system_length_unit'])==(1e-12,1e-7,1e-6,1e-9,1000.),'budgets')\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 23, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-closed-path-bands-domain-check.py\", line 21, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"budgets\", \"namespace\": \"/tmp/forge-closed-path-bands-selftest/negative/inherited-budget-relaxed/sample\", \"time\": \"2026-12-23T20:21:32-0800\"}\n"
+        }
+      ]
+    }
+  },
+  "registered32_note": "Same32previouslyopenedcontrols passed, notfreshholdout evidence.",
+  "inherited_practical_controls": {
+    "native_passed": 6,
+    "independently_constructed_occt_misses": [
+      "occt-adjacent-g1-fill",
+      "occt-g2-face-bridge",
+      "occt-guided-hood"
+    ],
+    "note": "Inherited OCCT construction misses remain misses, not candidate STEP-area successes."
+  },
+  "prior_hardcoded_archive_files_verified": 380,
+  "verified_prior_evidence": {
+    "strict-controls": {
+      "files": 81,
+      "sha256": "0cedbcadada7ad35970a2da221b8dfd0ea8b1161411bc57193821de81a3b299c"
+    },
+    "strict-candidate": {
+      "files": 150,
+      "sha256": "1d995df4c325949877fbe5d5557b340b824e43802a66d1aec7f373f3f9807b17"
+    },
+    "original-failed-prerequisite": {
+      "files": 12,
+      "sha256": "f5068e3e617950a139aeebeded8ad633c25ba727a100249a150a1d6904067e95"
+    }
+  },
+  "command_translations_machine_verified": 437,
+  "scope": "sweep_sheet now sweeps an open section once round a path that closes on itself with one tangent, planar or spatial. The transported frame closes by a twist in proportion to the path parameter. Where the curvature is continuous the band is one face, periodic along the path; where it jumps the band is split and sewn. Corners, bends tighter than the section reaches, laws that do not close in value and slope, whole-turn twists, closed sections and second turns are refused. A path that crosses itself is accepted and gives a sheet through itself: callers must look for it, because the existing screen also reports sound narrow bands. The original frozen fixture still fails at 72/88, since it exports bodies of one face only; the unchanged referee passes 88/88 on a separately versioned copy that exports every accepted body. Rounded 48/48 and between-sample 216/216 checks pass. OCCT S-profile pipes stay at 0/8. All published outputs are byte-identical. Dense samples are not formal global proofs. External OCCT referees read STEP only; XT is checked by the native reader. No solid, offset, global-regularity or external XT claim. Polar spline offsets 66613a1 remain parked and excluded.",
+  "publication_authorized": false,
+  "published_at_receipt": false,
+  "publication_condition": "Sheets actual window; fresh fetched/direct main must equal f31e5f77. If moved rebase and repeatALLcombinedgates. Non-force push and direct verification. No handoff.",
+  "source_guard": {
+    "source": "d738f941abf0cc06ea5d5d37f9c3620250073f27",
+    "base": "f31e5f772a3a56b4083ee0d8a42f191608c4e8e1",
+    "source_tree": "568c31cd91bf7c1815902ec7898d0f00a4edc245",
+    "clean": true,
+    "source_sha256": {
+      "crates/model/src/along.rs": "bb61c3f81d4db5d6dcf056a84a6fa4c81e2ec9829269042e2852e87533801931",
+      "crates/model/src/sheet/sweeping.rs": "fb605e8b29fb7277c7f776bc5cf1c5476843a830775d28a6dc25425c296febf8",
+      "crates/model/src/sheet/patches.rs": "fc289de48847329acd5fa8efa1372b7a958470e8a6d9125d70e3eef11fc120aa",
+      "crates/model/tests/sheet_closed_sweeps.rs": "9bf3ea7a7ad27db6eac702ba596e91bc4165035794cc652403e2bff35993d370",
+      "crates/bench/examples/closed_path_sheet_sweeps.rs": "888ab1f0a8c5583f606679ac0c85acb2e829983b8aa31d0a782db32891a42404",
+      "crates/bench/examples/closed_path_sheet_sweeps_v2.rs": "6713a33c0f367d1c47c373b7aad3c47249666077a7385b1dae4ac187740ff887",
+      "crates/bench/examples/closed_path_sheet_supplement.rs": "0ea867e6d3d34332353dce01c3a3fca475f93a0569702c5e5c55f82d3c3560ab",
+      "crates/bench/examples/closed_path_sheet_offgrid.rs": "7a2d4bd3a26c5f8925c4fc643b4166620c8fc84287f2287469226a546d6e64fe"
+    },
+    "all_changed_paths": [
+      "crates/bench/examples/closed_path_sheet_offgrid.rs",
+      "crates/bench/examples/closed_path_sheet_supplement.rs",
+      "crates/bench/examples/closed_path_sheet_sweeps.rs",
+      "crates/bench/examples/closed_path_sheet_sweeps_v2.rs",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/README.md",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/baseline/cases.json",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/baseline/clippy.log",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/baseline/native.log",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/baseline/referee.json",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/baseline/referee.log",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/baseline/run-status.json",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/baseline/selftest.log",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/freeze.json",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/run.py",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/selftest.py",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/occt-spans.log",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/occt-spans.py.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/sliver-end/inspect.log",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/sliver-end/inspect.py.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/sliver-end/rounded-arc-0.01-true-false-piece2-Ap214.step",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/sliver-end/rounded-arc-0.01-true-false-piece2.x_t",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/surfacing_gap_survey.rs.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-20261223/survey/survey.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/README.md",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/assemble.py",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/freeze.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/identity.py",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/launch.py",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/mutate.py",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/proposed-validation.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/reg.py",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/assembled-diagnostic-referee.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/assembled-diagnostic.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/candidate-offgrid.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/frozen-cases.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/frozen-first-attempt.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/frozen-referee.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-0.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-1.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-2.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-3.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-4.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-5.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-6.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-7.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-8.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/gate-status.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/identity.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/mutations.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/nonplanar-v2.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/regression-0.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/regression-1.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/regression-2.log",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/regression-status.json",
+      "crates/bench/results/closed-path-sheet-sweeps-candidate-20261223/results/rounded-v2.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/README.md",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/compare.py",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/exports.py",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/freeze.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/launch.py",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/reg.py",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/artifact-sha256.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/candidate-offgrid.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/cases.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/compare-first-candidate.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/corrected-fixture-referee.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/exports.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-0.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-1.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-10.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-2.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-3.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-4.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-5.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-6.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-7.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-8.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-9.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/gate-status.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/nonplanar-v2.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/original-fixture-referee.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/regression-0.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/regression-1.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/regression-status.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/rounded-v2.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/results/summary.json",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/screen/probe1.rs.txt",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/screen/probe2.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/screen/probe2.rs.txt",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/screen/probe3.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/screen/probe3.rs.txt",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/screen/refusing-on-the-screen.log",
+      "crates/bench/results/closed-path-sheet-sweeps-corrected-export-20261223/summary.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/README.md",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/freeze.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/matmul.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/nonplanar.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/offgrid.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/originals.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/originals.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/originals/native-0-closed_path_sheet_sweeps.rs.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/originals/native-0-referee.py.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/originals/native-2-closed_path_sheet_sweeps.rs.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/originals/native-2-referee.py.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/originals/replay.py.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/cases.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/clippy.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/matmul.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/native.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/nonplanar.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/nonplanar.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/offgrid.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/offgrid.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/originals.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/rounded.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/rounded.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/results/run-status.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/rounded.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/run.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/survey/np0.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/survey/np0.py.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/survey/np1.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-20261223/survey/np1.py.frozen",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/README.md",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/audit_v1.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/candidate_offgrid.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/freeze.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/headers.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/nonplanar_v2.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/audit-v1.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/audit-v1.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/build.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/candidate-offgrid-candidate-mode.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/candidate-offgrid.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/candidate-offgrid.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/clippy.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/frozen-fixture.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/nonplanar-v2.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/nonplanar-v2.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/offgrid-cases.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/offgrid-fixture.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/repeat.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/rounded-v2-candidate-mode.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/rounded-v2.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/rounded-v2.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/run-status.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/supplement-fixture.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/verdicts-rounded.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/verdicts-rounded.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/verdicts-smooth.json",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/results/verdicts-smooth.log",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/rounded_v2.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/run.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/verdicts.py",
+      "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/writer.py",
+      "crates/model/src/along.rs",
+      "crates/model/src/sheet/patches.rs",
+      "crates/model/src/sheet/sweeping.rs",
+      "crates/model/tests/sheet_closed_sweeps.rs"
+    ],
+    "remote_at_collection": "f31e5f772a3a56b4083ee0d8a42f191608c4e8e1\trefs/heads/main",
+    "coordination_sha256": "1731612ceefa01c069d02159cf0bec3e0cc8d1130bddcedd4416d19a63907d63",
+    "parked_polar_offsets_excluded": true
+  },
+  "built_native_sha256": {
+    ".referee/takeover/mesh-probe/target/release/import-mesh-probe": "532d8fd018c40d6e8595d59d14a199611ce67d17152cf7ac3fe34e0e649d4f36",
+    "target/release/examples/closed_path_sheet_offgrid": "8d6e0b8b51b9c05921558854085e1a1e86f0181add353f3ebdcb2b54fd112216",
+    "target/release/examples/closed_path_sheet_supplement": "14ff7b8d3a39e86a95a5a40bd1bbfc75b39402a13ce60fe6dd3cd99127933873",
+    "target/release/examples/closed_path_sheet_sweeps": "81b5e54a2af8b631566f0f46c105b1bb166b3ccd4cda6aaccfb20b75268953f3",
+    "target/release/examples/closed_path_sheet_sweeps_v2": "c937969170cb076d85e6c6a04afba3984740180a723e1d4ddc899b230c35bc5d",
+    "target/release/examples/compatible_ruled_sheets": "e1d3a580e62484c6f44641ffc2a5d7467249596894b33369f57a596f446d2866",
+    "target/release/examples/flared_periodic_multiple_sheet_guides": "91f1079d74bdbe1f372a4672515e31555017bb952bdcf1ad11ee97e80b383ddf",
+    "target/release/examples/flared_periodic_rational_multiple_sheet_guides": "f29864ca88273bba2aae1aa8e88a60c313c416dd82cd9217e9fd57397dbef0f3",
+    "target/release/examples/guided_rational_lofts": "9649122567a2b2b2cb36761a9f60a332b23f56f1f6f8d87e859350c2654bce4e",
+    "target/release/examples/import_corpus": "c300029eea691f2341909b67b877ff519c76c0f32380ed5faff9b6477bf44662",
+    "target/release/examples/legacy_unequal_weight_guides": "cc1d9555d67fea7a4a98aacf69a54534273614069e967675ef6b1be35927aad9",
+    "target/release/examples/minimal_section_denominators": "c9096f7ac3211b247aefe00ef7c75796bc948fffa9e5d7cc27ae1591cc6e45d8",
+    "target/release/examples/periodic_multiple_sheet_guides": "ead44ab7c8953c46adb6db361a79c37157d7a70588425808f32b421f2f18675b",
+    "target/release/examples/periodic_rational_multiple_sheet_guides": "85173e1f686db942fa05b53d4086b648a710534709af8164dbe78ec24141af69",
+    "target/release/examples/periodic_sheet_blends": "72cad2fd6330a33b83d1b0cb0356bdf4f0954f872d68b96b8ac51324bd09276e",
+    "target/release/examples/periodic_sheet_lofts": "108e5091a0ca2ced6d84d49dd4a8a2472e47c69b0320700db4062739d1251202",
+    "target/release/examples/periodic_sheet_revolutions": "5c202c29f2dd48b53778eb172ce1d4bd1cca0f52ad28feb660e27446667fcfda",
+    "target/release/examples/periodic_sheet_sweeps": "d2326bd55357808f6876a9ba87d375a3aeed75ea3e7b8a37b4081be41a76263b",
+    "target/release/examples/polar_sheet_revolutions": "ada52eab8ab8486cfd9167340fc81b80413a54c9d30f19cde17820a6eb82e7e4",
+    "target/release/examples/polar_support_windows": "3244a94763fc193d82fb3ccdc9c45c8751264ecddc0a39a98a3170b709f884c5",
+    "target/release/examples/rational_boundary_sheets": "93e7dde71c00474091600ff8ddc8b155ab9d2bd2c88f72aaab38b963f55c9ade",
+    "target/release/examples/rational_guide_families": "3be18e8f3eefa6c1ac1bfb1c80771b0bbb516159d3e1ae5839af8825e07f99f7",
+    "target/release/examples/rational_guide_shapes": "3ee90d1e36c2048df18625c4a2f52ac7c843a5d3fa8fc40716ef4c14f49dc3bd",
+    "target/release/examples/rational_guide_translations": "2350d9f2e4ea4ed5731bebe8452e6c019fb3e4e548cdb7d4fb3c005426bce148",
+    "target/release/examples/rational_multiple_guides": "0a497df09ba9480ff51dfd6aca19eeac2d19ad5a230e60d875f3329eb0d3045b",
+    "target/release/examples/rational_network_families": "2268b1faf4e86415512189655eeb90229e3c61140e9409853faa97c0561778cc",
+    "target/release/examples/rational_networks": "5eb78895110bafae481eb675787a682db95785cfba8d2f76825c7c8cb236dcda",
+    "target/release/examples/refined_fill_jets": "c8cc8348b135b577187cc48dea8bd7b4613abf0b82f5c2e79066948d0f8f5a68",
+    "target/release/examples/reversed_unclamped_rails": "5b759e6cc3d11cde075b9305d11a814fcc0f63d606fe74ceb53bca8797fc59ef",
+    "target/release/examples/transposed_polar_imports": "82a83bb8257b4707512eb60cc18510f96dab6a2104147a756b37623d3210d5db",
+    "target/release/examples/unclamped_guide_lofts": "740b8f44f80e5934d8fa64a6ccb229ff8c07ef080b689e8d0d8eb9f3daf001b3",
+    "target/release/examples/unclamped_polar_revolutions": "1846b6e4ec1e5399ca8cf6907ac7238fe5342461579541673de3b0387534133c",
+    "target/release/examples/unpaired_rational_coons": "670a89bd57030488a97f28b972bf28414f1442de5dec6f242ff33b63293d06fd",
+    "target/release/examples/varying_rational_section_guides": "302c03e19ed808850b00bd817a219b6f158995de0756bee480db3ea0963c07e9"
+  },
+  "evidence_manifest": "evidence-sha256.json",
+  "completed_at": "2026-12-23T21:22:53.606553-08:00"
+}

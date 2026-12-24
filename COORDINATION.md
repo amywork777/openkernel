@@ -6009,3 +6009,57 @@ final fetched/direct main remains fdcb404fa452293af738837b1e894b017297f84d.
 Otherwise stop, rebase and rerun all combined gates. Non-force push and direct
 verification required. The collector itself records no publication authorization.
 This note is neither a push receipt nor a window handoff.
+
+## Sheets closed-path sweeps validation, 2026-12-23
+
+Sheets retains the actual publication window. The preceding minimal-degree
+section product milestone is published at f31e5f772a3a56b4083ee0d8a42f191608c4e8e1;
+earlier fdcb404f predicates concern that completed milestone. No handoff has
+occurred.
+
+Validated source d738f941abf0cc06ea5d5d37f9c3620250073f27 on base f31e5f77 passed
+all 40 source batches and all seven Import post-checks in one full run, from
+core0. There was no failed or interrupted attempt. Complete uncropped logs were
+reviewed in model-assisted segments with direct checks. There are 1,273 Rust
+passes, zero failures or ignored tests, all 113 model integration binaries
+covered, and 315 rebuilt-wheel Python passes with two existing optional skips.
+All 418 frozen inputs, 1,544 external inputs, 969 private-environment hashes and
+380 archived prior outputs verify unchanged.
+
+sweep_sheet now sweeps an open section once round a path that closes on itself
+with one tangent, planar or spatial. The band is one periodic face where the
+curvature is continuous, and is split and sewn where it jumps. Corners, bends
+tighter than the section reaches, laws that do not close, whole-turn twists,
+closed sections and second turns are refused. A path that crosses itself is
+accepted and gives a sheet through itself: callers must look for that.
+
+The original frozen fixture still fails, 72/88, because it exports only bodies of
+one face. The unchanged referee passes 88/88 on a separately versioned copy that
+exports every accepted body. Rounded paths pass 48/48 and checks between samples
+216/216. OCCT S-profile pipes stay at 0/8 and halves across curvature jumps at
+8/16. Fifteen NumPy matrix-product warnings in the rounded-ring check are kept in
+the logs; the referee requires those results to be finite, and they were.
+
+Of the STEP, XT and SVG files in the preceding archive, 3,857 are byte-identical
+and six OCCT-written STEP files differ only in their timestamp. Dense samples are
+not formal proofs. External OCCT referees read STEP only; XT is checked by the
+native reader. No solid, offset, global regularity or external XT claim. Polar
+spline offsets remain parked and excluded.
+
+All 512 paired Import outcomes are unchanged under the existing runtime/root
+normalization, with zero lost matches; existing corpus misses remain misses.
+Registered32 are the same already opened controls, not fresh holdout evidence.
+Three inherited OCCT practical comparator misses remain misses.
+
+The receipt is closed-path-sheet-sweeps-corrected-export-20261223/
+combined-validation, with 8,001 hashes. Its 527,934,748-byte archive is not in git.
+It is an asset of GitHub release evidence-closed-path-sweeps-20261223, which was
+a draft when this was written; README.md and release-asset.json there give the
+link. All uploaded bytes were downloaded again and matched SHA256
+7ffa04c79d7653bb3f5b988acec36d9d8b828c5076f11e41f9b191b2f0b8b2cd.
+
+Only receipts and this coordination note follow validated source. Publication
+applies only while Sheets owns the actual window and final fetched/direct main
+remains f31e5f772a3a56b4083ee0d8a42f191608c4e8e1. Otherwise stop, rebase and
+rerun all combined gates. Non-force push and direct verification required. This
+note is neither a push receipt nor a window handoff.

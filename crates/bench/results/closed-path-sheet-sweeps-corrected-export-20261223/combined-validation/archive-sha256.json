@@ -1,0 +1,63 @@
+{
+  "format": "Ordered gzip tar chunks. Concatenate in listed order before reading.",
+  "sha256": "7ffa04c79d7653bb3f5b988acec36d9d8b828c5076f11e41f9b191b2f0b8b2cd",
+  "bytes": 527934748,
+  "verified_members": 8001,
+  "parts": [
+    {
+      "file": "evidence.tar.gz.part000",
+      "bytes": 50331648,
+      "sha256": "a0930b8fa13ef9d708d71139587e0d32f034e85478b83145725c483991092d6a"
+    },
+    {
+      "file": "evidence.tar.gz.part001",
+      "bytes": 50331648,
+      "sha256": "a4bdc8eddd6fe42787d39dd419909907046996cd6766cdc0fe4676ab9b243bcb"
+    },
+    {
+      "file": "evidence.tar.gz.part002",
+      "bytes": 50331648,
+      "sha256": "7a112cd256eb6d1b515079932167e6c8e448a60c69e59853fa03b82d410ab28e"
+    },
+    {
+      "file": "evidence.tar.gz.part003",
+      "bytes": 50331648,
+      "sha256": "1b9dd2ac272491c95f81105f0b740a99a125dc85b01d342547529a1df0858bcb"
+    },
+    {
+      "file": "evidence.tar.gz.part004",
+      "bytes": 50331648,
+      "sha256": "6aa58ed62891f5e4c3985b0684df190258d283fd49a873c9b1c4ce71204bc835"
+    },
+    {
+      "file": "evidence.tar.gz.part005",
+      "bytes": 50331648,
+      "sha256": "8e8e839ca89172aaac120c226fc90c1012976acf70af5496a83b1a9d01b85524"
+    },
+    {
+      "file": "evidence.tar.gz.part006",
+      "bytes": 50331648,
+      "sha256": "c217c4f839fc2d31bcc42e91356e2a3a2962ce6e3a1c6a8342eadaaba78d66e4"
+    },
+    {
+      "file": "evidence.tar.gz.part007",
+      "bytes": 50331648,
+      "sha256": "3d3317679f77692481b01bb6edbe0f6096030b0b897107955b10c4fe2dbcd1fb"
+    },
+    {
+      "file": "evidence.tar.gz.part008",
+      "bytes": 50331648,
+      "sha256": "31f9a02d01562627de8ffe4f291a549a183d78aa93a4284452ac4a8af09de4e3"
+    },
+    {
+      "file": "evidence.tar.gz.part009",
+      "bytes": 50331648,
+      "sha256": "b513de6564f55ac32d025eab36f4fe8258c8b65eee30095c284ad1142dbd08de"
+    },
+    {
+      "file": "evidence.tar.gz.part010",
+      "bytes": 24618268,
+      "sha256": "204360f0977091202c657bae9d8b3107c45b0b2278321ae6cdfb36773f6a6833"
+    }
+  ]
+}

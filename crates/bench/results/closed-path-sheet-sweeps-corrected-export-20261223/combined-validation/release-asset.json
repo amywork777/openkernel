@@ -1,0 +1,34 @@
+{
+ "what": "The complete evidence archive of this receipt, stored as one GitHub release asset instead of in git.",
+ "download_url": "https://github.com/amywork777/openkernel/releases/download/evidence-closed-path-sweeps-20261223/closed-path-bands-final-20261223-evidence.tar.gz",
+ "file": "closed-path-bands-final-20261223-evidence.tar.gz",
+ "bytes": 527934748,
+ "sha256": "7ffa04c79d7653bb3f5b988acec36d9d8b828c5076f11e41f9b191b2f0b8b2cd",
+ "repository": "amywork777/openkernel",
+ "release_tag": "evidence-closed-path-sweeps-20261223",
+ "release_id": 495707361,
+ "asset_id": 932738438,
+ "asset_api_url": "https://api.github.com/repos/amywork777/openkernel/releases/assets/932738438",
+ "validated_source": "d738f941abf0cc06ea5d5d37f9c3620250073f27",
+ "validated_base": "f31e5f772a3a56b4083ee0d8a42f191608c4e8e1",
+ "tag_points_at": "d738f941abf0cc06ea5d5d37f9c3620250073f27",
+ "state_when_written": "Draft. Until the release is published, download_url does not open; use asset_api_url with an account that can write to the repository.",
+ "retrieval": "One whole file. Nothing needs joining.",
+ "download_check": {
+  "method": "Every byte of the uploaded asset was downloaded through asset_api_url and hashed.",
+  "bytes": 527934748,
+  "sha256": "7ffa04c79d7653bb3f5b988acec36d9d8b828c5076f11e41f9b191b2f0b8b2cd",
+  "log": "supplemental-verification/release-transfer.log"
+ },
+ "original_parts": {
+  "note": "archive-sha256.json is the collector's unchanged record of the same bytes split into 11 parts. The parts are not in git. They are kept outside it, in the validating worktree; joined in order they equal this file.",
+  "count": 11,
+  "record": "archive-sha256.json",
+  "record_sha256": "fe626ec6f7f5d177b4ab46227ba7e103df06ca76ee50b762568c3df3d4e594f0"
+ },
+ "member_index": {
+  "file": "evidence-sha256.json",
+  "sha256": "13bb470dcdc35bf692c8103a08360f6d3900a30853719daf21cff70f45c2f7ca",
+  "members": 8001
+ }
+}

@@ -1,0 +1,6 @@
+upload start Wed Dec 23 22:17:08 PST 2026
+upload end Wed Dec 23 22:22:52 PST 2026
+{'id': 932738438, 'name': 'closed-path-bands-final-20261223-evidence.tar.gz', 'size': 527934748, 'state': 'uploaded', 'digest': 'sha256:7ffa04c79d7653bb3f5b988acec36d9d8b828c5076f11e41f9b191b2f0b8b2cd', 'content_type': 'application/x-gtar', 'url': 'https://api.github.com/repos/amywork777/openkernel/releases/assets/932738438', 'browser_download_url': 'https://github.com/amywork777/openkernel/releases/download/untagged-8a5c24f5a8e12460cb48/closed-path-bands-final-20261223-evidence.tar.gz'}
+download start Wed Dec 23 22:22:54 PST 2026
+download end Wed Dec 23 22:23:29 PST 2026 bytes 527934748 sha256 7ffa04c79d7653bb3f5b988acec36d9d8b828c5076f11e41f9b191b2f0b8b2cd
+DOWNLOAD_VERIFIED

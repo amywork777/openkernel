@@ -1,0 +1,2 @@
+python 3.9.6 numpy 2.0.2 all finite True largest difference from plain sums 7.105427357601002e-15
+{('identity', 'divide by zero encountered in matmul'): 100, ('identity', 'overflow encountered in matmul'): 100, ('identity', 'invalid value encountered in matmul'): 100, ('rotation', 'divide by zero encountered in matmul'): 100, ('rotation', 'overflow encountered in matmul'): 100, ('rotation', 'invalid value encountered in matmul'): 100}
