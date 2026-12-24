@@ -25,15 +25,21 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
-SUITES = {"s-curve": "s_curve"}
+SUITES = {"s-curve": "s_curve", "classic": "classic"}
 DEADLINE = 90
 
 
 def grade_file(suite, case, path):
     from measure import grade, measure
     found = measure(path, suite.may_be_sharp(case))
-    status, why = grade(found, *case["exact"][:2])
-    found["natural_faces"] = case["exact"][2]
+    # Where conventions differ a case has several right answers, and is
+    # graded against the one it comes nearest to.
+    known = case["exact"] if isinstance(case["exact"], list) else [case["exact"]]
+    near = min(known, key=lambda e: abs(found.get("volume", 0.0) - e[0]))
+    status, why = grade(found, *near[:2])
+    found["natural_faces"] = near[2]
+    if len(known) > 1:
+        found["convention"] = known.index(near)
     return dict(status=status, why=why, **found)
 
 

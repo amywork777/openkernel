@@ -103,7 +103,8 @@ def second_opinion(path):
 
 def measure(path, may_be_sharp):
     """What is in a STEP file. `may_be_sharp(points)` says of an edge whether
-    the finished part is meant to have a corner there."""
+    the finished part is meant to have a corner there. Where it has a `ceiling`,
+    creases of more degrees than that are corners too."""
     reader = STEPControl_Reader()
     if reader.ReadFile(str(path)) != IFSelect_RetDone:
         return {"read": False}
@@ -120,7 +121,8 @@ def measure(path, may_be_sharp):
     except Exception as error:
         volume_found, area_found, how = math.nan, math.nan, f"{type(error).__name__}: {error}"[:200]
     edges = creases(shape)
-    smooth = [angle for angle, points in edges if not may_be_sharp(points)]
+    ceiling = getattr(may_be_sharp, "ceiling", math.inf)
+    smooth = [angle for angle, points in edges if angle <= ceiling and not may_be_sharp(points)]
     return {
         "read": True,
         "valid": bool(BRepCheck_Analyzer(shape).IsValid()),

@@ -1,10 +1,11 @@
 //! Runs one CAD workflow of `tests/workflows` and writes what it makes.
 //!
-//!     workflows s-curve CASES.txt CASE_ID OUT.step [--by-hand]
+//!     workflows s-curve|classic CASES.txt CASE_ID OUT.step [--by-hand]
 //!
 //! Prints one JSON line: the status, the kernel's own volume and area, and
 //! how long the modelling took. `--by-hand` draws the sketch's rounds as
 //! arcs instead of asking the kernel for them.
+mod classic;
 mod plan;
 mod s_curve;
 
@@ -25,6 +26,7 @@ fn build(words: &[String]) -> Result<Body> {
                 .ok_or("no such case")?;
             s_curve::build(case, by_hand)
         }
+        "classic" => classic::build(&std::fs::read_to_string(&words[1])?, &words[2]),
         other => Err(format!("no workflow called {other}").into()),
     }
 }
