@@ -51,21 +51,42 @@ OpenKernel gets wrong; `results.json` has all 64.
 |---|---|---|---|---|
 | OpenKernel before this work (133128d1) | 29 | 33 | 2 | |
 | OpenKernel at 9cc912ff | 30 | 33 | 1 | |
+| OpenKernel at ceb90c4b | 31 | 33 | 0 | |
+| OpenKernel at a2956f5f | 34 | 30 | 0 | |
 | Open CASCADE 8.0.1 | 43 | 10 | 9 | 1 built unmeasured, 1 crashed |
 
-The one case that moved is `round-swallowing-a-tiny-face`, wrong before and
-exact now. `l-prism-convex-edges` is still wrong (volume 177.574 for
-177.424): the corner where two rounds of one radius turn about a common
-edge needs a torus with no hole, which the kernel does not have yet. Of the
-33 refusals, 13 are cases the bench adapter has no constructor for. Open
-CASCADE passes 20 cases that OpenKernel does not (13 the kernel refuses, 7
-the adapter cannot build); OpenKernel passes 7 that Open CASCADE does not.
+Five cases moved and none was lost; the 29 that passed before come out as
+the same STEP files, byte for byte.
+
+- `round-swallowing-a-tiny-face`, wrong before: one round now takes both
+  edges of a strip too narrow for the ball.
+- `l-prism-convex-edges`, wrong before (volume 177.574 for 177.42389):
+  where two rounds meet at the end of an edge left sharp, the ball swings
+  about that edge and sweeps part of a torus with no hole. Open CASCADE
+  mitres that corner (177.383), which the bench also marks wrong.
+- `drafted-boss-root-rounded`, `drafted-boss-top-rim-rounded` and
+  `drafted-pocket-floor-rounded`, refused before: a run of blends now goes
+  round the conical corners of a drafted wall.
+
+Of the 30 refusals, 13 are cases the bench adapter has no constructor for.
+Open CASCADE passes 17 cases that OpenKernel does not (10 the kernel
+refuses, 7 the adapter cannot build); OpenKernel passes 8 that Open
+CASCADE does not; 26 pass in both.
+
+Two of the refusals changed their reason. `lobed-plate-rims` and
+`plate-rim-over-a-blended-lug` are refused by the kernel because the
+Boolean would leave something other than a solid; before, the first was
+refused earlier and the second handed back a body the STEP writer turned
+down.
 
 ## Making it again
 
 ```sh
 # 1. OpenKernel's teddy bear example.
 python3 import-corpus/cargo_locked.py build --release -p openkernel-bench --example teddy_bear
+
+#    The L-shaped prism alone, at any scale, with its exact volume and area:
+python3 import-corpus/cargo_locked.py run --release -p openkernel-bench --example l_prism -- OUT_DIR
 
 # 2. The film needs an ffmpeg; any will do. One way to get one:
 python3 -m pip install --target /tmp/video-tools imageio-ffmpeg
