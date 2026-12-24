@@ -30,7 +30,7 @@ use crate::rolled::{is_ring, roll_ring};
 use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
 use openkernel_geom::{Circle, Cone, Curve, Cylinder, Line, Plane, Sphere, Surface, Torus};
 use openkernel_math::{Point3, Vec3};
-use openkernel_topo::{Body, EdgeId, FaceId, Sense, VertexId};
+use openkernel_topo::{Body, BodyKind, EdgeId, FaceId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -1244,6 +1244,14 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         } else {
             unite(&result, tool)?
         };
+    }
+    // Tools cut from a solid or joined to it leave a solid. Anything else,
+    // sheets left standing or regions that meet only at points, is a
+    // Boolean gone wrong and not a blend to hand back.
+    if result.kind() != BodyKind::Solid {
+        return Err(BlendError::Boolean(BooleanError::Unsupported(
+            "a blend that would not leave a solid",
+        )));
     }
     swing::join(&mut result, &swings, radius)?;
     Ok(result)

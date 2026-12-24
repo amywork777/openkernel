@@ -1279,6 +1279,14 @@ corner becomes part of a cone, so the round of the block's foot, of its
 top rim or of the floor of a drafted pocket has sides on cones at every
 corner (`crates/model/tests/blend_draft.rs`).
 
+Tools cut from a solid or joined to it must leave a solid. If the body
+that comes back is of another kind, with sheets left standing or regions
+that meet only at points, the blend is refused and the body is not handed
+back. The rims of a plate of round lobes and hollows running tangent into
+each other are refused so (`crates/model/tests/blend_solid.rs`): where a
+lobe's wall meets a hollow's, the Boolean does not yet sort the pieces of
+the plate's top rightly.
+
 Both ends of the tube of such a torus are one point in space. The outline
 of a face in parameter space (§5.9) takes the end its loop arrives by, and
 `Surface::parameters_near` answers there on the side of its guess, so that
