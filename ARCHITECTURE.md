@@ -795,6 +795,14 @@ stages:
    every loop, counted by crossings. On a torus a path may also go round
    the other way, so counts that differ by whole circuits are one side,
    which pairs the two rings of a section through the tube.
+   The crossings are counted against chords of the pieces, which is
+   enough to sort the loops but not to place the point of a part: beside
+   an arc, a point between a chord and the arc is inside by the chords
+   and outside the face. So a point is taken only if it is also on the
+   face's side of the piece nearest to it, by that piece's own curve.
+   Without this the crescent a nearly flat round leaves on the end of a
+   block, tens to hundreds of times longer than it is thick, was given a
+   point outside itself and kept when it should have been cut away.
 4. **Classify.** Each part of a face is inside, outside or on the boundary
    of the other body. Parts on a face of the other body are found first,
    with whether the normals agree. Parts joined by an edge that the other

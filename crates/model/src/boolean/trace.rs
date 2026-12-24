@@ -244,6 +244,43 @@ fn clearance(arrangement: &Arrangement, loops: &[&Vec<Use>], p: Point3, enough: 
     room
 }
 
+/// Whether a point is on the face's side of the piece of its boundary
+/// nearest to it: the face is on the left of its loops. Nothing lies
+/// between a point and the nearest point of the boundary, so this settles
+/// which side of the whole boundary the point is on, where the outline's
+/// chords across a curved piece cannot: a point between a chord and its
+/// arc is inside one and outside the other. `None` where the nearest point
+/// is the end of a piece, or the piece is passed both ways.
+fn left_of_nearest(
+    arrangement: &Arrangement,
+    surface: &Surface,
+    orientation: Sense,
+    loops: &[&Vec<Use>],
+    p: Point3,
+) -> Option<bool> {
+    let (used, (t, _)) = loops
+        .iter()
+        .flat_map(|ring| ring.iter())
+        .map(|used| (used, arrangement.pieces[used.piece].nearest(p)))
+        .min_by(|a, b| a.1 .1.total_cmp(&b.1 .1))?;
+    let passes = loops
+        .iter()
+        .flat_map(|ring| ring.iter())
+        .filter(|other| other.piece == used.piece)
+        .count();
+    let piece = &arrangement.pieces[used.piece];
+    let interval = piece.interval();
+    let margin = 1e-9 * interval.length();
+    if passes != 1 || !(t > interval.low + margin && t < interval.high - margin) {
+        return None;
+    }
+    let foot = piece.curve.point(t);
+    let along = piece.curve.derivs(t).d1 * piece.start(used.forward).1;
+    let normal = surface.normal_near(foot)? * orientation.sign();
+    let side = (p - foot).dot(normal.cross(along));
+    (side != 0.0).then_some(side > 0.0)
+}
+
 /// A face on `surface` in a body of its own, bounded by the given loops.
 struct Scratch {
     body: Body,
@@ -698,7 +735,12 @@ pub(crate) fn group_loops(
                     continue;
                 }
                 let room = clearance(arrangement, &rings, point, least);
-                if room > least {
+                // The outline's chords said the point is inside; the true
+                // boundary may say otherwise beside a curved piece.
+                if room > least
+                    && left_of_nearest(arrangement, surface, orientation, &rings, point)
+                        != Some(false)
+                {
                     best = Some((point, room));
                     // Roomy enough: a good part of a segment from
                     // everything.
