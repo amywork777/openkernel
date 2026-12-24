@@ -26,7 +26,7 @@ pub use variable::{blend_variable, blend_variable_chain};
 
 use crate::boolean::{subtract, unite, BooleanError};
 use crate::primitives::{ModelError, Solid};
-use crate::query::Probe;
+use crate::query::{Enclosure, Probe};
 use crate::rolled::{is_ring, roll_ring};
 use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
 use openkernel_geom::{Circle, Cone, Curve, Cylinder, Line, Plane, Sphere, Surface, Torus};
@@ -112,6 +112,10 @@ pub(crate) struct Rolled {
     /// What each face is, seen across the edge in the plane through
     /// `point` square to it.
     pub(crate) walls: [Wall; 2],
+    /// At a knife edge, where the two faces leave the edge the same way,
+    /// back to back, and their normals do not span the plane across it:
+    /// the direction of the edge, and the way from it into both faces.
+    pub(crate) knife: Option<[Vec3; 2]>,
 }
 
 /// A face as seen across a straight edge: a line, or a circle when the
@@ -144,6 +148,9 @@ impl Rolled {
     pub(crate) fn across_faces(&self) -> Option<[Vec3; 2]> {
         // Project the other face normal into each tangent plane. A ball
         // of arbitrary radius may not fit beside a cylindrical wall.
+        if let Some([_, into]) = self.knife {
+            return Some([into; 2]);
+        }
         let [a, b] = self.normals;
         let sign = if self.convex { -1.0 } else { 1.0 };
         let across = |n: Vec3, other: Vec3| ((other - n * other.dot(n)) * sign).normalized();
@@ -244,6 +251,11 @@ impl Rolled {
                 vec![base + w * h, base - w * h]
             }
         };
+        if let Some([_, into]) = self.knife {
+            // The two crossings are as far from a knife edge as each
+            // other, one in the material and one in the air beyond it.
+            return (candidates.into_iter()).find(|&c| (c - point).dot(into) > 0.0);
+        }
         candidates
             .into_iter()
             .min_by(|p, q| p.distance(point).total_cmp(&q.distance(point)))
@@ -251,6 +263,9 @@ impl Rolled {
 
     /// The direction of a straight edge.
     fn along(&self) -> Option<Vec3> {
+        if let Some([along, _]) = self.knife {
+            return Some(along);
+        }
         let [a, b] = self.normals;
         a.cross(b).normalized()
     }
@@ -383,8 +398,16 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
     // away from it at a convex edge and rises from it at a concave one.
     let into_first = normals[0].cross(way * body.fin(fin).sense.sign());
     let rise = normals[1].dot(into_first);
+    // Faces with one tangent plane at the edge either carry on into each
+    // other, and there is nothing to round, or lie back to back with the
+    // material between them thinning to nothing: a knife edge, which the
+    // ball takes away like any other convex edge.
+    let mut knife = None;
     if rise.abs() <= 1e-6 {
-        return Err(BlendError::Smooth(edge));
+        if normals[0].dot(normals[1]) > 0.0 {
+            return Err(BlendError::Smooth(edge));
+        }
+        knife = Some([way, into_first]);
     }
     let surfaces = [surface_of(body, faces[0]), surface_of(body, faces[1])];
     let [Some(first), Some(second)] = surfaces else {
@@ -456,14 +479,23 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
         }
         _ => return Err(unsupported("an edge that is neither straight nor a circle")),
     };
+    // Two planes back to back enclose nothing, and the surfaces turned
+    // about a circular edge that are known here cannot touch along it.
+    let round = walls.iter().any(|w| matches!(w, Wall::Round { .. }));
+    if knife.is_some() && !(matches!(shape, Shape::Straight { .. }) && round) {
+        return Err(unsupported(
+            "a knife edge that is not straight beside a cylinder along it",
+        ));
+    }
     Ok(Rolled {
         edge,
         faces,
         point,
         normals,
-        convex: rise < 0.0,
+        convex: rise < 0.0 || knife.is_some(),
         shape,
         walls,
+        knife,
     })
 }
 
@@ -1269,6 +1301,9 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         sides.insert(tools.len(), (first, beside));
         tools.push((rolled[&first].convex, tool));
     }
+    // Where the ball of each straight edge's tool rests on the two faces,
+    // half way along the edge, by the tool's place among the tools.
+    let mut rests: BTreeMap<usize, (EdgeId, [Point3; 2])> = BTreeMap::new();
     for held in rolled.values().filter(|h| !chained.contains(&h.edge)) {
         let tool = match held.shape {
             Shape::Round { centre, axis } => {
@@ -1294,6 +1329,9 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                 )?
             }
             Shape::Straight { ends } => {
+                let ball = held.point + held.to_centre(radius);
+                let touches = [0, 1].map(|k| held.touch(k, held.point, ball));
+                rests.insert(tools.len(), (held.edge, touches));
                 let [start, end] = ends.map(|v| body.position(v));
                 let length = start.distance(end);
                 let along = (end - start) / length;
@@ -1324,6 +1362,25 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         result = roll_ring(&result, edge, radius)?;
     }
     for (n, (convex, tool)) in tools.iter().enumerate() {
+        // The ball rolls on the two faces, so where it rests on each must
+        // be a place on the body as it stands. A ball too large for a
+        // face rests on its surface out beyond it, and one that reaches
+        // past another round rests where that round has already been
+        // cut: a tool made to either would leave a shape that is no
+        // round between the two faces.
+        if let Some((edge, touches)) = rests.get(&n) {
+            if let Ok(probe) = Probe::new(&result) {
+                let off = |&p| {
+                    matches!(
+                        probe.contains(p),
+                        Ok(Enclosure::Inside | Enclosure::Outside)
+                    )
+                };
+                if touches.iter().any(off) {
+                    return Err(BlendError::TooLarge(*edge));
+                }
+            }
+        }
         result = if *convex {
             subtract(&result, tool)?
         } else {

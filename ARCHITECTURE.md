@@ -217,6 +217,23 @@ stretch to the next sample is searched as well when the curve starts
 close enough to the surface to reach it: a ray from a point of a torus
 can go in and come out again before its second sample.
 
+A circle or an ellipse against a plane is `a cos t + b sin t = h`, and
+touches where `h` is the amplitude: the touch is then the extremum
+itself, since crossings looked for either side of it are a short spurious
+edge apart. How well `h` is known decides when that is. It is a
+difference of two places, the plane's point and the circle's centre, each
+known no better than its own rounding however close they are, so the
+bound is 32 ulps of the places' own sizes and not of the distance between
+them: a ball's section a tenth across, thirty from the origin, is not
+placed to a part in 10^16 of its size. A circle square to a cylinder's
+axis meets it where it meets the radical axis of the two circles, a
+plane. When the circles touch, that is told from the distance between
+their centres, known to its rounding, and the touch is the point of the
+circle towards the cylinder's axis or away from it; the radical axis of a
+small circle and a large one is placed from the small one's centre by a
+difference of lengths the size of the large one, and what that loses can
+put it clear of a circle it touches.
+
 Against a spline surface two things come first. A line, circle, ellipse
 or B-curve whose box is clear of the box of the surface's control points
 does not meet it, since a surface with positive weights is within its
@@ -1145,6 +1162,28 @@ side on the cylinder is an arc of it, so the extruded tool has a face on
 the body's own cylinder. A chamfer measures the setback on a cylindrical
 wall by chord length. Corner tools are not made where such an edge meets
 two others.
+
+Beside a cylinder an edge can be a knife edge: a half-round groove as
+wide as its block meets each wall along a line where the wall is tangent
+to it, and the material between them thins to nothing. The two faces have
+one tangent plane there, as two that carry on smoothly into each other
+have, but their normals are opposite where those agree; `analyse` tells
+the two by that, refuses the smooth pair as before and takes the knife
+edge as convex. The normals then do not span the plane across the edge,
+so the edge's own direction and the way from it into both faces are kept
+(`Rolled::knife`), and of the two places where the moved line and circle
+cross, which are equally far from a knife edge, the ball's centre is the
+one on the faces' side. The tool is the sliver between the wall, the
+groove and the ball, and takes the edge itself away.
+
+The ball of a straight edge's tool rolls on the two faces, so the two
+points where it rests on them, half way along the edge, must be on the
+body as it stands when the tool is applied. A ball too large for a face
+rests on its surface out beyond the face; one that reaches past another
+round rests where that round has already been cut. Either is refused as
+`TooLarge`: two rounds of a groove's knife edges larger than the groove
+would each rest on the half the other takes, and a tool made regardless
+cuts a shape that is no round between the two faces.
 
 A partial circular rim can run through a planar stop. For a concave
 rim the additive tool is first clipped to the stop planes, so the

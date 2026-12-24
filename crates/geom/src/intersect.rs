@@ -390,6 +390,32 @@ fn transverse_circle(
         return None;
     }
     let normal = radial / distance;
+    // Circles that touch are told by how far apart their centres are, which
+    // is known to its rounding. The radical axis of a small circle and a
+    // large one is found from the small one's centre as the difference of
+    // two lengths the size of the large one, and what that loses can put
+    // the axis clear of a circle it touches, or across it; the general
+    // solver then finds a crossing in the noise, a little way from the
+    // touch. The small circle touches from outside, or from within, or
+    // has the large one within it.
+    let (r, s) = (circle.radius, cylinder.radius);
+    let slack = (32. * f64::EPSILON * (distance + r + s)).min(tolerance);
+    let towards = if (distance - (r + s)).abs() <= slack {
+        Some(1.)
+    } else if (distance - (r - s).abs()).abs() <= slack {
+        Some(if r > s { 1. } else { -1. })
+    } else {
+        None
+    };
+    if let Some(sign) = towards {
+        let touch = Plane::new(
+            circle.centre + normal * (sign * r),
+            normal * sign,
+            cylinder.axis,
+        )
+        .ok()?;
+        return conic_plane(curve, span, &touch, tolerance);
+    }
     // Factor the difference of squares before subtracting nearby radii.
     let offset = 0.5
         * (distance
@@ -436,8 +462,15 @@ fn conic_plane(
             }
         }
     };
-    let d = plane.point - centre;
-    let scale = (n.x * d.x).abs() + (n.y * d.y).abs() + (n.z * d.z).abs() + amplitude;
+    // The height is a difference of two places, each known no better than
+    // its own rounding however close together they are: a circle a
+    // thousandth across, thirty from the origin, is not placed to a part
+    // in 10^16 of its size.
+    let (p, c) = (plane.point, centre);
+    let scale = n.x.abs() * (p.x.abs() + c.x.abs())
+        + n.y.abs() * (p.y.abs() + c.y.abs())
+        + n.z.abs() * (p.z.abs() + c.z.abs())
+        + amplitude;
     let error = (32. * f64::EPSILON * scale).min(tolerance);
     if (h.abs() - amplitude).abs() <= error {
         add(if h < 0. { phase + 0.5 * TAU } else { phase });
@@ -2150,6 +2183,30 @@ mod tests {
                 for t in hits.parameters {
                     assert!(wall.signed_distance(ring.point(t)).abs() < TOL);
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_small_circle_touching_a_large_cylinder_has_one_contact_where_they_touch() {
+        // The section of a ball of radius r resting against a groove or a
+        // boss of radius 5, far from the origin, as a round's tool is
+        // against the face it runs out on: the centres are 5 + r apart, or
+        // 5 - r within a hole. The radical axis is r from the ball's
+        // centre, found as a difference of lengths near 5.
+        let axis = Vec3::new(5., 0., 30.);
+        let wall = Surface::Cylinder(Cylinder::new(axis, Vec3::Y, 5., Vec3::X).unwrap());
+        for k in 0..400 {
+            let r = 0.0005 * 1.02_f64.powi(k);
+            for apart in [5. + r, 5. - r] {
+                let centre = axis + Vec3::new(0.6, 0., -0.8) * apart;
+                let ball = Curve::Circle(Circle::new(centre, Vec3::Y, Vec3::X, r).unwrap());
+                let hits = intersect_curve_surface(&ball, Interval::new(0., TAU), &wall, TOL);
+                assert!(!hits.lies_on);
+                assert_eq!(hits.parameters.len(), 1, "r={r} apart={apart}");
+                let touch = axis + (centre - axis).normalized().unwrap() * 5.;
+                let found = ball.point(hits.parameters[0]);
+                assert!(found.distance(touch) < 1e-12, "r={r} apart={apart}");
             }
         }
     }
