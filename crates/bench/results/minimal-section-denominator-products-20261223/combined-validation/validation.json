@@ -1,0 +1,2041 @@
+{
+  "state": "all_39_source_batches_and_seven_import_post_passed_reviewed",
+  "validated_source": "fee00196e018d0cb0fcd0b066073ee9404f790f9",
+  "validated_base": "fdcb404fa452293af738837b1e894b017297f84d",
+  "source_tree": "5f8e5b79e7b56d09ec0ad87e689f399613048a0e",
+  "baseline_commit": "fdcb404fa452293af738837b1e894b017297f84d",
+  "production_commits": [
+    "7aeb19e4",
+    "7295379d"
+  ],
+  "focused_commit": "fee00196e018d0cb0fcd0b066073ee9404f790f9",
+  "source_batches": 39,
+  "import_post_checks": 7,
+  "executed_rust_tests": 1262,
+  "rust_failed": 0,
+  "rust_ignored": 0,
+  "model_integration_binaries": 112,
+  "python_passed": 315,
+  "python_optional_skips": 2,
+  "batches": [
+    {
+      "batch": "core0",
+      "sha256": "332381cee476f94a648637951f9593aa6b54f491876d63d33e55869ee27c5e7f",
+      "bytes": 75176,
+      "rust_passed": 686,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CORE0_PASS"
+    },
+    {
+      "batch": "core1",
+      "sha256": "e2ae92ba36a3bd0b49da73f567d86aa7daddf2a7de05034bdec64f4d46c74894",
+      "bytes": 33187,
+      "rust_passed": 365,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CORE1_PASS"
+    },
+    {
+      "batch": "core2",
+      "sha256": "5dfdba6097fc9f5c8a9232561edeb38482f5395da386fe4d6b0002a8ae9653bd",
+      "bytes": 8545,
+      "rust_passed": 53,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CORE2_PASS"
+    },
+    {
+      "batch": "core3",
+      "sha256": "9f00a52c0a7b8240e18b8db11c6ab38c9bffad9cb85ed3d3a4e95a5f5f3bf675",
+      "bytes": 18082,
+      "rust_passed": 122,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CORE3_PASS"
+    },
+    {
+      "batch": "core4",
+      "sha256": "988a1deb7aa7ca16c49fbc89990d438856826f4c3e2605532c8e68fffe9c842e",
+      "bytes": 4327,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CORE4_PASS"
+    },
+    {
+      "batch": "exchange_new",
+      "sha256": "845d0c35aaf09e2e19dde39222537ef1dea95f69008c00c8212deb4d8c02f525",
+      "bytes": 13454,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_NEW_PASS"
+    },
+    {
+      "batch": "exchange_guide_families",
+      "sha256": "d8759b829031f40587b08f77cec412bcee2efacb1cca189c27a0528aa18ac67b",
+      "bytes": 12931,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_GUIDE_FAMILIES_PASS"
+    },
+    {
+      "batch": "exchange_network_families",
+      "sha256": "d7edb6f2097089ccd659b2ad51a690f8ac58a9fb7789f957ddf18393e1138e9a",
+      "bytes": 13059,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_NETWORK_FAMILIES_PASS"
+    },
+    {
+      "batch": "exchange_networks",
+      "sha256": "a5efcc44a90e96bfb0b32d644c07edeae5166a16fe516fe1a77134b08a83ac25",
+      "bytes": 12993,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_NETWORKS_PASS"
+    },
+    {
+      "batch": "exchange_multiple",
+      "sha256": "e78278218a884c39509ee094f5df8a0495ea8f688a347ca8f23ddf2c6ed3bdf8",
+      "bytes": 13052,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_shapes",
+      "sha256": "c72d4fd7fd03d9d8a88b5a7a07dd0cedb11b63bcb61527e06c5de09e4ad16dd8",
+      "bytes": 13259,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_SHAPES_PASS"
+    },
+    {
+      "batch": "exchange_reversal",
+      "sha256": "a743ecf8e4aa790100f294c7bb3bdb1aeb1daf5570aa4717e7c399e478293332",
+      "bytes": 13367,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_REVERSAL_PASS"
+    },
+    {
+      "batch": "exchange_unclamped",
+      "sha256": "7843c91085d25ecafe1329675711901b14f48dcad00625f1ce53757b92e05760",
+      "bytes": 13427,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_UNCLAMPED_PASS"
+    },
+    {
+      "batch": "exchange_unpaired",
+      "sha256": "a5ece5801ef094296021e7acb7e6f081d72a151609c8b6036912bfcd2a97ca9b",
+      "bytes": 11317,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_UNPAIRED_PASS"
+    },
+    {
+      "batch": "exchange_translations",
+      "sha256": "1c4fa19fd58a8bd0721ff73472d8aa86dfc96ced0ed3785cc02fc676d42e5eea",
+      "bytes": 3678,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_TRANSLATIONS_PASS"
+    },
+    {
+      "batch": "exchange_coons",
+      "sha256": "1587df3bedee56500964e2eb20da425cd25c4a805b127dbbc397bf88b84db638",
+      "bytes": 11364,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_COONS_PASS"
+    },
+    {
+      "batch": "exchange_ruled",
+      "sha256": "b805dc1d0fd061e3bb09b49fb057f402626e64e17a4958f940a11dabd386b301",
+      "bytes": 3648,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_RULED_PASS"
+    },
+    {
+      "batch": "exchange_guided",
+      "sha256": "74b313c709df1440f3f59b24409c1af8ed3725608e98effd581bb879272cf39e",
+      "bytes": 3588,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_GUIDED_PASS"
+    },
+    {
+      "batch": "exchange_revolutions",
+      "sha256": "2afad1c3b4900b9829e30e1d618fd76ea9dbf7ca7c3a2c6f769e9e34115853ce",
+      "bytes": 3675,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_REVOLUTIONS_PASS"
+    },
+    {
+      "batch": "exchange0",
+      "sha256": "34cefb0e61ce50e44bf194da54b969a494d9178d8da0f17f421062a2817270ef",
+      "bytes": 3518,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE0_PASS"
+    },
+    {
+      "batch": "exchange1a",
+      "sha256": "0bef833e511a1c737a6e440ddadfd00e9da4b1194176d6b6d2ddbc560d4739d6",
+      "bytes": 7046,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE1A_PASS"
+    },
+    {
+      "batch": "exchange1b",
+      "sha256": "80151507dcc24b47f3fd23a4b967309fd2f24f46c1668cdc330a9bb3c14e32f7",
+      "bytes": 3405,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE1B_PASS"
+    },
+    {
+      "batch": "exchange1c",
+      "sha256": "ce95559903a0f4663dd39cea09c33683949e3eb44caa01bd6427492554959071",
+      "bytes": 3446,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE1C_PASS"
+    },
+    {
+      "batch": "exchange2",
+      "sha256": "32959027837630c2ade0109d74d57b6d74e9c20c7c88482a397768a4bb67acbf",
+      "bytes": 4556,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE2_PASS"
+    },
+    {
+      "batch": "controls1",
+      "sha256": "672e1736d7da73e1699036b14408f19a7539e2b4e48ee1ca9d18358339b9166a",
+      "bytes": 9036,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CONTROLS1_PASS"
+    },
+    {
+      "batch": "controls2",
+      "sha256": "c26c6e118e8091a100b3f84555985aadc0c8048b7bf9d89a8d0ba57c1102483c",
+      "bytes": 8038,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CONTROLS2_PASS"
+    },
+    {
+      "batch": "controls0",
+      "sha256": "e580558f9738bdd947fd674ae74c08b457449b283898dbe6cc8ad5327551bd21",
+      "bytes": 11050,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CONTROLS0_PASS"
+    },
+    {
+      "batch": "exchange_sweeps",
+      "sha256": "7069e6be7929b19ec6a07e458975cb31f5127b2fd68ff35ad1fdc361651d1972",
+      "bytes": 3704,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_SWEEPS_PASS"
+    },
+    {
+      "batch": "exchange_poles",
+      "sha256": "790b48701250cd44d50f6d23280aadd183f20158f57ca34be1b4455d2b9f093a",
+      "bytes": 1783,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_POLES_PASS"
+    },
+    {
+      "batch": "exchange_unclamped_poles",
+      "sha256": "ac9209bb952fbfd67ae34670d5afac3e5dac6745422fc6b6acdff1f2323c88c4",
+      "bytes": 13212,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_UNCLAMPED_POLES_PASS"
+    },
+    {
+      "batch": "exchange_transposed_poles",
+      "sha256": "924c811e953f4e69a400ce93ad4ae23b1221b86dc788ce1661575d01eeee5ae5",
+      "bytes": 1818,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_TRANSPOSED_POLES_PASS"
+    },
+    {
+      "batch": "core_polar_windows",
+      "sha256": "30ce0e4bfb02faeae3897e969173118ae6df428dbb7a4455dd4c3b96a6a118ab",
+      "bytes": 1363,
+      "rust_passed": 2,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_CORE_POLAR_WINDOWS_PASS"
+    },
+    {
+      "batch": "exchange_polar_windows",
+      "sha256": "c6bce57a63ab30211f226f9c7398ef2360eb67661afc9d2c120e4850b3cd0f2f",
+      "bytes": 1797,
+      "rust_passed": 0,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_POLAR_WINDOWS_PASS"
+    },
+    {
+      "batch": "exchange_periodic_multiple",
+      "sha256": "cab748feb4f60aef5f74dd6645edaa41bb5c84b78e02d8291cdbff9824c3aaf2",
+      "bytes": 35203,
+      "rust_passed": 4,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_PERIODIC_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_periodic_rational_multiple",
+      "sha256": "aeb00f9e243e7e41f9925d37f221e74da281e16fc1763143ea479f84a3e4157e",
+      "bytes": 36346,
+      "rust_passed": 7,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_PERIODIC_RATIONAL_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_flared_periodic_multiple",
+      "sha256": "9c2c62d1f55eac4a6d97de2344e2c1a8fb7524203c4f899808cf01eb201577cd",
+      "bytes": 37807,
+      "rust_passed": 7,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_FLARED_PERIODIC_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_flared_periodic_rational_multiple",
+      "sha256": "9c75b82a777cb1e3dc692dd81a43989bf414927e6dd34b10c5bad739c8da490b",
+      "bytes": 37606,
+      "rust_passed": 3,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_FLARED_PERIODIC_RATIONAL_MULTIPLE_PASS"
+    },
+    {
+      "batch": "exchange_varying_rational_sections",
+      "sha256": "fb54d3a7ac1ccedb9ac388198cbad8b2af5ec0ca5344d3cdcb75e2f826165074",
+      "bytes": 46942,
+      "rust_passed": 9,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_VARYING_RATIONAL_SECTIONS_PASS"
+    },
+    {
+      "batch": "exchange_minimal_section_products",
+      "sha256": "ff9dd4b172498929ca1e0b7cd9210fe678499b6bbef4c5a2cee06a49d920efe9",
+      "bytes": 19094,
+      "rust_passed": 4,
+      "rust_failed": 0,
+      "rust_ignored": 0,
+      "terminal": "MINIMAL_SECTION_PRODUCTS_EXCHANGE_MINIMAL_SECTION_PRODUCTS_PASS"
+    }
+  ],
+  "new_independent_referees": {
+    "new-periodic-multiple-guides": {
+      "controls": {
+        "state": "all_24_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "2f747b2dd0c7cb4caba712d8b0dfb1ef05b8647c214ead0ea8c0aebfd541f0f9",
+        "dimensionless_analytic_area": 18.879773207388826,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 2.7755575615628914e-14,
+        "max_native_relative_area_error": 1.199040866595169e-14,
+        "max_position_error": 9.992007221626409e-16,
+        "max_axial_error": 1.7763568394002505e-15
+      },
+      "target": {
+        "state": "all_24_target_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "2f747b2dd0c7cb4caba712d8b0dfb1ef05b8647c214ead0ea8c0aebfd541f0f9",
+        "dimensionless_analytic_area": 18.879773207388826,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 2.7755575615628914e-14,
+        "max_native_relative_area_error": 1.199040866595169e-14,
+        "max_position_error": 9.992007221626409e-16,
+        "max_axial_error": 1.7763568394002505e-15
+      }
+    },
+    "new-periodic-rational-multiple-guides": {
+      "controls": {
+        "state": "all_24_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "64d7e975a87a29823eed5f54e28e2a3d0f9c0d81ba8695153eaef78266d194e0",
+        "dimensionless_analytic_area": 18.879768103885947,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 4.474198789239381e-14,
+        "max_native_relative_area_error": 5.88418203051333e-15,
+        "max_position_error": 1.1102230246251565e-15,
+        "max_axial_error": 3.1086244689504383e-15
+      },
+      "target": {
+        "state": "all_24_target_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "64d7e975a87a29823eed5f54e28e2a3d0f9c0d81ba8695153eaef78266d194e0",
+        "dimensionless_analytic_area": 18.879768103885947,
+        "analytic_relative_convergence": 0.0,
+        "original_artifact_hashes_reverified": true,
+        "records": 48,
+        "accepted": 48,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 4.474198789239381e-14,
+        "max_native_relative_area_error": 5.88418203051333e-15,
+        "max_position_error": 1.1102230246251565e-15,
+        "max_axial_error": 3.1086244689504383e-15
+      }
+    },
+    "new-flared-periodic-multiple-guides": {
+      "controls": {
+        "state": "all_24_candidates_and_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "d5352041925f5c4e968455cc8a3cd35231e5ec2ef23524c454f5213dc151e9b5",
+        "dimensionless_analytic_references": {
+          "0.25": {
+            "area": 21.312900398757026,
+            "relative_convergence": 0.0
+          },
+          "-0.2": {
+            "area": 17.029274405008742,
+            "relative_convergence": 0.0
+          },
+          "0.4": {
+            "area": 22.854965800122372,
+            "relative_convergence": 0.0
+          }
+        },
+        "original_artifact_hashes_reverified": true,
+        "records": 96,
+        "accepted": 96,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 2.6756374893466273e-14,
+        "max_native_relative_area_error": 1.3322676295501878e-14,
+        "max_position_error": 1.3322676295501878e-15,
+        "max_axial_error": 1.7763568394002505e-15
+      }
+    },
+    "new-flared-periodic-rational-multiple-guides": {
+      "controls": {
+        "state": "all_24_candidates_and_controls_both_schemas_passed",
+        "publication_allowed": false,
+        "method": "original OCCT BRepGProp.SurfaceProperties_s",
+        "occt_eps": 1e-12,
+        "relative_area_budget": 1e-07,
+        "position_budget": 1e-06,
+        "system_length_unit": 1000.0,
+        "ocp_version": "7.7.2.0",
+        "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+        "scipy_version": "1.13.1",
+        "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "script_sha256": "c7973361db7b977ea11fd129989a7056e645d368cdeb237ffd670b0b0e193911",
+        "dimensionless_analytic_references": {
+          "0.25": {
+            "area": 21.28250642919005,
+            "relative_convergence": 0.0
+          },
+          "-0.2": {
+            "area": 17.054454351414332,
+            "relative_convergence": 2.220446049250313e-16
+          },
+          "0.4": {
+            "area": 22.807294093277804,
+            "relative_convergence": 0.0
+          }
+        },
+        "original_artifact_hashes_reverified": true,
+        "records": 96,
+        "accepted": 96,
+        "artifact_hashes": 145,
+        "max_occt_relative_area_error": 4.218847493575595e-15,
+        "max_native_relative_area_error": 1.4099832412739488e-14,
+        "max_position_error": 3.1086244689504383e-15,
+        "max_axial_error": 7.105427357601002e-15
+      }
+    },
+    "new-varying-rational-sections": {
+      "state": "all_96_candidate_records_passed",
+      "phase": "candidate",
+      "publication_allowed": false,
+      "method": "original OCCT BRepGProp.SurfaceProperties_s(shape,props,1e-12,False)",
+      "occt_eps": 1e-12,
+      "relative_area_budget": 1e-07,
+      "position_budget": 1e-06,
+      "system_length_unit": 1000.0,
+      "ocp_version": "7.7.2.0",
+      "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+      "scipy_version": "1.13.1",
+      "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "script_sha256": "bba4dad07e060d9762438dcf0b7d09acc0e3624f8803ecf816224303782abc5b",
+      "dimensionless_analytic_references": {
+        "control-0": {
+          "area": 5.321873097898293,
+          "relative_convergence": 0.0
+        },
+        "control-1": {
+          "area": 5.3158144698453995,
+          "relative_convergence": 2.220446049250313e-16
+        },
+        "control-2": {
+          "area": 5.3158144698453995,
+          "relative_convergence": 2.220446049250313e-16
+        },
+        "candidate-0": {
+          "area": 5.3310196344205565,
+          "relative_convergence": 2.220446049250313e-16
+        },
+        "candidate-1": {
+          "area": 5.322228366952647,
+          "relative_convergence": 0.0
+        },
+        "candidate-2": {
+          "area": 5.322228366952647,
+          "relative_convergence": 0.0
+        }
+      },
+      "original_artifact_hashes_reverified": true,
+      "max_occt_relative_area_error": 1.2392309400865997e-12,
+      "max_native_relative_area_error": 1.4654943925052066e-14,
+      "max_position_error": 8.190293665979577e-15,
+      "records": 96,
+      "accepted": 96,
+      "artifact_hashes": 145
+    },
+    "new-minimal-section-products": {
+      "state": "passed",
+      "phase": "candidate",
+      "publication_allowed": false,
+      "method": "original OCCT BRepGProp.SurfaceProperties_s(shape,props,1e-12,False)",
+      "occt_eps": 1e-12,
+      "relative_area_budget": 1e-07,
+      "position_budget": 1e-06,
+      "native_position_budget": 1e-09,
+      "system_length_unit": 1000.0,
+      "ocp_version": "7.7.2.0",
+      "ocp_binary_sha256": "bbc01d81857cdf222f509a0244a057405f312c1a7dea0cb8d2aeafb307142355",
+      "scipy_version": "1.13.1",
+      "numpy_version": "2.0.2",
+      "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "script_sha256": "7c195dba1e3be4336caed3eb5189b7dec4138b0cce556f281644decbeed3bb39",
+      "references": {
+        "('growth', 5, False)": {
+          "area": 4.813373553976483,
+          "gauss_convergence": 5.551115123125783e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.5510703832433137e-10
+        },
+        "('growth', 5, True)": {
+          "area": 4.8199674999061575,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 7.771561172376096e-16,
+          "derivative_check": 1.6653345369377348e-10
+        },
+        "('growth', 6, False)": {
+          "area": 4.809415981248142,
+          "gauss_convergence": 5.551115123125783e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.8278606406241238e-10
+        },
+        "('growth', 7, False)": {
+          "area": 4.8215141726807005,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.8320922556824826e-10
+        },
+        "('growth', 8, False)": {
+          "area": 4.819150393461242,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 2.207787286323537e-10
+        },
+        "('growth', 9, False)": {
+          "area": 4.842994239652562,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 7.771561172376096e-16,
+          "derivative_check": 1.3577761137639754e-10
+        },
+        "('loft', 0, 'one-guide')": {
+          "area": 5.340420570651793,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.807095806327652e-09
+        },
+        "('loft', 0, 'same-weight')": {
+          "area": 5.336734990806346,
+          "gauss_convergence": 1.1102230246251565e-15,
+          "nested_quad_agreement": 1.1102230246251565e-15,
+          "derivative_check": 1.7534080853920386e-09
+        },
+        "('loft', 0, 'target')": {
+          "area": 5.3310432136775745,
+          "gauss_convergence": 9.992007221626409e-16,
+          "nested_quad_agreement": 4.440892098500626e-16,
+          "derivative_check": 1.6093979482434406e-09
+        },
+        "('loft', 1, 'one-guide')": {
+          "area": 5.336169395131335,
+          "gauss_convergence": 6.661338147750939e-16,
+          "nested_quad_agreement": 4.440892098500626e-16,
+          "derivative_check": 1.989058695528456e-09
+        },
+        "('loft', 1, 'same-weight')": {
+          "area": 5.331313294971468,
+          "gauss_convergence": 1.5543122344752192e-15,
+          "nested_quad_agreement": 1.2212453270876722e-15,
+          "derivative_check": 1.662932014312446e-09
+        },
+        "('loft', 1, 'target')": {
+          "area": 5.32634028106515,
+          "gauss_convergence": 9.992007221626409e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.5751839832489622e-09
+        },
+        "('loft', 2, 'one-guide')": {
+          "area": 5.340420570651793,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.807095806327652e-09
+        },
+        "('loft', 2, 'same-weight')": {
+          "area": 5.350238300520889,
+          "gauss_convergence": 2.220446049250313e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.742614053057423e-09
+        },
+        "('loft', 2, 'target')": {
+          "area": 5.342681178985002,
+          "gauss_convergence": 8.881784197001252e-16,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.7935533058732744e-09
+        },
+        "('loft', 3, 'one-guide')": {
+          "area": 5.340420570651793,
+          "gauss_convergence": 7.771561172376096e-16,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 1.807095806327652e-09
+        },
+        "('loft', 3, 'same-weight')": {
+          "area": 5.33296222885553,
+          "gauss_convergence": 1.9984014443252818e-15,
+          "nested_quad_agreement": 6.661338147750939e-16,
+          "derivative_check": 2.595251125114828e-09
+        },
+        "('loft', 3, 'target')": {
+          "area": 5.325673931920212,
+          "gauss_convergence": 9.992007221626409e-16,
+          "nested_quad_agreement": 2.220446049250313e-16,
+          "derivative_check": 2.5622632904287457e-09
+        },
+        "('loft', 4, 'one-guide')": {
+          "area": 5.0487343000707074,
+          "gauss_convergence": 3.3306690738754696e-16,
+          "nested_quad_agreement": 0.0,
+          "derivative_check": 1.9303074694221323e-09
+        },
+        "('loft', 4, 'same-weight')": {
+          "area": 5.035958207744384,
+          "gauss_convergence": 6.661338147750939e-16,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.6299841476552501e-09
+        },
+        "('loft', 4, 'target')": {
+          "area": 5.040769207612143,
+          "gauss_convergence": 8.881784197001252e-16,
+          "nested_quad_agreement": 5.551115123125783e-16,
+          "derivative_check": 1.5105650064128895e-09
+        },
+        "('loft', 5, 'one-guide')": {
+          "area": 5.044265560697448,
+          "gauss_convergence": 4.440892098500626e-16,
+          "nested_quad_agreement": 2.220446049250313e-16,
+          "derivative_check": 2.0012480561604207e-09
+        },
+        "('loft', 5, 'same-weight')": {
+          "area": 5.042726468716559,
+          "gauss_convergence": 1.6253665080512292e-13,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.5361028005145272e-09
+        },
+        "('loft', 5, 'target')": {
+          "area": 5.046743655564091,
+          "gauss_convergence": 1.4788170688007085e-13,
+          "nested_quad_agreement": 3.3306690738754696e-16,
+          "derivative_check": 1.3867476056361738e-09
+        }
+      },
+      "passed": {
+        "target": [
+          50,
+          50
+        ],
+        "same-weight": [
+          50,
+          50
+        ],
+        "one-guide": [
+          50,
+          50
+        ],
+        "probe": [
+          12,
+          16
+        ]
+      },
+      "max_native_relative_area_error": 2.1249668691325496e-13,
+      "max_native_position_error": 1.9148138522352865e-13,
+      "max_occt_relative_area_error": 1.2614354005791029e-12,
+      "max_position_error": 1.9148138522352865e-13,
+      "max_section_error": 1.9148138522352865e-13,
+      "max_rail_error": 1.860352193781665e-13,
+      "records": 150,
+      "accepted": 150,
+      "probe_records": {
+        "accepted": 12,
+        "refused_at_unchanged_limits": 4
+      },
+      "artifact_hashes": 244
+    }
+  },
+  "referee_path_only_review": {
+    "new-periodic-multiple-guides": {
+      "focused_referee_sha256": "6696e799395f0460199ae64326b31cdd4d3fd598fb1ba82ad8569601ddb0de65",
+      "combined_referee_sha256": "2f747b2dd0c7cb4caba712d8b0dfb1ef05b8647c214ead0ea8c0aebfd541f0f9",
+      "only_difference": {
+        "old": "/tmp/forge-periodic-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/minimal-section-products-combined/new-periodic-multiple-guides"
+      }
+    },
+    "new-periodic-rational-multiple-guides": {
+      "focused_referee_sha256": "20198841ea2d0909f78f1ab9f8214cb3e8957b5dd383e49c7a82d48d74f85cd3",
+      "combined_referee_sha256": "64d7e975a87a29823eed5f54e28e2a3d0f9c0d81ba8695153eaef78266d194e0",
+      "only_difference": {
+        "old": "/tmp/forge-periodic-rational-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/minimal-section-products-combined/new-periodic-rational-multiple-guides"
+      }
+    },
+    "new-flared-periodic-multiple-guides": {
+      "focused_referee_sha256": "164f3fa62950008aedfbf4032f29593b82dd641c47eb8f295ae40ad4edc5bf21",
+      "combined_referee_sha256": "d5352041925f5c4e968455cc8a3cd35231e5ec2ef23524c454f5213dc151e9b5",
+      "only_difference": {
+        "old": "/tmp/forge-flared-periodic-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/minimal-section-products-combined/new-flared-periodic-multiple-guides"
+      }
+    },
+    "new-flared-periodic-rational-multiple-guides": {
+      "focused_referee_sha256": "da1078cf87a4e79002698396af7428ec9e7d0a3ff0a78a4191a1dbe4e6372a12",
+      "combined_referee_sha256": "c7973361db7b977ea11fd129989a7056e645d368cdeb237ffd670b0b0e193911",
+      "only_difference": {
+        "old": "/tmp/forge-flared-periodic-rational-multiple-guides-candidate",
+        "new": "/Users/amyzhou/.codex/worktrees/62b9/openkernel/.referee/minimal-section-products-combined/new-flared-periodic-rational-multiple-guides"
+      }
+    }
+  },
+  "focused_report_comparisons": {
+    "new-periodic-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      },
+      "target": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-periodic-rational-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      },
+      "target": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-flared-periodic-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-flared-periodic-rational-multiple-guides": {
+      "controls": {
+        "exact_results_equal": true,
+        "exact_artifact_hashes_equal": true,
+        "only_changed_metadata": [
+          "script_sha256"
+        ]
+      }
+    },
+    "new-varying-rational-sections": {
+      "published_referee_sha256": {
+        "forge-varying-rational-sections-referee.py": "bba4dad07e060d9762438dcf0b7d09acc0e3624f8803ecf816224303782abc5b",
+        "forge-varying-rational-sections-legacy-audit.py": "811d6f252c173aa449808b233b634647217d36f65a58e6b4e9a9274c354d0d44"
+      },
+      "compared_with": "focused run of the same candidate; geometry differs from the published run on purpose",
+      "exact_results_equal": true,
+      "exact_artifact_hashes_equal": true,
+      "all_metadata_equal": true
+    },
+    "legacy-audit": {
+      "accepted": 4,
+      "true_negative_refusals": 3,
+      "sampled_evidence_not_formal_proof": true
+    }
+  },
+  "paired_replay_audit": {
+    "case_count": 512,
+    "all_case_fields_identical_except_runtime_and_worktree_root": true,
+    "changed_case_ids": [],
+    "root_only_case_ids": [
+      "nist-extra-nist_ftc_08_asme1_ap242-e4-tg"
+    ],
+    "lost_matches": 0,
+    "normalization": {
+      "ignored_field": "seconds",
+      "baseline_worktree_root": "/private/tmp/openkernel-import-healing-takeover",
+      "candidate_worktree_root": "/Users/amyzhou/.codex/worktrees/62b9/openkernel",
+      "replacement": "<WORKTREE_ROOT>",
+      "scope": "string values only, exact root at path boundaries; no other text or numeric changes"
+    },
+    "baseline_provenance": {
+      "git_commit": "30a44a4f4f2c3039b333f3a90a06d666290009cc",
+      "binary_sha256": "5e09a8238a0779e7870f281b665cc76a4746ad0a673ce6abdeda96c660431816",
+      "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+      "working_tree_dirty": false,
+      "timeout_seconds": 60,
+      "native_repair_budget_m": 1e-07,
+      "pipeline_version": 3,
+      "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+    },
+    "candidate_provenance": {
+      "git_commit": "fee00196e018d0cb0fcd0b066073ee9404f790f9",
+      "binary_sha256": "045012d271832d3b3882cb00fe7d097acdf909ebd71273090a759ff23efd2cc3",
+      "manifest_sha256": "bbb5b4825e3a9bd3e990ce2b5db7d6241ab399b48420355debe39e773c8f4713",
+      "working_tree_dirty": false,
+      "timeout_seconds": 60,
+      "native_repair_budget_m": 1e-07,
+      "pipeline_version": 3,
+      "occt_probe_sha256": "0c024f20b0a3d39478dce1295eefbf7a321f26cdb6c8e69d7d8f2bca5b1f34cb"
+    },
+    "summary": {
+      "total": 512,
+      "mass_matches_lost_by_healing": 0,
+      "imported_after_native_repair": 500,
+      "mass_match_after_native_repair": 492,
+      "native_repair_imported": 500,
+      "native_repair_mass_match": 492,
+      "native_imported": 473,
+      "native_mass_match": 467,
+      "occt_healed_imported": 250,
+      "occt_healed_mass_match": 250
+    },
+    "baseline_sha256": "8b4ea23d9b57c3093399741af63ef6326e763e862a95e95285125e4ff6881396",
+    "candidate_sha256": "1b83d3690dac304cca725e34de1d37c8744a3c380d364d8416269389ee45be32"
+  },
+  "domain_checks": {
+    "certificates": {
+      "functions_identical": 17,
+      "function_sha256": {
+        "lofting.rs::agree": "e6ac2dd53be027b348cef9e59420267cea251a7a553767e05eca393c8410eb7d",
+        "lofting.rs::same_weights": "1a84a5fbd04d23f1dfab71ddcd604e8ce48ce186e7d68cb67f4667da0179f87d",
+        "lofting.rs::normalized_weights": "e3e0740e95223c81a98be0e2d9eeee8bde357240cbcaae4cf3067df0ec474f0f",
+        "lofting.rs::rational_rows": "6e02452ec252ce7b5943e1f27c0fb217e2ef7448699e9d23cad80a5b787c19eb",
+        "lofting.rs::guided_translation": "151d4c762d8682465c261cc6a7c12b79ffe86f389a0217b1d2aca0ddc283fc14",
+        "lofting.rs::rational_guided": "f0caed9af88a3d2aa03882dafb1e78d418de6780dc9b7295d9e31b2749fd4fd9",
+        "lofting.rs::translated_surface": "e9555e65c120a341259b0e04f7aa4aace91dbf1f870414947dd11512c8546a96",
+        "patches/coons.rs::check_boundary": "02b5031e93d61a4250172f42eede660be695efb6cadc97fc2c025f478cd3a46f",
+        "patches/coons.rs::homogeneous": "00a3a2a16315c77d72e2418b04f10fdd037012f24d335155ed528244a1e9014d",
+        "patches/coons.rs::product": "63a4b994f03ef76c1ac81af4bdea2c627c6c78023f68882a34e275ff788332b8",
+        "patches/coons.rs::parameter_product": "12b3b5956e5f6dda19845f8c80669c7d439b6cb28e971a836434f39286205ae7",
+        "patches/coons.rs::fields": "ebbd3afafe7b18951db04e3ba6b046da9738a976494e49ad6f084c1c8a797086",
+        "patches/coons.rs::boundary_sheet": "d813b5219414c94fb155cf7d746ea9036ad7d1611e5a6ad63e360b48a1cfe339",
+        "patches/network.rs::family": "4236e373ed713b7e119cbeb65c8702b35d6cd5099e3b18442776ef6a93c71c97",
+        "patches/network.rs::aligned_weights": "ec755e0108781b9c3021a346c23c853f3364cdfbd4ca3df8906a1ded682dbe07",
+        "patches/network.rs::full_u": "8a7e80ebf302ce81b80f44a9028ac75050b244916a4216a62d348c5ad6956b62",
+        "patches/network.rs::numerator": "18340bdcba207ab0f3d43c8a2a8dcd6d66c417c7c6e1dec88591073843a5cb95"
+      },
+      "changed_source_paths": [
+        "crates/bench/examples/minimal_section_denominators.rs",
+        "crates/model/src/sheet/lofting.rs",
+        "crates/model/src/sheet/patches.rs",
+        "crates/model/src/sheet/patches/coons.rs",
+        "crates/model/src/sheet/patches/network.rs",
+        "crates/model/tests/sheet_minimal_denominator_products.rs",
+        "crates/model/tests/sheet_varying_rational_sections.rs"
+      ]
+    },
+    "acceptance": {
+      "records": 150,
+      "probes_accepted": 12,
+      "probes_refused": 4,
+      "shared_denominator_files_identical": 75,
+      "evidence_hashes": 481,
+      "original_refusals_retained": 50,
+      "external_occt_reads": "STEP only; XT is checked by the native reader"
+    },
+    "final": {
+      "identical": 3534,
+      "changed": {
+        "unequal_weight": [
+          "new-legacy-unequal-weight-guides/rational_guide_families-Ap214.step",
+          "new-legacy-unequal-weight-guides/rational_guide_families-Ap242.step",
+          "new-legacy-unequal-weight-guides/rational_guide_families.x_t",
+          "new-legacy-unequal-weight-guides/rational_multiple_guides-Ap214.step",
+          "new-legacy-unequal-weight-guides/rational_multiple_guides-Ap242.step",
+          "new-legacy-unequal-weight-guides/rational_multiple_guides.x_t"
+        ],
+        "growth": [
+          "new-section-denominator-growth/five-denominators-1-guides.step"
+        ],
+        "three_denominators": [
+          "new-varying-rational-sections/0.01-false-false-0-Ap214.step",
+          "new-varying-rational-sections/0.01-false-false-0-Ap242.step",
+          "new-varying-rational-sections/0.01-false-false-0.x_t",
+          "new-varying-rational-sections/0.01-false-false-1-Ap214.step",
+          "new-varying-rational-sections/0.01-false-false-1-Ap242.step",
+          "new-varying-rational-sections/0.01-false-false-1.x_t",
+          "new-varying-rational-sections/0.01-false-false-2-Ap214.step",
+          "new-varying-rational-sections/0.01-false-false-2-Ap242.step",
+          "new-varying-rational-sections/0.01-false-false-2.x_t",
+          "new-varying-rational-sections/0.01-false-true-0-Ap214.step",
+          "new-varying-rational-sections/0.01-false-true-0-Ap242.step",
+          "new-varying-rational-sections/0.01-false-true-0.x_t",
+          "new-varying-rational-sections/0.01-false-true-1-Ap214.step",
+          "new-varying-rational-sections/0.01-false-true-1-Ap242.step",
+          "new-varying-rational-sections/0.01-false-true-1.x_t",
+          "new-varying-rational-sections/0.01-false-true-2-Ap214.step",
+          "new-varying-rational-sections/0.01-false-true-2-Ap242.step",
+          "new-varying-rational-sections/0.01-false-true-2.x_t",
+          "new-varying-rational-sections/0.01-true-false-0-Ap214.step",
+          "new-varying-rational-sections/0.01-true-false-0-Ap242.step",
+          "new-varying-rational-sections/0.01-true-false-0.x_t",
+          "new-varying-rational-sections/0.01-true-false-1-Ap214.step",
+          "new-varying-rational-sections/0.01-true-false-1-Ap242.step",
+          "new-varying-rational-sections/0.01-true-false-1.x_t",
+          "new-varying-rational-sections/0.01-true-false-2-Ap214.step",
+          "new-varying-rational-sections/0.01-true-false-2-Ap242.step",
+          "new-varying-rational-sections/0.01-true-false-2.x_t",
+          "new-varying-rational-sections/0.01-true-true-0-Ap214.step",
+          "new-varying-rational-sections/0.01-true-true-0-Ap242.step",
+          "new-varying-rational-sections/0.01-true-true-0.x_t",
+          "new-varying-rational-sections/0.01-true-true-1-Ap214.step",
+          "new-varying-rational-sections/0.01-true-true-1-Ap242.step",
+          "new-varying-rational-sections/0.01-true-true-1.x_t",
+          "new-varying-rational-sections/0.01-true-true-2-Ap214.step",
+          "new-varying-rational-sections/0.01-true-true-2-Ap242.step",
+          "new-varying-rational-sections/0.01-true-true-2.x_t",
+          "new-varying-rational-sections/1-false-false-0-Ap214.step",
+          "new-varying-rational-sections/1-false-false-0-Ap242.step",
+          "new-varying-rational-sections/1-false-false-0.x_t",
+          "new-varying-rational-sections/1-false-false-1-Ap214.step",
+          "new-varying-rational-sections/1-false-false-1-Ap242.step",
+          "new-varying-rational-sections/1-false-false-1.x_t",
+          "new-varying-rational-sections/1-false-false-2-Ap214.step",
+          "new-varying-rational-sections/1-false-false-2-Ap242.step",
+          "new-varying-rational-sections/1-false-false-2.x_t",
+          "new-varying-rational-sections/1-false-true-0-Ap214.step",
+          "new-varying-rational-sections/1-false-true-0-Ap242.step",
+          "new-varying-rational-sections/1-false-true-0.x_t",
+          "new-varying-rational-sections/1-false-true-1-Ap214.step",
+          "new-varying-rational-sections/1-false-true-1-Ap242.step",
+          "new-varying-rational-sections/1-false-true-1.x_t",
+          "new-varying-rational-sections/1-false-true-2-Ap214.step",
+          "new-varying-rational-sections/1-false-true-2-Ap242.step",
+          "new-varying-rational-sections/1-false-true-2.x_t",
+          "new-varying-rational-sections/1-true-false-0-Ap214.step",
+          "new-varying-rational-sections/1-true-false-0-Ap242.step",
+          "new-varying-rational-sections/1-true-false-0.x_t",
+          "new-varying-rational-sections/1-true-false-1-Ap214.step",
+          "new-varying-rational-sections/1-true-false-1-Ap242.step",
+          "new-varying-rational-sections/1-true-false-1.x_t",
+          "new-varying-rational-sections/1-true-false-2-Ap214.step",
+          "new-varying-rational-sections/1-true-false-2-Ap242.step",
+          "new-varying-rational-sections/1-true-false-2.x_t",
+          "new-varying-rational-sections/1-true-true-0-Ap214.step",
+          "new-varying-rational-sections/1-true-true-0-Ap242.step",
+          "new-varying-rational-sections/1-true-true-0.x_t",
+          "new-varying-rational-sections/1-true-true-1-Ap214.step",
+          "new-varying-rational-sections/1-true-true-1-Ap242.step",
+          "new-varying-rational-sections/1-true-true-1.x_t",
+          "new-varying-rational-sections/1-true-true-2-Ap214.step",
+          "new-varying-rational-sections/1-true-true-2-Ap242.step",
+          "new-varying-rational-sections/1-true-true-2.x_t"
+        ],
+        "occt": [
+          "practical-surfacing/occt-adjacent-g1-fill.step",
+          "practical-surfacing/occt-g2-face-bridge.step",
+          "practical-surfacing/occt-guided-hood.step",
+          "practical-surfacing/occt-imported-untrim.step",
+          "practical-surfacing/occt-imported-window.step",
+          "practical-surfacing/occt-twist-scale-sweep.step"
+        ]
+      },
+      "import_post_included": true,
+      "new_outputs": [
+        "new-section-denominator-growth/five-denominators-2-guides.step"
+      ]
+    }
+  },
+  "evidence_history": {
+    "initial_evidence_commit": "eee7f0ef3710d608c069696a915bc8da6cdb5092",
+    "initial_hashes_verified": 476,
+    "current_hashes_verified": 481,
+    "superseded_files": [
+      "README.md",
+      "sha256.txt"
+    ],
+    "exploration_files": 1121,
+    "note": "Exploration runs include failures. Their state \"complete\" only means the commands ended; it never meant passed."
+  },
+  "harness_negative_receipts": {
+    "note": "Checker tests that must fail; none is a gate result.",
+    "published_growth_checker": {
+      "kind": "harness negative, not a gate result",
+      "checker": "/tmp/forge-varying-rational-sections-limit-check.py",
+      "sha256": "17e87bca62ef810af8063fa7f939f3b1effd371b418daf87e10f9fb223678a23",
+      "exit_code": 1,
+      "stdout": "five-denominators-1-guides degrees 10 2 section_error 1.4044019567228495e-15 area 4.813373553976481\nfive-denominators-1-guides native STEP readback true\nfive-denominators-2-guides degrees 11 2 section_error 2.2457884215867302e-14 area 4.813373553976481\nfive-denominators-2-guides native STEP readback true\n",
+      "stderr": "Traceback (most recent call last):\n  File \"/tmp/forge-varying-rational-sections-limit-check.py\", line 6, in <module>\n    lines=native.read_text().splitlines();print(*lines,sep='\\n');assert len(lines)==3,lines\nAssertionError: ['five-denominators-1-guides degrees 10 2 section_error 1.4044019567228495e-15 area 4.813373553976481', 'five-denominators-1-guides native STEP readback true', 'five-denominators-2-guides degrees 11 2 section_error 2.2457884215867302e-14 area 4.813373553976481', 'five-denominators-2-guides native STEP readback true']\n"
+    },
+    "isolated": {
+      "kind": "isolated harness-negative tests, not gate results",
+      "all_rejected": true,
+      "results": [
+        {
+          "test": "nine-denominators-claimed-without-files",
+          "expected_rejection": "\"first_mismatch\": \"native exchange\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "native exchange",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/nine-denominators-claimed-without-files/sample",
+              "time": "2026-12-23T11:58:22-0800",
+              "row": {
+                "stem": "growth-9-2-probe",
+                "kind": "probe",
+                "growth": true,
+                "count": 9,
+                "rails": 2,
+                "accepted": true,
+                "error": "not handled yet: guided rational sections exceed the common denominator size limit",
+                "moved_rail_error": "not handled yet: guided rational sections exceed the common denominator size limit",
+                "exchange_error": null
+              }
+            }
+          ],
+          "stderr_tail": "ail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"native exchange\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/nine-denominators-claimed-without-files/sample\", \"time\": \"2026-12-23T11:58:22-0800\", \"row\": {\"stem\": \"growth-9-2-probe\", \"kind\": \"probe\", \"growth\": true, \"count\": 9, \"rails\": 2, \"accepted\": true, \"error\": \"not handled yet: guided rational sections exceed the common denominator size limit\", \"moved_rail_error\": \"not handled yet: guided rational sections exceed the common denominator size limit\", \"exchange_error\": null}}\n"
+        },
+        {
+          "test": "nine-denominators-accepted",
+          "expected_rejection": "\"first_mismatch\": \"nine-denominator limit\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "nine-denominator limit",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/nine-denominators-accepted/sample",
+              "time": "2026-12-23T11:58:24-0800",
+              "refused": {
+                "growth-9-1-probe": "not handled yet: guided rational sections exceed the common denominator size limit"
+              }
+            }
+          ],
+          "stderr_tail": "wth-9-2-probe'} and all('common denominator size limit' in x for x in refused.values()),'nine-denominator limit',refused=refused)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 21, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"nine-denominator limit\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/nine-denominators-accepted/sample\", \"time\": \"2026-12-23T11:58:24-0800\", \"refused\": {\"growth-9-1-probe\": \"not handled yet: guided rational sections exceed the common denominator size limit\"}}\n"
+        },
+        {
+          "test": "nine-denominators-other-refusal",
+          "expected_rejection": "\"first_mismatch\": \"nine-denominator limit\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "nine-denominator limit",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/nine-denominators-other-refusal/sample",
+              "time": "2026-12-23T11:58:25-0800",
+              "refused": {
+                "growth-9-1-probe": "different refusal",
+                "growth-9-2-probe": "not handled yet: guided rational sections exceed the common denominator size limit"
+              }
+            }
+          ],
+          "stderr_tail": "ze limit' in x for x in refused.values()),'nine-denominator limit',refused=refused)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 21, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"nine-denominator limit\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/nine-denominators-other-refusal/sample\", \"time\": \"2026-12-23T11:58:25-0800\", \"refused\": {\"growth-9-1-probe\": \"different refusal\", \"growth-9-2-probe\": \"not handled yet: guided rational sections exceed the common denominator size limit\"}}\n"
+        },
+        {
+          "test": "relaxed-area-budget",
+          "expected_rejection": "\"first_mismatch\": \"budgets\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "budgets",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/relaxed-area-budget/sample",
+              "time": "2026-12-23T11:58:26-0800"
+            }
+          ],
+          "stderr_tail": "acceptance\n    need((d['occt_eps'],d['relative_area_budget'],d['position_budget'],d['native_position_budget'],d['system_length_unit'])==(b['occt_eps'],b['relative_area'],b['position'],b['native_position'],b['system_length_unit'])==(1e-12,1e-7,1e-6,1e-9,1000.),'budgets')\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 21, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"budgets\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/relaxed-area-budget/sample\", \"time\": \"2026-12-23T11:58:26-0800\"}\n"
+        },
+        {
+          "test": "record-over-budget",
+          "expected_rejection": "\"first_mismatch\": \"record\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "record",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/record-over-budget/sample",
+              "time": "2026-12-23T11:58:28-0800",
+              "record": {
+                "stem": "0-0.01-false-true-target",
+                "kind": "target",
+                "schema": "Ap214",
+                "accepted": true,
+                "expected_area": 0.0005331043213677574,
+                "degrees": [
+                  11,
+                  5
+                ],
+                "controls": [
+                  12,
+                  6
+                ],
+                "native_relative_area_error": 1.27675647831893e-14,
+                "native_position_error": 8.29032607123391e-15,
+                "occt_area": 0.0005331043213677714,
+                "occt_relative_area_error": 2.6201263381153694e-14,
+                "position_error": 2e-06,
+                "section_error": 9.254892650630809e-15,
+                "rail_error": 9.155133597044475e-16
+              }
+            }
+          ],
+          "stderr_tail": "sertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"record\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/record-over-budget/sample\", \"time\": \"2026-12-23T11:58:28-0800\", \"record\": {\"stem\": \"0-0.01-false-true-target\", \"kind\": \"target\", \"schema\": \"Ap214\", \"accepted\": true, \"expected_area\": 0.0005331043213677574, \"degrees\": [11, 5], \"controls\": [12, 6], \"native_relative_area_error\": 1.27675647831893e-14, \"native_position_error\": 8.29032607123391e-15, \"occt_area\": 0.0005331043213677714, \"occt_relative_area_error\": 2.6201263381153694e-14, \"position_error\": 2e-06, \"section_error\": 9.254892650630809e-15, \"rail_error\": 9.155133597044475e-16}}\n"
+        },
+        {
+          "test": "xt-readback-error",
+          "expected_rejection": "\"first_mismatch\": \"native exchange\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "native exchange",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/xt-readback-error/sample",
+              "time": "2026-12-23T11:58:29-0800",
+              "row": {
+                "stem": "0-0.01-false-true-target",
+                "kind": "target",
+                "growth": false,
+                "mode": 0,
+                "scale": 0.01,
+                "reverse": false,
+                "pose": true,
+                "accepted": true,
+                "degrees": [
+                  11,
+                  5
+                ],
+                "controls": [
+                  12,
+                  6
+                ],
+                "native_area": 0.0005331043213677506,
+                "native_position_error": 8.29032607123391e-15,
+                "exchange_error": "XT area",
+                "moved_rail_error": "bad profile: guide does not intersect its prescribed section station"
+              }
+            }
+          ],
+          "stderr_tail": "ction-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"native exchange\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/xt-readback-error/sample\", \"time\": \"2026-12-23T11:58:29-0800\", \"row\": {\"stem\": \"0-0.01-false-true-target\", \"kind\": \"target\", \"growth\": false, \"mode\": 0, \"scale\": 0.01, \"reverse\": false, \"pose\": true, \"accepted\": true, \"degrees\": [11, 5], \"controls\": [12, 6], \"native_area\": 0.0005331043213677506, \"native_position_error\": 8.29032607123391e-15, \"exchange_error\": \"XT area\", \"moved_rail_error\": \"bad profile: guide does not intersect its prescribed section station\"}}\n"
+        },
+        {
+          "test": "target-step-corrupted",
+          "expected_rejection": "\"first_mismatch\": \"artifact ",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "artifact 0-0.01-false-true-target-Ap214.step",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/target-step-corrupted/sample",
+              "time": "2026-12-23T11:58:31-0800"
+            }
+          ],
+          "stderr_tail": "ntity':lambda:identity(False),'final':lambda:identity(True)}[mode]()\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 59, in acceptance\n    for p,h in d['artifact_sha256'].items():need(sha(out/p)==h,'artifact '+p)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 21, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"artifact 0-0.01-false-true-target-Ap214.step\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/target-step-corrupted/sample\", \"time\": \"2026-12-23T11:58:31-0800\"}\n"
+        },
+        {
+          "test": "shared-step-corrupted",
+          "expected_rejection": "\"first_mismatch\": \"artifact ",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "acceptance",
+              "first_mismatch": "artifact 0-0.01-false-true-same-weight-Ap214.step",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/shared-step-corrupted/sample",
+              "time": "2026-12-23T11:58:32-0800"
+            }
+          ],
+          "stderr_tail": "':lambda:identity(False),'final':lambda:identity(True)}[mode]()\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 59, in acceptance\n    for p,h in d['artifact_sha256'].items():need(sha(out/p)==h,'artifact '+p)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 21, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"acceptance\", \"first_mismatch\": \"artifact 0-0.01-false-true-same-weight-Ap214.step\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/shared-step-corrupted/sample\", \"time\": \"2026-12-23T11:58:32-0800\"}\n"
+        },
+        {
+          "test": "unchanged-family-corrupted",
+          "expected_rejection": "\"first_mismatch\": \"output changed: ",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "identity",
+              "first_mismatch": "output changed: new-varying-rational-sections/0.01-false-false-0-control-Ap214.step",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/unchanged-family-corrupted/sample",
+              "time": "2026-12-23T11:58:34-0800",
+              "published_sha256": "213aadd0b7a5dc5bcfe52f1ee0052e5ce7c195628678114502894a996da80a4d",
+              "actual_sha256": "64141c67b3550238f4f8bd088132ca38b439a573c23342093438e6cfa2c385d7"
+            }
+          ],
+          "stderr_tail": "n-products-domain-check.py\", line 91, in identity\n    else:fail('output changed: '+k,published_sha256=h,actual_sha256=sha(p))\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"identity\", \"first_mismatch\": \"output changed: new-varying-rational-sections/0.01-false-false-0-control-Ap214.step\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/unchanged-family-corrupted/sample\", \"time\": \"2026-12-23T11:58:34-0800\", \"published_sha256\": \"213aadd0b7a5dc5bcfe52f1ee0052e5ce7c195628678114502894a996da80a4d\", \"actual_sha256\": \"64141c67b3550238f4f8bd088132ca38b439a573c23342093438e6cfa2c385d7\"}\n"
+        },
+        {
+          "test": "unchanged-family-missing",
+          "expected_rejection": "\"first_mismatch\": \"missing output ",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "identity",
+              "first_mismatch": "missing output new-varying-rational-sections/0.01-false-false-0-control-Ap214.step",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/unchanged-family-missing/sample",
+              "time": "2026-12-23T11:58:35-0800"
+            }
+          ],
+          "stderr_tail": "':lambda:identity(True)}[mode]()\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 88, in identity\n    seen.add(p);need(p.is_file(),'missing output '+k);why=expected_change(k)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 21, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"identity\", \"first_mismatch\": \"missing output new-varying-rational-sections/0.01-false-false-0-control-Ap214.step\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/unchanged-family-missing/sample\", \"time\": \"2026-12-23T11:58:35-0800\"}\n"
+        },
+        {
+          "test": "unplanned-output",
+          "expected_rejection": "\"first_mismatch\": \"unexpected new outputs\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "identity",
+              "first_mismatch": "unexpected new outputs",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/unplanned-output/sample",
+              "time": "2026-12-23T11:58:38-0800",
+              "new": [
+                "new-section-denominator-growth/five-denominators-2-guides.step",
+                "new-varying-rational-sections/unplanned.step"
+              ]
+            }
+          ],
+          "stderr_tail": "e 94, in identity\n    need(new==['new-section-denominator-growth/five-denominators-2-guides.step'],'unexpected new outputs',new=new[:20])\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 21, in need\n    if not ok:fail(what,**kw)\n  File \"/tmp/forge-minimal-section-products-domain-check.py\", line 19, in fail\n    raise AssertionError(json.dumps(r))\nAssertionError: {\"mode\": \"identity\", \"first_mismatch\": \"unexpected new outputs\", \"namespace\": \"/tmp/forge-minimal-section-products-selftest/negative/unplanned-output/sample\", \"time\": \"2026-12-23T11:58:38-0800\", \"new\": [\"new-section-denominator-growth/five-denominators-2-guides.step\", \"new-varying-rational-sections/unplanned.step\"]}\n"
+        },
+        {
+          "test": "expected-change-absent",
+          "expected_rejection": "\"first_mismatch\": \"set of changed outputs\"",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [
+            {
+              "mode": "identity",
+              "first_mismatch": "set of changed outputs",
+              "namespace": "/tmp/forge-minimal-section-products-selftest/negative/expected-change-absent/sample",
+              "time": "2026-12-23T11:58:41-0800",
+              "changed": {
+                "unequal_weight": [
+                  "new-legacy-unequal-weight-guides/rational_guide_families-Ap214.step",
+                  "new-legacy-unequal-weight-guides/rational_guide_families-Ap242.step",
+                  "new-legacy-unequal-weight-guides/rational_guide_families.x_t",
+                  "new-legacy-unequal-weight-guides/rational_multiple_guides-Ap214.step",
+                  "new-legacy-unequal-weight-guides/rational_multiple_guides-Ap242.step",
+                  "new-legacy-unequal-weight-guides/rational_multiple_guides.x_t"
+                ],
+                "three_denominators": [
+                  "new-varying-rational-sections/0.01-false-false-0-Ap214.step",
+                  "new-varying-rational-sections/0.01-false-false-0-Ap242.step",
+                  "new-varying-rational-sections/0.01-false-false-0.x_t",
+                  "new-varying-rational-sections/0.01-false-false-1-Ap214.step",
+                  "new-varying-rational-sections/0.01-false-false-1-Ap242.step",
+                  "new-varying-rational-sections/0.01-false-false-1.x_t",
+                  "new-varying-rational-sections/0.01-false-false-2-Ap214.step",
+                  "new-varying-rational-sections/0.01-false-false-2-Ap242.step",
+                  "new-varying-rational-sections/0.01-false-false-2.x_t",
+                  "new-varying-rational-sections/0.01-false-true-0-Ap214.step",
+                  "new-varying-rational-sections/0.01-false-true-0-Ap242.step",
+                  "new-varying-rational-sections/0.01-false-true-0.x_t",
+                  "new-varying-rational-sections/0.01-false-true-1-Ap214.step",
+                  "new-varying-rational-sections/0.01-false-true-1-Ap242.step",
+                  "new-varying-rational-sections/0.01-false-true-1.x_t",
+                  "new-varying-rational-sections/0.01-false-true-2-Ap214.step",
+                  "new-varying-rational-sections/0.01-false-true-2-Ap242.step",
+                  "new-varying-rational-sections/0.01-false-true-2.x_t",
+                  "new-varying-rational-sections/0.01-true-false-0-Ap214.step",
+                  "new-varying-rational-sections/0.01-true-false-0-Ap242.step",
+                  "new-varying-rational-sections/0.01-true-false-0.x_t",
+                  "new-varying-rational-sections/0.01-true-false-1-Ap214.step",
+                  "new-varying-rational-sections/0.01-true-false-1-Ap242.step",
+                  "new-varying-rational-sections/0.01-true-false-1.x_t",
+                  "new-varying-rational-sections/0.01-true-false-2-Ap214.step",
+                  "new-varying-rational-sections/0.01-true-false-2-Ap242.step",
+                  "new-varying-rational-sections/0.01-true-false-2.x_t",
+                  "new-varying-rational-sections/0.01-true-true-0-Ap214.step",
+                  "new-varying-rational-sections/0.01-true-true-0-Ap242.step",
+                  "new-varying-rational-sections/0.01-true-true-0.x_t",
+                  "new-varying-rational-sections/0.01-true-true-1-Ap214.step",
+                  "new-varying-rational-sections/0.01-true-true-1-Ap242.step",
+                  "new-varying-rational-sections/0.01-true-true-1.x_t",
+                  "new-varying-rational-sections/0.01-true-true-2-Ap214.step",
+                  "new-varying-rational-sections/0.01-true-true-2-Ap242.step",
+                  "new-varying-rational-sections/0.01-true-true-2.x_t",
+                  "new-varying-rational-sections/1-false-false-0-Ap214.step",
+                  "new-varying-rational-sections/1-false-false-0-Ap242.step",
+                  "new-varying-rational-sections/1-false-false-0.x_t",
+                  "new-varying-rational-sections/1-false-false-1-Ap214.step",
+                  "new-varying-rational-sections/1-false-false-1-Ap242.step",
+                  "new-varying-rational-sections/1-false-false-1.x_t",
+                  "new-varying-rational-sections/1-false-false-2-Ap214.step",
+                  "new-varying-rational-sections/1-false-false-2-Ap242.step",
+                  "new-varying-rational-sections/1-false-false-2.x_t",
+                  "new-varying-rational-sections/1-false-true-0-Ap214.step",
+                  "new-varying-rational-sections/1-false-true-0-Ap242.step",
+                  "new-varying-rational-sections/1-false-true-0.x_t",
+                  "new-varying-rational-sections/1-false-true-1-Ap214.step",
+                  "new-varying-rational-sections/1-false-true-1-Ap242.step",
+                  "new-varying-rational-sections/1-false-true-1.x_t",
+                  "new-varying-rational-sections/1-false-true-2-Ap214.step",
+                  "new-varying-rational-sections/1-false-true-2-Ap242.step",
+                  "new-varying-rational-sections/1-false-true-2.x_t",
+                  "new-varying-rational-sections/1-true-false-0-Ap214.step",
+                  "new-varying-rational-sections/1-true-false-0-Ap242.step",
+                  "new-varying-rational-sections/1-true-false-0.x_t",
+                  "new-varying-rational-sections/1-true-false-1-Ap214.step",
+                  "new-varying-rational-sections/1-true-false-1-Ap242.step",
+                  "new-varying-rational-sections/1-true-false-1.x_t",
+                  "new-varying-rational-sections/1-true-false-2-Ap214.step",
+                  "new-varying-rational-sections/1-true-false-2-Ap242.step",
+                  "new-varying-rational-sections/1-true-false-2.x_t",
+                  "new-varying-rational-sections/1-true-true-0-Ap214.step",
+                  "new-varying-rational-sections/1-true-true-0-Ap242.step",
+                  "new-varying-rational-sections/1-true-true-0.x_t",
+                  "new-varying-rational-sections/1-true-true-1-Ap214.step",
+                  "new-varying-rational-sections/1-true-true-1-Ap242.step",
+                  "new-varying-rational-sections/1-true-true-1.x_t",
+                  "new-varying-rational-sections/1-true-true-2-Ap214.step",
+                  "new-varying-rational-sections/1-true-true-2-Ap242.step",
+                  "new-varying-rational-sections/1-true-true-2.x_t"
+                ]
+              }
+            }
+          ],
+          "stderr_tail": "tions/1-true-false-1.x_t\", \"new-varying-rational-sections/1-true-false-2-Ap214.step\", \"new-varying-rational-sections/1-true-false-2-Ap242.step\", \"new-varying-rational-sections/1-true-false-2.x_t\", \"new-varying-rational-sections/1-true-true-0-Ap214.step\", \"new-varying-rational-sections/1-true-true-0-Ap242.step\", \"new-varying-rational-sections/1-true-true-0.x_t\", \"new-varying-rational-sections/1-true-true-1-Ap214.step\", \"new-varying-rational-sections/1-true-true-1-Ap242.step\", \"new-varying-rational-sections/1-true-true-1.x_t\", \"new-varying-rational-sections/1-true-true-2-Ap214.step\", \"new-varying-rational-sections/1-true-true-2-Ap242.step\", \"new-varying-rational-sections/1-true-true-2.x_t\"]}}\n"
+        },
+        {
+          "test": "published-growth-log-refusal",
+          "expected_rejection": "AssertionError: [",
+          "exit_code": 1,
+          "rejected_as_expected": true,
+          "first_mismatch": [],
+          "stderr_tail": "Traceback (most recent call last):\n  File \"/tmp/forge-minimal-section-products-limit-check.py\", line 9, in <module>\n    lines=native.read_text().splitlines();print(*lines,sep='\\n');assert len(lines)==4,lines\nAssertionError: ['five-denominators-1-guides degrees 16 2 section_error 5.094943980303308e-15 area 4.813373553976482', 'five-denominators-1-guides native STEP readback true', 'five-denominators-2-guides refused: bad profile: guided loft exceeds its complete-curve interpolation tolerance']\n"
+        }
+      ]
+    }
+  },
+  "registered32_note": "Same32previouslyopenedcontrols passed, notfreshholdout evidence.",
+  "inherited_practical_controls": {
+    "native_passed": 6,
+    "independently_constructed_occt_misses": [
+      "occt-adjacent-g1-fill",
+      "occt-g2-face-bridge",
+      "occt-guided-hood"
+    ],
+    "note": "Inherited OCCT construction misses remain misses, not candidate STEP-area successes."
+  },
+  "prior_hardcoded_archive_files_verified": 380,
+  "verified_prior_evidence": {
+    "strict-controls": {
+      "files": 81,
+      "sha256": "0cedbcadada7ad35970a2da221b8dfd0ea8b1161411bc57193821de81a3b299c"
+    },
+    "strict-candidate": {
+      "files": 150,
+      "sha256": "1d995df4c325949877fbe5d5557b340b824e43802a66d1aec7f373f3f9807b17"
+    },
+    "original-failed-prerequisite": {
+      "files": 12,
+      "sha256": "f5068e3e617950a139aeebeded8ad633c25ba727a100249a150a1d6904067e95"
+    }
+  },
+  "command_translations_machine_verified": 420,
+  "scope": "Guided lofts whose sections have different rational denominators now use an exact product of degree p+q instead of one that doubles the degree, both for the sections and for their rail corrections. Five distinct quadratic denominators with two or more open rails are accepted: the measured u degree is 11 with two rails and 12 with three, against 10 for the one-rail control. Accepted probes with six to eight denominators reach u degree 17, because the degree-16 limit applies before the rails are added. The published two-rail refusal stays on record. Nine denominators exceed the unchanged degree-16 limit and are refused; six, seven and eight have four accepted probe records each, which is not general acceptance. Sections that share a denominator are byte-identical to the published run. Tolerances, the 1e-8 complete-curve certificate and the 2048-control limit are unchanged. Dense samples and the numerical certificate are not formal global proofs. External OCCT referees read STEP only; XT is checked by the native reader. No solid, offset, global-regularity or external XT claim. Polar spline offsets 66613a1 remain parked and excluded.",
+  "publication_authorized": false,
+  "published_at_receipt": false,
+  "publication_condition": "Sheets actual window; fresh fetched/direct main must equal fdcb404f. If moved rebase and repeatALLcombinedgates. Non-force push and direct verification. No handoff.",
+  "source_guard": {
+    "source": "fee00196e018d0cb0fcd0b066073ee9404f790f9",
+    "base": "fdcb404fa452293af738837b1e894b017297f84d",
+    "source_tree": "5f8e5b79e7b56d09ec0ad87e689f399613048a0e",
+    "clean": true,
+    "source_sha256": {
+      "crates/model/tests/sheet_minimal_denominator_products.rs": "2667e9f1f459a3360f5b2f03b62c5e3d388a9d5354f8b04dcd5a4caa4ce9631e",
+      "crates/bench/examples/minimal_section_denominators.rs": "5df288c2601cabdee4e3faf619036ba966aa6a36d3a73b16606e27c9d476fc1f",
+      "crates/model/src/sheet/patches/network.rs": "fd93e7843f972f24399d43e865624d1810a1e1303d8597f9dcd4a5a8ab138254",
+      "crates/model/tests/sheet_varying_rational_sections.rs": "e10e756d961d2da82df7a36a6efd909010a8b326427937d165265a25f15b47cf",
+      "crates/model/tests/sheet_unequal_weight_guides.rs": "2d30a632a383feefa7c4792fcd8eb054fdb547e8599fde4ef219e53dac8f31ae",
+      "crates/bench/examples/varying_rational_section_guides.rs": "831870385f933088153d04b7ffd15ae6f2c9e13b0107bc1a21c70c2159ce1138",
+      "crates/model/src/sheet/lofting.rs": "1b42c9151791ede63463704f21b6cd83a1b241f8beafd67481bba806146e4b8f",
+      "crates/model/src/sheet/patches.rs": "a05e5ddd3e157246f3ddbc1ee039b82f861de8206e4b25c829fe31f68cdfc79c",
+      "crates/model/src/sheet/patches/coons.rs": "67637e8cff6175c6aee5cd4e5501d0997a9899bad467da4cdbf1b0c566ba5683",
+      "crates/model/tests/sheet_flared_rational_guide_control.rs": "50d01f6fff22a2fbb1a53e54001da5a8ea8dad3b41cb562b964e25800337ba0d",
+      "crates/bench/examples/flared_periodic_rational_multiple_sheet_guides.rs": "1546eb4b782a90888606c8ea8738ef2568697744ffa636ab00b0e11e4075d3d5"
+    },
+    "all_changed_paths": [
+      "crates/bench/examples/minimal_section_denominators.rs",
+      "crates/bench/results/minimal-section-denominator-products-20261223/README.md",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/0-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/1-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/2-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/3-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/4-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/5-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/cases.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-5-1-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-5-1-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-5-1-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-5-2-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-5-2-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-5-2-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-6-1-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-6-1-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-6-1-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-7-1-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-7-1-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-7-1-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-8-1-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-8-1-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/growth-8-1-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/baseline/referee.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate-comparison.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-false-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-0.01-true-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-false-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/0-1-true-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-false-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-0.01-true-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-false-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/1-1-true-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-false-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-0.01-true-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-false-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/2-1-true-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-false-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-0.01-true-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-false-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/3-1-true-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-false-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-0.01-true-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-false-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/4-1-true-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-false-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-0.01-true-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-false-false-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/5-1-true-true-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/cases.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-1-one-guide-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-1-one-guide-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-1-one-guide.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-2-same-weight-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-2-same-weight-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-2-same-weight.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-2-target-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-2-target-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-5-2-target.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-6-1-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-6-1-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-6-1-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-6-2-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-6-2-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-6-2-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-7-1-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-7-1-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-7-1-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-7-2-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-7-2-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-7-2-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-8-1-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-8-1-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-8-1-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-8-2-probe-Ap214.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-8-2-probe-Ap242.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/growth-8-2-probe.x_t",
+      "crates/bench/results/minimal-section-denominator-products-20261223/candidate/referee.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/compare.py",
+      "crates/bench/results/minimal-section-denominator-products-20261223/earlier-fixtures/cases.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/earlier-fixtures/five-denominators-1-guides.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/earlier-fixtures/five-denominators-2-guides.step",
+      "crates/bench/results/minimal-section-denominator-products-20261223/earlier-fixtures/independent-controls.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/earlier-fixtures/legacy-audit.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/freeze.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/approved-degree/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/approved-degree/1.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/approved-degree/2.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/approved-degree/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/approved-degree/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline/1.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline2/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline2/1.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline2/2.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline2/3.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline2/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/baseline2/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/1.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/2.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/3.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/4.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/growth-native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/legacy-audit.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/legacy-native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/referee.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/varying-native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/candidate2/varying-referee.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/degree-audit/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/degree-audit/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/degree-audit/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/focused/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/focused/1.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/focused/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/focused/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/1.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/2.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/3.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/4.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/cases.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/growth-native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/legacy-audit.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/legacy-native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/production.diff",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/referee.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/referee.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/varying-native.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/product-tree-only/varying-referee.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/red/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/red/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/red/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/smoke/0.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/smoke/1.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/smoke/cases.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/smoke/referee.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/smoke/runner.log",
+      "crates/bench/results/minimal-section-denominator-products-20261223/logs/smoke/status.json",
+      "crates/bench/results/minimal-section-denominator-products-20261223/outcomes.sh",
+      "crates/bench/results/minimal-section-denominator-products-20261223/proposed-old-test-change.diff",
+      "crates/bench/results/minimal-section-denominator-products-20261223/referee.py",
+      "crates/bench/results/minimal-section-denominator-products-20261223/run.py",
+      "crates/bench/results/minimal-section-denominator-products-20261223/sha256.txt",
+      "crates/model/src/sheet/lofting.rs",
+      "crates/model/src/sheet/patches.rs",
+      "crates/model/src/sheet/patches/coons.rs",
+      "crates/model/src/sheet/patches/network.rs",
+      "crates/model/tests/sheet_minimal_denominator_products.rs",
+      "crates/model/tests/sheet_varying_rational_sections.rs"
+    ],
+    "remote_at_collection": "fdcb404fa452293af738837b1e894b017297f84d\trefs/heads/main",
+    "coordination_sha256": "98d0a3ac2c5096db74ebdbfb75656f5f455128e38c386206111c435c56b0a9fd",
+    "parked_polar_offsets_excluded": true
+  },
+  "built_native_sha256": {
+    ".referee/takeover/mesh-probe/target/release/import-mesh-probe": "977526d178cf516f7f64a8f1b767c02485446115035cff2013b5889c6e858f62",
+    "target/release/examples/compatible_ruled_sheets": "c315736db5474e4041ca5064dafeb9063acf6606bca23efabb77915e4391d31b",
+    "target/release/examples/flared_periodic_multiple_sheet_guides": "196ae545bc7ea344ebaf403dacf83ae76750e0ee80af45bb5fd87d5db7a398af",
+    "target/release/examples/flared_periodic_rational_multiple_sheet_guides": "b70d7b107423ac38c9087e1cf54273fda88a9873b551120507d0c336869b4209",
+    "target/release/examples/guided_rational_lofts": "c53e15f28676536886f85ce2a5deb74b6bd4b803f9137a4af6b0ace2d8dbb0ae",
+    "target/release/examples/import_corpus": "045012d271832d3b3882cb00fe7d097acdf909ebd71273090a759ff23efd2cc3",
+    "target/release/examples/legacy_unequal_weight_guides": "6351ba81d71c310083b054669144d8d4aaaa91389e906158d17bd3109721595c",
+    "target/release/examples/minimal_section_denominators": "ab1a6f0703da45afd30e2c454ff6d8aeb9c2223d6245f070e47340c4e5996c24",
+    "target/release/examples/periodic_multiple_sheet_guides": "d5ef692d9caab41fca4145aa5e988086fe69e95079c05928649f68d83c18fd0b",
+    "target/release/examples/periodic_rational_multiple_sheet_guides": "f91228743271b675b31dc010006f435de478771d63fd74432ab60101719c3d26",
+    "target/release/examples/periodic_sheet_blends": "8f59603195fa56ef6f85816ff002de84cb7987bdc4dfec72f455d439e6d0256d",
+    "target/release/examples/periodic_sheet_lofts": "c340ec1aa4d8ab533c9113cb4a422a6e691e0e868c3ae4154fbe7eda7e71501b",
+    "target/release/examples/periodic_sheet_revolutions": "4441dd7dbaa70d2e521fcd105d0774dc89b581f0e044cf66bfb0448536874c8e",
+    "target/release/examples/periodic_sheet_sweeps": "b8d3f6d50e4dd4038f7a65c943cc1b9d6cc10f677d073bf4553bfdd0cf934c7d",
+    "target/release/examples/polar_sheet_revolutions": "80b505a28dbe0a1bfbc207c8b2fef69164532d5f21cd4e05a2ed3d4d39d256c3",
+    "target/release/examples/polar_support_windows": "07419ae912282c4036ca00bc40d2f7d6aefa66b1f62d7fb8305150c0fc089d42",
+    "target/release/examples/rational_boundary_sheets": "9844545eb68ad49bcf35ad294b75138b966d37d9abd741820c847f3af9f02ea6",
+    "target/release/examples/rational_guide_families": "d65113e9db1b8b82498a3381ac64cefc8870284ee3bdace1877faf0078491022",
+    "target/release/examples/rational_guide_shapes": "3831f4884d52e1440db93536681b8e364f6e23b08779a6abba76901d36fcc034",
+    "target/release/examples/rational_guide_translations": "56abbec7966aa56ae971839a6d64136fa58aefcd11da9cf1ad9ce84b01f8ae89",
+    "target/release/examples/rational_multiple_guides": "0d6ffd55b981c166feeacdaefa6ed3a2785bc55fdc9b5b8f33bad35edf21f71b",
+    "target/release/examples/rational_network_families": "2f5f336e628ecceb5ad721298f125c260b9c94d56514fb0c5af62e0862f2eda1",
+    "target/release/examples/rational_networks": "d2dc518d31e444258507ab15325d5002f491bbd9965d12832ca43c9d284f1f00",
+    "target/release/examples/refined_fill_jets": "a99b44561b97faea7fa8dc21f4c96926c89bc705b4872be66523a3b525fcf752",
+    "target/release/examples/reversed_unclamped_rails": "c3b10394670eac4a2422d54a7343f67bbd5c0b91d5d06a45c3ee896f06209bec",
+    "target/release/examples/transposed_polar_imports": "fc6afa5b9a871b9f48679850fe38bbda3630767e4cae518c11a3641745b42143",
+    "target/release/examples/unclamped_guide_lofts": "12d36ba8482d6865efce9416d7c6464119475101870cef9dfde8b0b6d2c5812a",
+    "target/release/examples/unclamped_polar_revolutions": "9bfb917bb9d96fa181349e80c7316bbbf0d8b377f2a83cec05c94abd531a448e",
+    "target/release/examples/unpaired_rational_coons": "5848106469c9b772853b755b3f49443b387dc58a09db0f56136d2f7c6fa65b3e",
+    "target/release/examples/varying_rational_section_guides": "a7a51bb28a2948a130d156399219aae19a49c9ede349b8466ea32558a970f598"
+  },
+  "evidence_manifest": "evidence-sha256.json",
+  "completed_at": "2026-12-23T18:27:23.629048-08:00"
+}

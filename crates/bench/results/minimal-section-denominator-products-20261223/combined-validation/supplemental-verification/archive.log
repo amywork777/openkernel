@@ -1,0 +1,25 @@
+older milestone names containing attempt1: ['frozen-inputs/tmp/forge-varying-rational-sections-attempt1-venv-inventory.json', 'frozen-inputs/tmp/forge-varying-rational-sections-prepare-attempt1-failure/sha256.txt', 'harness-negative-selftests/archive-attempt1.out']
+ARCHIVE_OK members 5983 plus index; {
+ "format": "Ordered gzip tar chunks. Concatenate in listed order before reading.",
+ "sha256": "cb5031dad10b24cb7e08a31c9e7a072cc2e8f4efa2fc85e0e727168e84455038",
+ "bytes": 150772758,
+ "verified_members": 5983,
+ "parts": [
+  {
+   "file": "evidence.tar.gz.part000",
+   "bytes": 50331648,
+   "sha256": "170da604494e228455c6ab404dc6f04e20319fdee06d9ceca0f329d9c2e0756c"
+  },
+  {
+   "file": "evidence.tar.gz.part001",
+   "bytes": 50331648,
+   "sha256": "b528b0e7c19dbd9bb6bb8ac966b1269035d2686ce04a6905ceef4630216a53e8"
+  },
+  {
+   "file": "evidence.tar.gz.part002",
+   "bytes": 50109462,
+   "sha256": "52cdbeeab19d5084dff37859af3d7ee84f24d7663baa34cee8ab9905927e0959"
+  }
+ ]
+}
+exit 0

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/forge-minimal-section-products-verify-receipt.py", line 13, in <module>
+    assert not [k for k in idx if 'process-inspection' in k or 'attempt1' in k];print('ARCHIVE_OK members',len(got),'plus index;',json.dumps(a,indent=1))
+AssertionError
+exit 1

@@ -1,0 +1,9 @@
+STAGE_OK 5983 {'state': 'all_39_source_batches_and_seven_import_post_passed_reviewed', 'validated_source': 'fee00196e018d0cb0fcd0b066073ee9404f790f9', 'source_batches': 39, 'import_post_checks': 7, 'executed_rust_tests': 1262, 'rust_failed': 0, 'rust_ignored': 0, 'python_passed': 315, 'python_optional_skips': 2, 'model_integration_binaries': 112, 'publication_authorized': False, 'published_at_receipt': False, 'evidence_history': {'initial_evidence_commit': 'eee7f0ef3710d608c069696a915bc8da6cdb5092', 'initial_hashes_verified': 476, 'current_hashes_verified': 481, 'superseded_files': ['README.md', 'sha256.txt'], 'exploration_files': 1121, 'note': 'Exploration runs include failures. Their state "complete" only means the commands ended; it never meant passed.'}}
+6833ccfcc537d5c88b8b8b6556b3f442b9f86217cf904f357d41878b0287cbe9 720 archive-sha256.json
+2394b5f842a4f46f7cb3db30293d0465f8e5f2f0b546b79a7c9508561e5c6827 946259 evidence-sha256.json
+170da604494e228455c6ab404dc6f04e20319fdee06d9ceca0f329d9c2e0756c 50331648 evidence.tar.gz.part000
+b528b0e7c19dbd9bb6bb8ac966b1269035d2686ce04a6905ceef4630216a53e8 50331648 evidence.tar.gz.part001
+52cdbeeab19d5084dff37859af3d7ee84f24d7663baa34cee8ab9905927e0959 50109462 evidence.tar.gz.part002
+9fa4491f7e7fc416c62043213849b25d7bf21aac1523647e329ec2c9827c67d0 27337 report-index.json
+89d61ec9cf3412064c8abca822e329a7b40a7b1268ef184c7e3b64c1822a2c36 137322 validation.json
+exit 0

@@ -5951,3 +5951,61 @@ Otherwise stop, rebase and rerun all combined gates. Non-force push and direct
 verification required. The archived collector summary intentionally records no
 publication authorization by the collector itself. This note is neither a push
 receipt nor a window handoff.
+
+## Sheets minimal-degree section products validation, 2026-12-23
+
+Sheets retains the actual publication window. The preceding varying-denominator
+milestone is published at fdcb404fa452293af738837b1e894b017297f84d; earlier
+fe863cb4 predicates concern that completed milestone. No handoff has occurred.
+
+Validated source fee00196e018d0cb0fcd0b066073ee9404f790f9 on base fdcb404f passed
+all 39 source batches and all seven Import post-checks in full attempt 2, run
+from core0. Complete uncropped logs were reviewed. There are 1,262 Rust passes,
+zero failures or ignored tests, all 112 model integration binaries covered, and
+315 rebuilt-wheel Python passes with two existing optional skips. All 321 frozen
+inputs, 1,544 external inputs, 969 private-environment hashes and 380 archived
+prior outputs verify unchanged.
+
+Guided lofts whose sections have different rational denominators now use an
+exact product of summed degree, for the sections and for their rail corrections.
+Five distinct quadratic denominators, refused before with two or more open
+rails, pass all 50 original OCCT records at u degree 11 with two rails and 12
+with three. All 100 shared-denominator and one-rail control records pass. Six,
+seven and eight denominators have four accepted probe records each, which is not
+general acceptance; they reach u degree 17 because the limit applies before the
+rails are added. Nine denominators exceed the unchanged degree-16 limit and stay
+refused. One older test expectation changed, with approval, from degree 16 to 10.
+The 2,048-control limit, 1e-8 complete-curve certificate and station tolerance
+are unchanged.
+
+All 96 earlier three-denominator records pass the unchanged original referee;
+their geometry files differ because the degree is lower. Four legacy unequal-
+weight fixtures pass and three original station misses remain refused. The other
+3,534 compared outputs are byte-identical to the published run; six OCCT-written
+files vary between runs. Dense samples and the numerical certificate are not
+formal proofs. External OCCT referees read STEP only; XT is checked by the native
+reader. No external XT interoperability or global regularity claim. Polar spline
+offsets remain parked and excluded.
+
+All 512 paired Import outcomes are unchanged under the existing runtime/root
+normalization, with zero lost matches; existing corpus misses remain misses.
+Registered32 are the same already opened controls, not fresh holdout evidence.
+FTC08 is explicitly faceted, not strict analytic import. Three inherited OCCT
+practical comparator sampled constraint misses remain misses, not candidate
+STEP-area successes.
+
+Complete attempt 2 evidence is indexed by 5,983 hashes and three archive chunks
+in minimal-section-denominator-products-20261223/combined-validation, including
+30 native executables, the wheel and installed extension. Archive SHA256 is
+cb5031dad10b24cb7e08a31c9e7a072cc2e8f4efa2fc85e0e727168e84455038. Its
+history-note.md and supplemental-verification/ are hashed separately. Full
+attempt 1 stopped at the disk guard in batch 24 and is not acceptance. It is kept at
+/Users/amyzhou/.openkernel-evidence/minimal-section-products-attempt1-failed-20261223;
+none of its results or outputs were reused, only the compiler cache.
+
+Only receipts and this coordination note follow validated source. Standing
+publication authorization applies only while Sheets owns the actual window and
+final fetched/direct main remains fdcb404fa452293af738837b1e894b017297f84d.
+Otherwise stop, rebase and rerun all combined gates. Non-force push and direct
+verification required. The collector itself records no publication authorization.
+This note is neither a push receipt nor a window handoff.
