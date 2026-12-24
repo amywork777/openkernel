@@ -12,6 +12,8 @@
 //! ones with the ordinary boolean operations, so a blend runs out
 //! through whatever it meets at its ends.
 
+mod alternating;
+pub use alternating::MixedOrder;
 mod corner;
 mod network;
 pub use network::{blend_setback_network, blend_variable_network};
@@ -682,12 +684,35 @@ impl Sewing {
 ///
 /// The body is not changed: the result is a new body.
 pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+    blend_edges_ordered(body, edges, radius, MixedOrder::ConvexFirst)
+}
+
+/// Rounds edges as [blend_edges] does, with the caller's choice of which
+/// edges go first where three convex and three concave straight edges
+/// between planes alternate round one vertex.
+///
+/// No ball touches all six faces of such a corner. The family rolled first
+/// runs on through the vertex until its three rounds cut each other; the
+/// second family then rolls along its own edges and on between those
+/// rounds, and closes on the ball that touches all three. Rounding the
+/// convex edges first leaves a hollow part of a sphere in the middle, and
+/// filling the concave edges first a raised one. [blend_edges] rounds the
+/// convex edges first. The order makes no difference anywhere else.
+pub fn blend_edges_ordered(
+    body: &Body,
+    edges: &[EdgeId],
+    radius: f64,
+    order: MixedOrder,
+) -> Result<Body, BlendError> {
     if !(radius.is_finite() && radius > 0.0) {
         return Err(BlendError::BadRadius);
     }
     let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
     if let Some(&edge) = chosen.iter().find(|&&e| !body.contains(e)) {
         return Err(BlendError::NotAnEdge(edge));
+    }
+    if let Some(result) = alternating::try_round(body, &chosen, radius, order) {
+        return result;
     }
     if chosen.len() > 1 && chosen.iter().all(|&e| variable::free_form_ring(body, e)) {
         return crate::rolled::roll_rings(

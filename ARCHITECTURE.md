@@ -1186,6 +1186,36 @@ chamfered has 18 faces, 48 edges and 32 vertices. A tool runs on past a
 slanted end as a blend's does. A distance larger than the faces is not
 looked for.
 
+Where three convex and three concave straight edges alternate round one
+vertex, as where three square bars leave the corner of a cube along its
+edges, no ball touches all six faces, and the answer depends on which
+edges are rolled first (`crates/model/src/blend/alternating.rs`).
+`blend_edges` rounds the convex edges first;
+`blend_edges_ordered(&body, &edges, radius, MixedOrder::ConcaveFirst)`
+fills the concave ones first. The first family's blends stop flat at the
+vertex, as any blend does against a face that faces back along it. Each
+flat end is its round's section, and the three share the vertex and the
+first stretch of the other family's edges, so the rounds are run on
+through the vertex with no boolean: each flat end becomes more of its
+cylinder, each shared stretch the crease between two cylinders (an arc of
+an ellipse about the point the three axes cross at), and the vertex the
+point where the creases meet. The second family is then blended along
+what is left of its edges, each blend stopping flat where a crease
+begins. From there the ball rolls on between two cylinders, its centre
+two radii from both axes, to the place where it touches all three. Each
+of the three strips it sweeps is fitted as a rolled ring edge's is,
+through sections found by Newton steps, to a billionth of the radius or
+a tenth of the body's precision, whichever is less; the middle is part
+of a sphere, bounded by three arcs of great circles. The strips and the
+sphere replace the creases, the parts of the cylinders between each
+crease and the curve of contact, and the flat ends, by Euler operators
+alone. The result has 22 faces on the bars above: convex first leaves a
+hollow part of a sphere in the middle, concave first a raised one, and
+each is the other turned inside out. Only corners on three planes at
+right angles are taken, at any size and facing any way. At a skew corner
+the first family would have to stop on a slant, and such corners are
+still refused, as are alternating corners of more than six edges.
+
 ### 6.7 Offset and hollow
 
 `offset_body(&body, distance)` moves every face of a solid outwards along
