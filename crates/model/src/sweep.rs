@@ -10,6 +10,8 @@
 //! never approximations. [`revolve_through`] turns a profile through part of a
 //! turn, and closes the two ends with flat faces.
 
+mod corners;
+
 use crate::mass::GAUSS;
 use crate::primitives::{ModelError, Solid};
 use openkernel_geom::{
