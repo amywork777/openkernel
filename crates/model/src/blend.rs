@@ -15,6 +15,7 @@
 mod alternating;
 pub use alternating::MixedOrder;
 mod corner;
+mod narrow;
 mod network;
 pub use network::{blend_setback_network, blend_variable_network};
 mod rectangular;
@@ -1085,6 +1086,16 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         }
     }
 
+    // Strips too narrow for the ball, between two edges it is rolled
+    // along, are swallowed: one tool takes both edges and the strip.
+    let narrow::Swallowed {
+        tools: swallows,
+        edges: swallowed,
+    } = narrow::tools(body, &rolled, radius)?;
+    for edge in &swallowed {
+        rolled.remove(edge);
+    }
+
     // Corners where three blended edges meet.
     let mut corners: BTreeMap<VertexId, Corner> = BTreeMap::new();
     for held in rolled.values() {
@@ -1098,6 +1109,12 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
             let around = body.edges_at(vertex);
             if around.len() != 3 || !around.iter().all(|e| chosen.contains(e)) {
                 continue;
+            }
+            if around.iter().any(|e| swallowed.contains(e)) {
+                return Err(BlendError::Unsupported(
+                    held.edge,
+                    "a blend corner at the end of a face too narrow for the ball",
+                ));
             }
             let unsupported = |what| BlendError::Unsupported(held.edge, what);
             let all: Vec<&Rolled> = around.iter().map(|e| &rolled[e]).collect();
@@ -1144,7 +1161,7 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
 
     // Corners first, then the edges that arrive at them: each step
     // leaves a solid with whole faces.
-    let mut tools: Vec<(bool, Body)> = Vec::new();
+    let mut tools: Vec<(bool, Body)> = swallows;
     for corner in corners.values() {
         tools.push((corner.convex, corner.tool(radius)?));
     }

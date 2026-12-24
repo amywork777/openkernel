@@ -1186,6 +1186,22 @@ chamfered has 18 faces, 48 edges and 32 vertices. A tool runs on past a
 slanted end as a blend's does. A distance larger than the faces is not
 looked for.
 
+A ball rolled along a straight edge between planes touches each a fixed
+distance from the edge. A face that is a strip between that edge and
+another running the same way may be narrower than that, as the flat is
+where a block's edge has been broken by a small chamfer. The ball then
+never touches the strip, and an edge tool made as if it did would end its
+arc on the strip's plane out beyond the strip
+(`crates/model/src/blend/narrow.rs`). If the edge on the strip's other
+side is rounded in the same call, and the ball that touches the two faces
+beyond the strip passes clear of it, the strip is swallowed: one tool
+takes both edges and the strip, out to where that ball touches the outer
+faces, and one round runs from one outer face to the other. This needs
+both edges to begin on one plane across them and end on another, with the
+faces at their ends on those planes. If only one of the strip's edges is
+rounded the blend is refused as `TooLarge`, since no ball of that radius
+touches the strip and the face beyond it.
+
 Where three convex and three concave straight edges alternate round one
 vertex, as where three square bars leave the corner of a cube along its
 edges, no ball touches all six faces, and the answer depends on which
