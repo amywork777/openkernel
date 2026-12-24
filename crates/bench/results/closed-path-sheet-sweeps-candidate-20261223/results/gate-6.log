@@ -1,0 +1,463 @@
+{
+ "state": "failed",
+ "phase": "candidate",
+ "occt_pipes": [
+  {
+   "path": "circle",
+   "profile": "bend",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 1.5543122344752192e-15
+  },
+  {
+   "path": "circle",
+   "profile": "bend",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 1.7763568394002505e-15
+  },
+  {
+   "path": "circle",
+   "profile": "arc",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 2.220446049250313e-16
+  },
+  {
+   "path": "circle",
+   "profile": "arc",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 3.3306690738754696e-16
+  },
+  {
+   "path": "ellipse",
+   "profile": "bend",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 3.5838465528570396e-10
+  },
+  {
+   "path": "ellipse",
+   "profile": "bend",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 3.583848773303089e-10
+  },
+  {
+   "path": "ellipse",
+   "profile": "arc",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 1.53701273930551e-10
+  },
+  {
+   "path": "ellipse",
+   "profile": "arc",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 5.023781390889326e-11
+  },
+  {
+   "path": "spline",
+   "profile": "bend",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 1.90734561478223e-09
+  },
+  {
+   "path": "spline",
+   "profile": "bend",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 1.9073458368268348e-09
+  },
+  {
+   "path": "spline",
+   "profile": "arc",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 6.4957830225864654e-09
+  },
+  {
+   "path": "spline",
+   "profile": "arc",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 1,
+   "relative_area_error": 5.722317619749617e-09
+  },
+  {
+   "path": "rounded",
+   "profile": "bend",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 9,
+   "relative_area_error": 4.108640707101152e-06
+  },
+  {
+   "path": "rounded",
+   "profile": "bend",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 9,
+   "relative_area_error": 4.1086407068791075e-06
+  },
+  {
+   "path": "rounded",
+   "profile": "arc",
+   "reverse": false,
+   "built": true,
+   "valid": true,
+   "faces": 9,
+   "relative_area_error": 6.606382108031994e-12
+  },
+  {
+   "path": "rounded",
+   "profile": "arc",
+   "reverse": true,
+   "built": true,
+   "valid": true,
+   "faces": 9,
+   "relative_area_error": 7.351896869067787e-12
+  }
+ ],
+ "sewn": [
+  {
+   "stem": "circle-bend-1-false-false-sewn",
+   "path": "circle",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "circle-arc-1-false-false-sewn",
+   "path": "circle",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "ellipse-bend-1-false-false-sewn",
+   "path": "ellipse",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "ellipse-arc-1-false-false-sewn",
+   "path": "ellipse",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "spline-bend-1-false-false-sewn",
+   "path": "spline",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "spline-arc-1-false-false-sewn",
+   "path": "spline",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "rounded-bend-1-false-false-sewn",
+   "path": "rounded",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "rounded-arc-1-false-false-sewn",
+   "path": "rounded",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "spatial-bend-1-false-false-sewn",
+   "path": "spatial",
+   "accepted": false,
+   "counts": null,
+   "error": "bad profile: sewn sheets are disconnected"
+  },
+  {
+   "stem": "spatial-arc-1-false-false-sewn",
+   "path": "spatial",
+   "accepted": false,
+   "counts": null,
+   "error": "bad profile: sewn sheets are disconnected"
+  },
+  {
+   "stem": "ellipse-laws-bend-1-false-false-sewn",
+   "path": "ellipse",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "circle-bend-1-true-true-sewn",
+   "path": "circle",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "circle-arc-1-true-true-sewn",
+   "path": "circle",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "ellipse-bend-1-true-true-sewn",
+   "path": "ellipse",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "ellipse-arc-1-true-true-sewn",
+   "path": "ellipse",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "spline-bend-1-true-true-sewn",
+   "path": "spline",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "spline-arc-1-true-true-sewn",
+   "path": "spline",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "rounded-bend-1-true-true-sewn",
+   "path": "rounded",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "rounded-arc-1-true-true-sewn",
+   "path": "rounded",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  },
+  {
+   "stem": "spatial-bend-1-true-true-sewn",
+   "path": "spatial",
+   "accepted": false,
+   "counts": null,
+   "error": "bad profile: sewn sheets are disconnected"
+  },
+  {
+   "stem": "spatial-arc-1-true-true-sewn",
+   "path": "spatial",
+   "accepted": false,
+   "counts": null,
+   "error": "bad profile: sewn sheets are disconnected"
+  },
+  {
+   "stem": "ellipse-laws-bend-1-true-true-sewn",
+   "path": "ellipse",
+   "accepted": true,
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "error": null
+  }
+ ],
+ "refusals": [
+  {
+   "stem": "refuse-corners-bend-1-false-false-0.00-1",
+   "kind": "refuse",
+   "accepted": false,
+   "error": "not handled yet: sweeps along paths with corners"
+  },
+  {
+   "stem": "refuse-tight-arc-1-true-false-0.00-1",
+   "kind": "refuse",
+   "accepted": false,
+   "error": "bad profile: the path of a sweep bends more tightly than its section reaches"
+  },
+  {
+   "stem": "refuse-ellipse-laws-bend-1-false-false-1.57-1",
+   "kind": "refuse",
+   "accepted": false,
+   "error": "bad profile: sweep laws must close round a closed path"
+  },
+  {
+   "stem": "refuse-ellipse-laws-bend-1-false-false-0.00-1.3",
+   "kind": "refuse",
+   "accepted": false,
+   "error": "bad profile: sweep laws must close round a closed path"
+  },
+  {
+   "stem": "open-question-ellipse-laws-bend-1-false-false-6.28-1",
+   "kind": "open-question",
+   "accepted": false,
+   "error": "not handled yet: whole-turn twists of a sheet round a closed path"
+  },
+  {
+   "stem": "open-question-ellipse-ring-1-false-false-0.00-1",
+   "kind": "open-question",
+   "accepted": false,
+   "error": "not handled yet: sheet sweeps of closed sections round closed paths"
+  }
+ ],
+ "passed": {
+  "target": [
+   72,
+   88
+  ],
+  "part": [
+   288,
+   288
+  ],
+  "kinked": [
+   8,
+   16
+  ],
+  "revolved": [
+   16,
+   16
+  ]
+ },
+ "passed_targets_by_path": {
+  "circle": [
+   16,
+   16
+  ],
+  "ellipse": [
+   24,
+   24
+  ],
+  "spline": [
+   16,
+   16
+  ],
+  "rounded": [
+   0,
+   16
+  ],
+  "spatial": [
+   16,
+   16
+  ]
+ },
+ "max_native_relative_area_error": 1.31215038834398e-11,
+ "max_occt_relative_area_error": 1.0405005523850264e-08,
+ "max_native_position_error": 3.876281787586282e-11,
+ "max_position_error": 3.876304901893578e-11,
+ "max_normal_error": 1.1784334975023558e-08
+}
+16 ('target', "AssertionError('STEP read failed')") [('rounded-bend-0.01-false-true-whole', 'Ap214'), ('rounded-bend-0.01-false-true-whole', 'Ap242'), ('rounded-arc-0.01-false-true-whole', 'Ap214')]
+8 ('kinked', "AssertionError('area budget')") [('rounded-arc-1-false-false-first', 'Ap214'), ('rounded-arc-1-false-false-first', 'Ap242'), ('rounded-arc-1-false-false-second', 'Ap214')]

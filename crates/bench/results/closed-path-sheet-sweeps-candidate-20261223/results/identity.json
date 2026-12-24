@@ -1,0 +1,58 @@
+{
+ "pins": {
+  "baseline": {
+   "checked": 12,
+   "different": [
+    "crates/model/src/along.rs",
+    "crates/model/src/sheet/sweeping.rs",
+    "crates/model/src/sheet/patches.rs"
+   ]
+  },
+  "v1": {
+   "checked": 30,
+   "different": []
+  },
+  "v2": {
+   "checked": 32,
+   "different": []
+  }
+ },
+ "archives": {
+  "baseline": true,
+  "v1": true,
+  "v2": true
+ },
+ "freeze_sha256": {
+  "baseline": "3ba648947c3fb2013efa75fec1f0dc30e7b74e594b1b54977729aadc5f78cba2",
+  "v1": "8738bd3ab49f9f9b573d46c1b9681a063190149ebe80067818b355be693d0e88",
+  "v2": "a432ed5bf2c7b77e5dbd91f204acb16a914a563d5d4da728fdc48d303d55fc1e"
+ },
+ "frozen_baseline_files": {
+  "pinned": 641,
+  "different": [
+   "cases.json"
+  ]
+ },
+ "repeat_against_trial_build": {
+  "frozen": {
+   "files": 785,
+   "only_one_side": [],
+   "different": []
+  },
+  "offgrid": {
+   "files": 757,
+   "only_one_side": [],
+   "different": []
+  },
+  "supplement": {
+   "files": 141,
+   "only_one_side": [],
+   "different": []
+  }
+ },
+ "gate_binaries": {
+  "closed_path_sheet_sweeps": "59a2372815d6cd265de2fb48e9ab21f010942f5b50368ee699fa75906c2a3671",
+  "closed_path_sheet_supplement": "e2217cdd71753c9d2b637a235af6eecde593ac0e9bf0e91f43a25b125d454693",
+  "closed_path_sheet_offgrid": "b44d6d2541cee66067e507875576e457f8ca9fa1212169c83b84c3b8a2b025cb"
+ }
+}

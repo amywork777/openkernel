@@ -1,0 +1,9 @@
+closing turn left in -> ['a_frame_that_returns_turned_is_closed_in_proportion_to_the_parameter', 'corners_are_refused_however_slight_and_at_the_start_too']
+closing turn the wrong way -> ['a_frame_that_returns_turned_is_closed_in_proportion_to_the_parameter', 'corners_are_refused_however_slight_and_at_the_start_too']
+curvature jumps ignored -> ['bands_split_exactly_where_the_curvature_jumps', 'bends_tighter_than_the_section_reaches_are_refused_on_the_inside_only', 'smooth_paths_in_pieces_are_not_split_and_a_jump_at_the_start_alone_is']
+slight corners allowed -> ['corners_are_refused_however_slight_and_at_the_start_too']
+tight bends allowed -> ['bends_tighter_than_the_section_reaches_are_refused_on_the_inside_only']
+python3 -I $P/mutate.py  342.96s user 2.85s system 269% cpu 2:08.11 total
+restored
+
+[exited with code 0]

@@ -1,0 +1,106 @@
+{
+ "status": "PROPOSAL ONLY: not generated, not launched, no publication",
+ "source": "6233ba360bb8baf193f931590cf017b375d39ff9",
+ "source_tree": "388938ee2528d948e323e70b63aff73cfc915f42",
+ "base": "f31e5f772a3a56b4083ee0d8a42f191608c4e8e1",
+ "blocked_until": "review decides how the frozen gate may read the eight split rounded rings",
+ "inherited": {
+  "batches": [
+   "core0",
+   "core1",
+   "core2",
+   "core3",
+   "core4",
+   "exchange_new",
+   "exchange_guide_families",
+   "exchange_network_families",
+   "exchange_networks",
+   "exchange_multiple",
+   "exchange_shapes",
+   "exchange_reversal",
+   "exchange_unclamped",
+   "exchange_unpaired",
+   "exchange_translations",
+   "exchange_coons",
+   "exchange_ruled",
+   "exchange_guided",
+   "exchange_revolutions",
+   "exchange0",
+   "exchange1a",
+   "exchange1b",
+   "exchange1c",
+   "exchange2",
+   "controls1",
+   "controls2",
+   "controls0",
+   "exchange_sweeps",
+   "exchange_poles",
+   "exchange_unclamped_poles",
+   "exchange_transposed_poles",
+   "core_polar_windows",
+   "exchange_polar_windows",
+   "exchange_periodic_multiple",
+   "exchange_periodic_rational_multiple",
+   "exchange_flared_periodic_multiple",
+   "exchange_flared_periodic_rational_multiple",
+   "exchange_varying_rational_sections",
+   "exchange_minimal_section_products"
+  ],
+  "count": 39,
+  "import_post_checks": 7,
+  "from_manifest": "forge-minimal-section-products-manifest.json",
+  "rule": "same commands and referees; only source, base, namespace and output routes change"
+ },
+ "new_batch": {
+  "name": "exchange_closed_path_sweeps",
+  "commands": [
+   "cargo build --release -p openkernel-bench --example closed_path_sheet_sweeps --example closed_path_sheet_supplement --example closed_path_sheet_offgrid",
+   "target/release/examples/closed_path_sheet_sweeps $OUT/frozen",
+   "target/release/examples/closed_path_sheet_supplement $OUT/supplement",
+   "target/release/examples/closed_path_sheet_offgrid $OUT/offgrid",
+   "/usr/bin/python3 -B -W error crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/nonplanar_v2.py $OUT/nonplanar",
+   "/usr/bin/python3 -B -W error crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/rounded_v2.py $OUT/supplement $OUT/rounded candidate",
+   "/usr/bin/python3 -B -W error crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/candidate_offgrid.py $OUT/offgrid $OUT/frozen $OUT/smooth candidate",
+   "/usr/bin/python3 -B crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py $OUT/frozen candidate",
+   "/usr/bin/python3 -B crates/bench/results/closed-path-sheet-sweeps-20261223/selftest.py $OUT/selftest $OUT/frozen"
+  ],
+  "required": {
+   "frozen_targets": "88/88",
+   "rounded_v2_targets": "48/48",
+   "offgrid_targets": "216/216",
+   "exit": "0 for every command"
+  },
+  "today": "every command exits 0 except the frozen referee: 72/88, exit 1",
+  "focused_regression": "60 model test files, 230 tests, as in reg.py"
+ },
+ "new_core_tests": [
+  "crates/model/tests/sheet_closed_sweeps.rs"
+ ],
+ "changed_production_paths": [
+  "crates/model/src/along.rs",
+  "crates/model/src/sheet/patches.rs",
+  "crates/model/src/sheet/sweeping.rs"
+ ],
+ "compare_with_published": "all earlier exchange outputs byte-identical, as in the last milestone; the 640 closed-path baseline files as pinned",
+ "limits": {
+  "disk_floor_bytes": 16106127360,
+  "start_free_gib": 16,
+  "max_cargo_jobs": 4,
+  "rust_test_threads": 4,
+  "cargo_incremental": 0,
+  "shared_lock": "/tmp/openkernel-cargo-amy.lock"
+ },
+ "publication_allowed": false,
+ "known_limits": [
+  "whole-turn twists, closed sections and second turns round a closed path are refused",
+  "global self-intersections are not checked by the sweep",
+  "a flat angle below 1e-6 rad at a joint is not seen as a corner",
+  "OCCT S-profile pipe and the original one-span and sliver artifacts remain misses",
+  "nine distinct quadratic section denominators exceed the unchanged degree-16 limit and are refused",
+  "six, seven and eight denominators have four accepted probe records each, not general acceptance",
+  "external OCCT referees read STEP only; XT is checked by the native reader",
+  "complete-curve certificates are numerical, not formal global proofs",
+  "feature is limited, not universal surfacing completion"
+ ],
+ "source_note": "or the evidence commit on top of it, which adds only this results folder"
+}

@@ -1,0 +1,180 @@
+{
+  "label": "cand-0",
+  "pid": 23634,
+  "runner_sha256": "e1d7fc9d6a80c9907202c7413653fc1037e0df710804a99a5bc843a7191cfe48",
+  "started": "2026-12-23T19:45:17.649484-08:00",
+  "minimum_free_bytes": 31917727744,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "closed_path_sheet_sweeps",
+        "--example",
+        "closed_path_sheet_supplement",
+        "--example",
+        "closed_path_sheet_offgrid"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T19:45:17.716829-08:00",
+      "exit_code": 0,
+      "seconds": 2.0,
+      "log_sha256": "58657e60dc659cdb43c145886a8d240069151c5ffe83f99b96d6506fc7d7ade4"
+    },
+    {
+      "command": [
+        "target/release/examples/closed_path_sheet_offgrid",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/offgrid"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "1.log",
+      "started": "2026-12-23T19:45:19.731340-08:00",
+      "exit_code": 0,
+      "seconds": 8.5,
+      "log_sha256": "47d9e2be6d89a9fef6a0ef3f559363b30d0b646d8452295b086a32828087a134"
+    },
+    {
+      "command": [
+        "target/release/examples/closed_path_sheet_supplement",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/supplement"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "2.log",
+      "started": "2026-12-23T19:45:28.262709-08:00",
+      "exit_code": 0,
+      "seconds": 39.1,
+      "log_sha256": "2a3a176e70bd8b2ceed68bfc069341787f16a2af3549f0812b4ec8937fabb37d"
+    },
+    {
+      "command": [
+        "target/release/examples/closed_path_sheet_sweeps",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/frozen"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "3.log",
+      "started": "2026-12-23T19:46:07.352167-08:00",
+      "exit_code": 0,
+      "seconds": 97.2,
+      "log_sha256": "161d5e12cbcbe5564d55cc99455a2cfb119e7981acbfecc9359705f78fca75ad"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/rounded_v2.py",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/supplement",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/rounded",
+        "candidate"
+      ],
+      "allowed_exits": [
+        0,
+        1
+      ],
+      "log": "4.log",
+      "started": "2026-12-23T19:47:44.572249-08:00",
+      "exit_code": 0,
+      "seconds": 30.1,
+      "log_sha256": "7841ae849c4c0be9dfa2222d4b74d8a542b8c85e42590359ecbe94ae4d593957"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/candidate_offgrid.py",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/offgrid",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/frozen",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/smooth",
+        "candidate"
+      ],
+      "allowed_exits": [
+        0,
+        1
+      ],
+      "log": "5.log",
+      "started": "2026-12-23T19:48:14.650572-08:00",
+      "exit_code": 0,
+      "seconds": 16.1,
+      "log_sha256": "579b6ff6d9d30920a630c433d289782bb994eb413f03def78609495168d71ead"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/frozen",
+        "candidate"
+      ],
+      "allowed_exits": [
+        0,
+        1
+      ],
+      "log": "6.log",
+      "started": "2026-12-23T19:48:30.715715-08:00",
+      "exit_code": 1,
+      "seconds": 14.0,
+      "log_sha256": "cb71ad4822fafb60b119edd14ba3d3eeec8d825171cf4b6c1b6ae34aff5a7559"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/nonplanar_v2.py",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/nonplanar"
+      ],
+      "allowed_exits": [
+        0,
+        1
+      ],
+      "log": "7.log",
+      "started": "2026-12-23T19:48:44.752398-08:00",
+      "exit_code": 0,
+      "seconds": 11.5,
+      "log_sha256": "d9fb24301028182f9fdf914114a03be5075b427f1d53235b8caeb963950eb522"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "crates/bench/results/closed-path-sheet-sweeps-20261223/selftest.py",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/selftest",
+        "/tmp/forge-closed-path-supplement-v2/cand-0/frozen"
+      ],
+      "allowed_exits": [
+        0,
+        1
+      ],
+      "log": "8.log",
+      "started": "2026-12-23T19:48:56.285125-08:00",
+      "exit_code": 0,
+      "seconds": 9.0,
+      "log_sha256": "068255ba27798513873a002c0bf15777b6bfc1975a74bbde2f9e64ee6d93c203"
+    }
+  ],
+  "state": "complete",
+  "updated": "2026-12-23T19:49:05.313407-08:00",
+  "free_bytes": 31925649408,
+  "ppid": 1,
+  "head": "6233ba360bb8baf193f931590cf017b375d39ff9",
+  "tree_status": [],
+  "tree_sha256": {}
+}
