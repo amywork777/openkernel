@@ -6210,3 +6210,116 @@ Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/ (candidate-ce
 candidate-faa356f5, candidate-a2956f5f each with rows, report and diff against
 the base; demo-a2956f5f with stills and a film; logs/workspace-gates-guard.log,
 logs/python-tests-a2956f5f.log).
+
+## Fillets: 46 of 64, long arcs, tight corners, convex solids whole, candidate only, 2026-12-24 (third entry)
+
+Fable. Candidate 53abf2ce on base 133128d1 (origin/main, unchanged at the last
+fetch), two commits past the candidate of the second entry: 766b9b9b (Boolean)
+and 53abf2ce (blend). NOT pushed. No gate run has completed on either candidate.
+
+What changed, all general, no tolerance or guard altered:
+
+- Boolean, trace.rs: pieces that leave a vertex tangent to each other are told
+  apart run by run when the old look-ahead still ties them. The old path is
+  tried first and unchanged; only splits that were refused before are affected.
+- Boolean, arrange.rs and prepare.rs: whether two faces only touch is asked of
+  a face that turns more than a quarter round its axis a quarter turn at a
+  time. Faces that turn a quarter or less are judged exactly as before; the
+  thickness (twice the merge tolerance) is unchanged.
+- Blend: sewn tools go round arcs of half a turn and more; a round as tight as
+  the corner it runs through gets part of a sphere; a tool's sides go half way
+  to whatever lies behind the faces and a blend whose tool's side shows in the
+  result is refused; every edge of a convex solid with flat faces falls back to
+  the inward core grown again.
+
+A silent wrong answer found in the published kernel and fixed. The tool of a
+concave run stood two radii into the material whatever was there, so the round
+of a pocket wall over a floor thinner than two radii came out through the floor
+and added material, with no error: floor 6, corner radius 8, round 4 gave a
+volume 3812 too large at 133128d1 and at a2956f5f alike. No bench case shows it.
+Tests: crates/model/tests/blend_plan.rs (floors 9, 6, 3 and 1; a slot close
+behind a round is refused, not filled).
+
+brep-bench fillet category, 64 cases, the bench's own measurer (sha256
+b44b7b2a...), unchanged harness, cases and adapter, wheel built from git archive
+of the commit and verified file by file:
+
+    133128d1  OpenKernel 29 pass / 33 refused / 2 wrong
+    a2956f5f  OpenKernel 34 pass / 30 refused / 0 wrong
+    53abf2ce  OpenKernel 46 pass / 18 refused / 0 wrong
+    OCCT 8.0.1.1.0  43 pass / 10 refused / 9 wrong / 1 built / 1 crashed (not rerun)
+
+Twelve more pass: sliver-strip, rib-end-rounded-a-hair-under-half-its-width,
+frame-rim-lobe-into-reverse-arc, lobed-plate-rims, plate-rim-over-a-blended-lug,
+pocket-floor-round-as-tight-as-its-corners, l-pocket-floor-round-as-tight-as-
+its-corners, corner-cut-block-every-edge-rounded and its two neighbours,
+tapered-block-every-edge-rounded-past-its-top, plate-full-round. No pass lost;
+the 34 STEP files that passed at a2956f5f are byte-identical. Worst error among
+the 46 is 3e-11 of the area (tee-of-two-cylinders). Of the 18 refusals 13 have
+no adapter constructor, one (drafted-cross-inside-corners-run-into-its-rounds)
+has no settled answer in the bench, and four are the kernel's:
+half-round-groove-knife-edges, vane-on-a-spherical-crown, bezier-dome-one-edge,
+nearly-flat-ridge. The first bench run of this wheel was given a relative output
+path and its rows were not saved; the recorded rows are the second run's, the
+same 46 and 18.
+
+Checks run on 53abf2ce: cargo fmt --check; clippy --release --workspace
+--all-targets -D warnings, and with --all-features; cargo test --release
+--workspace (1,314 passed, 0 failed, 0 ignored); the three rayon tests CI runs;
+python/tests against the wheel built from the commit (315 passed, 2 skipped).
+
+Publication gates, attempted on a42405c5 (the second entry's candidate plus its
+coordination commit) and NOT passed. Recorded as they went:
+
+- Translated Sheets gate batches: 23 of 41 passed (core0-4, core_fillet,
+  exchange_new through exchange1b). Two were stopped once each by the 15 GiB
+  disk floor and passed when resumed. The run was stopped by hand at
+  exchange1c to move the gates to 53abf2ce. The remaining 18 batches and the
+  seven import post-checks were not run.
+- Geometry controls: 60 of 60 with OCCT readback, passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: six attempts,
+  none passed as scripted. Every failure is a timeout on the nist_ftc_07 rows,
+  which took 8 to 14 s in the published runs and 12.6 to over 15 s today. The
+  candidate passed all 72 in two attempts (2 and 5); the freshly built baseline
+  133128d1 timed out on those rows in all six, so the scripted equality with a
+  fresh baseline was never reached. On every row both finished, in every
+  attempt, the fields are equal; the candidate's 72 rows are field for field
+  equal to the four published 72 of 72 receipts (cylindrical-mixed-fans-
+  20261217 candidate and baseline, randomized-section-charts-20261218 candidate
+  and baseline). No imported-Boolean loss from 56a4643c was seen. This is NOT a
+  gate pass.
+- Paired seen replay, 552 published prior and 36 opened fresh cases, 90 s
+  deadline unchanged: baseline 461 pass, candidate 461 pass, two lost
+  (timeout-class-confirmation-19, timeout-class-convex-09) and two gained
+  (mixed-confirmation-17, convex-confirmation-08). All four are blend timeouts
+  on one side at 90 s where the other side took 76 to 86 s, with the machine at
+  a load of 130 on 14 cores from other projects. The verify step failed (pass
+  regressions) and this is NOT a gate pass. Holdouts were not opened.
+
+The machine was the obstacle: other projects' sessions held the load between 30
+and 150 and swap at 22 GB, and free disk fell under 15 GiB three times (14.3 at
+the lowest) without any build of this lane running. Deleted to restore it, all
+build or download caches: ~/.codex/worktrees/62b9/openkernel/target and
+python/target, /private/tmp/openkernel-import-healing-takeover/target, the npm
+download cache and npx caches older than December that no process used,
+~/tmp/solidcraft/target and ~/.cache/studio-solidcraft-web/src/target (both
+untouched since 14 December, no process using them). No source, evidence or
+uncommitted work was touched.
+
+Parasolid on the teddy bear, measured through Onshape by another session at
+Amy's direction (eight API calls, public document, synthetic geometry): all six
+edges at once gives the hollow, convex-first solid, 22 faces, valid, volume
+31.658983874 for 31.658983702, kink 1.9e-6 degrees; a fillet of either family
+alone was refused by Onshape, so neither two-step order ran. demos/fillets has
+the scripts and the fourth column.
+
+Still refused or not addressed: skew alternating corners; knife edges (faces
+that meet at a half turn are taken for smooth); a ridge within about 5 degrees
+of flat (the Boolean tangles on the sliver of a tool: 10 degrees is exact, 5 and
+under refused at every radius tried); the vane on a spherical crown; the Bezier
+dome; consumed stopping faces; asymmetric seams.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/
+(candidate-53abf2ce, demo-53abf2ce, logs/) and
+~/openkernel-receipts/fillet-gates-a42405c5/ (scripts, logs, imports-attempt1
+to 6, batches-final).

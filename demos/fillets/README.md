@@ -29,12 +29,22 @@ The exact volumes are worked out by hand and by quadrature in
 CASCADE's one answer is a single patch over the vertex that is neither of
 the two rolling-ball solids, and its faces meet 0.3° out of tangent.
 
-**Parasolid and ShapeKit are not measured here.** Blake Courter reports that
-Parasolid makes the female case and ShapeKit the male one; neither kernel's
-output is available to this project, brep-bench records no result for
-either, and brep-bench has no teddy bear case. The columns above are
-OpenKernel making each of the two solids those reports describe, checked
-against the exact volume, not a comparison with either product.
+**Parasolid, measured through Onshape** (24 December 2026, eight API calls
+on a public document of synthetic geometry; `onshape_teddy.py` builds the
+input and measures the export, `onshape_teddy_live.py` is the run as made):
+
+| | faces | valid solid | volume | worst kink at a smooth edge |
+|---|---|---|---|---|
+| Parasolid, six edges at once | 22 | yes | 31.658983874 | 1.9e-6° |
+| Parasolid, the three convex edges alone | | refused | | |
+| Parasolid, the three concave edges alone | | refused | | |
+
+Rounding all six at once Parasolid makes the hollow, convex-first solid, to
+5 parts in a thousand million of the exact volume, as measured from its STEP
+export by the same Open CASCADE measurer as every other row. Onshape refused
+a fillet of either family alone (feature status ERROR, no reason given), so
+neither two-step order reached its second step; the raised, concave-first
+solid was not obtained from Parasolid. ShapeKit is not measured.
 
 OpenKernel takes only corners whose faces lie on three planes at right
 angles (at any size, facing any way). A skew alternating corner is still
@@ -53,10 +63,12 @@ OpenKernel gets wrong; `results.json` has all 64.
 | OpenKernel at 9cc912ff | 30 | 33 | 1 | |
 | OpenKernel at ceb90c4b | 31 | 33 | 0 | |
 | OpenKernel at a2956f5f | 34 | 30 | 0 | |
+| OpenKernel at 53abf2ce | 46 | 18 | 0 | |
 | Open CASCADE 8.0.1 | 43 | 10 | 9 | 1 built unmeasured, 1 crashed |
 
-Five cases moved and none was lost; the 29 that passed before come out as
-the same STEP files, byte for byte.
+Seventeen cases moved and none was lost. Every STEP file of a case that
+passed at an earlier commit comes out the same, byte for byte, at each
+later one.
 
 - `round-swallowing-a-tiny-face`, wrong before: one round now takes both
   edges of a strip too narrow for the ball.
@@ -67,17 +79,39 @@ the same STEP files, byte for byte.
 - `drafted-boss-root-rounded`, `drafted-boss-top-rim-rounded` and
   `drafted-pocket-floor-rounded`, refused before: a run of blends now goes
   round the conical corners of a drafted wall.
+- `sliver-strip` and `rib-end-rounded-a-hair-under-half-its-width`,
+  refused before: two rounds that leave a strip a ten-thousandth wide
+  between them. The Boolean now tells apart pieces that leave a vertex
+  tangent to each other however short the piece beside them.
+- `frame-rim-lobe-into-reverse-arc`, `lobed-plate-rims` and
+  `plate-rim-over-a-blended-lug`, refused before: a run of blends goes
+  round arcs of half a turn and more, and back through a reverse arc.
+- `pocket-floor-round-as-tight-as-its-corners` and
+  `l-pocket-floor-round-as-tight-as-its-corners`, refused before: where
+  the round is as tight as the corner it runs through, the ball turns in
+  place and the corner is part of a sphere.
+- `corner-cut-block-every-edge-rounded` and its two neighbours,
+  `tapered-block-every-edge-rounded-past-its-top` and `plate-full-round`,
+  refused before: every edge of a convex solid with flat faces is rounded
+  as the solid shrunk by the radius and grown again, so a face too small
+  for the ball leaves none and a plate two radii thick gets a full round.
 
-Of the 30 refusals, 13 are cases the bench adapter has no constructor for.
-Open CASCADE passes 17 cases that OpenKernel does not (10 the kernel
-refuses, 7 the adapter cannot build); OpenKernel passes 8 that Open
-CASCADE does not; 26 pass in both.
+Of the 18 refusals, 13 are cases the bench adapter has no constructor
+for, one (`drafted-cross-inside-corners-run-into-its-rounds`) has no
+settled answer in the bench, and four are the kernel's:
+`half-round-groove-knife-edges`, `vane-on-a-spherical-crown`,
+`bezier-dome-one-edge` and `nearly-flat-ridge`. Open CASCADE passes 9
+cases that OpenKernel does not (2 the kernel refuses, 7 the adapter cannot
+build); OpenKernel passes 12 that Open CASCADE does not (10 it refuses, 2
+it gets wrong); 34 pass in both.
 
-Two of the refusals changed their reason. `lobed-plate-rims` and
-`plate-rim-over-a-blended-lug` are refused by the kernel because the
-Boolean would leave something other than a solid; before, the first was
-refused earlier and the second handed back a body the STEP writer turned
-down.
+One wrong answer that the bench has no case for was found and fixed on
+the way. The round of a pocket's wall over a floor thinner than twice the
+radius added material under the floor and handed the body back with no
+error (a floor 6 thick, corners of radius 8, a round of 4: volume too
+large by 3812). It was in the kernel before this work. The tool now stops
+half way to whatever lies behind the faces, and a blend whose tool shows
+in the result is refused (`crates/model/tests/blend_plan.rs`).
 
 ## Making it again
 
@@ -105,7 +139,8 @@ python3 -m pip install --target /tmp/video-tools imageio-ffmpeg
 harness's rows as `fillet-baseline.json` and each kernel's STEP files under
 `artifacts/<kernel>/`. Leave `--bench` out to make the teddy bear alone.
 Add `--before EARLIER_RESULTS_DIR` for a sheet of the cases whose outcome
-changed between two runs.
+changed between two runs. Add `--parasolid STEP_FILE` for a fourth teddy bear
+column measured from a STEP file exported from Parasolid.
 
 | file | what it does |
 |---|---|
@@ -115,3 +150,5 @@ changed between two runs.
 | `occt_check_step.py` | validity, volume, area and edge smoothness of a STEP file |
 | `teddy_exact_volume.py` | the two exact volumes, without either kernel |
 | `teddy_grid_volume.py` | a coarse third opinion on a voxel grid |
+| `onshape_teddy.py` | the teddy bear through Onshape: builds the input, plans the calls, measures the export |
+| `onshape_teddy_live.py` | the Onshape run of 24 December 2026 as it was made (needs an API key in the environment) |

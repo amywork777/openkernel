@@ -112,6 +112,9 @@ def teddy(args, out):
         ("OpenKernel, concave first", "raised middle (male)", work / "openkernel" / "teddy-male-concave-first.step", RAISED),
         ("Open CASCADE 8.0, all six", "its one answer", work / "occt" / "teddy-all-six.step", None),
     ]
+    if args.parasolid:
+        # Parasolid's own solid, exported from Onshape as STEP: see onshape_teddy.py.
+        columns.append(("Parasolid (Onshape), all six", "hollow middle (female)", Path(args.parasolid), HOLLOW))
     results, models = [], []
     for title, kind, path, exact in columns:
         measured = occt_check_step.measure(str(path))
@@ -163,9 +166,9 @@ def teddy(args, out):
     footer = caption(
         still.shape[1],
         [
-            ("Blake Courter's teddy bear round test: legs 2 square and 2 long, radius 1, six edges at one vertex.", INK),
+            ("The teddy bear round test: legs 2 square and 2 long, radius 1, six edges at one vertex.", INK),
             ("Top: faces and edges. Bottom: zebra stripes, which break where faces meet at an angle.", QUIET),
-            ("Every number is measured from the STEP file by Open CASCADE. Parasolid and ShapeKit: not measured, no output available.", QUIET),
+            ("Every number is measured from the STEP file each kernel wrote, by Open CASCADE.", QUIET),
         ],
     )
     render.save(out / "teddy-bear.png", stack([still, footer]))
@@ -284,6 +287,7 @@ def main():
     parser.add_argument("--probe", required=True, help="the built teddy_bear example")
     parser.add_argument("--bench", help="a brep-bench fillet results directory")
     parser.add_argument("--before", help="an earlier results directory, to show what changed")
+    parser.add_argument("--parasolid", help="Parasolid's all-six solid as STEP (from onshape_teddy.py), for a fourth column")
     parser.add_argument("--out", required=True)
     parser.add_argument("--ffmpeg")
     parser.add_argument("--frames", type=int, default=60)
