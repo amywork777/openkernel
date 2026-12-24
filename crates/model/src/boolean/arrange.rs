@@ -344,22 +344,40 @@ fn keep_apart(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
 /// more than that. Only faces whose hold can be found are judged so. The
 /// faces' own directions make the answer the same however the bodies are
 /// turned in space.
+///
+/// A face that turns a long way round its axis is taken a quarter turn at
+/// a time: the faces share no more than such a sheet if no part of the one
+/// shares more with any part of the other, each pair along a way of its own.
 fn only_touch(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     let (Some(a), Some(b)) = (bodies[0].hold(faces[0]), bodies[1].hold(faces[1])) else {
         return false;
     };
-    let mut ways = vec![Vec3::X, Vec3::Y, Vec3::Z];
-    ways.extend(a.ways());
-    ways.extend(b.ways());
-    ways.into_iter().any(|way| {
+    let mut shared = vec![Vec3::X, Vec3::Y, Vec3::Z];
+    shared.extend(a.ways());
+    shared.extend(b.ways());
+    // The stretches hold the faces' edges, or they are not to be trusted.
+    let trusted = |way: Vec3| {
         let spans = [a.extent(way), b.extent(way)];
-        let depth = spans[0].1.min(spans[1].1) - spans[0].0.max(spans[1].0);
-        // The stretches hold the faces' edges, or they are not to be trusted.
         let slack = |span: (f64, f64), k: usize| {
             1e-9 * (1.0 + (span.1 - span.0).abs()) + bodies[k].tolerance
         };
-        depth <= 2.0 * merge
-            && (0..2).all(|k| bodies[k].within(faces[k], way, spans[k], slack(spans[k], k)))
+        (0..2).all(|k| bodies[k].within(faces[k], way, spans[k], slack(spans[k], k)))
+    };
+    let (parts_a, parts_b) = (a.pieces(), b.pieces());
+    let whole = parts_a.len() == 1 && parts_b.len() == 1;
+    parts_a.iter().all(|part_a| {
+        parts_b.iter().all(|part_b| {
+            let mut ways = shared.clone();
+            if !whole {
+                ways.extend(part_a.ways());
+                ways.extend(part_b.ways());
+            }
+            ways.into_iter().any(|way| {
+                let spans = [part_a.extent(way), part_b.extent(way)];
+                let depth = spans[0].1.min(spans[1].1) - spans[0].0.max(spans[1].0);
+                depth <= 2.0 * merge && trusted(way)
+            })
+        })
     })
 }
 

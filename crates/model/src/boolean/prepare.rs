@@ -829,6 +829,7 @@ fn face_bounds(
 }
 
 /// What is known to hold a face: see [Prepared::hold].
+#[derive(Clone)]
 pub enum Hold {
     /// The ends of the straight edges of a planar face, and the normal of
     /// its plane.
@@ -892,6 +893,39 @@ impl Hold {
                 (base + out.0 + up.0, base + out.1 + up.1)
             }
         }
+    }
+
+    /// The same hold in parts that together hold the face, none turning
+    /// more than a quarter of the way round its axis. A face that goes
+    /// most of the way round lies to no one side of anything near it, but
+    /// each part of it may.
+    pub fn pieces(&self) -> Vec<Hold> {
+        let Hold::Swept {
+            centre,
+            axis,
+            radial,
+            turn,
+            rho,
+            height,
+        } = self
+        else {
+            return vec![self.clone()];
+        };
+        let count = ((turn.1 - turn.0) / (0.5 * PI)).ceil().max(1.0);
+        if !count.is_finite() || count <= 1.0 {
+            return vec![self.clone()];
+        }
+        let step = (turn.1 - turn.0) / count;
+        (0..count as usize)
+            .map(|k| Hold::Swept {
+                centre: *centre,
+                axis: *axis,
+                radial: *radial,
+                turn: (turn.0 + step * k as f64, turn.0 + step * (k + 1) as f64),
+                rho: *rho,
+                height: *height,
+            })
+            .collect()
     }
 
     /// Directions along which the face may be seen to lie to one side of

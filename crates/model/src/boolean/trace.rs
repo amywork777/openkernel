@@ -46,6 +46,15 @@ fn departure(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
     piece.curve.point(t + along * ahead / speed) - piece.curve.point(t)
 }
 
+/// The chord from the first vertex of a use to the point a set distance
+/// along it, no further than half way along the piece.
+fn chord(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
+    let (t, along) = piece.start(forward);
+    let speed = piece.curve.derivs(t).d1.norm().max(f64::MIN_POSITIVE);
+    let half = 0.5 * (piece.span.1 - piece.span.0).abs();
+    piece.curve.point(t + along * (ahead / speed).min(half)) - piece.curve.point(t)
+}
+
 /// Walks directed pieces on a face into loops with the face on their left.
 ///
 /// `normal` gives the face normal at a point of the surface.
@@ -122,21 +131,64 @@ pub(crate) fn trace_loops(
             gap.min(2.0 * PI - gap) < SAME_ANGLE
         };
         if (0..n).any(|i| n > 1 && tied(&around[i], &around[(i + 1) % n])) {
-            let reach = around
-                .iter()
-                .map(|spoke| {
-                    let piece = &pieces[spoke.used.piece];
-                    piece.curve.point(piece.span.0).distance(piece.midpoint())
-                })
-                .fold(f64::INFINITY, f64::min);
+            let reach_of = |spoke: &Spoke| {
+                let piece = &pieces[spoke.used.piece];
+                piece.curve.point(piece.span.0).distance(piece.midpoint())
+            };
+            let reach = around.iter().map(reach_of).fold(f64::INFINITY, f64::min);
+            let first = around.iter().map(|spoke| spoke.angle).collect::<Vec<_>>();
             for spoke in around.iter_mut() {
                 spoke.angle = angle(spoke, 0.01 * reach);
             }
             around.sort_by(|a, b| a.angle.total_cmp(&b.angle));
             if (0..n).any(|i| tied(&around[i], &around[(i + 1) % n])) {
-                return Err(BooleanError::Unsupported(
-                    "edges that leave a vertex along the same curve",
-                ));
+                // A short piece that leaves another way holds the look
+                // ahead back to where the pieces that leave together have
+                // not yet parted. Each run of pieces that leave together
+                // is told apart by itself, as far out as its own pieces
+                // reach, and keeps its place among the rest.
+                for (spoke, angle) in around.iter_mut().zip(first) {
+                    spoke.angle = angle;
+                }
+                around.sort_by(|a, b| a.angle.total_cmp(&b.angle));
+                let starts: Vec<bool> = (0..n)
+                    .map(|i| !tied(&around[(i + n - 1) % n], &around[i]))
+                    .collect();
+                let turn = starts.iter().position(|&start| start).unwrap_or(0);
+                around.rotate_left(turn);
+                let starts = |i: usize| starts[(i + turn) % n];
+                let mut from = 0;
+                while from < n {
+                    let to = (from + 1..n).find(|&i| starts(i)).unwrap_or(n);
+                    let run = &mut around[from..to];
+                    from = to;
+                    if run.len() < 2 {
+                        continue;
+                    }
+                    let base = run[0].angle;
+                    let reach = run.iter().map(reach_of).fold(f64::INFINITY, f64::min);
+                    let mut apart = false;
+                    for part in [0.01, 0.1, 1.0] {
+                        for spoke in run.iter_mut() {
+                            let piece = &pieces[spoke.used.piece];
+                            let d = chord(piece, spoke.used.forward, part * reach);
+                            let turned = d.dot(y).atan2(d.dot(x)) - base;
+                            spoke.angle = turned.sin().atan2(turned.cos());
+                        }
+                        run.sort_by(|a, b| a.angle.total_cmp(&b.angle));
+                        apart = run
+                            .windows(2)
+                            .all(|pair| pair[1].angle - pair[0].angle >= SAME_ANGLE);
+                        if apart {
+                            break;
+                        }
+                    }
+                    if !apart {
+                        return Err(BooleanError::Unsupported(
+                            "edges that leave a vertex along the same curve",
+                        ));
+                    }
+                }
             }
         }
     }
