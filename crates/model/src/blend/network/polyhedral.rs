@@ -1,9 +1,10 @@
 //! Rounding a convex polyhedron via its inward parallel core.
 //! A non-simple vertex can split into several core vertices and new edges.
 //! Sweep balls over that core skeleton while retaining the original supports.
+use super::super::{Bend, Sewing};
 use super::{annotate, round, solve, support, BlendError, Failure, Radii};
 use crate::primitives::Solid;
-use openkernel_geom::{Line, Plane, Surface};
+use openkernel_geom::{Cylinder, Line, Plane, Sphere, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{check, Body, BodyKind, EdgeId, EntityRef, FaceId, Sense};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,9 +14,23 @@ pub(super) fn try_round(
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
 ) -> Option<Result<Body, BlendError>> {
+    if !body.vertices().any(|v| body.edges_at(v).len() > 3) {
+        return None;
+    }
+    convex(body, chosen, radius)
+}
+
+/// Every edge of a convex solid with flat faces rounded, whatever meets at
+/// its corners: every ball of the radius that fits inside the solid, which
+/// is its inward parallel core grown again. A face the core does not reach
+/// is rounded away altogether.
+pub(super) fn convex(
+    body: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    radius: f64,
+) -> Option<Result<Body, BlendError>> {
     if body.kind() != BodyKind::Solid
         || body.edges().count() != chosen.len()
-        || !body.vertices().any(|v| body.edges_at(v).len() > 3)
         || body.regions().count() != 2
         || body.shells().count() != 2
     {
@@ -85,6 +100,9 @@ fn build(source: &Body, planes: &[(Plane, Vec<FaceId>)], radius: f64) -> super::
             }
         }
     }
+    if let Some(flat) = flat_core(source, planes, &moved, &points, radius) {
+        return flat;
+    }
     if points.len() < 4 {
         return Err(Failure::Overflow);
     }
@@ -108,8 +126,11 @@ fn build(source: &Body, planes: &[(Plane, Vec<FaceId>)], radius: f64) -> super::
         let mut ids: Vec<_> = (0..points.len())
             .filter(|&j| p.normal.dot(points[j] - p.point).abs() <= tol)
             .collect();
+        // A face the core meets in a corner or along an edge at most is
+        // rounded away: the balls there touch it at a point or along a
+        // line and leave none of it.
         if ids.len() < 3 {
-            return Err(Failure::Overflow);
+            continue;
         }
         let centre = ids.iter().fold(Vec3::ZERO, |sum, &j| sum + points[j]) / ids.len() as f64;
         let x = p.x_axis;
@@ -232,8 +253,10 @@ pub(super) fn round_core(
                     .position(a)
                     .distance(core.position(v))
                     .total_cmp(&source.position(b).distance(core.position(v)))
-            })
-            .ok_or(Failure::Overflow)?;
+            });
+        // Where a face was rounded away the faces round it meet in a
+        // corner the solid did not have, which is no vertex's image.
+        let Some(old) = old else { continue };
         images.entry(old.into()).or_default().push(v.into());
         images
             .entry(source.vertex(old).point.into())
@@ -241,11 +264,14 @@ pub(super) fn round_core(
             .push(core.vertex(v).point.into());
     }
     for old in source.edges() {
-        let fs: BTreeSet<_> = source
-            .faces_of_edge(old)
-            .iter()
-            .map(|f| face_images[f])
+        let beside = source.faces_of_edge(old);
+        let fs: BTreeSet<_> = (beside.iter())
+            .filter_map(|f| face_images.get(f).copied())
             .collect();
+        // An edge of a face that was rounded away has no image.
+        if fs.len() != beside.len() {
+            continue;
+        }
         for e in core.edges() {
             if core.faces_of_edge(e).into_iter().collect::<BTreeSet<_>>() != fs {
                 continue;
@@ -269,4 +295,146 @@ pub(super) fn round_core(
     let selected = core.edges().collect();
     let radii = Radii::constant(&core, &selected, radius);
     round(&core, &radii)
+}
+
+/// The solid rounded to half its thickness between two parallel faces: its
+/// inward parallel core is flat, a polygon midway between them, and no
+/// other face is left. Grown again that is the two faces, each the size of
+/// the polygon, half a cylinder along each of its sides and part of a ball
+/// at each of its corners. Nothing unless the core is such a polygon.
+fn flat_core(
+    source: &Body,
+    planes: &[(Plane, Vec<FaceId>)],
+    moved: &[Plane],
+    points: &[Vec3],
+    radius: f64,
+) -> Option<super::Result<Body>> {
+    let tol = 0.01 * source.res_linear();
+    if points.len() < 3 {
+        return None;
+    }
+    // The planes that hold the whole core: the two faces it lies between.
+    let holds = |p: &Plane| (points.iter()).all(|&q| p.normal.dot(q - p.point).abs() <= tol);
+    let on: Vec<usize> = (0..moved.len()).filter(|&i| holds(&moved[i])).collect();
+    let &[top, bottom] = &on[..] else {
+        return None;
+    };
+    let up = moved[top].normal;
+    if up.dot(moved[bottom].normal) > -1.0 + 1e-12 {
+        return None;
+    }
+    Some(grow_flat(source, planes, [top, bottom], points, radius))
+}
+
+fn grow_flat(
+    source: &Body,
+    planes: &[(Plane, Vec<FaceId>)],
+    [top, bottom]: [usize; 2],
+    points: &[Vec3],
+    radius: f64,
+) -> super::Result<Body> {
+    let up = planes[top].0.normal;
+    // The corners of the polygon, anticlockwise seen from above.
+    let count = points.len();
+    let centre = points.iter().fold(Vec3::ZERO, |sum, &p| sum + p) / count as f64;
+    let x = up.any_perpendicular().ok_or(Failure::Overflow)?;
+    let y = up.cross(x);
+    let mut corners = points.to_vec();
+    corners.sort_by(|&a, &b| {
+        let (a, b) = (a - centre, b - centre);
+        (a.dot(y).atan2(a.dot(x))).total_cmp(&b.dot(y).atan2(b.dot(x)))
+    });
+    // Along each side, and out of the polygon across it.
+    let mut along = Vec::with_capacity(count);
+    let mut out = Vec::with_capacity(count);
+    for i in 0..count {
+        let side = (corners[(i + 1) % count] - corners[i])
+            .normalized()
+            .ok_or(Failure::Overflow)?;
+        along.push(side);
+        out.push(side.cross(up));
+    }
+    // Points 0..count over the corners, and count.. under them.
+    let mut ends: Vec<Vec3> = corners.iter().map(|&p| p + up * radius).collect();
+    ends.extend(corners.iter().map(|&p| p - up * radius));
+    let mut extremes = ends.clone();
+    let mut sewing = Sewing::new(ends);
+    (sewing.solid.body)
+        .set_resolution(source.res_size(), source.res_linear())
+        .map_err(|_| Failure::Overflow)?;
+    let flat = |sewing: &mut Sewing, which: usize, way: Vec3, shift: usize| {
+        let ring: Vec<(usize, Option<Bend>)> = (0..count).map(|i| (shift + i, None)).collect();
+        sewing.face_round(planes[which].0.into(), way, &ring, None)
+    };
+    let above = flat(&mut sewing, top, up, 0).map_err(|_| Failure::Overflow)?;
+    let below = flat(&mut sewing, bottom, -up, count).map_err(|_| Failure::Overflow)?;
+    // The half circle down from over corner `i` to under it, in the plane
+    // square to side `side` there: the first is where the side before the
+    // corner arrives, the second where the side after it leaves.
+    let down = |i: usize, side: usize, leaves: bool| Bend {
+        centre: corners[i],
+        about: Some(along[side]),
+        mark: 2 * i + 1 + usize::from(leaves),
+    };
+    let back = |bend: Bend| Bend {
+        about: bend.about.map(|about| -about),
+        ..bend
+    };
+    for i in 0..count {
+        let j = (i + 1) % count;
+        // Half a cylinder along side i, its seam on the far side.
+        let middle = (corners[i] + corners[j]) / 2.0 + out[i] * radius;
+        let cylinder =
+            Cylinder::new(corners[i], along[i], radius, -out[i]).map_err(|_| Failure::Overflow)?;
+        sewing
+            .face_round(
+                cylinder.into(),
+                out[i],
+                &[
+                    (i, None),
+                    (j, Some(down(j, i, false))),
+                    (count + j, None),
+                    (count + i, Some(back(down(i, i, true)))),
+                ],
+                Some(middle),
+            )
+            .map_err(|_| Failure::Overflow)?;
+        extremes.push(corners[i] + out[i] * radius);
+        extremes.push(corners[j] + out[i] * radius);
+        // The part of a ball at corner i, between the side that arrives
+        // and the side that leaves, its poles and seam kept away from it.
+        let before = (i + count - 1) % count;
+        let middle = (out[before] + out[i])
+            .normalized()
+            .ok_or(Failure::Overflow)?;
+        let pole = up.cross(middle).normalized().ok_or(Failure::Overflow)?;
+        let ball = Sphere::new(corners[i], radius, pole, -middle).map_err(|_| Failure::Overflow)?;
+        sewing
+            .face_round(
+                ball.into(),
+                middle,
+                &[
+                    (i, Some(down(i, before, false))),
+                    (count + i, Some(back(down(i, i, true)))),
+                ],
+                Some(corners[i] + middle * radius),
+            )
+            .map_err(|_| Failure::Overflow)?;
+        extremes.push(corners[i] + middle * radius);
+    }
+    let mut whole = sewing
+        .solid
+        .finish(&extremes)
+        .map_err(|_| Failure::Overflow)?;
+    if !check(&whole).is_empty() {
+        return Err(Failure::Overflow);
+    }
+    let mut images = BTreeMap::<EntityRef, Vec<EntityRef>>::new();
+    for (which, new) in [(top, above), (bottom, below)] {
+        for &old in &planes[which].1 {
+            images.insert(old.into(), vec![new.into()]);
+        }
+    }
+    annotate(source, &mut whole, &images);
+    Ok(whole)
 }

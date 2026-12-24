@@ -783,7 +783,14 @@ stages:
 3. **Split** (`trace.rs`). On each face, the pieces round and across it
    are walked into loops that keep the face on their left, turning as
    sharply as possible at every vertex, and the loops are sorted into
-   parts of the face, each with a point strictly inside it. Loops bound
+   parts of the face, each with a point strictly inside it. Pieces that
+   leave a vertex tangent to each other are put in order by looking a
+   little way along them, a hundredth of the shortest piece at the vertex.
+   A piece a hair long that leaves another way can hold that look back to
+   where the tangent ones have not yet parted, as at the end of a strip a
+   ten-thousandth wide between two rounds; each run of pieces that leave
+   together is then told apart by itself, by chords as far out as its own
+   shortest piece reaches, and keeps its place among the rest. Loops bound
    one part when a point just to the left of each is on the same side of
    every loop, counted by crossings. On a torus a path may also go round
    the other way, so counts that differ by whole circuits are one side,
@@ -904,6 +911,12 @@ along the model's axes and along the faces' own directions: a plane's
 normal and the ways across its edges, or a surface's axis and the ways
 round it where the face's turn begins and ends. The faces' own directions
 make the answer the same however the bodies lie in space.
+A face that turns more than a quarter of the way round its axis is taken
+a quarter turn at a time, since the whole of it lies to no one side of
+anything near it: the two faces share no more than such a sheet if no part
+of the one shares more with any part of the other, each pair along a way
+of its own, the stretch along that way still being checked against the
+whole face.
 The contact classifier clips analytic contact curves to the face interiors
 and checks the local material sectors. For a union it retains independently
 closed touching material regions without welding a four-sheet edge. This
@@ -1279,13 +1292,66 @@ corner becomes part of a cone, so the round of the block's foot, of its
 top rim or of the floor of a drafted pocket has sides on cones at every
 corner (`crates/model/tests/blend_draft.rs`).
 
+An arc of a run may go any way round: half a turn at each end of an
+obround plate, most of a turn round a boss that stands out from a plate's
+side, or back again through a reverse arc where a lobe runs into a hollow.
+Two points of the tool's section half a turn apart do not say which plane
+their arc lies in, and past half a turn the short way between them is the
+wrong way, so every arc of a sewn tool is told its axis and which way it
+goes about it, two arcs between the same two points are kept apart, and a
+face's sense is taken from a point of it at the middle of the run and not
+from its corners (`crates/model/tests/blend_plan.rs`). A face that goes
+far round its axis lies to no one side of anything near it, so whether two
+faces only touch (§6.4) is asked of it a quarter turn at a time.
+
+The round of a rim may be as tight as a corner the rim runs through, as
+where a pocket's floor is rounded at the radius of the pocket's corners.
+The ball's centre then comes to the corner's axis and stays there while
+the ball turns, so the round at that corner is part of the ball itself, a
+patch of a sphere with three sides, and whatever of the tool's section
+lies on the axis is one point at both ends of the arc
+(`crates/model/tests/blend_tight.rs`).
+
+The sides of a sewn tool stand off the faces beyond the points of touch:
+into the room in front of the faces of a convex run, where the tool is to
+take nothing, and into the material behind the faces of a concave one,
+where it is to add nothing. They go two radii, or half way to whatever
+they would come out through if that is nearer: the far side of a floor
+thinner than that under a rounded pocket wall, or a wall that stands
+close in front of a rounded rim. Rays from the points of touch and from
+the edge, at both ends and the middle of every edge of the run, find how
+far that is. Rays are not everything that could be in the way, so the
+answer is also looked at: a side of the tool that shows as a face of the
+result has cut what stood beside the edge or filled what lay behind it,
+and the blend is then refused as `Unsupported`. The flat ends of an open
+run are left out of that, since a round that stops where its rim carries
+on sharp ends in a step. Before this the tool of a concave rim came out
+through any floor thinner than two radii and added to the body there,
+with no error.
+
+Where every edge of a convex solid with flat faces is rounded, what is
+left is every ball of the radius that fits inside the solid: the solid
+shrunk by the radius and grown again
+(`crates/model/src/blend/network/polyhedral.rs`). Edge by edge that
+cannot be had where a vertex has more than three edges, where a face is
+rounded away altogether or where rounds meet past the end of a short
+edge, so when the edges asked for are all the edges of such a solid and
+the usual way has failed, the inward parallel core is found and grown: a
+flat face for every face of the core, part of a cylinder for every edge
+and part of a sphere for every vertex. A face of the solid that the core
+does not reach as a face leaves none. A core with no thickness, between
+two parallel faces exactly two radii apart, gives the full round of a
+plate's rim: the two flat faces, half a cylinder along every side and a
+lune of a sphere at every corner. A solid too thin for the ball anywhere
+has no core and is refused as `TooLarge`
+(`crates/model/tests/blend_convex.rs`). The volume and area of the
+result are those of Steiner's formula for the core, which is what the
+tests hold it to.
+
 Tools cut from a solid or joined to it must leave a solid. If the body
 that comes back is of another kind, with sheets left standing or regions
 that meet only at points, the blend is refused and the body is not handed
-back. The rims of a plate of round lobes and hollows running tangent into
-each other are refused so (`crates/model/tests/blend_solid.rs`): where a
-lobe's wall meets a hollow's, the Boolean does not yet sort the pieces of
-the plate's top rightly.
+back (`crates/model/tests/blend_solid.rs`).
 
 Both ends of the tube of such a torus are one point in space. The outline
 of a face in parameter space (§5.9) takes the end its loop arrives by, and
