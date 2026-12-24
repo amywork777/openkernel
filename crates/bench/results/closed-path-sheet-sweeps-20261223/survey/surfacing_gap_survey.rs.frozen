@@ -1,0 +1,291 @@
+//! One-off survey of candidate surfacing gaps. Every outcome is printed, none is fatal.
+use openkernel_geom::{Circle, Curve, KnotVector, NurbsCurve};
+use openkernel_math::Vec3;
+use openkernel_model::*;
+use openkernel_topo::Body;
+use std::f64::consts::TAU;
+
+fn bezier(points: Vec<Vec3>, weights: Option<Vec<f64>>) -> NurbsCurve {
+    let d = points.len() - 1;
+    NurbsCurve::new(d, KnotVector::bezier(d, 0., 1.).unwrap(), points, weights).unwrap()
+}
+fn say(name: &str, clock: std::time::Instant, r: Result<Body, ModelError>) -> Option<Body> {
+    let s = clock.elapsed().as_secs_f64();
+    match r {
+        Ok(b) => {
+            println!(
+                "ACCEPTED {name}: faces {} edges {} vertices {} area {:.12} problems {} ({s:.2}s)",
+                b.faces().count(),
+                b.edges().count(),
+                b.vertices().count(),
+                mass_properties(&b).map_or(f64::NAN, |m| m.area),
+                openkernel_topo::check(&b).len()
+            );
+            Some(b)
+        }
+        Err(e) => {
+            println!("REFUSED  {name}: {e} ({s:.2}s)");
+            None
+        }
+    }
+}
+fn spline(z: [f64; 10]) -> Curve {
+    let r = [6., 5.2, 4.6, 5., 5.8, 6.2, 5.6, 4.8, 4.4, 5.4];
+    let points = (0..13)
+        .map(|i| {
+            let a = TAU * (i % 10) as f64 / 10.;
+            Vec3::new(1.2 * r[i % 10] * a.cos(), r[i % 10] * a.sin(), z[i % 10])
+        })
+        .collect();
+    let knots = (0..17).map(|i| (i as f64 - 3.) / 10.).collect();
+    NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None)
+        .unwrap()
+        .with_periodic(true)
+        .unwrap()
+        .into()
+}
+/// Tangent-continuous rounded rectangle, matched speeds, from the middle of its right side.
+fn rounded(a: f64, b: f64, r: f64) -> Curve {
+    let h = std::f64::consts::FRAC_1_SQRT_2;
+    let mut points = vec![Vec3::new(a, 0., 0.)];
+    let (mut weights, mut values, mut t) = (vec![1.], vec![0.], 0.);
+    let mut to = |mid: Vec3, w: f64, end: Vec3, span: f64| {
+        points.extend([mid, end]);
+        weights.extend([w, 1.]);
+        t += span;
+        values.push(t);
+    };
+    let arc = 2_f64.sqrt() * r;
+    let c = [
+        Vec3::new(a, b, 0.),
+        Vec3::new(-a, b, 0.),
+        Vec3::new(-a, -b, 0.),
+        Vec3::new(a, -b, 0.),
+    ];
+    let d = [Vec3::Y, Vec3::X * -1., Vec3::Y * -1., Vec3::X];
+    let mut at = Vec3::new(a, 0., 0.);
+    for k in 0..4 {
+        let stop = c[k] - d[k] * r;
+        to((at + stop) * 0.5, 1., stop, at.distance(stop));
+        at = c[k] + d[(k + 1) % 4] * r;
+        to(c[k], h, at, arc);
+    }
+    let end = Vec3::new(a, 0., 0.);
+    to((at + end) * 0.5, 1., end, at.distance(end));
+    let n = values.len();
+    let knots = KnotVector::from_distinct(
+        &values,
+        &(0..n)
+            .map(|i| if i == 0 || i == n - 1 { 3 } else { 2 })
+            .collect::<Vec<_>>(),
+    )
+    .unwrap();
+    NurbsCurve::new(2, knots, points, Some(weights))
+        .unwrap()
+        .into()
+}
+fn main() {
+    let clock = std::time::Instant::now;
+    // A: an open profile round closed paths, whole and in two halves.
+    let line = bezier(
+        vec![Vec3::new(-0.3, -0.1, 0.), Vec3::new(0.3, 0.2, 0.)],
+        None,
+    );
+    let h = std::f64::consts::FRAC_1_SQRT_2;
+    let arc = bezier(
+        vec![Vec3::ZERO, Vec3::Y * 0.5, Vec3::new(0.5, 0.5, 0.)],
+        Some(vec![1., h, 1.]),
+    );
+    let paths: Vec<(&str, Curve)> = vec![
+        (
+            "circle",
+            Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, 6.)
+                .unwrap()
+                .into(),
+        ),
+        (
+            "ellipse",
+            NurbsCurve::conic(Vec3::ZERO, Vec3::X * 6., Vec3::Y * 4.)
+                .unwrap()
+                .into(),
+        ),
+        ("spline", spline([0.; 10])),
+        ("rounded", rounded(6., 4., 1.5)),
+        (
+            "spatial",
+            spline([0., 0.5, 1., 0.3, -0.4, -0.2, 0.6, 0.9, 0., -0.5]),
+        ),
+    ];
+    for (name, path) in &paths {
+        let end = path.range().interval.high;
+        let low = path.range().interval.low;
+        for (section, profile) in [("line", &line), ("arc", &arc)] {
+            for tolerance in [1e-6, 1e-9] {
+                let options = SheetSweepOptions {
+                    x_axis: Vec3::Z,
+                    tolerance,
+                    ..Default::default()
+                };
+                let go = |a: f64, b: f64| sweep_sheet(profile, path, a, b, &options);
+                let mid = (low + end) / 2.;
+                let t = clock();
+                say(
+                    &format!("A {name}/{section}/{tolerance:e} whole"),
+                    t,
+                    go(low, end),
+                );
+                let t = clock();
+                let first = say(
+                    &format!("A {name}/{section}/{tolerance:e} half1"),
+                    t,
+                    go(low, mid),
+                );
+                let t = clock();
+                let second = say(
+                    &format!("A {name}/{section}/{tolerance:e} half2"),
+                    t,
+                    go(mid, end),
+                );
+                if let (Some(a), Some(b)) = (first, second) {
+                    let t = clock();
+                    say(
+                        &format!("A {name}/{section}/{tolerance:e} halves sewn"),
+                        t,
+                        sew_sheets(&[&a, &b]),
+                    );
+                }
+            }
+        }
+    }
+    let ring = bezier(
+        vec![Vec3::new(5.9, 0., -0.3), Vec3::new(6.2, 0., 0.3)],
+        None,
+    );
+    say(
+        "A circle/line by revolution",
+        clock(),
+        revolved_sheet(&ring, Vec3::ZERO, Vec3::Z),
+    );
+    // B: closed sections through independent rails.
+    let conic =
+        |z: f64, a: f64, b: f64| NurbsCurve::conic(Vec3::Z * z, Vec3::X * a, Vec3::Y * b).unwrap();
+    let squircle = |z: f64, w: f64| {
+        let c = conic(z, 1., 1.);
+        let weights = (0..9).map(|i| if i % 2 == 0 { 1. } else { w }).collect();
+        NurbsCurve::new(2, c.knots().clone(), c.points().to_vec(), Some(weights))
+            .unwrap()
+            .with_periodic(true)
+            .unwrap()
+    };
+    let rail = |u: f64, bulge: Vec3| SheetGuide {
+        parameter: u,
+        curve: {
+            let p = Vec3::new((TAU * u).cos(), (TAU * u).sin(), 0.);
+            bezier(vec![p, p + bulge + Vec3::Z * 1.5, p + Vec3::Z * 3.], None)
+        },
+    };
+    let loft = |sections: Vec<NurbsCurve>, guides: Vec<SheetGuide>| {
+        loft_sheet(
+            &sections,
+            &SheetLoftOptions {
+                degree: 1,
+                parameters: Some(vec![0., 1.]),
+                guides,
+            },
+        )
+    };
+    let (same, unlike) = (
+        [conic(0., 1., 1.), conic(3., 1., 1.)].to_vec(),
+        [conic(0., 1., 1.), squircle(3., 0.9)].to_vec(),
+    );
+    for (kind, sections) in [("circles", &same), ("circle-squircle", &unlike)] {
+        say(
+            &format!("B {kind} no rail"),
+            clock(),
+            loft(sections.clone(), vec![]),
+        );
+        say(
+            &format!("B {kind} one rail"),
+            clock(),
+            loft(sections.clone(), vec![rail(0., Vec3::X * 0.4)]),
+        );
+        say(
+            &format!("B {kind} two equal corrections"),
+            clock(),
+            loft(
+                sections.clone(),
+                vec![rail(0., Vec3::X * 0.4), rail(0.5, Vec3::X * 0.4)],
+            ),
+        );
+        say(
+            &format!("B {kind} two independent rails"),
+            clock(),
+            loft(
+                sections.clone(),
+                vec![rail(0., Vec3::X * 0.4), rail(0.5, Vec3::X * -0.4)],
+            ),
+        );
+    }
+    // C: a rational network whose arcs turn through different angles.
+    for (kind, w) in [
+        ("equal arcs", [0.8, 0.8, 0.8]),
+        ("unlike arcs", [0.9, 0.7, 0.8]),
+    ] {
+        let across: Vec<_> = (0..3)
+            .map(|i| {
+                let y = Vec3::Y * i as f64;
+                bezier(
+                    vec![y, y + Vec3::X + Vec3::Z * 0.6, y + Vec3::X * 2.],
+                    Some(vec![1., w[i], 1.]),
+                )
+            })
+            .collect();
+        let mid = across.iter().map(|c| c.point(0.5)).collect::<Vec<_>>();
+        let up: Vec<_> = [
+            [Vec3::ZERO, Vec3::Y, Vec3::Y * 2.],
+            [mid[0], mid[1], mid[2]],
+            [
+                Vec3::X * 2.,
+                Vec3::X * 2. + Vec3::Y,
+                Vec3::X * 2. + Vec3::Y * 2.,
+            ],
+        ]
+        .iter()
+        .map(|p| bezier(vec![p[0], p[1] * 2. - (p[0] + p[2]) * 0.5, p[2]], None))
+        .collect();
+        say(
+            &format!("C network {kind}"),
+            clock(),
+            network_sheet(&across, &[0., 0.5, 1.], &up, &[0., 0.5, 1.]),
+        );
+        say(
+            &format!("C boundary {kind}"),
+            clock(),
+            boundary_sheet(&across[0], &up[2], &across[2], &up[0]),
+        );
+    }
+    // C again, with both families rational: circular arcs on a sphere-like cap.
+    for (kind, w) in [("shared", [0.8, 0.8, 0.8]), ("unlike", [0.9, 0.7, 0.8])] {
+        let up_weights = [1., 0.85, 1.];
+        let shape =
+            |i: usize, j: usize| Vec3::new(j as f64, i as f64, 0.3 * (i % 2 + j % 2) as f64);
+        let through = |p: [Vec3; 3], w: f64| {
+            let k = 2. * w;
+            bezier(
+                vec![p[0], (p[1] * (2. + k) - p[0] - p[2]) / k, p[2]],
+                Some(vec![1., w, 1.]),
+            )
+        };
+        let across: Vec<_> = (0..3)
+            .map(|i| through([shape(i, 0), shape(i, 1), shape(i, 2)], w[i]))
+            .collect();
+        let up: Vec<_> = (0..3)
+            .map(|j| through([shape(0, j), shape(1, j), shape(2, j)], up_weights[1]))
+            .collect();
+        say(
+            &format!("C both rational, {kind} weights"),
+            clock(),
+            network_sheet(&across, &[0., 0.5, 1.], &up, &[0., 0.5, 1.]),
+        );
+    }
+}

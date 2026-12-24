@@ -1,0 +1,30 @@
+"""Original OCCT, unchanged eps rule: effect of span layout on one unchanged surface."""
+import json
+from concurrent.futures import ProcessPoolExecutor
+from OCP.STEPControl import STEPControl_Reader
+from OCP.BRepGProp import BRepGProp
+from OCP.GProp import GProp_GProps
+from OCP.TopExp import TopExp_Explorer
+from OCP.TopAbs import TopAbs_FACE
+from OCP.TopoDS import TopoDS
+from OCP.BRep import BRep_Tool
+from OCP.Geom import Geom_BSplineSurface
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+o='/tmp/forge-closed-path-sweeps/native-0/out/';rows={r['stem']:r for r in json.load(open(o+'cases.json'))}
+def area(s,eps):
+ g=GProp_GProps()
+ if eps:BRepGProp.SurfaceProperties_s(s,g,eps,False)
+ else:BRepGProp.SurfaceProperties_s(s,g)
+ return g.Mass()
+def go(stem):
+ r=STEPControl_Reader();r.ReadFile(o+stem+'-Ap214.step');r.SetSystemLengthUnit(1000.);r.TransferRoots();s=r.OneShape();n=rows[stem]['native_area']
+ surf=BRep_Tool.Surface_s(TopoDS.Face_s(TopExp_Explorer(s,TopAbs_FACE).Current()));l=[('as read',area(s,1e-12)/n-1),('default',area(s,None)/n-1)]
+ v=[surf.VKnot(i) for i in range(1,surf.NbVKnots()+1)];gaps=sorted(b-a for a,b in zip(v,v[1:]))
+ for k in ([.5],[.25,.5,.75],[i/8 for i in range(1,8)]):
+  b=Geom_BSplineSurface.DownCast_s(surf.Copy()) if hasattr(Geom_BSplineSurface,'DownCast_s') else surf.Copy()
+  for x in k:b.InsertUKnot(x,1,1e-12,False)
+  l.append((len(k)+1,area(BRepBuilderAPI_MakeFace(b,1e-7).Face(),1e-12)/n-1))
+ return stem,rows[stem]['controls'],'smallest v spans',gaps[:3],l
+if __name__=='__main__':
+ with ProcessPoolExecutor(4) as p:
+  for x in p.map(go,['circle-bend-1-false-false-first','spatial-bend-1-false-false-first','rounded-bend-1-false-false-first','rounded-arc-1-false-false-first']):print(*x,flush=True)

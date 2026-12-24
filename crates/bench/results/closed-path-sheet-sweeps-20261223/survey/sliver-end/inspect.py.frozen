@@ -1,0 +1,16 @@
+import sys,json;sys.path.insert(0,'crates/bench/results/closed-path-sheet-sweeps-20261223')
+import referee as R,numpy as np
+from pathlib import Path
+o=Path('/tmp/forge-closed-path-sweeps/native-2/out');rows={r['stem']:r for r in json.load(open(o/'cases.json'))}
+for st in ('rounded-arc-0.01-true-false-piece2','rounded-arc-0.01-false-true-piece2'):
+ r=rows[st];m,P,N,x=R.examine(o/(st+'-Ap214.step'),r);p,n=R.expected(r,x);e=np.linalg.norm(N-n,axis=-1)
+ print(st,r['part'],'closed-u',x,'bad samples',int((e>1e-5).sum()),'of',e.size,np.argwhere(e>1e-5)[:3].tolist(),[N[0,j].round(6).tolist() for j in(0,32,64)],[n[0,j].round(6).tolist() for j in(0,32,64)])
+ s=R.sweep(R.key(r));t=np.array([s.a,(s.a+s.b)/2,s.b]);print('  dP',s.travel(t)[1].round(4).tolist(),'x',s.breaks.tolist())
+from OCP.STEPControl import STEPControl_Reader
+from OCP.TopExp import TopExp_Explorer
+from OCP.TopAbs import TopAbs_FACE
+from OCP.TopoDS import TopoDS
+from OCP.BRep import BRep_Tool
+for st in ('rounded-arc-0.01-true-false-piece2','rounded-arc-0.01-false-true-piece2'):
+ r=STEPControl_Reader();r.ReadFile(str(o/(st+'-Ap214.step')));r.TransferRoots();s=BRep_Tool.Surface_s(TopoDS.Face_s(TopExp_Explorer(r.OneShape(),TopAbs_FACE).Current()))
+ k=[s.VKnot(i) for i in range(1,s.NbVKnots()+1)];print(st,rows[st]['controls'],'last knots',[repr(x) for x in k[-3:]],'smallest span',min(b-a for a,b in zip(k,k[1:])),'last poles',[[round(getattr(s.Pole(1,j),c)(),12) for c in'XYZ'] for j in range(s.NbVPoles()-3,s.NbVPoles()+1)])

@@ -1,0 +1,136 @@
+{
+  "label": "final-0",
+  "pid": 65921,
+  "runner_sha256": "9652481066de4cc9ed98c4edd3c9040bfbf30d02fc8d6bbc5adfea3573a6a3f6",
+  "started": "2026-12-23T18:48:01.961924-08:00",
+  "minimum_free_bytes": 37897359360,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--release",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "closed_path_sheet_sweeps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "allowed_exits": [
+        0,
+        101
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T18:48:02.043361-08:00",
+      "exit_code": 0,
+      "seconds": 1.5,
+      "log_sha256": "616f326fafc53f91eece87d45831d7a88e8159a401790bcdbd7181661191fd32"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "closed_path_sheet_sweeps",
+        "--example",
+        "surfacing_gap_survey"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "1.log",
+      "started": "2026-12-23T18:48:03.555875-08:00",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log_sha256": "93f57df8d9e77f2fd7c3f32601961bfacb753f29c3239ee33a5eea2a819cf17f"
+    },
+    {
+      "command": [
+        "target/release/examples/surfacing_gap_survey"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "2.log",
+      "started": "2026-12-23T18:48:04.571098-08:00",
+      "exit_code": 0,
+      "seconds": 34.6,
+      "log_sha256": "f7f561ac16c8a2aa6d071152479a7108cdd1182039d54e11ab9b505f29d5ea76"
+    },
+    {
+      "command": [
+        "target/release/examples/closed_path_sheet_sweeps",
+        "/tmp/forge-closed-path-sweeps/final-0/out"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "3.log",
+      "started": "2026-12-23T18:48:39.156196-08:00",
+      "exit_code": 0,
+      "seconds": 77.2,
+      "log_sha256": "161d5e12cbcbe5564d55cc99455a2cfb119e7981acbfecc9359705f78fca75ad"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py",
+        "/tmp/forge-closed-path-sweeps/final-0/out",
+        "baseline"
+      ],
+      "allowed_exits": [
+        0,
+        1
+      ],
+      "log": "4.log",
+      "started": "2026-12-23T18:49:56.334958-08:00",
+      "exit_code": 0,
+      "seconds": 13.5,
+      "log_sha256": "352660a169a58b0e356a6184769a2f785365da81a38b332ceb053774f8a3d6f1"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "crates/bench/results/closed-path-sheet-sweeps-20261223/selftest.py",
+        "/tmp/forge-closed-path-sweeps/final-0/selftest",
+        "/tmp/forge-closed-path-sweeps/final-0/out"
+      ],
+      "allowed_exits": [
+        0,
+        1
+      ],
+      "log": "5.log",
+      "started": "2026-12-23T18:50:09.877064-08:00",
+      "exit_code": 0,
+      "seconds": 9.5,
+      "log_sha256": "8a606817329cbb1174764fe17c4610f34a7ca8d7dd44cbe393368e366adc921c"
+    }
+  ],
+  "state": "complete",
+  "updated": "2026-12-23T18:50:19.405051-08:00",
+  "free_bytes": 37903081472,
+  "ppid": 1,
+  "head": "f31e5f772a3a56b4083ee0d8a42f191608c4e8e1",
+  "tree_status": [
+    "?? crates/bench/examples/closed_path_sheet_sweeps.rs",
+    "?? crates/bench/examples/surfacing_gap_survey.rs",
+    "?? crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-20261223/run.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-20261223/selftest.py"
+  ],
+  "tree_sha256": {
+    "crates/bench/examples/closed_path_sheet_sweeps.rs": "888ab1f0a8c5583f606679ac0c85acb2e829983b8aa31d0a782db32891a42404",
+    "crates/bench/examples/surfacing_gap_survey.rs": "6a31aae1bc378250965dd86ae2819cd2a012e5aea77ce567109187aa43a11650",
+    "crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py": "ba6be7e5db25e255d7d70864b24bc02933bbf1420d30d13e49ebb6e840c167e5",
+    "crates/bench/results/closed-path-sheet-sweeps-20261223/run.py": "9652481066de4cc9ed98c4edd3c9040bfbf30d02fc8d6bbc5adfea3573a6a3f6",
+    "crates/bench/results/closed-path-sheet-sweeps-20261223/selftest.py": "1c88158d6d2bc6028fa0760b10b40f523b94ce0543f324499c0a59846da28bf6"
+  }
+}
