@@ -338,19 +338,29 @@ fn keep_apart(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     })
 }
 
-/// Whether boxes known to hold two faces overlap in no more than a sheet
-/// twice the tolerance thick. Only faces for which such a box can be
-/// found are judged so.
+/// Whether two faces can be seen to overlap in no more than a sheet twice
+/// the tolerance thick: along an axis of the model, or along a direction
+/// either face has of its own, the stretches known to hold them share no
+/// more than that. Only faces whose hold can be found are judged so. The
+/// faces' own directions make the answer the same however the bodies are
+/// turned in space.
 fn only_touch(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
-    let (Some(a), Some(b)) = (bodies[0].exact_box(faces[0]), bodies[1].exact_box(faces[1])) else {
+    let (Some(a), Some(b)) = (bodies[0].hold(faces[0]), bodies[1].hold(faces[1])) else {
         return false;
     };
-    let depth =
-        |low_a: f64, high_a: f64, low_b: f64, high_b: f64| high_a.min(high_b) - low_a.max(low_b);
-    let least = depth(a.min.x, a.max.x, b.min.x, b.max.x)
-        .min(depth(a.min.y, a.max.y, b.min.y, b.max.y))
-        .min(depth(a.min.z, a.max.z, b.min.z, b.max.z));
-    least <= 2.0 * merge
+    let mut ways = vec![Vec3::X, Vec3::Y, Vec3::Z];
+    ways.extend(a.ways());
+    ways.extend(b.ways());
+    ways.into_iter().any(|way| {
+        let spans = [a.extent(way), b.extent(way)];
+        let depth = spans[0].1.min(spans[1].1) - spans[0].0.max(spans[1].0);
+        // The stretches hold the faces' edges, or they are not to be trusted.
+        let slack = |span: (f64, f64), k: usize| {
+            1e-9 * (1.0 + (span.1 - span.0).abs()) + bodies[k].tolerance
+        };
+        depth <= 2.0 * merge
+            && (0..2).all(|k| bodies[k].within(faces[k], way, spans[k], slack(spans[k], k)))
+    })
 }
 
 /// The cuts of `curve` at those of `points` that are on it, each point
