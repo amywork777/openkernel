@@ -1,0 +1,70 @@
+import sys,time;sys.path.insert(0,'crates/bench/results/closed-path-sheet-sweeps-20261223');sys.dont_write_bytecode=True
+import numpy as np,math,referee as R
+from scipy.integrate import quad
+from OCP.gp import *
+from OCP.Geom import Geom_BSplineCurve,Geom_BezierCurve
+from OCP.TColgp import *
+from OCP.TColStd import *
+from OCP.BRepBuilderAPI import *
+from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipeShell
+from OCP.GeomAPI import GeomAPI_Interpolate
+from OCP.BRepFill import BRepFill_TypeOfContact
+from OCP.BRep import BRep_Tool
+from OCP.TopoDS import TopoDS
+row=dict(path='spatial',profile='bend',twist=[0.],law=[1.],reverse=False,part=[0,1])
+for rev in(False,True):
+ for prof in('bend','arc'):
+  row.update(reverse=rev,profile=prof);S=R.Sweep(row);path=R.Path3('spatial');sg=-1. if rev else 1.
+  third=path.s.derivative(3)
+  def frenet(t):
+   p,d,dd=S.travel(np.asarray(t,float));b=np.cross(d,dd);T=R.unit(d);B=R.unit(b);return p,T,np.cross(B,T),B
+  def rate(t):
+   p,d,dd=S.travel(np.array(t));m=1-t if rev else t;ddd=third(m)*sg;b=np.cross(d,dd);return float(b@ddd/(b@b)*np.linalg.norm(d))
+  t=np.linspace(0,1,2001);p,d,dd=S.travel(t);k=np.linalg.norm(np.cross(d,dd),axis=1)/np.linalg.norm(d,axis=1)**3
+  total=sum(quad(rate,a,b,epsabs=1e-13,epsrel=1e-13,limit=400)[0] for a,b in zip(S.breaks,S.breaks[1:]))
+  angle=math.remainder(-total,2*math.pi);print(rev,prof,'min curvature',k.min(),'torsion angle',angle,'ODE',S.angle,'diff',angle-S.angle)
+  # cumulative by Gauss panels on a fine grid
+  n=800;g=np.linspace(0,1,n+1);x,w=np.polynomial.legendre.leggauss(12);c=[0.]
+  for a,b in zip(g,g[1:]):c.append(c[-1]+(b-a)/2*sum(wi*rate(a+(b-a)*(xi+1)/2) for xi,wi in zip(x,w)))
+  c=np.array(c);p,T,N,B=frenet(g);z=R.unit(R.Z-T[0]*(R.Z@T[0]));phi=math.atan2(z@B[0],z@N[0])-c-angle*g
+  X=np.cos(phi)[:,None]*N+np.sin(phi)[:,None]*B;ref=S(np.array(0.),g) ;print('  total fine',c[-1]-total)
+  # OCCT
+  P=lambda q:gp_Pnt(*map(float,q));ctl=path.controls[:10]
+  a10=TColgp_Array1OfPnt(1,10);[a10.SetValue(i+1,P(ctl[i])) for i in range(10)];kn=TColStd_Array1OfReal(1,11);mu=TColStd_Array1OfInteger(1,11)
+  for i in range(11):kn.SetValue(i+1,i/10);mu.SetValue(i+1,1)
+  spine=Geom_BSplineCurve(a10,kn,mu,3,True)
+  q=spine.Value(.13);print('  spine',np.array([q.X(),q.Y(),q.Z()])-path.s(.13))
+  if rev:spine.Reverse()
+  q=spine.Value(.13);print('  spine travelled',spine.FirstParameter(),spine.LastParameter(),np.array([q.X(),q.Y(),q.Z()])-S.travel(np.array(.13))[0])
+  wire=BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(spine,0.,1.).Edge()).Wire()
+  h=TColgp_HArray1OfPnt(1,n);hp=TColStd_HArray1OfReal(1,n+1);A=p+2.*X
+  for i in range(n):h.SetValue(i+1,P(A[i]))
+  for i in range(n+1):hp.SetValue(i+1,float(g[i]))
+  I=GeomAPI_Interpolate(h,hp,True,1e-12);I.Perform();guide=I.Curve()
+  gw=BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(guide,0.,1.).Edge()).Wire()
+  poles=[(-.3,-.2),(-.1,.3),(.1,-.3),(.3,.2)] if prof=='bend' else [(0,0),(0,.5),(.5,.5)]
+  y=np.cross(T[0],X[0]);qa=TColgp_Array1OfPnt(1,len(poles));[qa.SetValue(i+1,P(p[0]+X[0]*u+y*v)) for i,(u,v) in enumerate(poles)]
+  if prof=='bend':
+   bz=Geom_BezierCurve(qa)
+  else:
+   ww=TColStd_Array1OfReal(1,3);[ww.SetValue(i+1,v) for i,v in enumerate((1.,R.H,1.))];bz=Geom_BezierCurve(qa,ww)
+  pw=BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(bz).Edge()).Wire()
+  area=S.area(40)
+  for mode in('corrected-frenet','guide'):
+   s0=time.time();m=BRepOffsetAPI_MakePipeShell(wire)
+   if mode=='guide':m.SetMode(gw,False,BRepFill_TypeOfContact.BRepFill_NoContact)
+   else:m.SetMode(False)
+   m.SetTolerance(1e-8,1e-8,1e-8)
+   try:m.SetMaxDegree(8);m.SetMaxSegments(2000)
+   except Exception as e:print(e)
+   m.Add(pw);
+   try:m.Build()
+   except Exception as e:print('  ',mode,repr(e));continue
+   if not m.IsDone():print('  ',mode,'not done',m.GetStatus());continue
+   s=m.Shape();G=R.GProp_GProps();R.BRepGProp.SurfaceProperties_s(s,G,1e-12,False);ff=R.entities(s,R.TopAbs_FACE)
+   su=BRep_Tool.Surface_s(TopoDS.Face_s(ff[0]));worst=0
+   b=R.BRepTools.UVBounds_s(TopoDS.Face_s(ff[0]))
+   for i in range(9):
+    for j in range(65):
+     v=su.Value(b[0]+(b[1]-b[0])*i/8,b[2]+(b[3]-b[2])*j/64);worst=max(worst,np.abs(np.array([v.X(),v.Y(),v.Z()])-S(np.array(i/8),np.array(j/64))[0]).max())
+   print('  ',mode,'faces',len(ff),'valid',R.BRepCheck_Analyzer(s).IsValid(),'area rel',G.Mass()/area-1,'pos',worst,'surface error',m.ErrorOnSurface(),b,round(time.time()-s0,2),flush=True)

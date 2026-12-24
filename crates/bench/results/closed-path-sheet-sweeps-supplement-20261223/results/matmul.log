@@ -1,0 +1,5 @@
+numpy 2.0.2 BLAS accelerate
+ones | product exact: yes | einsum with every fault raised: exact | matmul said: ['divide by zero encountered in matmul', 'invalid value encountered in matmul', 'overflow encountered in matmul']
+ring-sized values | product exact: yes | einsum with every fault raised: exact | matmul said: ['divide by zero encountered in matmul', 'invalid value encountered in matmul', 'overflow encountered in matmul']
+eight rows of ones | product exact: yes | einsum with every fault raised: exact | matmul said: nothing
+RESULT status flags raised inside the BLAS kernel, not by the data

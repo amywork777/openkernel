@@ -1,0 +1,22 @@
+RESULT passed {
+ "circle": {
+  "position_error": 2.3995007704916744e-11,
+  "normal_error": 2.839653254216172e-09
+ },
+ "ellipse": {
+  "position_error": 7.131113658608687e-11,
+  "normal_error": 1.1784334975023558e-08
+ },
+ "spline": {
+  "position_error": 4.8194418175653175e-11,
+  "normal_error": 5.107846710711227e-09
+ },
+ "rounded": {
+  "position_error": 2.7275865389786122e-11,
+  "normal_error": 6.469591726650215e-09
+ },
+ "spatial": {
+  "position_error": 4.842851659823e-11,
+  "normal_error": 4.998079496870212e-09
+ }
+}

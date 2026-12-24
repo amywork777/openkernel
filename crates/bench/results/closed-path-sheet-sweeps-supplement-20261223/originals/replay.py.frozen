@@ -1,0 +1,37 @@
+"""Replays this session's own edits of the two sources, keeping each state whose hash a run recorded."""
+import json,os,re,hashlib,subprocess
+from pathlib import Path
+base=Path('/tmp/forge-closed-path-sweeps');out=Path('/tmp/forge-closed-path-supplement/sources');work=out/'work';work.mkdir(parents=True,exist_ok=True)
+want={}
+for n in('native-0','native-1','native-2','native-3','final-0'):
+ for p,h in json.load(open(base/n/'status.json')).get('tree_sha256',{}).items():
+  if p.endswith(('closed_path_sheet_sweeps.rs','sweeps-20261223/referee.py')):want.setdefault(h,[]).append((n,'tree at start',Path(p).name))
+ f=base/n/'out/referee.json'
+ if f.exists():want.setdefault(json.load(open(f))['script_sha256'],[]).append((n,'judged by','referee.py'))
+cmds=[]
+for line in open(os.path.expanduser('~/.claude/projects/-Users-amyzhou--codex-worktrees-62b9-openkernel/01a2a468-fb90-764e-890d-02403da748b0.jsonl')):
+ try:m=json.loads(line).get('message',{})
+ except Exception:continue
+ for c in m.get('content',[]) if isinstance(m.get('content'),list) else []:
+  if c.get('type')=='tool_use' and c['name']=='Bash':cmds.append(c['input'].get('command',''))
+files={'closed_path_sheet_sweeps.rs':work/'closed_path_sheet_sweeps.rs','referee.py':work/'referee.py'};found={}
+def look():
+ for k,p in files.items():
+  if p.exists():
+   h=hashlib.sha256(p.read_bytes()).hexdigest()
+   if h in want and h not in found:found[h]=k;(out/f"{want[h][0][0]}-{k}").write_bytes(p.read_bytes())
+real={'closed_path_sheet_sweeps.rs':'crates/bench/examples/closed_path_sheet_sweeps.rs','referee.py':'crates/bench/results/closed-path-sheet-sweeps-20261223/referee.py'}
+for c in cmds:
+ if 'closed-path-sheet-sweeps-supplement' in c:break
+ for k,mark in(('closed_path_sheet_sweeps.rs',"cat > crates/bench/examples/closed_path_sheet_sweeps.rs <<'E'\n"),('referee.py',"cat > $D/referee.py <<'E'\n")):
+  if mark in c:files[k].write_text(c.split(mark)[1].split("\nE\n")[0]+'\n');look()
+ for b in re.findall(r"python3 - <<'E'\n(.*?)\nE(?:\n|$)",c,re.S):
+  if ".write(s)" in b and any(r in b for r in real.values()):
+   for k,r in real.items():b=b.replace(r,str(files[k]))
+   b=b.replace("p='crates/bench/examples/surfacing_gap_survey.rs';","continue_=1;p='/dev/null';") if 0 else b
+   parts=re.split(r"(?=^p=')",b,flags=re.M);b=''.join(x for x in parts if not x.startswith("p='crates/bench/examples/surfacing"))
+   try:exec(b,{})
+   except Exception as e:print('step failed',repr(e)[:200])
+   look()
+ if 'rustfmt --edition 2021 crates/bench/examples/closed_path_sheet_sweeps.rs' in c:subprocess.run([os.path.expanduser('~/.cargo/bin/rustfmt'),'--edition','2021',str(files['closed_path_sheet_sweeps.rs'])]);look()
+for h,w in want.items():print('recovered' if h in found else 'MISSING  ',h[:16],w)

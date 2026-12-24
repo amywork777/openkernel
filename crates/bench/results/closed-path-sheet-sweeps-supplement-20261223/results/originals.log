@@ -1,0 +1,7 @@
+RESULT 128 missed records, 256 files, area misses resolved by a tighter Eps: 0 of 120
+{"run": "final-0", "profile": "arc profile", "path": "rounded", "failure": "AssertionError('area budget')", "records": 8, "original": 5.075460305703494e-06, "best_with_tighter_eps": 4.561473311293085e-06}
+{"run": "native-0", "profile": "S profile", "path": "rounded", "failure": "AssertionError('area budget')", "records": 16, "original": 1.355320249196712e-05, "best_with_tighter_eps": 1.169814490387111e-06}
+{"run": "native-0", "profile": "S profile", "path": "smooth", "failure": "AssertionError('area budget')", "records": 80, "original": 1.3553916556885426e-05, "best_with_tighter_eps": 1.1691016175152669e-06}
+{"run": "native-0", "profile": "arc profile", "path": "rounded", "failure": "AssertionError('area budget')", "records": 16, "original": 5.0754603094782524e-06, "best_with_tighter_eps": 4.561473311293085e-06}
+{"run": "native-2", "profile": "S profile", "path": "rounded", "failure": "AssertionError('normal budget')", "records": 4, "original": 3.6637359812630166e-14, "best_with_tighter_eps": 2.220446049250313e-16}
+{"run": "native-2", "profile": "arc profile", "path": "rounded", "failure": "AssertionError('normal budget')", "records": 4, "original": 1.7208456881689926e-14, "best_with_tighter_eps": 1.7763568394002505e-15}

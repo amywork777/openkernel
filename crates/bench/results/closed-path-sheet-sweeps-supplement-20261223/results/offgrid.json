@@ -1,0 +1,892 @@
+{
+ "state": "passed",
+ "script_sha256": "530ed3790a72d972ff9f612af91bd6908f7e99d39a8824d8a04b0cf0fb806cbe",
+ "worst_by_path": {
+  "circle": {
+   "position_error": 2.3995007704916744e-11,
+   "normal_error": 2.839653254216172e-09
+  },
+  "ellipse": {
+   "position_error": 7.131113658608687e-11,
+   "normal_error": 1.1784334975023558e-08
+  },
+  "spline": {
+   "position_error": 4.8194418175653175e-11,
+   "normal_error": 5.107846710711227e-09
+  },
+  "rounded": {
+   "position_error": 2.7275865389786122e-11,
+   "normal_error": 6.469591726650215e-09
+  },
+  "spatial": {
+   "position_error": 4.842851659823e-11,
+   "normal_error": 4.998079496870212e-09
+  }
+ },
+ "results": [
+  {
+   "stem": "circle-bend-0.01-false-true-first",
+   "path": "circle",
+   "position_error": 2.289645165927365e-13,
+   "normal_error": 2.839653254216172e-09
+  },
+  {
+   "stem": "circle-bend-0.01-false-true-second",
+   "path": "circle",
+   "position_error": 2.288314823870879e-13,
+   "normal_error": 2.8384623548126957e-09
+  },
+  {
+   "stem": "circle-arc-0.01-false-true-first",
+   "path": "circle",
+   "position_error": 2.407629149487332e-13,
+   "normal_error": 2.8321130261124886e-09
+  },
+  {
+   "stem": "circle-arc-0.01-false-true-second",
+   "path": "circle",
+   "position_error": 2.4060087820414787e-13,
+   "normal_error": 2.835719696557558e-09
+  },
+  {
+   "stem": "ellipse-bend-0.01-false-true-first",
+   "path": "ellipse",
+   "position_error": 4.1453838176535967e-13,
+   "normal_error": 4.521148714745083e-09
+  },
+  {
+   "stem": "ellipse-bend-0.01-false-true-second",
+   "path": "ellipse",
+   "position_error": 4.145628225265092e-13,
+   "normal_error": 4.522249131387019e-09
+  },
+  {
+   "stem": "ellipse-arc-0.01-false-true-first",
+   "path": "ellipse",
+   "position_error": 7.130759470585669e-13,
+   "normal_error": 1.1782071392721276e-08
+  },
+  {
+   "stem": "ellipse-arc-0.01-false-true-second",
+   "path": "ellipse",
+   "position_error": 7.131283983084672e-13,
+   "normal_error": 1.1778507169713137e-08
+  },
+  {
+   "stem": "spline-bend-0.01-false-true-first",
+   "path": "spline",
+   "position_error": 4.3518776973012806e-13,
+   "normal_error": 8.311166255620702e-10
+  },
+  {
+   "stem": "spline-bend-0.01-false-true-second",
+   "path": "spline",
+   "position_error": 4.307233242542681e-13,
+   "normal_error": 1.302165471063895e-09
+  },
+  {
+   "stem": "spline-arc-0.01-false-true-first",
+   "path": "spline",
+   "position_error": 4.4782600041975764e-13,
+   "normal_error": 4.138273450338843e-09
+  },
+  {
+   "stem": "spline-arc-0.01-false-true-second",
+   "path": "spline",
+   "position_error": 4.002535700505029e-13,
+   "normal_error": 4.306366373872846e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece0",
+   "path": "rounded",
+   "position_error": 1.4936523181711914e-15,
+   "normal_error": 7.882377768156078e-13
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece1",
+   "path": "rounded",
+   "position_error": 2.3162573144598506e-13,
+   "normal_error": 6.4585299955837266e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece2",
+   "path": "rounded",
+   "position_error": 1.4217791915866692e-15,
+   "normal_error": 9.872824154292024e-13
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece3",
+   "path": "rounded",
+   "position_error": 2.3132540442705893e-13,
+   "normal_error": 6.469591726650215e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece4",
+   "path": "rounded",
+   "position_error": 1.793620188084545e-15,
+   "normal_error": 1.170347617447567e-12
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece5",
+   "path": "rounded",
+   "position_error": 2.314656321546429e-13,
+   "normal_error": 6.4542685446578036e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece6",
+   "path": "rounded",
+   "position_error": 1.4895204919483639e-15,
+   "normal_error": 5.547513640773928e-13
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece7",
+   "path": "rounded",
+   "position_error": 2.3197575438239633e-13,
+   "normal_error": 6.4588499038360164e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-false-true-piece8",
+   "path": "rounded",
+   "position_error": 1.4936523181711914e-15,
+   "normal_error": 1.1126841207340767e-12
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece0",
+   "path": "rounded",
+   "position_error": 1.793620188084545e-15,
+   "normal_error": 6.313688506986277e-13
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece1",
+   "path": "rounded",
+   "position_error": 2.727277491937149e-13,
+   "normal_error": 6.456705642596004e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece2",
+   "path": "rounded",
+   "position_error": 1.8343894894033213e-15,
+   "normal_error": 2.81971475883873e-13
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece3",
+   "path": "rounded",
+   "position_error": 2.730376791116595e-13,
+   "normal_error": 6.461602796983534e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece4",
+   "path": "rounded",
+   "position_error": 2.0977046352944823e-15,
+   "normal_error": 8.532318512527497e-13
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece5",
+   "path": "rounded",
+   "position_error": 2.727618241531412e-13,
+   "normal_error": 6.45119390527462e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece6",
+   "path": "rounded",
+   "position_error": 1.900395703982448e-15,
+   "normal_error": 2.8581240615229545e-13
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece7",
+   "path": "rounded",
+   "position_error": 2.7291883483048056e-13,
+   "normal_error": 6.4600247257319205e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-piece8",
+   "path": "rounded",
+   "position_error": 1.8610729195778454e-15,
+   "normal_error": 9.32711056261716e-13
+  },
+  {
+   "stem": "spatial-bend-0.01-false-true-first",
+   "path": "spatial",
+   "position_error": 4.793245159141351e-13,
+   "normal_error": 2.771923681295652e-09
+  },
+  {
+   "stem": "spatial-bend-0.01-false-true-second",
+   "path": "spatial",
+   "position_error": 3.9324525815433e-13,
+   "normal_error": 1.0445023152393176e-09
+  },
+  {
+   "stem": "spatial-arc-0.01-false-true-first",
+   "path": "spatial",
+   "position_error": 4.080590254220243e-13,
+   "normal_error": 4.145278836847319e-09
+  },
+  {
+   "stem": "spatial-arc-0.01-false-true-second",
+   "path": "spatial",
+   "position_error": 4.1366582133130414e-13,
+   "normal_error": 3.7102039770163056e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-0.01-false-true-first",
+   "path": "ellipse",
+   "position_error": 4.3231766678743396e-13,
+   "normal_error": 4.5191291212355656e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-0.01-false-true-second",
+   "path": "ellipse",
+   "position_error": 3.943377154032174e-13,
+   "normal_error": 4.649644459591377e-09
+  },
+  {
+   "stem": "circle-bend-0.01-true-false-first",
+   "path": "circle",
+   "position_error": 2.2888493102293074e-13,
+   "normal_error": 2.8295532155437343e-09
+  },
+  {
+   "stem": "circle-bend-0.01-true-false-second",
+   "path": "circle",
+   "position_error": 2.2888342452437866e-13,
+   "normal_error": 2.829553093083074e-09
+  },
+  {
+   "stem": "circle-arc-0.01-true-false-first",
+   "path": "circle",
+   "position_error": 2.2150841685055663e-13,
+   "normal_error": 2.8294537649619717e-09
+  },
+  {
+   "stem": "circle-arc-0.01-true-false-second",
+   "path": "circle",
+   "position_error": 2.2149637328873643e-13,
+   "normal_error": 2.829453642496437e-09
+  },
+  {
+   "stem": "ellipse-bend-0.01-true-false-first",
+   "path": "ellipse",
+   "position_error": 4.146917679120219e-13,
+   "normal_error": 4.512843424694594e-09
+  },
+  {
+   "stem": "ellipse-bend-0.01-true-false-second",
+   "path": "ellipse",
+   "position_error": 4.1469148390911947e-13,
+   "normal_error": 4.512843241003525e-09
+  },
+  {
+   "stem": "ellipse-arc-0.01-true-false-first",
+   "path": "ellipse",
+   "position_error": 4.277519445645776e-13,
+   "normal_error": 6.775788635537672e-09
+  },
+  {
+   "stem": "ellipse-arc-0.01-true-false-second",
+   "path": "ellipse",
+   "position_error": 4.27738739598278e-13,
+   "normal_error": 6.775788451840657e-09
+  },
+  {
+   "stem": "spline-bend-0.01-true-false-first",
+   "path": "spline",
+   "position_error": 4.533896290250331e-13,
+   "normal_error": 1.3634780884769832e-09
+  },
+  {
+   "stem": "spline-bend-0.01-true-false-second",
+   "path": "spline",
+   "position_error": 4.3846489476037853e-13,
+   "normal_error": 7.909064179566584e-10
+  },
+  {
+   "stem": "spline-arc-0.01-true-false-first",
+   "path": "spline",
+   "position_error": 4.819515468819108e-13,
+   "normal_error": 5.107846710711227e-09
+  },
+  {
+   "stem": "spline-arc-0.01-true-false-second",
+   "path": "spline",
+   "position_error": 4.800378598948591e-13,
+   "normal_error": 4.349566331325763e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece0",
+   "path": "rounded",
+   "position_error": 4.4620682554716235e-17,
+   "normal_error": 2.6718640357676404e-14
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece1",
+   "path": "rounded",
+   "position_error": 2.318348155873289e-13,
+   "normal_error": 6.4563118056590405e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece2",
+   "path": "rounded",
+   "position_error": 4.906970153210982e-17,
+   "normal_error": 1.0817498053017124e-14
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece3",
+   "path": "rounded",
+   "position_error": 2.318332105000143e-13,
+   "normal_error": 6.456163769020148e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece4",
+   "path": "rounded",
+   "position_error": 5.2509423433215845e-17,
+   "normal_error": 1.7104422542462145e-14
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece5",
+   "path": "rounded",
+   "position_error": 2.3184439624073823e-13,
+   "normal_error": 6.456355757126045e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece6",
+   "path": "rounded",
+   "position_error": 5.594987467379873e-17,
+   "normal_error": 1.0790009607603704e-14
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece7",
+   "path": "rounded",
+   "position_error": 2.318539769144002e-13,
+   "normal_error": 6.45606511378537e-09
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-piece8",
+   "path": "rounded",
+   "position_error": 4.0462680729596775e-17,
+   "normal_error": 2.671876790851793e-14
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece0",
+   "path": "rounded",
+   "position_error": 4.5002618892067853e-17,
+   "normal_error": 1.676111826621377e-14
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece1",
+   "path": "rounded",
+   "position_error": 2.0455693581962857e-13,
+   "normal_error": 6.456631571282551e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece2",
+   "path": "rounded",
+   "position_error": 5.0517771678976687e-17,
+   "normal_error": 3.1906730277874985e-15
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece3",
+   "path": "rounded",
+   "position_error": 2.0455533112228056e-13,
+   "normal_error": 6.4562411668256345e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece4",
+   "path": "rounded",
+   "position_error": 5.605063087764203e-17,
+   "normal_error": 8.594906570342444e-15
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece5",
+   "path": "rounded",
+   "position_error": 2.045681224523685e-13,
+   "normal_error": 6.4563613687034224e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece6",
+   "path": "rounded",
+   "position_error": 5.594987467379873e-17,
+   "normal_error": 3.946630870479397e-15
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece7",
+   "path": "rounded",
+   "position_error": 2.0456227083292172e-13,
+   "normal_error": 6.456242429475169e-09
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-piece8",
+   "path": "rounded",
+   "position_error": 3.5452343814505827e-17,
+   "normal_error": 1.6761830659724906e-14
+  },
+  {
+   "stem": "spatial-bend-0.01-true-false-first",
+   "path": "spatial",
+   "position_error": 4.000871757902725e-13,
+   "normal_error": 1.3490640426457307e-09
+  },
+  {
+   "stem": "spatial-bend-0.01-true-false-second",
+   "path": "spatial",
+   "position_error": 4.788268774141703e-13,
+   "normal_error": 4.998051742602054e-09
+  },
+  {
+   "stem": "spatial-arc-0.01-true-false-first",
+   "path": "spatial",
+   "position_error": 4.718011958973344e-13,
+   "normal_error": 4.994040542502336e-09
+  },
+  {
+   "stem": "spatial-arc-0.01-true-false-second",
+   "path": "spatial",
+   "position_error": 4.829043435703627e-13,
+   "normal_error": 3.883934392631169e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-0.01-true-false-first",
+   "path": "ellipse",
+   "position_error": 4.322541226732971e-13,
+   "normal_error": 4.51800149761396e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-0.01-true-false-second",
+   "path": "ellipse",
+   "position_error": 3.942536431252679e-13,
+   "normal_error": 4.641286964692602e-09
+  },
+  {
+   "stem": "circle-bend-1-false-false-first",
+   "path": "circle",
+   "position_error": 2.2885693271473907e-11,
+   "normal_error": 2.8295578050999957e-09
+  },
+  {
+   "stem": "circle-bend-1-false-false-second",
+   "path": "circle",
+   "position_error": 2.28870418896707e-11,
+   "normal_error": 2.8295579275613818e-09
+  },
+  {
+   "stem": "circle-arc-1-false-false-first",
+   "path": "circle",
+   "position_error": 2.399433339136182e-11,
+   "normal_error": 2.8295341830501047e-09
+  },
+  {
+   "stem": "circle-arc-1-false-false-second",
+   "path": "circle",
+   "position_error": 2.3995007704916744e-11,
+   "normal_error": 2.8295340605853868e-09
+  },
+  {
+   "stem": "ellipse-bend-1-false-false-first",
+   "path": "ellipse",
+   "position_error": 4.1469914376231206e-11,
+   "normal_error": 4.511707358342972e-09
+  },
+  {
+   "stem": "ellipse-bend-1-false-false-second",
+   "path": "ellipse",
+   "position_error": 4.1470545225982504e-11,
+   "normal_error": 4.511707484745657e-09
+  },
+  {
+   "stem": "ellipse-arc-1-false-false-first",
+   "path": "ellipse",
+   "position_error": 7.131113658608687e-11,
+   "normal_error": 1.1784334975023558e-08
+  },
+  {
+   "stem": "ellipse-arc-1-false-false-second",
+   "path": "ellipse",
+   "position_error": 7.131074208883868e-11,
+   "normal_error": 1.1784334791326385e-08
+  },
+  {
+   "stem": "spline-bend-1-false-false-first",
+   "path": "spline",
+   "position_error": 4.3496927831109276e-11,
+   "normal_error": 8.324200213494333e-10
+  },
+  {
+   "stem": "spline-bend-1-false-false-second",
+   "path": "spline",
+   "position_error": 4.304837334025224e-11,
+   "normal_error": 1.3024907144641444e-09
+  },
+  {
+   "stem": "spline-arc-1-false-false-first",
+   "path": "spline",
+   "position_error": 4.4782054271254413e-11,
+   "normal_error": 4.1387566812227206e-09
+  },
+  {
+   "stem": "spline-arc-1-false-false-second",
+   "path": "spline",
+   "position_error": 3.998690974485677e-11,
+   "normal_error": 4.30576731171313e-09
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece0",
+   "path": "rounded",
+   "position_error": 2.808803913445699e-15,
+   "normal_error": 2.6351440665027687e-14
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece1",
+   "path": "rounded",
+   "position_error": 2.3184772400236266e-11,
+   "normal_error": 6.4560630754994706e-09
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece2",
+   "path": "rounded",
+   "position_error": 3.233137387454508e-15,
+   "normal_error": 5.2412809372037954e-15
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece3",
+   "path": "rounded",
+   "position_error": 2.3183340908985693e-11,
+   "normal_error": 6.456226824339789e-09
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece4",
+   "path": "rounded",
+   "position_error": 4.529179288089325e-15,
+   "normal_error": 1.5197434848467648e-14
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece5",
+   "path": "rounded",
+   "position_error": 2.3185044326105276e-11,
+   "normal_error": 6.456176593046612e-09
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece6",
+   "path": "rounded",
+   "position_error": 4.529604495267341e-15,
+   "normal_error": 5.2412809372037954e-15
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece7",
+   "path": "rounded",
+   "position_error": 2.3184023311607457e-11,
+   "normal_error": 6.456189251962022e-09
+  },
+  {
+   "stem": "rounded-bend-1-false-false-piece8",
+   "path": "rounded",
+   "position_error": 4.373969625930144e-15,
+   "normal_error": 2.6351440665028653e-14
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece0",
+   "path": "rounded",
+   "position_error": 3.553391240547142e-15,
+   "normal_error": 1.7764312665650334e-14
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece1",
+   "path": "rounded",
+   "position_error": 2.727559343883222e-11,
+   "normal_error": 6.45634194287052e-09
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece2",
+   "path": "rounded",
+   "position_error": 4.0943002132167226e-15,
+   "normal_error": 4.467524872027926e-15
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece3",
+   "path": "rounded",
+   "position_error": 2.7275865389786122e-11,
+   "normal_error": 6.456301465836842e-09
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece4",
+   "path": "rounded",
+   "position_error": 4.095805194048e-15,
+   "normal_error": 8.786078889223473e-15
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece5",
+   "path": "rounded",
+   "position_error": 2.727559343883222e-11,
+   "normal_error": 6.456399650723202e-09
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece6",
+   "path": "rounded",
+   "position_error": 5.40286359082741e-15,
+   "normal_error": 4.467524872027926e-15
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece7",
+   "path": "rounded",
+   "position_error": 2.7274572463817352e-11,
+   "normal_error": 6.4563875530762155e-09
+  },
+  {
+   "stem": "rounded-arc-1-false-false-piece8",
+   "path": "rounded",
+   "position_error": 4.965087701254738e-15,
+   "normal_error": 1.7961846806192043e-14
+  },
+  {
+   "stem": "spatial-bend-1-false-false-first",
+   "path": "spatial",
+   "position_error": 4.842851659823e-11,
+   "normal_error": 2.769673749834979e-09
+  },
+  {
+   "stem": "spatial-bend-1-false-false-second",
+   "path": "spatial",
+   "position_error": 3.93518304899808e-11,
+   "normal_error": 1.0431239369169037e-09
+  },
+  {
+   "stem": "spatial-arc-1-false-false-first",
+   "path": "spatial",
+   "position_error": 4.0824063005897126e-11,
+   "normal_error": 4.140253005096008e-09
+  },
+  {
+   "stem": "spatial-arc-1-false-false-second",
+   "path": "spatial",
+   "position_error": 4.132881516371123e-11,
+   "normal_error": 3.710582774963862e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-1-false-false-first",
+   "path": "ellipse",
+   "position_error": 4.322548155797254e-11,
+   "normal_error": 4.517289660278643e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-1-false-false-second",
+   "path": "ellipse",
+   "position_error": 3.942435750914691e-11,
+   "normal_error": 4.641161631206372e-09
+  },
+  {
+   "stem": "circle-bend-1-true-true-first",
+   "path": "circle",
+   "position_error": 2.2887595899737247e-11,
+   "normal_error": 2.829544080523657e-09
+  },
+  {
+   "stem": "circle-bend-1-true-true-second",
+   "path": "circle",
+   "position_error": 2.2886190929664438e-11,
+   "normal_error": 2.8295794596335343e-09
+  },
+  {
+   "stem": "circle-arc-1-true-true-first",
+   "path": "circle",
+   "position_error": 2.2151400542458124e-11,
+   "normal_error": 2.8295089604714628e-09
+  },
+  {
+   "stem": "circle-arc-1-true-true-second",
+   "path": "circle",
+   "position_error": 2.214891177952911e-11,
+   "normal_error": 2.8294527831832846e-09
+  },
+  {
+   "stem": "ellipse-bend-1-true-true-first",
+   "path": "ellipse",
+   "position_error": 4.146924025957804e-11,
+   "normal_error": 4.512767233974787e-09
+  },
+  {
+   "stem": "ellipse-bend-1-true-true-second",
+   "path": "ellipse",
+   "position_error": 4.1470348950387265e-11,
+   "normal_error": 4.512649439310802e-09
+  },
+  {
+   "stem": "ellipse-arc-1-true-true-first",
+   "path": "ellipse",
+   "position_error": 4.277544763397326e-11,
+   "normal_error": 6.775652224474277e-09
+  },
+  {
+   "stem": "ellipse-arc-1-true-true-second",
+   "path": "ellipse",
+   "position_error": 4.277381418390242e-11,
+   "normal_error": 6.775696633395233e-09
+  },
+  {
+   "stem": "spline-bend-1-true-true-first",
+   "path": "spline",
+   "position_error": 4.5339202766088503e-11,
+   "normal_error": 1.363481726500574e-09
+  },
+  {
+   "stem": "spline-bend-1-true-true-second",
+   "path": "spline",
+   "position_error": 4.384819757369628e-11,
+   "normal_error": 7.909001793209297e-10
+  },
+  {
+   "stem": "spline-arc-1-true-true-first",
+   "path": "spline",
+   "position_error": 4.8194418175653175e-11,
+   "normal_error": 5.107825346551506e-09
+  },
+  {
+   "stem": "spline-arc-1-true-true-second",
+   "path": "spline",
+   "position_error": 4.800473819998452e-11,
+   "normal_error": 4.349371820181349e-09
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece0",
+   "path": "rounded",
+   "position_error": 5.329070518200751e-15,
+   "normal_error": 2.986227220745441e-14
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece1",
+   "path": "rounded",
+   "position_error": 2.3184285364531342e-11,
+   "normal_error": 6.456318028542632e-09
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece2",
+   "path": "rounded",
+   "position_error": 5.475099487534308e-15,
+   "normal_error": 1.1734274831279469e-14
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece3",
+   "path": "rounded",
+   "position_error": 2.3183536151154074e-11,
+   "normal_error": 6.456207637939712e-09
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece4",
+   "path": "rounded",
+   "position_error": 6.2498752595619185e-15,
+   "normal_error": 1.617461973727859e-14
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece5",
+   "path": "rounded",
+   "position_error": 2.3184376809874834e-11,
+   "normal_error": 6.456203352856172e-09
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece6",
+   "path": "rounded",
+   "position_error": 6.778727589240029e-15,
+   "normal_error": 1.5151050607851767e-14
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece7",
+   "path": "rounded",
+   "position_error": 2.3185592131977004e-11,
+   "normal_error": 6.456063375175821e-09
+  },
+  {
+   "stem": "rounded-bend-1-true-true-piece8",
+   "path": "rounded",
+   "position_error": 4.652682298944613e-15,
+   "normal_error": 2.807531353015359e-14
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece0",
+   "path": "rounded",
+   "position_error": 5.65233285126159e-15,
+   "normal_error": 3.057047028840115e-14
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece1",
+   "path": "rounded",
+   "position_error": 2.045540237362108e-11,
+   "normal_error": 6.456451974271773e-09
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece2",
+   "path": "rounded",
+   "position_error": 6.705600017716362e-15,
+   "normal_error": 9.760426840365138e-15
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece3",
+   "path": "rounded",
+   "position_error": 2.0455741484633334e-11,
+   "normal_error": 6.456541675697251e-09
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece4",
+   "path": "rounded",
+   "position_error": 6.863881458153129e-15,
+   "normal_error": 1.2494325815035072e-14
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece5",
+   "path": "rounded",
+   "position_error": 2.0456754120606775e-11,
+   "normal_error": 6.456325072648626e-09
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece6",
+   "path": "rounded",
+   "position_error": 7.160723346098895e-15,
+   "normal_error": 6.793542140541852e-15
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece7",
+   "path": "rounded",
+   "position_error": 2.0456202764087623e-11,
+   "normal_error": 6.456403564371977e-09
+  },
+  {
+   "stem": "rounded-arc-1-true-true-piece8",
+   "path": "rounded",
+   "position_error": 4.742874840267547e-15,
+   "normal_error": 3.269739044378505e-14
+  },
+  {
+   "stem": "spatial-bend-1-true-true-first",
+   "path": "spatial",
+   "position_error": 4.000853069878015e-11,
+   "normal_error": 1.3490444000820527e-09
+  },
+  {
+   "stem": "spatial-bend-1-true-true-second",
+   "path": "spatial",
+   "position_error": 4.78814030219168e-11,
+   "normal_error": 4.998079496870212e-09
+  },
+  {
+   "stem": "spatial-arc-1-true-true-first",
+   "path": "spatial",
+   "position_error": 4.7179957740604e-11,
+   "normal_error": 4.994007189492766e-09
+  },
+  {
+   "stem": "spatial-arc-1-true-true-second",
+   "path": "spatial",
+   "position_error": 4.828881068106761e-11,
+   "normal_error": 3.88387364671284e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-1-true-true-first",
+   "path": "ellipse",
+   "position_error": 4.322532411900437e-11,
+   "normal_error": 4.517757332539683e-09
+  },
+  {
+   "stem": "ellipse-laws-bend-1-true-true-second",
+   "path": "ellipse",
+   "position_error": 3.942451420741378e-11,
+   "normal_error": 4.641034902171739e-09
+  }
+ ]
+}

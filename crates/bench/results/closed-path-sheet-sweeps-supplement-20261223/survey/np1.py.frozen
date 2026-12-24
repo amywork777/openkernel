@@ -1,0 +1,35 @@
+import sys,time;sys.path.insert(0,'crates/bench/results/closed-path-sheet-sweeps-20261223');sys.dont_write_bytecode=True
+import numpy as np,math,referee as R
+from OCP.gp import *
+from OCP.Geom import *
+from OCP.TColgp import *
+from OCP.TColStd import *
+from OCP.BRepBuilderAPI import *
+from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipeShell
+from OCP.BRep import BRep_Tool
+from OCP.TopoDS import TopoDS
+P=lambda q:gp_Pnt(*map(float,q))
+def curve(rev):
+ c=R.Path3('spatial').controls[:10];a=TColgp_Array1OfPnt(1,10);[a.SetValue(i+1,P(c[i])) for i in range(10)];k=TColStd_Array1OfReal(1,11);m=TColStd_Array1OfInteger(1,11)
+ for i in range(11):k.SetValue(i+1,i/10);m.SetValue(i+1,1)
+ s=Geom_BSplineCurve(a,k,m,3,True)
+ if rev:s.Reverse()
+ return s
+for rev in(False,True):
+ row=dict(path='spatial',profile='bend',twist=[0.],law=[1.],reverse=rev,part=[0,1])
+ for end in(1.,.9,.5):
+  S=R.Sweep(row,0.,end);S.closing=0.
+  p,d,dd=S.travel(np.array(0.));T=R.unit(d);x=S.x[0](0.);y=np.cross(T,x);poles=[(-.3,-.2),(-.1,.3),(.1,-.3),(.3,.2)];q=TColgp_Array1OfPnt(1,4);[q.SetValue(i+1,P(p+x*u+y*v)) for i,(u,v) in enumerate(poles)]
+  c=curve(rev);c=c if end==1. else Geom_TrimmedCurve(c,0.,end)
+  m=BRepOffsetAPI_MakePipeShell(BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(c,0.,end).Edge()).Wire());m.SetDiscreteMode();m.SetTolerance(1e-8,1e-8,1e-8);m.SetMaxSegments(2000);m.Add(BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(Geom_BezierCurve(q)).Edge()).Wire());t=time.time()
+  try:m.Build()
+  except Exception as e:print(rev,end,repr(e));continue
+  if not m.IsDone():print(rev,end,'not done',m.GetStatus());continue
+  s=m.Shape();f=TopoDS.Face_s(R.entities(s,R.TopAbs_FACE)[0]);su=BRep_Tool.Surface_s(f);b=R.BRepTools.UVBounds_s(f);G=R.GProp_GProps();R.BRepGProp.SurfaceProperties_s(s,G,1e-12,False)
+  L=[]
+  for j in range(33):
+   v=b[2]+(b[3]-b[2])*j/32;w=0
+   for i in range(9):
+    a=su.Value(i/8,v);w=max(w,np.linalg.norm(np.array([a.X(),a.Y(),a.Z()])-S(np.array(i/8),np.array(v))[0]))
+   L.append(w)
+  a,z=su.Value(0,b[2]),su.Value(0,b[3]);print(rev,end,'bounds',b,'pos worst',max(L),'at quarter stations',['%.1e'%L[j] for j in(0,8,16,24,32)],'err',m.ErrorOnSurface(),'area rel (one-span S rule caveat)',G.Mass()/S.area(40)-1,'secs',round(time.time()-t,2),'seam gap',a.Distance(z),flush=True)
