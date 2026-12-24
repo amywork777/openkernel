@@ -68,6 +68,15 @@ fn law(values: &[f64]) -> Result<NurbsCurve, ModelError> {
 /// Round a closed path the section must be open, both laws must return to
 /// their first value and slope, and no part of the section may reach the
 /// centre of a bend. Whole-turn twists are unsupported there.
+///
+/// A closed path that crosses itself, or comes back within reach of its own
+/// section, is accepted and gives a sheet that passes through itself. Callers
+/// who cannot rule that out must look for it, with
+/// [`sheet_self_intersections`](super::sheet_self_intersections). The sweep
+/// does not refuse on that screen's word: on narrow bands it also reports thin
+/// neighbouring triangles of a sound sheet, more or fewer with the pose, and
+/// [`certify_sheet_injective`](super::certify_sheet_injective) leaves closed
+/// bands unresolved, so neither can tell the two apart.
 pub fn sweep_sheet(
     section: &NurbsCurve,
     path: &Curve,

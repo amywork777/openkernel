@@ -461,8 +461,8 @@ fn closed_sections_and_second_turns_stay_refused() {
     );
 }
 
-/// The sweep does not look for a path that comes back through its own band:
-/// that is documented, and left to the screen and the certificate.
+/// The sweep does not refuse a path that comes back through its own band:
+/// that is documented, and left to the caller, with the screen.
 #[test]
 fn a_band_through_itself_is_left_to_the_screen_and_never_certified() {
     let section = bend(1.);
@@ -486,6 +486,76 @@ fn a_band_through_itself_is_left_to_the_screen_and_never_certified() {
         for path in [ellipse(6., 4.), spatial().into(), stadium(4., 2.5)] {
             let report = sheet_self_intersections(&sweep(&path, reverse), 0.02).unwrap();
             assert!(report.triangles > 0 && report.intersections.is_empty());
+        }
+    }
+}
+
+/// Two strands of a lifted figure eight pass over each other at the origin.
+/// An upright section 0.6 high makes them meet when they pass closer than
+/// that, and leaves them clear when they do not: the caller's own check tells.
+#[test]
+fn the_callers_check_tells_a_crossing_from_a_near_miss() {
+    let section = spline(vec![Vec3::X * -0.3, Vec3::X * 0.3]);
+    let eight = |lift: f64| {
+        let point = |i| {
+            let a = TAU * (i as f64 + 0.5) / 12.;
+            Vec3::new(9. * a.cos(), 6. * (2. * a).sin(), lift * a.sin())
+        };
+        periodic(&(0..12).map(point).collect::<Vec<_>>())
+    };
+    let gap = |path: &NurbsCurve| {
+        let (over, under) = (path.point(0.125), path.point(0.625));
+        assert!(over.x.hypot(over.y).max(under.x.hypot(under.y)) < 1e-12);
+        (over.z - under.z).abs()
+    };
+    let unit = gap(&eight(1.));
+    for (apart, crosses) in [(0., true), (0.55, true), (0.65, false), (1.5, false)] {
+        let path = eight(apart / unit);
+        assert!((gap(&path) - apart).abs() < 1e-12);
+        for reverse in [false, true] {
+            let path = path.clone().into();
+            let (from, to) = ends(&path, reverse);
+            let body = sweep_sheet(&section, &path, from, to, &options(Vec3::Z)).unwrap();
+            band(&body);
+            let report = sheet_self_intersections(&body, 0.01).unwrap();
+            assert_eq!(!report.intersections.is_empty(), crosses, "{apart}");
+        }
+    }
+}
+
+/// Upright and slanted ribbons much narrower than their path, round a simple
+/// curve in a plane. Points of one height share one offset from the path, far
+/// below its radius of curvature, so no two meet. The screen reports some of
+/// these, by pose and scale; a sweep that refused on it would refuse them.
+#[test]
+fn narrow_sound_bands_are_accepted_in_any_pose_and_scale() {
+    let turned = [(2., -1., 2.), (2., 2., -1.), (-1., 2., 2.)];
+    let turned = turned.map(|(x, y, z)| Vec3::new(x, y, z) / 3.);
+    let polygon: Vec<_> = (0..10)
+        .map(|i| {
+            let (a, r) = (TAU * i as f64 / 10., 5. + 0.1 * (i * 7 % 10) as f64);
+            Vec3::new(1.2 * r * a.cos(), r * a.sin(), 0.)
+        })
+        .collect();
+    for scale in [0.01, 1., 1000.] {
+        for rows in [[Vec3::X, Vec3::Y, Vec3::Z], turned] {
+            let pose = Transform::from_parts(rows, scale, Vec3::new(2.7, -1.3, 0.8)).unwrap();
+            let path = Curve::from(periodic(&polygon).transformed(&pose));
+            for (x, y) in [(0.05, 0.), (0.04, 0.03), (0.004, 0.003)] {
+                let end = Vec3::new(x, y, 0.) * scale;
+                let options = SheetSweepOptions {
+                    x_axis: pose.vector(Vec3::Z).normalized().unwrap(),
+                    tolerance: 1e-6 * scale,
+                    ..Default::default()
+                };
+                for reverse in [false, true] {
+                    let (from, to) = ends(&path, reverse);
+                    let section = spline(vec![-end, end]);
+                    let body = sweep_sheet(&section, &path, from, to, &options).unwrap();
+                    assert!(openkernel_topo::check(&body).is_empty());
+                    assert_eq!(counts(&body), [1, 2, 0]);
+                }
+            }
         }
     }
 }
