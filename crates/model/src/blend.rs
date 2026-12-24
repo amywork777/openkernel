@@ -19,6 +19,7 @@ mod narrow;
 mod network;
 pub use network::{blend_setback_network, blend_variable_network};
 mod rectangular;
+mod swing;
 pub use corner::blend_corner;
 mod variable;
 pub use variable::{blend_variable, blend_variable_chain};
@@ -1096,6 +1097,16 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         rolled.remove(edge);
     }
 
+    // Runs of edges that carry on smoothly into each other, which get one
+    // tool each.
+    let chains = chains(body, &rolled);
+    let chained: BTreeSet<EdgeId> = (chains.iter())
+        .flat_map(|c| c.links.iter().map(|l| l.0))
+        .collect();
+
+    // Vertices where two rounds swing about an edge left sharp.
+    let swings = swing::find(body, &rolled, &chosen, &chained, radius)?;
+
     // Corners where three blended edges meet.
     let mut corners: BTreeMap<VertexId, Corner> = BTreeMap::new();
     for held in rolled.values() {
@@ -1165,18 +1176,14 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
     for corner in corners.values() {
         tools.push((corner.convex, corner.tool(radius)?));
     }
-    // Runs of edges that carry on smoothly into each other get one tool
-    // each, sewn from its faces, so that no boolean has to meet the blend
-    // surfaces of two edges where they touch along their shared section.
-    let chains = chains(body, &rolled);
+    // Each run's tool is sewn from its faces, so that no boolean has to
+    // meet the blend surfaces of two edges where they touch along their
+    // shared section.
     for chain in &chains {
         let convex = rolled[&chain.links[0].0].convex;
         let tool = chain_tool(body, &rolled, &corners, chain, radius)?;
         tools.push((convex, tool));
     }
-    let chained: BTreeSet<EdgeId> = (chains.iter())
-        .flat_map(|c| c.links.iter().map(|l| l.0))
-        .collect();
     for held in rolled.values().filter(|h| !chained.contains(&h.edge)) {
         let tool = match held.shape {
             Shape::Round { centre, axis } => {
@@ -1212,7 +1219,8 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                     let leaving = if k == 0 { -along } else { along };
                     trims[k] = match corners.get(&vertex) {
                         Some(corner) => corner.to_centre.dot(-leaving),
-                        None => -run_on(body, held, vertex, leaving, radius),
+                        None => swing::stop(&swings, held.edge, vertex, radius)
+                            .unwrap_or_else(|| -run_on(body, held, vertex, leaving, radius)),
                     };
                 }
                 if length - trims[0] - trims[1] <= 1e-9 * length.max(1.0) {
@@ -1237,6 +1245,7 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
             unite(&result, tool)?
         };
     }
+    swing::join(&mut result, &swings, radius)?;
     Ok(result)
 }
 

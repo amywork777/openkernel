@@ -271,16 +271,35 @@ impl<'a> Probe<'a> {
         self.nearest_with_vertices(p, false)
     }
 
-    fn nearest_with_vertices(&self, p: Point3, vertices: bool) -> Nearest {
-        let prepared = &self.prepared;
-        if let Some(tree) = self.index.repeated(prepared) {
-            return self.nearest_in_order(p, tree.nearest(prepared, p), vertices);
-        }
-        let mut order: Vec<(f64, usize)> = (prepared.faces.iter().enumerate())
+    /// The point of the body nearest to `p` that is neither inside one of
+    /// `faces` nor on one of `edges`: how near the rest of the body comes.
+    /// Nothing if those are all there is of it.
+    pub(crate) fn nearest_apart_from(
+        &self,
+        p: Point3,
+        faces: &BTreeSet<FaceId>,
+        edges: &BTreeSet<EdgeId>,
+    ) -> Option<Nearest> {
+        self.nearest_in_order(p, self.by_box(p), true, Some((faces, edges)))
+    }
+
+    /// The faces by how near their boxes are to `p`.
+    fn by_box(&self, p: Point3) -> Vec<(f64, usize)> {
+        let mut order: Vec<(f64, usize)> = (self.prepared.faces.iter().enumerate())
             .map(|(index, face)| (distance_to_box(&face.bounds, p), index))
             .collect();
         order.sort_by(|a, b| a.0.total_cmp(&b.0));
-        self.nearest_in_order(p, order, vertices)
+        order
+    }
+
+    fn nearest_with_vertices(&self, p: Point3, vertices: bool) -> Nearest {
+        let prepared = &self.prepared;
+        let found = if let Some(tree) = self.index.repeated(prepared) {
+            self.nearest_in_order(p, tree.nearest(prepared, p), vertices, None)
+        } else {
+            self.nearest_in_order(p, self.by_box(p), vertices, None)
+        };
+        found.expect("a prepared body has a face, and a face has a point")
     }
 
     fn nearest_in_order(
@@ -288,7 +307,8 @@ impl<'a> Probe<'a> {
         p: Point3,
         order: impl IntoIterator<Item = (f64, usize)>,
         vertices: bool,
-    ) -> Nearest {
+        apart_from: Option<(&BTreeSet<FaceId>, &BTreeSet<EdgeId>)>,
+    ) -> Option<Nearest> {
         let prepared = &self.prepared;
         let mut best: Option<Nearest> = None;
         let mut seen: BTreeSet<EdgeId> = BTreeSet::new();
@@ -301,10 +321,14 @@ impl<'a> Probe<'a> {
             let closer = |best: &Option<Nearest>, distance: f64| {
                 best.as_ref().map_or(true, |held| distance < held.distance)
             };
+            let inside = apart_from.map_or(true, |(faces, _)| !faces.contains(&face.id));
             for foot in feet(face.surface, p, &prepared.window(index)) {
                 let distance = foot.distance(p);
                 // A foot on the boundary is left to the edge it is on.
-                if closer(&best, distance) && prepared.locate(index, foot) == Where::Inside {
+                if inside
+                    && closer(&best, distance)
+                    && prepared.locate(index, foot) == Where::Inside
+                {
                     // A vertex in a loop of its own, as the apex of a cone
                     // is, is inside its face.
                     let body = prepared.body;
@@ -319,7 +343,8 @@ impl<'a> Probe<'a> {
                 }
             }
             for &(edge, _) in &face.fins {
-                if !seen.insert(edge) {
+                if !seen.insert(edge) || apart_from.is_some_and(|(_, edges)| edges.contains(&edge))
+                {
                     continue;
                 }
                 let held = &prepared.edges[&edge];
@@ -385,7 +410,7 @@ impl<'a> Probe<'a> {
                 });
             }
         }
-        best.expect("a prepared body has a face, and a face has a point")
+        best
     }
 }
 
