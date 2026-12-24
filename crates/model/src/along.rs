@@ -353,15 +353,27 @@ fn strays(wall: &NurbsSurface, first: &Station, station: &Station, carried: &Tra
     worst
 }
 
-/// Deterministic samples of the existing rotation-minimizing transport. The
-/// supplied x direction is projected into the starting normal plane. Extra
-/// queries reflect from the preceding stored station, independent of order.
+/// Deterministic samples of the existing rotation-minimizing transport.
+/// Extra queries reflect from the preceding stored station, independent of
+/// order.
+pub(crate) struct SheetFrame<'a> {
+    path: &'a Curve,
+    from: f64,
+    to: f64,
+    stations: Vec<Station>,
+    /// The x direction in the two carried directions square to the path.
+    x: [f64; 2],
+    /// Whether the path comes back to its start going the way it left.
+    pub(crate) closed: bool,
+}
+/// The frame of a sheet sweep along a path, open or closed. The supplied x
+/// direction is projected into the starting normal plane.
 pub(crate) fn sheet_frame(
     path: &Curve,
     from: f64,
     to: f64,
     x_axis: Vec3,
-) -> Result<impl Fn(f64) -> Option<(Point3, Vec3, Vec3)> + '_, ModelError> {
+) -> Result<SheetFrame<'_>, ModelError> {
     if !(from.is_finite() && to.is_finite() && from != to) {
         return Err(ModelError::BadDimension("sheet sweep path interval"));
     }
@@ -375,27 +387,215 @@ pub(crate) fn sheet_frame(
         return Err(ModelError::BadDimension("sheet sweep outside path domain"));
     }
     let (stations, closed) = follow(path, from, to)?;
-    if closed {
-        return Err(ModelError::Unsupported(
-            "law-driven sheet sweep needs an open path",
-        ));
-    }
     let first = &stations[0];
     let x = (x_axis - first.frame[0] * x_axis.dot(first.frame[0]))
         .normalized()
         .ok_or(ModelError::BadProfile(
             "sweep x axis is parallel to the starting tangent",
         ))?;
-    let (a, b) = (x.dot(first.frame[1]), x.dot(first.frame[2]));
-    Ok(move |fraction: f64| {
+    let x = [x.dot(first.frame[1]), x.dot(first.frame[2])];
+    Ok(SheetFrame {
+        path,
+        from,
+        to,
+        stations,
+        x,
+        closed,
+    })
+}
+impl SheetFrame<'_> {
+    /// The point of the path at a fraction of its parameter, with the x and
+    /// y directions carried there.
+    pub(crate) fn at(&self, fraction: f64) -> Option<(Point3, Vec3, Vec3)> {
         if !(0. ..=1.).contains(&fraction) {
             return None;
         }
-        let d = path.derivs(from + (to - from) * fraction);
-        let tangent = (d.d1 * (to - from).signum()).normalized()?;
-        let previous = &stations[((fraction * STEPS as f64).floor() as usize).min(STEPS)];
+        let d = self
+            .path
+            .derivs(self.from + (self.to - self.from) * fraction);
+        let tangent = (d.d1 * (self.to - self.from).signum()).normalized()?;
+        let previous = &self.stations[((fraction * STEPS as f64).floor() as usize).min(STEPS)];
         let side = reflected(previous, d.point, tangent)?;
-        let x = side * a + tangent.cross(side) * b;
+        let x = side * self.x[0] + tangent.cross(side) * self.x[1];
         Some((d.point, x, tangent.cross(x)))
-    })
+    }
+}
+
+/// How far apart, in radians, the tangents of a path may be where two of its
+/// spans meet. A closed path is held to the same at its start.
+const CORNER: f64 = 1e-6;
+/// The change of curvature, over the length of the path, that splits a sheet.
+const JUMP: f64 = 1e-6;
+/// The most steps a closed path is followed in.
+const MOST_STEPS: usize = 1 << 19;
+
+/// A closed path followed once round, and the frame carried along it with
+/// what it is out by at the end taken out in proportion to the parameter.
+pub(crate) struct SheetRound<'a> {
+    open: SheetFrame<'a>,
+    /// The fraction of the parameter at every station.
+    fractions: Vec<f64>,
+    /// How far the carried frame has turned about the path on its return.
+    pub(crate) closing: f64,
+    /// Fractions between which the curvature is continuous, both ends
+    /// included. Just the two ends where it is continuous all round.
+    pub(crate) smooth: Vec<f64>,
+    /// Whether the curvature is also continuous across the start.
+    pub(crate) smooth_start: bool,
+}
+impl<'a> SheetFrame<'a> {
+    fn way(&self) -> f64 {
+        (self.to - self.from).signum()
+    }
+    /// Unit tangent and curvature vector at a fraction inside a span.
+    fn bend(&self, fraction: f64) -> Option<(Vec3, Vec3)> {
+        let d = (self.path).derivs(self.from + (self.to - self.from) * fraction);
+        let speed = d.d1.norm();
+        let along = (d.d1 * self.way()).normalized()?;
+        let bend = (d.d2 - along * d.d2.dot(along)) / (speed * speed);
+        (bend.norm().is_finite()).then_some((along, bend))
+    }
+    /// The tangent and curvature at an end of the span from `at` to `other`,
+    /// from inside it: neither depends on which side of a break the curve
+    /// itself evaluates. Extrapolated from three points close to the end.
+    fn bend_at_end(&self, at: f64, other: f64) -> Option<(Vec3, Vec3)> {
+        let near = |k: f64| self.bend(at + (other - at) * k * 1e-4);
+        let (a, b, c) = (near(1.)?, near(2.)?, near(3.)?);
+        let end = |a: Vec3, b: Vec3, c: Vec3| (a - b) * 3. + c;
+        Some((end(a.0, b.0, c.0).normalized()?, end(a.1, b.1, c.1)))
+    }
+
+    /// Follow a closed path span by span, so that no step crosses a break,
+    /// in steps halved until the frame is carried to within `angle`.
+    pub(crate) fn round(self, angle: f64) -> Result<SheetRound<'a>, ModelError> {
+        let stalls = ModelError::BadProfile("the path of a sweep stops or turns back on itself");
+        let corner = ModelError::Unsupported("sweeps along paths with corners");
+        let (from, to) = (self.from, self.to);
+        if (self.path.range().period()).is_some_and(|p| (to - from).abs() > p * (1. + 1e-9)) {
+            return Err(ModelError::Unsupported(
+                "sheet sweeps more than once round a path",
+            ));
+        }
+        let mut breaks = vec![0.];
+        for t in (self.path).breaks_within(from.min(to), from.max(to)) {
+            breaks.push((t - from) / (to - from));
+        }
+        breaks.push(1.);
+        breaks.sort_by(f64::total_cmp);
+        // A break a rounding away from an end or another break is that one.
+        breaks.dedup_by(|b, a| *b - *a <= 1e-12);
+        if breaks.last() != Some(&1.) {
+            *breaks.last_mut().expect("two ends") = 1.;
+        }
+        let length = self.stations[STEPS].travelled;
+        let mut ends = Vec::with_capacity(breaks.len() - 1);
+        for span in breaks.windows(2) {
+            let ends_of = |a, b| self.bend_at_end(a, b).ok_or(stalls);
+            ends.push([ends_of(span[0], span[1])?, ends_of(span[1], span[0])?]);
+        }
+        let joined = |before: &[(Vec3, Vec3); 2], after: &[(Vec3, Vec3); 2]| {
+            let ((t0, k0), (t1, k1)) = (before[1], after[0]);
+            if t0.distance(t1) > CORNER {
+                return Err(corner);
+            }
+            Ok(k0.distance(k1) * length <= JUMP)
+        };
+        let mut smooth = vec![0.];
+        for (i, pair) in ends.windows(2).enumerate() {
+            if !joined(&pair[0], &pair[1])? {
+                smooth.push(breaks[i + 1]);
+            }
+        }
+        smooth.push(1.);
+        let smooth_start = joined(&ends[ends.len() - 1], &ends[0])?;
+
+        let first = self.stations[0].at;
+        let start = self.stations[0].frame;
+        let carry = |steps: usize| -> Result<(Vec<f64>, Vec<Station>), ModelError> {
+            let mut fractions = vec![0.];
+            let mut stations = vec![Station {
+                at: first,
+                frame: start,
+                travelled: 0.,
+            }];
+            for span in breaks.windows(2) {
+                for i in 1..=steps {
+                    let t = if i == steps {
+                        span[1]
+                    } else {
+                        span[0] + (span[1] - span[0]) * i as f64 / steps as f64
+                    };
+                    let last = stations.last().expect("a first station");
+                    let d = self.path.derivs(from + (to - from) * t);
+                    let along = (d.d1 * self.way()).normalized().ok_or(stalls)?;
+                    let aside = reflected(last, d.point, along).ok_or(stalls)?;
+                    let travelled = last.travelled + d.point.distance(last.at);
+                    fractions.push(t);
+                    stations.push(Station {
+                        at: d.point,
+                        frame: [along, aside, along.cross(aside)],
+                        travelled,
+                    });
+                }
+            }
+            Ok((fractions, stations))
+        };
+        let spans = breaks.len() - 1;
+        let mut steps = (STEPS / spans).max(8);
+        let mut coarse = carry(steps)?;
+        let (fractions, stations) = loop {
+            steps *= 2;
+            if steps * spans > MOST_STEPS {
+                return Err(ModelError::Unsupported(
+                    "sheet sweeps whose frame does not settle round the path",
+                ));
+            }
+            let fine = carry(steps)?;
+            let out = (coarse.1.iter().zip(fine.1.iter().step_by(2)))
+                .map(|(a, b)| a.frame[1].distance(b.frame[1]))
+                .fold(0., f64::max);
+            if out <= angle {
+                break fine;
+            }
+            coarse = fine;
+        };
+        let back = &stations[stations.len() - 1].frame;
+        let closing = start[1]
+            .cross(back[1])
+            .dot(start[0])
+            .atan2(start[1].dot(back[1]));
+        Ok(SheetRound {
+            open: SheetFrame { stations, ..self },
+            fractions,
+            closing,
+            smooth,
+            smooth_start,
+        })
+    }
+}
+impl SheetRound<'_> {
+    /// The point of the path and the x and y directions there, still
+    /// turning no more than the path makes them.
+    pub(crate) fn carried(&self, fraction: f64) -> Option<(Point3, Vec3, Vec3)> {
+        if !(0. ..=1.).contains(&fraction) {
+            return None;
+        }
+        let open = &self.open;
+        let d = (open.path).derivs(open.from + (open.to - open.from) * fraction);
+        let tangent = (d.d1 * open.way()).normalized()?;
+        let after = self.fractions.partition_point(|&t| t <= fraction);
+        let side = reflected(&open.stations[after.max(1) - 1], d.point, tangent)?;
+        let x = side * open.x[0] + tangent.cross(side) * open.x[1];
+        Some((d.point, x, tangent.cross(x)))
+    }
+    /// Fractions at which a property of the path is tried, each with the
+    /// curvature there: every step, and both sides of every break.
+    pub(crate) fn bends(&self) -> impl Iterator<Item = Option<(f64, Vec3)>> + '_ {
+        (self.fractions.windows(2)).flat_map(move |step| {
+            [0., 0.5, 1.].map(|k| {
+                let inside = step[0] + (step[1] - step[0]) * (1e-6 + k * (1. - 2e-6));
+                Some((inside, self.open.bend(inside)?.1))
+            })
+        })
+    }
 }

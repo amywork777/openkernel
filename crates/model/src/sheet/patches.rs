@@ -42,6 +42,21 @@ pub(super) fn sheet(s: NurbsSurface) -> Result<Body, ModelError> {
             NurbsCurve::segment(Vec3::new(u.high, v.high, 0.), Vec3::new(u.low, v.high, 0.))?;
         return super::trimming::wire_sheet(&s.into(), &[vec![low], vec![high]]);
     }
+    if s.is_periodic() == (false, true) {
+        // A band round a closed path: the start and the end of the section
+        // each run once round it, with the face on their left.
+        let start = NurbsCurve::segment(Vec3::new(u.low, v.high, 0.), Vec3::new(u.low, v.low, 0.))?;
+        let end = NurbsCurve::segment(Vec3::new(u.high, v.low, 0.), Vec3::new(u.high, v.high, 0.))?;
+        let hull = s.points().iter().fold(0., |size: f64, p| {
+            size.max(p.x.abs()).max(p.y.abs()).max(p.z.abs())
+        });
+        let mut body = super::trimming::wire_sheet(&s.into(), &[vec![end], vec![start]])?;
+        // Rims have no vertices to measure the size box by.
+        let size = body.res_size().max(2. * hull);
+        body.set_resolution(size, body.res_linear())
+            .map_err(|_| bad("invalid sheet size box"))?;
+        return super::finish(body);
+    }
     surface_sheet(&s.into(), u, v)
 }
 
