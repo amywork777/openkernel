@@ -1,0 +1,49 @@
+use openkernel_geom::{Curve, KnotVector, NurbsCurve};
+use openkernel_math::*;
+use openkernel_model::*;
+use std::{collections::BTreeMap, f64::consts::*, sync::Mutex, time::Instant};
+fn spline(p: Vec<Vec3>) -> NurbsCurve { let d = p.len() - 1; NurbsCurve::new(d, KnotVector::bezier(d, 0., 1.).unwrap(), p, None).unwrap() }
+fn periodic(polygon: &[Vec3]) -> Curve { let n = polygon.len();
+ let knots = (0..n + 7).map(|i| (i as f64 - 3.) / n as f64).collect();
+ let points = (0..n + 3).map(|i| polygon[i % n]).collect();
+ NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap().with_periodic(true).unwrap().into() }
+struct R(u64);
+impl R { fn f(&mut self) -> f64 { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; (self.0 >> 11) as f64 / (1u64 << 53) as f64 } }
+// kind, expected crossing
+fn case(kind: usize, r: &mut R, size: f64) -> (Curve, NurbsCurve) {
+ let s = |p: &[(f64, f64)]| spline(p.iter().map(|p| Vec3::new(p.0, p.1, 0.) * size).collect());
+ let star = |r: &mut R, lift: f64| periodic(&(0..10).map(|i| { let a = TAU * i as f64 / 10.; let q = 5. + r.f(); Vec3::new(1.2 * q * a.cos(), q * a.sin(), lift * (r.f() - 0.5)) }).collect::<Vec<_>>());
+ let eight = |lift: f64| periodic(&(0..12).map(|i| { let a = TAU * (i as f64 + 0.5) / 12.; Vec3::new(9. * a.cos(), 6. * (2. * a).sin(), lift * a.sin()) }).collect::<Vec<_>>());
+ match kind {
+  0 => (star(r, 0.), s(&[(-0.5, 0.), (0.5, 0.)])),                 // a cylinder on a simple curve
+  1 => (star(r, 0.), s(&[(0., -0.5), (0., 0.5)])),                 // a flat annulus
+  2 => (star(r, 1.5), s(&[(-0.4, -0.3), (-0.1, 0.4), (0.1, -0.4), (0.4, 0.3)])),
+  3 => (star(r, 0.), s(&[(-0.4, -0.3), (0.4, 0.3)])),              // a slanted ribbon
+  4 => (eight(0.7 * size + 0.3 * size * r.f()), s(&[(-0.5, 0.), (0.5, 0.)])),   // strands about 2 lift*0.5 apart? measured
+  _ => (eight(0.4 * size * r.f()), s(&[(-0.5, 0.), (0.5, 0.)])),
+ }
+}
+#[test]
+fn probe() {
+ let mut jobs = vec![];
+ for scale in [1e-3, 0.01, 1., 1000.] { for size in [1., 0.1, 0.01] { for kind in 0..6 { for i in 0..6u64 { jobs.push((scale, size, kind, i)); } } } }
+ let next = Mutex::new(jobs.into_iter()); let out: Mutex<BTreeMap<(usize, String, String), (usize, usize, [usize; 4], f64)>> = Default::default();
+ std::thread::scope(|t| for _ in 0..4 { t.spawn(|| loop {
+  let Some((scale, size, kind, i)) = next.lock().unwrap().next() else { break };
+  let mut r = R(0x9E3779B97F4A7C15 ^ ((kind as u64) << 32 | i + 1)); for _ in 0..8 { r.f(); }
+  let (path, section) = case(kind, &mut r, size);
+  let tr = Transform::from_parts([(2., -1., 2.), (2., 2., -1.), (-1., 2., 2.)].map(|(x, y, z)| Vec3::new(x, y, z) / 3.), scale, Vec3::new(2.7, -1.3, 0.8)).unwrap();
+  let Curve::Nurbs(n) = &path else { panic!() }; let d = n.domain(); let path: Curve = n.transformed(&tr).into();
+  let section = section.transformed(&Transform::scaling(Vec3::ZERO, scale).unwrap());
+  let o = SheetSweepOptions { x_axis: tr.vector(Vec3::Z).normalized().unwrap(), tolerance: 1e-6 * scale, ..Default::default() };
+  let (a, b) = if i % 2 == 0 { (d.low, d.high) } else { (d.high, d.low) };
+  let body = sweep_sheet(&section, &path, a, b, &o);
+  let mut row = [0; 4]; let mut slow = 0.; let ok = body.is_ok();
+  if let Ok(body) = body { let mut hit = [false; 2]; for (k, d) in [50., 200.].into_iter().enumerate() { let t = Instant::now();
+    match sheet_self_intersections(&body, scale * size / d) { Ok(x) => hit[k] = !x.intersections.is_empty(), Err(_) => row[3] += 1 }; slow = f64::max(slow, t.elapsed().as_secs_f64()); }
+   row[0] = hit[0] as usize; row[1] = hit[1] as usize; row[2] = (hit[0] && hit[1]) as usize; }
+  let mut o = out.lock().unwrap(); let e = o.entry((kind, format!("{scale:e}"), format!("{size:e}"))).or_default(); e.0 += 1; e.1 += ok as usize; for k in 0..4 { e.2[k] += row[k]; } e.3 = e.3.max(slow);
+ }); });
+ println!("kind scale section | tried built hit50 hit200 both failed slowest");
+ for (k, v) in out.into_inner().unwrap() { println!("{} {:>5} {:>5} | {} {} {:?} {:.2}", k.0, k.1, k.2, v.0, v.1, v.2, v.3); }
+}

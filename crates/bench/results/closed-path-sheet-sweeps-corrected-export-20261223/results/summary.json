@@ -1,0 +1,429 @@
+{
+ "frozen": {
+  "state": "failed",
+  "targets": [
+   72,
+   88
+  ],
+  "by_path": {
+   "circle": [
+    16,
+    16
+   ],
+   "ellipse": [
+    24,
+    24
+   ],
+   "spline": [
+    16,
+    16
+   ],
+   "rounded": [
+    0,
+    16
+   ],
+   "spatial": [
+    16,
+    16
+   ]
+  },
+  "passed": {
+   "target": [
+    72,
+    88
+   ],
+   "part": [
+    288,
+    288
+   ],
+   "kinked": [
+    8,
+    16
+   ],
+   "revolved": [
+    16,
+    16
+   ]
+  },
+  "failures": [
+   "AssertionError('STEP read failed')"
+  ],
+  "target_maxima": {
+   "native_relative_area_error": 1.2175149777249317e-11,
+   "occt_relative_area_error": 1.0405005523850264e-08,
+   "native_position_error": 3.04627361650654e-11,
+   "position_error": 3.046274411658185e-11,
+   "normal_error": 2.45730730626429e-09
+  },
+  "rounded_maxima": {
+   "native_relative_area_error": null,
+   "occt_relative_area_error": null,
+   "native_position_error": null,
+   "position_error": null,
+   "normal_error": null
+  },
+  "faces": [],
+  "refused": [
+   "refuse-corners-bend-1-false-false-0.00-1",
+   "refuse-tight-arc-1-true-false-0.00-1",
+   "refuse-ellipse-laws-bend-1-false-false-1.57-1",
+   "refuse-ellipse-laws-bend-1-false-false-0.00-1.3",
+   "open-question-ellipse-laws-bend-1-false-false-6.28-1",
+   "open-question-ellipse-ring-1-false-false-0.00-1"
+  ],
+  "accepted_refusals": []
+ },
+ "corrected": {
+  "state": "passed",
+  "targets": [
+   88,
+   88
+  ],
+  "by_path": {
+   "circle": [
+    16,
+    16
+   ],
+   "ellipse": [
+    24,
+    24
+   ],
+   "spline": [
+    16,
+    16
+   ],
+   "rounded": [
+    16,
+    16
+   ],
+   "spatial": [
+    16,
+    16
+   ]
+  },
+  "passed": {
+   "target": [
+    88,
+    88
+   ],
+   "part": [
+    288,
+    288
+   ],
+   "kinked": [
+    8,
+    16
+   ],
+   "revolved": [
+    16,
+    16
+   ]
+  },
+  "failures": [],
+  "target_maxima": {
+   "native_relative_area_error": 1.2175149777249317e-11,
+   "occt_relative_area_error": 1.0405005523850264e-08,
+   "native_position_error": 3.04627361650654e-11,
+   "position_error": 3.046274411658185e-11,
+   "normal_error": 2.45730730626429e-09
+  },
+  "rounded_maxima": {
+   "native_relative_area_error": 2.230104989564552e-12,
+   "occt_relative_area_error": 3.3020253198401406e-12,
+   "native_position_error": null,
+   "position_error": 4.553268130182947e-15,
+   "normal_error": null
+  },
+  "faces": [
+   9
+  ],
+  "refused": [
+   "refuse-corners-bend-1-false-false-0.00-1",
+   "refuse-tight-arc-1-true-false-0.00-1",
+   "refuse-ellipse-laws-bend-1-false-false-1.57-1",
+   "refuse-ellipse-laws-bend-1-false-false-0.00-1.3",
+   "open-question-ellipse-laws-bend-1-false-false-6.28-1",
+   "open-question-ellipse-ring-1-false-false-0.00-1"
+  ],
+  "accepted_refusals": []
+ },
+ "records_unchanged_between_fixtures": 392,
+ "rounded/rounded-v2.json": {
+  "version": 2,
+  "phase": "candidate",
+  "state": "passed",
+  "prerequisites_met": true,
+  "candidate_accepted": true,
+  "original_misses_kept": {
+   "OCCT pipe / bend": [
+    0,
+    8
+   ]
+  },
+  "as_expected": {
+   "kernel / target": [
+    48,
+    48
+   ],
+   "OCCT ring / accept": [
+    16,
+    16
+   ],
+   "OCCT pipe / bend": [
+    0,
+    8
+   ],
+   "OCCT ring / refuse": [
+    44,
+    44
+   ],
+   "kernel / pieces": [
+    48,
+    48
+   ],
+   "altered kernel record / refuse": [
+    56,
+    56
+   ],
+   "kernel / halves": [
+    24,
+    24
+   ],
+   "OCCT pipe / arc": [
+    8,
+    8
+   ]
+  },
+  "records_with_file_schema": {
+   "kernel file, Ap214": 40,
+   "kernel file, Ap242": 40,
+   "OCCT file, Ap214": 16,
+   "OCCT file, Ap242": 16
+  },
+  "files_by_file_schema": {
+   "kernel": {
+    "Ap214": 20,
+    "Ap242": 20
+   },
+   "occt": {
+    "Ap214": 16,
+    "Ap242": 16
+   }
+  },
+  "budgets": {
+   "area": 1e-07,
+   "position": 1e-06,
+   "native_position": 1e-09,
+   "normal": 1e-05
+  },
+  "ocp": "7.7.2.0",
+  "sources": {
+   "rounded_v2.py": "366a662d631fb013d452ecd70f113b4c1634e3ad9f391ae2f7a7967ae5b47d8b",
+   "writer.py": "a2bafcc3b76add2e1803838cab6f98a4cc34721e437a9b61901d34a88d7eaee9",
+   "headers.py": "53a35e8336cd970654f720370df497059d47f938738534e1fa251415db1eaa19",
+   "rounded.py": "525c05aa3e053a2016f4e41c20a7577b843d009f202593ce386be876627e80de",
+   "nonplanar.py": "88d4417e7b9ea6b0d56672530c8ca70dd6df052ad67ef5c1dfe9beefb842918c",
+   "referee.py": "ba6be7e5db25e255d7d70864b24bc02933bbf1420d30d13e49ebb6e840c167e5"
+  }
+ },
+ "smooth/candidate-offgrid.json": {
+  "version": 1,
+  "phase": "candidate",
+  "state": "passed",
+  "prerequisites_met": true,
+  "candidate_accepted": true,
+  "as_expected": {
+   "kernel target": [
+    216,
+    216
+   ],
+   "OCCT ring": [
+    72,
+    72
+   ],
+   "synthetic native record": [
+    72,
+    72
+   ],
+   "wrong OCCT ring": [
+    144,
+    144
+   ],
+   "frozen gate on hidden bumps": [
+    72,
+    72
+   ],
+   "kernel control": [
+    432,
+    432
+   ],
+   "altered kernel record": [
+    144,
+    144
+   ]
+  },
+  "by_kind": {
+   "synthetic native record / profile first": [
+    36,
+    36
+   ],
+   "synthetic native record / path first": [
+    36,
+    36
+   ],
+   "wrong OCCT ring / reversed": [
+    36,
+    36
+   ],
+   "wrong OCCT ring / moved by 1e-5": [
+    36,
+    36
+   ],
+   "wrong OCCT ring / wide bumps of 5e-6": [
+    36,
+    36
+   ],
+   "frozen gate on hidden bumps / wide bumps of 5e-6": [
+    36,
+    36
+   ],
+   "wrong OCCT ring / narrow bumps of 9e-7": [
+    36,
+    36
+   ],
+   "frozen gate on hidden bumps / narrow bumps of 9e-7": [
+    36,
+    36
+   ],
+   "altered kernel record / point": [
+    36,
+    36
+   ],
+   "altered kernel record / normal": [
+    36,
+    36
+   ],
+   "altered kernel record / side": [
+    36,
+    36
+   ],
+   "altered kernel record / backwards": [
+    36,
+    36
+   ]
+  },
+  "files_by_file_schema": {
+   "kernel": {
+    "Ap214": 108,
+    "Ap242": 108
+   },
+   "occt": {
+    "Ap214": 108,
+    "Ap242": 108
+   }
+  },
+  "largest": {
+   "kernel controls, kernel readers": {
+    "position_error": 6.416653122511166e-11,
+    "normal_error": 1.1784395922635133e-08
+   },
+   "kernel controls, original OCCT": {
+    "position_error": 7.131113658608687e-11,
+    "normal_error": 1.1784334975023558e-08
+   },
+   "OCCT rings": {
+    "position_error": 6.65290103081193e-13,
+    "normal_error": 1.4892069492220392e-09
+   },
+   "hidden bumps as the frozen gate sees them": {
+    "position_error": 4.244622402253659e-12,
+    "normal_error": 5.220375997016752e-11
+   }
+  },
+  "samples": {
+   "kernel": [
+    49,
+    49
+   ],
+   "occt": [
+    99,
+    99
+   ]
+  },
+  "budgets": {
+   "position": 1e-06,
+   "native_position": 1e-09,
+   "normal": 1e-05
+  },
+  "ocp": "7.7.2.0",
+  "sources": {
+   "candidate_offgrid.py": "66a83c8a9c576b73f0e7c70d61f374d92513759bd5e7bcaab3679d64ca89e193",
+   "writer.py": "a2bafcc3b76add2e1803838cab6f98a4cc34721e437a9b61901d34a88d7eaee9",
+   "headers.py": "53a35e8336cd970654f720370df497059d47f938738534e1fa251415db1eaa19",
+   "nonplanar.py": "88d4417e7b9ea6b0d56672530c8ca70dd6df052ad67ef5c1dfe9beefb842918c",
+   "referee.py": "ba6be7e5db25e255d7d70864b24bc02933bbf1420d30d13e49ebb6e840c167e5"
+  }
+ },
+ "run": {
+  "head": "3c6fa1b0b1fffaaa28916f9708e7b2ae0962d751",
+  "tree_status": [],
+  "minimum_free_bytes": 30364848128,
+  "exits": [
+   [
+    "sheet_sweeps_v2 --example closed_path_sheet_supplement --example closed_path_sheet_offgrid",
+    0,
+    22.0
+   ],
+   [
+    "ase/examples/closed_path_sheet_offgrid /tmp/forge-closed-path-supplement-v2/cand-1/offgrid",
+    0,
+    8.5
+   ],
+   [
+    "amples/closed_path_sheet_supplement /tmp/forge-closed-path-supplement-v2/cand-1/supplement",
+    0,
+    39.1
+   ],
+   [
+    "lease/examples/closed_path_sheet_sweeps /tmp/forge-closed-path-supplement-v2/cand-1/frozen",
+    0,
+    95.7
+   ],
+   [
+    "examples/closed_path_sheet_sweeps_v2 /tmp/forge-closed-path-supplement-v2/cand-1/corrected",
+    0,
+    135.8
+   ],
+   [
+    "plement-v2/cand-1/supplement /tmp/forge-closed-path-supplement-v2/cand-1/rounded candidate",
+    0,
+    30.6
+   ],
+   [
+    "h-supplement-v2/cand-1/frozen /tmp/forge-closed-path-supplement-v2/cand-1/smooth candidate",
+    0,
+    16.0
+   ],
+   [
+    "et-sweeps-20261223/referee.py /tmp/forge-closed-path-supplement-v2/cand-1/frozen candidate",
+    1,
+    14.0
+   ],
+   [
+    "sweeps-20261223/referee.py /tmp/forge-closed-path-supplement-v2/cand-1/corrected candidate",
+    0,
+    20.6
+   ],
+   [
+    "pplement-v2-20261223/nonplanar_v2.py /tmp/forge-closed-path-supplement-v2/cand-1/nonplanar",
+    0,
+    11.5
+   ],
+   [
+    "osed-path-supplement-v2/cand-1/selftest /tmp/forge-closed-path-supplement-v2/cand-1/frozen",
+    0,
+    9.0
+   ]
+  ]
+ }
+}

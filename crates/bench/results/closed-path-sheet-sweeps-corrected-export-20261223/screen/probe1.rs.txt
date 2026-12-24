@@ -1,0 +1,50 @@
+use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, NurbsCurve};
+use openkernel_math::Vec3;
+use openkernel_model::*;
+use std::{f64::consts::*, time::Instant};
+fn spline(p: Vec<Vec3>) -> NurbsCurve { let d = p.len() - 1; NurbsCurve::new(d, KnotVector::bezier(d, 0., 1.).unwrap(), p, None).unwrap() }
+fn sec(p: &[(f64, f64)]) -> NurbsCurve { spline(p.iter().map(|p| Vec3::new(p.0, p.1, 0.)).collect()) }
+fn periodic(polygon: &[Vec3]) -> Curve { let n = polygon.len();
+ let knots = (0..n + 7).map(|i| (i as f64 - 3.) / n as f64).collect();
+ let points = (0..n + 3).map(|i| polygon[i % n]).collect();
+ NurbsCurve::new(3, KnotVector::new(knots).unwrap(), points, None).unwrap().with_periodic(true).unwrap().into() }
+fn eight(lift: f64) -> Curve { periodic(&(0..12).map(|i| { let a = TAU * (i as f64 + 0.5) / 12.; Vec3::new(9. * a.cos(), 6. * (2. * a).sin(), lift * a.sin()) }).collect::<Vec<_>>()) }
+#[test]
+fn probe() {
+ let bend = [(-0.3, -0.2), (-0.1, 0.3), (0.1, -0.3), (0.3, 0.2)];
+ let circle = |r: f64| -> Curve { Circle::new(Vec3::ZERO, Vec3::Z, Vec3::X, r).unwrap().into() };
+ let ell = |a: f64, b: f64| -> Curve { Ellipse::new(Vec3::ZERO, Vec3::Z, Vec3::X, a, b).unwrap().into() };
+ let mut cases: Vec<(String, Curve, NurbsCurve, f64, Vec<f64>)> = vec![];
+ for l in [0., 0.1, 0.2, 0.28, 0.3, 0.31, 0.33, 0.36, 0.4, 0.6, 1.2] { cases.push((format!("eight {l}"), eight(l), sec(&bend), TAU, vec![0.])); }
+ cases.push(("flat ring".into(), circle(6.), sec(&[(0., -0.3), (0., 0.3)]), TAU, vec![0.]));
+ cases.push(("thin flat ring".into(), circle(6.), sec(&[(0., -0.003), (0., 0.003)]), TAU, vec![0.]));
+ cases.push(("nearly tight ring".into(), circle(1.), sec(&[(0., -0.99), (0., 0.99)]), TAU, vec![0.]));
+ cases.push(("nearly tight ring other way".into(), circle(1.), sec(&[(0., 0.99999), (0., -0.99999)]), TAU, vec![0.]));
+ cases.push(("nearly tight ellipse".into(), ell(6., 2.), sec(&[(0.3, 0.6), (0., 0.), (-0.3, -0.6)]), TAU, vec![0.]));
+ cases.push(("thin tall".into(), circle(6.), sec(&[(-0.003, 0.), (0.003, 0.)]), TAU, vec![0.]));
+ cases.push(("offset small".into(), circle(6.), sec(&[(3., 2.), (3.01, 2.02), (3.03, 2.)]), TAU, vec![0.]));
+ cases.push(("nearly closed section".into(), circle(6.), sec(&[(0., 0.), (1., 1.), (-1., 1.), (0.01, 0.)]), TAU, vec![0.]));
+ cases.push(("nearly closed section 1e-4".into(), circle(6.), sec(&[(0., 0.), (1.5, 1.), (-1.5, 1.), (0.0, -0.2)]), TAU, vec![0.]));
+ cases.push(("wild twist".into(), ell(6., 4.), sec(&bend), TAU, vec![0., 9., -9., 0.]));
+ cases.push(("flat ellipse near".into(), ell(6., 0.8), sec(&[(-0.05, 0.), (0.05, 0.)]), TAU, vec![0.]));
+ for (name, path, section, _, twist) in cases {
+  let (from, to) = match &path { Curve::Nurbs(n) => (n.domain().low, n.domain().high), _ => (0., TAU) };
+  for scale in [1.] {
+   let o = SheetSweepOptions { twist: twist.clone(), scale: vec![scale], x_axis: Vec3::Z, tolerance: 1e-8 };
+   for rev in [false, true] {
+    let (a, b) = if rev { (to, from) } else { (from, to) };
+    let t = Instant::now();
+    let r = sweep_sheet(&section, &path, a, b, &o);
+    let built = t.elapsed().as_secs_f64();
+    let r = match r { Ok(r) => r, Err(e) => { println!("{name} {rev}: {e}"); continue } };
+    let p = section.points(); let mut size: f64 = 0.; for x in p { for y in p { size = size.max(x.distance(*y)); } }
+    print!("{name} {rev} built {built:.2}s:");
+    for d in [10., 50., 200., 800., 3200.] {
+     let t = Instant::now();
+     match sheet_self_intersections(&r, size / d) { Ok(s) => print!(" 1/{d} {}t {}x {:.2}s |", s.triangles, s.intersections.len(), t.elapsed().as_secs_f64()), Err(e) => print!(" 1/{d} {e} |") }
+    }
+    println!();
+   }
+  }
+ }
+}

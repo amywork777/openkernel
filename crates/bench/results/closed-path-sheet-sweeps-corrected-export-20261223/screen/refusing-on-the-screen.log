@@ -1,0 +1,46 @@
+   Compiling openkernel-model v0.1.0 (/Users/amyzhou/.codex/worktrees/62b9/openkernel/crates/model)
+    Finished `release` profile [optimized] target(s) in 21.28s
+     Running tests/sheet_closed_sweeps.rs (target/release/deps/sheet_closed_sweeps-7381b1f7810887ea)
+
+running 11 tests
+test a_band_through_itself_is_left_to_the_screen_and_never_certified ... FAILED
+test a_frame_that_returns_turned_is_closed_in_proportion_to_the_parameter ... ok
+test closed_sections_and_second_turns_stay_refused ... ok
+test corners_are_refused_however_slight_and_at_the_start_too ... ok
+test laws_close_with_value_and_slope_or_are_refused ... ok
+test narrow_sound_bands_are_accepted_in_any_pose_and_scale ... FAILED
+test smooth_paths_in_pieces_are_not_split_and_a_jump_at_the_start_alone_is ... ok
+test the_callers_check_tells_a_crossing_from_a_near_miss ... FAILED
+test bends_tighter_than_the_section_reaches_are_refused_on_the_inside_only ... ok
+test bands_round_a_circle_are_exact_turns_in_both_directions_and_every_frame ... ok
+test bands_split_exactly_where_the_curvature_jumps ... ok
+
+failures:
+
+---- a_band_through_itself_is_left_to_the_screen_and_never_certified stdout ----
+
+thread 'a_band_through_itself_is_left_to_the_screen_and_never_certified' (93383272) panicked at crates/model/tests/sheet_closed_sweeps.rs:471:66:
+called `Result::unwrap()` on an `Err` value: BadProfile("the band crosses itself")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- narrow_sound_bands_are_accepted_in_any_pose_and_scale stdout ----
+
+thread 'narrow_sound_bands_are_accepted_in_any_pose_and_scale' (93383281) panicked at crates/model/tests/sheet_closed_sweeps.rs:554:81:
+called `Result::unwrap()` on an `Err` value: BadProfile("the band crosses itself")
+
+---- the_callers_check_tells_a_crossing_from_a_near_miss stdout ----
+
+thread 'the_callers_check_tells_a_crossing_from_a_near_miss' (93383297) panicked at crates/model/tests/sheet_closed_sweeps.rs:518:82:
+called `Result::unwrap()` on an `Err` value: BadProfile("the band crosses itself")
+
+
+failures:
+    a_band_through_itself_is_left_to_the_screen_and_never_certified
+    narrow_sound_bands_are_accepted_in_any_pose_and_scale
+    the_callers_check_tells_a_crossing_from_a_near_miss
+
+test result: FAILED. 8 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.68s
+
+error: test failed, to rerun pass `-p openkernel-model --test sheet_closed_sweeps`
+error: 1 target failed:
+    `-p openkernel-model --test sheet_closed_sweeps`

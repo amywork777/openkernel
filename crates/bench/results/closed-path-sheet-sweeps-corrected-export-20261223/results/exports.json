@@ -1,0 +1,395 @@
+{
+ "method": "two fixtures, one build, fresh outputs, no links",
+ "source_sha256": {
+  "frozen_fixture": "888ab1f0a8c5583f606679ac0c85acb2e829983b8aa31d0a782db32891a42404",
+  "corrected_fixture": "6713a33c0f367d1c47c373b7aad3c47249666077a7385b1dae4ac187740ff887",
+  "referee": "ba6be7e5db25e255d7d70864b24bc02933bbf1420d30d13e49ebb6e840c167e5"
+ },
+ "mechanical_diff": [
+  "@@ -181,5 +181,2 @@",
+  "-            // Two-face workarounds are described by their counts and area only.",
+  "-            let exchange = (counts(body)[0] == 1)",
+  "-                .then(|| exchange(body, out, stem).err())",
+  "-                .flatten()",
+  "-                .map(|e| e.to_string());",
+  "+            // Every accepted body is exported; one-face bodies are also sampled.",
+  "+            let exchange = exchange(body, out, stem).err().map(|e| e.to_string());"
+ ],
+ "files": {
+  "frozen": 785,
+  "corrected": 863,
+  "shared_and_identical": 785
+ },
+ "shared_by_kind": {
+  ".step": 392,
+  ".x_t": 196,
+  ".samples.json": 196,
+  "cases.json": 1
+ },
+ "cases_json_identical": true,
+ "cases": 232,
+ "new_exports": {
+  "rounded_rings": 8,
+  "sewn_controls": 18,
+  "files": 78
+ },
+ "native_readbacks_passed": 78,
+ "schemas": {
+  "Ap214": [
+   "Ap214"
+  ],
+  "Ap242": [
+   "Ap242"
+  ]
+ },
+ "rings": [
+  {
+   "stem": "rounded-bend-0.01-false-true-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 0.003080490712851086,
+   "sha256": {
+    "rounded-bend-0.01-false-true-whole-Ap214.step": "554ed4e18a18ea02b6b0cfb296db1b5e87c63aacc6b0bfbaa4cca20c0160be10",
+    "rounded-bend-0.01-false-true-whole-Ap242.step": "b2da83f7bb799205c1a42bca6804e653ae593a8e5c80fbdf631b5d3913d54b94",
+    "rounded-bend-0.01-false-true-whole.x_t": "711db41a5ba0b79da6d691b7dd46f13769b411cad3cad4498972e9da8e52b6b1"
+   }
+  },
+  {
+   "stem": "rounded-arc-0.01-false-true-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 0.0030964148202671424,
+   "sha256": {
+    "rounded-arc-0.01-false-true-whole-Ap214.step": "2b86604f8e52155199d620e2bb744ffbf7fb53f871f7accbe6fc63930531a8e7",
+    "rounded-arc-0.01-false-true-whole-Ap242.step": "7c5bd964c1e50b421de7298229d257072b5a85d0f0aa2e392371127c694617a5",
+    "rounded-arc-0.01-false-true-whole.x_t": "92684f68cb2cc56ea4c1fcee7a48be786fd7d3dd49d7697707d394b19113c9a4"
+   }
+  },
+  {
+   "stem": "rounded-bend-0.01-true-false-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 0.0030804907128511327,
+   "sha256": {
+    "rounded-bend-0.01-true-false-whole-Ap214.step": "1e604ffeee56b2d0c51e11687bdadbd3fee63f2b3a039e3786b623495a5d5e1e",
+    "rounded-bend-0.01-true-false-whole-Ap242.step": "ca1aa70725269c7d8882582f9bcaad17f1ca4002509dbc3a1aca7eda13893a8b",
+    "rounded-bend-0.01-true-false-whole.x_t": "25f89b06f7830c169345354a2a11b7e8594b41e64e5a7670b4c033062fb6708a"
+   }
+  },
+  {
+   "stem": "rounded-arc-0.01-true-false-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 0.0027822555549103897,
+   "sha256": {
+    "rounded-arc-0.01-true-false-whole-Ap214.step": "ab2708f9ce9992a39757e2daa961d9820f11887850ecd623054a893d0fe461e7",
+    "rounded-arc-0.01-true-false-whole-Ap242.step": "880a60b9b2bf03523e05d2be3c5bf7f702594f2abe70c84c3f248f16cbcc14b3",
+    "rounded-arc-0.01-true-false-whole.x_t": "f69dcf942445367cba80fc38f393677466bbd6bfdf787adeb5ac7b8b1eb151b7"
+   }
+  },
+  {
+   "stem": "rounded-bend-1-false-false-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 30.804907128511363,
+   "sha256": {
+    "rounded-bend-1-false-false-whole-Ap214.step": "69c22a0a7aceac75172c2ca498216c412418176fed1a34d74219c0cfbf711a57",
+    "rounded-bend-1-false-false-whole-Ap242.step": "213450330c0c6b8f508169f1c332c3b05e9d69482fab89424e479f64cf904af3",
+    "rounded-bend-1-false-false-whole.x_t": "e66b965eb8234c732bd657019f8806179749c9b963fe57c0b5d965d40c5b496d"
+   }
+  },
+  {
+   "stem": "rounded-arc-1-false-false-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 30.964148202671954,
+   "sha256": {
+    "rounded-arc-1-false-false-whole-Ap214.step": "34ce98ab91f5420ae77f0d388ca12e2b31467db1191ddda1652aef27d8fe9e4d",
+    "rounded-arc-1-false-false-whole-Ap242.step": "58ef6a1e50bfd49e00f726dec1ce7fef9263ccff73ba08275fce77b315af3f62",
+    "rounded-arc-1-false-false-whole.x_t": "ebd7bb868e1fd656b9ca61581385fef6c5806f433c72b1ecc96f01277fee6d5f"
+   }
+  },
+  {
+   "stem": "rounded-bend-1-true-true-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 30.804907128511335,
+   "sha256": {
+    "rounded-bend-1-true-true-whole-Ap214.step": "4d63d69c04598d8f1e25c041b0ea9dce143251e630feb303d7f76185e3f18cbd",
+    "rounded-bend-1-true-true-whole-Ap242.step": "fc5ab584a038e9fb169d1be2b66bd39bd2a6829972c2e38dbfc83fb7a1e98128",
+    "rounded-bend-1-true-true-whole.x_t": "3a89b95513db112554c8c91c841a1857dfb905670a7dea2504d6e87dd870e252"
+   }
+  },
+  {
+   "stem": "rounded-arc-1-true-true-whole",
+   "counts": [
+    9,
+    27,
+    18
+   ],
+   "native_area": 27.822555549103896,
+   "sha256": {
+    "rounded-arc-1-true-true-whole-Ap214.step": "b7551de1e6bdc5975e3c4ce58d84c761ad52b7849682d88151777c9d1d05fdf3",
+    "rounded-arc-1-true-true-whole-Ap242.step": "3d207f24cd1d25769f2d124bae9e7e72f9c29620fe253b213cf5b81775539362",
+    "rounded-arc-1-true-true-whole.x_t": "a78f8e5c4691e6eb388890a2c8e6fd5f6706c22bec90e1dc85e7502a0243595c"
+   }
+  }
+ ],
+ "sewn": [
+  {
+   "stem": "circle-bend-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "circle-bend-1-false-false-sewn-Ap214.step": "d34d8eb3bba26f3310fa90e372ffcb257ccbaebde7d91b08e4de34c4457ba91e",
+    "circle-bend-1-false-false-sewn-Ap242.step": "17f1638f93f2e143d9f373afdc8aa53650b4fdb31292668db79b22af56b8e216",
+    "circle-bend-1-false-false-sewn.x_t": "565a3c33e4193e7526ff196ec755952cb459fa62f1d1f4794357a6aa95b3e1b3"
+   }
+  },
+  {
+   "stem": "circle-arc-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "circle-arc-1-false-false-sewn-Ap214.step": "7d978d07b241e7ba7e13431cb8b68a082d74c059ecdbc5b8c7e33c4308ecdaea",
+    "circle-arc-1-false-false-sewn-Ap242.step": "4c4211a08ca3cbbb1d16700dce39f1a17ab65d2acc31cb32fa5311fa4ff8df19",
+    "circle-arc-1-false-false-sewn.x_t": "d13ad065b974b71db901858f40c7f70124cd4a0748998a55223b873560fbeb8e"
+   }
+  },
+  {
+   "stem": "ellipse-bend-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "ellipse-bend-1-false-false-sewn-Ap214.step": "c0874778f15a20963dc741cab93a512a615c0c0228dc260e52f358fcea6223c2",
+    "ellipse-bend-1-false-false-sewn-Ap242.step": "c442c874383d994f91c6b75682cf3c67ebc7cbe1f7b1384641b473ed69d1adac",
+    "ellipse-bend-1-false-false-sewn.x_t": "cbb715d04389c22a2de1d23c63ecf2b60db1e34592b67cfe8843b57e11256e99"
+   }
+  },
+  {
+   "stem": "ellipse-arc-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "ellipse-arc-1-false-false-sewn-Ap214.step": "fa28daffae238b3ad9c7974be16f3a24bc4ffe1e5c2e5fc787cf78caee098dc3",
+    "ellipse-arc-1-false-false-sewn-Ap242.step": "ea561636dc3e97e5eaef98d50ed40dd410c5cdef5eee84443d344e334a3f6a80",
+    "ellipse-arc-1-false-false-sewn.x_t": "fc54a76ca67a95f73152a49fd6acfc74980304e56823d7e587167922144aca50"
+   }
+  },
+  {
+   "stem": "spline-bend-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "spline-bend-1-false-false-sewn-Ap214.step": "933f5eaa31d63513b237cac13495d49a9a247eac4dd39159ec6304ba1bdb5c23",
+    "spline-bend-1-false-false-sewn-Ap242.step": "40e252bf74f15e537ce746e497883a7e3068ddbaee9e527e1c8197a62f634383",
+    "spline-bend-1-false-false-sewn.x_t": "f16853e6916c70595e81759407bcc98d0df03715fb9ea86f4acd40751606f0a0"
+   }
+  },
+  {
+   "stem": "spline-arc-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "spline-arc-1-false-false-sewn-Ap214.step": "5f0d7f7379e1c3d49a23b8e2241cc48df9c4a0c29bcb199d3789938a376033ff",
+    "spline-arc-1-false-false-sewn-Ap242.step": "6f0dc73efadc2b88293980770be2c728c529bf74e296e589761d1b1f67d9e30a",
+    "spline-arc-1-false-false-sewn.x_t": "a8b47df56e64c615a5befadaea06e8e46e50145e953c82e6b625164c984909e5"
+   }
+  },
+  {
+   "stem": "rounded-bend-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "rounded-bend-1-false-false-sewn-Ap214.step": "6d6aae410b9c312b7570899bf7824804d2f7291d786f888f69279d8292dc4785",
+    "rounded-bend-1-false-false-sewn-Ap242.step": "95ee7c498f5a7f8c84209cc1c05da3bd0f478bc31b3cd093490e74d73bd45eab",
+    "rounded-bend-1-false-false-sewn.x_t": "794ccf27ef023bed5c8eea79aaedfef4849653577daf2d384b9f685d5358f68b"
+   }
+  },
+  {
+   "stem": "rounded-arc-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "rounded-arc-1-false-false-sewn-Ap214.step": "6b490a80f583cce9b5903c3e0bbf4d13f1cfe0cf49f271283db666dd2ef616b2",
+    "rounded-arc-1-false-false-sewn-Ap242.step": "bb7237241dbcdad735560088b633be58c2dd0d02d078531ac9414a6967025c60",
+    "rounded-arc-1-false-false-sewn.x_t": "845db4d450e25b3bc576ba8f0c0a4a888b6230e5155b5b03b6a5fa4c05d1f9ee"
+   }
+  },
+  {
+   "stem": "ellipse-laws-bend-1-false-false-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "ellipse-laws-bend-1-false-false-sewn-Ap214.step": "1b0c7a12f719ae9f027d0de6b6ca6b46247bbd09488cc3c8c92dcd35f5188c5d",
+    "ellipse-laws-bend-1-false-false-sewn-Ap242.step": "59b63a4c3a8c7f4f22ca871904d55967e7e68a89e84be9f224ac6f23d4d95777",
+    "ellipse-laws-bend-1-false-false-sewn.x_t": "70a50d913f8d84296c829eae8a134b72822a600ebb21755a55e014a47c8429f3"
+   }
+  },
+  {
+   "stem": "circle-bend-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "circle-bend-1-true-true-sewn-Ap214.step": "86ff65a2f046909d94ee351b45ec15e2f97a231662a02fbb15e6210b94ebea06",
+    "circle-bend-1-true-true-sewn-Ap242.step": "cbaa31a439f7d4aad6dc0107522dae3fc10f33e39bd6589f887d2d1316466edd",
+    "circle-bend-1-true-true-sewn.x_t": "a27480aac9f8b6118cf1ea367f55f7ab7df6e30845394ca4feffa78e5c3e641c"
+   }
+  },
+  {
+   "stem": "circle-arc-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "circle-arc-1-true-true-sewn-Ap214.step": "bf4890998032204078411838628c6fe0d51486f59056f579fc14bbd525f9d035",
+    "circle-arc-1-true-true-sewn-Ap242.step": "a318adb0ff4a6e0dd4a39c41631cb610cabd85cbd1c28aa5e56a6fc74be8c400",
+    "circle-arc-1-true-true-sewn.x_t": "e00ae9ec331a6259550716819ceebb7928d43df92e80675984bcd4e0b7eeb860"
+   }
+  },
+  {
+   "stem": "ellipse-bend-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "ellipse-bend-1-true-true-sewn-Ap214.step": "d5f9c165a932baac89aad57720b0a18397d738188b59493b424a44e806c264dc",
+    "ellipse-bend-1-true-true-sewn-Ap242.step": "77c5af8f26cd6b84df8b67538f65557912b18fc7650245f95806fdb6a26f20ae",
+    "ellipse-bend-1-true-true-sewn.x_t": "b77164b6886c113898e4c93c4d9a2bd5eca886daff476c261a667f80bef0eea3"
+   }
+  },
+  {
+   "stem": "ellipse-arc-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "ellipse-arc-1-true-true-sewn-Ap214.step": "6e944da1eac90724c0251fb5d3133bb167de97a5e3e493553aaf53bb0ae576fe",
+    "ellipse-arc-1-true-true-sewn-Ap242.step": "b1525e0871d3fef2bfd81c9a11f4afcdd1218b37877cb8e4f3b4cce8d901179f",
+    "ellipse-arc-1-true-true-sewn.x_t": "f028ca43f6a44d6e651c3a187a2a61c3961270226d85439b1cf5212b555ab72b"
+   }
+  },
+  {
+   "stem": "spline-bend-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "spline-bend-1-true-true-sewn-Ap214.step": "e20abc0559ffad270e82b21d47ae5ebcd705991a7191f828db30598d502fa6b0",
+    "spline-bend-1-true-true-sewn-Ap242.step": "b721f1a3d0f604e4279eac9889bafbea05e18db48daaaf00cb8bf6649b499d25",
+    "spline-bend-1-true-true-sewn.x_t": "f3ed88644860f78cbfa988277f9840f6140cf25e92a3ac5dd4f8152fe053d567"
+   }
+  },
+  {
+   "stem": "spline-arc-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "spline-arc-1-true-true-sewn-Ap214.step": "bc60db204d3daed4e87ecd340cb0984ffff8347f6bd6e4d69b44f8a08c3b0f27",
+    "spline-arc-1-true-true-sewn-Ap242.step": "c142c2b7347067cfb63399168a4d7b047c25a0cc40fa6a81e485420014e74e25",
+    "spline-arc-1-true-true-sewn.x_t": "085c19b3c9347610535f06963b7d01113b1ba2eb5c79aac3992ad7b6b6a6e391"
+   }
+  },
+  {
+   "stem": "rounded-bend-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "rounded-bend-1-true-true-sewn-Ap214.step": "0549026f5608d1a574b58d6129cf20e41723e99e4c3856c68101e1c9d502eaf7",
+    "rounded-bend-1-true-true-sewn-Ap242.step": "ae409565880621e177c22ec169223c27844fd1d8c8112d397554470ef038a169",
+    "rounded-bend-1-true-true-sewn.x_t": "e14997d206ff0e511784792c59aae3fc98811b7da1eef23a9360f853ac4dc925"
+   }
+  },
+  {
+   "stem": "rounded-arc-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "rounded-arc-1-true-true-sewn-Ap214.step": "baf1d544dc57cd0fc9a5092b3c1f599094f02f4c5472e0cf24b1b0512d793a60",
+    "rounded-arc-1-true-true-sewn-Ap242.step": "f0cf99d96d3ad38f2e00567e2aca4df50d172408e4f11b7d7f8fadf90cca0372",
+    "rounded-arc-1-true-true-sewn.x_t": "94386c611e6f8205617f5bb6cf2cd6dc9265614f483f529dbe1c53bc703f8192"
+   }
+  },
+  {
+   "stem": "ellipse-laws-bend-1-true-true-sewn",
+   "counts": [
+    2,
+    6,
+    4
+   ],
+   "sha256": {
+    "ellipse-laws-bend-1-true-true-sewn-Ap214.step": "af84a6bf50d83bb66b4430e0ba862d7677ac2db9919197def976bd8bd960f432",
+    "ellipse-laws-bend-1-true-true-sewn-Ap242.step": "15a2f807ceb78464f46c6f349bc661f270999361ce035d4142440a124db6baae",
+    "ellipse-laws-bend-1-true-true-sewn.x_t": "2fff5ae7afb90b1afbb7a10e5fc4c0cd50b5ae5a0d0ffd15f50f4263caa215fe"
+   }
+  }
+ ]
+}
