@@ -22,6 +22,7 @@
 //! ball's centre there runs along the crossing of two larger cylinders, and
 //! the surface it sweeps is fitted to within the precision of the body.
 use super::{analyse, blend_once, descendants, solve, BlendError, Shape};
+use crate::query::Probe;
 use openkernel_geom::{Circle, Curve, Ellipse, KnotVector, NurbsSurface, Sphere, Surface};
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, FinId, Sense, VertexId};
@@ -155,6 +156,41 @@ fn round(body: &Body, fan: &Fan, radius: f64, order: MixedOrder) -> Result<Body,
     let unsupported = |what| BlendError::Unsupported(first[0], what);
     let tol = body.res_linear();
     let corner = body.position(fan.vertex);
+
+    // The rounds are run on and joined up below without cutting, all
+    // within one radius of the corner along each of its three directions.
+    // Nothing but the corner's own faces and edges may stand in that cube,
+    // or it would be left standing in the way. The cube is searched as
+    // balls on a grid, which reach a little beyond it.
+    let around: BTreeSet<EdgeId> = first.iter().chain(second).copied().collect();
+    let mut beside = BTreeSet::new();
+    let mut axes = Vec::with_capacity(3);
+    for &edge in &around {
+        let held = analyse(body, edge)?;
+        beside.extend(held.faces);
+        if let (true, Shape::Straight { ends }) = (held.convex, held.shape) {
+            let far = ends[usize::from(ends[0] == fan.vertex)];
+            axes.extend((body.position(far) - corner).normalized());
+        }
+    }
+    let &[x, y, z] = &axes[..] else {
+        return Err(unsupported("an edge of no length"));
+    };
+    let probe = Probe::new(body).map_err(|_| unsupported("a body that cannot be measured"))?;
+    let steps = [-0.75, -0.25, 0.25, 0.75].map(|step| step * radius);
+    let reach = 0.25 * 3f64.sqrt() * radius;
+    for i in steps {
+        for j in steps {
+            for k in steps {
+                let centre = corner + x * i + y * j + z * k;
+                if (probe.nearest_apart_from(centre, &beside, &around))
+                    .is_some_and(|near| near.distance < reach - tol)
+                {
+                    return Err(BlendError::TooLarge(first[0]));
+                }
+            }
+        }
+    }
 
     // The first family, each round stopping flat at the vertex.
     let mut stage = blend_once(body, first, radius)?;

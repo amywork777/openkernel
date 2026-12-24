@@ -1230,7 +1230,39 @@ hollow part of a sphere in the middle, concave first a raised one, and
 each is the other turned inside out. Only corners on three planes at
 right angles are taken, at any size and facing any way. At a skew corner
 the first family would have to stop on a slant, and such corners are
-still refused, as are alternating corners of more than six edges.
+still refused, as are alternating corners of more than six edges. Because
+the corner is joined up without cutting, nothing else of the body may
+stand where that is done, within one radius of the vertex along each of
+its three directions: the blend is refused as `TooLarge` if anything does.
+
+Two rounded edges of one face can meet at the end of a third edge that is
+left sharp and is of the other kind, as the top edges of an L-shaped
+prism do at its inside corner (`crates/model/src/blend/swing.rs`). The
+ball rolling along one of them cannot pass the sharp edge's line. Where
+that edge stands square to the face the two rounds share, the ball swings
+about the line, touching it at one point and the face in a circle, until
+it lies in the other round, and what it sweeps is part of a torus with no
+hole, whose tube is as wide as its ring. No tool is made for the corner.
+Each straight blend stops a quarter of a radius short of the vertex,
+flat, where its end is cut like any other, and the faces round the vertex
+are then joined up afresh by Euler operators: each round runs on to the
+plane through the sharp edge square to its own edge, the torus takes the
+place of the two flat ends, the shared face is trimmed along the circle
+the ball touches it in, and the sharp edge ends one radius along, at the
+point of the torus. The same is done where the two edges are concave and
+the sharp one convex, as round a corner that sticks into a pocket, and
+for any angle between the two edges. The sharp edge must be longer than
+the radius and nothing else of the body may come within a radius of the
+vertex, or the blend is refused as `TooLarge`. Where the sharp edge leans
+from the shared face the ball's centre would go round an ellipse, which
+is not done: the two rounds stop flat at the vertex as before. A run of
+blends sewn into one tool that ends at such a vertex is refused.
+
+Both ends of the tube of such a torus are one point in space. The outline
+of a face in parameter space (§5.9) takes the end its loop arrives by, and
+`Surface::parameters_near` answers there on the side of its guess, so that
+mass properties and facets of a face that comes to that point are those
+of the face and not of the rest of the tube.
 
 ### 6.7 Offset and hollow
 

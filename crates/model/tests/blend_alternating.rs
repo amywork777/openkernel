@@ -10,8 +10,8 @@
 use openkernel_geom::Surface;
 use openkernel_math::{Frame, Point3, Transform, Vec3};
 use openkernel_model::{
-    blend_edges, blend_edges_ordered, block, extrude, mass_properties, subtract, unite, BlendError,
-    MixedOrder, Profile,
+    blend_edges, blend_edges_ordered, block, extrude, mass_properties, revolve, subtract, unite,
+    BlendError, MixedOrder, Profile,
 };
 use openkernel_topo::{check, Body, EdgeId, FaceId};
 use std::f64::consts::PI;
@@ -353,5 +353,78 @@ fn a_skew_corner_is_still_refused() {
             ),
             "{name}: {refused:?}"
         );
+    }
+}
+
+/// The bear with a hole of radius 0.1 drilled along y, from below the
+/// cube to the middle of the y leg, at the given x and z.
+fn drilled(x: f64, z: f64) -> Body {
+    let half = Profile::polygon(
+        Vec3::Z,
+        &[
+            Point3::new(x, -1.0, z),
+            Point3::new(x + 0.1, -1.0, z),
+            Point3::new(x + 0.1, 3.0, z),
+            Point3::new(x, 3.0, z),
+        ],
+    )
+    .unwrap();
+    let drill = revolve(&half, Point3::new(x, 0.0, z), Vec3::Y).unwrap();
+    subtract(&teddy(2.0, [2.0; 3]), &drill).unwrap()
+}
+
+#[test]
+fn nothing_else_may_stand_near_the_corner() {
+    // The corner is joined up without cutting, so nothing else of the body
+    // may stand where that is done. A hole through the cube 0.4 from the
+    // corner is refused; the same hole 1.4 away is no trouble.
+    let corner = Point3::new(2.0, 2.0, 2.0);
+    let near = drilled(1.6, 1.6);
+    assert!(matches!(
+        blend_edges(&near, &edges_at(&near, corner, 1e-9), 1.0),
+        Err(BlendError::TooLarge(_))
+    ));
+    let far = drilled(0.6, 0.6);
+    let rounded = blend_edges(&far, &edges_at(&far, corner, 1e-9), 1.0).unwrap();
+    assert_eq!(check(&rounded), []);
+    assert_volume(
+        "far hole",
+        &rounded,
+        expected(2.0, [2.0; 3], 1.0, MixedOrder::ConvexFirst) - PI * 0.01 * 3.0,
+    );
+}
+
+#[test]
+fn the_faces_joined_up_keep_within_reach_of_the_corner() {
+    // What the clearance asked for above rests on: every strip and the
+    // part of the ball lie within one radius of the corner along each of
+    // its three directions.
+    let corner = Point3::new(2.0, 2.0, 2.0);
+    let body = teddy(2.0, [2.0; 3]);
+    let edges = edges_at(&body, corner, 1e-9);
+    for (order, name) in ORDERS {
+        let rounded = blend_edges_ordered(&body, &edges, 1.0, order).unwrap();
+        let mut farthest: f64 = 0.0;
+        for face in rounded.faces() {
+            if !matches!(
+                surface(&rounded, face),
+                Surface::Nurbs(_) | Surface::Sphere(_)
+            ) {
+                continue;
+            }
+            for &ring in &rounded.face(face).loops {
+                for &fin in rounded.loop_(ring).fins() {
+                    let line = rounded
+                        .edge_polyline(rounded.fin(fin).edge, f64::INFINITY, PI / 32.0)
+                        .unwrap();
+                    for point in line.points {
+                        let d = point - corner;
+                        farthest = farthest.max(d.x.abs()).max(d.y.abs()).max(d.z.abs());
+                    }
+                }
+            }
+        }
+        assert!(farthest > 0.9, "{name}: {farthest}");
+        assert!(farthest <= 1.0 + 1e-9, "{name}: {farthest}");
     }
 }
