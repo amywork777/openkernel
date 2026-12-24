@@ -28,7 +28,7 @@ use crate::boolean::{subtract, unite, BooleanError};
 use crate::primitives::{ModelError, Solid};
 use crate::rolled::{is_ring, roll_ring};
 use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
-use openkernel_geom::{Circle, Curve, Cylinder, Line, Plane, Sphere, Surface, Torus};
+use openkernel_geom::{Circle, Cone, Curve, Cylinder, Line, Plane, Sphere, Surface, Torus};
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -1691,7 +1691,15 @@ fn chain_tool(
                         let x_axis = (-radial(held.point)).normalized().ok_or(no())?;
                         Ok(Cylinder::new(c, a, rx, x_axis).map_err(|_| no())?.into())
                     } else {
-                        Err(no())
+                        // A cone about the edge's axis, which widens the way
+                        // its own axis points, from the narrower end.
+                        let (low, narrow) = if rx <= ry { (hx, rx) } else { (hy, ry) };
+                        let rising = if (hy - hx) * (ry - rx) > 0.0 { a } else { -a };
+                        let half_angle = (rx - ry).abs().atan2((hx - hy).abs());
+                        let x_axis = (-radial(held.point)).normalized().ok_or(no())?;
+                        Ok(Cone::new(c + a * low, rising, narrow, half_angle, x_axis)
+                            .map_err(|_| no())?
+                            .into())
                     }
                 }
             }

@@ -892,6 +892,18 @@ ellipses. Remaining gaps include surfaces that cross and touch along
 the same curve, joining spline edges with different bases and joining
 bodies at an isolated point such as a cone apex against a block corner.
 Surfaces that only touch do not introduce a cut through either face.
+Two surfaces can be too singular to follow where they touch at a point,
+as the cylinder of a straight blend and the cylinder or cone of a rounded
+corner are where the blend of the corner's arc begins. Such a pair is
+passed over if the two faces can be seen to share no more than a sheet
+twice the tolerance thick, since the edges that cross the other face put
+there whatever points they share. That is judged from stretches known to
+hold each face (the vertices of a planar face with straight edges; a
+cylinder, cone or torus over the parameters the face's outline reaches)
+along the model's axes and along the faces' own directions: a plane's
+normal and the ways across its edges, or a surface's axis and the ways
+round it where the face's turn begins and ends. The faces' own directions
+make the answer the same however the bodies lie in space.
 The contact classifier clips analytic contact curves to the face interiors
 and checks the local material sectors. For a union it retains independently
 closed touching material regions without welding a four-sheet edge. This
@@ -1257,6 +1269,15 @@ vertex, or the blend is refused as `TooLarge`. Where the sharp edge leans
 from the shared face the ball's centre would go round an ellipse, which
 is not done: the two rounds stop flat at the vertex as before. A run of
 blends sewn into one tool that ends at such a vertex is refused.
+
+A run of blends sewn into one tool goes round each arc of the run on a
+torus about the arc's axis, and every side of the tool's section sweeps a
+surface about that axis too: a plane where the side is level, a cylinder
+where it is upright, and a cone otherwise. A drafted wall asks for the
+last. Draft the sides of a block whose upright edges are rounded and each
+corner becomes part of a cone, so the round of the block's foot, of its
+top rim or of the floor of a drafted pocket has sides on cones at every
+corner (`crates/model/tests/blend_draft.rs`).
 
 Both ends of the tube of such a torus are one point in space. The outline
 of a face in parameter space (§5.9) takes the end its loop arrives by, and
