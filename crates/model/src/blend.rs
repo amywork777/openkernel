@@ -16,6 +16,7 @@ mod corner;
 mod network;
 pub use network::{blend_setback_network, blend_variable_network};
 mod rectangular;
+mod rim;
 pub use corner::blend_corner;
 mod variable;
 pub use variable::{blend_variable, blend_variable_chain};
@@ -680,8 +681,20 @@ impl Sewing {
 /// mixed vertices above valence three, singular envelopes and collapsed rails
 /// reject the transaction. Other incomplete curved networks remain unsupported.
 ///
+/// The rim of a flat face whose other faces stand square to it may be made
+/// of lines, arcs and splines in any order, and its corners be smooth or
+/// stand out sharply, whether the edges are convex or hollow. A run of such
+/// edges may also stop at a corner, against a wall square to the face.
+///
 /// The body is not changed: the result is a new body.
 pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+    // Where the routes below give up on the rim of a flat face, the ball
+    // may still roll round it at one height.
+    blended(body, edges, radius)
+        .or_else(|error| rim::instead(body, &edges.iter().copied().collect(), radius, error))
+}
+
+fn blended(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
     if !(radius.is_finite() && radius > 0.0) {
         return Err(BlendError::BadRadius);
     }

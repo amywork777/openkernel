@@ -88,7 +88,7 @@ def worker(suite, args, cases):
         sys.stdout.flush()
 
 
-def manage(words, todo, rows, lock):
+def manage(words, todo, rows, lock, log):
     """Feeds one worker; replaces it if a kernel crashes or hangs."""
     child = None
     while True:
@@ -118,6 +118,8 @@ def manage(words, todo, rows, lock):
                    "why": "no answer in time" if hung else "the kernel's process died"}
         with lock:
             rows[name] = row
+            log.write(json.dumps(row) + "\n")
+            log.flush()
     if child is not None:
         child.stdin.close()
         child.wait()
@@ -133,6 +135,8 @@ def main():
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--by-hand", action="store_true")
     parser.add_argument("--label", default="")
+    parser.add_argument("--resume", action="store_true",
+                        help="keep the rows a stopped run with the same probe left behind")
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     args.tail = f"-{args.label}" if args.label else ""
@@ -143,14 +147,24 @@ def main():
     (Path(args.out) / f"{args.suite}-{args.kernel}{args.tail}").mkdir(parents=True, exist_ok=True)
     names = [n for n in cases if args.only in n]
     todo, rows, lock = queue.Queue(), {}, threading.Lock()
+    held = Path(args.out) / f"{args.suite}-{args.kernel}{args.tail}.rows"
+    if args.resume and held.exists():
+        # The last line may have been cut off when the run was stopped.
+        whole = [line for line in held.read_text().split("\n")[:-1] if line]
+        rows = {row["id"]: row for row in map(json.loads, whole) if row["id"] in names}
     for name in names:
-        todo.put(name)
+        if name not in rows:
+            todo.put(name)
+    log = held.open("w")
+    log.writelines(json.dumps(row) + "\n" for row in rows.values())
+    log.flush()
     words = [sys.executable, "-B", *sys.argv, "--worker"]
-    threads = [threading.Thread(target=manage, args=(words, todo, rows, lock)) for _ in range(args.jobs)]
+    threads = [threading.Thread(target=manage, args=(words, todo, rows, lock, log)) for _ in range(args.jobs)]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join()
+    log.close()
     done = [rows[n] for n in names]
     path = Path(args.out) / f"{args.suite}-{args.kernel}{args.tail}.json"
     path.write_text(json.dumps(done, indent=1) + "\n")

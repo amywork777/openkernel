@@ -31,7 +31,10 @@ fn flat_at(body: &Body, z: f64) -> Vec<EdgeId> {
 }
 
 fn nearest(body: &Body, among: &[EdgeId], p: Point3) -> Result<EdgeId> {
-    let near: Vec<_> = among.iter().filter(|&&e| distance(body, e, p) < 1e-3).collect();
+    let near: Vec<_> = among
+        .iter()
+        .filter(|&&e| distance(body, e, p) < 1e-3)
+        .collect();
     match near[..] {
         [&edge] => Ok(edge),
         _ => Err(format!("{} edges at a picked point", near.len()).into()),

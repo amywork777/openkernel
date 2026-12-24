@@ -255,8 +255,16 @@ impl Profile {
             let ends = match (walk.at(low), walk.at(high)) {
                 // An untouched end keeps the corner's own coordinates.
                 (Some(a), Some(b)) => [
-                    if rounds[index].is_some() { a.point } else { walk.from },
-                    if rounds[next].is_some() { b.point } else { self.sides[next].0 },
+                    if rounds[index].is_some() {
+                        a.point
+                    } else {
+                        walk.from
+                    },
+                    if rounds[next].is_some() {
+                        b.point
+                    } else {
+                        self.sides[next].0
+                    },
                 ],
                 _ => return Err(large),
             };
@@ -270,7 +278,11 @@ impl Profile {
             if let Some(round) = &rounds[index] {
                 // Where the side before is used up the round starts where
                 // the round before it stopped.
-                let from = if before.1.is_some() { before.0[1] } else { before.0[0] };
+                let from = if before.1.is_some() {
+                    before.0[1]
+                } else {
+                    before.0[0]
+                };
                 debug_assert!((from.distance(round.centre) - radius).abs() <= 2.0 * NEAR);
                 profile.sides.push((
                     from,
@@ -312,7 +324,9 @@ impl Profile {
         // A side nobody rounded cannot be used up, so a loop of rounds
         // alone still closes: a square rounded by half its side is a disc.
         if profile.signed_area() <= NEAR * NEAR {
-            return Err(ModelError::BadProfile("the rounds use up the whole outline"));
+            return Err(ModelError::BadProfile(
+                "the rounds use up the whole outline",
+            ));
         }
         Ok(profile)
     }
@@ -416,7 +430,14 @@ mod tests {
 
     #[test]
     fn an_inward_corner_gains_what_an_outward_one_loses() {
-        let l = [v(0., 0.), v(8., 0.), v(8., 3.), v(3., 3.), v(3., 9.), v(0., 9.)];
+        let l = [
+            v(0., 0.),
+            v(8., 0.),
+            v(8., 3.),
+            v(3., 3.),
+            v(3., 9.),
+            v(0., 9.),
+        ];
         let profile = Profile::polygon(Vec3::Z, &l).unwrap();
         assert!(profile.turn(3).unwrap() < 0.0);
         let sharp = area(&profile);
@@ -470,9 +491,12 @@ mod tests {
         // The same arc as a spline gives the same rounds.
         let circle = openkernel_geom::Circle::new(v(0., 0.), Vec3::Z, Vec3::X, 10.).unwrap();
         let arc = NurbsCurve::arc(&circle, 0., PI / 2.).unwrap();
-        let spline =
-            Profile::with_curves(v(0., 0.), Vec3::Z, &[line(10., 0.), arc.into(), line(0., 0.)])
-                .unwrap();
+        let spline = Profile::with_curves(
+            v(0., 0.),
+            Vec3::Z,
+            &[line(10., 0.), arc.into(), line(0., 0.)],
+        )
+        .unwrap();
         for corners in [vec![1], vec![1, 2], vec![0, 1, 2]] {
             let a = quarter.round_corners(&corners, 2.5).unwrap();
             let b = spline.round_corners(&corners, 2.5).unwrap();

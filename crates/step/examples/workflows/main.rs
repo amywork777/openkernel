@@ -19,7 +19,10 @@ fn build(words: &[String]) -> Result<Body> {
     match words[0].as_str() {
         "s-curve" => {
             let cases = plan::read(&std::fs::read_to_string(&words[1])?)?;
-            let case = cases.iter().find(|c| c.id == words[2]).ok_or("no such case")?;
+            let case = cases
+                .iter()
+                .find(|c| c.id == words[2])
+                .ok_or("no such case")?;
             s_curve::build(case, by_hand)
         }
         other => Err(format!("no workflow called {other}").into()),
@@ -38,8 +41,9 @@ fn main() -> Result<()> {
         }
         Ok(body) => {
             let faults = check(&body).len();
-            let mass = mass_properties(&body)
-                .map_or("null,\"own_area\":null".into(), |m| format!("{},\"own_area\":{}", m.volume, m.area));
+            let mass = mass_properties(&body).map_or("null,\"own_area\":null".into(), |m| {
+                format!("{},\"own_area\":{}", m.volume, m.area)
+            });
             // The outlines are in millimetres; the writer declares metres.
             let step = write_text(&body, Schema::Ap242)
                 .map(|t| t.replace("SI_UNIT($,.METRE.)", "SI_UNIT(.MILLI.,.METRE.)"));

@@ -50,7 +50,9 @@ impl Drawn {
 
     /// A point half way along a side.
     pub fn middle(&self, side: usize) -> Point3 {
-        let before = side.checked_sub(1).map_or(self.start(), |i| end_of(&self.sides[i]));
+        let before = side
+            .checked_sub(1)
+            .map_or(self.start(), |i| end_of(&self.sides[i]));
         match &self.sides[side] {
             ProfileCurve::Spline(s) => s.point(0.5 * (s.domain().low + s.domain().high)),
             other => before.lerp(end_of(other), 0.5),
@@ -59,7 +61,8 @@ impl Drawn {
 
     /// The corner a side starts from.
     pub fn corner(&self, side: usize) -> Point3 {
-        side.checked_sub(1).map_or(self.start(), |i| end_of(&self.sides[i]))
+        side.checked_sub(1)
+            .map_or(self.start(), |i| end_of(&self.sides[i]))
     }
 }
 
@@ -67,11 +70,18 @@ fn side(line: &str) -> Result<ProfileCurve> {
     let mut words = line.split_whitespace();
     let kind = words.next().unwrap_or("");
     let rest: Vec<&str> = words.collect();
-    let numbers = |w: &[&str]| w.iter().map(|x| x.parse::<f64>()).collect::<std::result::Result<Vec<_>, _>>();
+    let numbers = |w: &[&str]| {
+        w.iter()
+            .map(|x| x.parse::<f64>())
+            .collect::<std::result::Result<Vec<_>, _>>()
+    };
     Ok(match kind {
         "line" => {
             let n = numbers(&rest)?;
-            ProfileSide::Line { to: Vec3::new(n[0], n[1], 0.0) }.into()
+            ProfileSide::Line {
+                to: Vec3::new(n[0], n[1], 0.0),
+            }
+            .into()
         }
         "arc" => {
             let n = numbers(&rest[..4])?;
@@ -86,7 +96,10 @@ fn side(line: &str) -> Result<ProfileCurve> {
             let (degree, count): (usize, usize) = (rest[0].parse()?, rest[1].parse()?);
             let n = numbers(&rest[2..])?;
             let (knots, points) = n.split_at(count + degree + 1);
-            let points = points.chunks(2).map(|p| Vec3::new(p[0], p[1], 0.0)).collect();
+            let points = points
+                .chunks(2)
+                .map(|p| Vec3::new(p[0], p[1], 0.0))
+                .collect();
             NurbsCurve::new(degree, KnotVector::new(knots.to_vec())?, points, None)?.into()
         }
         _ => return Err(format!("not a side: {line}").into()),
@@ -96,19 +109,36 @@ fn side(line: &str) -> Result<ProfileCurve> {
 /// Every case in the file.
 pub fn read(text: &str) -> Result<Vec<Case>> {
     let (mut cases, mut case, mut hand) = (Vec::new(), Case::default(), false);
-    for line in text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+    for line in text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
         let words: Vec<&str> = line.split_whitespace().collect();
         match words[0] {
-            "case" => (case, hand) = (Case { id: words[1].into(), ..Case::default() }, false),
+            "case" => {
+                (case, hand) = (
+                    Case {
+                        id: words[1].into(),
+                        ..Case::default()
+                    },
+                    false,
+                )
+            }
             "route" => case.route = words[1].into(),
             "round" => {
                 case.radius = words[1].parse()?;
-                case.corners = words[2..].iter().map(|w| w.parse()).collect::<std::result::Result<_, _>>()?;
+                case.corners = words[2..]
+                    .iter()
+                    .map(|w| w.parse())
+                    .collect::<std::result::Result<_, _>>()?;
             }
             "height" => case.height = words[1].parse()?,
             "rim" => {
                 (case.rim, case.rim_radius) = (words[1].into(), words[2].parse()?);
-                case.chain = words[3..].iter().map(|w| w.parse()).collect::<std::result::Result<_, _>>()?;
+                case.chain = words[3..]
+                    .iter()
+                    .map(|w| w.parse())
+                    .collect::<std::result::Result<_, _>>()?;
             }
             "exact" => case.exact = Some((words[1].parse()?, words[2].parse()?, words[3].parse()?)),
             "refuse" => case.exact = None,
