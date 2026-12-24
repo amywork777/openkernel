@@ -1,0 +1,5 @@
+OK  rounded {'case': 'all_right', 'exit_code': 0, 'stand_in_targets': [48, 48], 'stopped_by': None, 'as_intended': True, 'log_sha256': '6c23e79b77173997bde9ad0bf8234d2aff3f3ac63cda131cece73f4d7eece1e8'}
+OK  rounded {'case': 'one_refused', 'exit_code': 1, 'stand_in_targets': [42, 48], 'stopped_by': None, 'as_intended': True, 'log_sha256': '72757d7ce2c4fe41eceeea58b07e9e168130f00940ba5b9d96197d79f63f83a5'}
+OK  rounded {'case': 'one_across_the_joints', 'exit_code': 1, 'stand_in_targets': [44, 48], 'stopped_by': None, 'as_intended': True, 'log_sha256': '58aa60c51bcf83e6884adbc0a431301d072addc28a412600d557bbfb860b2406'}
+OK  rounded {'case': 'one_ap242_really_ap214', 'exit_code': 1, 'stand_in_targets': None, 'stopped_by': 'rounded-bend-1-true-true-whole-Ap242.step declares Ap214', 'as_intended': True, 'log_sha256': '12033d993416b4dbbdf462d1a903d886e828eb75727f4ad85128b7f18516bdb3'}
+RESULT rounded passed

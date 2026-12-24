@@ -1,0 +1,290 @@
+{
+  "label": "final-0",
+  "pid": 57929,
+  "runner_sha256": "e1d7fc9d6a80c9907202c7413653fc1037e0df710804a99a5bc843a7191cfe48",
+  "started": "2026-12-23T19:21:38.677818-08:00",
+  "minimum_free_bytes": 34202763264,
+  "env": "CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 RUST_TEST_THREADS=4",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--release",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "closed_path_sheet_sweeps",
+        "--example",
+        "closed_path_sheet_supplement",
+        "--example",
+        "closed_path_sheet_offgrid",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "0.log",
+      "started": "2026-12-23T19:21:38.754096-08:00",
+      "exit_code": 0,
+      "seconds": 0.5,
+      "log_sha256": "b65d97c967cb13bb2fd061b2f5b86011ef366acea387375a92a9808f93395384"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "-p",
+        "openkernel-bench",
+        "--example",
+        "closed_path_sheet_sweeps",
+        "--example",
+        "closed_path_sheet_supplement",
+        "--example",
+        "closed_path_sheet_offgrid"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "1.log",
+      "started": "2026-12-23T19:21:39.260684-08:00",
+      "exit_code": 0,
+      "seconds": 0.5,
+      "log_sha256": "64d0cbd4b7e4c6329fde55978dd3d261407b55f34c21add0feebf7e0575ee531"
+    },
+    {
+      "command": [
+        "target/release/examples/closed_path_sheet_sweeps",
+        "/tmp/forge-closed-path-supplement-v2/final-0/frozen"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "2.log",
+      "started": "2026-12-23T19:21:39.769308-08:00",
+      "exit_code": 0,
+      "seconds": 75.7,
+      "log_sha256": "161d5e12cbcbe5564d55cc99455a2cfb119e7981acbfecc9359705f78fca75ad"
+    },
+    {
+      "command": [
+        "target/release/examples/closed_path_sheet_supplement",
+        "/tmp/forge-closed-path-supplement-v2/final-0/supplement"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "3.log",
+      "started": "2026-12-23T19:22:55.440737-08:00",
+      "exit_code": 0,
+      "seconds": 35.6,
+      "log_sha256": "2a3a176e70bd8b2ceed68bfc069341787f16a2af3549f0812b4ec8937fabb37d"
+    },
+    {
+      "command": [
+        "target/release/examples/closed_path_sheet_offgrid",
+        "/tmp/forge-closed-path-supplement-v2/final-0/offgrid"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "4.log",
+      "started": "2026-12-23T19:23:31.028828-08:00",
+      "exit_code": 0,
+      "seconds": 7.5,
+      "log_sha256": "47d9e2be6d89a9fef6a0ef3f559363b30d0b646d8452295b086a32828087a134"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/nonplanar_v2.py",
+        "/tmp/forge-closed-path-supplement-v2/final-0/nonplanar"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "5.log",
+      "started": "2026-12-23T19:23:38.554912-08:00",
+      "exit_code": 0,
+      "seconds": 11.5,
+      "log_sha256": "e121d26f9305c0188fb5e3303370d5b1ce5cd8b097f7e85bed858a103f5be3a0"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/rounded_v2.py",
+        "/tmp/forge-closed-path-supplement-v2/final-0/supplement",
+        "/tmp/forge-closed-path-supplement-v2/final-0/rounded",
+        "prerequisite"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "6.log",
+      "started": "2026-12-23T19:23:50.091301-08:00",
+      "exit_code": 0,
+      "seconds": 25.1,
+      "log_sha256": "742832ea02207cba35b526ba22f9b71bc95bb1da15ee6009182ac7b29bf18b5e"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/candidate_offgrid.py",
+        "/tmp/forge-closed-path-supplement-v2/final-0/offgrid",
+        "/tmp/forge-closed-path-supplement-v2/final-0/frozen",
+        "/tmp/forge-closed-path-supplement-v2/final-0/smooth",
+        "prerequisite"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "7.log",
+      "started": "2026-12-23T19:24:15.155621-08:00",
+      "exit_code": 0,
+      "seconds": 15.0,
+      "log_sha256": "f71093f953dc8d6adfe2f2ee29d011a7b1e6e6a34adbf2778733df0c80fc89b3"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/audit_v1.py",
+        "/Users/amyzhou/.openkernel-evidence/closed-path-sweeps-baseline-20261223.tar.gz",
+        "/Users/amyzhou/.openkernel-evidence/closed-path-sweeps-supplement-20261223.tar.gz",
+        "/tmp/forge-closed-path-supplement-v2/final-0/audit-v1.json"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "8.log",
+      "started": "2026-12-23T19:24:30.207475-08:00",
+      "exit_code": 0,
+      "seconds": 4.5,
+      "log_sha256": "36be15620a8ebf66203b3b169af7181f1448bd3c356ebfd33ea2accdb7933880"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/rounded_v2.py",
+        "/tmp/forge-closed-path-supplement-v2/final-0/supplement",
+        "/tmp/forge-closed-path-supplement-v2/final-0/rounded-candidate",
+        "candidate"
+      ],
+      "allowed_exits": [
+        1
+      ],
+      "log": "9.log",
+      "started": "2026-12-23T19:24:34.727384-08:00",
+      "exit_code": 1,
+      "seconds": 25.1,
+      "log_sha256": "834b039f17a463aeee2803a0c8a96a462007b0e4db02a195e8e782c5935df194"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/candidate_offgrid.py",
+        "/tmp/forge-closed-path-supplement-v2/final-0/offgrid",
+        "/tmp/forge-closed-path-supplement-v2/final-0/frozen",
+        "/tmp/forge-closed-path-supplement-v2/final-0/smooth-candidate",
+        "candidate"
+      ],
+      "allowed_exits": [
+        1
+      ],
+      "log": "10.log",
+      "started": "2026-12-23T19:24:59.790242-08:00",
+      "exit_code": 1,
+      "seconds": 15.0,
+      "log_sha256": "1a73fe9f518d08250d573ea63d662c14d578975bde1be188a4851daba5088846"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/verdicts.py",
+        "/tmp/forge-closed-path-supplement-v2/final-0/verdicts-smooth",
+        "offgrid",
+        "/tmp/forge-closed-path-supplement-v2/final-0/offgrid",
+        "/tmp/forge-closed-path-supplement-v2/final-0/frozen",
+        "/tmp/forge-closed-path-supplement-v2/final-0/smooth"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "11.log",
+      "started": "2026-12-23T19:25:14.850775-08:00",
+      "exit_code": 0,
+      "seconds": 47.6,
+      "log_sha256": "f9057e01453e5b56531bc25a2ceda8764409e8fbb845c9648d83d40ef5b98218"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-W",
+        "error",
+        "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/verdicts.py",
+        "/tmp/forge-closed-path-supplement-v2/final-0/verdicts-rounded",
+        "rounded",
+        "/tmp/forge-closed-path-supplement-v2/final-0/supplement"
+      ],
+      "allowed_exits": [
+        0
+      ],
+      "log": "12.log",
+      "started": "2026-12-23T19:26:02.469130-08:00",
+      "exit_code": 0,
+      "seconds": 78.2,
+      "log_sha256": "634033873eb9b128c33283035a50b07a9f74b1374077031d8af6bed92ec16118"
+    }
+  ],
+  "state": "complete",
+  "updated": "2026-12-23T19:27:20.705058-08:00",
+  "free_bytes": 34204749824,
+  "ppid": 1,
+  "head": "af55bc4b60d245cd39b68b8a4e252a73a2b47fae",
+  "tree_status": [
+    "?? crates/bench/examples/closed_path_sheet_offgrid.rs",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/audit_v1.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/candidate_offgrid.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/headers.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/nonplanar_v2.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/rounded_v2.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/run.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/verdicts.py",
+    "?? crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/writer.py"
+  ],
+  "tree_sha256": {
+    "crates/bench/examples/closed_path_sheet_offgrid.rs": "7a2d4bd3a26c5f8925c4fc643b4166620c8fc84287f2287469226a546d6e64fe",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/audit_v1.py": "0787b8e4ca173a7d65d22c523ed0f7235195bd9aaeed3c6d1e59f9fc2d60431b",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/candidate_offgrid.py": "66a83c8a9c576b73f0e7c70d61f374d92513759bd5e7bcaab3679d64ca89e193",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/headers.py": "53a35e8336cd970654f720370df497059d47f938738534e1fa251415db1eaa19",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/nonplanar_v2.py": "7ac877ad8b21ce3fb4c94fda614951217aa5bc79251917a9cb70fc7ac19c7e03",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/rounded_v2.py": "366a662d631fb013d452ecd70f113b4c1634e3ad9f391ae2f7a7967ae5b47d8b",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/run.py": "e1d7fc9d6a80c9907202c7413653fc1037e0df710804a99a5bc843a7191cfe48",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/verdicts.py": "d6ac7dd69a1774b2bb1a11262d7b97bb6a27d23cdf06451417f10e530e5b22be",
+    "crates/bench/results/closed-path-sheet-sweeps-supplement-v2-20261223/writer.py": "a2bafcc3b76add2e1803838cab6f98a4cc34721e437a9b61901d34a88d7eaee9"
+  }
+}

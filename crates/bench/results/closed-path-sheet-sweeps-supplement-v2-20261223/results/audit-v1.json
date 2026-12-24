@@ -1,0 +1,1479 @@
+{
+ "cause": "one STEPControl_Writer was transferred before the loop over schemas, so the loop changed only the file name",
+ "archives": [
+  {
+   "name": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "sha256": "0b83114952ed1ded194ec0f7dbfc7c9463902553fe22f568577cd83037805a76",
+   "bytes": 272371988
+  },
+  {
+   "name": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "sha256": "1d1f4853c3d40621d5e746e8add89751edd99a09c4eba5d54f3cb186d732294d",
+   "bytes": 203052622
+  }
+ ],
+ "script_sha256": "0787b8e4ca173a7d65d22c523ed0f7235195bd9aaeed3c6d1e59f9fc2d60431b",
+ "macos_metadata_twins_skipped": {
+  "closed-path-sweeps-baseline-20261223.tar.gz": 1400,
+  "closed-path-sweeps-supplement-20261223.tar.gz": 664
+ },
+ "step_files_read": 2064,
+ "files_by_archive_writer_claimed_declared": [
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 694
+  },
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap242",
+   "declared": "Ap242",
+   "files": 694
+  },
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 6
+  },
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "files": 6
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 188
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap242",
+   "declared": "Ap242",
+   "files": 188
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 144
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "files": 144
+  }
+ ],
+ "mislabelled_files": 150,
+ "mislabelled_by_run": {
+  "final-0": 55,
+  "selftest": 3,
+  "np": 36,
+  "candidate-now": 16,
+  "rd-trial-1": 8,
+  "rd-trial-3": 16,
+  "rd-trial-5": 16
+ },
+ "committed_v1_records": {
+  "non-planar positives": {
+   "records": 16,
+   "labelled_ap242": 8,
+   "labelled_ap242_but_ap214": 8
+  },
+  "non-planar negatives": {
+   "records": 56,
+   "labelled_ap242": 28,
+   "labelled_ap242_but_ap214": 28
+  },
+  "rounded, OCCT ring": {
+   "records": 16,
+   "labelled_ap242": 8,
+   "labelled_ap242_but_ap214": 8
+  },
+  "rounded, OCCT pipe bend": {
+   "records": 8,
+   "labelled_ap242": 4,
+   "labelled_ap242_but_ap214": 4
+  },
+  "rounded, kernel pieces": {
+   "records": 32,
+   "labelled_ap242": 16,
+   "labelled_ap242_but_ap214": 0
+  },
+  "rounded, kernel halves": {
+   "records": 16,
+   "labelled_ap242": 8,
+   "labelled_ap242_but_ap214": 0
+  },
+  "rounded, OCCT pipe arc": {
+   "records": 8,
+   "labelled_ap242": 4,
+   "labelled_ap242_but_ap214": 4
+  }
+ },
+ "committed_v1_records_mislabelled": 52,
+ "files": {
+  "forge-closed-path-sweeps/final-0/selftest/circle-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-sweeps/final-0/selftest/circle-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "cf1e85e02fa806fdced327292275841f75cd783a2a8445b885f02dbfaa677cd0",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-sweeps/final-0/selftest/spline-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-sweeps/final-0/selftest/spline-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ea94e4cc459680d398ad3b13e15bbe7005c0a6a9c09541b8fa790306812b9c0d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-sweeps/final-0/selftest/ellipse-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-sweeps/final-0/selftest/ellipse-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9e2757788ebf874959dd992c48204e822ce72d7c79c54d6eab65f65a3fcc43de",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-sweeps/selftest/circle-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "run": "selftest",
+   "file": "forge-closed-path-sweeps/selftest/circle-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9e3d03900a044e9a109e031057221d4ab0771845a0669d8012fd3d3956cd7c2a",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-sweeps/selftest/spline-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "run": "selftest",
+   "file": "forge-closed-path-sweeps/selftest/spline-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "17d21f31f0f7f47db277f6bec70055f1d4fe7c31094c8fa1b20c72622fdf26de",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-sweeps/selftest/ellipse-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "run": "selftest",
+   "file": "forge-closed-path-sweeps/selftest/ellipse-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "b16907dcfeceaa552041e5c3c549565c75883180565ecab5936044634483ca03",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "2140e06292d64605e11fd83e2b3d4e30daa03fc64777c36e85e347657d86bc02",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "a5141b40489005e36e7b3758cdf6a4b82be6512038c526b92b8deebd1312555b",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "151e7ddffbbb8de6708c0cd0b7dbd86ffad8fee150af7e3f5b35e773708864e9",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "d71c0820ae28eb062077e7e5ad0d82d7669e70db9a76df2f535514fdc70dbb6e",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_left_in-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_left_in-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "2bf95aa1c56df6bf7f59ae27cc5f2f1f07eb5530bfce42212dc88a4c7fa306a0",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "10e6d2ef4117f52b1132ec47cf8befc7c569d8808754e3d92046b807c3879741",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "5a2fe42cf58fb7bd155e0f08877c1c5213c4a2b0abcd013f3b3b7f1d70662587",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "655550968c232579a47bba5e2b26312f7b5758eae8a1073c4fe18692e297c60b",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_left_in-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_left_in-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "4b6f60f8cbc8f812f62829454632bc48ef08860513b8c5edd6104d6bc3628544",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_by_length-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_by_length-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "94ae3e4eb916b4c53e976278e6507b7d7ac305484195c9483b7cc97cb12624aa",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "fd7c5dbb604a875d41193cf00bb088be11c1409cdfc2100d063bcf40ecbc2b01",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "f022970caac32194b77b29f40f8f890ae45ca3950d41549f619bb1c89ea8533a",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-moved_by_1e-5-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "116d5ab307098dabda18a08afd28a0d756a27e6be49cdeee2e922efaa5f0546d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_by_length-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_by_length-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "f01d5d1fa1d01218df45983355cd1caa5b96de988fc1df2a8a6b2b694da9050d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-arc-0.01-true-false-whole/spatial-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-arc-0.01-true-false-whole/spatial-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "bd1f1add3411ffde522e99e2d78bb5e51142290d12026c0390d71a7a1878fcb6",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "d69e903c78afc4abf787953137e2467566d5a14fa4437a09c3ad96619bac80cd",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-bend-0.01-true-false-whole/spatial-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-bend-0.01-true-false-whole/spatial-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "4cb100fe5dd07ca79cd147ea05338b6c43dede4909f5920afa516b6826de3272",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "59ec716556675f9bf711adc7ea41fb84ada050fa02f0f9d2e56e2220b0f128bb",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "64bb4aaac75787c0754ed8597a26bda074bac52726e40f47537f3b43b79255ae",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "b90151865d9e5628cdca770b45f108f3e3254087be062584bd90bd348bff02fe",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c08f7812dc0b43af464d0779913303779e783da5c836c71fc95678c570c72985",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "3f2989d8b1dbc58a9eb0479085aac7e60a08d14c1e738c01efd56d1404d368ab",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "fd0248b0d116dcae5c18bdc04cebe5a2bcacf7e5f5f20cf1ba1f12d0adde6987",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "cdb5d9dfa67382ada66ce8d09c4d592dce585a85aeb2a70d187ac758549b2d50",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "164c3b70820aa0f5cf5422f9af42aecc99e528065c1bc38da5edbeca76c54de1",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_left_in-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_left_in-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "f8de3f997d8195fb13ce68cb92476abdd02141ee55246b01d48db767c9095f50",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_left_in-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_left_in-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "d9ebe207e272ee1a696ac8590144b047f4087514023eb1209ece933587151545",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "7bc0a53d7968a08eb3c43c996639821861810a1743e67a7c36557662f493d371",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-travelled_the_other_way-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ed6139c1cfa65564343b99d41a769876435bb851ceedc5af73c08c4169e9265c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_by_length-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_by_length-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e3179db8fbafb0d5cffb660e6b451f5c329d7c93a644b914844ba53859e81e11",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-bend-0.01-false-true-whole/spatial-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-bend-0.01-false-true-whole/spatial-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "eca095b43867b86368ff1cdee4998fad982234a0e0fe847542fc5a6573191724",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_smoothly-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ae7824b53313359f813f46370794126385cb4eb37fd2aac09a44fe48eeebdde2",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-spread_by_length-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-spread_by_length-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e067624299f06872b414e4291fb296564f18c6a84edd2edef6efebd3d7f04a48",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/positive-spatial-arc-0.01-false-true-whole/spatial-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/positive-spatial-arc-0.01-false-true-whole/spatial-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "6fd7d46e82393bcc8d75d06ef3f5e26e69f1b55ad3d2d90b3a15d504b656389a",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-angle_taken_twice-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "5e8f2b0f174503df328371a05ed4ac907025d5f229b1575733909ef55eabe257",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "np",
+   "file": "forge-closed-path-supplement/np/negative-occt_corrected_frenet-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c49164ec56a16a715b7104a3b198052ab34244c95157d21149f845638c0e5afb",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ae2b716e03090efda3b1e88bd740bdd0e0f5d40ca653cc2d58f7261087a81bdc",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "fe9ac00ad60ad746b75e7917ebc6928a5b253436fd085f2f8c710405aa7110ca",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "eb85fb20d75a68e6849bf0f555ea9309c8f249fae24957806e1b3624fb93db39",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "5a02ff5978e2f4e9a05edf0aa5696e9b2493aef9f6e94a3e7c2da5e31ef12d78",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "b6e04814650fb23ca64c36d80e96921566a104b268da88a0f7d265fa92133008",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "806da77091e57407b614673941ba782aa79ba82f4ed88ee7512db4dc0ba54057",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "1ef2c93784c9e81414d1106ab777c515bfadc991a3d0bcf52e0aa4d539e45aaf",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "379fad76d2d97e60e56efbf78051c69622d5a7d4325a02c60b315150d98b20e8",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "73996126dfde1b9e930d5c6a84835e5fbfca796522e13b30127dab945b882bbe",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "890427920ec44fbc7ae51a26d81d5d5a9b15abdb975d119a9029e06f3ec2535f",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "d32e92b4d7a7d7978cf32aee45f64bb0b4fe36e9180aa1ee3e9d5a5849e3d0a2",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "8ae3ccc062e05ee179ac9bc28147a4f6699ee0c4de746eef3c84f686f703bf5e",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9f5a23818384868ad5f69ae75d5e24672f6aeff281bf4fb3c658535ebf509d8c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "28fa645ede30b6abd37a40f491fb1a6726e47164f2cd4dbf394b329c5345c90c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e9941ef63f5e014308dc34a51ef61fe0160cd6820c486e893f714ab546d22c63",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "candidate-now",
+   "file": "forge-closed-path-supplement/candidate-now/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "bb11c2665788b801371f19d31c25fbfc05f5b351ce2fb9ba8927bb4a303f30b5",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9b4a41c58c32bef0d23576e3975b93ccae9043eea0c42fdd95c6e48956ef5190",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "3391ff6f3c6f756bf776e3385533b44711156e22c1f0f2b5e7f35469c022738c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "793b19eefa46170a1feb21b2f061818692770bf0b863aad7d4be4cb3ce7bee51",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "f5e4e3b95113b6557b069ac5ae222aaef777b422e9eba39cbee54e9d0da76445",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "13eabf3ac5d66a85b194d040a5428060bdeb5ca01790821404a3bd38698cd447",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "1be0dc67ab1f8a03a3a88818b960f11125fdde78b8dd4501a028ef7c238ac6d8",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "130c0373f722ef5b3521517f29d05ddef0b80bcb2c6ba06f95937904bbcf91fc",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c01969f4da34c9231d37fb8acfcfaa3776c6f7c77606ecea71dbc47a25147a99",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "dfe968f793e4cbc1a8196abf2be6034be24b5e26f2f085d8325f95b7f0880df0",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "f4487364af597eacdeb2d5e4e7ec141a3a93c8dc2167c9d4a6cb730018465284",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "fda1ab85c66b9a242e037dee2a929f6ce860d1c25d473fc79d50945ccd789de4",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "6f34c95f2dd0a89754caa76a4c950f04b6924eb82ef7c939d0af3617eaf3f127",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-moved_by_1e-5-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "39d7b9351799235736089f812d809759351700bfb3c18f5634133e6924b02d7c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "971b1eaadaceb651aa8b1d705deb6d653c6e2bbb7bb38262945cdca915151525",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-0.01-true-false-whole/spatial-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-0.01-true-false-whole/spatial-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "028bef404f8c3a639e0ce49e5ea1faba9521837d500f2dd6cfdd245a04d4300c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e44247f8d3e781b7a02dbb42cb69f59262fb1a1fb3bb1f31b90379387362b238",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-0.01-true-false-whole/spatial-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-0.01-true-false-whole/spatial-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "f604c640819b26aa23a9f3c911b97d96113717df55e28fe985e85d2155f66f56",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "42327b41e25fcaab998c843b98573fc8329417f8448bb07df1166474fc5ec97f",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "99edea77f3b573810595ed7cbccb31c427e48d458f68585d922dd0feb89dc259",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e0d6e64d5c6d0d3a423e8a35d79c9030a9ba5b8b2726cae16c6c59f2aa700450",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "3646cfce7ec2f35be3caa6ea143cfd3c03b2ca761299cfdc07e2d624a9e53535",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "0e35124804212cf14cd5036233e6b12c194dd8a5a752b6e6a7be41c069a2f955",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "7aa7b5443ac7c9180198fdb798c41c237f9587446028eeff6ccf07812daae10e",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "0c44e2d748aaac69ffc5d94dd695b85c41541e03a64e5b6e8a769c47c1128607",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e7d1c76ba0de6f8f156c4b7a889a9bd40d117bfdb0cd2b8946104341712919f7",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "b80974f324ebc3bf9e927224f9df463e01ebd19fe5035f237282f68ed89d14f5",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_left_in-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "6748dd78c26cfe3b9e51542013d7a6a9ac36072f26b2e681e909a3dbbbcaa9f8",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "285287b082b7f9044f7c7717044319c5c099c897d1983fdb209252d7ccb31495",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-travelled_the_other_way-spatial-arc-1-true-true-whole/spatial-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ad16694e30b8a7caeb493cfc1dca5a7053b68f520af124e78cba0b9dc5a034d0",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e4f9cbb3e82bb70fbe13cbf5e6fc91343531172470f103ea161ec4b433d7e505",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-0.01-false-true-whole/spatial-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-bend-0.01-false-true-whole/spatial-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "a52fba177d9e3c0a1e77d4c6489ea7ecd71bc7933a8a7417e8177b1978366d99",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_smoothly-spatial-bend-1-true-true-whole/spatial-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "cc3447edd7b7bc533954aefba42de37ea255b767fc100256651602ab4003c625",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-spread_by_length-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "709a4b0444b2887cf7977b2acbb7880a0f3751a911f7d272e8aabd455f29dc7b",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-0.01-false-true-whole/spatial-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/positive-spatial-arc-0.01-false-true-whole/spatial-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9b26fd7919899ec9f8805463c5839f0cc40494f60009b3906ed3463d39157703",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-angle_taken_twice-spatial-bend-1-false-false-whole/spatial-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "a5902478662da0750754d11b1e1fa7e615224eef38204c5f96217adefd0e9b28",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/nonplanar/negative-occt_corrected_frenet-spatial-arc-1-false-false-whole/spatial-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "2793e6dfbf46d08da1ebfe991f79f8f999c1aa3ec3e82c6c6ccb59f3f0ff1173",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "5688243fbcd7e55e4c0745ee6b128e9a050fe3d419e0f108064a7bbca9d85e5d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "76f23396f96a531afc735046611de4be269ba240a874b979bbb6e477187bc337",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "e6db9cf856194af523f5152e28aea64d08252f3be8d2c751516385828968e546",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9f0b37f0509d09248164bde6d65c0bb2999a4d266b82a78658bf0c085335c986",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "2628e84fb75f170415a701f2a48a66cd84c69a04eeb8eb260a21da487893ccd0",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "0e928e4430e617d722e894bde76703843b4d9f02407d4c036d3e4215f0b28f52",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "972c6576b062c26247ddfd56e39e6b34c5163e7d21e21ae672b649fcc2e9b069",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "14bfe68a372113a82c699ceac4b991276867a8d37fba730a6c24ecc074277cf4",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "fd213762db1361292de16b7338f86bb498287cdf7d7ea3aab677ac60f56a9179",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "71086d949b4da940880ae3a062d93db5a5d422d84cf2fe49db66ad12f0226ec3",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "543d2d6d45f0ba2e6215ea8683705d1a611243ac6e575fded3a8cc52e69a7bb6",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "46d3856dbf08f054519ee4598a182fde6a04056062e8ae12976f60f26675e08f",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "fd08936d296827a4378bab025f26151a2326176b9048a50179d4d86e6c200bc8",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "6856c385479788cd405d7289e54dc4a28ed085c4a077bd0ac5820795b7bcc917",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "496d200d4d7ebb53f389c628f45119d0b6b6802adb61e5b5ce338df4a9c623a1",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "final-0",
+   "file": "forge-closed-path-supplement/final-0/rounded/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "db91993681910b74969e7f49cc050451adff069fae95d76e5a8bdff3fd51bf07",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "d0ac0469fb736ffb5b7e19e36a13609bcf2d2eb3bee991c84064c1772fcc4463",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "89d9c89885d4077362105be6c2a493aed555cafcb36b0cd9fafbc580c8938a4d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "0f1e212dc9ce2ad1f1cf802762ba18d1d9503a9a6a1f086fcd512dffddc85263",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "b1f6fc643f632ff9932f5a768f14ee0bbdc3c02a6b4bb5d8dd86f91341bdab8b",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "57fa260eca1c8913b81828229cf96e59d97faa3dff700ae7bbb3af75f15e4dd0",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c15a9d9db9a67e7f2341bdd6393e1d9089fe87e130999994ec023094879466e5",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "42950d8c544ee15c4fd5125f77f262ffc422d737ef2e39693d5696fe31f99c9d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-1/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-1",
+   "file": "forge-closed-path-supplement/rd-trial-1/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "d6972ebf9ee0a834bf4c615306c50b65a2e9e00e61f5030ef1367bd22a18e8f2",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "2ea45ed5d6fa96f35f9ded79f118087a8388cf82f40d516253c9c58df4d69407",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "3d200e0ec692820067d13e4001c486405d2c0f8149d275f98a9be772c037e6e9",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c90e79da6920d6b4fb7c9fa1222a03a1a6e986d70412561eeb20eecbd761c9e3",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "28cccf6a6dafb83639145445e5c66b1313976365963e4a9fa15fd78d1d91451e",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "2717888d657b1b3aa188d9c38046ab6e70bd6f4359f50deb09141dc9f14bd929",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "16feb475f412c858865988092f761b881a4e21ca2c9b911efe2c29bd773a01ae",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "b1cf61717466fb6e6310fe48afd07d03189718ce78c792bfda31de11dde97a5a",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "b81b687e188fb19f55daa6029deed8ae73f3cbab256bab00b88012b7ebec5617",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ab7cb48905421d256e8011f912f331f1a53a822fb22f7873d5c0a49564d3fc73",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c65f1bb4d5f742c9ed7cc915854a0face2308a6dd4e33b9d42b1074004a4cca9",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9ad0f3ad8043a1b3faa4c3ece6b7a5c4fc7cd02d6cad9a3c91f5587e07f5c560",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "15a38feb2e9fa1320e62cd03a64b0aa1b85e018d07be4e85d2f8a8b72ebfb913",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "a68c9f6541bb25b7f10acb42532fea04e0129e0938754d0ae2b4dcbf14f0188a",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "3e23f9a882e8ca0894b541b1b8cece85bbed41d49f888c7eeac88ae845748be8",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "7466925fd26405e7d3054c4f8637235631ca3b0c598e0047aca4e3f45b88e71c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-3",
+   "file": "forge-closed-path-supplement/rd-trial-3/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "2b9f301eb5c84e3ce6495e9ae84d90028b13916331a97234c226ecc87baa514d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ce7ba3db0bf83bdfa63a77eb08a52fb6dfffb9c9b5eff13c9c02d5b962fb8ab8",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c03872188fb7429d26a20bcd0bbf9e72438f8469dbcebbe5f289dc0b55838c4b",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "f9222ce43d972b0df0b7513691a2c895903c5446c6fb4e6b03fe2213c3db0cc5",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "c0bdfeaa760ebc3fdecac28466c42ee8bcd80ace28f39b15cac7a2734a14d633",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9b975e50ad4eddf87934474f34ca382c06343186ffce764122567bef1d38e33c",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "777783ec0943107a4f2ac8f27e63427a6eac922c6ceff9894387fd8f94d9c9dd",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "adcf90502acf6a8a6ac38e9004530541f069d4cedbf9a0ad613c9022861da703",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-pipe/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "9182f206bf5a526c395ae30fe03d6b5cfb40f621406b05bc49cb8d2adeaad400",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-1-true-true-whole/rounded-arc-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "dcf5c3a692a555ff0e1290cac02fad53b9f922e0a222ab662d4798774824dc70",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-1-false-false-whole/rounded-bend-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "258799099af1ab48a4d11d8db5ea92401fb78a4fcb175e57d3b0b00b94fea492",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-1-true-true-whole/rounded-bend-1-true-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "fb647cead5e03b9309d031bcf260c36f5728b6ee61f5baaca6978f8750f879d0",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-0.01-false-true-whole/rounded-arc-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ec6efd688230292a1ff41163730c23829d873f709349486e2de81bc8d244ada6",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-0.01-true-false-whole/rounded-bend-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "79fa00ae66ca307a9ea52f3dc6b11f7c501db461444be601cf7f6687c3df5010",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-1-false-false-whole/rounded-arc-1-false-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "ad2b27c501fe659efc5a6024e713ed1f68d61b3d5fc20e7fe551922c7c05821d",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-bend-0.01-false-true-whole/rounded-bend-0.01-false-true-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "485e213598dcade658d6734194bc824d7f35477b6225a1b3d83ae57e39af5678",
+   "writer": "original OCCT"
+  },
+  "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step": {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "run": "rd-trial-5",
+   "file": "forge-closed-path-supplement/rd-trial-5/OCCT-ring/rounded-arc-0.01-true-false-whole/rounded-arc-0.01-true-false-whole-Ap242.step",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "sha256": "5e1d3439615f4009ce9184610fe91a2b8833431911387f345aa4bd59d2317d53",
+   "writer": "original OCCT"
+  }
+ }
+}

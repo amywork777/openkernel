@@ -1,0 +1,29 @@
+{
+ "frozen_fixture_against_its_pins": [
+  641,
+  641,
+  641
+ ],
+ "frozen_repeat": [
+  641,
+  641,
+  641
+ ],
+ "supplement_repeat": [
+  85,
+  85,
+  85
+ ],
+ "offgrid_repeat": [
+  505,
+  505,
+  505
+ ],
+ "supplement_fixture_against_v1_run": [
+  85,
+  85
+ ],
+ "nonplanar/nonplanar-v2.json": true,
+ "rounded/rounded-v2.json": true,
+ "smooth/candidate-offgrid.json": true
+}

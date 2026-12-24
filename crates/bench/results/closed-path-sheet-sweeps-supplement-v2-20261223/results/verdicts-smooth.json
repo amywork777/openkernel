@@ -1,0 +1,60 @@
+{
+ "gate": "offgrid",
+ "state": "passed",
+ "note": "stand-ins only, no kernel agreement",
+ "script_sha256": "d6ac7dd69a1774b2bb1a11262d7b97bb6a27d23cdf06451417f10e530e5b22be",
+ "results": [
+  {
+   "case": "all_right",
+   "exit_code": 0,
+   "stand_in_targets": [
+    216,
+    216
+   ],
+   "stopped_by": null,
+   "as_intended": true,
+   "log_sha256": "8b565a6bd595aef603d81b4445d832109ad99cbf8a0bdddfb5f3ff9ae76be311"
+  },
+  {
+   "case": "one_refused",
+   "exit_code": 1,
+   "stand_in_targets": [
+    210,
+    216
+   ],
+   "stopped_by": null,
+   "as_intended": true,
+   "log_sha256": "fbad99523c691946dd147c203c8243a50289abc74430b8cda6ae8717308ce714"
+  },
+  {
+   "case": "one_file_with_position_bumps",
+   "exit_code": 1,
+   "stand_in_targets": [
+    215,
+    216
+   ],
+   "stopped_by": null,
+   "as_intended": true,
+   "log_sha256": "787ea5dd356aefad7dfebcd8b01fbf4afdb72baa9c03f3abcb21d1a2b1e97ef2"
+  },
+  {
+   "case": "one_file_with_normal_bumps",
+   "exit_code": 1,
+   "stand_in_targets": [
+    215,
+    216
+   ],
+   "stopped_by": null,
+   "as_intended": true,
+   "log_sha256": "34ad8a3038f2313dfd0150df0aabb39720402bd56a33dd71bde9c133d2364297"
+  },
+  {
+   "case": "one_ap242_really_ap214",
+   "exit_code": 1,
+   "stand_in_targets": null,
+   "stopped_by": "circle-bend-1-false-false-whole-Ap242.step declares Ap214",
+   "as_intended": true,
+   "log_sha256": "739e6dff46af3755256664523a4560973e410da4179a2756c2bb6cdbe8f36905"
+  }
+ ]
+}

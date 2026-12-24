@@ -1,0 +1,115 @@
+RESULT {
+ "cause": "one STEPControl_Writer was transferred before the loop over schemas, so the loop changed only the file name",
+ "script_sha256": "0787b8e4ca173a7d65d22c523ed0f7235195bd9aaeed3c6d1e59f9fc2d60431b",
+ "macos_metadata_twins_skipped": {
+  "closed-path-sweeps-baseline-20261223.tar.gz": 1400,
+  "closed-path-sweeps-supplement-20261223.tar.gz": 664
+ },
+ "step_files_read": 2064,
+ "files_by_archive_writer_claimed_declared": [
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 694
+  },
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap242",
+   "declared": "Ap242",
+   "files": 694
+  },
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 6
+  },
+  {
+   "archive": "closed-path-sweeps-baseline-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "files": 6
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 188
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "kernel",
+   "claimed": "Ap242",
+   "declared": "Ap242",
+   "files": 188
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap214",
+   "declared": "Ap214",
+   "files": 144
+  },
+  {
+   "archive": "closed-path-sweeps-supplement-20261223.tar.gz",
+   "writer": "original OCCT",
+   "claimed": "Ap242",
+   "declared": "Ap214",
+   "files": 144
+  }
+ ],
+ "mislabelled_files": 150,
+ "mislabelled_by_run": {
+  "final-0": 55,
+  "selftest": 3,
+  "np": 36,
+  "candidate-now": 16,
+  "rd-trial-1": 8,
+  "rd-trial-3": 16,
+  "rd-trial-5": 16
+ },
+ "committed_v1_records": {
+  "non-planar positives": {
+   "records": 16,
+   "labelled_ap242": 8,
+   "labelled_ap242_but_ap214": 8
+  },
+  "non-planar negatives": {
+   "records": 56,
+   "labelled_ap242": 28,
+   "labelled_ap242_but_ap214": 28
+  },
+  "rounded, OCCT ring": {
+   "records": 16,
+   "labelled_ap242": 8,
+   "labelled_ap242_but_ap214": 8
+  },
+  "rounded, OCCT pipe bend": {
+   "records": 8,
+   "labelled_ap242": 4,
+   "labelled_ap242_but_ap214": 4
+  },
+  "rounded, kernel pieces": {
+   "records": 32,
+   "labelled_ap242": 16,
+   "labelled_ap242_but_ap214": 0
+  },
+  "rounded, kernel halves": {
+   "records": 16,
+   "labelled_ap242": 8,
+   "labelled_ap242_but_ap214": 0
+  },
+  "rounded, OCCT pipe arc": {
+   "records": 8,
+   "labelled_ap242": 4,
+   "labelled_ap242_but_ap214": 4
+  }
+ },
+ "committed_v1_records_mislabelled": 52
+}
