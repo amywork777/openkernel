@@ -6063,3 +6063,60 @@ applies only while Sheets owns the actual window and final fetched/direct main
 remains f31e5f772a3a56b4083ee0d8a42f191608c4e8e1. Otherwise stop, rebase and
 rerun all combined gates. Non-force push and direct verification required. This
 note is neither a push receipt nor a window handoff.
+
+## Fillets: teddy bear corners and narrow strips, candidate only, 2026-12-24
+
+Local candidate on branch worktree-you-are-working-on-openkernel, five commits
+on base 133128d12fa26fcce0f7b7ecd9db23dc5475f38f, ending at 1bc39d53. Nothing is
+pushed. Sheets retains the publication window; this note asks for no handoff and
+is not a push receipt.
+
+What changed. blend_edges now rounds a corner where three convex and three
+concave edges alternate about one vertex (Blake Courter's "teddy bear" test),
+and blend_edges_ordered chooses which family wins: convex first leaves a hollow
+part of a sphere, concave first a raised one. Only corners on three planes at
+right angles, with exactly those six edges chosen, are taken; skew alternating
+corners and such a corner chosen together with other edges are still refused.
+Separately, a straight edge whose flanking strip is narrower than the ball's
+setback is either rounded together with the strip's other edge as one round that
+swallows the strip, or refused. It used to give a wrong solid.
+
+brep-bench fillet category, 64 cases, bench's own measurer (sha256 b44b7b2a...),
+unchanged harness, kernel built from git archive of each commit:
+
+    133128d1  OpenKernel 29 pass / 33 refused / 2 wrong
+    9cc912ff  OpenKernel 30 pass / 33 refused / 1 wrong
+    OCCT 8.0.1.1.0  43 pass / 10 refused / 9 wrong / 1 built / 1 crashed
+
+round-swallowing-a-tiny-face went from wrong to pass. No pass was lost and the
+57 probes are unchanged (49 pass / 8 refused). l-prism-convex-edges is still
+wrong, with the same numbers (volume 177.574479396 for 177.423886619): it needs
+a torus with no hole. tapered-block-every-edge-rounded-past-its-top is still
+refused, with a new reason. The teddy bear is not a brep-bench case; brep-bench
+holds no Parasolid or ShapeKit results, and neither product was run or measured.
+
+Teddy bear, legs 2 square and 2 long, radius 1: OpenKernel volume 31.658983701666
+convex first and 32.341016298336 concave first, against 31.658983701650 and
+32.341016298350 derived without the kernel (demos/fillets/teddy_exact_volume.py).
+OCCT reads both STEP files as one valid solid of 22 faces with 24 smooth edges,
+worst kink 1.2e-6 degrees. OCCT's own round of the six edges is valid, volume
+31.99999638, neither solid, worst kink 0.30 degrees; in two steps it refuses.
+
+Checks run on 9cc912ff: cargo fmt --check, clippy --release --workspace
+--all-targets -D warnings, cargo test --release --workspace (1,278 passed, 0
+failed, 0 ignored). 1bc39d53 changes only demos/fillets/make_demo.py and its
+README. NOT run: the rebuilt-wheel Python tests, the geometry controls, the
+imported-Boolean comparisons, the surfacing templates, the paired Import replay
+and any holdout. Holdouts were not opened. The publication gates therefore have
+not passed and this candidate must not be pushed as it stands.
+
+Not addressed: the direct segmented rails worktree, consumed stopping faces,
+asymmetric seams. MixedOrder is not exposed in the Python binding.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/ (baseline-133128d1,
+candidate-9cc912ff, demo-9cc912ff with stills and a film, logs). To make room for
+builds, stale cargo target directories were deleted in /tmp/openkernel-direct-segmented-rails,
+.claude/worktrees/fable2, ~/.codex/worktrees/91fa/openkernel (and its python/) and
+~/.codex/worktrees/a7ce/openkernel; no source or uncommitted work was touched. A
+copy of the L-prism candidate worktree, less its target, is at
+~/openkernel-receipts/l-prism-worktree-backup-20261224/.
