@@ -1,6 +1,7 @@
 //! Deterministic Part 21 output in metres and radians.
 mod approximate;
 mod general;
+mod pinched;
 mod poles;
 mod section;
 mod traces;
@@ -378,7 +379,10 @@ impl File {
             && b.faces().next().is_some()
             && b.shells()
                 .all(|s| b.shell(s).wire_edges.is_empty() && b.shell(s).vertex.is_none());
-        if (!matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid) && !general)
+        let pinched = !general && pinched::only_at_vertices(b);
+        let parted = pinched.then(|| pinched::without_returns(b));
+        let b = parted.as_ref().unwrap_or(b);
+        if !(matches!(b.kind(), BodyKind::Sheet | BodyKind::Solid) || general || pinched)
             || (sheet && (b.regions().count() != 1 || b.shells().count() != 1))
         {
             return Err(Error::Unsupported("expected solid or one sheet".into()));
@@ -395,16 +399,30 @@ impl File {
             }
             vertices.insert(v, self.vertex(b.position(v)));
         }
+        // A manifold solid has one fan of faces at a vertex. Where a body is
+        // pinched to a point every fan has a vertex of its own there.
+        let mut apart = HashMap::new();
+        if pinched {
+            for (v, corners) in pinched::other_fans(b) {
+                let own = self.vertex(b.position(v));
+                apart.extend(corners.into_iter().map(|corner| (corner, own)));
+            }
+        }
+        let ends_of = |e: EdgeId| {
+            b.edge_ends(e).map(|ends| {
+                [0, 1].map(|end| {
+                    let own = apart.get(&(e, end)).copied();
+                    own.unwrap_or_else(|| vertices[&ends[end]])
+                })
+            })
+        };
         let mut edges = HashMap::new();
         let mut curves = HashMap::new();
         let mut surfaces = HashMap::new();
         for e in b.edges() {
             if traces && b.edge(e).tolerance.is_some() {
                 let (g, ring) = self.pair(b, e, &mut surfaces)?;
-                let [a, z] = b
-                    .edge_ends(e)
-                    .map(|ends| ends.map(|v| vertices[&v]))
-                    .unwrap_or_else(|| [self.vertex(ring); 2]);
+                let [a, z] = ends_of(e).unwrap_or_else(|| [self.vertex(ring); 2]);
                 edges.insert(
                     e,
                     self.emit(format_args!("EDGE_CURVE('',#{a},#{z},#{g},.T.)")),
@@ -419,8 +437,8 @@ impl File {
             let (c, sense) = b
                 .edge_curve(e)
                 .ok_or(Error::Unsupported("missing or tolerant edge".into()))?;
-            let [a, z] = match b.edge_ends(e) {
-                Some(ends) => ends.map(|v| vertices[&v]),
+            let [a, z] = match ends_of(e) {
+                Some(ends) => ends,
                 None => {
                     let interval = b
                         .edge_interval(e)

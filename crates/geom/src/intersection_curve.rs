@@ -6,11 +6,19 @@
 //! solving for the point of both surfaces at a given distance along the
 //! tangent at the chart point before it, so the curve is as exact as the
 //! surfaces, however coarse the chart.
+//!
+//! An end of the chart may be a point where the surfaces touch and two
+//! curves of their intersection cross. There the two equations say the same
+//! to first order, and beside it a point found from them is known no better
+//! than rounding over the distance from the crossing. The way the curve
+//! leaves is known from the curvatures, though, and a stretch short enough
+//! for a cubic to be as exact as the surfaces is evaluated as that cubic.
 
 use crate::curve::CurveDerivs;
 use crate::error::{GeomError, Result};
 use crate::implicit::solve3;
 use crate::param::ParamRange;
+use crate::touch::{self, Contact};
 use crate::Surface;
 use openkernel_math::{Interval, Point3, Transform, Vec3};
 use std::sync::Arc;
@@ -36,13 +44,18 @@ pub struct IntersectionCurve {
     chart: Vec<ChartPoint>,
     closed: bool,
     base_scale: f64,
+    /// Whether each end is where the surfaces touch.
+    touching: [bool; 2],
+    /// Whether the chart interval at each end is held as a cubic.
+    cubic: [bool; 2],
 }
 
 impl IntersectionCurve {
     /// A curve on both surfaces through the given points in order.
     ///
     /// The points must lie on both surfaces, away from places where the
-    /// surfaces are tangent to each other, and close enough together that
+    /// surfaces are tangent to each other save that a curve that is not
+    /// closed may end where they cross themselves, and close enough together that
     /// the curve turns by well under a right angle from one to the next. A
     /// closed curve repeats its first point at the end. The curve runs in
     /// the direction of the cross product of the surfaces' natural normals,
@@ -81,13 +94,38 @@ impl IntersectionCurve {
                     "intersection curve chart point, where the surfaces are tangent",
                 ))
         };
+        // Where the surfaces touch at an end the tangent there is the way,
+        // of the two they cross along, that the chart takes.
+        let last = points.len() - 1;
+        let ways = [0, last].map(|i| {
+            let normals = (first.normal_near(points[i]), second.normal_near(points[i]));
+            let sine = normals.0.zip(normals.1).map(|(a, b)| a.cross(b).norm());
+            if closed || !sine.is_some_and(|sine| sine < touch::SINGULAR) {
+                return None;
+            }
+            match touch::contact([&first, &second], points[i])?.contact {
+                Contact::Crossing(ways) => Some(ways),
+                Contact::Isolated => None,
+            }
+        });
         // Run with the tangent, not against it.
-        let along: f64 = points
-            .windows(2)
-            .map(|pair| tangent_at(pair[0]).map(|t| t.dot(pair[1] - pair[0])))
-            .sum::<Result<f64>>()?;
+        let mut along = 0.0;
+        for (i, pair) in points.windows(2).enumerate() {
+            let chord = pair[1] - pair[0];
+            if i > 0 || ways[0].is_none() {
+                along += tangent_at(pair[0])?.dot(chord);
+            } else if last == 1 {
+                // Nothing but this chord tells which way the curve runs.
+                if ways[1].is_some() {
+                    return Err(GeomError::CountMismatch("intersection curve chart"));
+                }
+                along += tangent_at(pair[1])?.dot(chord);
+            }
+        }
+        let mut ways = ways;
         if along < 0.0 {
             points.reverse();
+            ways.reverse();
         }
         // Parameters as the reference gives them: with chords of length
         // C and angles a and b between the tangent at a chart point and
@@ -96,9 +134,16 @@ impl IntersectionCurve {
         // from the base parameter and base scale.
         const SHARP: GeomError =
             GeomError::OutOfRange("intersection curve chart, which turns too sharply");
-        let tangents = points
-            .iter()
-            .map(|&p| tangent_at(p))
+        let nearest = |ways: [Vec3; 2], chord: Vec3| {
+            let ways = ways.map(|w| if w.dot(chord) < 0.0 { -w } else { w });
+            ways[usize::from(ways[1].dot(chord) > ways[0].dot(chord))]
+        };
+        let tangents = (points.iter().enumerate())
+            .map(|(i, &p)| match ways {
+                [Some(ways), _] if i == 0 => Ok(nearest(ways, points[1] - p)),
+                [_, Some(ways)] if i == last => Ok(nearest(ways, p - points[last - 1])),
+                _ => tangent_at(p),
+            })
             .collect::<Result<Vec<Vec3>>>()?;
         let mut chart: Vec<ChartPoint> = Vec::with_capacity(points.len());
         let (mut t, mut scale) = (base_parameter, base_scale);
@@ -127,12 +172,118 @@ impl IntersectionCurve {
                 scale,
             });
         }
-        Ok(IntersectionCurve {
+        let mut curve = IntersectionCurve {
             surfaces: [Arc::new(first), Arc::new(second)],
             chart,
             closed,
             base_scale,
-        })
+            touching: ways.map(|w| w.is_some()),
+            cubic: [false; 2],
+        };
+        curve.cubic = [(0, 0), (1, last - 1)]
+            .map(|(end, i)| curve.touching[end] && curve.cubic_is_exact(i, end));
+        Ok(curve)
+    }
+
+    /// As [`IntersectionCurve::with_base`], for an open curve whose chart
+    /// stops short of points where the surfaces touch, as the XT format
+    /// writes it: such an end is given beside the chart, and the base
+    /// parameter and scale are those of the first point of the chart itself.
+    /// The points run in the direction of the curve.
+    pub fn with_touching_ends(
+        first: Surface,
+        second: Surface,
+        points: Vec<Point3>,
+        ends: [Option<Point3>; 2],
+        base_parameter: f64,
+        base_scale: f64,
+    ) -> Result<IntersectionCurve> {
+        let (mut base, mut scale) = (base_parameter, base_scale);
+        if let (Some(start), [p, q, ..]) = (ends[0], points.as_slice()) {
+            // The rule for the parameters, run backwards over one chord.
+            let (before, after) = (*p - start, *q - *p);
+            let cosines = (first.normal_near(*p).zip(second.normal_near(*p)))
+                .and_then(|(a, b)| a.cross(b).normalized())
+                .map(|t| [before, after].map(|chord| t.dot(chord) / chord.norm()));
+            match cosines {
+                Some([b, a]) if a > 0.0 && b > 0.0 => {
+                    scale *= a / b;
+                    base -= before.norm() * scale;
+                }
+                _ => {
+                    return Err(GeomError::OutOfRange(
+                        "intersection curve chart, which runs against the curve",
+                    ))
+                }
+            }
+        }
+        let all = (ends[0].into_iter())
+            .chain(points)
+            .chain(ends[1])
+            .collect::<Vec<_>>();
+        let start = all[0];
+        let curve = IntersectionCurve::with_base(first, second, all, false, base, scale)?;
+        let touches = [0, 1].map(|end| ends[end].is_none() || curve.touching[end]);
+        if curve.chart[0].point != start || touches != [true; 2] {
+            return Err(GeomError::OutOfRange(
+                "intersection curve end, where the surfaces do not touch and cross",
+            ));
+        }
+        Ok(curve)
+    }
+
+    /// Whether the cubic over a chart interval is as near both surfaces as
+    /// rounding allows, or as the end where they touch is itself.
+    fn cubic_is_exact(&self, i: usize, end: usize) -> bool {
+        let off = |p: Point3| {
+            (self.surfaces.iter())
+                .map(|s| s.signed_distance(p).abs())
+                .fold(0.0, f64::max)
+        };
+        let ends = [self.chart[i].point, self.chart[i + 1].point];
+        let allowed = off(ends[end]) + 64.0 * f64::EPSILON * (1.0 + ends[end].norm());
+        [0.25, 0.5, 0.75]
+            .iter()
+            .all(|&s| off(self.cubic_at(i, s).point) <= allowed)
+    }
+
+    /// The curve over a chart interval as the cubic with the chart's points
+    /// and tangents at the ends. The parameter is the way gone along the
+    /// first tangent, as it is everywhere else.
+    fn cubic_at(&self, i: usize, s: f64) -> CurveDerivs {
+        let (from, to) = (&self.chart[i], &self.chart[i + 1]);
+        let chord = to.point - from.point;
+        let length = chord.dot(from.tangent);
+        // What is left of the chord and of the last tangent across the first.
+        let aside = chord - from.tangent * length;
+        let turn = (to.tangent / to.tangent.dot(from.tangent) - from.tangent) * length;
+        let (quadratic, cubic) = (aside * 3.0 - turn, turn - aside * 2.0);
+        let rate = 1.0 / (to.t - from.t);
+        CurveDerivs {
+            point: from.point
+                + from.tangent * (length * s)
+                + quadratic * (s * s)
+                + cubic * (s * s * s),
+            d1: (from.tangent * length + quadratic * (2.0 * s) + cubic * (3.0 * s * s)) * rate,
+            d2: (quadratic * 2.0 + cubic * (6.0 * s)) * (rate * rate),
+        }
+    }
+
+    /// The cubic at a parameter, where the curve is held as one.
+    fn beside_a_touch(&self, t: f64) -> Option<CurveDerivs> {
+        if self.cubic == [false; 2] {
+            return None;
+        }
+        let (i, t) = self.locate(t);
+        let held = (self.cubic[0] && i == 0) || (self.cubic[1] && i + 2 == self.chart.len());
+        let (from, to) = (self.chart[i].t, self.chart[i + 1].t);
+        held.then(|| self.cubic_at(i, (t - from) / (to - from)))
+    }
+
+    /// Whether the first and the last chart point are where the surfaces
+    /// touch, and another curve of their intersection crosses this one.
+    pub fn ends_where_surfaces_touch(&self) -> [bool; 2] {
+        self.touching
     }
 
     /// The scale of the parametrisation at the first chart point.
@@ -197,6 +348,9 @@ impl IntersectionCurve {
     }
 
     pub fn point(&self, t: f64) -> Point3 {
+        if let Some(held) = self.beside_a_touch(t) {
+            return held.point;
+        }
         let (i, t) = self.locate(t);
         let (from, to) = (&self.chart[i], &self.chart[i + 1]);
         // Between chart points the parameter is the projection onto the
@@ -228,6 +382,9 @@ impl IntersectionCurve {
     /// The point and chart-scaled first derivative, without the neighboring
     /// surface projections used to estimate the second derivative.
     pub fn point_and_derivative(&self, t: f64) -> (Point3, Vec3) {
+        if let Some(held) = self.beside_a_touch(t) {
+            return (held.point, held.d1);
+        }
         let (i, _) = self.locate(t);
         let (from, to) = (&self.chart[i], &self.chart[i + 1]);
         let rate = (to.t - from.t) / (to.point - from.point).dot(from.tangent);
@@ -237,6 +394,9 @@ impl IntersectionCurve {
     }
 
     pub fn derivs(&self, t: f64) -> CurveDerivs {
+        if let Some(held) = self.beside_a_touch(t) {
+            return held;
+        }
         let (i, _) = self.locate(t);
         let (from, to) = (&self.chart[i], &self.chart[i + 1]);
         // Parameter per unit of distance along the chart tangent.

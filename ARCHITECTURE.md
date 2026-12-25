@@ -919,8 +919,20 @@ for an angle `t` between the axes. One rod less the other is pinched to
 nothing at the two points and produces a general volume boundary: two
 material regions share vertices and one connected exterior shell.
 
-Crossings between intersection curves are limited to circles and
-ellipses. Remaining gaps include surfaces that cross and touch along
+A curve that is followed numerically ends where the surfaces touch and
+cross. `touch::settle` finds the point, the difference of the curvatures
+gives the two directions through it, and the tracer sets out along all four
+ways. Each `IntersectionCurve` that ends there says so, and `arrange` makes
+the point a vertex. Such a curve can leave the point and come back to it, so
+an edge on it may have one vertex and still cover the curve's whole domain.
+A ring that touches a rod from outside cuts a groove in it that closes to
+nothing at the point: one material region and one vertex with two fans.
+
+A straight blend, a run of them or a chamfer that ends at a cylinder, cone,
+sphere or torus ends on that surface carried on under the edge, if all of its
+section comes to the surface (`blend/mitre.rs`).
+
+Remaining gaps include surfaces that cross and touch along
 the same curve, joining spline edges with different bases and joining
 bodies at an isolated point such as a cone apex against a block corner.
 Surfaces that only touch do not introduce a cut through either face.
@@ -976,8 +988,13 @@ General faces through AP214/AP242 `NON_MANIFOLD_SURFACE_SHAPE_REPRESENTATION`,
 `SHELL_BASED_SURFACE_MODEL` and `OPEN_SHELL`. Shared edges, contact vertices and
 face orientations survive. Material/void regions and cyclic radial order do
 not: the reader returns General surface bodies whose regions are all void.
-XT remains the volume-preserving path, and ordinary STEP writers still reject
-General inputs. Local vertex tolerances become half the shared STEP uncertainty;
+XT remains the volume-preserving path. Ordinary STEP writers take one kind of
+General input: solids whose every edge has two opposite fins, so that they are
+pinched at vertices alone. Each fan of faces gets a vertex of its own there and
+the shell is a manifold one; the reader returns a Solid with the vertices
+apart. An edge that leaves the pinch in one fan and comes back in another is
+written in two halves, as between two vertices at one place it could be read
+as an edge of no length. Pinched edges, and lumps that share a vertex, are still rejected. Local vertex tolerances become half the shared STEP uncertainty;
 individual values are lost and the imported resolution may be coarser. General boundary assemblies, wire/acorn components and AP203
 are unsupported. A whole torus with opposite uses of one contact ring is split
 at the opposite parameter circle for export, avoiding a zero-width-band

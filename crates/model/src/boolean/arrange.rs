@@ -384,6 +384,46 @@ fn only_touch(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     })
 }
 
+/// Where an edge meets the surface of a face of the other body at a
+/// parameter. Where it only touches the surface the parameter is a double
+/// root, and rounding leaves the place open by the square root of itself. A
+/// vertex of the face or of the edge that the edge cannot be told from the
+/// surface on the way to is that place: a round whose end lies on a wall
+/// touches the wall's edge just where its own edge ends.
+fn touch_at_vertex(
+    body: &Prepared,
+    edge: &EdgeData,
+    t: f64,
+    (other, face): (&Prepared, usize),
+    merge: f64,
+) -> Point3 {
+    let surface = other.faces[face].surface;
+    let (p, along) = (edge.curve.point(t), edge.curve.derivative(t));
+    let leaving = (along.normalized().zip(surface.normal_near(p))).map(|(a, n)| a.dot(n).abs());
+    if !leaving.is_some_and(|sine| sine < 1e-5) {
+        return p;
+    }
+    let rounding = 16.0 * f64::EPSILON * (1.0 + p.norm());
+    let corners = (other.faces[face].fins.iter())
+        .filter_map(|(e, _)| other.edges[e].ends)
+        .flat_map(|ends| ends.map(|v| other.body.position(v)));
+    let own = (edge.ends.into_iter()).flat_map(|ends| ends.map(|v| body.body.position(v)));
+    corners
+        .chain(own)
+        .filter(|&v| {
+            let near = edge.nearest(v);
+            near.distance <= merge
+                && (0..=4).all(|i| {
+                    let at = t + (near.parameter - t) * f64::from(i) / 4.0;
+                    surface.signed_distance(edge.curve.point(at)).abs() <= rounding
+                })
+        })
+        .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)))
+        // One within the merging distance is brought to the vertex anyway.
+        .filter(|v| v.distance(p) > merge)
+        .unwrap_or(p)
+}
+
 /// The cuts of `curve` at those of `points` that are on it, each point
 /// with how far off the curve it may be. A point further off than `merge`
 /// is on a tolerant edge, and the cut is made to end there.
@@ -631,10 +671,11 @@ pub(crate) fn arrange(
                         other.faces[faces[1 - k]].surface,
                         tolerance,
                     );
+                    let there = (other, faces[1 - k]);
                     meeting
                         .parameters
                         .into_iter()
-                        .map(|t| data.curve.point(t))
+                        .map(|t| touch_at_vertex(body, data, t, there, merge))
                         .collect()
                 });
                 // A tolerant edge is anywhere within its tolerance of its
@@ -735,11 +776,19 @@ pub(crate) fn arrange(
             // boundary of either face.
             let stops = period.is_none() && range.interval.length().is_finite();
             if stops {
-                found.extend([range.interval.low, range.interval.high].map(|t| Cut {
+                // One that ends where the surfaces touch is all there is of
+                // it: the curves that cross there each end at the point, and
+                // it is a vertex of the result.
+                let touching = match curve.as_ref() {
+                    Curve::Intersection(held) => held.ends_where_surfaces_touch(),
+                    _ => [false; 2],
+                };
+                let ends = [range.interval.low, range.interval.high];
+                found.extend(ends.into_iter().zip(touching).map(|(t, touching)| Cut {
                     t,
                     radius: merge,
                     snap: None,
-                    stop: true,
+                    stop: !touching,
                 }));
             }
             found.sort_by(|a, b| a.t.total_cmp(&b.t));

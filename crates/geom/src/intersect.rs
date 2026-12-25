@@ -11,6 +11,7 @@
 //! wherever it is evaluated.
 
 use crate::implicit::solve3;
+use crate::touch::{settle, Contact, Touch, SINGULAR};
 use crate::{
     bspline, Circle, Curve, Ellipse, IntersectionCurve, Line, NurbsSurface, Plane, Surface,
 };
@@ -22,10 +23,6 @@ pub use translated::projected_spline_contacts;
 
 /// Sines of angles below this are zero: directions are parallel.
 const PARALLEL: f64 = 1e-10;
-
-/// Surfaces whose normals make an angle with a sine below this are
-/// touching, as far as following their intersection goes.
-const SINGULAR: f64 = 1e-7;
 
 /// Where a curve meets a surface over a span of its parameter.
 #[derive(Clone, Debug, PartialEq)]
@@ -1478,6 +1475,12 @@ const COS_TURN: f64 = 0.995;
 /// along the cross product of the normals and pulling the point back onto
 /// both surfaces (the marching method of Bajaj, Hoffmann, Lynch and
 /// Hopcroft, 1988, and Barnhill and Kersey, 1990).
+///
+/// Where the surfaces touch the normals line up and there is no such
+/// product. If they cross each other there, two curves pass through the
+/// point. Every curve that comes to it ends at it, and is started afresh
+/// from it each of the four ways the curves leave, which are known from
+/// the curvatures.
 fn contour(a: &Surface, b: &Surface, window: [Interval; 2]) -> Result<Vec<Curve>, IntersectError> {
     let ranges = [a.u_range(), a.v_range()];
     let mut spans = window;
@@ -1516,6 +1519,7 @@ fn contour(a: &Surface, b: &Surface, window: [Interval; 2]) -> Result<Vec<Curve>
     };
     let seeds = tracer.seeds()?;
     let mut branches: Vec<(Vec<Point3>, bool)> = Vec::new();
+    let mut touches: Vec<Touch> = Vec::new();
     for seed in seeds {
         // A finite spline's normal-distance field also vanishes on tangent
         // extensions beyond its rim. Those points are not intersection seeds.
@@ -1528,7 +1532,58 @@ fn contour(a: &Surface, b: &Surface, window: [Interval; 2]) -> Result<Vec<Curve>
         {
             continue;
         }
-        branches.push(tracer.trace(seed)?);
+        if tracer.tangent(seed).is_err() {
+            if let Some(touch) = tracer.touch_near(seed, 1e-3 * tracer.size) {
+                tracer.note(&mut touches, touch);
+                continue;
+            }
+        }
+        let (points, closed) = tracer.trace(seed, &mut touches)?;
+        branches.push((points, closed));
+    }
+    let mut next = 0;
+    while let Some(&touch) = touches.get(next) {
+        next += 1;
+        let Contact::Crossing(ways) = touch.contact else {
+            continue;
+        };
+        for way in ways.into_iter().flat_map(|w| [w, -w]) {
+            let entry = tracer.beside(&touch, way)?;
+            if !tracer.inside(tracer.parameters(entry))
+                || !tracer.on_second_support(entry, 1e-10 * tracer.size)
+                || (branches.iter()).any(|(points, _)| tracer.on_branch(points, entry))
+            {
+                continue;
+            }
+            let ahead = tracer.tangent(entry)?.dot(way).signum();
+            let mut points = vec![touch.point, entry];
+            points.extend(tracer.march(entry, ahead, &mut touches)?.0);
+            branches.push((points, false));
+        }
+    }
+    // A curve followed past a touch without a stop there would run on
+    // through a vertex.
+    for touch in (touches.iter()).filter(|t| matches!(t.contact, Contact::Crossing(_))) {
+        let through = |points: &Vec<Point3>, closed: bool| {
+            points.windows(2).enumerate().any(|(i, pair)| {
+                let chord = pair[1] - pair[0];
+                let s = (touch.point - pair[0]).dot(chord) / chord.norm_squared();
+                let end = (s <= 0.0 && i == 0 || s >= 1.0 && i + 2 == points.len()) && !closed;
+                (0.0..=1.0).contains(&s)
+                    && !end
+                    && (touch.point.distance(pair[0] + chord * s))
+                        <= 1e-9 * tracer.size + chord.norm_squared() / touch.radius
+                    && pair
+                        .iter()
+                        .all(|p| p.distance(touch.point) > 1e-9 * tracer.size)
+            })
+        };
+        if branches
+            .iter()
+            .any(|(points, closed)| through(points, *closed))
+        {
+            return Err(IntersectError::Singular);
+        }
     }
     let mut curves = Vec::new();
     for (points, closed) in branches {
@@ -1746,10 +1801,67 @@ impl Tracer<'_> {
         Ok(t / sine)
     }
 
+    /// The point near `p` where the surfaces touch, if they do: it is in `b`
+    /// as nearly as the ends of curves are taken to be.
+    fn touch_near(&self, p: Point3, reach: f64) -> Option<Touch> {
+        settle([self.a, self.b], p, reach).filter(|touch| {
+            self.b.signed_distance(touch.point).abs() <= 1e-11 * self.size
+                && self.on_second_support(touch.point, 1e-10 * self.size)
+        })
+    }
+
+    /// Adds a touch to those found, unless it is one of them.
+    fn note(&self, touches: &mut Vec<Touch>, touch: Touch) {
+        let known = |held: &Touch| held.point.distance(touch.point) <= 1e-9 * self.size;
+        if !touches.iter().any(known) {
+            touches.push(touch);
+        }
+    }
+
+    /// The point of the curve that leaves a touch one way, so close to it
+    /// that a cubic between the two is the curve to rounding.
+    fn beside(&self, touch: &Touch, way: Vec3) -> Result<Point3, IntersectError> {
+        let anchor = touch.point + way * (1e-3 * touch.radius).min(1e-3 * self.size);
+        self.pull(anchor, anchor, way)
+            .ok_or(IntersectError::Singular)
+    }
+
+    /// Ends a curve that can be followed no further because it has come to
+    /// where the surfaces touch: `points` were found on the way there, with
+    /// `p` the last of them and `t` the direction in which it is left.
+    fn arrive(
+        &self,
+        points: &mut Vec<Point3>,
+        p: Point3,
+        t: Vec3,
+        reach: f64,
+        touches: &mut Vec<Touch>,
+    ) -> Result<(), IntersectError> {
+        let touch = self.touch_near(p, reach).ok_or(IntersectError::Singular)?;
+        let Contact::Crossing(ways) = touch.contact else {
+            return Err(IntersectError::Singular);
+        };
+        let back = (ways.into_iter())
+            .flat_map(|w| [w, -w])
+            .find(|w| w.dot(t) <= -COS_TURN)
+            .ok_or(IntersectError::Singular)?;
+        // The points found close to the touch are known the less well the
+        // closer they are, and say nothing the touch does not.
+        let entry = self.beside(&touch, back)?;
+        let clear = 1.5 * entry.distance(touch.point);
+        while (points.last()).is_some_and(|q| q.distance(touch.point) <= clear) {
+            points.pop();
+        }
+        points.extend([entry, touch.point]);
+        self.note(touches, touch);
+        Ok(())
+    }
+
     /// Pulls a point onto both surfaces within the plane through `anchor`
     /// across `direction`.
     fn pull(&self, start: Point3, anchor: Point3, direction: Vec3) -> Option<Point3> {
         let mut p = start;
+        let mut known = false;
         for _ in 0..40 {
             let rows = [self.a.normal_near(p)?, self.b.normal_near(p)?, direction];
             let residual = [
@@ -1762,11 +1874,16 @@ impl Tracer<'_> {
             if !step.norm().is_finite() {
                 return None;
             }
-            if step.norm() <= 1e-14 * (1.0 + p.norm()) {
+            let rest = 1e-14 * (1.0 + p.norm());
+            if step.norm() <= rest {
                 return Some(p);
             }
+            known = step.norm() * rows[0].cross(rows[1]).norm() <= rest;
         }
-        None
+        // Where the surfaces all but touch, the rounding of a distance moves
+        // the point by that over the sine of the angle between them, and the
+        // steps never come to rest closer than that.
+        known.then_some(p)
     }
 
     /// The parameters of a point on `a`, with a periodic one brought next
@@ -1916,9 +2033,14 @@ impl Tracer<'_> {
     }
 
     /// Follows the curve from `seed` one way until it comes back to the
-    /// seed or leaves the window. Returns the points after the seed and
-    /// whether the curve closed.
-    fn march(&self, seed: Point3, way: f64) -> Result<(Vec<Point3>, bool), IntersectError> {
+    /// seed, leaves the window or comes to where the surfaces touch.
+    /// Returns the points after the seed and whether the curve closed.
+    fn march(
+        &self,
+        seed: Point3,
+        way: f64,
+        touches: &mut Vec<Touch>,
+    ) -> Result<(Vec<Point3>, bool), IntersectError> {
         let mut points: Vec<Point3> = Vec::new();
         let initial_tangent = self.tangent(seed)? * way;
         let (mut p, mut t) = (seed, initial_tangent);
@@ -1928,7 +2050,8 @@ impl Tracer<'_> {
             // Shorten the step until the curve turns little over it.
             let (q, tq, to) = loop {
                 if h < 1e-9 * self.size {
-                    return Err(IntersectError::Singular);
+                    self.arrive(&mut points, p, t, 1e-5 * self.size, touches)?;
+                    return Ok((points, false));
                 }
                 let predicted = p + t * h;
                 if h <= 1e-4 * self.size {
@@ -1950,7 +2073,11 @@ impl Tracer<'_> {
                     let tq = match self.tangent(q) {
                         Ok(tq) => Some(tq * way),
                         Err(_) if leaving => None,
-                        Err(e) => return Err(e),
+                        Err(_) => {
+                            let reach = (4.0 * h).max(1e-5 * self.size);
+                            self.arrive(&mut points, p, t, reach, touches)?;
+                            return Ok((points, false));
+                        }
                     };
                     if let Some(tq) = tq.filter(|tq| tq.dot(t) >= COS_TURN) {
                         break (Some(q), tq, self.parameters(q));
@@ -2000,15 +2127,19 @@ impl Tracer<'_> {
 
     /// The whole curve through `seed`: its points in order and whether it
     /// is closed, in which case the last point repeats the first.
-    fn trace(&self, seed: Point3) -> Result<(Vec<Point3>, bool), IntersectError> {
-        let (forward, closed) = self.march(seed, 1.0)?;
+    fn trace(
+        &self,
+        seed: Point3,
+        touches: &mut Vec<Touch>,
+    ) -> Result<(Vec<Point3>, bool), IntersectError> {
+        let (forward, closed) = self.march(seed, 1.0, touches)?;
         let mut points = vec![seed];
         if closed {
             points.extend(forward);
             points.push(seed);
             return Ok((points, true));
         }
-        let (mut backward, _) = self.march(seed, -1.0)?;
+        let (mut backward, _) = self.march(seed, -1.0, touches)?;
         backward.reverse();
         backward.push(seed);
         backward.extend(forward);
@@ -2994,6 +3125,72 @@ mod tests {
             let found = curves(&outer, &inner, window);
             assert!(!found.is_empty());
             assert_on_both(&found, &outer, &inner);
+        }
+    }
+
+    /// A rod standing in the hole of a ring, touching it `gap` short of the
+    /// one point where the hole is tangent to it, seen turned about.
+    fn rod_in_ring(gap: f64, turn: f64) -> [Surface; 2] {
+        let axis = Vec3::new(turn.sin(), 0.3 * turn, turn.cos())
+            .normalized()
+            .unwrap();
+        let x = axis.any_perpendicular().unwrap();
+        let foot = Vec3::new(3.0, -7.0, 11.0) * turn;
+        let rod = Cylinder::new(foot, axis, 36.0, x).unwrap();
+        let ring = Torus::new(foot + x * (46.0 + gap) + axis * 23.0, axis, 12.5, 2.5, x).unwrap();
+        [rod.into(), ring.into()]
+    }
+
+    #[test]
+    fn a_rod_that_touches_a_ring_at_one_point_cuts_it_in_two_loops_through_it() {
+        for turn in [0.0, 0.7, 2.1] {
+            let [rod, ring] = rod_in_ring(0.0, turn);
+            let (Surface::Torus(t), Surface::Cylinder(c)) = (&ring, &rod) else {
+                unreachable!()
+            };
+            let at = t.centre - c.x_axis * 10.0;
+            let turnaround = Interval::new(0.0, TAU);
+            let found = curves(&ring, &rod, [turnaround, turnaround]);
+            assert_eq!(found.len(), 2);
+            assert_on_both(&found, &ring, &rod);
+            for curve in &found {
+                let Curve::Intersection(held) = curve else {
+                    panic!("a general curve")
+                };
+                assert_eq!(held.ends_where_surfaces_touch(), [true; 2]);
+                let domain = held.domain();
+                for t in [domain.low, domain.high] {
+                    assert!(held.point(t).distance(at) < 1e-12);
+                }
+                // The slope the curvatures give, and a steady direction on
+                // the way out from the point.
+                let slope = ((1.0_f64 / 20.0 + 1.0 / 72.0) * 5.0).sqrt();
+                let direction = |t: f64| held.derivs(t).d1.normalized().unwrap();
+                let out = direction(domain.low);
+                let along = out.dot(c.axis).abs();
+                assert!((along - slope / (1.0 + slope * slope).sqrt()).abs() < 1e-10);
+                for i in 1..200 {
+                    let t = domain.low + domain.length() * 1e-5 * 1.06_f64.powi(i);
+                    if t > domain.low + 0.01 * domain.length() {
+                        break;
+                    }
+                    let p = held.point(t);
+                    assert!(ring.signed_distance(p).abs() < 1e-13 * 60.0);
+                    assert!(rod.signed_distance(p).abs() < 1e-13 * 60.0);
+                    assert!(direction(t).distance(out) < 0.2 * p.distance(at) + 1e-9);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_rod_just_clear_of_the_touch_cuts_the_ring_in_one_loop_or_two() {
+        let turnaround = Interval::new(0.0, TAU);
+        for gap in [1e-3, 1e-5, 1e-6, 1e-7, 1e-9, 1e-11] {
+            let [rod, ring] = rod_in_ring(gap, 0.0);
+            assert_eq!(curves(&ring, &rod, [turnaround; 2]).len(), 1, "{gap}");
+            let [rod, ring] = rod_in_ring(-gap, 0.0);
+            assert_eq!(curves(&ring, &rod, [turnaround; 2]).len(), 2, "-{gap}");
         }
     }
 

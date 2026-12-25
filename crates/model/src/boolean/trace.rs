@@ -16,7 +16,7 @@ use std::f64::consts::PI;
 const OUTLINE_ANGLE: f64 = PI / 24.0;
 
 /// Directions closer in angle than this are compared again further out.
-const SAME_ANGLE: f64 = 1e-6;
+pub(super) const SAME_ANGLE: f64 = 1e-6;
 
 /// The loops of one face, and a point inside it.
 pub(crate) struct Group {
@@ -48,7 +48,7 @@ fn departure(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
 
 /// The chord from the first vertex of a use to the point a set distance
 /// along it, no further than half way along the piece.
-fn chord(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
+pub(super) fn chord(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
     let (t, along) = piece.start(forward);
     let speed = piece.curve.derivs(t).d1.norm().max(f64::MIN_POSITIVE);
     let half = 0.5 * (piece.span.1 - piece.span.0).abs();

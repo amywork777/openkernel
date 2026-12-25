@@ -24,6 +24,7 @@ mod rolled;
 mod sheet;
 mod split;
 mod sweep;
+mod validity;
 
 pub use along::{sweep_along, SweepOptions};
 pub use blend::{
@@ -51,6 +52,7 @@ pub use query::{
 };
 pub use split::{split_by_plane, Halves};
 pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, ProfileSide};
+pub use validity::solid_faults;
 
 #[doc(no_inline)]
 pub use openkernel_math::Frame;

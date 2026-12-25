@@ -2,6 +2,7 @@
 //! distances have the same nearest boundary point. Its directed edge or vertex
 //! sector determines the side, without flattening small cuts into UV chords.
 use super::arrange::{Arrangement, Use};
+use super::trace::{chord, SAME_ANGLE};
 use openkernel_geom::{Curve, Sphere, Surface};
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::Sense;
@@ -73,30 +74,39 @@ impl<'a> Classifier<'a> {
                 ends.reverse();
             }
             let (start, along) = p.start(u.forward);
-            if ends[0] == vertex
-                && outgoing
-                    .replace(p.curve.derivative(start) * along)
-                    .is_some()
-            {
-                return None;
+            if ends[0] == vertex {
+                let way = p.curve.derivative(start) * along;
+                if outgoing.replace((way, u)).is_some() {
+                    return None;
+                }
             }
             if ends[1] == vertex {
                 let (end, back) = p.start(!u.forward);
-                if incoming.replace(p.curve.derivative(end) * back).is_some() {
+                let way = p.curve.derivative(end) * back;
+                if incoming.replace((way, u.reversed())).is_some() {
                     return None;
                 }
             }
         }
-        let outgoing = outgoing?.normalized()?;
-        let incoming = incoming?.normalized()?;
+        let (out, into) = (outgoing?, incoming?);
         let direction = (point - q - normal * (point - q).dot(normal)).normalized()?;
-        let angle = |v: Vec3| {
-            normal
-                .dot(outgoing.cross(v))
-                .atan2(outgoing.dot(v))
-                .rem_euclid(TAU)
-        };
-        Some(angle(direction) < angle(incoming))
+        let turn = |from: Vec3, to: Vec3| normal.dot(from.cross(to)).atan2(from.dot(to));
+        let sector = turn(out.0, into.0);
+        if sector.abs() < SAME_ANGLE {
+            // A cusp: the two leave the vertex the same way, as where a round
+            // comes off a wall. All of the turn is on one side of them or
+            // none of it is, and which is told by how they part further out.
+            let pieces = [out.1, into.1].map(|u| (&self.arrangement.pieces[u.piece], u.forward));
+            let reach = (pieces.iter())
+                .map(|(p, _)| p.midpoint().distance(q))
+                .fold(f64::INFINITY, f64::min);
+            return [0.01, 0.1, 1.0].into_iter().find_map(|part| {
+                let [a, b] = pieces.map(|(p, forward)| chord(p, forward, part * reach));
+                let parted = turn(a, b);
+                (parted.abs() >= SAME_ANGLE).then_some(parted < 0.0)
+            });
+        }
+        Some(turn(out.0, direction).rem_euclid(TAU) < sector.rem_euclid(TAU))
     }
 
     pub fn supports(&self, ring: &[Use]) -> bool {

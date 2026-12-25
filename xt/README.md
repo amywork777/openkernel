@@ -211,7 +211,9 @@ regular open or closed branches with explicit base parameter and scale. It resol
 each support to a unique matching surface definition during export.
 One negative surface sense swaps operand order between XT and the core,
 preserving the natural tangent direction. Export leaves error estimates
-unset. Singular limits require rewriting.
+unset. An end where the supports touch and cross is written as a limit of
+type `T` beside a chart that stops short of it, and is read back the same way;
+other singular limits require rewriting.
 Independent checks of the interior parameterisation remain outstanding.
 
 Spline validation also runs for record rewriting. Interior multiplicities

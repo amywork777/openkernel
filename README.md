@@ -124,6 +124,8 @@ round trips. `Mesh::is_balanced()` checks their oriented triangle boundary;
 oriented faces and shared contact topology through AP214/AP242 non-manifold
 surface representations. This boundary export does not encode material/void
 regions or radial fin order; the imported General surface body has zero volume.
-Use XT to preserve volume semantics. Ordinary STEP writers still reject General
-bodies. Mixed-dimensional Booleans and offsets/blends on general bodies remain
+Use XT to preserve volume semantics. Ordinary STEP writers take a General body
+that is one or more solids pinched only at points, with a vertex for each fan
+of faces, and still reject the rest. `model::solid_faults` says why a body is
+not a single manifold solid with complete edge geometry. Mixed-dimensional Booleans and offsets/blends on general bodies remain
 unsupported.

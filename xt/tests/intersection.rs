@@ -119,7 +119,27 @@ fn terminator_hint_selects_the_branch() {
     let text = singular_wire();
     let file = rewrite_text(&text).unwrap();
     assert_eq!(rewrite_text(&file).unwrap(), file);
-    assert!(openkernel_xt::read_text(&text).is_err());
+    // The curve runs from one point where the two rods touch to the other,
+    // with the parameters its chart gives between them.
+    let body = openkernel_xt::read_text(&text).unwrap().remove(0);
+    let curve = body
+        .curves()
+        .find_map(|id| match body.curve(id).def.as_basic()? {
+            openkernel_geom::Curve::Intersection(c) => Some(c.clone()),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(curve.ends_where_surfaces_touch(), [true; 2]);
+    let chart = curve.chart();
+    assert_eq!(chart.len(), 7);
+    assert!(chart[1].t.abs() < 1e-15 && (chart[1].scale - 1.0).abs() < 1e-15);
+    for i in 0..=64 {
+        // One of the two ellipses in which equal rods cross.
+        let p = curve.point(curve.domain().at(f64::from(i) / 64.0));
+        assert!((p.x * p.x + p.y * p.y - 1.0).abs() < 1e-12 && (p.x - p.z).abs() < 1e-9);
+    }
+    let again = openkernel_xt::write_text(&[&body], &Default::default()).unwrap();
+    openkernel_topo::compare(&body, &openkernel_xt::read_text(&again).unwrap()[0]).unwrap();
     for (from, to) in [
         ("T0 -1 0 0.28", "T0 -1 0 -0.28"),
         ("T0 1 0 0.28", "T1 0 1 0.28"),
@@ -163,4 +183,28 @@ fn intersection_chart_on_swept_plane_checks_position_and_sense() {
     }
     assert!(read_text(&file.replace("+40 0 -1 0", "-40 0 -1 0")).is_err());
     assert!(read_text(&file.replace("+40 0 -1 0", "+40 0 -.8 .6")).is_err());
+}
+
+/// A rod with a groove cut by a ring that touches it at one point: the groove
+/// closes there, and both its rims pass through the point.
+#[test]
+fn a_solid_pinched_where_surfaces_touch_comes_back_as_it_was() {
+    use openkernel_math::{Frame, Transform, Vec3};
+    use openkernel_model::{copy_under, cylinder, mass_properties, subtract, torus};
+    use openkernel_xt::{read_text, write_text};
+    let rod = cylinder(&Frame::world(), 36.0, 46.0).unwrap();
+    let ring = torus(&Frame::at(Vec3::new(46.0, 0.0, 23.0)), 12.5, 2.5).unwrap();
+    let cut = subtract(&rod, &ring).unwrap();
+    let turn =
+        Transform::rotation(Vec3::new(3.0, -8.0, 5.0), Vec3::new(1.0, 2.0, -0.5), 0.9).unwrap();
+    for body in [copy_under(&cut, &turn), cut] {
+        let file = write_text(&[&body], &Default::default()).unwrap();
+        assert_eq!(rewrite_text(&file).unwrap(), file);
+        let back = read_text(&file).unwrap().remove(0);
+        openkernel_topo::compare(&body, &back).unwrap();
+        assert_eq!(back.kind(), openkernel_topo::BodyKind::General);
+        let volume = |b| mass_properties(b).unwrap().volume;
+        assert!((volume(&back) - volume(&body)).abs() < 1e-9 * volume(&body));
+        assert_eq!(write_text(&[&back], &Default::default()).unwrap(), file);
+    }
 }

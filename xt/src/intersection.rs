@@ -150,16 +150,6 @@ impl Part {
         let Chart { base, scale, .. } = self.node(chart)? else {
             return Err(Error::InvalidNode(chart, "expected chart"));
         };
-        if [start, end].iter().any(|k| {
-            matches!(
-                self.nodes[k],
-                Limit {
-                    kind: LimitKind::Terminator
-                }
-            )
-        }) {
-            return Err(Error::Unsupported("singular limits require rewrite_text"));
-        }
         let (mut a, sa) = self.support(first)?;
         let (mut b, sb) = self.support(second)?;
         // XT uses sensed normals, the core uses natural normals. Swapping
@@ -174,19 +164,30 @@ impl Part {
             }
         );
         let positions = self.positions(chart)?;
-        let curve = IntersectionCurve::with_base(
-            a,
-            b,
-            positions.iter().copied().map(Vec3::from).collect(),
-            closed,
-            base,
-            scale,
-        )
-        .map_err(|_| Error::InvalidNode(chart, "invalid intersection branch"))?;
-        if curve
+        let points = positions.iter().copied().map(Vec3::from).collect();
+        // A terminator is a singular point beside the chart, which stops
+        // short of it on the branch that is meant (XT pp. 47-48).
+        let mut singular = [None; 2];
+        for (end, k) in singular.iter_mut().zip([start, end]) {
+            if let Limit {
+                kind: LimitKind::Terminator,
+            } = self.node(k)?
+            {
+                *end = Some(Vec3::from(self.positions(k)?[0]));
+            }
+        }
+        let curve = if singular == [None; 2] {
+            IntersectionCurve::with_base(a, b, points, closed, base, scale)
+                .map_err(|_| Error::InvalidNode(chart, "invalid intersection branch"))?
+        } else {
+            IntersectionCurve::with_touching_ends(a, b, points, singular, base, scale)
+                .map_err(|_| Error::Unsupported("singular limits require rewrite_text"))?
+        };
+        let kept = curve
             .chart()
             .iter()
-            .zip(positions)
+            .skip(usize::from(singular[0].is_some()));
+        if (kept.zip(positions))
             .any(|(p, &v)| p.point != v.into() || !p.t.is_finite() || !p.scale.is_finite())
         {
             return Err(Error::InvalidNode(
@@ -235,7 +236,14 @@ impl Dependencies {
         let chart = nets.index()?;
         let start = nets.index()?;
         let end = nets.index()?;
-        let pts = curve.chart();
+        // The chart holds no singular point. One at an end goes in the
+        // limit there, before the end of the chart that shows the branch.
+        let touching = curve.ends_where_surfaces_touch();
+        let whole = curve.chart();
+        let pts = &whole[usize::from(touching[0])..whole.len() - usize::from(touching[1])];
+        if pts.len() < 2 {
+            return Err(Error::Unsupported("short chart between singular points"));
+        }
         let count = u32::try_from(pts.len()).map_err(|_| Error::Unsupported("chart too long"))?;
         self.tails.insert(
             chart,
@@ -245,7 +253,7 @@ impl Dependencies {
             chart,
             Chart {
                 base: pts[0].t,
-                scale: curve.base_scale(),
+                scale: pts[0].scale,
                 count,
                 chord: None,
                 angle: None,
@@ -258,9 +266,21 @@ impl Dependencies {
         } else {
             LimitKind::Arbitrary
         };
-        for (i, p) in [(start, pts[0]), (end, pts[pts.len() - 1])] {
+        for (i, p, singular) in [
+            (start, pts[0], touching[0].then(|| whole[0])),
+            (
+                end,
+                pts[pts.len() - 1],
+                touching[1].then(|| whole[whole.len() - 1]),
+            ),
+        ] {
+            let kind = singular.map_or(kind, |_| LimitKind::Terminator);
             nets.nodes.insert(i, Limit { kind });
-            self.tails.insert(i, Payload::Triples(vec![p.point.into()]));
+            let positions = singular.into_iter().chain([p]);
+            self.tails.insert(
+                i,
+                Payload::Triples(positions.map(|p| p.point.into()).collect()),
+            );
         }
         Ok([chart, start, end])
     }
