@@ -454,9 +454,10 @@ fn on_a_plate(corners: &[(f64, f64)], plate: bool) -> Body {
     unite(&base, &solid).unwrap()
 }
 
-/// Round an inward corner of a rim, or an outward one of a foot, two rounds
-/// or two chamfers run on until they meet. They stopped square at the
-/// corner, each at the end of its own edge, and left a notch between them.
+/// Round an inward corner of a rim, or an outward one of a foot, two
+/// chamfers run on until they meet, and two rounds do too or swing about the
+/// upright between them. They stopped square at the corner, each at the end of its own
+/// edge, and left a notch between them.
 #[test]
 fn rounds_and_chamfers_meet_round_a_corner_with_a_sharp_upright() {
     let shapes: [&[(f64, f64)]; 3] = [
@@ -473,12 +474,14 @@ fn rounds_and_chamfers_meet_round_a_corner_with_a_sharp_upright() {
     ];
     for (k, shape) in shapes.iter().enumerate() {
         let n = shape.len();
-        let (mut long, mut bend) = (0.0, 0.0);
+        // Half the angles the outline turns through, and their tangents.
+        let (mut long, mut bend, mut turns) = (0.0, 0.0, Vec::new());
         for i in 0..n {
             let [a, b, c] = [i, i + 1, i + 2].map(|j| p(shape[j % n].0, shape[j % n].1));
             let (u, v) = (b - a, c - b);
             long += u.norm();
-            bend += (0.5 * u.cross(v).z.atan2(u.dot(v))).tan();
+            turns.push(0.5 * u.cross(v).z.atan2(u.dot(v)));
+            bend += turns[i].tan();
         }
         for foot in [false, true] {
             let body = on_a_plate(shape, foot);
@@ -496,10 +499,16 @@ fn rounds_and_chamfers_meet_round_a_corner_with_a_sharp_upright() {
                 let name = format!("shape {k} foot {foot} size {d}");
                 let before = volume(&body);
                 let rounded = blend_edges(&body, &rim, d).unwrap_or_else(|e| panic!("{name}: {e}"));
-                same(
-                    sign * (before - volume(&rounded)),
-                    round(long, sign * bend, d),
-                );
+                // Two shapes are right where the upright bends the other way:
+                // the ball swings about it, or the two rounds run on until
+                // they meet. An inside corner by itself is swung about. Where
+                // several follow one another the rounds meet in a crease.
+                let swung: f64 = (turns.iter())
+                    .map(|&a| if sign * a < 0.0 { a } else { a.tan() })
+                    .sum();
+                let taken = sign * (before - volume(&rounded));
+                let bent = if k == 1 && !foot { swung } else { bend };
+                same(taken, round(long, sign * bent, d));
                 let cut = chamfer_edges(&body, &rim, d).unwrap_or_else(|e| panic!("{name}: {e}"));
                 let taken = long * d * d / 2.0 - sign * bend * d.powi(3) / 3.0;
                 same(sign * (before - volume(&cut)), taken);
@@ -533,7 +542,9 @@ fn moved(corners: &[(f64, f64)], out: &[f64]) -> f64 {
 
 /// The same between walls that lean by different angles, whose rounds are of
 /// different heights: each runs on until the other's own surface stops it.
-/// Every level section is the outline with each side moved by its own amount.
+/// Every level section is the outline with each side moved by its own amount,
+/// but for an arc where the ball swings about an upright between two walls
+/// that do not lean.
 #[test]
 fn walls_that_lean_differently_meet_round_a_corner() {
     let pad: &[(f64, f64)] = &[(0., 0.), (36., 0.), (36., 26.), (0., 26.)];
@@ -596,46 +607,62 @@ fn walls_that_lean_differently_meet_round_a_corner() {
                 }
                 d - z * (1.0 + sin) / cos
             };
-            let sum = |top: &dyn Fn(f64) -> f64, side: &dyn Fn(f64, f64) -> f64| -> f64 {
-                let mut stops: Vec<f64> = leans.iter().map(|&lean| top(lean).sqrt()).collect();
-                stops.push(0.0);
-                stops.sort_by(f64::total_cmp);
-                stops.dedup();
-                let more = |t: f64| {
-                    let at = |f: &dyn Fn(f64, f64) -> f64| -> f64 {
-                        let out: Vec<f64> = leans.iter().map(|&l| sign * f(l, t * t)).collect();
-                        moved(shape, &out)
-                    };
-                    sign * (at(side) - at(&bare)) * 2.0 * t
-                };
-                // Simpson over the root of the height, between the tops.
-                let steps = 2000;
-                (stops.windows(2))
-                    .map(|w| {
-                        let h = (w[1] - w[0]) / f64::from(steps);
-                        let weight = |k| match k {
-                            k if k == 0 || k == steps => 1.0,
-                            k if k % 2 == 1 => 4.0,
-                            _ => 2.0,
+            // What the arcs leave out of the corners, for the square of how
+            // far the sides are moved.
+            let arcs: f64 = (0..n)
+                .map(|i| {
+                    let [a, b, c] = [i, i + 1, i + 2].map(|j| p(shape[j % n].0, shape[j % n].1));
+                    let (u, v) = (b - a, c - b);
+                    let half = 0.5 * sign * u.cross(v).z.atan2(u.dot(v));
+                    let level = leans[i] == 0.0 && leans[(i + 1) % n] == 0.0;
+                    if level && half > 0.0 {
+                        half.tan() - half
+                    } else {
+                        0.0
+                    }
+                })
+                .sum();
+            let sum =
+                |top: &dyn Fn(f64) -> f64, side: &dyn Fn(f64, f64) -> f64, arcs: f64| -> f64 {
+                    let mut stops: Vec<f64> = leans.iter().map(|&lean| top(lean).sqrt()).collect();
+                    stops.push(0.0);
+                    stops.sort_by(f64::total_cmp);
+                    stops.dedup();
+                    let more = |t: f64| {
+                        let at = |f: &dyn Fn(f64, f64) -> f64| -> f64 {
+                            let out: Vec<f64> = leans.iter().map(|&l| sign * f(l, t * t)).collect();
+                            moved(shape, &out)
                         };
-                        (0..=steps)
-                            .map(|k| weight(k) * more(w[0] + h * f64::from(k)))
-                            .sum::<f64>()
-                            * h
-                            / 3.0
-                    })
-                    .sum()
-            };
+                        (sign * (at(side) - at(&bare)) - arcs * side(0.0, t * t).powi(2)) * 2.0 * t
+                    };
+                    // Simpson over the root of the height, between the tops.
+                    let steps = 2000;
+                    (stops.windows(2))
+                        .map(|w| {
+                            let h = (w[1] - w[0]) / f64::from(steps);
+                            let weight = |k| match k {
+                                k if k == 0 || k == steps => 1.0,
+                                k if k % 2 == 1 => 4.0,
+                                _ => 2.0,
+                            };
+                            (0..=steps)
+                                .map(|k| weight(k) * more(w[0] + h * f64::from(k)))
+                                .sum::<f64>()
+                                * h
+                                / 3.0
+                        })
+                        .sum()
+                };
             let name = format!("case {k} size {d}");
             match blend_edges(&body, &rim, d) {
                 Ok(rounded) => {
-                    let more = sum(&|lean| d * (1.0 - lean.to_radians().sin()), &ball);
+                    let more = sum(&|lean| d * (1.0 - lean.to_radians().sin()), &ball, arcs);
                     same(sign * (volume(&rounded) - before), more);
                 }
                 Err(e) => refused.push(format!("{name}: {e}")),
             }
             let cut = chamfer_edges(&body, &rim, d).unwrap_or_else(|e| panic!("{name}: {e}"));
-            let more = sum(&|lean| d * lean.to_radians().cos(), &slope);
+            let more = sum(&|lean| d * lean.to_radians().cos(), &slope, 0.0);
             same(sign * (volume(&cut) - before), more);
         }
     }

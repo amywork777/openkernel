@@ -26,6 +26,13 @@ case pass. The first results, from before any fix, are kept in the tables, and
 every case that failed in any run is listed in
 [tests/workflows/results-2026-12-24.md](tests/workflows/results-2026-12-24.md).
 
+One corner has two right answers. Where two rounded edges meet at a sharp
+edge that bends the other way, as inside an L, the rounds can run on until
+they cross, or the ball can swing about the sharp edge. OCCT does the first,
+and Parasolid offers either as a setting. Both are accepted, each against its
+own exact volume. That second answer was added to 24 cases after the first
+runs, when OpenKernel began to swing at some of these corners.
+
 The referee is OCCT, so its validity check can favour OCCT, or count against
 either kernel where a shape is at its limit.
 
@@ -78,7 +85,9 @@ found here, so they show the faults and not how often a part meets one.
 
 ## What was fixed
 
-All of these are general changes to the kernel. None looks at a case.
+All of these are general changes to the kernel. None looks at a case. `Now`
+also holds the fillet work merged from a92783eb, which was done alongside and
+brought the swing, among other things.
 
 - **Sketch corners** can be rounded where a line meets a spline or an arc
   (`Profile::round_corners`).
@@ -89,7 +98,9 @@ All of these are general changes to the kernel. None looks at a case.
   that lies nearer to the far side of the tube.
 - **Corners whose upright edge stays sharp**, as at the foot of a square boss
   or inside an L: each round or chamfer stopped square at the corner and left
-  a notch, with no error. They now run on until they meet. An earlier version
+  a notch, with no error. Chamfers now run on until they meet, and so do
+  rounds, with one exception: at a single such corner between straight edges,
+  with the upright square to the face, the ball swings about the upright. An earlier version
   of this suite left out the sharp boss with a foot round; those cases are in
   now, and the `corner` family was added for them.
 - **Rounds and chamfers that end at a drafted face** ended square to their
@@ -141,6 +152,9 @@ offset past a round to be refused, and now check the exact solid it makes.
   and the Boolean finds two ends 1e-7 apart there.
 - **A spline that ends at a sharp inward corner** cannot be run on past its
   end, so a round or chamfer there is refused.
+- **The two kinds of round corner** described above are not a choice yet.
+  Which one a corner gets depends on whether its upright is square to the face
+  and its edges are straight, so one part can have both.
 - **Arcs that end at a drafted wall** still end square to their edge.
 - **Not covered:** a loft from a rectangle to a circle and then a shell.
 

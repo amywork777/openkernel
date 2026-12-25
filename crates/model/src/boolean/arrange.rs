@@ -338,22 +338,50 @@ fn keep_apart(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     })
 }
 
-/// Whether boxes known to hold two faces would come apart if one moved by
-/// twice the tolerance along an axis. Only faces for which such a box can
-/// be found are judged so.
+/// Whether two faces can be seen to overlap in no more than a sheet twice
+/// the tolerance thick: along an axis of the model, or along a direction
+/// either face has of its own, the stretches known to hold them share no
+/// more than that. Only faces whose hold can be found are judged so. The
+/// faces' own directions make the answer the same however the bodies are
+/// turned in space.
 ///
-/// How thick the part they share is says less: the box of a flat face
-/// square to an axis is no thicker than nothing, wherever it is cut.
+/// A face that turns a long way round its axis is taken a quarter turn at
+/// a time: the faces share no more than such a sheet if no part of the one
+/// shares more with any part of the other, each pair along a way of its own.
 fn only_touch(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
-    let (Some(a), Some(b)) = (bodies[0].exact_box(faces[0]), bodies[1].exact_box(faces[1])) else {
+    let (Some(a), Some(b)) = (bodies[0].hold(faces[0]), bodies[1].hold(faces[1])) else {
         return false;
     };
-    let depth =
-        |low_a: f64, high_a: f64, low_b: f64, high_b: f64| (high_a - low_b).min(high_b - low_a);
-    let least = depth(a.min.x, a.max.x, b.min.x, b.max.x)
-        .min(depth(a.min.y, a.max.y, b.min.y, b.max.y))
-        .min(depth(a.min.z, a.max.z, b.min.z, b.max.z));
-    least <= 2.0 * merge
+    let mut shared = vec![Vec3::X, Vec3::Y, Vec3::Z];
+    shared.extend(a.ways());
+    shared.extend(b.ways());
+    // The stretches hold the faces' edges, or they are not to be trusted.
+    let trusted = |way: Vec3| {
+        let spans = [a.extent(way), b.extent(way)];
+        let slack = |span: (f64, f64), k: usize| {
+            1e-9 * (1.0 + (span.1 - span.0).abs()) + bodies[k].tolerance
+        };
+        (0..2).all(|k| bodies[k].within(faces[k], way, spans[k], slack(spans[k], k)))
+    };
+    let (parts_a, parts_b) = (a.pieces(), b.pieces());
+    let whole = parts_a.len() == 1 && parts_b.len() == 1;
+    parts_a.iter().all(|part_a| {
+        parts_b.iter().all(|part_b| {
+            let mut ways = shared.clone();
+            if !whole {
+                ways.extend(part_a.ways());
+                ways.extend(part_b.ways());
+            }
+            ways.into_iter().any(|way| {
+                let spans = [part_a.extent(way), part_b.extent(way)];
+                // How far one would have to move for them to come apart. How
+                // thick the part they share is says less: a flat face is no
+                // thicker than nothing wherever it cuts the other.
+                let depth = (spans[0].1 - spans[1].0).min(spans[1].1 - spans[0].0);
+                depth <= 2.0 * merge && trusted(way)
+            })
+        })
+    })
 }
 
 /// The cuts of `curve` at those of `points` that are on it, each point

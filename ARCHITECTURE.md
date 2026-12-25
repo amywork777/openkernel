@@ -217,6 +217,23 @@ stretch to the next sample is searched as well when the curve starts
 close enough to the surface to reach it: a ray from a point of a torus
 can go in and come out again before its second sample.
 
+A circle or an ellipse against a plane is `a cos t + b sin t = h`, and
+touches where `h` is the amplitude: the touch is then the extremum
+itself, since crossings looked for either side of it are a short spurious
+edge apart. How well `h` is known decides when that is. It is a
+difference of two places, the plane's point and the circle's centre, each
+known no better than its own rounding however close they are, so the
+bound is 32 ulps of the places' own sizes and not of the distance between
+them: a ball's section a tenth across, thirty from the origin, is not
+placed to a part in 10^16 of its size. A circle square to a cylinder's
+axis meets it where it meets the radical axis of the two circles, a
+plane. When the circles touch, that is told from the distance between
+their centres, known to its rounding, and the touch is the point of the
+circle towards the cylinder's axis or away from it; the radical axis of a
+small circle and a large one is placed from the small one's centre by a
+difference of lengths the size of the large one, and what that loses can
+put it clear of a circle it touches.
+
 Against a spline surface two things come first. A line, circle, ellipse
 or B-curve whose box is clear of the box of the surface's control points
 does not meet it, since a surface with positive weights is within its
@@ -783,11 +800,26 @@ stages:
 3. **Split** (`trace.rs`). On each face, the pieces round and across it
    are walked into loops that keep the face on their left, turning as
    sharply as possible at every vertex, and the loops are sorted into
-   parts of the face, each with a point strictly inside it. Loops bound
+   parts of the face, each with a point strictly inside it. Pieces that
+   leave a vertex tangent to each other are put in order by looking a
+   little way along them, a hundredth of the shortest piece at the vertex.
+   A piece a hair long that leaves another way can hold that look back to
+   where the tangent ones have not yet parted, as at the end of a strip a
+   ten-thousandth wide between two rounds; each run of pieces that leave
+   together is then told apart by itself, by chords as far out as its own
+   shortest piece reaches, and keeps its place among the rest. Loops bound
    one part when a point just to the left of each is on the same side of
    every loop, counted by crossings. On a torus a path may also go round
    the other way, so counts that differ by whole circuits are one side,
    which pairs the two rings of a section through the tube.
+   The crossings are counted against chords of the pieces, which is
+   enough to sort the loops but not to place the point of a part: beside
+   an arc, a point between a chord and the arc is inside by the chords
+   and outside the face. So a point is taken only if it is also on the
+   face's side of the piece nearest to it, by that piece's own curve.
+   Without this the crescent a nearly flat round leaves on the end of a
+   block, tens to hundreds of times longer than it is thick, was given a
+   point outside itself and kept when it should have been cut away.
 4. **Classify.** Each part of a face is inside, outside or on the boundary
    of the other body. Parts on a face of the other body are found first,
    with whether the normals agree. Parts joined by an edge that the other
@@ -892,6 +924,24 @@ ellipses. Remaining gaps include surfaces that cross and touch along
 the same curve, joining spline edges with different bases and joining
 bodies at an isolated point such as a cone apex against a block corner.
 Surfaces that only touch do not introduce a cut through either face.
+Two surfaces can be too singular to follow where they touch at a point,
+as the cylinder of a straight blend and the cylinder or cone of a rounded
+corner are where the blend of the corner's arc begins. Such a pair is
+passed over if the two faces can be seen to share no more than a sheet
+twice the tolerance thick, since the edges that cross the other face put
+there whatever points they share. That is judged from stretches known to
+hold each face (the vertices of a planar face with straight edges; a
+cylinder, cone or torus over the parameters the face's outline reaches)
+along the model's axes and along the faces' own directions: a plane's
+normal and the ways across its edges, or a surface's axis and the ways
+round it where the face's turn begins and ends. The faces' own directions
+make the answer the same however the bodies lie in space.
+A face that turns more than a quarter of the way round its axis is taken
+a quarter turn at a time, since the whole of it lies to no one side of
+anything near it: the two faces share no more than such a sheet if no part
+of the one shares more with any part of the other, each pair along a way
+of its own, the stretch along that way still being checked against the
+whole face.
 The contact classifier clips analytic contact curves to the face interiors
 and checks the local material sectors. For a union it retains independently
 closed touching material regions without welding a four-sheet edge. This
@@ -1103,6 +1153,23 @@ blend is refused as `TooLarge` if the ball's centre cannot be found, if
 either curve of touch or the surface turns back on itself, or if the ball
 reaches another edge of either face.
 
+An edge with ends beside a spline, or along one, is rolled the same way
+between the faces that stop it (`blend/variable/spline.rs`), and each
+trace across the ball's section is cut where it meets a stop. Where a
+stop is not square to the edge the last of the round is made by balls
+whose sections meet the edge past its end and which rest on a wall past
+the corner where the wall's face ends. A spline is held only as far as
+its border, and evaluating it further gives its border again, so a ball
+placed there touches the border and not the wall. When a roll is refused
+and a stop leans at an end where the rail or a wall is a spline that
+ends there, the roll is made once more with those splines carried on a
+few radii (`NurbsCurve::extended`, `NurbsSurface::extended`): their
+first and last spans go on as the polynomials they are, so points keep
+their parameters and the walls within their borders are the same
+surfaces. Only the ball is placed on the splines carried on; the
+finished strip is checked against the walls as they are held, and it
+lies within the stops, where those are the faces.
+
 A straight edge may also have a cylinder beside it whose axis runs along
 the edge: the long edges of a D-shaped bar, or the foot of a rod lying
 in a plate. Across the edge each face is then a line or a circle, the
@@ -1112,6 +1179,32 @@ side on the cylinder is an arc of it, so the extruded tool has a face on
 the body's own cylinder. A chamfer measures the setback on a cylindrical
 wall by chord length. Corner tools are not made where such an edge meets
 two others.
+
+Beside a cylinder an edge can be a knife edge: a half-round groove as
+wide as its block meets each wall along a line where the wall is tangent
+to it, and the material between them thins to nothing. The two faces have
+one tangent plane there, as two that carry on smoothly into each other
+have, but their normals are opposite where those agree; `analyse` tells
+the two by that, refuses the smooth pair as before and takes the knife
+edge as convex. The normals then do not span the plane across the edge,
+so the edge's own direction and the way from it into both faces are kept
+(`Rolled::knife`), and of the two places where the moved line and circle
+cross, which are equally far from a knife edge, the ball's centre is the
+one on the faces' side. The tool is the sliver between the wall, the
+groove and the ball, and takes the edge itself away.
+
+The ball of a straight edge's tool rolls on the two faces, so each of
+the two lines along which it rests on them must be on the body, as it
+stands when the tool is applied, somewhere along the edge. The line is
+cut where a ray along it meets the body and one piece between cuts has
+only to be on it: a round runs on across the mouth of a hole or a
+notch, where the ball rests on nothing for a while, and is right there.
+A ball too large for a face rests on its surface out beyond the face
+all the way along; one that reaches past another round rests where that
+round has already been cut. Either is refused as `TooLarge`: two rounds
+of a groove's knife edges larger than the groove would each rest on the
+half the other takes, and a tool made regardless cuts a shape that is
+no round between the two faces.
 
 A partial circular rim can run through a planar stop. For a concave
 rim the additive tool is first clipped to the stop planes, so the
@@ -1185,6 +1278,154 @@ come to a point where their flats cross, and a block with every edge
 chamfered has 18 faces, 48 edges and 32 vertices. A tool runs on past a
 slanted end as a blend's does. A distance larger than the faces is not
 looked for.
+
+A ball rolled along a straight edge between planes touches each a fixed
+distance from the edge. A face that is a strip between that edge and
+another running the same way may be narrower than that, as the flat is
+where a block's edge has been broken by a small chamfer. The ball then
+never touches the strip, and an edge tool made as if it did would end its
+arc on the strip's plane out beyond the strip
+(`crates/model/src/blend/narrow.rs`). If the edge on the strip's other
+side is rounded in the same call, and the ball that touches the two faces
+beyond the strip passes clear of it, the strip is swallowed: one tool
+takes both edges and the strip, out to where that ball touches the outer
+faces, and one round runs from one outer face to the other. This needs
+both edges to begin on one plane across them and end on another, with the
+faces at their ends on those planes. If only one of the strip's edges is
+rounded the blend is refused as `TooLarge`, since no ball of that radius
+touches the strip and the face beyond it.
+
+Where three convex and three concave straight edges alternate round one
+vertex, as where three square bars leave the corner of a cube along its
+edges, no ball touches all six faces, and the answer depends on which
+edges are rolled first (`crates/model/src/blend/alternating.rs`).
+`blend_edges` rounds the convex edges first;
+`blend_edges_ordered(&body, &edges, radius, MixedOrder::ConcaveFirst)`
+fills the concave ones first. The first family's blends stop flat at the
+vertex, as any blend does against a face that faces back along it. Each
+flat end is its round's section, and the three share the vertex and the
+first stretch of the other family's edges, so the rounds are run on
+through the vertex with no boolean: each flat end becomes more of its
+cylinder, each shared stretch the crease between two cylinders (an arc of
+an ellipse about the point the three axes cross at), and the vertex the
+point where the creases meet. The second family is then blended along
+what is left of its edges, each blend stopping flat where a crease
+begins. From there the ball rolls on between two cylinders, its centre
+two radii from both axes, to the place where it touches all three. Each
+of the three strips it sweeps is fitted as a rolled ring edge's is,
+through sections found by Newton steps, to a billionth of the radius or
+a tenth of the body's precision, whichever is less; the middle is part
+of a sphere, bounded by three arcs of great circles. The strips and the
+sphere replace the creases, the parts of the cylinders between each
+crease and the curve of contact, and the flat ends, by Euler operators
+alone. The result has 22 faces on the bars above: convex first leaves a
+hollow part of a sphere in the middle, concave first a raised one, and
+each is the other turned inside out. Only corners on three planes at
+right angles are taken, at any size and facing any way. At a skew corner
+the first family would have to stop on a slant, and such corners are
+still refused, as are alternating corners of more than six edges. Because
+the corner is joined up without cutting, nothing else of the body may
+stand where that is done, within one radius of the vertex along each of
+its three directions: the blend is refused as `TooLarge` if anything does.
+
+Two rounded edges of one face can meet at the end of a third edge that is
+left sharp and is of the other kind, as the top edges of an L-shaped
+prism do at its inside corner (`crates/model/src/blend/swing.rs`). The
+ball rolling along one of them cannot pass the sharp edge's line. Where
+that edge stands square to the face the two rounds share, the ball swings
+about the line, touching it at one point and the face in a circle, until
+it lies in the other round, and what it sweeps is part of a torus with no
+hole, whose tube is as wide as its ring. No tool is made for the corner.
+Each straight blend stops a quarter of a radius short of the vertex,
+flat, where its end is cut like any other, and the faces round the vertex
+are then joined up afresh by Euler operators: each round runs on to the
+plane through the sharp edge square to its own edge, the torus takes the
+place of the two flat ends, the shared face is trimmed along the circle
+the ball touches it in, and the sharp edge ends one radius along, at the
+point of the torus. The same is done where the two edges are concave and
+the sharp one convex, as round a corner that sticks into a pocket, and
+for any angle between the two edges. The sharp edge must be longer than
+the radius and nothing else of the body may come within a radius of the
+vertex, or the blend is refused as `TooLarge`. Where the sharp edge leans
+from the shared face the ball's centre would go round an ellipse, which
+is not done: the two rounds stop flat at the vertex as before. A run of
+blends sewn into one tool that ends at such a vertex is refused.
+
+A run of blends sewn into one tool goes round each arc of the run on a
+torus about the arc's axis, and every side of the tool's section sweeps a
+surface about that axis too: a plane where the side is level, a cylinder
+where it is upright, and a cone otherwise. A drafted wall asks for the
+last. Draft the sides of a block whose upright edges are rounded and each
+corner becomes part of a cone, so the round of the block's foot, of its
+top rim or of the floor of a drafted pocket has sides on cones at every
+corner (`crates/model/tests/blend_draft.rs`).
+
+An arc of a run may go any way round: half a turn at each end of an
+obround plate, most of a turn round a boss that stands out from a plate's
+side, or back again through a reverse arc where a lobe runs into a hollow.
+Two points of the tool's section half a turn apart do not say which plane
+their arc lies in, and past half a turn the short way between them is the
+wrong way, so every arc of a sewn tool is told its axis and which way it
+goes about it, two arcs between the same two points are kept apart, and a
+face's sense is taken from a point of it at the middle of the run and not
+from its corners (`crates/model/tests/blend_plan.rs`). A face that goes
+far round its axis lies to no one side of anything near it, so whether two
+faces only touch (§6.4) is asked of it a quarter turn at a time.
+
+The round of a rim may be as tight as a corner the rim runs through, as
+where a pocket's floor is rounded at the radius of the pocket's corners.
+The ball's centre then comes to the corner's axis and stays there while
+the ball turns, so the round at that corner is part of the ball itself, a
+patch of a sphere with three sides, and whatever of the tool's section
+lies on the axis is one point at both ends of the arc
+(`crates/model/tests/blend_tight.rs`).
+
+The sides of a sewn tool stand off the faces beyond the points of touch:
+into the room in front of the faces of a convex run, where the tool is to
+take nothing, and into the material behind the faces of a concave one,
+where it is to add nothing. They go two radii, or half way to whatever
+they would come out through if that is nearer: the far side of a floor
+thinner than that under a rounded pocket wall, or a wall that stands
+close in front of a rounded rim. Rays from the points of touch and from
+the edge, at both ends and the middle of every edge of the run, find how
+far that is. Rays are not everything that could be in the way, so the
+answer is also looked at: a side of the tool that shows as a face of the
+result has cut what stood beside the edge or filled what lay behind it,
+and the blend is then refused as `Unsupported`. The flat ends of an open
+run are left out of that, since a round that stops where its rim carries
+on sharp ends in a step. Before this the tool of a concave rim came out
+through any floor thinner than two radii and added to the body there,
+with no error.
+
+Where every edge of a convex solid with flat faces is rounded, what is
+left is every ball of the radius that fits inside the solid: the solid
+shrunk by the radius and grown again
+(`crates/model/src/blend/network/polyhedral.rs`). Edge by edge that
+cannot be had where a vertex has more than three edges, where a face is
+rounded away altogether or where rounds meet past the end of a short
+edge, so when the edges asked for are all the edges of such a solid and
+the usual way has failed, the inward parallel core is found and grown: a
+flat face for every face of the core, part of a cylinder for every edge
+and part of a sphere for every vertex. A face of the solid that the core
+does not reach as a face leaves none. A core with no thickness, between
+two parallel faces exactly two radii apart, gives the full round of a
+plate's rim: the two flat faces, half a cylinder along every side and a
+lune of a sphere at every corner. A solid too thin for the ball anywhere
+has no core and is refused as `TooLarge`
+(`crates/model/tests/blend_convex.rs`). The volume and area of the
+result are those of Steiner's formula for the core, which is what the
+tests hold it to.
+
+Tools cut from a solid or joined to it must leave a solid. If the body
+that comes back is of another kind, with sheets left standing or regions
+that meet only at points, the blend is refused and the body is not handed
+back (`crates/model/tests/blend_solid.rs`).
+
+Both ends of the tube of such a torus are one point in space. The outline
+of a face in parameter space (§5.9) takes the end its loop arrives by, and
+`Surface::parameters_near` answers there on the side of its guess, so that
+mass properties and facets of a face that comes to that point are those
+of the face and not of the rest of the tube.
 
 ### 6.7 Offset and hollow
 

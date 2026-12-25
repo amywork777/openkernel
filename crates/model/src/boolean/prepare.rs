@@ -310,63 +310,80 @@ impl<'a> Prepared<'a> {
         outline_of(self.body, &self.faces[face], &self.edges)
     }
 
-    /// A box that is known to hold a face, found from the face's geometry
-    /// rather than drawn: for a planar face with straight edges and arcs,
-    /// the box of those; for a face on a cylinder or a torus, the box of
-    /// the surface over the parameters its outline reaches. `None` for
-    /// other faces, or if the box does not hold every edge of the face.
-    pub fn exact_box(&self, face: usize) -> Option<Aabb> {
+    /// What is known to hold a face, found from the face's geometry rather
+    /// than drawn: for a planar face with straight edges and arcs, those; for
+    /// a face on a cylinder, a cone or a torus, the surface over the
+    /// parameters its outline reaches. `None` for other faces, or if the
+    /// box of what was found does not hold every edge of the face.
+    pub fn hold(&self, face: usize) -> Option<Hold> {
         let data = &self.faces[face];
-        let exact = match data.surface {
-            Surface::Plane(_) => {
-                let mut points = Vec::new();
+        let hold = match data.surface {
+            Surface::Plane(plane) => {
+                let (mut ends, mut arcs) = (Vec::new(), Vec::new());
                 for (edge, _) in &data.fins {
                     let held = &self.edges[edge];
                     let (from, to) = held.span;
-                    points.extend([held.curve.point(from), held.curve.point(to)]);
-                    let [x, y] = match held.curve {
+                    ends.push([held.curve.point(from), held.curve.point(to)]);
+                    let (centre, radial) = match held.curve {
                         Curve::Line(_) => continue,
-                        Curve::Circle(c) => [c.x_axis, c.y_axis()],
-                        Curve::Ellipse(e) => {
-                            [e.x_axis * e.major_radius, e.y_axis() * e.minor_radius]
+                        Curve::Circle(c) => {
+                            (c.centre, [c.x_axis * c.radius, c.y_axis() * c.radius])
                         }
+                        Curve::Ellipse(e) => (
+                            e.centre,
+                            [e.x_axis * e.major_radius, e.y_axis() * e.minor_radius],
+                        ),
                         _ => return None,
                     };
-                    // Where the arc turns back along each of the axes.
-                    let (low, high) = (from.min(to), from.max(to));
-                    for (x, y) in [(x.x, y.x), (x.y, y.y), (x.z, y.z)] {
-                        let first = y.atan2(x);
-                        let mut t = first + ((low - first) / PI).ceil() * PI;
-                        while t < high {
-                            points.push(held.curve.point(t));
-                            t += PI;
-                        }
-                    }
+                    arcs.push((centre, radial, (from.min(to), from.max(to))));
                 }
-                Aabb::from_points(points)?
+                if ends.is_empty() {
+                    return None;
+                }
+                Hold::Flat {
+                    ends,
+                    arcs,
+                    normal: plane.normal,
+                }
             }
-            Surface::Cylinder(_) | Surface::Torus(_) => self.swept_box(face)?,
+            Surface::Cylinder(_) | Surface::Cone(_) | Surface::Torus(_) => self.swept(face)?,
             _ => return None,
         };
-        let slack = 1e-9 * (1.0 + exact.min.distance(exact.max)) + self.tolerance;
-        for (edge, _) in &data.fins {
-            let (points, by) = self.edges[edge].hull();
-            if points.iter().any(|&p| !exact.contains(p, slack + by)) {
-                return None;
-            }
-        }
-        Some(exact)
+        let spans = [Vec3::X, Vec3::Y, Vec3::Z].map(|way| hold.extent(way));
+        let size = Vec3::new(
+            spans[0].1 - spans[0].0,
+            spans[1].1 - spans[1].0,
+            spans[2].1 - spans[2].0,
+        )
+        .norm();
+        let slack = 1e-9 * (1.0 + size) + self.tolerance;
+        ([Vec3::X, Vec3::Y, Vec3::Z].iter().zip(spans))
+            .all(|(&way, span)| self.within(face, way, span, slack))
+            .then_some(hold)
     }
 
-    /// The box of a cylinder or torus over the parameters a face's outline
+    /// Whether every edge of a face keeps within `span` along `way`, give
+    /// or take `slack` and how far the edge may be from where it is drawn.
+    pub fn within(&self, face: usize, way: Vec3, span: (f64, f64), slack: f64) -> bool {
+        self.faces[face].fins.iter().all(|(edge, _)| {
+            let (points, by) = self.edges[edge].hull();
+            points.iter().all(|&p| {
+                let along = p.dot(way);
+                along >= span.0 - slack - by && along <= span.1 + slack + by
+            })
+        })
+    }
+
+    /// A cylinder, cone or torus over the parameters a face's outline
     /// reaches. Each is a circle in `u` about its axis carried by `v`: a
-    /// point is `centre + ρ(v) e(u) + h(v) A`, so the box is that of the
+    /// point is `centre + ρ(v) e(u) + h(v) A`, so the face is held by the
     /// arc of `e` scaled by the least and greatest `ρ` and moved by the
-    /// least and greatest `h`, which holds the surface there.
-    fn swept_box(&self, face: usize) -> Option<Aabb> {
+    /// least and greatest `h`.
+    fn swept(&self, face: usize) -> Option<Hold> {
         let data = &self.faces[face];
         let (centre, axis) = match data.surface {
             Surface::Cylinder(c) => (c.point, c.axis),
+            Surface::Cone(c) => (c.point, c.axis),
             Surface::Torus(t) => (t.centre, t.axis),
             _ => return None,
         };
@@ -382,21 +399,6 @@ impl<'a> Prepared<'a> {
             return None;
         }
         let at = |u: f64, v: f64| data.surface.derivs(u, v).point;
-        // The turns where some coordinate of a circle is greatest or least,
-        // given its points at a quarter turn apart.
-        let turns = |x: Vec3, y: Vec3, t0: f64, t1: f64| {
-            let mut found = vec![t0, t1];
-            for (a, b) in [(x.x, y.x), (x.y, y.y), (x.z, y.z)] {
-                let first = b.atan2(a);
-                for k in -6..=6 {
-                    let t = first + k as f64 * PI;
-                    if t > t0 && t < t1 {
-                        found.push(t);
-                    }
-                }
-            }
-            found
-        };
         // ρ and h along v, at u = 0.
         let split = |p: Point3| {
             let d = p - centre;
@@ -436,17 +438,14 @@ impl<'a> Prepared<'a> {
             let d = at(u, v_turns[0]) - centre;
             (d - axis * d.dot(axis)).normalized()
         };
-        let (e0, e90) = (unit(0.0)?, unit(0.5 * PI)?);
-        let mut points = Vec::new();
-        for u in turns(e0, e90, u0, u1) {
-            let e = unit(u)?;
-            for r in [rho.0, rho.1] {
-                for h in [height.0, height.1] {
-                    points.push(centre + e * r + axis * h);
-                }
-            }
-        }
-        Aabb::from_points(points)
+        Some(Hold::Swept {
+            centre,
+            axis,
+            radial: [unit(0.0)?, unit(0.5 * PI)?],
+            turn: (u0, u1),
+            rho,
+            height,
+        })
     }
 
     /// The part of a face's surface parameters that holds the face.
@@ -838,6 +837,144 @@ fn face_bounds(
         });
     }
     bounds.ok_or(BooleanError::Unbounded)
+}
+
+/// What is known to hold a face: see [Prepared::hold].
+#[derive(Clone)]
+pub enum Hold {
+    /// The ends of the edges of a planar face, those that are arcs, and the
+    /// normal of its plane. An arc is the points `centre + radial[0] cos u +
+    /// radial[1] sin u` with `u` in a turn.
+    Flat {
+        ends: Vec<[Point3; 2]>,
+        arcs: Vec<(Point3, [Vec3; 2], (f64, f64))>,
+        normal: Vec3,
+    },
+    /// The points `centre + ρ e(u) + h axis`, where `e(u)` is
+    /// `radial[0] cos u + radial[1] sin u`, with `u` in `turn`, `ρ` in `rho`
+    /// and `h` in `height`.
+    Swept {
+        centre: Point3,
+        axis: Vec3,
+        radial: [Vec3; 2],
+        turn: (f64, f64),
+        rho: (f64, f64),
+        height: (f64, f64),
+    },
+}
+
+impl Hold {
+    /// The least and the greatest of `p · way` over what holds the face.
+    pub fn extent(&self, way: Vec3) -> (f64, f64) {
+        let span = |values: &[f64]| {
+            (values.iter().copied()).fold((f64::MAX, f64::MIN), |s, x| (s.0.min(x), s.1.max(x)))
+        };
+        match self {
+            Hold::Flat { ends, arcs, .. } => {
+                let mut along: Vec<f64> = ends.iter().flatten().map(|p| p.dot(way)).collect();
+                for (centre, radial, turn) in arcs {
+                    // Where the arc turns back along the way.
+                    let (a, b) = (radial[0].dot(way), radial[1].dot(way));
+                    let first = b.atan2(a);
+                    let mut u = first + ((turn.0 - first) / PI).ceil() * PI;
+                    while u < turn.1 {
+                        along.push(centre.dot(way) + a * u.cos() + b * u.sin());
+                        u += PI;
+                    }
+                }
+                span(&along)
+            }
+            Hold::Swept {
+                centre,
+                axis,
+                radial,
+                turn,
+                rho,
+                height,
+            } => {
+                // `e(u) · way` is a cos u + b sin u: greatest and least at
+                // the ends of the turn and wherever it turns back between.
+                let (a, b) = (radial[0].dot(way), radial[1].dot(way));
+                let mut turns = vec![turn.0, turn.1];
+                let first = b.atan2(a);
+                for k in -6..=6 {
+                    let u = first + k as f64 * PI;
+                    if u > turn.0 && u < turn.1 {
+                        turns.push(u);
+                    }
+                }
+                let across: Vec<f64> = turns.iter().map(|u| a * u.cos() + b * u.sin()).collect();
+                let across = span(&across);
+                let out = span(&[
+                    rho.0 * across.0,
+                    rho.0 * across.1,
+                    rho.1 * across.0,
+                    rho.1 * across.1,
+                ]);
+                let up = span(&[height.0 * axis.dot(way), height.1 * axis.dot(way)]);
+                let base = centre.dot(way);
+                (base + out.0 + up.0, base + out.1 + up.1)
+            }
+        }
+    }
+
+    /// The same hold in parts that together hold the face, none turning
+    /// more than a quarter of the way round its axis. A face that goes
+    /// most of the way round lies to no one side of anything near it, but
+    /// each part of it may.
+    pub fn pieces(&self) -> Vec<Hold> {
+        let Hold::Swept {
+            centre,
+            axis,
+            radial,
+            turn,
+            rho,
+            height,
+        } = self
+        else {
+            return vec![self.clone()];
+        };
+        let count = ((turn.1 - turn.0) / (0.5 * PI)).ceil().max(1.0);
+        if !count.is_finite() || count <= 1.0 {
+            return vec![self.clone()];
+        }
+        let step = (turn.1 - turn.0) / count;
+        (0..count as usize)
+            .map(|k| Hold::Swept {
+                centre: *centre,
+                axis: *axis,
+                radial: *radial,
+                turn: (turn.0 + step * k as f64, turn.0 + step * (k + 1) as f64),
+                rho: *rho,
+                height: *height,
+            })
+            .collect()
+    }
+
+    /// Directions along which the face may be seen to lie to one side of
+    /// another: its plane's normal and the ways across its edges, or its
+    /// axis and the ways round it where its turn begins and ends.
+    pub fn ways(&self) -> Vec<Vec3> {
+        match self {
+            Hold::Flat { ends, normal, .. } => {
+                let mut ways = vec![*normal];
+                ways.extend(
+                    (ends.iter()).filter_map(|[a, b]| (*b - *a).cross(*normal).normalized()),
+                );
+                ways
+            }
+            Hold::Swept {
+                axis, radial, turn, ..
+            } => {
+                let mut ways = vec![*axis];
+                for u in [turn.0, turn.1] {
+                    let e = radial[0] * u.cos() + radial[1] * u.sin();
+                    ways.extend(axis.cross(e).normalized());
+                }
+                ways
+            }
+        }
+    }
 }
 
 #[cfg(test)]

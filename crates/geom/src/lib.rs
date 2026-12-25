@@ -339,11 +339,21 @@ impl Surface {
     /// curve in the surface is. A NURBS surface is searched from the guess
     /// first, which is quicker than from its samples, and where `p` is at
     /// a place the surface passes twice, such as a seam, the answer is the
-    /// one on the side of the guess.
+    /// one on the side of the guess. So it is at the point where a torus
+    /// with no hole closes, which is at both ends of its tube.
     pub fn parameters_near(&self, p: Point3, guess: (f64, f64)) -> (f64, f64) {
         match self {
             Surface::Nurbs(s) => {
                 (s.parameters_near(p, guess)).unwrap_or_else(|| s.parameters_of(p))
+            }
+            Surface::Torus(s) if s.major_radius == s.minor_radius => {
+                let (u, v) = s.parameters_of(p);
+                let end = std::f64::consts::PI;
+                if v * guess.1 < 0.0 && end - v.abs() <= 1e-9 {
+                    (u, end.copysign(guess.1))
+                } else {
+                    (u, v)
+                }
             }
             _ => self.parameters_of(p),
         }

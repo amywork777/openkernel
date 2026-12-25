@@ -375,7 +375,7 @@ fn tool(
             .solid
             .body
             .add_edge(Some([sew.vertices[a], sew.vertices[b]]), Some(curve));
-        sew.edges.insert((a, b), (id, a));
+        sew.edges.insert((a, b, 0), (id, a));
         let outward = n * n.dot(along).signum();
         sew.face(
             cap.into(),

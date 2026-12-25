@@ -828,7 +828,11 @@ def housings():
 def corners():
     """Rims and feet of flat faces whose upright edges stay sharp. A side runs
     on past an inward corner until it meets the next one, as it stops short
-    before an outward one: the outline is moved by one distance all round."""
+    before an outward one: the outline is moved by one distance all round.
+
+    Between two straight sides a round has a second right answer, where the
+    ball swings about the upright edge: the moved outline then has an arc about
+    it in place of the corner. Parasolid offers both, as a setting."""
     t, h = 6.0, 12.0
     shapes = {
         "pad": [(0, 0), (36, 0), (36, 26), (0, 26)],
@@ -836,9 +840,10 @@ def corners():
         "dart": [(0, 0), (40, 15), (0, 30), (12, 15)],
     }
 
-    def add(name, steps, area, length, high, plate, d, kind, where, faces, ends=0.0):
+    def add(name, steps, area, length, high, plate, d, kind, where, faces, ends=0.0, swung=None):
         """`area` and `length` of the outline moved in by a distance, `high`
-        times its first area on top of `plate` = (volume, surface)."""
+        times its first area on top of `plate` = (volume, surface). `swung` is
+        the two again with arcs for corners."""
         s = 1 if where == "rim" else -1
         if kind == "fillet":
             moved, turn = lambda u: s * d * (1 - math.cos(u)), PI / 2
@@ -848,30 +853,39 @@ def corners():
             moved, turn = lambda u: s * u, d
             depth, run = lambda u: 1.0, math.sqrt(2)
             section = d * d / 2
-        volume = s * integral(lambda u: (area(0.0) - area(moved(u))) * depth(u), 0, turn)
-        skin = integral(lambda u: length(moved(u)) * run, 0, turn)
-        flat = s * (area(0.0) - area(s * d))
-        case(name, steps, (plate[0] + area(0.0) * high - s * volume,
-                           plate[1] + length(0.0) * high + skin - flat - length(0.0) * d + ends * section),
-             faces=faces)
+
+        def answer(area, length):
+            volume = s * integral(lambda u: (area(0.0) - area(moved(u))) * depth(u), 0, turn)
+            skin = integral(lambda u: length(moved(u)) * run, 0, turn)
+            flat = s * (area(0.0) - area(s * d))
+            return (plate[0] + area(0.0) * high - s * volume,
+                    plate[1] + length(0.0) * high + skin - flat - length(0.0) * d + ends * section)
+
+        also = [answer(*swung)] if swung and kind == "fillet" else []
+        case(name, steps, answer(area, length), *also, faces=faces)
 
     def polygon_moved(points):
         n = len(points)
         long = sum(math.dist(points[k], points[(k + 1) % n]) for k in range(n))
         size = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(points, points[1:] + points[:1])) / 2
-        bend = 0.0
+        half = []
         for k in range(n):
             (ax, ay), (bx, by), (cx, cy) = points[k - 1], points[k], points[(k + 1) % n]
             u, v = (bx - ax, by - ay), (cx - bx, cy - by)
-            bend += math.tan(math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]) / 2)
-        return size, long, bend
+            half.append(math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]) / 2)
+        bend = sum(map(math.tan, half))
+        # With arcs about the inward corners of a rim, and the outward ones
+        # of a foot.
+        swung = {"rim": sum(a if a < 0 else math.tan(a) for a in half),
+                 "foot": sum(a if a > 0 else math.tan(a) for a in half)}
+        return size, long, bend, swung
 
     middles = lambda points, z: [w for p, q in zip(points, points[1:] + points[:1])
                                  for w in ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z)]
     base = ("box", -30, -30, -t, 70, 60, 0)
     under = (100 * 90 * t, 2 * 100 * 90 + 2 * 190 * t)
 
-    def both(name, sides, picks, area, length, count, sizes):
+    def both(name, sides, picks, area, length, count, sizes, swung=None):
         for where in ("rim", "foot"):
             for kind in ("fillet", "chamfer"):
                 for d in sizes:
@@ -884,13 +898,15 @@ def corners():
                     add(f"corner-{name}-{where}-{kind}{num(d)}",
                         solid + [(kind, d, *picks(0 if where == "foot" else h))],
                         area, length, h, plate, d, kind, where,
-                        2 * count + (2 if where == "rim" else 7))
+                        2 * count + (2 if where == "rim" else 7), swung=swung and swung(where))
 
     for name, points in shapes.items():
-        size, long, bend = polygon_moved(points)
+        size, long, bend, arcs = polygon_moved(points)
+        moved_by = lambda k: (lambda x: size - long * x + k * x * x, lambda x: long - 2 * k * x)
         both(name, lines(points[1:] + points[:1]), lambda z: middles(points, z),
              lambda x: size - long * x + bend * x * x, lambda x: long - 2 * bend * x, len(points),
-             {"pad": (1.0, 4.0, 10.0), "ell": (1.0, 3.0, 5.5), "dart": (1.0, 2.0, 4.0)}[name])
+             {"pad": (1.0, 4.0, 10.0), "ell": (1.0, 3.0, 5.5), "dart": (1.0, 2.0, 4.0)}[name],
+             lambda where: moved_by(arcs[where]))
     # Half a disc on a straight side: an arc meets a line at an inward corner.
     a, b, r = 40.0, 20.0, 6.0
     edge = lambda x: math.sqrt((r - x) ** 2 - x * x)
@@ -919,13 +935,15 @@ def corners():
             steps = [base, ("prism", 0, h, *lines([(36, 0), (36, 26), (0, 26), (0, 0)])), ("add",),
                      (kind, d, 18, 26, 0, 36, 13, 0)]
             add(f"corner-pad-two-{kind}{num(d)}", steps, lambda x: size - long * x + bend * x * x,
-                lambda x: long - 2 * bend * x, h, (under[0], under[1] + 62 * h), d, kind, "foot", 15, 2.0)
+                lambda x: long - 2 * bend * x, h, (under[0], under[1] + 62 * h), d, kind, "foot", 15, 2.0,
+                (lambda x: size - long * x + PI / 4 * x * x, lambda x: long - PI / 2 * x))
             size, long, bend = 30.0 * 12 + 18 * 12, 36.0, -1.0
             points = shapes["ell"]
             add(f"corner-ell-two-{kind}{num(d)}",
                 [("prism", 0, h, *lines(points[1:] + points[:1])), (kind, d, 21, 12, h, 12, 21, h)],
                 lambda x: size - long * x + bend * x * x, lambda x: long - 2 * bend * x, h,
-                (0.0, 2 * size + 84 * h), d, kind, "rim", 10, -2.0)
+                (0.0, 2 * size + 84 * h), d, kind, "rim", 10, -2.0,
+                (lambda x: size - long * x - PI / 4 * x * x, lambda x: long + PI / 2 * x))
 
 
 # Rounds and chamfers that end at drafted faces ------------------------------
@@ -1009,8 +1027,17 @@ def leaning():
                     skin += 2 * 100 * 90 + 2 * 190 * t - first + bare(h)[0]
                 else:
                     skin += first + bare(h)[0]
+                answers = [(volume, skin)]
+                if name == "pad-one" and kind == "fillet":
+                    # The ball may swing about the two uprights that do not
+                    # lean, as in `corners`.
+                    top, out, run = edge(kind, d, 0)
+                    lost, less = 2 * (1 - PI / 4), 2 * (2 - PI / 2)
+                    answers.append((volume - lost * integral(lambda z: out(z) ** 2, 0, top),
+                                    skin - less * integral(lambda z: out(z) * run(z), 0, top)
+                                    + lost * out(0.0) ** 2))
                 picks = [w for x, y in middle for w in (x, y, level)]
-                case(f"lean-{name}-{kind}{num(d)}", steps + [(kind, d, *picks)], (volume, skin),
+                case(f"lean-{name}-{kind}{num(d)}", steps + [(kind, d, *picks)], *answers,
                      faces=2 * len(points) + (7 if foot else 2))
 
     # One edge that ends at a drafted face: the open end of a bracket, the

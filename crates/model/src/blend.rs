@@ -12,23 +12,28 @@
 //! ones with the ordinary boolean operations, so a blend runs out
 //! through whatever it meets at its ends.
 
+mod alternating;
+pub use alternating::MixedOrder;
 mod corner;
 pub(crate) mod mitre;
+mod narrow;
 mod network;
 pub use network::{blend_setback_network, blend_variable_network};
 mod rectangular;
 mod rim;
+mod swing;
 pub use corner::blend_corner;
 mod variable;
 pub use variable::{blend_variable, blend_variable_chain};
 
 use crate::boolean::{subtract, unite, BooleanError};
 use crate::primitives::{ModelError, Solid};
+use crate::query::{Enclosure, Probe};
 use crate::rolled::{is_ring, roll_ring};
 use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
-use openkernel_geom::{Circle, Curve, Cylinder, Line, Plane, Sphere, Surface, Torus};
+use openkernel_geom::{Circle, Cone, Curve, Cylinder, Line, Plane, Sphere, Surface, Torus};
 use openkernel_math::{Point3, Vec3};
-use openkernel_topo::{Body, EdgeId, FaceId, Sense, VertexId};
+use openkernel_topo::{Body, BodyKind, EdgeId, FaceId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -109,6 +114,10 @@ pub(crate) struct Rolled {
     /// What each face is, seen across the edge in the plane through
     /// `point` square to it.
     pub(crate) walls: [Wall; 2],
+    /// At a knife edge, where the two faces leave the edge the same way,
+    /// back to back, and their normals do not span the plane across it:
+    /// the direction of the edge, and the way from it into both faces.
+    pub(crate) knife: Option<[Vec3; 2]>,
 }
 
 /// A face as seen across a straight edge: a line, or a circle when the
@@ -141,6 +150,9 @@ impl Rolled {
     pub(crate) fn across_faces(&self) -> Option<[Vec3; 2]> {
         // Project the other face normal into each tangent plane. A ball
         // of arbitrary radius may not fit beside a cylindrical wall.
+        if let Some([_, into]) = self.knife {
+            return Some([into; 2]);
+        }
         let [a, b] = self.normals;
         let sign = if self.convex { -1.0 } else { 1.0 };
         let across = |n: Vec3, other: Vec3| ((other - n * other.dot(n)) * sign).normalized();
@@ -241,6 +253,11 @@ impl Rolled {
                 vec![base + w * h, base - w * h]
             }
         };
+        if let Some([_, into]) = self.knife {
+            // The two crossings are as far from a knife edge as each
+            // other, one in the material and one in the air beyond it.
+            return (candidates.into_iter()).find(|&c| (c - point).dot(into) > 0.0);
+        }
         candidates
             .into_iter()
             .min_by(|p, q| p.distance(point).total_cmp(&q.distance(point)))
@@ -248,6 +265,9 @@ impl Rolled {
 
     /// The direction of a straight edge.
     fn along(&self) -> Option<Vec3> {
+        if let Some([along, _]) = self.knife {
+            return Some(along);
+        }
         let [a, b] = self.normals;
         a.cross(b).normalized()
     }
@@ -391,8 +411,16 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
     // away from it at a convex edge and rises from it at a concave one.
     let into_first = normals[0].cross(way * body.fin(fin).sense.sign());
     let rise = normals[1].dot(into_first);
+    // Faces with one tangent plane at the edge either carry on into each
+    // other, and there is nothing to round, or lie back to back with the
+    // material between them thinning to nothing: a knife edge, which the
+    // ball takes away like any other convex edge.
+    let mut knife = None;
     if rise.abs() <= 1e-6 {
-        return Err(BlendError::Smooth(edge));
+        if normals[0].dot(normals[1]) > 0.0 {
+            return Err(BlendError::Smooth(edge));
+        }
+        knife = Some([way, into_first]);
     }
     let surfaces = [surface_of(body, faces[0]), surface_of(body, faces[1])];
     let [Some(first), Some(second)] = surfaces else {
@@ -464,14 +492,23 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
         }
         _ => return Err(unsupported("an edge that is neither straight nor a circle")),
     };
+    // Two planes back to back enclose nothing, and the surfaces turned
+    // about a circular edge that are known here cannot touch along it.
+    let round = walls.iter().any(|w| matches!(w, Wall::Round { .. }));
+    if knife.is_some() && !(matches!(shape, Shape::Straight { .. }) && round) {
+        return Err(unsupported(
+            "a knife edge that is not straight beside a cylinder along it",
+        ));
+    }
     Ok(Rolled {
         edge,
         faces,
         point,
         normals,
-        convex: rise < 0.0,
+        convex: rise < 0.0 || knife.is_some(),
         shape,
         walls,
+        knife,
     })
 }
 
@@ -564,8 +601,30 @@ struct Sewing {
     solid: Solid,
     points: Vec<Point3>,
     vertices: Vec<VertexId>,
-    /// The edge between two points, and the point it starts from.
-    edges: BTreeMap<(usize, usize), (EdgeId, usize)>,
+    /// The edge between two points, and the point it starts from. Two
+    /// arcs between the same two points are told apart by their mark.
+    edges: BTreeMap<(usize, usize, usize), (EdgeId, usize)>,
+}
+
+/// A side of a ring that is not straight: an arc about `centre`. It goes
+/// the short way round unless `about` says which way its plane faces,
+/// when it goes anticlockwise about that, however far.
+#[derive(Clone, Copy)]
+struct Bend {
+    centre: Point3,
+    about: Option<Vec3>,
+    /// Arcs that may join the same two points carry different marks.
+    mark: usize,
+}
+
+impl Bend {
+    fn short(centre: Point3) -> Bend {
+        Bend {
+            centre,
+            about: None,
+            mark: 0,
+        }
+    }
 }
 
 impl Sewing {
@@ -585,15 +644,15 @@ impl Sewing {
         }
     }
 
-    /// The edge from point `a` to point `b`: straight, or the short way
-    /// round a centre. Made the first time it is asked for.
+    /// The edge from point `a` to point `b`: straight, or round a centre.
+    /// Made the first time it is asked for.
     fn edge(
         &mut self,
         a: usize,
         b: usize,
-        round: Option<Point3>,
+        round: Option<Bend>,
     ) -> Result<(EdgeId, Sense), ModelError> {
-        let key = (a.min(b), a.max(b));
+        let key = (a.min(b), a.max(b), round.map_or(0, |bend| bend.mark));
         if let Some(&(edge, from)) = self.edges.get(&key) {
             let sense = if from == a {
                 Sense::Positive
@@ -606,11 +665,20 @@ impl Sewing {
         let bad = ModelError::BadProfile("two corners of a tool are in one place");
         let curve: Curve = match round {
             None => Line::new(from, (to - from).normalized().ok_or(bad)?)?.into(),
-            Some(centre) => {
-                let (start, end) = (from - centre, to - centre);
-                let normal = start.cross(end).normalized().ok_or(bad)?;
+            Some(bend) => {
+                let (start, end) = (from - bend.centre, to - bend.centre);
+                let spanned = start.cross(end);
+                // The two radii say best which plane the arc lies in, where
+                // they span one and the arc goes the short way between them.
+                let normal = match bend.about {
+                    Some(about) if spanned.dot(about) <= 1e-6 * start.norm() * end.norm() => {
+                        let x = start.normalized().ok_or(bad)?;
+                        (about - x * about.dot(x)).normalized().ok_or(bad)?
+                    }
+                    _ => spanned.normalized().ok_or(bad)?,
+                };
                 let x_axis = start.normalized().ok_or(bad)?;
-                Circle::new(centre, normal, x_axis, start.norm())?.into()
+                Circle::new(bend.centre, normal, x_axis, start.norm())?.into()
             }
         };
         let curve = self.solid.body.add_curve(curve, Sense::Positive);
@@ -630,25 +698,23 @@ impl Sewing {
         outward: Vec3,
         ring: &[(usize, Option<Point3>)],
     ) -> Result<(), ModelError> {
-        let middle = (ring.iter().map(|&(i, _)| self.points[i])).fold(Vec3::ZERO, |sum, p| sum + p)
-            / ring.len() as f64;
-        self.face_at(surface, outward, middle, ring)
+        let ring: Vec<(usize, Option<Bend>)> = (ring.iter())
+            .map(|&(point, centre)| (point, centre.map(Bend::short)))
+            .collect();
+        self.face_round(surface, outward, &ring, None)?;
+        Ok(())
     }
 
-    /// As [`Sewing::face`], with `outward` the way out at `on`, a point of
-    /// the face itself.
-    ///
-    /// The mean of the corners will not do on a torus. For a thin face
-    /// along a long arc it is so far in from the arc that the nearest point
-    /// of the torus is on the other side of its tube, where the normal is
-    /// the other way round, and the face would be all but the patch.
-    fn face_at(
+    /// A face as [Sewing::face] makes, whose sides may bend any way a
+    /// [Bend] can. `inside` is a point of the face, wanted where the ring
+    /// goes so far round that its corners do not say where the face is.
+    fn face_round(
         &mut self,
         surface: Surface,
         outward: Vec3,
-        on: Point3,
-        ring: &[(usize, Option<Point3>)],
-    ) -> Result<(), ModelError> {
+        ring: &[(usize, Option<Bend>)],
+        inside: Option<Point3>,
+    ) -> Result<FaceId, ModelError> {
         // The ring must run anticlockwise seen from outside.
         let count = ring.len();
         let origin = self.points[ring[0].0];
@@ -656,6 +722,23 @@ impl Sewing {
         for i in 1..count - 1 {
             let (a, b) = (self.points[ring[i].0], self.points[ring[i + 1].0]);
             area += (a - origin).cross(b - origin);
+        }
+        // An arc that may go a long way round adds what lies between it
+        // and its chord.
+        for i in 0..count {
+            let (a, Some(bend)) = ring[i] else { continue };
+            let Some(about) = bend.about else { continue };
+            let (start, end) = (
+                self.points[a] - bend.centre,
+                self.points[ring[(i + 1) % count].0] - bend.centre,
+            );
+            let turn = about.dot(start.cross(end)).atan2(start.dot(end));
+            let turn = if turn < 0.0 {
+                turn + std::f64::consts::TAU
+            } else {
+                turn
+            };
+            area += about * (start.norm() * end.norm() * (turn - turn.sin()));
         }
         let forwards = area.dot(outward) > 0.0;
         let mut uses = Vec::with_capacity(count);
@@ -671,12 +754,17 @@ impl Sewing {
                 used.1 = used.1.flipped();
             }
         }
-        let sense = match surface.normal_near(on) {
+        let middle = inside.unwrap_or_else(|| {
+            (ring.iter().map(|&(i, _)| self.points[i])).fold(Vec3::ZERO, |sum, p| sum + p)
+                / count as f64
+        });
+        let sense = match surface.normal_near(middle) {
             Some(normal) if normal.dot(outward) < 0.0 => Sense::Negative,
             _ => Sense::Positive,
         };
         let face = self.solid.face(surface, sense);
-        self.solid.add_loop(face, &uses)
+        self.solid.add_loop(face, &uses)?;
+        Ok(face)
     }
 }
 
@@ -719,6 +807,26 @@ impl Sewing {
 ///
 /// The body is not changed: the result is a new body.
 pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+    blend_edges_ordered(body, edges, radius, MixedOrder::ConvexFirst)
+}
+
+/// Rounds edges as [blend_edges] does, with the caller's choice of which
+/// edges go first where three convex and three concave straight edges
+/// between planes alternate round one vertex.
+///
+/// No ball touches all six faces of such a corner. The family rolled first
+/// runs on through the vertex until its three rounds cut each other; the
+/// second family then rolls along its own edges and on between those
+/// rounds, and closes on the ball that touches all three. Rounding the
+/// convex edges first leaves a hollow part of a sphere in the middle, and
+/// filling the concave edges first a raised one. [blend_edges] rounds the
+/// convex edges first. The order makes no difference anywhere else.
+pub fn blend_edges_ordered(
+    body: &Body,
+    edges: &[EdgeId],
+    radius: f64,
+    order: MixedOrder,
+) -> Result<Body, BlendError> {
     let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
     // The tool of an arc cannot be carried on round an inward corner, but a
     // round that is made in place can.
@@ -730,7 +838,7 @@ pub fn blend_edges(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, B
     }
     // Where the routes below give up on the rim of a flat face, the ball
     // may still roll round it at one height.
-    blended(body, edges, radius).or_else(|error| rim::instead(body, &chosen, radius, error))
+    blended(body, edges, radius, order).or_else(|error| rim::instead(body, &chosen, radius, error))
 }
 
 /// Whether two of the edges, not both straight, turn a corner of three where
@@ -755,13 +863,21 @@ fn turns_back(body: &Body, chosen: &BTreeSet<EdgeId>) -> bool {
     })
 }
 
-fn blended(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+fn blended(
+    body: &Body,
+    edges: &[EdgeId],
+    radius: f64,
+    order: MixedOrder,
+) -> Result<Body, BlendError> {
     if !(radius.is_finite() && radius > 0.0) {
         return Err(BlendError::BadRadius);
     }
     let chosen: BTreeSet<EdgeId> = edges.iter().copied().collect();
     if let Some(&edge) = chosen.iter().find(|&&e| !body.contains(e)) {
         return Err(BlendError::NotAnEdge(edge));
+    }
+    if let Some(result) = alternating::try_round(body, &chosen, radius, order) {
+        return result;
     }
     if chosen.len() > 1 && chosen.iter().all(|&e| variable::free_form_ring(body, e)) {
         return crate::rolled::roll_rings(
@@ -804,14 +920,27 @@ fn blended(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendErro
     if let Some(result) = network::try_round(body, &chosen, radius) {
         return result;
     }
-    let mixed = mixed_corners(body, &chosen, radius)?;
-    if mixed.is_empty() {
-        return match blend_once(body, edges, radius) {
-            Err(e @ BlendError::Boolean(_)) => rectangular::rounded(body, &chosen, radius).ok_or(e),
-            other => other,
-        };
-    }
-    staged(body, &chosen, &mixed, radius, radius)
+    let usual = || {
+        let mixed = mixed_corners(body, &chosen, radius)?;
+        if mixed.is_empty() {
+            return match blend_once(body, edges, radius) {
+                Err(e @ BlendError::Boolean(_)) => {
+                    rectangular::rounded(body, &chosen, radius).ok_or(e)
+                }
+                other => other,
+            };
+        }
+        staged(body, &chosen, &mixed, radius, radius)
+    };
+    // Where every edge of a convex solid with flat faces is rounded, what
+    // is left is every ball of the radius that fits inside it. Edge by
+    // edge that cannot be had where corners are not square or a face is
+    // rounded away altogether; its inward parallel core grown again gives
+    // it whole.
+    usual().or_else(|error| match network::try_convex(body, &chosen, radius) {
+        Some(Ok(whole)) => Ok(whole),
+        _ => Err(error),
+    })
 }
 
 /// Round the three full edges at a trivalent planar corner. The first
@@ -1134,6 +1263,26 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         }
     }
 
+    // Strips too narrow for the ball, between two edges it is rolled
+    // along, are swallowed: one tool takes both edges and the strip.
+    let narrow::Swallowed {
+        tools: swallows,
+        edges: swallowed,
+    } = narrow::tools(body, &rolled, radius)?;
+    for edge in &swallowed {
+        rolled.remove(edge);
+    }
+
+    // Runs of edges that carry on smoothly into each other, which get one
+    // tool each.
+    let chains = chains(body, &rolled);
+    let chained: BTreeSet<EdgeId> = (chains.iter())
+        .flat_map(|c| c.links.iter().map(|l| l.0))
+        .collect();
+
+    // Vertices where two rounds swing about an edge left sharp.
+    let swings = swing::find(body, &rolled, &chosen, &chained, radius)?;
+
     // Corners where three blended edges meet.
     let mut corners: BTreeMap<VertexId, Corner> = BTreeMap::new();
     for held in rolled.values() {
@@ -1147,6 +1296,12 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
             let around = body.edges_at(vertex);
             if around.len() != 3 || !around.iter().all(|e| chosen.contains(e)) {
                 continue;
+            }
+            if around.iter().any(|e| swallowed.contains(e)) {
+                return Err(BlendError::Unsupported(
+                    held.edge,
+                    "a blend corner at the end of a face too narrow for the ball",
+                ));
             }
             let unsupported = |what| BlendError::Unsupported(held.edge, what);
             let all: Vec<&Rolled> = around.iter().map(|e| &rolled[e]).collect();
@@ -1193,23 +1348,25 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
 
     // Corners first, then the edges that arrive at them: each step
     // leaves a solid with whole faces.
-    let mut tools: Vec<(bool, Body)> = Vec::new();
+    let mut tools: Vec<(bool, Body)> = swallows;
     for corner in corners.values() {
         tools.push((corner.convex, corner.tool(radius)?));
     }
-    // Runs of edges that carry on smoothly into each other get one tool
-    // each, sewn from its faces, so that no boolean has to meet the blend
-    // surfaces of two edges where they touch along their shared section.
-    let chains = chains(body, &rolled);
+    // Each run's tool is sewn from its faces, so that no boolean has to
+    // meet the blend surfaces of two edges where they touch along their
+    // shared section.
+    // The sides of each run's tool, by the tool's place among the tools.
+    let mut sides: BTreeMap<usize, (EdgeId, Vec<Surface>)> = BTreeMap::new();
     for chain in &chains {
-        let convex = rolled[&chain.links[0].0].convex;
-        let tool = chain_tool(body, &rolled, &corners, chain, radius)?;
-        tools.push((convex, tool));
+        let first = chain.links[0].0;
+        let (tool, beside) = chain_tool(body, &rolled, &corners, chain, radius)?;
+        sides.insert(tools.len(), (first, beside));
+        tools.push((rolled[&first].convex, tool));
     }
-    let chained: BTreeSet<EdgeId> = (chains.iter())
-        .flat_map(|c| c.links.iter().map(|l| l.0))
-        .collect();
     let bridges = bridges(body, &rolled, radius);
+    // The two lines along which the ball of each straight edge's tool
+    // rests on the faces, by the tool's place among the tools.
+    let mut rests: BTreeMap<usize, (EdgeId, [[Point3; 2]; 2])> = BTreeMap::new();
     for held in rolled.values().filter(|h| !chained.contains(&h.edge)) {
         let tool = match held.shape {
             Shape::Round { centre, axis } => {
@@ -1241,6 +1398,9 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                     continue;
                 };
                 let [start, end] = ends.map(|v| body.position(v));
+                let ball = held.to_centre(radius);
+                let lines = [0, 1].map(|k| [start, end].map(|p| held.touch(k, p, p + ball)));
+                rests.insert(tools.len(), (held.edge, lines));
                 let length = start.distance(end);
                 let along = (end - start) / length;
                 // How far the tool starts and stops short of each end
@@ -1249,6 +1409,10 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                 let mut mitres = Vec::new();
                 for (k, vertex) in ends.into_iter().enumerate() {
                     let leaving = if k == 0 { -along } else { along };
+                    if let Some(short) = swing::stop(&swings, held.edge, vertex, radius) {
+                        trims[k] = short;
+                        continue;
+                    }
                     if let Some(mitre) = mitre::mitre(
                         body,
                         vertex,
@@ -1299,13 +1463,67 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
     for edge in rings {
         result = roll_ring(&result, edge, radius)?;
     }
-    for (convex, tool) in &tools {
+    for (n, (convex, tool)) in tools.iter().enumerate() {
+        // The ball rolls on the two faces, so somewhere along the edge it
+        // must rest on each, on the body as it stands. It need not all
+        // the way: a round runs on across the mouth of a hole. But a ball
+        // too large for a face rests on its surface out beyond it from
+        // end to end, and one that reaches past another round rests
+        // where that round has already been cut, and a tool made to
+        // either leaves a shape that is no round between the two faces.
+        // The line of rest is in the face's surface, so the body's other
+        // faces cross it where the face begins and ends.
+        if let Some((edge, lines)) = rests.get(&n) {
+            if let Ok(probe) = Probe::new(&result) {
+                let rests_on = |&[from, to]: &[Point3; 2]| {
+                    let length = from.distance(to);
+                    let mut cuts = vec![0.0, length];
+                    match probe.ray(from, to - from) {
+                        Ok(hits) => cuts.extend(hits.iter().map(|hit| hit.distance)),
+                        Err(_) => cuts.extend((1..16).map(|k| length * f64::from(k) / 16.0)),
+                    }
+                    cuts.retain(|&d| d <= length);
+                    cuts.sort_by(f64::total_cmp);
+                    cuts.windows(2).any(|pair| {
+                        let middle = from.lerp(to, 0.5 * (pair[0] + pair[1]) / length);
+                        let found = probe.contains(middle);
+                        !matches!(found, Ok(Enclosure::Inside | Enclosure::Outside))
+                    })
+                };
+                if !lines.iter().all(rests_on) {
+                    return Err(BlendError::TooLarge(*edge));
+                }
+            }
+        }
         result = if *convex {
             subtract(&result, tool)?
         } else {
             unite(&result, tool)?
         };
+        // A run's tool meets the body where the ball touches it and
+        // nowhere else: off the faces it lies clear of the body if it is
+        // to be cut away, and within it if it is to be joined on. A side
+        // of the tool that shows in the result has cut what stood beside
+        // the edge, or come out through the far side of what lay behind it.
+        if let Some((edge, beside)) = sides.get(&n) {
+            let shows = |face| surface_of(&result, face).is_some_and(|s| beside.contains(s));
+            if result.faces().any(shows) {
+                return Err(BlendError::Unsupported(
+                    *edge,
+                    "a blend with too little room beside its edge",
+                ));
+            }
+        }
     }
+    // Tools cut from a solid or joined to it leave a solid. Anything else,
+    // sheets left standing or regions that meet only at points, is a
+    // Boolean gone wrong and not a blend to hand back.
+    if result.kind() != BodyKind::Solid {
+        return Err(BlendError::Boolean(BooleanError::Unsupported(
+            "a blend that would not leave a solid",
+        )));
+    }
+    swing::join(&mut result, &swings, radius)?;
     Ok(result)
 }
 
@@ -1761,7 +1979,7 @@ fn chain_tool(
     corners: &BTreeMap<VertexId, Corner>,
     chain: &Chain,
     radius: f64,
-) -> Result<Body, BlendError> {
+) -> Result<(Body, Vec<Surface>), BlendError> {
     let first = chain.links[0].0;
     let unsupported = |edge, what| BlendError::Unsupported(edge, what);
     struct Section {
@@ -1803,6 +2021,35 @@ fn chain_tool(
                 let inwards = -(step * way).dot(unit);
                 if inwards > FLAT {
                     reach = reach.min(0.5 * rho / inwards);
+                }
+            }
+        }
+    }
+    // Nor may they come out through the far side of what they pass
+    // through: the material behind the faces of a concave run, where the
+    // tool is to add nothing, and the room in front of the faces of a
+    // convex one, where it is to take nothing. Where they would, they go
+    // half way.
+    if let Ok(probe) = Probe::new(body) {
+        for &(edge, from, to) in &chain.links {
+            let held = &rolled[&edge];
+            let way = if held.convex { 1.0 } else { -1.0 };
+            let ends = [from, to].map(|vertex| held.at(body, body.position(vertex)));
+            for there in ends.iter().flatten().chain([held]) {
+                let ball = there.point + there.to_centre(radius);
+                let [n0, n1] = there.normals;
+                let starts = [0, 1].map(|k| there.touch(k, there.point, ball));
+                for (from, step) in [(starts[0], n0), (starts[1], n1), (there.point, n0 + n1)] {
+                    let length = step.norm();
+                    let Ok(hits) = probe.ray(from, step * way) else {
+                        continue;
+                    };
+                    let clear = (hits.iter().map(|hit| hit.distance)).find(|&d| d > 1e-6 * radius);
+                    if let Some(clear) = clear {
+                        if clear <= reach * length * (1.0 + 1e-9) {
+                            reach = reach.min(0.5 * clear / length);
+                        }
+                    }
                 }
             }
         }
@@ -1871,8 +2118,57 @@ fn chain_tool(
         points.extend(s.off);
         points.push(s.beyond);
     }
-    let index = |j: usize, k: usize| 5 * (j % junctions) + k;
-    let mut sewing = Sewing::new(points);
+    // Where the ball's centre comes to the axis of an arc it stays there
+    // while the ball turns: a round as tight as the corner it runs through.
+    // Whatever of the section lies on the axis is then one point at both
+    // ends of that link, and the tool comes to an edge along the axis.
+    let mut same: Vec<usize> = (0..points.len()).collect();
+    let root = |same: &[usize], mut i: usize| {
+        while same[i] != i {
+            i = same[i];
+        }
+        i
+    };
+    for (i, &(edge, _, _)) in chain.links.iter().enumerate() {
+        let (j, k) = (i, (i + 1) % junctions);
+        if j == k || !matches!(rolled[&edge].shape, Shape::Arc { .. }) {
+            continue;
+        }
+        for kinds in [&[0usize, 1][..], &[2, 3], &[4]] {
+            for &c in kinds {
+                for &d in kinds {
+                    let (near, far) = (5 * j + c, 5 * k + d);
+                    if close(points[near], points[far]) {
+                        let (a, b) = (root(&same, near), root(&same, far));
+                        same[a.max(b)] = a.min(b);
+                    }
+                }
+            }
+        }
+    }
+    let mut slot = vec![usize::MAX; points.len()];
+    let mut kept = Vec::new();
+    for i in 0..points.len() {
+        let first = root(&same, i);
+        if slot[first] == usize::MAX {
+            slot[first] = kept.len();
+            kept.push(points[first]);
+        }
+        slot[i] = slot[first];
+    }
+    let index = |j: usize, k: usize| slot[5 * (j % junctions) + k];
+    // A ring of corners less the sides that have come to a point.
+    let ring_of = |ring: [(usize, Option<Bend>); 4]| -> Vec<(usize, Option<Bend>)> {
+        (0..4)
+            .filter(|&i| ring[i].0 != ring[(i + 1) % 4].0)
+            .map(|i| ring[i])
+            .collect()
+    };
+    let mut sewing = Sewing::new(kept);
+    // The surfaces of the sides swept along the run. The flat ends of an
+    // open run are not among them: where the rim carries on sharp past an
+    // end, the round stops there in a step, which is part of that end.
+    let mut beside: Vec<Surface> = Vec::new();
     for (i, &(edge, _, to)) in chain.links.iter().enumerate() {
         let held = &rolled[&edge];
         let (j, k) = (i, (i + 1) % junctions);
@@ -1902,9 +2198,20 @@ fn chain_tool(
             Shape::Arc { centre, axis, .. } => Some((centre, axis)),
             _ => None,
         };
-        // The centre of the circle along the edge through a point, if the
-        // edge is an arc.
-        let along = |p: Point3| arc.map(|(c, a)| c + a * (p - c).dot(a));
+        // The circle along the edge through a point, if the edge is an arc:
+        // the way the edge goes from this end to the far one, however far
+        // round that is, or back again.
+        let turning = match held.shape {
+            Shape::Arc { ends, .. } if ends[0] != chain.links[i].1 => -1.0,
+            _ => 1.0,
+        };
+        let along = |p: Point3, back: bool| {
+            arc.map(|(c, a)| Bend {
+                centre: c + a * (p - c).dot(a),
+                about: Some(a * if back { -turning } else { turning }),
+                mark: i + 1,
+            })
+        };
         // The surface a side of the section sweeps along the edge.
         let ahead = sections[j].ahead;
         let swept = |x: Point3, y: Point3| -> Result<Surface, BlendError> {
@@ -1921,13 +2228,23 @@ fn chain_tool(
                     let (rx, ry) = (radial(x).norm(), radial(y).norm());
                     let size = x.distance(y);
                     if (hx - hy).abs() <= 1e-9 * size {
-                        let x_axis = radial(x).normalized().ok_or(no())?;
+                        // Either end may lie on the axis itself.
+                        let out = if rx >= ry { radial(x) } else { radial(y) };
+                        let x_axis = out.normalized().ok_or(no())?;
                         Ok(Plane::new(x, a, x_axis).map_err(|_| no())?.into())
                     } else if (rx - ry).abs() <= 1e-9 * size {
                         let x_axis = (-radial(held.point)).normalized().ok_or(no())?;
                         Ok(Cylinder::new(c, a, rx, x_axis).map_err(|_| no())?.into())
                     } else {
-                        Err(no())
+                        // A cone about the edge's axis, which widens the way
+                        // its own axis points, from the narrower end.
+                        let (low, narrow) = if rx <= ry { (hx, rx) } else { (hy, ry) };
+                        let rising = if (hy - hx) * (ry - rx) > 0.0 { a } else { -a };
+                        let half_angle = (rx - ry).abs().atan2((hx - hy).abs());
+                        let x_axis = (-radial(held.point)).normalized().ok_or(no())?;
+                        Ok(Cone::new(c + a * low, rising, narrow, half_angle, x_axis)
+                            .map_err(|_| no())?
+                            .into())
                     }
                 }
             }
@@ -1948,24 +2265,63 @@ fn chain_tool(
             (4, 3, held.normals[1] * way),
             (3, 1, across(1)),
         ];
+        // The section at the middle of the edge, where a point of each
+        // side is to be had however far round the edge goes.
+        let mid = [
+            touch_mid[0],
+            touch_mid[1],
+            touch_mid[0] + held.normals[0] * (way * reach),
+            touch_mid[1] + held.normals[1] * (way * reach),
+            middle + (held.normals[0] + held.normals[1]) * (way * reach),
+        ];
         for (a, b, outward) in sides {
-            let surface = swept(sewing.points[at(j, near, a)], sewing.points[at(j, near, b)])?;
             let (na, nb) = (at(j, near, a), at(j, near, b));
             let (fa, fb) = (at(k, far, a), at(k, far, b));
-            sewing.face(
-                surface,
-                outward,
-                &[
-                    (na, along(sewing.points[na])),
-                    (fa, None),
-                    (fb, along(sewing.points[nb])),
-                    (nb, None),
-                ],
-            )?;
+            let ring = ring_of([
+                (na, along(sewing.points[na], false)),
+                (fa, None),
+                (fb, along(sewing.points[nb], true)),
+                (nb, None),
+            ]);
+            // A side that lies along the axis sweeps nothing.
+            if ring.len() < 3 {
+                continue;
+            }
+            let surface = swept(sewing.points[na], sewing.points[nb])?;
+            let inside = arc.map(|_| (mid[a] + mid[b]) / 2.0);
+            beside.push(surface.clone());
+            sewing.face_round(surface, outward, &ring, inside)?;
         }
         // The face the ball sweeps.
         let towards = centre_mid - (touch_mid[0] + touch_mid[1]) / 2.0;
+        let (a_near, a_far) = (at(j, near, 0), at(k, far, 0));
+        let (b_near, b_far) = (at(j, near, 1), at(k, far, 1));
+        let ring = ring_of([
+            (a_near, along(sewing.points[a_near], false)),
+            (a_far, Some(Bend::short(sections[k].centre))),
+            (b_far, along(sewing.points[b_near], true)),
+            (b_near, Some(Bend::short(sections[j].centre))),
+        ]);
         let surface: Surface = match arc {
+            Some((c, axis)) if ring.len() == 3 => {
+                // The ball turning in place: part of the ball itself, its
+                // poles and seam kept away from the patch.
+                let hub = c + axis * (centre_mid - c).dot(axis);
+                let bad = || unsupported(edge, "a blend of no size");
+                let middle = (ring.iter().map(|&(n, _)| sewing.points[n] - hub))
+                    .fold(Vec3::ZERO, |sum, v| sum + v)
+                    .normalized()
+                    .ok_or(bad())?;
+                let pole = (sewing.points[ring[0].0] - sewing.points[ring[1].0])
+                    .normalized()
+                    .ok_or(bad())?;
+                let pole = (pole - middle * pole.dot(middle))
+                    .normalized()
+                    .ok_or(bad())?;
+                Sphere::new(hub, radius, pole, -middle)
+                    .map_err(|_| bad())?
+                    .into()
+            }
             Some((c, axis)) => {
                 let hub = c + axis * (centre_mid - c).dot(axis);
                 let major = centre_mid.distance(hub);
@@ -1986,20 +2342,9 @@ fn chain_tool(
                     .into()
             }
         };
-        let (a_near, a_far) = (at(j, near, 0), at(k, far, 0));
-        let (b_near, b_far) = (at(j, near, 1), at(k, far, 1));
-        let inwards = (towards.normalized()).ok_or(unsupported(edge, "a blend of no size"))?;
-        sewing.face_at(
-            surface,
-            towards,
-            centre_mid - inwards * radius,
-            &[
-                (a_near, along(sewing.points[a_near])),
-                (a_far, Some(sections[k].centre)),
-                (b_far, along(sewing.points[b_near])),
-                (b_near, Some(sections[j].centre)),
-            ],
-        )?;
+        // A point of the round at the middle of the edge.
+        let inside = (arc.zip((-towards).normalized())).map(|(_, out)| centre_mid + out * radius);
+        sewing.face_round(surface, towards, &ring, inside)?;
     }
     if !chain.closed {
         for j in [0, count] {
@@ -2024,7 +2369,7 @@ fn chain_tool(
         }
     }
     let extremes = sewing.points.clone();
-    Ok(sewing.solid.finish(&extremes)?)
+    Ok((sewing.solid.finish(&extremes)?, beside))
 }
 
 #[cfg(test)]

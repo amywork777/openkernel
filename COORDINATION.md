@@ -6063,3 +6063,263 @@ applies only while Sheets owns the actual window and final fetched/direct main
 remains f31e5f772a3a56b4083ee0d8a42f191608c4e8e1. Otherwise stop, rebase and
 rerun all combined gates. Non-force push and direct verification required. This
 note is neither a push receipt nor a window handoff.
+
+## Fillets: teddy bear corners and narrow strips, candidate only, 2026-12-24
+
+Local candidate on branch worktree-you-are-working-on-openkernel, five commits
+on base 133128d12fa26fcce0f7b7ecd9db23dc5475f38f, ending at 1bc39d53. Nothing is
+pushed. Sheets retains the publication window; this note asks for no handoff and
+is not a push receipt.
+
+What changed. blend_edges now rounds a corner where three convex and three
+concave edges alternate about one vertex (Blake Courter's "teddy bear" test),
+and blend_edges_ordered chooses which family wins: convex first leaves a hollow
+part of a sphere, concave first a raised one. Only corners on three planes at
+right angles, with exactly those six edges chosen, are taken; skew alternating
+corners and such a corner chosen together with other edges are still refused.
+Separately, a straight edge whose flanking strip is narrower than the ball's
+setback is either rounded together with the strip's other edge as one round that
+swallows the strip, or refused. It used to give a wrong solid.
+
+brep-bench fillet category, 64 cases, bench's own measurer (sha256 b44b7b2a...),
+unchanged harness, kernel built from git archive of each commit:
+
+    133128d1  OpenKernel 29 pass / 33 refused / 2 wrong
+    9cc912ff  OpenKernel 30 pass / 33 refused / 1 wrong
+    OCCT 8.0.1.1.0  43 pass / 10 refused / 9 wrong / 1 built / 1 crashed
+
+round-swallowing-a-tiny-face went from wrong to pass. No pass was lost and the
+57 probes are unchanged (49 pass / 8 refused). l-prism-convex-edges is still
+wrong, with the same numbers (volume 177.574479396 for 177.423886619): it needs
+a torus with no hole. tapered-block-every-edge-rounded-past-its-top is still
+refused, with a new reason. The teddy bear is not a brep-bench case; brep-bench
+holds no Parasolid or ShapeKit results, and neither product was run or measured.
+
+Teddy bear, legs 2 square and 2 long, radius 1: OpenKernel volume 31.658983701666
+convex first and 32.341016298336 concave first, against 31.658983701650 and
+32.341016298350 derived without the kernel (demos/fillets/teddy_exact_volume.py).
+OCCT reads both STEP files as one valid solid of 22 faces with 24 smooth edges,
+worst kink 1.2e-6 degrees. OCCT's own round of the six edges is valid, volume
+31.99999638, neither solid, worst kink 0.30 degrees; in two steps it refuses.
+
+Checks run on 9cc912ff: cargo fmt --check, clippy --release --workspace
+--all-targets -D warnings, cargo test --release --workspace (1,278 passed, 0
+failed, 0 ignored). 1bc39d53 changes only demos/fillets/make_demo.py and its
+README. NOT run: the rebuilt-wheel Python tests, the geometry controls, the
+imported-Boolean comparisons, the surfacing templates, the paired Import replay
+and any holdout. Holdouts were not opened. The publication gates therefore have
+not passed and this candidate must not be pushed as it stands.
+
+Not addressed: the direct segmented rails worktree, consumed stopping faces,
+asymmetric seams. MixedOrder is not exposed in the Python binding.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/ (baseline-133128d1,
+candidate-9cc912ff, demo-9cc912ff with stills and a film, logs). To make room for
+builds, stale cargo target directories were deleted in /tmp/openkernel-direct-segmented-rails,
+.claude/worktrees/fable2, ~/.codex/worktrees/91fa/openkernel (and its python/) and
+~/.codex/worktrees/a7ce/openkernel; no source or uncommitted work was touched. A
+copy of the L-prism candidate worktree, less its target, is at
+~/openkernel-receipts/l-prism-worktree-backup-20261224/.
+
+## Fillets: sharp-edge swings, drafted runs, turned bodies, candidate only, 2026-12-24 (second entry)
+
+Follows the entry above; that entry's statements about the L-prism and its
+count of commits are as of 1bc39d53. The candidate is now twelve commits on
+base 133128d12fa26fcce0f7b7ecd9db23dc5475f38f on branch
+worktree-you-are-working-on-openkernel, ending at a2956f5f. Nothing is pushed.
+Sheets retains the publication window; this note asks for no handoff and is not
+a push receipt.
+
+Added since 1bc39d53:
+
+    9f0e8784  geom, topo: a torus with no hole comes to one point
+    6bb22099  blend: rounds that swing about an edge left sharp
+    ceb90c4b  blend: an alternating corner needs clear room; document both corners
+    56a4643c  boolean: faces that only touch are seen however the bodies lie
+    faa356f5  blend: a run of blends round the corners of a drafted wall
+    a2956f5f  blend: hand back a solid or nothing
+
+What changed. (1) Two rounded edges of one face that meet at the end of an edge
+left sharp, of the other convexity and square to that face, are joined by part
+of a horn torus about the sharp edge's line: the straight blends stop a quarter
+radius short and the corner is rebuilt by Euler operators. A leaning sharp edge
+still stops flat; a sewn run ending at such a vertex is refused. (2) The
+alternating corner is refused as TooLarge when anything else of the body stands
+within one radius of the vertex along its three directions. (3) A sewn run of
+blends may have a conical side to its tool, which is what the corners of a
+drafted wall need. (4) A blend whose tools leave anything but a solid is refused
+instead of returned.
+
+REVIEWERS, NOTE 56a4643c: it changes the Boolean, not only blends. Where two
+surfaces are too singular to follow and the two faces share no more than a
+sheet twice the tolerance thick, the pair was already passed over; that was
+judged from axis-aligned boxes and is now also judged along the faces' own
+directions (plane normal and across its straight edges; axis of a cylinder,
+cone or torus and the tangent ways at the ends of the face's turn), and cone
+faces are held as cylinder faces were. The thickness is unchanged. It makes
+turned bodies behave as upright ones did: the top rim of a block with rounded
+corners, turned in space, went from refused at 20 of 20 sizes to exact at 16.
+It also lets the Boolean go further on lobed-plate-rims, where it then sorts
+pieces of the top face wrongly and leaves six standing as sheets (volume 64917.5
+for 65332.05). That body was caught only by the STEP writer at faa356f5; a2956f5f
+refuses it in the blend. The Boolean fault itself is NOT mended, and the
+imported-Boolean comparisons have NOT been run on this change.
+
+brep-bench fillet category, 64 cases, bench's own measurer (sha256 b44b7b2a...),
+unchanged harness, cases and adapter, kernel built from git archive of each
+commit and verified file by file against git:
+
+    133128d1  OpenKernel 29 pass / 33 refused / 2 wrong
+    9cc912ff  OpenKernel 30 pass / 33 refused / 1 wrong
+    ceb90c4b  OpenKernel 31 pass / 33 refused / 0 wrong
+    a2956f5f  OpenKernel 34 pass / 30 refused / 0 wrong
+    OCCT 8.0.1.1.0  43 pass / 10 refused / 9 wrong / 1 built / 1 crashed (not rerun)
+
+Against the base: round-swallowing-a-tiny-face and l-prism-convex-edges wrong to
+pass; drafted-boss-root-rounded, drafted-boss-top-rim-rounded and
+drafted-pocket-floor-rounded refused to pass. No pass lost; the 29 STEP files
+that passed at the base are byte-identical; the 57 probes are unchanged (49 pass
+/ 8 refused). Three refusals changed reason only: lobed-plate-rims and
+plate-rim-over-a-blended-lug (now the blend's own refusal to return a non-solid)
+and tapered-block-every-edge-rounded-past-its-top. OCCT passes 17 cases
+OpenKernel does not (10 kernel refusals, 7 with no adapter constructor);
+OpenKernel passes 8 that OCCT does not. brep-bench holds no Parasolid or
+ShapeKit results and neither was run.
+
+Checks run on the a2956f5f tree: cargo fmt --check, clippy --release --workspace
+--all-targets -D warnings, cargo test --release --workspace (1,296 passed, 0
+failed, 0 ignored), and python/tests against the wheel built from the commit
+(315 passed, 2 skipped). NOT run: the geometry controls, the imported-Boolean
+comparisons, the surfacing templates, the paired Import replay and any holdout.
+Holdouts were not opened. The publication gates have not passed and this
+candidate must not be pushed as it stands.
+
+Found and not fixed. Blends made with Boolean tools still depend on how the body
+lies and on its size: of 40 sizes from 0.004 to 25.4, a plain block's four top
+edges are rounded at 35 upright and 9 turned in space, one corner's three edges
+at 40 and 25 (refusals, "edges that leave a vertex along the same curve"; these
+counts are from before 56a4643c and were not taken again); the drafted boss's
+root is exact at 19 of 20 upright and 16 of 20 turned. No wrong answer in any
+sweep. Still refused: skew alternating corners; a round as tight as the pocket
+corners it runs through (the torus closes to a sphere); the tapered block past
+its top; corner-cut blocks; lobed-plate-rims as above. Not addressed: the direct
+segmented rails worktree, consumed stopping faces, asymmetric seams. MixedOrder
+is not exposed in the Python binding.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/ (candidate-ceb90c4b,
+candidate-faa356f5, candidate-a2956f5f each with rows, report and diff against
+the base; demo-a2956f5f with stills and a film; logs/workspace-gates-guard.log,
+logs/python-tests-a2956f5f.log).
+
+## Fillets: 46 of 64, long arcs, tight corners, convex solids whole, candidate only, 2026-12-24 (third entry)
+
+Fable. Candidate 53abf2ce on base 133128d1 (origin/main, unchanged at the last
+fetch), two commits past the candidate of the second entry: 766b9b9b (Boolean)
+and 53abf2ce (blend). NOT pushed. No gate run has completed on either candidate.
+
+What changed, all general, no tolerance or guard altered:
+
+- Boolean, trace.rs: pieces that leave a vertex tangent to each other are told
+  apart run by run when the old look-ahead still ties them. The old path is
+  tried first and unchanged; only splits that were refused before are affected.
+- Boolean, arrange.rs and prepare.rs: whether two faces only touch is asked of
+  a face that turns more than a quarter round its axis a quarter turn at a
+  time. Faces that turn a quarter or less are judged exactly as before; the
+  thickness (twice the merge tolerance) is unchanged.
+- Blend: sewn tools go round arcs of half a turn and more; a round as tight as
+  the corner it runs through gets part of a sphere; a tool's sides go half way
+  to whatever lies behind the faces and a blend whose tool's side shows in the
+  result is refused; every edge of a convex solid with flat faces falls back to
+  the inward core grown again.
+
+A silent wrong answer found in the published kernel and fixed. The tool of a
+concave run stood two radii into the material whatever was there, so the round
+of a pocket wall over a floor thinner than two radii came out through the floor
+and added material, with no error: floor 6, corner radius 8, round 4 gave a
+volume 3812 too large at 133128d1 and at a2956f5f alike. No bench case shows it.
+Tests: crates/model/tests/blend_plan.rs (floors 9, 6, 3 and 1; a slot close
+behind a round is refused, not filled).
+
+brep-bench fillet category, 64 cases, the bench's own measurer (sha256
+b44b7b2a...), unchanged harness, cases and adapter, wheel built from git archive
+of the commit and verified file by file:
+
+    133128d1  OpenKernel 29 pass / 33 refused / 2 wrong
+    a2956f5f  OpenKernel 34 pass / 30 refused / 0 wrong
+    53abf2ce  OpenKernel 46 pass / 18 refused / 0 wrong
+    OCCT 8.0.1.1.0  43 pass / 10 refused / 9 wrong / 1 built / 1 crashed (not rerun)
+
+Twelve more pass: sliver-strip, rib-end-rounded-a-hair-under-half-its-width,
+frame-rim-lobe-into-reverse-arc, lobed-plate-rims, plate-rim-over-a-blended-lug,
+pocket-floor-round-as-tight-as-its-corners, l-pocket-floor-round-as-tight-as-
+its-corners, corner-cut-block-every-edge-rounded and its two neighbours,
+tapered-block-every-edge-rounded-past-its-top, plate-full-round. No pass lost;
+the 34 STEP files that passed at a2956f5f are byte-identical. Worst error among
+the 46 is 3e-11 of the area (tee-of-two-cylinders). Of the 18 refusals 13 have
+no adapter constructor, one (drafted-cross-inside-corners-run-into-its-rounds)
+has no settled answer in the bench, and four are the kernel's:
+half-round-groove-knife-edges, vane-on-a-spherical-crown, bezier-dome-one-edge,
+nearly-flat-ridge. The first bench run of this wheel was given a relative output
+path and its rows were not saved; the recorded rows are the second run's, the
+same 46 and 18.
+
+Checks run on 53abf2ce: cargo fmt --check; clippy --release --workspace
+--all-targets -D warnings, and with --all-features; cargo test --release
+--workspace (1,314 passed, 0 failed, 0 ignored); the three rayon tests CI runs;
+python/tests against the wheel built from the commit (315 passed, 2 skipped).
+
+Publication gates, attempted on a42405c5 (the second entry's candidate plus its
+coordination commit) and NOT passed. Recorded as they went:
+
+- Translated Sheets gate batches: 23 of 41 passed (core0-4, core_fillet,
+  exchange_new through exchange1b). Two were stopped once each by the 15 GiB
+  disk floor and passed when resumed. The run was stopped by hand at
+  exchange1c to move the gates to 53abf2ce. The remaining 18 batches and the
+  seven import post-checks were not run.
+- Geometry controls: 60 of 60 with OCCT readback, passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: six attempts,
+  none passed as scripted. Every failure is a timeout on the nist_ftc_07 rows,
+  which took 8 to 14 s in the published runs and 12.6 to over 15 s today. The
+  candidate passed all 72 in two attempts (2 and 5); the freshly built baseline
+  133128d1 timed out on those rows in all six, so the scripted equality with a
+  fresh baseline was never reached. On every row both finished, in every
+  attempt, the fields are equal; the candidate's 72 rows are field for field
+  equal to the four published 72 of 72 receipts (cylindrical-mixed-fans-
+  20261217 candidate and baseline, randomized-section-charts-20261218 candidate
+  and baseline). No imported-Boolean loss from 56a4643c was seen. This is NOT a
+  gate pass.
+- Paired seen replay, 552 published prior and 36 opened fresh cases, 90 s
+  deadline unchanged: baseline 461 pass, candidate 461 pass, two lost
+  (timeout-class-confirmation-19, timeout-class-convex-09) and two gained
+  (mixed-confirmation-17, convex-confirmation-08). All four are blend timeouts
+  on one side at 90 s where the other side took 76 to 86 s, with the machine at
+  a load of 130 on 14 cores from other projects. The verify step failed (pass
+  regressions) and this is NOT a gate pass. Holdouts were not opened.
+
+The machine was the obstacle: other projects' sessions held the load between 30
+and 150 and swap at 22 GB, and free disk fell under 15 GiB three times (14.3 at
+the lowest) without any build of this lane running. Deleted to restore it, all
+build or download caches: ~/.codex/worktrees/62b9/openkernel/target and
+python/target, /private/tmp/openkernel-import-healing-takeover/target, the npm
+download cache and npx caches older than December that no process used,
+~/tmp/solidcraft/target and ~/.cache/studio-solidcraft-web/src/target (both
+untouched since 14 December, no process using them). No source, evidence or
+uncommitted work was touched.
+
+Parasolid on the teddy bear, measured through Onshape by another session at
+Amy's direction (eight API calls, public document, synthetic geometry): all six
+edges at once gives the hollow, convex-first solid, 22 faces, valid, volume
+31.658983874 for 31.658983702, kink 1.9e-6 degrees; a fillet of either family
+alone was refused by Onshape, so neither two-step order ran. demos/fillets has
+the scripts and the fourth column.
+
+Still refused or not addressed: skew alternating corners; knife edges (faces
+that meet at a half turn are taken for smooth); a ridge within about 5 degrees
+of flat (the Boolean tangles on the sliver of a tool: 10 degrees is exact, 5 and
+under refused at every radius tried); the vane on a spherical crown; the Bezier
+dome; consumed stopping faces; asymmetric seams.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/
+(candidate-53abf2ce, demo-53abf2ce, logs/) and
+~/openkernel-receipts/fillet-gates-a42405c5/ (scripts, logs, imports-attempt1
+to 6, batches-final).

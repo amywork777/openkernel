@@ -46,49 +46,13 @@ fn departure(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
     piece.curve.point(t + along * ahead / speed) - piece.curve.point(t)
 }
 
-/// Puts spokes in order round their vertex when some touch so closely that
-/// they cannot be told apart near it, as where a cylinder just reaches the
-/// line another one starts from. Spokes that leave in one direction stay
-/// together, and are ordered among themselves by where they are further and
-/// further out: they meet only at their ends, so the first place they can
-/// be told apart at gives the order. False if they never can.
-///
-/// `angle` gives the way to a point some share of the shortest piece out.
-fn part_ways(around: &mut [Spoke], angle: &dyn Fn(&Spoke, f64) -> f64) -> bool {
-    let n = around.len();
-    for spoke in around.iter_mut() {
-        spoke.angle = angle(spoke, 0.0);
-    }
-    around.sort_by(|a, b| a.angle.total_cmp(&b.angle));
-    let turn = |from: f64, to: f64| (to - from + PI).rem_euclid(2.0 * PI) - PI;
-    // Start at a spoke that is alone or first of those that leave together.
-    let first = |i: usize| turn(around[(i + n - 1) % n].angle, around[i].angle).abs() >= SAME_ANGLE;
-    let Some(start) = (0..n).find(|&i| first(i)) else {
-        return false;
-    };
-    around.rotate_left(start);
-    let mut from = 0;
-    while from < n {
-        let base = around[from].angle;
-        let mut to = from + 1;
-        while to < n && turn(around[to - 1].angle, around[to].angle).abs() < SAME_ANGLE {
-            to += 1;
-        }
-        let together = &mut around[from..to];
-        let parted = together.len() == 1
-            || [0.01, 0.03, 0.1, 0.3, 1.0].iter().any(|&share| {
-                for spoke in together.iter_mut() {
-                    spoke.angle = turn(base, angle(spoke, share));
-                }
-                together.sort_by(|a, b| a.angle.total_cmp(&b.angle));
-                (together.windows(2)).all(|w| w[1].angle - w[0].angle >= SAME_ANGLE)
-            });
-        if !parted {
-            return false;
-        }
-        from = to;
-    }
-    true
+/// The chord from the first vertex of a use to the point a set distance
+/// along it, no further than half way along the piece.
+fn chord(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
+    let (t, along) = piece.start(forward);
+    let speed = piece.curve.derivs(t).d1.norm().max(f64::MIN_POSITIVE);
+    let half = 0.5 * (piece.span.1 - piece.span.0).abs();
+    piece.curve.point(t + along * (ahead / speed).min(half)) - piece.curve.point(t)
 }
 
 /// Walks directed pieces on a face into loops with the face on their left.
@@ -167,23 +131,63 @@ pub(crate) fn trace_loops(
             gap.min(2.0 * PI - gap) < SAME_ANGLE
         };
         if (0..n).any(|i| n > 1 && tied(&around[i], &around[(i + 1) % n])) {
-            let reach = around
-                .iter()
-                .map(|spoke| {
-                    let piece = &pieces[spoke.used.piece];
-                    piece.curve.point(piece.span.0).distance(piece.midpoint())
-                })
-                .fold(f64::INFINITY, f64::min);
+            let reach_of = |spoke: &Spoke| {
+                let piece = &pieces[spoke.used.piece];
+                piece.curve.point(piece.span.0).distance(piece.midpoint())
+            };
+            let reach = around.iter().map(reach_of).fold(f64::INFINITY, f64::min);
+            let first = around.iter().map(|spoke| spoke.angle).collect::<Vec<_>>();
             for spoke in around.iter_mut() {
                 spoke.angle = angle(spoke, 0.01 * reach);
             }
             around.sort_by(|a, b| a.angle.total_cmp(&b.angle));
             if (0..n).any(|i| tied(&around[i], &around[(i + 1) % n])) {
-                let out = |spoke: &Spoke, share: f64| angle(spoke, share * reach);
-                if !part_ways(around, &out) {
-                    return Err(BooleanError::Unsupported(
-                        "edges that leave a vertex along the same curve",
-                    ));
+                // A short piece that leaves another way holds the look
+                // ahead back to where the pieces that leave together have
+                // not yet parted. Each run of pieces that leave together
+                // is told apart by itself, as far out as its own pieces
+                // reach, and keeps its place among the rest.
+                for (spoke, angle) in around.iter_mut().zip(first) {
+                    spoke.angle = angle;
+                }
+                around.sort_by(|a, b| a.angle.total_cmp(&b.angle));
+                let starts: Vec<bool> = (0..n)
+                    .map(|i| !tied(&around[(i + n - 1) % n], &around[i]))
+                    .collect();
+                let turn = starts.iter().position(|&start| start).unwrap_or(0);
+                around.rotate_left(turn);
+                let starts = |i: usize| starts[(i + turn) % n];
+                let mut from = 0;
+                while from < n {
+                    let to = (from + 1..n).find(|&i| starts(i)).unwrap_or(n);
+                    let run = &mut around[from..to];
+                    from = to;
+                    if run.len() < 2 {
+                        continue;
+                    }
+                    let base = run[0].angle;
+                    let reach = run.iter().map(reach_of).fold(f64::INFINITY, f64::min);
+                    let mut apart = false;
+                    for part in [0.01, 0.1, 1.0] {
+                        for spoke in run.iter_mut() {
+                            let piece = &pieces[spoke.used.piece];
+                            let d = chord(piece, spoke.used.forward, part * reach);
+                            let turned = d.dot(y).atan2(d.dot(x)) - base;
+                            spoke.angle = turned.sin().atan2(turned.cos());
+                        }
+                        run.sort_by(|a, b| a.angle.total_cmp(&b.angle));
+                        apart = run
+                            .windows(2)
+                            .all(|pair| pair[1].angle - pair[0].angle >= SAME_ANGLE);
+                        if apart {
+                            break;
+                        }
+                    }
+                    if !apart {
+                        return Err(BooleanError::Unsupported(
+                            "edges that leave a vertex along the same curve",
+                        ));
+                    }
                 }
             }
         }
@@ -238,6 +242,43 @@ fn clearance(arrangement: &Arrangement, loops: &[&Vec<Use>], p: Point3, enough: 
         }
     }
     room
+}
+
+/// Whether a point is on the face's side of the piece of its boundary
+/// nearest to it: the face is on the left of its loops. Nothing lies
+/// between a point and the nearest point of the boundary, so this settles
+/// which side of the whole boundary the point is on, where the outline's
+/// chords across a curved piece cannot: a point between a chord and its
+/// arc is inside one and outside the other. `None` where the nearest point
+/// is the end of a piece, or the piece is passed both ways.
+fn left_of_nearest(
+    arrangement: &Arrangement,
+    surface: &Surface,
+    orientation: Sense,
+    loops: &[&Vec<Use>],
+    p: Point3,
+) -> Option<bool> {
+    let (used, (t, _)) = loops
+        .iter()
+        .flat_map(|ring| ring.iter())
+        .map(|used| (used, arrangement.pieces[used.piece].nearest(p)))
+        .min_by(|a, b| a.1 .1.total_cmp(&b.1 .1))?;
+    let passes = loops
+        .iter()
+        .flat_map(|ring| ring.iter())
+        .filter(|other| other.piece == used.piece)
+        .count();
+    let piece = &arrangement.pieces[used.piece];
+    let interval = piece.interval();
+    let margin = 1e-9 * interval.length();
+    if passes != 1 || !(t > interval.low + margin && t < interval.high - margin) {
+        return None;
+    }
+    let foot = piece.curve.point(t);
+    let along = piece.curve.derivs(t).d1 * piece.start(used.forward).1;
+    let normal = surface.normal_near(foot)? * orientation.sign();
+    let side = (p - foot).dot(normal.cross(along));
+    (side != 0.0).then_some(side > 0.0)
 }
 
 /// A face on `surface` in a body of its own, bounded by the given loops.
@@ -694,7 +735,12 @@ pub(crate) fn group_loops(
                     continue;
                 }
                 let room = clearance(arrangement, &rings, point, least);
-                if room > least {
+                // The outline's chords said the point is inside; the true
+                // boundary may say otherwise beside a curved piece.
+                if room > least
+                    && left_of_nearest(arrangement, surface, orientation, &rings, point)
+                        != Some(false)
+                {
                     best = Some((point, room));
                     // Roomy enough: a good part of a segment from
                     // everything.

@@ -442,6 +442,14 @@ impl Body {
         // can move the two traces past the left-point nudge. Share their
         // raw parameters and let each loop unwrap them in its own order.
         let mut shared = std::collections::BTreeMap::new();
+        // A torus with no hole closes to the same point at both ends of
+        // its tube: which end a loop is at there is the end it came by.
+        let poles_meet = match poles {
+            [Some(low), Some(high)] => {
+                surface.point(0.0, low).distance(surface.point(0.0, high)) <= self.res_linear()
+            }
+            _ => false,
+        };
         for &loop_id in &self.face(face).loops {
             let mut samples: Vec<Sample> = Vec::new();
             for &fin_id in self.loop_(loop_id).fins() {
@@ -525,7 +533,7 @@ impl Body {
                     });
                 }
             }
-            if let Some(traced) = outline.trace(loop_id, &samples, poles) {
+            if let Some(traced) = outline.trace(loop_id, &samples, poles, poles_meet) {
                 outline.loops.push(traced);
             }
         }
@@ -776,6 +784,7 @@ impl FaceOutline {
         loop_id: LoopId,
         samples: &[Sample],
         poles: [Option<f64>; 2],
+        poles_meet: bool,
     ) -> Option<OutlineLoop> {
         let n = samples.len();
         let start = samples.iter().position(|s| s.pole.is_none())?;
@@ -787,7 +796,14 @@ impl FaceOutline {
         let mut pending: Option<(Pole, f64, &Sample)> = None;
         for k in 0..=n {
             let sample = &samples[(start + k) % n];
-            if let Some(pole) = sample.pole {
+            if let Some(mut pole) = sample.pole {
+                if let ([Some(low), Some(high)], true) = (poles, poles_meet) {
+                    pole = if (previous[1] - low).abs() <= (previous[1] - high).abs() {
+                        Pole::Low
+                    } else {
+                        Pole::High
+                    };
+                }
                 // At a pole `u` means nothing. Arrive at the `u` already
                 // held, and leave at the `u` of the next sample: the pole
                 // becomes a segment along the edge of the parameter range.

@@ -102,6 +102,16 @@ pub(super) fn try_round(
     )
 }
 
+/// Every edge of a convex solid with flat faces, rounded by way of its
+/// inward parallel core: see [`polyhedral::convex`].
+pub(super) fn try_convex(
+    body: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    radius: f64,
+) -> Option<std::result::Result<Body, BlendError>> {
+    polyhedral::convex(body, chosen, radius)
+}
+
 type Result<T> = std::result::Result<T, Failure>;
 #[derive(Debug)]
 enum Failure {
