@@ -807,7 +807,8 @@ pub fn intersect_surfaces(
     contour(a, b, window).map(SurfaceMeeting::Curves)
 }
 
-/// A plane parallel to the axis cuts a ring torus in two ovals or one.
+/// A plane parallel to the axis cuts a ring torus in two ovals or one, and
+/// a plane through the axis in two circles.
 /// Generate complete charts, independent of where a trimmed face wraps.
 /// The chart only selects the branch. Evaluation uses both exact supports.
 fn axial_torus_sections(a: &Surface, b: &Surface, tolerance: f64) -> Option<Vec<Curve>> {
@@ -824,6 +825,11 @@ fn axial_torus_sections(a: &Surface, b: &Surface, tolerance: f64) -> Option<Vec<
     let outer = major + r;
     if d >= outer {
         return Some(Vec::new());
+    }
+    if d <= tolerance {
+        let out = t.axis.cross(p.normal).normalized()?;
+        let circle = |way: Vec3| Circle::new(t.centre + way * major, p.normal, way, r);
+        return Some(vec![circle(out).ok()?.into(), circle(-out).ok()?.into()]);
     }
     if (d - (major - r)).abs() <= tolerance || outer - d <= tolerance {
         return None;

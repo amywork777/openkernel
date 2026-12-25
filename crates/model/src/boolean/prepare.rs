@@ -311,8 +311,8 @@ impl<'a> Prepared<'a> {
     }
 
     /// A box that is known to hold a face, found from the face's geometry
-    /// rather than drawn: for a planar face with straight edges, the box
-    /// of its vertices; for a face on a cylinder or a torus, the box of
+    /// rather than drawn: for a planar face with straight edges and arcs,
+    /// the box of those; for a face on a cylinder or a torus, the box of
     /// the surface over the parameters its outline reaches. `None` for
     /// other faces, or if the box does not hold every edge of the face.
     pub fn exact_box(&self, face: usize) -> Option<Aabb> {
@@ -322,10 +322,26 @@ impl<'a> Prepared<'a> {
                 let mut points = Vec::new();
                 for (edge, _) in &data.fins {
                     let held = &self.edges[edge];
-                    if !matches!(held.curve, Curve::Line(_)) {
-                        return None;
+                    let (from, to) = held.span;
+                    points.extend([held.curve.point(from), held.curve.point(to)]);
+                    let [x, y] = match held.curve {
+                        Curve::Line(_) => continue,
+                        Curve::Circle(c) => [c.x_axis, c.y_axis()],
+                        Curve::Ellipse(e) => {
+                            [e.x_axis * e.major_radius, e.y_axis() * e.minor_radius]
+                        }
+                        _ => return None,
+                    };
+                    // Where the arc turns back along each of the axes.
+                    let (low, high) = (from.min(to), from.max(to));
+                    for (x, y) in [(x.x, y.x), (x.y, y.y), (x.z, y.z)] {
+                        let first = y.atan2(x);
+                        let mut t = first + ((low - first) / PI).ceil() * PI;
+                        while t < high {
+                            points.push(held.curve.point(t));
+                            t += PI;
+                        }
                     }
-                    points.extend([held.curve.point(held.span.0), held.curve.point(held.span.1)]);
                 }
                 Aabb::from_points(points)?
             }

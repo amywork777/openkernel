@@ -505,6 +505,15 @@ impl File {
                 value
             } else {
                 let mut adjacent = |support: &Surface| -> Result<usize> {
+                    // A later cut can take away every face on the surface a
+                    // curve was found with, and leave the curve between two
+                    // others. The surface is then written for the curve only.
+                    if !b
+                        .surfaces()
+                        .any(|sid| b.surface(sid).def.as_basic() == Some(support))
+                    {
+                        return self.surface(support);
+                    }
                     let sid = b
                         .edge(e)
                         .fins

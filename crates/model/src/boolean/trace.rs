@@ -46,6 +46,51 @@ fn departure(piece: &Piece, forward: bool, ahead: f64) -> Vec3 {
     piece.curve.point(t + along * ahead / speed) - piece.curve.point(t)
 }
 
+/// Puts spokes in order round their vertex when some touch so closely that
+/// they cannot be told apart near it, as where a cylinder just reaches the
+/// line another one starts from. Spokes that leave in one direction stay
+/// together, and are ordered among themselves by where they are further and
+/// further out: they meet only at their ends, so the first place they can
+/// be told apart at gives the order. False if they never can.
+///
+/// `angle` gives the way to a point some share of the shortest piece out.
+fn part_ways(around: &mut [Spoke], angle: &dyn Fn(&Spoke, f64) -> f64) -> bool {
+    let n = around.len();
+    for spoke in around.iter_mut() {
+        spoke.angle = angle(spoke, 0.0);
+    }
+    around.sort_by(|a, b| a.angle.total_cmp(&b.angle));
+    let turn = |from: f64, to: f64| (to - from + PI).rem_euclid(2.0 * PI) - PI;
+    // Start at a spoke that is alone or first of those that leave together.
+    let first = |i: usize| turn(around[(i + n - 1) % n].angle, around[i].angle).abs() >= SAME_ANGLE;
+    let Some(start) = (0..n).find(|&i| first(i)) else {
+        return false;
+    };
+    around.rotate_left(start);
+    let mut from = 0;
+    while from < n {
+        let base = around[from].angle;
+        let mut to = from + 1;
+        while to < n && turn(around[to - 1].angle, around[to].angle).abs() < SAME_ANGLE {
+            to += 1;
+        }
+        let together = &mut around[from..to];
+        let parted = together.len() == 1
+            || [0.01, 0.03, 0.1, 0.3, 1.0].iter().any(|&share| {
+                for spoke in together.iter_mut() {
+                    spoke.angle = turn(base, angle(spoke, share));
+                }
+                together.sort_by(|a, b| a.angle.total_cmp(&b.angle));
+                (together.windows(2)).all(|w| w[1].angle - w[0].angle >= SAME_ANGLE)
+            });
+        if !parted {
+            return false;
+        }
+        from = to;
+    }
+    true
+}
+
 /// Walks directed pieces on a face into loops with the face on their left.
 ///
 /// `normal` gives the face normal at a point of the surface.
@@ -134,9 +179,12 @@ pub(crate) fn trace_loops(
             }
             around.sort_by(|a, b| a.angle.total_cmp(&b.angle));
             if (0..n).any(|i| tied(&around[i], &around[(i + 1) % n])) {
-                return Err(BooleanError::Unsupported(
-                    "edges that leave a vertex along the same curve",
-                ));
+                let out = |spoke: &Spoke, share: f64| angle(spoke, share * reach);
+                if !part_ways(around, &out) {
+                    return Err(BooleanError::Unsupported(
+                        "edges that leave a vertex along the same curve",
+                    ));
+                }
             }
         }
     }

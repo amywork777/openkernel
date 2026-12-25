@@ -338,15 +338,18 @@ fn keep_apart(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     })
 }
 
-/// Whether boxes known to hold two faces overlap in no more than a sheet
-/// twice the tolerance thick. Only faces for which such a box can be
-/// found are judged so.
+/// Whether boxes known to hold two faces would come apart if one moved by
+/// twice the tolerance along an axis. Only faces for which such a box can
+/// be found are judged so.
+///
+/// How thick the part they share is says less: the box of a flat face
+/// square to an axis is no thicker than nothing, wherever it is cut.
 fn only_touch(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     let (Some(a), Some(b)) = (bodies[0].exact_box(faces[0]), bodies[1].exact_box(faces[1])) else {
         return false;
     };
     let depth =
-        |low_a: f64, high_a: f64, low_b: f64, high_b: f64| high_a.min(high_b) - low_a.max(low_b);
+        |low_a: f64, high_a: f64, low_b: f64, high_b: f64| (high_a - low_b).min(high_b - low_a);
     let least = depth(a.min.x, a.max.x, b.min.x, b.max.x)
         .min(depth(a.min.y, a.max.y, b.min.y, b.max.y))
         .min(depth(a.min.z, a.max.z, b.min.z, b.max.z));
