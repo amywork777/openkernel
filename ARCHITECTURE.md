@@ -1187,6 +1187,20 @@ surfaces. Only the ball is placed on the splines carried on; the
 finished strip is checked against the walls as they are held, and it
 lies within the stops, where those are the faces.
 
+Where the edges to be rounded carry on smoothly into one another, as
+round the foot of a wall with half-round ends, a ball is placed at each
+vertex and a strip rolled along each edge between two of them
+(`crates/model/src/blend/network.rs`). A strip's sections are taken on
+planes square to its edge. Along a short arc that ends on a smooth seam
+they may be taken instead on parallel planes, square to the line between
+the two balls' centres, which keeps the sections in order where planes
+square to the edge would cross. That needs the edge to pass through
+every one of those planes, so it is done only if the edge's direction
+keeps a real part along that line all the way, more than a millionth of
+its length. A half circle sets off and arrives square to the line
+between its ends and lies in its first and last planes, where the ball
+has no one place; it takes the planes square to itself.
+
 A straight edge may also have a cylinder beside it whose axis runs along
 the edge: the long edges of a D-shaped bar, or the foot of a rod lying
 in a plate. Across the edge each face is then a line or a circle, the

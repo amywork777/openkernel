@@ -273,10 +273,15 @@ fn strip(
     let centres = e.ends.map(|v| corners[&v].centre);
     let chord = centres[1] - centres[0];
     let chord_axis = chord.normalized();
+    // Parallel section planes need the edge to cross every one of them, so
+    // its direction must keep a real part along the chord: an edge that
+    // sets off square to the chord, as a half circle does, lies in its
+    // first plane, and rounding alone would say which way it crosses.
     let transverse = chord_axis.filter(|axis| {
         (centre_guide.is_some() || e.ends.iter().any(|v| corners[v].seam.is_some()))
             && (0..=64).all(|i| {
-                curve.derivative(span.at(i as f64 / 64.)).dot(*axis) * (span.end - span.start) > 0.
+                let along = curve.derivative(span.at(i as f64 / 64.)) * (span.end - span.start);
+                (along.normalized()).is_some_and(|along| along.dot(*axis) > 1e-6)
             })
     });
     if centre_guide.is_some() && transverse.is_none() {
