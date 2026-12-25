@@ -159,12 +159,46 @@ pub(super) fn fitted_edge(
             Some(Surface::Sphere(_) | Surface::Cone(_) | Surface::Torus(_) | Surface::Nurbs(_))
         )
     });
-    (a != b
+    let fits = a != b
         && (spline::is_spline(curve)
             || curved(a)
             || curved(b)
-            || free_wall && analyse(body, edge).is_err()))
-    .then(|| spline::roll(body, edge, curve, radii))
+            || free_wall && analyse(body, edge).is_err());
+    if !fits {
+        return None;
+    }
+    let error = match spline::roll(body, edge, curve, radii) {
+        Ok(result) => return Some(Ok(result)),
+        Err(error) => error,
+    };
+    // A wall that carries one of the edge's own on smoothly need not stop
+    // the ball, which can roll on along it: such a blend ends square at the
+    // vertex, as it does where that wall is flat.
+    let smooth = |v| {
+        let p = body.position(v);
+        boundary_fan(body, edge, faces, v).is_some_and(|stops| {
+            stops.iter().any(|stop| {
+                let there = stop.surface.normal_near(p);
+                (faces.iter()).any(|&f| {
+                    let own = surface_of(body, f).and_then(|s| s.normal_near(p));
+                    own.zip(there)
+                        .is_some_and(|(m, n)| m.cross(n).norm() <= 1e-9)
+                })
+            })
+        })
+    };
+    if !matches!(error, BlendError::TooLarge(_)) || ![a, b].into_iter().any(smooth) {
+        return Some(Err(error));
+    }
+    let square = |v| !curved(v) || smooth(v);
+    if radii[0] == radii[1] && square(a) && square(b) && analyse(body, edge).is_ok() {
+        return None;
+    }
+    // It is not known to be the radius that is at fault.
+    Some(Err(BlendError::Unsupported(
+        edge,
+        "an edge that runs on smoothly at one end and stops at a curved wall",
+    )))
 }
 
 pub(super) fn free_form_ring(body: &Body, edge: EdgeId) -> bool {

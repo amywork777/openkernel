@@ -1,7 +1,7 @@
 //! Blends along chains of edges that run smoothly into each other: lines
 //! and arcs round the rim of a rounded-rectangle plate.
 
-use openkernel_geom::Surface;
+use openkernel_geom::{Curve, Surface};
 use openkernel_math::{Point3, Vec3};
 use openkernel_model::{
     blend_edges, chamfer_edges, chamfer_edges_by, extrude, mass_properties, tessellate, BlendError,
@@ -256,5 +256,49 @@ fn open_both_rounded_rectangle_lids_across_toroidal_lips() {
         assert_valid("open tray", &open, closed.volume - count as f64 * area * t);
         let expected = closed.area + count as f64 * (perimeter * t - 2. * area);
         assert!((mass_properties(&open).unwrap().area - expected).abs() < 1e-8);
+    }
+}
+
+/// One edge of a smooth run by itself, where the run goes on round a hollow
+/// arc: there is nothing for the round to run out over, so it stops square.
+/// The radius was called too large.
+#[test]
+fn one_edge_beside_a_hollow_arc_stops_square() {
+    let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
+    let line = |x: f64, y: f64| ProfileSide::Line { to: p(x, y) };
+    let bend = ProfileSide::Arc {
+        to: p(15.0, 15.0),
+        centre: p(20.0, 15.0),
+        anticlockwise: false,
+    };
+    let sides = [
+        line(40.0, 0.0),
+        line(40.0, 10.0),
+        line(20.0, 10.0),
+        bend,
+        line(15.0, 30.0),
+        line(0.0, 30.0),
+        line(0.0, 0.0),
+    ];
+    let bracket = Profile::new(p(0.0, 0.0), Vec3::Z, &sides).unwrap();
+    let bracket = extrude(&bracket, Vec3::Z * 12.0).unwrap();
+    let before = mass_properties(&bracket).unwrap().volume;
+    let top = rim(&bracket, 12.0);
+    assert_eq!(top.len(), 7);
+    for edge in top {
+        let [a, b] = (bracket.edge_ends(edge).unwrap()).map(|v| bracket.position(v));
+        let straight = matches!(bracket.edge_curve(edge), Some((Curve::Line(_), _)));
+        for r in [0.5, 1.0, 3.0] {
+            let long = if straight {
+                a.distance(b)
+            } else {
+                PI / 2.0 * 5.0
+            };
+            // The ball rolls round the outside of the arc, a quarter turn.
+            let turn = if straight { 0.0 } else { PI / 4.0 };
+            let taken = long * r * r * (1.0 - PI / 4.0) + turn * r.powi(3) * (5.0 / 3.0 - PI / 2.0);
+            let round = blend_edges(&bracket, &[edge], r).unwrap();
+            assert_valid("one edge", &round, before - taken);
+        }
     }
 }
