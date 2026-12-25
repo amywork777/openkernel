@@ -973,10 +973,12 @@ passed over if the two faces can be seen to share no more than a sheet
 twice the tolerance thick, since the edges that cross the other face put
 there whatever points they share. That is judged from stretches known to
 hold each face (the vertices of a planar face with straight edges; a
-cylinder, cone or torus over the parameters the face's outline reaches)
+cylinder, cone or torus over the parameters the face's outline reaches;
+the control points of a spline surface, among which all of it lies)
 along the model's axes and along the faces' own directions: a plane's
-normal and the ways across its edges, or a surface's axis and the ways
-round it where the face's turn begins and ends. The faces' own directions
+normal and the ways across its edges, a surface's axis and the ways
+round it where the face's turn begins and ends, or the two ways across a
+spline's net and the way square to both. The faces' own directions
 make the answer the same however the bodies lie in space.
 A face that turns more than a quarter of the way round its axis is taken
 a quarter turn at a time, since the whole of it lies to no one side of

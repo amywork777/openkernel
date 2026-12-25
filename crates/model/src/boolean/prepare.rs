@@ -313,8 +313,10 @@ impl<'a> Prepared<'a> {
     /// What is known to hold a face, found from the face's geometry rather
     /// than drawn: for a planar face with straight edges and arcs, those; for
     /// a face on a cylinder, a cone or a torus, the surface over the
-    /// parameters its outline reaches. `None` for other faces, or if the
-    /// box of what was found does not hold every edge of the face.
+    /// parameters its outline reaches; for a face on a spline surface, the
+    /// surface's control points, among which the whole of it lies. `None`
+    /// for other faces, or if the box of what was found does not hold every
+    /// edge of the face.
     pub fn hold(&self, face: usize) -> Option<Hold> {
         let data = &self.faces[face];
         let hold = match data.surface {
@@ -347,6 +349,13 @@ impl<'a> Prepared<'a> {
                 }
             }
             Surface::Cylinder(_) | Surface::Cone(_) | Surface::Torus(_) => self.swept(face)?,
+            Surface::Nurbs(net) => {
+                let (rows, columns) = net.counts();
+                Hold::Net {
+                    points: net.points().to_vec(),
+                    corners: [0, columns - 1, (rows - 1) * columns].map(|i| net.points()[i]),
+                }
+            }
             _ => return None,
         };
         let spans = [Vec3::X, Vec3::Y, Vec3::Z].map(|way| hold.extent(way));
@@ -861,6 +870,13 @@ pub enum Hold {
         rho: (f64, f64),
         height: (f64, f64),
     },
+    /// The control points of a spline surface, which lies among them, and
+    /// three corners of their net: the first, and the far ones along its
+    /// two directions.
+    Net {
+        points: Vec<Point3>,
+        corners: [Point3; 3],
+    },
 }
 
 impl Hold {
@@ -914,6 +930,10 @@ impl Hold {
                 let up = span(&[height.0 * axis.dot(way), height.1 * axis.dot(way)]);
                 let base = centre.dot(way);
                 (base + out.0 + up.0, base + out.1 + up.1)
+            }
+            Hold::Net { points, .. } => {
+                let along: Vec<f64> = points.iter().map(|p| p.dot(way)).collect();
+                span(&along)
             }
         }
     }
@@ -971,6 +991,13 @@ impl Hold {
                     let e = radial[0] * u.cos() + radial[1] * u.sin();
                     ways.extend(axis.cross(e).normalized());
                 }
+                ways
+            }
+            Hold::Net { corners, .. } => {
+                let [origin, across, along] = *corners;
+                let sides = [across - origin, along - origin];
+                let mut ways: Vec<Vec3> = sides.iter().filter_map(|s| s.normalized()).collect();
+                ways.extend(sides[0].cross(sides[1]).normalized());
                 ways
             }
         }
