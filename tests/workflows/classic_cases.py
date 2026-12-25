@@ -743,6 +743,38 @@ def housings():
             faces = 14 if blend else 12
             case(name, body, whole, faces=faces)
             if not blend:
+                # A round up the wall ends on the boss, which curves away
+                # over it: strips of its section up to the boss's height there.
+                under = lambda x: c - math.sqrt(R * R - x * x)
+                steep = lambda x: R / math.sqrt(R * R - x * x)
+                for r in (0.5, 1.0, 0.8 * r1):
+                    S, M = drop * r * r, (5 / 3 - PI / 2) / 2 * r ** 3
+                    # From the wall in, by the angle round the ball.
+                    x = lambda q: h - r * (1 - math.cos(q))
+                    deep = lambda q: r * (1 - math.sin(q))
+                    over = lambda f: integral(lambda q: f(q) * r * math.sin(q), 0, PI / 2)
+
+                    def wall(low):
+                        gone = over(lambda q: deep(q) * (under(x(q)) - low))
+                        skin = (r * integral(lambda q: under(x(q)) - low, 0, PI / 2)
+                                - over(lambda q: under(x(q)) - low) - r * (y0 - low)
+                                + over(lambda q: deep(q) * steep(x(q))))
+                        return gone, skin
+
+                    # All of the outline from the plate's end to the boss.
+                    long = a / 2 - h - r1
+                    gone, skin = wall(t + r1)
+                    gone += long * S + PI / 2 * (r1 * S + M)
+                    skin += long * r * (PI / 2 - 2) - S + PI / 2 * (
+                        r * (PI / 2) * (r1 + r) - r * r - r1 * r - ((r1 + r) ** 2 - r1 ** 2) / 2)
+                    case(f"{name}-round-r{num(r)}", body + [("fillet", r, a / 2 - 1, t, 0)],
+                         (whole[0] - gone, whole[1] + skin), faces=faces + 3)
+                    # The one edge of the wall, with no blend at its foot.
+                    base, around0 = bend([("L", -a / 2, 0), ("L", a / 2, 0), ("L", a / 2, t), ("L", h, t),
+                                          ("L", h, y0), ("A", -h, y0, 0, c, "left"), ("L", -h, t), ("L", -a / 2, t)])
+                    gone, skin = wall(t)
+                    case(f"housing-{size}-bare-wall-r{num(r)}", raw + [("fillet", r, h, (t + y0) / 2, 0)],
+                         (base * w - gone, 2 * base + around0 * w + skin + S), faces=11)
                 continue
             # The round over the edge turns as much one way as the other in
             # all, so it takes what a straight one of its length would.

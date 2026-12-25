@@ -39,7 +39,9 @@ either kernel where a shape is at its limit.
 ## Results
 
 `Main` is OpenKernel before this work (133128d1), `Now` is with the fixes
-below, and OCCT is 8.0.1.1. All were run on 2026-12-24.
+below, and OCCT is 8.0.1.1. All were run on 2026-12-24, and `Now` again on
+2026-12-25 with the last three fixes. The 18 `sharp-round` and `bare-wall`
+cases of the `housing` family were added then and run on all three.
 
 ### The thin wall
 
@@ -109,10 +111,10 @@ on the solid, and extruded.
 | bend | 36 | 30 (6 refused) | 30 (6 refused) | 36 |
 | vary | 6 | 6 | 6 | 6 |
 | thread | 10 | 0 (10 refused) | 0 (10 refused) | 4 (6 wrong) |
-| housing | 80 | 28 (35 refused, 17 wrong) | 76 (2 refused, 2 wrong) | 79 (1 wrong) |
+| housing | 98 | 31 (44 refused, 23 wrong) | 96 (2 wrong) | 97 (1 wrong) |
 | corner | 68 | 9 (14 refused, 45 wrong) | 68 | 68 |
 | lean | 56 | 4 (1 refused, 51 wrong) | 54 (2 refused) | 56 |
-| **all** | 435 | **194 (119 refused, 122 wrong)** | **411 (20 refused, 4 wrong)** | **387 (29 refused, 19 wrong)** |
+| **all** | 453 | **197 (128 refused, 128 wrong)** | **431 (18 refused, 4 wrong)** | **405 (29 refused, 19 wrong)** |
 
 OpenKernel had no way to round a sketch's corners, which many of these start
 with. So that `Main` shows more than that, its classic run has the new sketch
@@ -156,6 +158,19 @@ brought the swing, among other things.
 - **Shell and offset** take out rounds that are left no radius, and move a
   face into or past a round.
 - **An edge that holes have cut apart** is rounded as one.
+- **A torus that touches a cylinder at exactly one point** (`housing-ring-*-gap0`,
+  item 3 of the issue) is cut. The curve where they meet is a figure eight,
+  and it is now followed up to the point where it crosses itself and out again
+  on the other side. STEP gets a vertex there for each side of the pinch.
+- **Rounds and chamfers that end on a round wall** stop on that wall's surface,
+  also where it has to be carried on past the edge, as at the pedestal line of
+  the issue on a body without the blend (`housing-*-bare-wall-*`). At a single
+  edge this was refused. In a chain (`housing-*-sharp-round-*`) it cut a small
+  flat bite out of the round part with no error.
+- **The one inward corner of a dart** (`corner-dart-rim-*`) now gets the swung
+  round at every size. It got the crease at some sizes and the swing at others,
+  both right. One assertion in `crates/model/tests/blend_rim.rs`, which
+  expected the crease, now expects the swing.
 - **One edge of a smooth run beside a hollow arc** can be rounded by itself.
   OCCT always rounds the whole run, so this is tested in Rust and not here.
 
@@ -170,12 +185,14 @@ offset past a round to be refused, and now check the exact solid it makes.
   section round a long coil within its tolerance. A change that sweeps it exists on the branch
   `workflows/long-helix-sweep`, but cutting or adding the coil then takes too
   long or leaves cut edges that do not close, so no case passes with it either.
-- **A torus that touches a cylinder at exactly one point**
-  (`housing-ring-*-gap0`, item 3 of the issue) is refused. The curve where
-  they meet crosses itself there. With the torus moved by 0.001 one way it
-  passes. Moved the other way (`gap0.001`) the solid is made as it always
-  was, but the referee's integrator does not converge on it, so it counts as
-  wrong. A second measurer puts its volume within 1e-6 of the exact one.
+- **A torus that all but touches a cylinder** (`housing-ring-*-gap0.001`). The
+  solid is made as it always was, but the referee's integrator does not
+  converge on it, so it counts as wrong. OCCT's own integrator puts its volume
+  within 2 parts in ten million of the exact one.
+- **A groove that closes to a point** (`housing-ring-*-gap0`) passes, but the
+  solid has nothing at that point: two of its faces meet two others there and
+  nowhere else. So the kernel does not call it manifold, and Python's
+  `is_valid()` is false for it with the reason in `problems()`.
 - **Bends with the outside rounded first.** Where the outside radius is large
   for the sheet, that round reaches past the inner edge, and the next step
   has no edge to pick. Inside first, all of them pass.
