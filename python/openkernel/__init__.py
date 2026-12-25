@@ -92,6 +92,15 @@ class Entity:
     center: tuple
     direction: tuple
     is_face: bool
+    radii: tuple = ()
+
+    @property
+    def radius(self):
+        """The radius of a circle, a cylinder or a sphere; None for the rest.
+
+        A torus has two, major and minor, in `radii`.
+        """
+        return self.radii[0] if len(self.radii) == 1 else None
 
 class ShapeList(list):
     def sort_by(self, axis=Axis.Z):
@@ -144,12 +153,22 @@ class Shape:
     def center(self):
         return self.mass_properties().center
 
+    def problems(self):
+        """Why the shape is not a single manifold solid with complete edges.
+
+        A list of sentences: faults in how the boundary fits together, places
+        where the shape is pinched to an edge or a point, separate lumps, and
+        edges without all of their geometry. Empty when there are none.
+        """
+        return self._solid.faults()
+
     def is_valid(self):
-        return self._solid.valid()
+        """Whether the shape is one manifold solid with complete edge geometry."""
+        return not self.problems()
 
     def _entities(self, faces):
-        return ShapeList(Entity(self, i, GeomType(k), tuple(c), tuple(d), faces)
-                         for i, k, c, d in self._solid.entities(faces))
+        return ShapeList(Entity(self, i, GeomType(k), tuple(c), tuple(d), faces, tuple(r))
+                         for i, k, c, d, r in self._solid.entities(faces))
 
     def faces(self):
         return self._entities(True)

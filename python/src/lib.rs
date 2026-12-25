@@ -17,7 +17,15 @@ struct Solid {
 }
 type MassData = (f64, f64, [f64; 3], [[f64; 3]; 3]);
 type MeshData = (Vec<[f64; 3]>, Vec<[u32; 3]>);
-type EntityData = (usize, String, [f64; 3], [f64; 3]);
+/// An index, a kind, a centre, a direction and the radii that say its size.
+type EntityData = (usize, String, [f64; 3], [f64; 3], Vec<f64>);
+/// The curve an edge runs along, without the interval of it that it covers.
+fn whole(curve: &Curve) -> &Curve {
+    match curve {
+        Curve::Trimmed(t) if matches!(t.basis(), Curve::Line(_) | Curve::Circle(_)) => t.basis(),
+        _ => curve,
+    }
+}
 #[pymethods]
 impl Solid {
     fn boolean(&self, other: &Solid, op: &str) -> PyResult<Self> {
@@ -51,8 +59,8 @@ impl Solid {
             .map_err(err)?;
         Ok((mesh.points.into_iter().map(a).collect(), mesh.triangles))
     }
-    fn valid(&self) -> bool {
-        check(&self.body).is_empty()
+    fn faults(&self) -> Vec<String> {
+        m::solid_faults(&self.body)
     }
     fn self_intersections(&self, chord: f64) -> PyResult<sheets::IntersectionData> {
         sheets::surface_report(&self.body, chord)
@@ -97,11 +105,15 @@ impl Solid {
                         normal += n;
                         weight += w;
                     }
-                    let kind = self
-                        .body
-                        .face(id)
-                        .surface
-                        .and_then(|s| self.body.surface(s).def.as_basic())
+                    let surface = (self.body.face(id).surface)
+                        .and_then(|s| self.body.surface(s).def.as_basic());
+                    let radii = match surface {
+                        Some(Surface::Cylinder(c)) => vec![c.radius],
+                        Some(Surface::Sphere(c)) => vec![c.radius],
+                        Some(Surface::Torus(c)) => vec![c.major_radius, c.minor_radius],
+                        _ => Vec::new(),
+                    };
+                    let kind = surface
                         .map(|s| match s {
                             Surface::Plane(_) => "PLANE",
                             Surface::Cylinder(_) => "CYLINDER",
@@ -120,6 +132,7 @@ impl Solid {
                             Vec3::ZERO
                         }),
                         a(normal.normalized().unwrap_or(Vec3::ZERO)),
+                        radii,
                     )
                 })
                 .collect())
@@ -129,7 +142,13 @@ impl Solid {
                 .edges()
                 .map(|id| {
                     let edge = self.body.edge(id);
-                    let curve = edge.curve.and_then(|c| self.body.curve(c).def.as_basic());
+                    let curve = (edge.curve)
+                        .and_then(|c| self.body.curve(c).def.as_basic())
+                        .map(whole);
+                    let radii = match curve {
+                        Some(Curve::Circle(c)) => vec![c.radius],
+                        _ => Vec::new(),
+                    };
                     let (kind, centre, dir) = match curve {
                         Some(Curve::Circle(c)) => ("CIRCLE", c.centre, c.normal),
                         Some(Curve::Line(c)) => {
@@ -155,7 +174,7 @@ impl Solid {
                         }
                         None => ("OTHER", Vec3::ZERO, Vec3::ZERO),
                     };
-                    (id.index(), kind.into(), a(centre), a(dir))
+                    (id.index(), kind.into(), a(centre), a(dir), radii)
                 })
                 .collect())
         }

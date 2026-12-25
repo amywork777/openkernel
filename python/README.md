@@ -67,14 +67,26 @@ plane. This intentionally does not duplicate build123d's alignment defaults.
   Face centers/normals are area-weighted tessellation estimates. Axis filtering
   means parallel face normal or straight edge tangent; circle direction is its
   axis. Spline edge positions/directions are evaluated at the parameter midpoint.
+  `radius` is that of a circular edge or a cylindrical or spherical face, and
+  `None` for the rest; `radii` holds it too, and the major and minor radius of
+  a torus. `edges().filter_by(lambda e: e.radius == 3)` picks one of several
+  concentric circles.
 - `Locations`, `GridLocations`, and `PolarLocations` support nested translations.
   Polar locations place copies without rotating them. `Shape.rotate()` handles
   rotation explicitly. Context state uses `ContextVar` and restores on errors.
 - `mass_properties()` returns volume, area, center of mass and centroidal
-  inertia at unit density. `is_valid()` calls the topology checker.
+  inertia at unit density.
+- `is_valid()` is true for a single manifold solid with complete edge geometry,
+  and `problems()` lists in words what keeps a shape from being one: faults the
+  topology checker finds, edges or points at which the shape is pinched to
+  nothing, more than one separate solid, and edges without all of their curve.
+  A shape can be exact and still not be valid in this sense, such as two blocks
+  that touch along an edge.
 - STEP AP242, text XT and ASCII STL export are available. Native unsupported
-  geometry errors propagate as `ValueError`; general/nonmanifold STEP requires
-  the separate kernel boundary-exchange API and is not silently downgraded.
+  geometry errors propagate as `ValueError`. A solid pinched at a point is
+  written to STEP with a vertex for each side of the pinch; one pinched along
+  an edge requires the separate kernel boundary-exchange API and is not
+  silently downgraded.
 
 ## Mesh display
 
