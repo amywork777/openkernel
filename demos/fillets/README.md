@@ -65,11 +65,31 @@ OpenKernel gets wrong; `results.json` has all 64.
 | OpenKernel at a2956f5f | 34 | 30 | 0 | |
 | OpenKernel at 53abf2ce | 46 | 18 | 0 | |
 | OpenKernel at a92783eb | 49 | 15 | 0 | |
+| OpenKernel at 4153b9e3 | 50 | 14 | 0 | |
 | Open CASCADE 8.0.1 | 43 | 10 | 9 | 1 built unmeasured, 1 crashed |
 
-Twenty cases moved and none was lost. Every STEP file of a case that
+These rows are the bench's own adapter for OpenKernel, unchanged.
+Twenty-one cases moved and none was lost. Every STEP file of a case that
 passed at an earlier commit comes out the same, byte for byte, at each
-later one.
+later one, but for one at 4153b9e3: `spline-boss-rim` has the same faces
+and still passes, with coordinates that differ in the thirteenth place
+(the nearest point of a spline face is now looked for from more than one
+start).
+
+**With constructors the bench's adapter does not have** (a second
+adapter kept beside the official one in a private copy of the bench, not
+part of brep-bench and not the number above): 62 pass, 2 refused, 0
+wrong at 4153b9e3. The twelve more are cases the bench's adapter
+answers with "not yet implemented in this adapter". Eleven ask for a
+round whose section is not a circle or whose radius changes along the
+edge: `conic-edge`, `g2-edge`, `elliptic-section-cylinder-rim`,
+`parabolic-cylinder-rim`, `polynomial-round-with-zero-end-curvature`,
+`spherical-octant-variable-round` and the five `variable-radius-*`
+cases. The twelfth, `nurbs-cylinder-rim`, is an ordinary round on a
+cylinder whose side is one rational spline face. Each is built by the
+kernel's own blend and graded by the same measurer against the same
+exact volume and area; the rows the official adapter passes are the same
+in both runs.
 
 - `round-swallowing-a-tiny-face`, wrong before: one round now takes both
   edges of a strip too narrow for the ball.
@@ -108,14 +128,31 @@ later one.
   rest on the freeform top past its border. Volume and area agree with
   the bench's to five and one parts in a million million; Open CASCADE's
   area is out by two parts in a million, which the bench marks wrong.
+- `vane-on-a-spherical-crown`, refused before: the sections of a round
+  between parallel planes are laid only where the edge crosses them all,
+  so a vane that runs out over a crown is rounded as far as it goes.
 
-Of the 15 refusals, 13 are cases the bench adapter has no constructor
-for, one (`drafted-cross-inside-corners-run-into-its-rounds`) has no
-settled answer in the bench, and one is the kernel's:
-`vane-on-a-spherical-crown`. Open CASCADE passes 8 cases that OpenKernel
-does not (1 the kernel refuses, 7 the adapter cannot build); OpenKernel
-passes 14 that Open CASCADE does not (10 it refuses, 3 it gets wrong, 1
-it crashes on); 35 pass in both.
+Of the 14 refusals, 13 are cases the bench adapter has no constructor
+for, and one (`drafted-cross-inside-corners-run-into-its-rounds`, which
+has no settled answer in the bench) the kernel refuses: two of its
+surfaces touch along the curve where they would meet. Open CASCADE
+passes 7 cases that OpenKernel does not, all of them ones the adapter
+cannot build; OpenKernel passes 14 that Open CASCADE does not (10 it
+refuses, 3 it gets wrong, 1 it crashes on); 36 pass in both. With the
+further constructors Open CASCADE passes none that OpenKernel does not,
+and OpenKernel passes 19 that Open CASCADE does not (10 refused, 8
+wrong, 1 crashed). The two left are the drafted cross and
+`pocket-floor-round-eased-through-tighter-corners`, which has no
+constructor in either adapter.
+
+Rounds with other sections (`BlendSection`: a conic, an ellipse, one
+that leaves each face with no curvature, a Bezier curve given by its
+points) and rounds whose radius changes along the edge are in the
+kernel from c0ccfaa7 and in the Python module as `blend`,
+`tapered_fillet` and `variable_fillet`. Two rounds with curved sections
+that share a face and meet at a corner are refused: the curve where they
+cross would have to end at a point where the two surfaces are tangent,
+which the kernel's intersection curves cannot yet do.
 
 One wrong answer that the bench has no case for was found and fixed on
 the way. The round of a pocket's wall over a floor thinner than twice the
