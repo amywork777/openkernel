@@ -10,7 +10,7 @@
 //! ordinary booleans, so chamfers that meet at a corner cut each other
 //! there and the corner comes to a point where their flats cross.
 
-use crate::blend::mitre::{mitre, Reach};
+use crate::blend::mitre::{at_face, mitre, Reach};
 use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
 use crate::boolean::{intersect, subtract, unite};
 use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
@@ -119,6 +119,7 @@ impl Cut {
         Some(Reach {
             held: &self.held,
             steps,
+            round: false,
         })
     }
 
@@ -352,9 +353,10 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                 let length = start.distance(end);
                 let along = (end - start) / length;
                 let own = cut.contacts();
-                let mitres = ends.map(|v| {
+                let mitres = [(ends[0], -along), (ends[1], along)].map(|(v, leaving)| {
                     let others = cuts.values().filter_map(Cut::contacts);
-                    (own.as_ref()).and_then(|own| mitre(body, v, own, others))
+                    let own = own.as_ref()?;
+                    mitre(body, v, own, others).or_else(|| at_face(body, v, own, leaving))
                 });
                 let past = |k: usize, leaving: Vec3| match &mitres[k] {
                     Some(mitre) => mitre.past,

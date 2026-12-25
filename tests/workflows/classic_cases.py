@@ -928,9 +928,133 @@ def corners():
                 (0.0, 2 * size + 84 * h), d, kind, "rim", 10, -2.0)
 
 
+# Rounds and chamfers that end at drafted faces ------------------------------
+
+def leaning():
+    """Walls that do not lean alike, as when only one side of a part is
+    drafted. A round or chamfer along an edge ends in the plane of the face
+    it meets, and two of them run on until they meet. So a level section is
+    the outline with every side moved by its own amount, and the length at
+    each level is known."""
+    tan = lambda degrees: math.tan(math.radians(degrees))
+    cos = lambda degrees: math.cos(math.radians(degrees))
+    sin = lambda degrees: math.sin(math.radians(degrees))
+
+    def edge(kind, d, lean):
+        """How high up a wall that leans back by `lean` the cut or fill goes,
+        how far out from the foot of the wall it is at a height, and the
+        length of its outline for a unit of height."""
+        if kind == "fillet":
+            away = d * math.tan(PI / 4 - math.radians(lean) / 2)
+            root = lambda z: math.sqrt(z * (2 * d - z))
+            return d * (1 - sin(lean)), lambda z: away - root(z), lambda z: d / root(z)
+        slope = (1 + sin(lean)) / cos(lean)
+        return d * cos(lean), lambda z: d - z * slope, lambda z: math.hypot(1, slope)
+
+    def moved(points, out):
+        """Area, and the length of each side, with side i moved out by out[i]."""
+        n, rows = len(points), []
+        for k in range(n):
+            (ax, ay), (bx, by) = points[k], points[(k + 1) % n]
+            long = math.hypot(bx - ax, by - ay)
+            x, y = (by - ay) / long, (ax - bx) / long
+            rows.append((x, y, x * ax + y * ay + out[k]))
+        ends = []
+        for k in range(n):
+            (a, b, e), (c, f, g) = rows[k - 1], rows[k]
+            det = a * f - b * c
+            ends.append(((e * f - b * g) / det, (a * g - e * c) / det))
+        pairs = list(zip(ends, ends[1:] + ends[:1]))
+        return (sum(p[0] * q[1] - q[0] * p[1] for p, q in pairs) / 2, [math.dist(p, q) for p, q in pairs])
+
+    t, h = 6.0, 12.0
+    pad = [(0, 0), (36, 0), (36, 26), (0, 26)]
+    ell = [(0, 0), (30, 0), (30, 12), (12, 12), (12, 30), (0, 30)]
+    for name, points, leans, foot in (
+            ("pad-one", pad, (0, 10, 0, 0), True), ("pad-three", pad, (3, 10, 0, -6), True),
+            ("ell-one", ell, (0, 0, 10, 0, 0, 0), False), ("ell-two", ell, (0, 0, 8, -5, 0, 0), False),
+            ("ell-foot", ell, (2, 0, 8, 3, 0, 5), True)):
+        level = 0 if foot else h
+        middle = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in zip(points, points[1:] + points[:1])]
+        steps = [("prism", 0, h, *lines(points[1:] + points[:1]))]
+        if foot:
+            steps = [("box", -30, -30, -t, 70, 60, 0)] + steps + [("add",)]
+        for (x, y), lean in zip(middle, leans):
+            if lean:
+                steps.append(("draft", lean, level, x, y, h / 2))
+        s = 1 if foot else -1
+        # `z` is the distance from the flat face, up from a foot or down from
+        # a rim.
+        bare = lambda z: moved(points, [-s * z * tan(a) for a in leans])
+        for kind in ("fillet", "chamfer"):
+            for d in (1.0, 3.0):
+                sides = [edge(kind, d, a) for a in leans]
+                tops = [top for top, _, _ in sides]
+
+                def full(z):
+                    return moved(points, [s * (out(z) if z < top else -z * tan(a))
+                                          for (top, out, _), a in zip(sides, leans)])
+
+                most = max(tops)
+                volume = (integral(lambda z: full(z)[0], 0, most, tops)
+                          + integral(lambda z: bare(z)[0], most, h))
+                skin = sum(
+                    integral(lambda z: full(z)[1][k] * run(z), 0, top, tops)
+                    + integral(lambda z: full(z)[1][k], top, most, tops) / cos(a)
+                    + integral(lambda z: bare(z)[1][k], most, h) / cos(a)
+                    for k, ((top, _, run), a) in enumerate(zip(sides, leans)))
+                first = moved(points, [s * out(0.0) for _, out, _ in sides])[0]
+                if foot:
+                    volume += 100 * 90 * t
+                    skin += 2 * 100 * 90 + 2 * 190 * t - first + bare(h)[0]
+                else:
+                    skin += first + bare(h)[0]
+                picks = [w for x, y in middle for w in (x, y, level)]
+                case(f"lean-{name}-{kind}{num(d)}", steps + [(kind, d, *picks)], (volume, skin),
+                     faces=2 * len(points) + (7 if foot else 2))
+
+    # One edge that ends at a drafted face: the open end of a bracket, the
+    # riser of a step, and the wall of an inside corner.
+    for lean in (8.0, -8.0, 2.0):
+        k, c = tan(lean), cos(lean)
+        long = lambda z: 40 - z * k  # of the bracket at a height
+        walls = integral(long, 0, 26) + integral(long, 0, 6) + integral(long, 6, 26)
+        bracket = ([("box", 0, 0, 0, 40, 40, 6), ("box", 0, 0, 6, 40, 10, 26), ("add",),
+                    ("draft", lean, 0, 40, 20, 3, 40, 5, 20)],
+                   40 * integral(long, 0, 6) + 10 * integral(long, 6, 26),
+                   440 + 440 / c + 1600 + 10 * long(26) + 30 * long(6) + walls,
+                   (20, 10, 6), 1, lambda z: long(6 + z), 1 + 1 / c)
+        back = lambda z: 10 - z * k  # of the riser over the step
+        riser = integral(back, 0, 20)
+        step = ([("box", 0, 0, 0, 40, 20, 10), ("box", 0, 0, 10, 10, 20, 30), ("add",),
+                 ("draft", lean, 10, 10, 10, 20)],
+                8000 + 20 * riser,
+                800 + 2 * 400 + 2 * 200 + 600 + 20 * back(20) + 400 + 400 / c + 2 * riser,
+                (25, 0, 10), -1, lambda z: 30 - z * k, 1 / c - 1)
+        wall = lambda z: 10 - z * k
+        inside = ([("box", 0, 0, -6, 40, 40, 0), ("box", 0, 0, 0, 40, 10, 20), ("add",),
+                   ("box", 0, 0, 0, 10, 40, 20), ("add",), ("draft", lean, 0, 10, 25, 10)],
+                  1600 * 6 + 400 * 20 + 30 * integral(wall, 0, 20),
+                  # Under, round the plate, the floor, the tops, the outer
+                  # walls, the ends, and the two inner walls.
+                  1600 + 960 + 900 + 400 + 30 * wall(20) + 1600 + 200 + integral(wall, 0, 20)
+                  + integral(lambda z: 40 - wall(z), 0, 20) + 600 / c,
+                  (25, 10, 0), 1, lambda z: 30 + z * k, 1 - 1 / c)
+        for name, (steps, volume, area, at, s, run, ends) in (("bracket", bracket), ("step", step), ("inside", inside)):
+            for kind in ("fillet", "chamfer"):
+                for d in (2.0, 5.0):
+                    top, out, along = edge(kind, d, 0.0)
+                    section = d * d * (1 - PI / 4 if kind == "fillet" else 0.5)
+                    more = integral(lambda z: out(z) * run(z), 0, top)
+                    skin = integral(lambda z: along(z) * run(z), 0, top) - d * run(0) - integral(run, 0, d)
+                    case(f"lean-{name}{num(lean)}-{kind}{num(d)}", steps + [(kind, d, *at)],
+                         (volume + s * more, area + skin + ends * section),
+                         faces={"bracket": 9, "step": 9, "inside": 10}[name])
+
+
 def main():
     for family in (shells, holes, consumed, chamfers, bosses, coincident, offsets, turned, bent, varied, threads,
-                   housings, corners):
+                   housings, corners, leaning):
         family()
     text = KEY + "\n" + "\n\n".join(CASES) + "\n"
     path = HERE / "classic_cases.txt"

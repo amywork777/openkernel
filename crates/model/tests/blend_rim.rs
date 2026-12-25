@@ -508,6 +508,216 @@ fn rounds_and_chamfers_meet_round_a_corner_with_a_sharp_upright() {
     }
 }
 
+/// The outline with every side moved out by its own distance.
+fn moved(corners: &[(f64, f64)], out: &[f64]) -> f64 {
+    let n = corners.len();
+    let side = |i: usize| {
+        let ((ax, ay), (bx, by)) = (corners[i % n], corners[(i + 1) % n]);
+        let long = (bx - ax).hypot(by - ay);
+        let (nx, ny) = ((by - ay) / long, (ax - bx) / long);
+        (nx, ny, nx * ax + ny * ay + out[i % n])
+    };
+    let points: Vec<(f64, f64)> = (0..n)
+        .map(|i| {
+            let ((a, b, e), (c, d, f)) = (side(i + n - 1), side(i));
+            let det = a * d - b * c;
+            ((e * d - b * f) / det, (a * f - e * c) / det)
+        })
+        .collect();
+    let twice = |i: usize| {
+        let ((ax, ay), (bx, by)) = (points[i], points[(i + 1) % n]);
+        ax * by - ay * bx
+    };
+    (0..n).map(twice).sum::<f64>() / 2.0
+}
+
+/// The same between walls that lean by different angles, whose rounds are of
+/// different heights: each runs on until the other's own surface stops it.
+/// Every level section is the outline with each side moved by its own amount.
+#[test]
+fn walls_that_lean_differently_meet_round_a_corner() {
+    let pad: &[(f64, f64)] = &[(0., 0.), (36., 0.), (36., 26.), (0., 26.)];
+    let ell: &[(f64, f64)] = &[
+        (0., 0.),
+        (30., 0.),
+        (30., 12.),
+        (12., 12.),
+        (12., 30.),
+        (0., 30.),
+    ];
+    let cases: [(&[(f64, f64)], &[f64], bool); 5] = [
+        (pad, &[0., 10., 0., 0.], true),
+        (pad, &[3., 10., 0., -6.], true),
+        (ell, &[0., 0., 10., 0., 0., 0.], false),
+        (ell, &[0., 0., 8., -5., 0., 0.], false),
+        (ell, &[2., 0., 8., 3., 0., 5.], true),
+    ];
+    let mut refused: Vec<String> = Vec::new();
+    for (k, (shape, leans, foot)) in cases.into_iter().enumerate() {
+        let n = shape.len();
+        let height = if foot { 0.0 } else { 12.0 };
+        let mut body = on_a_plate(shape, foot);
+        let neutral = Plane::new(Vec3::Z * height, Vec3::Z, Vec3::X).unwrap();
+        let middle = |i: usize| {
+            let ((ax, ay), (bx, by)) = (shape[i], shape[(i + 1) % n]);
+            (0.5 * (ax + bx), 0.5 * (ay + by))
+        };
+        for (i, lean) in leans.iter().enumerate().filter(|(_, lean)| **lean != 0.0) {
+            let (x, y) = middle(i);
+            let wall = (body.faces_of_edge(at(&body, x, y, height)).into_iter())
+                .find(|&f| {
+                    !flat_at(&body, height)
+                        .iter()
+                        .all(|&e| body.faces_of_edge(e).contains(&f))
+                })
+                .unwrap();
+            body = draft_faces(&body, &[wall], &neutral, Vec3::Z, lean.to_radians()).unwrap();
+        }
+        let rim: Vec<EdgeId> = (0..n)
+            .map(|i| at(&body, middle(i).0, middle(i).1, height))
+            .collect();
+        let sign = if foot { 1.0 } else { -1.0 };
+        let before = volume(&body);
+        for d in [0.5, 1.0, 3.0] {
+            // How far out a side is at a level `z` from the flat face, bare
+            // and with its round or chamfer.
+            let bare = |lean: f64, z: f64| -z * lean.to_radians().tan();
+            let ball = |lean: f64, z: f64| {
+                let (sin, away) = (lean.to_radians().sin(), PI / 4.0 - lean.to_radians() / 2.0);
+                if z >= d * (1.0 - sin) {
+                    return bare(lean, z);
+                }
+                d * away.tan() - (d * d - (d - z) * (d - z)).max(0.0).sqrt()
+            };
+            let slope = |lean: f64, z: f64| {
+                let (sin, cos) = lean.to_radians().sin_cos();
+                if z >= d * cos {
+                    return bare(lean, z);
+                }
+                d - z * (1.0 + sin) / cos
+            };
+            let sum = |top: &dyn Fn(f64) -> f64, side: &dyn Fn(f64, f64) -> f64| -> f64 {
+                let mut stops: Vec<f64> = leans.iter().map(|&lean| top(lean).sqrt()).collect();
+                stops.push(0.0);
+                stops.sort_by(f64::total_cmp);
+                stops.dedup();
+                let more = |t: f64| {
+                    let at = |f: &dyn Fn(f64, f64) -> f64| -> f64 {
+                        let out: Vec<f64> = leans.iter().map(|&l| sign * f(l, t * t)).collect();
+                        moved(shape, &out)
+                    };
+                    sign * (at(side) - at(&bare)) * 2.0 * t
+                };
+                // Simpson over the root of the height, between the tops.
+                let steps = 2000;
+                (stops.windows(2))
+                    .map(|w| {
+                        let h = (w[1] - w[0]) / f64::from(steps);
+                        let weight = |k| match k {
+                            k if k == 0 || k == steps => 1.0,
+                            k if k % 2 == 1 => 4.0,
+                            _ => 2.0,
+                        };
+                        (0..=steps)
+                            .map(|k| weight(k) * more(w[0] + h * f64::from(k)))
+                            .sum::<f64>()
+                            * h
+                            / 3.0
+                    })
+                    .sum()
+            };
+            let name = format!("case {k} size {d}");
+            match blend_edges(&body, &rim, d) {
+                Ok(rounded) => {
+                    let more = sum(&|lean| d * (1.0 - lean.to_radians().sin()), &ball);
+                    same(sign * (volume(&rounded) - before), more);
+                }
+                Err(e) => refused.push(format!("{name}: {e}")),
+            }
+            let cut = chamfer_edges(&body, &rim, d).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let more = sum(&|lean| d * lean.to_radians().cos(), &slope);
+            same(sign * (volume(&cut) - before), more);
+        }
+    }
+    // Where two rounds cross, the curve between them runs out smoothly on the
+    // lower one's wall, and the Boolean finds that point only to about 1e-7.
+    // At these sizes it cannot sort out the ends, and says so.
+    let known = [
+        "case 2 size 0.5",
+        "case 3 size 0.5",
+        "case 3 size 1",
+        "case 4 size 1",
+    ];
+    for name in &refused {
+        assert!(
+            known.iter().any(|k| name.starts_with(&format!("{k}:"))),
+            "{name}"
+        );
+    }
+}
+
+/// A round or chamfer that ends at a drafted face ends in its plane. It ended
+/// square to its edge: short of a wall that leans away, and out past the open
+/// end of a part that does.
+#[test]
+fn an_edge_ends_in_the_plane_of_a_drafted_face() {
+    let at_corner = |x: f64, y: f64, z: f64, size: [f64; 3]| {
+        let centre = Point3::new(x + size[0] / 2., y + size[1] / 2., z);
+        block(&Frame::at(centre), size[0], size[1], size[2]).unwrap()
+    };
+    let flat_wall = |body: &Body, x: f64| -> Vec<openkernel_topo::FaceId> {
+        (body.faces())
+            .filter(|&f| {
+                let edges: Vec<EdgeId> = (body.edges())
+                    .filter(|&e| body.faces_of_edge(e).contains(&f))
+                    .collect();
+                edges.iter().all(|&e| {
+                    let ends = body.edge_ends(e).unwrap().map(|v| body.position(v));
+                    ends.iter().all(|p| (p.x - x).abs() < 1e-9)
+                })
+            })
+            .collect()
+    };
+    // The body, the wall to draft and the level it turns about, the edge, its
+    // length there, how the length changes with the distance from the flat
+    // face for a unit of tan(draft), and whether material is added.
+    let plate = at_corner(0., 0., 0., [40., 40., 6.]);
+    let bracket = unite(&plate, &at_corner(0., 0., 6., [40., 10., 20.])).unwrap();
+    let step = unite(
+        &at_corner(0., 0., 0., [40., 20., 10.]),
+        &at_corner(0., 0., 10., [10., 20., 20.]),
+    )
+    .unwrap();
+    let inside = unite(&bracket, &at_corner(0., 0., 6., [10., 40., 20.])).unwrap();
+    let cases = [
+        (&bracket, 40., 6., [20., 10.], 40., -1., 1.),
+        (&step, 10., 10., [25., 0.], 30., -1., -1.),
+        (&inside, 10., 6., [25., 10.], 30., 1., 1.),
+    ];
+    for (k, (body, x, level, [ex, ey], long, grows, sign)) in cases.into_iter().enumerate() {
+        for lean in [8.0_f64, -8.0, 1.0] {
+            let slope = lean.to_radians().tan();
+            let neutral = Plane::new(Vec3::Z * level, Vec3::Z, Vec3::X).unwrap();
+            let walls = flat_wall(body, x);
+            let body = draft_faces(body, &walls, &neutral, Vec3::Z, lean.to_radians()).unwrap();
+            let edge = at(&body, ex, ey, level);
+            let before = volume(&body);
+            for d in [1.0, 4.0_f64] {
+                let name = format!("case {k} lean {lean} size {d}");
+                let rounded =
+                    blend_edges(&body, &[edge], d).unwrap_or_else(|e| panic!("{name}: {e}"));
+                let more =
+                    long * d * d * (1. - PI / 4.) + grows * slope * d.powi(3) * (5. / 6. - PI / 4.);
+                same(sign * (volume(&rounded) - before), more);
+                let cut =
+                    chamfer_edges(&body, &[edge], d).unwrap_or_else(|e| panic!("{name}: {e}"));
+                let more = long * d * d / 2. + grows * slope * d.powi(3) / 6.;
+                same(sign * (volume(&cut) - before), more);
+            }
+        }
+    }
+}
+
 /// The same where an arc meets a line: half a disc standing on a plate, and
 /// on the side of a bar.
 #[test]

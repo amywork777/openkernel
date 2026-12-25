@@ -325,7 +325,11 @@ impl Rolled {
     fn contacts(&self, radius: f64) -> mitre::Reach<'_> {
         let centre = self.point + self.to_centre(radius);
         let steps = [0, 1].map(|k| self.touch(k, self.point, centre) - self.point);
-        mitre::Reach { held: self, steps }
+        mitre::Reach {
+            held: self,
+            steps,
+            round: true,
+        }
     }
 
     /// How far the tool's outline reaches from the edge.
@@ -1266,7 +1270,13 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                                         && in_line(body, held, h)
                                 })
                                 .unwrap_or(held);
-                            -run_on(body, there, vertex, leaving, radius)?
+                            let own = there.contacts(radius);
+                            if let Some(end) = mitre::at_face(body, vertex, &own, leaving) {
+                                mitres.push(end);
+                                -mitres[mitres.len() - 1].past
+                            } else {
+                                -run_on(body, there, vertex, leaving, radius)?
+                            }
                         }
                     };
                 }
