@@ -1176,14 +1176,18 @@ cross, which are equally far from a knife edge, the ball's centre is the
 one on the faces' side. The tool is the sliver between the wall, the
 groove and the ball, and takes the edge itself away.
 
-The ball of a straight edge's tool rolls on the two faces, so the two
-points where it rests on them, half way along the edge, must be on the
-body as it stands when the tool is applied. A ball too large for a face
-rests on its surface out beyond the face; one that reaches past another
-round rests where that round has already been cut. Either is refused as
-`TooLarge`: two rounds of a groove's knife edges larger than the groove
-would each rest on the half the other takes, and a tool made regardless
-cuts a shape that is no round between the two faces.
+The ball of a straight edge's tool rolls on the two faces, so each of
+the two lines along which it rests on them must be on the body, as it
+stands when the tool is applied, somewhere along the edge. The line is
+cut where a ray along it meets the body and one piece between cuts has
+only to be on it: a round runs on across the mouth of a hole or a
+notch, where the ball rests on nothing for a while, and is right there.
+A ball too large for a face rests on its surface out beyond the face
+all the way along; one that reaches past another round rests where that
+round has already been cut. Either is refused as `TooLarge`: two rounds
+of a groove's knife edges larger than the groove would each rest on the
+half the other takes, and a tool made regardless cuts a shape that is
+no round between the two faces.
 
 A partial circular rim can run through a planar stop. For a concave
 rim the additive tool is first clipped to the stop planes, so the

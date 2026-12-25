@@ -1301,9 +1301,9 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         sides.insert(tools.len(), (first, beside));
         tools.push((rolled[&first].convex, tool));
     }
-    // Where the ball of each straight edge's tool rests on the two faces,
-    // half way along the edge, by the tool's place among the tools.
-    let mut rests: BTreeMap<usize, (EdgeId, [Point3; 2])> = BTreeMap::new();
+    // The two lines along which the ball of each straight edge's tool
+    // rests on the faces, by the tool's place among the tools.
+    let mut rests: BTreeMap<usize, (EdgeId, [[Point3; 2]; 2])> = BTreeMap::new();
     for held in rolled.values().filter(|h| !chained.contains(&h.edge)) {
         let tool = match held.shape {
             Shape::Round { centre, axis } => {
@@ -1329,10 +1329,10 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                 )?
             }
             Shape::Straight { ends } => {
-                let ball = held.point + held.to_centre(radius);
-                let touches = [0, 1].map(|k| held.touch(k, held.point, ball));
-                rests.insert(tools.len(), (held.edge, touches));
                 let [start, end] = ends.map(|v| body.position(v));
+                let ball = held.to_centre(radius);
+                let lines = [0, 1].map(|k| [start, end].map(|p| held.touch(k, p, p + ball)));
+                rests.insert(tools.len(), (held.edge, lines));
                 let length = start.distance(end);
                 let along = (end - start) / length;
                 // How far the tool starts and stops short of each end
@@ -1362,21 +1362,33 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
         result = roll_ring(&result, edge, radius)?;
     }
     for (n, (convex, tool)) in tools.iter().enumerate() {
-        // The ball rolls on the two faces, so where it rests on each must
-        // be a place on the body as it stands. A ball too large for a
-        // face rests on its surface out beyond it, and one that reaches
-        // past another round rests where that round has already been
-        // cut: a tool made to either would leave a shape that is no
-        // round between the two faces.
-        if let Some((edge, touches)) = rests.get(&n) {
+        // The ball rolls on the two faces, so somewhere along the edge it
+        // must rest on each, on the body as it stands. It need not all
+        // the way: a round runs on across the mouth of a hole. But a ball
+        // too large for a face rests on its surface out beyond it from
+        // end to end, and one that reaches past another round rests
+        // where that round has already been cut, and a tool made to
+        // either leaves a shape that is no round between the two faces.
+        // The line of rest is in the face's surface, so the body's other
+        // faces cross it where the face begins and ends.
+        if let Some((edge, lines)) = rests.get(&n) {
             if let Ok(probe) = Probe::new(&result) {
-                let off = |&p| {
-                    matches!(
-                        probe.contains(p),
-                        Ok(Enclosure::Inside | Enclosure::Outside)
-                    )
+                let rests_on = |&[from, to]: &[Point3; 2]| {
+                    let length = from.distance(to);
+                    let mut cuts = vec![0.0, length];
+                    match probe.ray(from, to - from) {
+                        Ok(hits) => cuts.extend(hits.iter().map(|hit| hit.distance)),
+                        Err(_) => cuts.extend((1..16).map(|k| length * f64::from(k) / 16.0)),
+                    }
+                    cuts.retain(|&d| d <= length);
+                    cuts.sort_by(f64::total_cmp);
+                    cuts.windows(2).any(|pair| {
+                        let middle = from.lerp(to, 0.5 * (pair[0] + pair[1]) / length);
+                        let found = probe.contains(middle);
+                        !matches!(found, Ok(Enclosure::Inside | Enclosure::Outside))
+                    })
                 };
-                if touches.iter().any(off) {
+                if !lines.iter().all(rests_on) {
                     return Err(BlendError::TooLarge(*edge));
                 }
             }
