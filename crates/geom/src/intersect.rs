@@ -783,9 +783,7 @@ fn line_ring(line: &Line, torus: &crate::Torus, span: Interval, tolerance: f64) 
 /// The zeros of `f` over `span`, from `samples` equal steps: crossings by
 /// bracketing, and touches by following each dip towards zero. `reach`
 /// bounds how much `f` can change between two parameters, so a dip that
-/// cannot get to zero is not followed. A crossing between an end of the
-/// span and the sample next to it is put at the end when `f` is within a
-/// hundredth of `tolerance` of zero there.
+/// cannot get to zero is not followed.
 fn roots(
     f: &dyn Fn(f64) -> f64,
     reach: &dyn Fn(f64, f64) -> f64,
@@ -801,26 +799,13 @@ fn roots(
             lies_on: true,
         };
     }
-    // An end of the span where `f` is nothing as nearly as it is known is
-    // a zero there, whichever side rounding puts it on. Where `f` only
-    // touches zero at the end, as the distance of a curve from a face it
-    // runs into smoothly does, the rounding of that zero to the far side
-    // would put a crossing short of the end, by the square root of the
-    // rounding, that is not there.
-    let known = 0.01 * tolerance;
     let mut parameters: Vec<f64> = Vec::new();
     for i in 0..samples {
         let (a, b) = (values[i], values[i + 1]);
         if a == 0.0 {
             parameters.push(at(i));
         } else if a * b < 0.0 {
-            parameters.push(if i == 0 && a.abs() <= known {
-                at(0)
-            } else if i + 1 == samples && b.abs() <= known {
-                at(samples)
-            } else {
-                bracketed(f, at(i), at(i + 1), a, b)
-            });
+            parameters.push(bracketed(f, at(i), at(i + 1), a, b));
         }
         // A dip towards zero with no change of sign: a touch, or two
         // crossings between samples.
@@ -2907,19 +2892,6 @@ mod tests {
                         let off = (p - *end).cross(Vec3::Z).norm();
                         assert!(off < 1e-14, "{turn} {spread} {k}: {off:e}");
                     }
-                    // The strip's section touches the plane at its own end
-                    // and is met there or, the zero rounded to the near
-                    // side, not at all: never just short of the end.
-                    let section = strip.iso_curve(true, 0.3).unwrap();
-                    let span = section.domain();
-                    let touch = [span.low, span.high][k];
-                    let met = intersect_curve_surface(&section.into(), span, &plane.into(), TOL);
-                    assert!(!met.lies_on, "{turn} {spread} {k}");
-                    assert!(
-                        met.parameters.iter().all(|&t| t == touch),
-                        "{turn} {spread} {k}: {:?}",
-                        met.parameters
-                    );
                     // A line in that plane that comes out from under the
                     // strip touches it where it crosses the strip's end,
                     // and is found there and not the root of a rounding

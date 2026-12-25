@@ -648,7 +648,7 @@ fn named_from(held: &Rolled, face: FaceId, section: &BlendSection) -> BlendSecti
     if held.faces[0] == face {
         section.clone()
     } else {
-        section.from_other_face()
+        section.turned_about()
     }
 }
 

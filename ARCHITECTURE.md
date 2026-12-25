@@ -217,11 +217,7 @@ stretch to the next sample is searched as well when the curve starts
 close enough to the surface to reach it: a ray from a point of a torus
 can go in and come out again before its second sample.
 
-Two rules keep a touch at an end where it is. A span's end that is on
-the surface as nearly as that is known (a hundredth of the tolerance) is
-a meeting there, whichever side rounding puts it on, and a change of
-sign between it and the next sample is that meeting and not another just
-inside. And a meeting where the curve grazes a spline surface, running
+A meeting where the curve grazes a spline surface, running
 in its tangent plane, is looked for on the surface's rim: beyond the rim
 the distance from a spline is the distance from the rim's tangent
 plane, which is nothing all along a curve in that plane, so the dip

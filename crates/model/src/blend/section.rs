@@ -107,7 +107,7 @@ impl BlendSection {
     /// The same section named from its other face: a curve given from one
     /// face to the other, given from the other to the one. The other
     /// shapes are the same either way.
-    pub(crate) fn from_other_face(&self) -> BlendSection {
+    pub(crate) fn turned_about(&self) -> BlendSection {
         match self {
             BlendSection::Bezier { points, weights } => BlendSection::Bezier {
                 points: points.iter().rev().map(|p| [p[1], p[0]]).collect(),
@@ -151,14 +151,14 @@ impl BlendSection {
                 // the face's curvature times the square of half the way
                 // back: at the corner itself between flat faces.
                 let mut middle = corner;
-                for k in 0..2 {
+                for (k, back) in back.into_iter().enumerate() {
                     let (along, other) = (ends.leaving[k], ends.leaving[1 - k]);
                     let square = other - along * other.dot(along);
                     let sine = square.norm();
                     if sine <= FLAT {
                         return None;
                     }
-                    let leg = 0.5 * back[k];
+                    let leg = 0.5 * back;
                     let off = 4.0 / 3.0 * leg * leg * ends.curvature[k].dot(square / sine);
                     middle += other * (off / sine);
                 }
