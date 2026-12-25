@@ -172,6 +172,35 @@ def test_radius_laws():
         tapered_fillet(box.edges().filter_by(Axis.Z), 1, 2, (0, 0, 0))
 
 
+def test_eased_fillet():
+    box = Box(10, 10, 10)
+    edge = box.edges().filter_by(lambda e: e.kind == GeomType.LINE and abs(e.center[0]-10) < 1e-9 and abs(e.center[1]-10) < 1e-9)
+    quarter = 1-math.pi/4
+    eased = eased_fillet(edge, [((10, 10, 0), 1), ((10, 10, 4), 2), ((10, 10, 10), 1.5)])
+    assert eased.is_valid()
+    assert eased.volume == pytest.approx(1000-quarter*(4*7/3+6*9.25/3))
+    with pytest.raises(ValueError, match='each end'):
+        eased_fillet(edge, [((10, 10, 0), 1), ((10, 10, 4), 2)])
+    with pytest.raises(ValueError, match='none of the edges'):
+        eased_fillet(edge, [((10, 10, 0), 1), ((10, 9, 4), 2), ((10, 10, 10), 1)])
+    with pytest.raises(ValueError, match='two radii'):
+        eased_fillet(edge, [((10, 10, 0), 1), ((10, 10, 0), 2), ((10, 10, 10), 1)])
+    # The rim of a pocket's floor, wider along its sides than its corners are.
+    pocket = fillet(Box(50, 50, 12).edges().filter_by(Axis.Z), 4).moved((15, 15, 6))
+    block = Box(80, 80, 16) - pocket
+    rim = block.edges().filter_by(lambda e: abs(e.center[2]-6) < 1e-9)
+    assert len(rim) == 8
+    radii = []
+    for a, b in ((19, 15), (61, 15), (19, 65), (61, 65)):
+        radii += [((a, b, 6), 4), ((b, a, 6), 4)]
+    for a, b in ((40, 15), (40, 65)):
+        radii += [((a, b, 6), 6), ((b, a, 6), 6)]
+    eased = eased_fillet(rim, radii)
+    assert eased.is_valid()
+    assert eased.volume == pytest.approx(82296-3608*math.pi/3, rel=1e-9)
+    assert len(eased.faces()) == len(block.faces())+12
+
+
 def test_stale_selection_rejected():
     with BuildPart() as part:
         Box(10, 10, 10)

@@ -529,6 +529,22 @@ def variable_fillet(edge, start_radius, end_radius, start):
     return _graded("variable", edge, (start_radius, end_radius), start)
 
 
+def eased_fillet(edges, radii):
+    """Round a run of edges with a radius that changes along it, given at points of the run.
+
+    The edges are straight ones between flat faces and arcs, each carrying on smoothly into the
+    next, as round the rim of a pocket's floor; one straight edge is a run too. `radii` is a list
+    of `(point, radius)`: a point is an end of an edge or lies along a straight one, and every end
+    of every edge needs one. Between neighbouring points of a straight edge the radius changes
+    evenly, and every section square to the edge is an arc of a circle. Round an arc the radius is
+    the same at both ends. A run that is not closed ends where its edge meets faces square to it.
+    """
+    radii = list(radii)
+    points = [_point(p) for p, _ in radii]
+    sizes = [float(r) for _, r in radii]
+    return _on_edges(edges, lambda solid, ids: solid.eased(ids, points, sizes))
+
+
 def shell(part=None, thickness=1, openings=()):
     return _feature("shell", openings, thickness, part)
 
@@ -604,7 +620,7 @@ def export_stl(shape, path, tolerance=0.1):
         f.write("endsolid openkernel\n")
     return Path(path)
 
-__all__ = ["Axis", "Plane", "Mode", "GeomType", "Shape", "ShapeList", "Entity", "MassProperties", "Sketch", "BuildPart", "BuildSketch", "BuildLine", "Locations", "GridLocations", "PolarLocations", "Box", "Cylinder", "Sphere", "Cone", "Torus", "Rectangle", "Circle", "Polygon", "Spline", "extrude", "revolve", "loft", "sweep", "fillet", "chamfer", "blend", "tapered_fillet", "variable_fillet", "shell", "draft", "offset", "export_step", "export_xt", "export_stl"]
+__all__ = ["Axis", "Plane", "Mode", "GeomType", "Shape", "ShapeList", "Entity", "MassProperties", "Sketch", "BuildPart", "BuildSketch", "BuildLine", "Locations", "GridLocations", "PolarLocations", "Box", "Cylinder", "Sphere", "Cone", "Torus", "Rectangle", "Circle", "Polygon", "Spline", "extrude", "revolve", "loft", "sweep", "fillet", "chamfer", "blend", "tapered_fillet", "variable_fillet", "eased_fillet", "shell", "draft", "offset", "export_step", "export_xt", "export_stl"]
 
 # Sheets have separate operations and never implicitly enter a solid builder.
 from .sheets import Sheet, sew_sheets, fillet_sheets, blend_sheets, arrange_sheets

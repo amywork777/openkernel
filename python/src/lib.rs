@@ -268,6 +268,60 @@ impl Solid {
         .map_err(err)?;
         Ok(Self { body })
     }
+    /// A round of a run of edges whose radius is given at points of it.
+    fn eased(&self, ids: Vec<usize>, points: Vec<[f64; 3]>, radii: Vec<f64>) -> PyResult<Self> {
+        if points.len() != radii.len() {
+            return Err(err("a radius is given with each point"));
+        }
+        let points: Vec<Vec3> = points.into_iter().map(v).collect();
+        let mut used = vec![false; points.len()];
+        let mut laws = Vec::new();
+        for edge in self.body.edges().filter(|e| ids.contains(&e.index())) {
+            let ends = (self.body.edge_ends(edge)).ok_or_else(|| err("the edge has no ends"))?;
+            let [from, to] = ends.map(|end| self.body.position(end));
+            let straight = matches!(self.body.edge_curve(edge), Some((Curve::Line(_), _)));
+            let (run, near) = (to - from, 1e-9 * (1.0 + from.distance(to)));
+            // How far along the edge each point is, if it is on it: at an
+            // end, or between the ends of a straight edge.
+            let mut places: Vec<(f64, f64)> = Vec::new();
+            for (k, &p) in points.iter().enumerate() {
+                let along = (p - from).dot(run) / run.dot(run);
+                let at = if p.distance(from) <= near {
+                    0.0
+                } else if p.distance(to) <= near {
+                    1.0
+                } else if straight && along > 0.0 && along < 1.0 {
+                    if (from + run * along).distance(p) > near {
+                        continue;
+                    }
+                    along
+                } else {
+                    continue;
+                };
+                used[k] = true;
+                if places
+                    .iter()
+                    .any(|place| place.0 == at && place.1 != radii[k])
+                {
+                    return Err(err("two radii are given at one point of an edge"));
+                }
+                places.push((at, radii[k]));
+            }
+            places.sort_by(|a, b| a.0.total_cmp(&b.0));
+            places.dedup();
+            if places.first().map(|p| p.0) != Some(0.0) || places.last().map(|p| p.0) != Some(1.0) {
+                return Err(err("a radius is needed at each end of every edge"));
+            }
+            laws.push((edge, places));
+        }
+        if used.contains(&false) {
+            return Err(err(
+                "a radius is given at a point that is on none of the edges",
+            ));
+        }
+        let body = m::blend_tapered_chain(&self.body, &laws).map_err(err)?;
+        Ok(Self { body })
+    }
 }
 #[pyfunction]
 fn primitive(kind: &str, dimensions: Vec<f64>) -> PyResult<Solid> {

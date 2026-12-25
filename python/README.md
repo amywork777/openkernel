@@ -69,7 +69,11 @@ plane. This intentionally does not duplicate build123d's alignment defaults.
   is measured across. `tapered_fillet(edge, r0, r1, start)` rounds one straight
   edge between flat faces with circular sections whose radius changes evenly
   from `r0` at the end nearer `start`; `variable_fillet` takes the same
-  arguments and rolls balls of those radii instead.
+  arguments and rolls balls of those radii instead. `eased_fillet(edges, radii)`
+  rounds a smooth run of straight edges and arcs with circular sections whose
+  radius is given at points of the run, `radii` being `(point, radius)` pairs:
+  it changes evenly between neighbouring points of a straight edge and is one
+  radius round each arc.
 - `faces()` and `edges()` return indexable `ShapeList`s with `sort_by(Axis.Z)`
   and `filter_by(Axis.Z)`, `filter_by(GeomType.CIRCLE)`, or callable predicates.
   Face centers/normals are area-weighted tessellation estimates. Axis filtering
