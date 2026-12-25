@@ -29,8 +29,9 @@ mod validity;
 pub use along::{sweep_along, SweepOptions};
 pub use blend::section::BlendSection;
 pub use blend::{
-    blend_corner, blend_edges, blend_edges_ordered, blend_setback_network, blend_variable,
-    blend_variable_chain, blend_variable_network, blend_vertex, BlendError, MixedOrder,
+    blend_corner, blend_edges, blend_edges_ordered, blend_setback_network, blend_tapered_chain,
+    blend_variable, blend_variable_chain, blend_variable_network, blend_vertex, BlendError,
+    MixedOrder,
 };
 pub use boolean::{
     boolean, boolean_many, imprint, intersect, subtract, unite, BooleanError, BooleanMode,

@@ -1519,6 +1519,36 @@ patch of a sphere with three sides, and whatever of the tool's section
 lies on the axis is one point at both ends of the arc
 (`crates/model/tests/blend_tight.rs`).
 
+A round wider than the corners its rim runs through has to be eased down
+to their radius before it reaches them, and `blend_tapered_chain` rounds a
+run with a radius given at places along each edge: it changes evenly
+between two places of a straight edge and is one radius round an arc. The
+run's tool is the same sewn one, taken a span at a time, a span being a
+whole edge or the part of a straight one between two places. Along a span
+whose radius changes every section square to the edge is still the ball's
+arc, so the round is the cone over that arc from the point of the edge's
+line where the radius would come to nothing, ruled between the arcs at
+its two ends, which is exact; it touches each face along a straight line
+that is not parallel to the edge, and the side of the tool off that face
+is the plane through that line square to the face. For those sides and
+the ones behind them to be flat from one end of a span to the other, the
+tool's far corner beyond the edge is kept as far off each face as the
+points off them are. Where the radius stops growing and starts to fall,
+and where such a span meets an arc, two faces of the round meet in a
+crease along the ball's arc. The cone only touches the wall of the corner
+beyond it, at the one point where its line of touch ends, which is why a
+spline face has a hold (§6.4). The floor of a pocket rounded to 6 along
+its sides and to its corners' own 4 through them holds and shows what the
+radius alone gives (`crates/model/tests/blend_eased.rs`). A radius may be
+given too wide for what the run goes round, so that one round reaches
+into another across the face between them, and each alone has room. The
+sections tell: wherever the ball touched the body as it was given, what
+is left must have the point of touch on its outside still, and the crown
+of the round between two such points; and somewhere along each edge the
+ball must have rested on each face. A point of touch that was over the
+mouth of a hole to begin with is no witness either way, so a round runs
+on across a hole as a round of one radius does.
+
 The sides of a sewn tool stand off the faces beyond the points of touch:
 into the room in front of the faces of a convex run, where the tool is to
 take nothing, and into the material behind the faces of a concave one,
