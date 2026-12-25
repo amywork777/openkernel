@@ -149,8 +149,9 @@ brought the swing, among other things.
   family was added for this.
 - **Faces that only touch** no longer stop a Boolean when one has an arc in
   its outline, and are no longer taken to touch when they cross.
-- **A torus cut through its axis** gives circles, and STEP can write a curve
-  whose first surface has since been cut away.
+- **A torus cut through its axis** gives circles.
+- **An edge that outlives a face beside it** keeps the surface it was found
+  with, so STEP and XT can both write the solid.
 - **Edges that leave a vertex nearly alike** are told apart further out.
 - **Shell and offset** take out rounds that are left no radius, and move a
   face into or past a round.

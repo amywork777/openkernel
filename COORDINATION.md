@@ -6444,3 +6444,41 @@ Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/
 (candidate-a2d5464d, candidate-a92783eb, candidate-d7334b96, logs/),
 ~/openkernel-receipts/fillet-gates-a92783eb/ (scripts, logs, the interrupted
 batch) and ~/openkernel-receipts/fillet-gates-fbe6a389/ (the abandoned run).
+
+## CAD workflow suites and the fixes they led to, on main · 2026-12-24
+
+a0190b4f is on main, a fast-forward of e17773e1. It adds three measured suites
+(tests/workflows/, tables and open failures in WORKFLOWS.md) and general fixes
+in blend, chamfer, offset, sweep, the Booleans and one surface intersection.
+
+    suite               before      now        OCCT
+    thin wall           0/288       270/288    260/288
+    S-curve plate       82/475      475/475    454/475
+    classic workflows   194/435     411/435    387/435
+
+Gates, all on a0190b4f over e17773e1: control freeze, imports and geometry; the
+paired replay (588 cases, 473 = 473, none lost); 41 of 41 batches; the seven
+import post-checks. The published scripts were used with only paths, commits
+and tags changed.
+
+The first full run, on 38141f5e, is NOT a pass. Its timing steps passed and it
+stopped at the first batch: sheet_arrangement expects a body that has lost a
+curve's support to be refused, and a change in the STEP writer wrote it. That
+change was removed. assemble() now keeps the surfaces implicit curves need, as
+imprinted sheets did (keep_carriers in boolean/mod.rs), and the test is
+unchanged. All three suites were measured again and no verdict changed.
+
+Two assertions in crates/model/tests/offset.rs that expected FaceCollapsed now
+check the exact solid that comes out instead.
+
+The script in issue 1, unchanged, on the wheel the gates built: 33 of its 35
+calls give a solid, each one valid solid in OCCT. Two are refused: the torus
+that touches the cylinder at exactly one point, and the pedestal line by itself
+on the body without the R10 blend.
+
+Not on main: the long helix sweep (branch workflows/long-helix-sweep), which
+changes a pinned file and passes no more cases.
+
+Receipts, outside git: ~/openkernel-receipts/workflows-20261224/ and
+~/openkernel-receipts/workflow-gates/ (logs, and logs-38141f5e for the first
+run).
