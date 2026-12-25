@@ -2,7 +2,7 @@
 //! explains them at its top.
 use crate::plan::Result;
 use openkernel_geom::{Circle, NurbsCurve, Plane};
-use openkernel_math::{Frame, Point3, Vec3};
+use openkernel_math::{Frame, Point3, Transform, Vec3};
 use openkernel_model::{
     blend_edges, blend_variable, block, chamfer_edges, cylinder, draft_faces, extrude, hollow,
     intersect, nearest_point, offset_faces, revolve, revolve_through, sphere, subtract,
@@ -225,6 +225,12 @@ pub fn build(text: &str, id: &str) -> Result<Body> {
                 cylinder(&frame, n[6], n[7])?
             }
             "ball" => sphere(&Frame::at(Point3::new(n[0], n[1], n[2])), n[3])?,
+            "move" => {
+                let by = Transform::translation(Vec3::new(n[0], n[1], n[2]));
+                let mut body = stack.pop().ok_or("no solid")?;
+                body.transform(&by);
+                body
+            }
             "coil" => coil(&n)?,
             "add" | "cut" | "common" => {
                 let (b, a) = (

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_MakeWire
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
 from OCP.BRepLib import BRepLib
@@ -24,7 +24,7 @@ from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
 from OCP.TopExp import TopExp
 from OCP.TopoDS import TopoDS
 from OCP.collections import Array1_gp_Pnt2d, List_TopoDS_Shape
-from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Vec
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 
 from measure import listed
 
@@ -131,6 +131,10 @@ def build(case):
             stack.append(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(*n[:3]), gp_Dir(*n[3:6])), n[6], n[7]).Shape())
         elif word == "ball":
             stack.append(BRepPrimAPI_MakeSphere(gp_Pnt(*n[:3]), n[3]).Shape())
+        elif word == "move":
+            way = gp_Trsf()
+            way.SetTranslation(gp_Vec(*n))
+            stack.append(BRepBuilderAPI_Transform(stack.pop(), way, True).Shape())
         elif word == "coil":
             stack.append(coil(*n))
         elif word in ("add", "cut", "common"):

@@ -30,6 +30,7 @@ KEY = """\
 #   box x0 y0 z0 x1 y1 z1 / cylinder x y z ax ay az radius height / ball x y z r
 #   prism z height SIDES / spin degrees SIDES (outline in x, z turned about z)
 #     sides: L x y (line to) or A x y cx cy left|right (arc to, about)
+#   move x y z (the last solid)
 #   coil R pitch r z turns (a disc of radius r swept along a helix from (R, 0, z))
 #   fillet r PICKS / chamfer d PICKS / vary r0 r1 START PICK / shell t OPEN-FACE-PICKS
 #     (a pick carries on along the edges that run on smoothly from it)
@@ -321,8 +322,6 @@ def bosses():
     for shape, (o, make, walls, spot, count) in shapes.items():
         for degrees in (1.0, 3.0, 10.0):
             for foot, top in ((0, 2), (3, 0), (3, 2), (5, 4)):
-                if shape == "block" and foot:
-                    continue
                 slope = math.tan(math.radians(degrees))
                 if shape == "round":
                     steps = list(make)
@@ -363,7 +362,8 @@ def bosses():
                 volume = pa * pb * t + profile.volume
                 area = 2 * pa * pb + 2 * (pa + pb) * t - hole + profile.side + o.area(last)
                 if foot:
-                    steps.append(("fillet", foot, *spot, t))
+                    picks = [spot] if shape != "block" else walls
+                    steps.append(("fillet", foot, *(w for p in picks for w in (*p, t))))
                 if top:
                     picks = [spot] if shape != "block" else walls
                     steps.append(("fillet", top, *(w for p in picks for w in (*mid(p, t + h), t + h))))
@@ -683,8 +683,254 @@ def threads():
             case(f"thread-{kind}-R{num(radius)}-p{num(pitch)}-r{num(rho)}", steps, (volume, area), faces=4)
 
 
+# A pillow block -------------------------------------------------------------
+
+def bend(points):
+    """Area by Green's theorem and length of an outline given as its corners,
+    ("L", x, y), and arcs, ("A", x, y, cx, cy, way), and the open run of it
+    from the second corner to the last."""
+    area = length = 0.0
+    x, y = points[-1][1:3]
+    for side in points:
+        nx, ny = side[1:3]
+        area += (x * ny - nx * y) / 2
+        step = math.hypot(nx - x, ny - y)
+        if side[0] == "A":
+            cx, cy, way = side[3:]
+            r = math.hypot(nx - cx, ny - cy)
+            turn = (math.atan2(ny - cy, nx - cx) - math.atan2(y - cy, x - cx)) % (2 * PI)
+            turn = turn if way == "left" else turn - 2 * PI
+            area += r * r * (turn - math.sin(turn)) / 2
+            step = r * abs(turn)
+        length += step
+        x, y = nx, ny
+    return area, length
+
+
+def housings():
+    """A bearing block as reported by a user: a plate, a pedestal and a round
+    boss across it, blended where they meet, and an edge round over all of it
+    that has to run on through the blends. Its outline is in x and y here."""
+    drop = 1 - PI / 4
+    for a, t, p, c, R, r1, r2, w in ((150.0, 16.0, 56.0, 52.0, 36.0, 5.0, 10.0, 46.0),
+                                     (100.0, 10.0, 40.0, 40.0, 24.0, 3.0, 6.0, 30.0),
+                                     (120.0, 12.0, 30.0, 50.0, 25.0, 8.0, 12.0, 20.0)):
+        size = f"{num(a)}x{num(w)}"
+        h = p / 2
+        raw = [("box", -a / 2, 0, 0, a / 2, t, w), ("box", -h, t, 0, h, c, w), ("add",),
+               ("cylinder", 0, c, 0, 0, 0, 1, R, w), ("add",)]
+        foot = ("fillet", r1, h, t, w / 2, -h, t, w / 2)
+        y0 = c - math.sqrt(R * R - h * h)
+        neck = ("fillet", r2, h, y0, w / 2, -h, y0, w / 2)
+        y2 = c - math.sqrt((R + r2) ** 2 - (h + r2) ** 2)
+        assert y2 > t + r1  # some of the wall is left between the blends
+        tx, ty = (h + r2) * R / (R + r2), c + (y2 - c) * R / (R + r2)
+        for blend in (True, False):
+            # Up the right side: the plate's top, the foot, the wall, the neck.
+            side = [("L", h + r1, t), ("A", h, t + r1, h + r1, t + r1, "right")]
+            if blend:
+                side += [("L", h, y2), ("A", tx, ty, h + r2, y2, "right")]
+                over = [("A", -tx, ty, 0, c, "left"), ("A", -h, y2, -h - r2, y2, "right"), ("L", -h, t + r1)]
+            else:
+                side += [("L", h, y0)]
+                over = [("A", -h, y0, 0, c, "left"), ("L", -h, t + r1)]
+            top = side + over + [("A", -h - r1, t, -h - r1, t + r1, "right"), ("L", -a / 2, t)]
+            section, around = bend([("L", -a / 2, 0), ("L", a / 2, 0), ("L", a / 2, t), *top])
+            run = around - a - 2 * t
+            body = raw + [foot] + ([neck] if blend else [])
+            whole = (section * w, 2 * section + around * w)
+            name = f"housing-{size}{'' if blend else '-sharp'}"
+            faces = 14 if blend else 12
+            case(name, body, whole, faces=faces)
+            if not blend:
+                continue
+            # The round over the edge turns as much one way as the other in
+            # all, so it takes what a straight one of its length would.
+            for r in (0.5, 1.0, 2.0, 0.8 * r1):
+                for ends in (1, 2):
+                    picks = [q for z in (w, 0)[:ends] for q in (a / 2 - 1, t, z)]
+                    volume = whole[0] - ends * run * drop * r * r
+                    area = whole[1] - ends * (run * r * (2 - PI / 2) + 2 * drop * r * r)
+                    case(f"{name}-round{ends}-r{num(r)}", body + [("fillet", r, *picks)],
+                         (volume, area), faces=faces + 9 * ends)
+            # The same round cut by hand: over the foot, and along the plate.
+            e = r1 / 2
+            q = min(8.0, w / 4)
+            long = a / 2 - h - r1 - q - 1
+            S, M = drop * e * e, (5 / 3 - PI / 2) / 2 * e ** 3
+            far = 9 * (r1 + e)
+            arc = [("spin", 360, "L", r1, w - e, "A", r1 + e, w, r1 + e, w - e, "right", "L", r1 + e, w + 1,
+                    "L", r1 - 1, w + 1, "L", r1 - 1, w - e),
+                   ("prism", w - e - 1, e + 3, "L", -far, 0, "L", 0, -far, "L", 0, 0), ("common",),
+                   ("move", h + r1, t + r1, 0), ("cut",)]
+            bar = [("box", h + r1, t - e, w - e, h + r1 + long, t + 1, w + 1),
+                   ("cylinder", h + r1 - 2, t - e, w - e, 1, 0, 0, e, long + 4), ("cut",), ("cut",)]
+            cut_arc = PI / 2 * (r1 * S + M)
+            skin_arc = PI / 2 * (e * (PI / 2) * (r1 + e) - e * e - r1 * e - ((r1 + e) ** 2 - r1 ** 2) / 2)
+            skin_bar = long * e * (PI / 2 - 2)
+            ups = [x for sx in (-1, 1) for z in (0, w) for x in (sx * a / 2, t / 2, z)]
+            fewer = (4 * drop * q * q * t, 2 * 4 * drop * q * q + (8 - 2 * PI) * q * t)
+            for label, first in (("", []), ("-corners", [("fillet", q, *ups)])):
+                base = raw[:1] + first + raw[1:] + [foot, neck]
+                v, s = [x - (y if first else 0) for x, y in zip(whole, fewer)]
+                case(f"{name}{label}-cut-arc", base + arc, (v - cut_arc, s + skin_arc + 2 * S), faces=faces + 3)
+                case(f"{name}{label}-cut-bar", base + bar, (v - long * S, s + skin_bar + 2 * S), faces=faces + 3)
+                both = (v - cut_arc - long * S, s + skin_arc + skin_bar + 2 * S)
+                case(f"{name}{label}-cut-arc-bar", base + arc + bar, both, faces=faces + 4)
+                case(f"{name}{label}-cut-bar-arc", base + bar + arc, both, faces=faces + 4)
+    # The rim of a plate with rounded corners, down to thin rounds.
+    for a, b, t, q in ((150.0, 46.0, 16.0, 8.0), (90.0, 60.0, 10.0, 12.0)):
+        o = rectangle(a, b, q)
+        ups = ("fillet", q, 0, 0, t / 2, a, 0, t / 2, a, b, t / 2, 0, b, t / 2)
+        for r in (0.1, 0.5, 1.0, 1.5, 2.0, 2.4, 3.0):
+            s = rounds_top(o, t, r)
+            case(f"housing-plate{num(a)}-r{num(r)}", [("box", 0, 0, 0, a, b, t), ups, ("fillet", r, a / 2, 0, t)],
+                 (s.volume, s.side + o.a + o.area(r)), faces=18)
+    # A ring cut out of a rod beside it, whose inside just touches the rod.
+    for R, major, minor in ((36.0, 12.5, 2.5), (20.0, 8.0, 2.0)):
+        for gap in (0.0, 1e-3, -1e-3):
+            d, high = R + major - minor + gap, 10 * minor
+            rod = lambda q: math.acos(max(-1.0, min(1.0, (d * d + R * R - q * q) / (2 * d * R))))
+            ring = lambda q: math.acos(max(-1.0, min(1.0, (d * d + q * q - R * R) / (2 * d * q))))
+            lens = lambda q: (R * R * (rod(q) - math.sin(2 * rod(q)) / 2)
+                              + q * q * (ring(q) - math.sin(2 * ring(q)) / 2))
+            slab = lambda f: 2 * integral(
+                lambda u: (f(major + minor * math.cos(u)) - f(major - minor * math.cos(u)))
+                * minor * math.cos(u), 0, PI / 2, (1e-2, 0.1))
+            at = lambda u: major + minor * math.cos(u)
+            skin = 2 * integral(lambda u: 2 * ring(at(u)) * at(u) * minor, 0, PI, (PI - 0.1, PI - 1e-2))
+            volume = PI * R * R * high - slab(lens)
+            area = 2 * PI * R * (R + high) - slab(lambda q: 2 * R * rod(q)) + skin
+            tube = ("spin", 360, "A", major + minor, 0, major, 0, "left", "A", major - minor, 0, major, 0, "left")
+            case(f"housing-ring-R{num(R)}-gap{gap:g}",
+                 [("cylinder", 0, 0, 0, 0, 0, 1, R, high), tube, ("move", d, 0, high / 2), ("cut",)],
+                 (volume, area), faces=4)
+    # A round over part of a rod's rim, cut by hand from any angle.
+    R, w, e = 36.0, 46.0, 2.5
+    S, M = drop * e * e, (5 / 3 - PI / 2) / 2 * e ** 3
+    for low, high in ((-34, 49), (49, 131), (10, 100), (-90, 0), (0, 120), (170, 190)):
+        turn = math.radians(high - low)
+        wedge = [w2 for k in range(4) for w2 in ("L", *(5 * R * f(math.radians(low + (high - low) * k / 3))
+                                                         for f in (math.cos, math.sin)))]
+        volume = PI * R * R * w - turn * (R * S - M)
+        area = (2 * PI * R * (R + w) - turn * (R * R - (R - e) ** 2) / 2 - turn * R * e
+                + turn * e * ((R - e) * PI / 2 + e) + 2 * S)
+        case(f"housing-rim-{low}to{high}",
+             [("cylinder", 0, 0, 0, 0, 0, 1, R, w),
+              ("spin", 360, "L", R - e, w, "A", R, w - e, R - e, w - e, "right", "L", R + 1, w - e,
+               "L", R + 1, w + 1, "L", R - e, w + 1),
+              ("prism", w - e - 1, e + 3, *wedge, "L", 0, 0), ("common",), ("cut",)],
+             (volume, area), faces=6)
+
+
+# Rounds and chamfers round corners that no upright one joins ---------------
+
+def corners():
+    """Rims and feet of flat faces whose upright edges stay sharp. A side runs
+    on past an inward corner until it meets the next one, as it stops short
+    before an outward one: the outline is moved by one distance all round."""
+    t, h = 6.0, 12.0
+    shapes = {
+        "pad": [(0, 0), (36, 0), (36, 26), (0, 26)],
+        "ell": [(0, 0), (30, 0), (30, 12), (12, 12), (12, 30), (0, 30)],
+        "dart": [(0, 0), (40, 15), (0, 30), (12, 15)],
+    }
+
+    def add(name, steps, area, length, high, plate, d, kind, where, faces, ends=0.0):
+        """`area` and `length` of the outline moved in by a distance, `high`
+        times its first area on top of `plate` = (volume, surface)."""
+        s = 1 if where == "rim" else -1
+        if kind == "fillet":
+            moved, turn = lambda u: s * d * (1 - math.cos(u)), PI / 2
+            depth, run = lambda u: d * math.cos(u), d
+            section = d * d * (1 - PI / 4)
+        else:
+            moved, turn = lambda u: s * u, d
+            depth, run = lambda u: 1.0, math.sqrt(2)
+            section = d * d / 2
+        volume = s * integral(lambda u: (area(0.0) - area(moved(u))) * depth(u), 0, turn)
+        skin = integral(lambda u: length(moved(u)) * run, 0, turn)
+        flat = s * (area(0.0) - area(s * d))
+        case(name, steps, (plate[0] + area(0.0) * high - s * volume,
+                           plate[1] + length(0.0) * high + skin - flat - length(0.0) * d + ends * section),
+             faces=faces)
+
+    def polygon_moved(points):
+        n = len(points)
+        long = sum(math.dist(points[k], points[(k + 1) % n]) for k in range(n))
+        size = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(points, points[1:] + points[:1])) / 2
+        bend = 0.0
+        for k in range(n):
+            (ax, ay), (bx, by), (cx, cy) = points[k - 1], points[k], points[(k + 1) % n]
+            u, v = (bx - ax, by - ay), (cx - bx, cy - by)
+            bend += math.tan(math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]) / 2)
+        return size, long, bend
+
+    middles = lambda points, z: [w for p, q in zip(points, points[1:] + points[:1])
+                                 for w in ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z)]
+    base = ("box", -30, -30, -t, 70, 60, 0)
+    under = (100 * 90 * t, 2 * 100 * 90 + 2 * 190 * t)
+
+    def both(name, sides, picks, area, length, count, sizes):
+        for where in ("rim", "foot"):
+            for kind in ("fillet", "chamfer"):
+                for d in sizes:
+                    solid = [("prism", 0, h, *sides)]
+                    if where == "foot":
+                        solid = [base] + solid + [("add",)]
+                    # On a plate the part's own floor is gone, and so is as
+                    # much of the plate: its top is all the skin there is.
+                    plate = under if where == "foot" else (0.0, 2 * area(0.0))
+                    add(f"corner-{name}-{where}-{kind}{num(d)}",
+                        solid + [(kind, d, *picks(0 if where == "foot" else h))],
+                        area, length, h, plate, d, kind, where,
+                        2 * count + (2 if where == "rim" else 7))
+
+    for name, points in shapes.items():
+        size, long, bend = polygon_moved(points)
+        both(name, lines(points[1:] + points[:1]), lambda z: middles(points, z),
+             lambda x: size - long * x + bend * x * x, lambda x: long - 2 * bend * x, len(points),
+             {"pad": (1.0, 4.0, 10.0), "ell": (1.0, 3.0, 5.5), "dart": (1.0, 2.0, 4.0)}[name])
+    # Half a disc on a straight side: an arc meets a line at an inward corner.
+    a, b, r = 40.0, 20.0, 6.0
+    edge = lambda x: math.sqrt((r - x) ** 2 - x * x)
+    over = lambda x: math.asin(x / (r - x))
+    tab = lambda x: (r - x) ** 2 * (PI / 2 + over(x)) + x * edge(x)
+    m = a / 2
+    both("tab", lines([(a, 0), (a, b), (m + r, b)]) + ["A", m - r, b, m, b, "left"] + lines([(0, b), (0, 0)]),
+         lambda z: [m, 0, z, a, b / 2, z, a - 3, b, z, m, b + r, z, 3, b, z, 0, b / 2, z],
+         lambda x: (a - 2 * x) * (b - 2 * x) + tab(x),
+         lambda x: 2 * (a - 2 * x) + 2 * (b - 2 * x) - 2 * edge(x) + (r - x) * (PI + 2 * over(x)),
+         6, (0.5, 1.5, 2.5))
+    # Half a disc by itself: its corners stand out, so that at its foot the
+    # round of the arc is the one that has to be carried on.
+    R = 12.0
+    chord = lambda x: math.sqrt((R - x) ** 2 - x * x)
+    lost = lambda x: math.asin(x / (R - x))
+    both("dee", ["L", R, 0, "A", -R, 0, 0, 0, "left"],
+         lambda z: [0, 0, z, 0, R, z],
+         lambda x: (R - x) ** 2 * (PI / 2 - lost(x)) - x * chord(x),
+         lambda x: 2 * chord(x) + (R - x) * (PI - 2 * lost(x)), 2, (1.0, 3.0, 5.0))
+    # Two edges only: the run ends in the air at the foot of a pad, and flush
+    # with the outer walls on the rim of an L.
+    for kind in ("fillet", "chamfer"):
+        for d in (1.0, 4.0):
+            size, long, bend = 36.0 * 26.0, 62.0, 1.0
+            steps = [base, ("prism", 0, h, *lines([(36, 0), (36, 26), (0, 26), (0, 0)])), ("add",),
+                     (kind, d, 18, 26, 0, 36, 13, 0)]
+            add(f"corner-pad-two-{kind}{num(d)}", steps, lambda x: size - long * x + bend * x * x,
+                lambda x: long - 2 * bend * x, h, (under[0], under[1] + 62 * h), d, kind, "foot", 15, 2.0)
+            size, long, bend = 30.0 * 12 + 18 * 12, 36.0, -1.0
+            points = shapes["ell"]
+            add(f"corner-ell-two-{kind}{num(d)}",
+                [("prism", 0, h, *lines(points[1:] + points[:1])), (kind, d, 21, 12, h, 12, 21, h)],
+                lambda x: size - long * x + bend * x * x, lambda x: long - 2 * bend * x, h,
+                (0.0, 2 * size + 84 * h), d, kind, "rim", 10, -2.0)
+
+
 def main():
-    for family in (shells, holes, consumed, chamfers, bosses, coincident, offsets, turned, bent, varied, threads):
+    for family in (shells, holes, consumed, chamfers, bosses, coincident, offsets, turned, bent, varied, threads,
+                   housings, corners):
         family()
     text = KEY + "\n" + "\n\n".join(CASES) + "\n"
     path = HERE / "classic_cases.txt"
